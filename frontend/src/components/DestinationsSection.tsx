@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { CustomDestination, DiscoveryType, GeoPolygon } from '../types'
 import {
   BUTTON_ACCENT,
@@ -28,6 +28,8 @@ import { ringUsable } from '../utils/analyzeGate'
 import DrawReadout from './DrawReadout'
 import { grouped } from '../utils/numbers'
 import { IconArea, IconClose, IconList, IconPin } from './icons'
+import PanelSection, { type SectionFold } from './PanelSection'
+import { destinationsSummary } from '../utils/controlsSummary'
 
 // Above this drawn area, an informational note warns that dense regions can
 // exceed the destination limit and searches slow down. Advisory only: the hard
@@ -141,12 +143,14 @@ export interface DestinationsSectionProps {
   onSearchSelect?: (place: Place) => void
   // A phone, where the lists menu opens the one menu's sheet (record 0252).
   phone?: boolean
+  // A desk's card opens and collapses the section under its heading (record 0305).
+  fold?: SectionFold
 }
 
 /** What the panel hands down whole; the rest it derives from its messages and limits. */
 export type DestinationsInputs = Omit<
   DestinationsSectionProps,
-  'areaTooLarge' | 'parsedCount' | 'maxAreaKm2' | 'phone'
+  'areaTooLarge' | 'parsedCount' | 'maxAreaKm2' | 'phone' | 'fold'
 >
 
 
@@ -188,6 +192,7 @@ export default function DestinationsSection({
   onFramePlace,
   onSearchSelect,
   phone = false,
+  fold,
 }: DestinationsSectionProps) {
   // Distinguishes a paste from typed input, so only a paste frames the map.
   const csvPasteRef = useRef(false)
@@ -197,9 +202,7 @@ export default function DestinationsSection({
   const csvBlank = customCsv.trim() === ''
   const boxShown = !csvBlank || customOpen
   const csvBoxRef = useRef<HTMLTextAreaElement>(null)
-  const sectionRef = useRef<HTMLElement>(null)
   const addRowRef = useRef<HTMLDivElement>(null)
-  const headingId = useId()
   const { starred, toggleStar } = useStarredLists(LIST_IDS)
   const unread = csvBlank ? 0 : unreadLines(customCsv).filter(Boolean).length
 
@@ -291,16 +294,18 @@ export default function DestinationsSection({
   const fieldShown = onSearchSelect !== undefined || chips.length > 0
 
   return (
-    <section
-      ref={sectionRef}
+    <PanelSection
       data-tour="destinations"
-      aria-labelledby={headingId}
-      onMouseEnter={() => onPointAtMapPois(true)}
-      onMouseLeave={() => onPointAtMapPois(false)}
+      heading="Destinations"
+      fold={fold}
+      summary={destinationsSummary({
+        areas: areas.length,
+        kinds: DESTINATION_TYPES.filter((t) => destinationTypes.includes(t.value)).map((t) => t.label),
+        listNames: presetLists.ids.map((id) => presetListById(id)?.name ?? id),
+        pointDestinations: parsedCount + places.length,
+      })}
+      onHover={onPointAtMapPois}
     >
-      <h2 id={headingId} className={`${TEXT.section} mb-2.5`}>
-        Destinations
-      </h2>
 
       {fieldShown && (
         <div className={`${DESTINATION_FIELD.frame} mb-2`}>
@@ -454,6 +459,6 @@ export default function DestinationsSection({
           </div>
         </div>
       )}
-    </section>
+    </PanelSection>
   )
 }
