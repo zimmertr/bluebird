@@ -294,8 +294,9 @@ export default function AppDrawer({
     // The desk's card (record 0305), in the map's stack. Shut, it is hidden
     // and stays mounted, so the panel's state, and a link's run on open,
     // outlive a close. A hidden card takes no Tab stop (#576) and is read by
-    // no screen reader.
-    <aside className={open ? DESK_CARD.card : 'hidden'}>
+    // no screen reader. A popup keeps clear of it as it does of the map's
+    // rows, which it is one of (`data-map-overlay`).
+    <aside data-map-overlay="" className={open ? DESK_CARD.card : 'hidden'}>
       {/* The header's buttons: the theme menu, then the close button, which
           shuts the card. */}
       <div className={open ? PANEL_HEADER.actions : 'hidden'}>

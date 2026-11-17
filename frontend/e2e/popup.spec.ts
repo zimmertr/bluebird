@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, DESTINATION_NAMES, resultRows, isoDay, openControls } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, resultRows, isoDay, openControls, openSection } from './fixtures'
 import type { Locator } from '@playwright/test'
 
 // A result popup is built from the report it opened over, so a new report
@@ -84,6 +84,7 @@ test('an open popup marks whichever number the panel ranks by', async ({ page })
   await expect.poll(marked).toEqual([])
 
   await openControls(page)
+  await openSection(page, 'Metrics')
   await page.getByRole('radio', { name: 'AQI', exact: true }).check()
   await expect.poll(marked).toEqual(['AQI Avg'])
   await page.getByRole('radio', { name: 'Temperature' }).check()

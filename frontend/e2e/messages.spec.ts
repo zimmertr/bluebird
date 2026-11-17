@@ -1,4 +1,4 @@
-import { test, expect, drawRing, expectRanked, message, resultRows, DESTINATION_NAMES, openControls } from './fixtures'
+import { test, expect, drawRing, expectRanked, message, resultRows, DESTINATION_NAMES, openControls, openSection } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
 // The Analyze button counts the panel's messages in a badge at its corner and
@@ -102,6 +102,7 @@ test.describe('at a desk', () => {
     // The report shut the panel (record 0356), and the kinds are its.
     await openControls(page)
     const before = await count(page)
+    await openSection(page, 'Destinations')
     await page.getByRole('checkbox', { name: 'Lakes', exact: true }).check()
     await expect(badge(page)).toHaveAttribute('aria-label', `${before + 1} message${before + 1 === 1 ? '' : 's'}`)
     await badge(page).click()
