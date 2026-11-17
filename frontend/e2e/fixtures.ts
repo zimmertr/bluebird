@@ -338,10 +338,19 @@ async function placeVertices(page: Page, vertices: readonly [number, number][]) 
   await page.getByRole('button', { name: 'Done' }).click()
 }
 
+// A desk's controls card shows one section open at a time, and a committed
+// report collapses them all (record 0305), so a spec opens the section whose
+// control it presses. Nothing to open on a phone, whose sheet shows them whole.
+export async function openSection(page: Page, name: 'Destinations' | 'Forecast' | 'Metrics') {
+  const head = page.locator('aside h2').getByRole('button', { name: new RegExp(`^${name}`) })
+  if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'false') await head.click()
+}
+
 // The chip a finished area stands as, `Area 1 · ~453 km²` (record 0355).
 export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} · `) })
 
 export async function drawRing(page: Page) {
+  await openSection(page, 'Destinations')
   await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, [
     [520, 260],
@@ -377,6 +386,7 @@ export async function openControls(page: Page) {
 export async function redrawRing(page: Page, vertices: readonly [number, number][]) {
   // The report shut the panel, and the chips are the panel's.
   await openControls(page)
+  await openSection(page, 'Destinations')
   await page.getByRole('button', { name: /^Remove Area 1 · / }).click()
   await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, vertices)

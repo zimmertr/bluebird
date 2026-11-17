@@ -8,7 +8,7 @@ import type { SectionFold } from './PanelSection'
 import type { PanelSectionId } from '../utils/controlsSummary'
 import { parseCustomCsv } from '../utils/customDestinations'
 import { distinctRows } from '../utils/customList'
-import { CONTROLS_SHEET, PANEL_BODY, PANEL_EDGE, PANEL_HEADER, PANEL_SECTIONS, TEXT } from '../styles'
+import { CARD_SECTION, CONTROLS_SHEET, DESK_CARD, PANEL_BODY, PANEL_EDGE, PANEL_HEADER, PANEL_SECTIONS, TEXT } from '../styles'
 import { useScrollShadows } from '../hooks/useScrollShadows'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import { MetricFamily } from '../metrics'
@@ -240,7 +240,13 @@ export default function ControlPanel({
         // section (record 0360), so a section added later cannot forget its
         // gap or add a second one.
         ref={bodyRef}
-        className={shut ? 'hidden' : `${PANEL_BODY} ${PANEL_SECTIONS} ${phone ? CONTROLS_SHEET.body : ''}`}
+        className={
+          shut
+            ? 'hidden'
+            : card
+              ? `${DESK_CARD.body} ${CARD_SECTION.rule}`
+              : `${PANEL_BODY} ${PANEL_SECTIONS} ${phone ? CONTROLS_SHEET.body : ''}`
+        }
       >
         {/* Destinations: every way of naming them, as chips in one
             field, unioned into a single ranked report */}
