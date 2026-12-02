@@ -23,6 +23,6 @@ permissions: {}
 jobs:
   title:
     name: PR Title
-    uses: zimmertr/yggdrasil/.github/workflows/pr-title.yml@1662d921a9f6d3d0ac42d5777bb148f533b0fd5e # v3.1.6
+    uses: zimmertr/yggdrasil/.github/workflows/pr-title.yml@c95a2e5f8985b37af8051ff79b49a39609e5ca95 # v3.1.8
     permissions:
       pull-requests: read # the module reads the PR's current title
