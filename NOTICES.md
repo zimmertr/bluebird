@@ -206,9 +206,7 @@ nothing from a CDN.
 Their transitive dependencies are all under permissive MIT, ISC, and
 BSD-family licenses, with three exceptions worth naming: `certifi` (MPL-2.0),
 `typing_extensions` (PSF-2.0), and `psycopg-binary` (LGPL-3.0-only), the
-build of psycopg that carries its own copy of PostgreSQL's client library. `victory-vendor` (MIT AND ISC, through
-recharts) ships no license file of its own, so its text is copied from the
-Victory repository into `frontend/plugins/licenses/`. The base image's OS
+build of psycopg that carries its own copy of PostgreSQL's client library. The base image's OS
 packages and the Python interpreter are covered by the SBOM and by the base
 image's own files rather than listed here. To read the full listing from a
 local build:
