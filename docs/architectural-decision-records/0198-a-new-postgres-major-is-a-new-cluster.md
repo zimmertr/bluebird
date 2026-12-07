@@ -1,6 +1,6 @@
 # 0198. The shared cache runs PostgreSQL 18 on CloudNativePG's maintained PostGIS image, and a new major is a new cluster
 
-- Status: Accepted
+- Status: Accepted. Its PostgreSQL 18, and its new cluster for a major whose image stays on one OS, are superseded by 0351: production runs 19, upgraded in place.
 - Date: 2026-10-20
 - Decider: the maintainer (TJ), 2026-10-20, choosing to recreate the cluster on 18 and refill it, over a blue/green import, a maintained 17 image, and leaving it.
 - Issues and PRs: #760 (the shared cache), #763 (the test database's move to 18), #772 (its PostGIS package), #774, bluebird-helm#395

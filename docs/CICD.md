@@ -1256,7 +1256,7 @@ flowchart LR
   build itself fails before that when a bundled or installed package has no
   license text, so this job is where a missing notice turns a PR red.
 - `pr.yml`'s **Database Tests** job (#760) runs the backend tests marked `db`,
-  the shared cache's schema, readers and writers, against a PostgreSQL 18 with
+  the shared cache's schema, readers and writers, against a PostgreSQL 19 with
   PostGIS built from `backend/tests/db/Dockerfile`. The database builds and
   starts in the background while Python installs, and the job waits for it
   over TCP for up to two minutes. It is a job of its own so `Backend Tests`
@@ -1549,7 +1549,7 @@ waits for review, a new Python minor (`python:3.16-alpine`) waits for review too
 Python's minors are its breaking releases (a rule of the preset), and a
 rebuild of the image under the same tag arrives as a digest PR, which merges
 itself. The fill's `debian:trixie-slim` and the test
-database's `postgres:18-trixie` are pinned the same way (#760). The test database's PostGIS package names its major (`postgresql-18-postgis-3`), so a major bump of that tag moves the package in the same PR. A Node major bump also fails `Backend Tests` until the
+database's `postgres:19-trixie` are pinned the same way (#760). The test database's PostGIS package names its major (`postgresql-19-postgis-3`), so a major bump of that tag moves the package in the same PR. A Node major bump also fails `Backend Tests` until the
 same PR moves `.node-version` to match, which is what keeps CI on the image's
 runtime. Base-OS *patch* fixes no longer arrive unannounced at the next build:
 they come as that digest PR.
