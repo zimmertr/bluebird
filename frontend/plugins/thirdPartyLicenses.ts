@@ -97,10 +97,10 @@ function licenseName(manifest: Record<string, unknown>): string {
  * it out.
  *
  * `upstream` is `plugins/licenses/`: texts copied from a package's own
- * repository, one file per package. victory-vendor is the one today, MIT per
- * its package.json with the text only at the Victory monorepo's root, which
- * npm never packs. A test fails once a package listed there starts shipping
- * its own, so the copy cannot outlive its reason.
+ * repository, one file per package. No package needs one today, so the
+ * folder is not in the repository; the error below says where a copy goes.
+ * A test fails once a package listed there starts shipping its own, so the
+ * copy cannot outlive its reason.
  */
 export function readPackageNotice(dir: string, upstream: string, vendored: string[] = []): PackageNotice {
   const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
