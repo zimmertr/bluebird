@@ -1,4 +1,4 @@
-import { test, expect, resultRows, DESTINATION_NAMES, answerWeather, answerAirQuality } from './fixtures'
+import { test, expect, resultRows, forecastButton, DESTINATION_NAMES, answerWeather, answerAirQuality } from './fixtures'
 import type { Page, Route } from '@playwright/test'
 
 // The reliability plan's proof (docs/RELIABILITY.md, mitigation 12): a run
@@ -17,7 +17,7 @@ async function analyze(page: Page, ready?: Promise<unknown>) {
   await page.goto(RING)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await ready
-  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
+  await forecastButton(page).click()
 }
 
 // The forecast host's first `count` requests are failed by `fail`; the rest
