@@ -225,7 +225,7 @@ jobs:
     # renaming either strands PRs on a phantom "Expected" check that never
     # reports.
     name: Docker Build
-    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@f07ae32a245ebbe8d0c5185c1c3409ff8eb9f493 # v3.1.11
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@8fd09ebb8df302082af843f3ef3d6627e4ee4235 # v3.2.0
     permissions:
       contents: read
       pull-requests: write # the sticky scan comments
@@ -267,7 +267,7 @@ jobs:
   lighthouse:
     name: Lighthouse
     needs: docker-build
-    uses: zimmertr/yggdrasil/.github/workflows/lighthouse.yml@f07ae32a245ebbe8d0c5185c1c3409ff8eb9f493 # v3.1.11
+    uses: zimmertr/yggdrasil/.github/workflows/lighthouse.yml@8fd09ebb8df302082af843f3ef3d6627e4ee4235 # v3.2.0
     permissions:
       contents: read
     with:
@@ -280,7 +280,7 @@ jobs:
   # version with a known High or Critical vulnerability. Decision record 0306.
   dependency-review:
     name: Dependency Review
-    uses: zimmertr/yggdrasil/.github/workflows/dependency-review.yml@f07ae32a245ebbe8d0c5185c1c3409ff8eb9f493 # v3.1.11
+    uses: zimmertr/yggdrasil/.github/workflows/dependency-review.yml@8fd09ebb8df302082af843f3ef3d6627e4ee4235 # v3.2.0
     permissions:
       contents: read
 
