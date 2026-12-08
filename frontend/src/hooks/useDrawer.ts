@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
 /**
- * Whether the controls are open: the card over a desktop's map (record 0305),
+ * Whether the controls are open: the card over a desktop's map (record 0353),
  * the Controls sheet on a phone (record 0141).
  *
  * It starts open on a desktop and closed on a phone (#696), a shared link

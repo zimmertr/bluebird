@@ -262,7 +262,7 @@ describe('discoveryKeys', () => {
     )
   })
 
-  // Record 0306: a second area is a different search, and so is an area
+  // Record 0354: a second area is a different search, and so is an area
   // taken away.
   it('tells one area from two', () => {
     const other = { coordinates: [[[0, 0], [2, 0], [2, 2], [0, 0]]] }

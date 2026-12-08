@@ -4,7 +4,7 @@ import PanelSection from './PanelSection'
 import { render } from '../testSupport/render'
 import { CARD_SECTION, TEXT } from '../styles'
 
-// One of the controls' three sections under its heading (#825; record 0305):
+// One of the controls' three sections under its heading (#825; record 0353):
 // plain on a phone, and in a desk's card a button that opens the section and
 // collapses it to a line saying what it is set to.
 describe('PanelSection', () => {

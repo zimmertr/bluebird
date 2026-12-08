@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { PanelSectionId } from '../utils/controlsSummary'
 
 /**
- * Which section of a desk's controls card is open (#825; record 0305). One at
+ * Which section of a desk's controls card is open (#825; record 0353). One at
  * a time: opening a section collapses the one that was open, and a press on
  * the open one's heading collapses it. Destinations is open on arrival, where
  * every analysis starts. A committed report collapses every section to its

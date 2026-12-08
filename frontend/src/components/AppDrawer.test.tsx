@@ -116,7 +116,7 @@ function drawer(open: boolean, onClose = NOOP, over: Partial<ComponentProps<type
 }
 
 describe('AppDrawer', () => {
-  // A desk's search stands in the Destinations field (record 0306); a
+  // A desk's search stands in the Destinations field (record 0354); a
   // phone's is the map's pill, so its Controls sheet holds none.
   it('puts the search in a desk\'s panel and not in a phone\'s', () => {
     const { rerender } = render(drawer(true))
@@ -151,7 +151,7 @@ describe('AppDrawer', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  // A desk's controls are a card (record 0305) with nothing drawn behind it.
+  // A desk's controls are a card (record 0353) with nothing drawn behind it.
   it('stands as a card at a desk with no backdrop and no sheet', () => {
     const { container } = render(drawer(true))
     expect(container.querySelector('aside')?.previousElementSibling).toBeNull()
@@ -186,7 +186,7 @@ describe('AppDrawer', () => {
   })
 
   // The card hands the panel whether it is open, the section that is, and
-  // the press that opens another (record 0305).
+  // the press that opens another (record 0353).
   it('hands a desk\'s panel its card: the open section and the press', () => {
     const onSection = vi.fn()
     const { rerender } = render(drawer(true, NOOP, { onSection, section: 'forecast' }))

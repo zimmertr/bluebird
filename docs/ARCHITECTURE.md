@@ -9,7 +9,7 @@ When a full server-side analysis runs (an API caller on the keyed path, developm
 3. Batches the matched destinations into Open-Meteo weather requests, fetched concurrently under the weighted budget (the whole deployment's while the database holds it, the pod's otherwise), with the cloud deck's request beside them for every destination. Air quality rides alongside only when the ranking key or a bound needs it before the cut; otherwise it is attached to the returned rows after the cut, because the quota on this path is the pod's and shared.
 4. Applies the request's metric bounds, ranks by `sort_by` and `sort_desc`, and returns the top `limit` rows, with `total_matched` beside `total_queried`.
 
-Because the browser talks to Open-Meteo itself, that service sees each visitor's IP address and the coordinates being analyzed — the same information the server would otherwise send on the visitor's behalf. Wildfire perimeters are the exception among the browser-side data sources: they are fetched by the server into a shared snapshot (`app/services/nifc.py`) and served from `GET /api/wildfires`, because NIFC's quota belongs to NIFC's ArcGIS organization and is shared with every other consumer of the public dataset, so per-visitor requests competed for a resource none of them could see. Forest Service closure orders are the same call for the same reason: an ArcGIS feature service whose quota belongs to its organization (`app/services/usfs_closures.py`, `GET /api/closures`). Smoke plumes are the same call for a different reason — NOAA publishes one dated file a day, so a per-visitor fetch would be thousands of requests for one document (`app/services/hms.py`, `GET /api/smoke`). Rain-radar tiles and the snow-depth images are the counter-examples and stay in the browser: a viewport is a different set of images per visitor, so there is nothing shared for a snapshot to hold. Radar is cached at Iowa Environmental Mesonet's own edge; NOAA renders each snow image on request and refuses caching, so the browser is where that cost belongs rather than in a pod holding tiles for a layer most visitors never switch on. See [DATA.md](DATA.md#wildfires).
+Because the browser talks to Open-Meteo itself, that service sees each visitor's IP address and the coordinates being analyzed: the same information the server would otherwise send on the visitor's behalf. Wildfire perimeters are the exception among the browser-side data sources: they are fetched by the server into a shared snapshot (`app/services/nifc.py`) and served from `GET /api/wildfires`, because NIFC's quota belongs to NIFC's ArcGIS organization and is shared with every other consumer of the public dataset, so per-visitor requests competed for a resource none of them could see. Forest Service closure orders are the same call for the same reason: an ArcGIS feature service whose quota belongs to its organization (`app/services/usfs_closures.py`, `GET /api/closures`). Smoke plumes are the same call for a different reason: NOAA publishes one dated file a day, so a per-visitor fetch would be thousands of requests for one document (`app/services/hms.py`, `GET /api/smoke`). Rain-radar tiles and the snow-depth images are the counter-examples and stay in the browser: a viewport is a different set of images per visitor, so there is nothing shared for a snapshot to hold. Radar is cached at Iowa Environmental Mesonet's own edge; NOAA renders each snow image on request and refuses caching, so the browser is where that cost belongs rather than in a pod holding tiles for a layer most visitors never switch on. See [DATA.md](DATA.md#wildfires).
 
 The whole thing builds as a single multi-stage Docker image:
 
@@ -48,7 +48,7 @@ of a regex.
 
 None of the external APIs need a key. The three on the analysis path:
 
-- **Overpass** handles the OSM feature queries when the places table cannot answer: a deployment with no database, one whose first fill has not finished, or a search the database dropped. Two public endpoints are tried in order: `overpass-api.de`, then `maps.mail.ru` (ordered by measured success rate and latency; see the dated table in `osm/mirrors.py`). A third, `overpass.kumi.systems`, was dropped after it answered none of eight attempts in 30 days.
+- **Overpass** handles the OSM feature queries when the places table cannot answer: a deployment with no database, one whose first fill has not finished, or a search the database dropped. Two public endpoints are tried in order on the analyze routes: `overpass-api.de`, then `maps.mail.ru` (ordered by measured success rate and latency; see the dated table in `osm/mirrors.py`). `POST /api/destinations` asks both at once instead and takes the first good answer, because its one 20 s deadline is shorter than two attempts in turn. A third, `overpass.kumi.systems`, was dropped after it answered none of eight attempts in 30 days.
 - **Open-Meteo** provides the hourly forecast and air-quality data, batched up to 50 locations per request, and the archive that answers a window older than the forecast endpoint's reach.
 - **OpenFreeMap** serves the vector map tiles.
 
@@ -90,12 +90,16 @@ in [TRAFFIC.md](TRAFFIC.md#security-response-headers).
 
 ## The shared cache
 
-Since #760 every pod reads one PostgreSQL 18 database with PostGIS 3.6
+Since #760 every pod reads one PostgreSQL 19 database with PostGIS 3.7
 (`backend/app/db/`), which holds what the app would otherwise ask an upstream
 for again and again. Record: [0175](architectural-decision-records/0175-shared-cache-in-postgresql.md)
-A new major is a new cluster rather than an upgrade in place: the operator
-upgrades only between images on one OS, and everything in the database is a
-cache the fill and the refreshes rebuild. Record:
+A new major whose image stays on one OS is an upgrade in place: the operator
+stops every instance, runs `pg_upgrade` and clones the standbys again, and for
+those minutes each pod searches Overpass. Record:
+[0351](architectural-decision-records/0351-a-postgres-major-on-the-same-os-is-upgraded-in-place.md)
+A major whose image changes OS is a new cluster: the operator upgrades only
+between images on one OS, and everything in the database is a cache the fill
+and the refreshes rebuild. Record:
 [0198](architectural-decision-records/0198-a-new-postgres-major-is-a-new-cluster.md)
 
 - **Places.** Every place discovery can find, worldwide, one row per
@@ -153,10 +157,17 @@ The database is optional, and a pod runs in one of three modes:
   data the fill can rebuild. Record:
   [0183](architectural-decision-records/0183-previews-read-production-read-only.md)
 
-A database that drops or stops answering mid-request sends that request down
-the pod's own path, so a database fault never becomes a `500`. For the counters a call is
-bounded at 0.5 s, and one that fails pauses the shared path on that pod for
-30 s, so an outage costs one slow request rather than one per request. The
+A database that drops, refuses a statement or stops answering mid-request
+sends that request down the pod's own path, so a database fault never becomes
+a `500`. Every statement has a 3 s timeout on the server and every call a 5 s
+deadline on the pod, since a server on a half-open connection cannot enforce
+its own, and a new connection gives up after 3 s and keeps itself alive with
+TCP keepalives. A call that finds the database gone or stalled pauses every
+reader on that pod for 30 s, after which one request tries it again, so an
+outage costs one slow request rather than one per request. A statement past
+its timeout fails that call alone. For the counters a call is bounded at
+0.5 s, and one that fails pauses the counters' shared path on that pod for
+the same 30 s. The
 forecast cache stays per pod: only keyed API callers use it, so sharing it
 would change nothing a visitor sees.
 
@@ -220,9 +231,9 @@ minutes while the pipeline runs.
 
 ## Metrics
 
-The service emits Prometheus metrics (issue #77): request rate, errors, and duration per route template; per-mirror Overpass latency and failover counts; Open-Meteo batch latency, 429s by quota scope, weighted-call spend, pace waits, and sheds; cache hits and misses; per-bucket throttle counts; degraded-AQI batches; failed snapshot refreshes per overlay feed (`bluebird_forecast_snapshot_refresh_failures_total`, by `provider`, #580), which is the only sign of an upstream outage while the cache still serves its last good snapshot; every refresh of a shared-cache source by outcome (`bluebird_forecast_cache_refreshes_total`, by `cache` and `outcome`, #760); and the size distributions of the analyses people actually run. The counters wrap what the code already counts — the pacers in `app/ratelimit/upstream.py`, the hit/miss tallies on `TTLCache` — rather than keeping parallel books. Labels are bounded by construction (route templates, mirror hosts, closed outcome sets) and never carry coordinates or client identity; `backend/tests/test_telemetry.py` fails any sample that grows a label outside the allowlist.
+The service emits Prometheus metrics (issue #77): request rate, errors, and duration per route template; per-mirror Overpass latency and failover counts; Open-Meteo batch latency, 429s by quota scope, weighted-call spend, pace waits, and sheds; cache hits and misses; per-bucket throttle counts; degraded-AQI batches; failed snapshot refreshes per overlay feed (`bluebird_forecast_snapshot_refresh_failures_total`, by `provider`, #580), which is the only sign of an upstream outage while the cache still serves its last good snapshot; every refresh of a shared-cache source by outcome (`bluebird_forecast_cache_refreshes_total`, by `cache` and `outcome`, #760); and the size distributions of the analyses people actually run. The counters wrap what the code already counts (the pacers in `app/ratelimit/upstream.py`, the hit/miss tallies on `TTLCache`) rather than keeping parallel books. Labels are bounded by construction (route templates, mirror hosts, closed outcome sets) and never carry coordinates or client identity; `backend/tests/test_telemetry.py` fails any sample that grows a label outside the allowlist.
 
-The registry is served on its own port (`METRICS_PORT`, default 9464), never as a route on the app. That placement is a security boundary, not a convenience: the production gateway publishes `/api/*` by allowlist but passes non-API paths through to the pod, so a `/metrics` route on port 8000 would be publicly readable. The second port is unreachable through the gateway entirely, and the OpenAPI document stays unchanged. In Kubernetes the chart's PodMonitor scrapes the pod port directly — the Service never exposes it — and the cluster side (kube-prometheus-stack, Grafana, the bluebird dashboard) lives in `Kubernetes-Manifests` under `observability/`.
+The registry is served on its own port (`METRICS_PORT`, default 9464), never as a route on the app. That placement is a security boundary, not a convenience: the production gateway publishes `/api/*` by allowlist but passes non-API paths through to the pod, so a `/metrics` route on port 8000 would be publicly readable. The second port is unreachable through the gateway entirely, and the OpenAPI document stays unchanged. In Kubernetes the chart's PodMonitor scrapes the pod port directly (the Service never exposes it) and the cluster side (kube-prometheus-stack, Grafana, the bluebird dashboard) lives in `Kubernetes-Manifests` under `observability/`.
 
 ## Kubernetes Deployment
 

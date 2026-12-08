@@ -1,10 +1,10 @@
-# 0306. Every destination added is a chip in one field, with Search by list and Search by area beside it, and a search can hold several areas and several lists
+# 0354. Every destination added is a chip in one field, with Search by list and Search by area beside it, and a search can hold several areas and several lists
 
-- Status: Accepted. Supersedes [0137](0137-destinations-section-reordered.md), [0156](0156-destination-subheadings-say-search.md), [0286](0286-list-search-subheading.md) and [0288](0288-list-field-prompts-select-a-list.md) (the section is one field and two buttons, with no subheadings and no Coordinate list field). Amends [0263](0263-coordinate-search-loads-preset-lists.md) (a list is held by its id beside the reader's own rows, not loaded into their box) and [0305](0305-the-controls-stand-as-a-card-over-a-desks-map.md) (the card holds no search, and the Destinations line counts areas and names every list)
+- Status: Accepted. Supersedes [0137](0137-destinations-section-reordered.md), [0156](0156-destination-subheadings-say-search.md), [0286](0286-list-search-subheading.md) and [0288](0288-list-field-prompts-select-a-list.md) (the section is one field and two buttons, with no subheadings and no Coordinate list field). Amends [0263](0263-coordinate-search-loads-preset-lists.md) (a list is held by its id beside the reader's own rows, not loaded into their box) and [0353](0353-the-controls-stand-as-a-card-over-a-desks-map.md) (the card holds no search, and the Destinations line counts areas and names every list)
 - Date: 2026-11-17
 - Decider: the maintainer (TJ), who asked on 2026-11-17 for every list, area, searched place and map-picked place to stand as a chip with its × in the Destinations search, with several lists and several areas allowed; who moved the search into the section, named the buttons `Search by list` and `Search by area`, wrote both of their lines, dropped the line about pressing the map, and approved every string below; who chose a middle PR that both of #825's layout PRs build on, one discovery request per area, the phone's Controls sheet carrying the chips, and an area's chip opening it for editing; and who held the PR until a layout is picked
 - Issues and PRs: #825
-- Cited in code as: record 0306
+- Cited in code as: record 0354
 - Guide: [`frontend/src/components/CLAUDE.md`](../../frontend/src/components/CLAUDE.md), `DestinationsSection.tsx`, `DrawReadout.tsx`, `MapRows.tsx`; [`frontend/src/hooks/CLAUDE.md`](../../frontend/src/hooks/CLAUDE.md), `usePresetLists.ts`, `useDrawMode.ts`, `useDestinationInputs.ts`, `useDestinationCount.ts`; [`frontend/src/map/CLAUDE.md`](../../frontend/src/map/CLAUDE.md), `areasLayer.ts`; [`docs/USAGE.md`](../USAGE.md), Destinations
 
 ## Context
@@ -25,7 +25,7 @@ The Destinations section had three subsections, each a way in: the map's search 
 - **The draw readout.** `Press the map to place points` before the first point, then `2 of 3 points placed`, then `N points placed. Press Done or Analyze.` as before. The panel and the phone's draw bar both show it from the first press.
 - **The section's hover lights the map's features alone.** The ring around the map's pill went with the pill's place in the section (`ACCENT_RING`).
 
-- **The desk's card** (record 0305). The search it held under its header is the Destinations field's, so the card holds none, and shut it is hidden whole, the summary chip being the one way back. Its collapsed Destinations line counts the areas rather than one ring's points and names every list: `2 areas · Peaks · The Bulger List · 2 destinations`.
+- **The desk's card** (record 0353). The search it held under its header is the Destinations field's, so the card holds none, and shut it is hidden whole, the summary chip being the one way back. Its collapsed Destinations line counts the areas rather than one ring's points and names every list: `2 areas · Peaks · The Bulger List · 2 destinations`.
 
 The messages keep their wording: the area cap and the point count still say polygon, because those strings are approved and this PR adds only the ones above.
 

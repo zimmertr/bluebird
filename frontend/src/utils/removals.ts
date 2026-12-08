@@ -28,7 +28,7 @@ export function authoredScope(types: readonly string[], csv: string, lists: read
   // Sorted so checking peaks then lakes and lakes then peaks are one scope,
   // matching the reset comparison and the order-independent cache key upstream.
   // The ready-made lists are sorted for the same reason: adding two lists in
-  // either order asks for the same field (record 0306).
+  // either order asks for the same field (record 0354).
   return JSON.stringify({ types: [...types].sort(), csv: csv.trim(), lists: [...lists].sort() })
 }
 

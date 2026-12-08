@@ -40,14 +40,14 @@ export interface MapInputs {
   // A result card's aggregate head carried to another (TJ 2026-10-30).
   onMoveAggregate: (from: string, to: string) => void
   cameraPadBottomPx: number
-  // A desk's open controls card's reach from the map's left edge (record 0305).
+  // A desk's open controls card's reach from the map's left edge (record 0353).
   cameraPadLeftPx: number
   // Where the settled camera goes, and whether the reader moved it
   // (`map/camera.ts`). The share link's writer, which never renders.
   onCameraMove: (view: CameraView, readerMove: boolean) => void
   // The most positions a ring may carry, as /api/capabilities publishes it.
   maxPolygonPoints: number
-  // Every finished area (record 0306), which the opening frame fits.
+  // Every finished area (record 0354), which the opening frame fits.
   areas: readonly GeoPolygon[]
   // The 3D button's press, asking for the terrain on or off (#799). The
   // switch is the overlays', so the button, the link and the map agree.

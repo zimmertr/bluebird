@@ -7,7 +7,7 @@ type Props = { analysisSeq: number; held: PanelSectionId | null }
 const start = (initialProps: Props = { analysisSeq: 0, held: null }) =>
   renderHook((p: Props) => useCardSections(p), { initialProps })
 
-// Which section of a desk's controls card is open (#825; record 0305).
+// Which section of a desk's controls card is open (#825; record 0353).
 describe('useCardSections', () => {
   it('opens on Destinations, where every analysis starts', () => {
     expect(start().result.current.section).toBe('destinations')

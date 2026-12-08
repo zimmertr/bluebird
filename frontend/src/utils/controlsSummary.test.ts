@@ -29,7 +29,7 @@ describe('controlsSummary', () => {
   })
 })
 
-// The lines a desk's card shows for a collapsed section (record 0305), in the
+// The lines a desk's card shows for a collapsed section (record 0353), in the
 // words the maintainer approved on 2026-11-16.
 describe('destinationsSummary', () => {
   const NONE = { areas: 0, kinds: [], listNames: [], pointDestinations: 0 }

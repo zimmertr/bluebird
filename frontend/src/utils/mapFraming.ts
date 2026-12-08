@@ -84,7 +84,7 @@ export function anyPointInView(points: { x: number; y: number }[], width: number
 /**
  * A framing call's inset, with the results sheet's share of the bottom edge
  * added to it (#249), and a desk's open controls card's share of the left
- * one (record 0305).
+ * one (record 0353).
  *
  * Every `fitBounds` in `MapView` takes the object form, which MapLibre bakes
  * into the computed centre and zoom and then drops — so the padding never

@@ -12,9 +12,10 @@ import type {
 import { geoKey } from './points'
 import { AnalysisRefusalError, customRows, resolveCustomOnly, runClientAnalysis, withKnownTypes } from './clientAnalyze'
 import type { LatePatch } from './clientAnalyze'
+import type { LateSnow } from './snowHistory'
 import { type IdentityMap, NO_IDENTITY, withIdentity, withLearnedElevation } from './elevationLookup'
 import type { ElevationLookup } from '../hooks/useElevationLookup'
-import { postDestinations } from './apiFetch'
+import { API_UNREACHABLE_MESSAGE, discoverDestinations, isOwnError } from './apiFetch'
 import { resolveWindow, windowSource, type WindowLimits } from './forecastWindow'
 import { comparedInPlay } from './model/modelSelection'
 import { holdForecasts, reusableForecasts, type HeldForecasts } from './forecastReuse'
@@ -41,10 +42,10 @@ import { holdForecasts, reusableForecasts, type HeldForecasts } from './forecast
 /**
  * What a discovery failure with no readable body says (#579, approved by the
  * maintainer 2026-10-01). The pod always answers with a `detail`, so a reply
- * without one was replaced on its way here: an edge proxy swaps the pod's
- * discovery 502 for a page of its own, and a 504 is a proxy's by definition
- * (docs/API.md). Both are the map service not answering, so they say so in
- * the pod's own sentence for it. Anything else is a failure nobody described,
+ * without one was replaced on its way here. A 504 is a proxy's by definition
+ * (docs/API.md), so it says the map service is not answering in the pod's own
+ * sentence for it; a 502 or a 530 the pod did not write reads as the pod
+ * itself being unreachable (`readErrorBody`, record 0343). Anything else is a failure nobody described,
  * in the pod's sentence for that. A bare "HTTP 502" was the reader's only
  * account before, against the copy rules in docs/STYLES.md.
  */
@@ -68,6 +69,12 @@ export async function readErrorBody(res: Response): Promise<{ message: string; r
             .join('; ')
         : ''
   const refusal = body.found != null ? body : null
+  // A 502 or a 530 the pod did not write is the edge saying the pod itself is
+  // not answering (record 0343), which is Bluebird Forecast being offline and
+  // not OpenStreetMap. The pod's own 502 says what it says.
+  if ((res.status === 502 || res.status === 530) && !isOwnError(body)) {
+    return { message: API_UNREACHABLE_MESSAGE, refusal: null }
+  }
   const fallback =
     res.status === 502 || res.status === 504 ? DISCOVERY_UNAVAILABLE_MESSAGE : UNDESCRIBED_FAILURE_MESSAGE
   return { message: message || fallback, refusal }
@@ -89,7 +96,7 @@ function discoveredKey(d: DiscoveredDestination): string {
 }
 
 /**
- * Several areas' fields as one (record 0306), in the order the areas were
+ * Several areas' fields as one (record 0354), in the order the areas were
  * drawn, each destination once. The pod answers each area on its own, so the
  * union is the browser's: the first answer's row wins a tie. `totalFound` adds
  * what each area reported, or each one's rows where it reported none, so it
@@ -117,7 +124,7 @@ export function mergeDiscovered(fields: readonly Discovered[]): Discovered {
 
 // A polygon run's server calls: what is in each area? One call an area, one
 // after another, because the pod runs one discovery per address at a time
-// and a second would only wait (record 0306). A run with no area never comes
+// and a second would only wait (record 0354). A run with no area never comes
 // this way. Its field is the list it was sent, and
 // `runAnalysisPipeline` resolves that list beside the forecasts instead
 // (`resolveCustomOnly`, #643).
@@ -170,7 +177,7 @@ async function discoverArea(
       ? { custom_destinations: withLearnedElevation(customList, known), elevation_lookup: false }
       : {}),
   }
-  const discovered = await discoveryAnswer(await postDestinations(discoveryRequest, signal))
+  const discovered = await discoveryAnswer(await discoverDestinations(discoveryRequest, signal))
   return {
     candidates: withIdentity(discovered.destinations, known),
     totalFound: discovered.total_found ?? null,
@@ -222,7 +229,7 @@ export interface PipelineOptions {
   // What the places the server answers as "custom" really are, by coordinate
   // (`knownTypes`, #545). Applied before anything reads a row's type.
   knownTypes?: Readonly<Record<string, string>>
-  // The areas this run discovers in, in order (record 0306). Empty or absent
+  // The areas this run discovers in, in order (record 0354). Empty or absent
   // for a run of the reader's list alone, which discovers nothing.
   areas?: readonly GeoPolygon[]
   // The field a failed run of these same areas found (#782). A polygon run
@@ -252,6 +259,9 @@ export interface PipelineResult {
   // the rows it changed (each reduced again at its height) and the columns
   // still worth holding. Rejects only on abort.
   late: Promise<LatePatch> | null
+  // The snow depth answer, when it had not come in time for the report
+  // (record 0341). Rejects only on abort.
+  lateSnow: Promise<LateSnow> | null
 }
 
 export async function runAnalysisPipeline(request: AnalyzeRequest, options: PipelineOptions): Promise<PipelineResult> {
@@ -299,7 +309,7 @@ export async function runAnalysisPipeline(request: AnalyzeRequest, options: Pipe
   }
   onDiscovered(found)
 
-  const { response, universe, aqiFailed, columns, late } = await runClientAnalysis(request, found.candidates, window.startMs, window.endMs, {
+  const { response, universe, aqiFailed, cloudFailed, columns, late, lateSnow } = await runClientAnalysis(request, found.candidates, window.startMs, window.endMs, {
     signal,
     resolving,
     // The one clock the window and the reuse check above read, so the
@@ -333,11 +343,12 @@ export async function runAnalysisPipeline(request: AnalyzeRequest, options: Pipe
       truncated: response.truncated || found.truncated,
     },
     field: universe,
-    held: holdForecasts(reuse, universe, response.times ?? [], asked, now(), aqiFailed, columns),
+    held: holdForecasts(reuse, universe, response.times ?? [], asked, now(), aqiFailed, columns, cloudFailed),
     // Only while an answer is still coming: a run that waited for the lookup
     // holds the columns of the rows it could not place for a later run, and
     // those rows have nothing left to wait for.
     pending: late ? new Set(columns.keys()) : new Set(),
     late,
+    lateSnow,
   }
 }

@@ -15,7 +15,7 @@ export interface PresetListsInputs {
 const NO_ROWS: readonly CustomDestination[] = []
 
 /**
- * The ready-made lists the reader added (record 0306): which ones, in order,
+ * The ready-made lists the reader added (record 0354): which ones, in order,
  * and the rows of each that has arrived.
  *
  * A list is held by its id and fetched on its own, beside the reader's own

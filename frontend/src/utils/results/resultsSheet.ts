@@ -202,7 +202,7 @@ export const PLAYER_ROOM_PX = FAB_GAP_PX + TRANSPORT_HEIGHT_PX
  * three-digit Removed count wrapped the button group onto a line of its own,
  * 85px (#714, measured 2026-10-20). Counted at 36 there, the map came up 23 or
  * 49px short of the room the floor below keeps for it whenever the floor bound.
- * A desk's bar is the window's width since #825 (record 0305), 1024px at the
+ * A desk's bar is the window's width since #825 (record 0353), 1024px at the
  * least, so it is the one line; the measurement stays for whatever makes a
  * bar taller next.
  */
@@ -429,7 +429,7 @@ export const MAP_EDGE_INSET_PX = 12
 
 /**
  * How far a desk's open controls card reaches in from the map's left edge
- * (record 0305): the inset it stands at and its 361px (`DESK_CARD.card`;
+ * (record 0353): the inset it stands at and its 361px (`DESK_CARD.card`;
  * `styles.test.ts` holds the two to one number). What a framing move leaves
  * clear on that edge while the card is open (`framePadding`).
  */
@@ -457,7 +457,7 @@ export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CA
 
 /**
  * The same line while the chip row stands beside a desk's open controls card
- * (record 0305): one inset past the card's right edge, so the legend card's
+ * (record 0353): one inset past the card's right edge, so the legend card's
  * right edge is the controls card's width and that inset further in, and the
  * line is twice that wider. 1610px.
  */
@@ -485,7 +485,7 @@ export const LEGEND_UNDER_CARD_MIN_PX = 120
 
 /**
  * Where the chip row stands around a desk's open controls card (record
- * 0305): under it, in the card's own column, or beside it, as the map's
+ * 0353): under it, in the card's own column, or beside it, as the map's
  * first row. `cardPx` is the card's height as it stands, and `menuPx` the
  * most a chip's menu may stand under the row there, down to one inset over
  * the window's foot: the Layers menu is taller than the map left under the
@@ -565,7 +565,7 @@ export function legendRowVars(chips: CardChips): Record<string, string> {
  *
  * Where the rows end, and the line the card clears the player under, are
  * two custom properties the rows publish (`legendRowVars`), because around a
- * desk's open controls card (record 0305) both move with where the chip row
+ * desk's open controls card (record 0353) both move with where the chip row
  * stands, which only the rows know (`cardChips`). Unset, they are the two
  * rows of a shut card and of a phone.
  */

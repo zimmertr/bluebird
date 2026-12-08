@@ -39,11 +39,11 @@ import type { ChartMetric, ChartMetrics } from '../utils/chart/chartData'
 // props, beside the code that reads it.
 
 /**
- * A desk's card around the panel (#825; record 0305): whether it is open,
+ * A desk's card around the panel (#825; record 0353): whether it is open,
  * and which of the three sections is. Shut, everything is hidden rather than
  * unmounted, so the panel's state and a link's run on open outlive a close.
  * The search it held under its header is the Destinations field's since
- * record 0306.
+ * record 0354.
  */
 export interface PanelCard {
   open: boolean
@@ -122,7 +122,7 @@ interface Props {
   // or takes away (record 0290; `useChartMetrics`).
   charted: ChartMetrics
   onChart: (keys: readonly ChartMetric[], on: boolean) => void
-  // A desk's card (record 0305). Absent on a phone, and where the panel is
+  // A desk's card (record 0353). Absent on a phone, and where the panel is
   // drawn whole with no card around it.
   card?: PanelCard
 }

@@ -48,6 +48,15 @@ flowchart LR
   (autoscaled between 3 and 10 replicas; the canary adds one pod through its
   analysis steps and a full set at promotion).
 
+When the pod or the tunnel is down, Cloudflare answers for it, with a `502`
+or a `530` and a page of its own rather than the app's JSON `error` object. So
+the browser reads a `502` or `530` without that object as Bluebird Forecast
+being offline, and asks a ring's `POST /api/destinations` once more after it,
+or after 22 seconds with no answer at all, before it gives up. However, a
+`502` the pod wrote itself keeps its own sentence and is not asked again,
+because the pod has already tried both of its sources behind it. Record:
+[0343](architectural-decision-records/0343-discovery-fifteen-seconds-and-one-retry.md)
+
 There is deliberately **no Envoy/Istio rate limiting layer**. Istio still has
 no first-class rate-limit API; the mechanism is a raw `EnvoyFilter` wrapping
 `envoy.filters.http.local_ratelimit`, which is per-pod (same imprecision as
@@ -77,7 +86,7 @@ path, so a keyed script that fans out is under the same 20-in-10-seconds
 ceiling as anybody else, and the analyze bucket still applies to it too. This rule is configured via the Cloudflare
 API, not in git; if it changes, change this table in the same breath.
 
-> **Status:** applied and verified 2026-07-28 — a 25-request burst passed ~20,
+> **Status:** applied and verified 2026-07-28, a 25-request burst passed ~20,
 > then received edge `429`s with `Retry-After: 10`, recovered after the
 > window, and left non-`/api/` paths untouched. Counting is per Cloudflare
 > colo, so a client spread across colos can briefly exceed the nominal
@@ -92,7 +101,10 @@ weighted budgets count in it, so each is one limit for the whole deployment
 [#65](https://github.com/zimmertr/bluebird/issues/65)). Everywhere else they
 count in each pod's memory as they always did: with no database, on a
 read-only preview, and for any call the database does not answer within
-0.5 s, after which that pod leaves the database alone for 30 s. Per pod, with
+0.5 s, after which that pod's guards leave the database alone for 30 s. A
+connection the database cannot give or keep pauses every reader on the pod
+for the same 30 s, the places table's included, and then one request tries it
+again. Per pod, with
 R replicas the effective ceiling is about R times the configured number, and
 that slop is accepted (the goal is a bound, not precision). The discovery slot
 and the in-flight caps stay per pod either way. Record:
@@ -114,6 +126,7 @@ buckets are also published to clients by `GET /api/capabilities`, under
 | closures | `GET /api/closures` |
 | landmarks | `GET /api/landmarks` |
 | snow depth | `POST /api/snow-depth` |
+| reports | `POST /api/reports` |
 
 Each bucket's rate and burst are published under `limits.rate`; the three
 overlay buckets and the landmarks bucket are the loosest, because a pan costs
@@ -157,7 +170,10 @@ cost ([#627](https://github.com/zimmertr/bluebird/issues/627), record
   (`DISCOVERY_IN_FLIGHT_PER_CLIENT`, not an env knob), on each pod. The places
   table answers in milliseconds, but where it cannot, an Overpass query runs
   5 to 25 s against two slots per mirror that the whole pod shares, and an
-  address inside its bucket could otherwise hold all of them. A second
+  address inside its bucket could otherwise hold all of them. Everything the
+  slot covers on `POST /api/destinations` shares one 20 s deadline, counted
+  from when the slot is held, so a discovery from the same address waits at
+  most that long for the one ahead of it. A second
   discovery from the same address waits for the first, up to
   `UPSTREAM_BUDGET_WAIT_S`, and then gets the bucket's own `429`; another
   address's discovery is never behind it. The web app sends at most one discovery per
@@ -533,7 +549,7 @@ self-hosted instance would keep the defect.
 | Everything outside `/assets/`: the document, the legal pages, `/docs`, `swagger-ui/`, the icons, `/api/*`, and errors | `no-cache` | Always revalidate. The document names the hashed chunks, so a stale one asks for files the new image does not hold. Starlette answers `If-None-Match` and `If-Modified-Since` with a `304` and no body, so the cost is one small round trip per page load. The unhashed files change with a version bump and need the same rule. |
 | A response under `/assets/` with a status below 400 | `public, max-age=31536000, immutable` | The file name carries the content hash, so the URL never changes meaning. |
 | An error under `/assets/` | `no-cache` | A cached `404` for a year outlasts the release that would have corrected it. |
-| `GET /api/capabilities` | `public, max-age=60` | Every visitor fetches it once on load, and it answers the same bytes to all of them until a deploy changes a constant ([#337](https://github.com/zimmertr/bluebird/issues/337)). Staleness costs nothing: the numbers only bound what a client offers, the server enforces the real ones on every request, and a client that cannot fetch it at all falls back to compiled constants ([#152](https://github.com/zimmertr/bluebird/issues/152)). |
+| `GET /api/capabilities` | `public, max-age=60` | Every visitor fetches it once on load, and it answers the same bytes to all of them until a deploy changes a constant ([#337](https://github.com/zimmertr/bluebird/issues/337)). Staleness costs nothing: the numbers only bound what a client offers, the server enforces the real ones on every request, and a client that cannot fetch it at all falls back to compiled constants ([#152](https://github.com/zimmertr/bluebird/issues/152)). The browser gives each ask 5 seconds and asks twice before it falls back, so a hung pod holds a shared link for 10 seconds at most. |
 
 `no-cache` fixes the next page load and nothing before it. A tab that loaded
 the old document still asks for the old chunk names when it first reaches a
@@ -576,8 +592,8 @@ release.
 
 | Provider | Called by | From | Policy | Governor |
 | --- | --- | --- | --- | --- |
-| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) (`overpass-api.de`, `maps.mail.ru`) | backend (`services/osm/`), only while the places table cannot answer: no database, a first fill not finished, or a search the database dropped (#760). Then 1 query per discovery/analysis plus 1 to resolve a custom list's coordinates (batched, so one query covers a whole 100-row paste), 2-mirror failover. With the table, the daily update (`services/places/update.py`) sends at most 1 query an hour, naming by id every shape a day file could not place (up to 2,000; 1,147 that could have moved on day 5149, 2026-10-17), and a second only for an area made only of other areas. Discovery gives each mirror its 25 s; the coordinate lookup splits its 24 s deadline evenly across the mirrors, so it asks the second one inside that deadline and each attempt asks the server for no more than its own share | cluster egress IP | ~2 slots per IP **per mirror operator** (overpass-api.de documents 2) | `UPSTREAM_CONCURRENCY_OVERPASS=2` per pod **per mirror** — one budget per endpoint, slot held only while that mirror's request is in flight, released before failover |
-| [Open-Meteo forecast](https://open-meteo.com) | **browser** (`openMeteo.ts`) for the web app; backend (`weather.py`) only for unkeyed API callers | each visitor's own IP; cluster egress IP for the server path | **weighted calls** per IP: 600/min, 5,000/hr, 10,000/day (see accounting below), non-commercial; and at most 5 requests open per IP on each host, the sixth refused with a 429 `Too many concurrent requests` (measured 2026-10-21) | browser: a pacer that spends at most ~550 weighted calls in any 60 seconds on the visitor's own quota, at most 4 requests open on each host in one pool that the weather, cloud, forecast grid and model comparison fetches share, a 15-min per-location result cache, one automatic minutely-429 resume, one more ask a second after a `Too many concurrent requests` refusal, a weather or cloud batch that times out or finds no host asked again at once and then after waits of 10, 20 and 30 s, counted down as `Open-Meteo is unavailable · retrying in Ns`, before the analysis fails (record [0296](architectural-decision-records/0296-outlast-a-stuck-open-meteo-host.md)), and abort-on-first-failure so nothing spends after the outcome is decided. Before any of that, an analysis whose weighted cost on any one host is past the published hourly figure (`limits.open_meteo_hourly_calls`), priced per host like the minute bucket (the weather, the cloud column and every compared model on this host or the archive's, air quality on its own), is held at the Analyze button when its count is known and refused after discovery when it is not, so it never spends the hour and then fails on the hourly 429 (#803). Server path: `UPSTREAM_WEIGHT_PER_MINUTE_WEATHER=550`, held the same way to any 60 seconds, in one window for the whole deployment while the database holds it (#760). Without it each pod gets the full safe rate, not a per-replica share, because one analysis runs end to end on one pod and must cover its whole fan-out, so the cluster can exceed 550/min when several pods fetch at once; accepted, since this path is the exception and the per-minute pacer never bounded the hourly or daily quotas anyway + in-flight cap 4 per pod, shared by the weather and cloud batches, so one pod stays under the host's 5 + the same one-second resume after a concurrency refusal + the same cache |
+| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) (`overpass-api.de`, `maps.mail.ru`) | backend (`services/osm/`), only while the places table cannot answer: no database, a first fill not finished, or a search the database dropped (#760). Then 1 query per discovery/analysis plus 1 to resolve a custom list's coordinates (batched, so one query covers a whole 100-row paste), on 2 mirrors. With the table, the daily update (`services/places/update.py`) sends at most 1 query an hour, naming by id every shape a day file could not place (up to 2,000; 1,147 that could have moved on day 5149, 2026-10-17), and a second only for an area made only of other areas. `POST /api/destinations` asks both mirrors at once inside its 20 s deadline and cancels the slower one when the first answers, holding a mirror that failed in the last 2 minutes back until the other has failed too, and each query asks the server for no more than the time left. That spends a slot at each operator per search where failover spent the second only when the first failed, and a cancelled query keeps the loser's server busy until its own timeout; it is accepted because Overpass is only the fallback for a search the table could not answer. The analyze routes' discovery fails over, giving each mirror its 25 s; the coordinate lookup splits its 24 s deadline, or what is left of the route's, evenly across the mirrors, so it asks the second one inside that deadline and each attempt asks the server for no more than its own share | cluster egress IP | ~2 slots per IP **per mirror operator** (overpass-api.de documents 2) | `UPSTREAM_CONCURRENCY_OVERPASS=2` per pod **per mirror**: one budget per endpoint, slot held only while that mirror's request is in flight, released before failover |
+| [Open-Meteo forecast](https://open-meteo.com) | **browser** (`openMeteo.ts`) for the web app; backend (`weather.py`) only for unkeyed API callers | each visitor's own IP; cluster egress IP for the server path | **weighted calls** per IP: 600/min, 5,000/hr, 10,000/day (see accounting below), non-commercial; and at most 5 requests open per IP on each host, the sixth refused with a 429 `Too many concurrent requests` (measured 2026-10-21) | browser: a pacer that spends at most ~550 weighted calls in any 60 seconds on the visitor's own quota, at most 4 requests open on each host in one pool that the weather, cloud, forecast grid and model comparison fetches share, a 15-min per-location result cache, one automatic minutely-429 resume, one more ask a second after a `Too many concurrent requests` refusal, a weather or cloud batch that times out (12 s), finds no host or meets a 5xx asked again at once and then of the next published source (`open_meteo_sources` on `/api/capabilities`, the deployment's mirrors before these hosts), a second copy of a request still out after the host's measured 95th percentile (at most four a run, on the fifth slot the host admits, never queued behind the pacer), and once every source has failed one 30 s window per run with waits of 5, 10 and 15 s, counted down as `Open-Meteo is unavailable · retrying in Ns`, before the analysis fails (record [0345](architectural-decision-records/0345-weather-sources-hedged-under-one-run-window.md), superseding [0296](architectural-decision-records/0296-outlast-a-stuck-open-meteo-host.md)), and abort-on-first-failure so nothing spends after the outcome is decided. Before any of that, an analysis whose weighted cost on any one host is past the published hourly figure (`limits.open_meteo_hourly_calls`), priced per host like the minute bucket (the weather, the cloud column and every compared model on this host or the archive's, air quality on its own), is held at the Analyze button when its count is known and refused after discovery when it is not, so it never spends the hour and then fails on the hourly 429 (#803). Server path: `UPSTREAM_WEIGHT_PER_MINUTE_WEATHER=550`, held the same way to any 60 seconds, in one window for the whole deployment while the database holds it (#760). Without it each pod gets the full safe rate, not a per-replica share, because one analysis runs end to end on one pod and must cover its whole fan-out, so the cluster can exceed 550/min when several pods fetch at once; accepted, since this path is the exception and the per-minute pacer never bounded the hourly or daily quotas anyway + in-flight cap 4 per pod, shared by the weather and cloud batches, so one pod stays under the host's 5 + the same one-second resume after a concurrency refusal + the same cache |
 | [Open-Meteo air quality](https://open-meteo.com/en/docs/air-quality-api) | same split, best-effort on both paths. The **browser** fetches AQI for the whole field alongside the weather, because air quality is metered as its own per-visitor quota (measured 2026-10-21) and an AQI ranking must be a live knob; the **server** path fetches it lazily, for the displayed rows only, unless the ranking key or a bound is an AQI metric | same split | same accounting, metered separately (measured 2026-10-21), and its own 5 open requests per IP | browser and server: same pacing shape (`UPSTREAM_WEIGHT_PER_MINUTE_AQI=550`, shared the same way, and undivided per pod without the database for the same reason), and the same 4 open requests, in a pool apart from the weather host's. Failures degrade to null. A concurrency refusal is asked once more a second later, and any other 429, or a second concurrency refusal, short-circuits the remaining AQI batches |
 | [Open-Meteo archive](https://open-meteo.com/en/docs/historical-weather-api) (`archive-api.open-meteo.com`, and `customer-archive-api` for a keyed caller) | the same two callers as the row above, for a window older than `limits.past_data_days` (issue #123). A window that crosses that boundary is fetched from both, one request per endpoint per batch, so it costs two calls where an ordinary window costs one | same split | same weighted accounting, and the same quota the forecast endpoint spends | identical to the row above: the same pacer, the same in-flight cap (in the browser a pool of its own, because the archive host counts its open requests apart), and the same 15-min per-location cache, which keys on WHICH endpoint answered so the two cannot serve each other's rows |
 | [Open-Meteo forecast, customer host](https://open-meteo.com) (`customer-api.open-meteo.com`) | backend (`weather.py`) for an API caller that sent `X-Open-Meteo-Key`, same batching and cache as the free host | cluster egress IP, but the quota owner is the **caller** | the key's own plan, whatever the caller bought | no weighted pacer, because the pod's budget meters the pod's quota and this spends the caller's. The in-flight cap of 4 and the per-client analyze bucket still apply, and so does the 15-min per-location cache, which is shared with the free-tier path |
@@ -598,14 +614,14 @@ release.
 | [EOX](https://s2maps.eu) (`tiles.maps.eox.at`; satellite) | **browser**, Sentinel-2 cloudless tiles per visible tile, under USGS's, to zoom 14 and stretched past it (#799) | visitor IP | keyless; the imagery is CC BY-NC-SA 4.0, so noncommercial use only | off by default, as for USGS. A failed tile from either host is asked again once per browser `online` event |
 | Open-Meteo forecast + air quality (forecast grid overlay) | **browser** (`useForecastGrid.ts`), 1 lattice of ≤ 600 points per analysis while the layer is on, weather, the cloud column and AQI concurrently | visitor IP | same weighted accounting as the rows above, on the same per-visitor quota | off by default, and the toggle is the spend gate: nothing is fetched until it is on with an analysis held. Sequenced behind the ranked report by construction, so it can never delay a ranking; capped at 600 cells by coarsening the lattice; shares the ranked fetch's ~550 weighted/min pacer, its 4 open requests per host and its 15-min per-location cache, so a re-toggle or a second analysis over the same ground costs ~0, and a grid fetch beside an analysis waits its turn on the host rather than opening more |
 
-Everything the browser fetches itself costs our egress IP nothing — that is
+Everything the browser fetches itself costs our egress IP nothing: that is
 [#170](https://github.com/zimmertr/bluebird/issues/170): the web app calls
 `POST /api/destinations` (one read of the places table, or one Overpass query
 on a deployment without it) and attaches forecasts itself,
 so a browser analysis spends the visitor's Open-Meteo quota, not ours. A
 custom-CSV analysis makes that one call too, to resolve its coordinates
 against OSM for the elevation a coordinate pair cannot carry
-([#207](https://github.com/zimmertr/bluebird/issues/207)) — cheap, cached per
+([#207](https://github.com/zimmertr/bluebird/issues/207)): cheap, cached per
 coordinate set, and skipped entirely when every row already knows its
 elevation, which is why a pins-only refresh still touches no server endpoint
 at all (an accepted observability trade: those analyses do not appear in
@@ -690,8 +706,8 @@ page takes Models beside Variables and multiplies the two. Every request this
 service makes today names one model, so that term is 1.
 
 **The variable factor is no longer 1.** A weather request carries 15 variables
-from the pod and 16 from the browser — the browser adds the wind bearing the
-map's playback arrows read — so the factor is 1.5 and 1.6 respectively. Every
+from the pod and 16 from the browser (the browser adds the wind bearing the
+map's playback arrows read) so the factor is 1.5 and 1.6 respectively. Every
 set before the five level temperatures
 ([#443](https://github.com/zimmertr/bluebird/issues/443)) rode inside the floor
 of 1, which is why the numbers below rose by half then, and snowfall
@@ -699,7 +715,7 @@ of 1, which is why the numbers below rose by half then, and snowfall
 The same 50-location 16-day batch therefore costs 85.7 weighted calls from the
 pod (50 × 16/14 × 1.5) and 91.4 from the browser (50 × 16/14 × 1.6), not 57. The air-quality
 request is one variable and is unaffected. **Every capacity
-number in this file is written in this unit** — the 2026-07-29 incident
+number in this file is written in this unit**: the 2026-07-29 incident
 happened because three layers of this system priced spend in HTTP requests
 and were consistently wrong by the batch factor of 50.
 
@@ -738,7 +754,7 @@ the cloud column (600 × 16/14 × 1) and ~600 for air quality, which the same
 pacers spread over roughly a further three minutes *after* the
 ranking has landed. It takes turns with any analysis on the same 4 open
 requests per host. It is
-never on the critical path — the fetch starts when the report commits — so
+never on the critical path (the fetch starts when the report commits) so
 the worst case above is unchanged for the numbers a user is waiting on.
 The overlay exists only in the browser, so it never lands on the cluster
 egress IP at all. The

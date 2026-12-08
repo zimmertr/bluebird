@@ -211,7 +211,7 @@ export interface PanelState {
   windowMs: { startMs: number; endMs: number }
   forecastModel: string
   comparedModels: readonly string[]
-  /** Every finished area, in order (record 0306). */
+  /** Every finished area, in order (record 0354). */
   areas: readonly { coordinates: number[][][] }[]
   destinationTypes: readonly string[]
   includeUnnamedPeaks: boolean

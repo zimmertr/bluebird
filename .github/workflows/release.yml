@@ -1,9 +1,9 @@
 name: Release
 
-# Every merge to main releases through yggdrasil's release module. GitVersion
+# Every merge to main releases through yggdrasil's release module, which
 # reads the bump from the squash commit's title; both images are built for
-# linux/amd64 and linux/arm64, pushed under that version and scanned on each
-# platform; the commit is tagged and released only when every scan passes;
+# linux/amd64 and linux/arm64, pushed under that version with signed
+# provenance, and scanned on each platform; the commit is tagged and released only when every scan passes;
 # then two self-merging PRs point Kubernetes-Manifests and bluebird-helm at
 # the release. Decision records 0278 and 0280.
 #
@@ -28,10 +28,12 @@ permissions: {}
 jobs:
   release:
     name: Release
-    uses: zimmertr/yggdrasil/.github/workflows/release.yml@7334b63cf3382c91bf1e79343d04ad6139b7251c # v2.1.2
+    uses: zimmertr/yggdrasil/.github/workflows/release.yml@7965387d85559934e1f73c00ad6490f501d8972a # v3.2.2
     permissions:
       contents: write # the tag and release
       packages: write # the two images, pushed to ghcr.io/zimmertr
+      attestations: write # their signed build provenance
+      id-token: write # the token Sigstore signs it with
     with:
       # amd64 for the cluster, arm64 for Apple Silicon and Graviton pulls. The
       # planet fill (#760) is released beside the app at the same version,

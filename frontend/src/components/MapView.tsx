@@ -25,17 +25,19 @@ import type { PendingDestination } from '../utils/customList'
 import { ringPolygon, ringToPts } from '../utils/drawGeometry'
 import { useIsDesktop } from '../hooks/useIsDesktop'
 import { createMapController, type MapInputs } from '../map/controller'
-import { STYLE } from '../map/basemap'
+import { FALLBACK_STYLE, STYLE } from '../map/basemap'
 import { addAttribution, addControls, placeControl, type CornerSlots, type MapControls } from '../map/controls'
 import { mountFeatures, type MapFeatures } from '../map/features'
 import { watchView } from '../map/viewWatch'
 import { watchBasemap } from '../map/basemapWatch'
+import { reportMapLoad } from '../utils/runReport'
 import { BASEMAP_STYLE_OPTIONS } from '../utils/basemapCredit'
 import { createPopupBoard } from '../map/popups'
 import { createCentring } from '../map/centring'
 import { CAMERA_MS, FIT_PADDING_PX, PLACE_PADDING_PX } from '../map/mapStyles'
 import { type BaseOpacity, opacityOf } from '../utils/baseMapOpacity'
 import type { GridCell, GridSpec, GridStyle } from '../utils/forecastGrid/forecastGrid'
+import type { FailingLayer } from '../utils/layerFailures'
 
 /** Where the map stands, enough to put it back (#536). */
 /** A rectangle in viewport pixels, the shape `getBoundingClientRect` answers. */
@@ -68,7 +70,7 @@ export interface MapViewHandle {
   framePolygon: () => void
   finishDrawing: () => GeoPolygon | null
   // Replace the editable ring outright: null empties it (Cancel, Done, a new
-  // area), an area loads it for editing (record 0306).
+  // area), an area loads it for editing (record 0354).
   restoreRing: (ring: GeoPolygon | null) => void
   // `padBottomPx` frames the place for a sheet that is about to open rather
   // than the one on screen (#696); without it the camera pads for what is
@@ -109,7 +111,7 @@ interface Props {
   // click could add, so a destination method with no control in the panel
   // still has somewhere to point. Mirrors the ring the search box gets.
   pointedPois: boolean
-  // Every finished area, drawn as its shape and its number (record 0306),
+  // Every finished area, drawn as its shape and its number (record 0354),
   // and framed on load with the points below, so a link opens on its areas.
   areas: readonly GeoPolygon[]
   // The area the editable ring is, whose own shape is left out while it is
@@ -228,7 +230,7 @@ interface Props {
   // RESTING lift, so a drag never re-frames the camera under the reader's hand.
   cameraPadBottomPx: number
   // How far a desk's open controls card reaches in from the map's left edge,
-  // which a framing move leaves empty too (record 0305); 0 while the card is
+  // which a framing move leaves empty too (record 0353); 0 while the card is
   // shut and on a phone.
   cameraPadLeftPx: number
   // The camera a `?view=` link opened on, or null. Read once, when the map is
@@ -242,6 +244,11 @@ interface Props {
   // the note below Analyze (#580). A state setter, so stable: the watch is
   // registered once, with the map, and keeps the one it was handed.
   onBasemapFailed: (failed: boolean) => void
+  // Whether each pod layer is on and failing (`utils/layerFailures.ts`), for
+  // the Analyze button's messages (record 0344). Stable, for the same reason:
+  // the layers are mounted once, with the map, and keep the one they were
+  // handed.
+  onLayerFailing: (layer: FailingLayer, failing: boolean) => void
   // The most positions a ring may carry (`limits.max_polygon_points`): the draw
   // tool places no point past it (#619).
   maxPolygonPoints: number
@@ -326,6 +333,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       restoredView,
       onCameraMove,
       onBasemapFailed,
+      onLayerFailing,
       maxPolygonPoints,
       lowerSheetFirst,
       locateSlot,
@@ -355,7 +363,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
     // The editable ring as `restoreRing` last set it, for a load that comes
     // after: behind the welcome modal MapLibre can fire `load` late, and an
     // area's chip may load the ring first. Null at mount, since a link opens
-    // on finished areas and no ring under edit (record 0306).
+    // on finished areas and no ring under edit (record 0354).
     const restoredPolygonRef = useRef<GeoPolygon | null>(null)
     const pendingSearchRef = useRef<Place | null>(null)
     // CSV list pasted before the map finished loading — folded into the load
@@ -724,7 +732,14 @@ const MapView = forwardRef<MapViewHandle, Props>(
       // pressed, as every handler made once does.
       controlsRef.current = addControls(map, { onTerrainChange: (on) => controller.inputs.onTerrainChange(on) })
       // Before `load`: a style that fails never gets there.
-      const basemap = watchBasemap(map, { style: STYLE, onFailed: onBasemapFailed })
+      // The first load is timed from the page's start, which is what a reader
+      // waits through before they can draw (record 0339).
+      const basemap = watchBasemap(map, {
+        style: STYLE,
+        fallback: FALLBACK_STYLE,
+        onFailed: onBasemapFailed,
+        onFirstOutcome: (ok) => reportMapLoad(ok, performance.now()),
+      })
       // The style is asked for here and not by the constructor, because the
       // rewrite of the basemap's credit (`utils/basemapCredit.ts`) is an
       // option `setStyle` takes and the constructor does not; the watch above
@@ -752,6 +767,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
           onPolygonChange,
           onDrawUpdate,
           linkCamera: restoredView !== null,
+          onLayerFailing,
         })
 
         if (pendingSearchRef.current) {

@@ -171,7 +171,7 @@ describe('encodeState / decodeState round-trip', () => {
     expect(ring[0]).toEqual(ring[ring.length - 1])
   })
 
-  // Record 0306: every area, in the order it was drawn, joined by `_`.
+  // Record 0354: every area, in the order it was drawn, joined by `_`.
   it('restores several areas in order', () => {
     const second: GeoPolygon = {
       type: 'Polygon',

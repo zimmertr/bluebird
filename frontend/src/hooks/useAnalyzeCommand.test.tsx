@@ -60,7 +60,7 @@ function recorder(over: Partial<AnalyzeCommandInputs> = {}) {
     // A commit runs the click's own bookkeeping before it resolves, the way
     // useAnalyze does; a cancel or a failure resolves false and runs nothing.
     analyze: (request, _kind, opts) => {
-      // The areas ride on the options (record 0306); each request is kept
+      // The areas ride on the options (record 0354); each request is kept
       // with its first area as its polygon, so a test can tell a discovery
       // from the rest by the request alone.
       const area = opts.areas?.[0]
@@ -287,7 +287,7 @@ describe('a run that does not commit changes nothing', () => {
   function rankAll() {
     ranked.mockImplementation(async (_req, candidates) => {
       const field = rows(candidates)
-      return { response: { results: field, total_queried: field.length, total_matched: field.length, times: [1] }, universe: field, aqiFailed: new Set<string>(), columns: new Map(), late: null }
+      return { response: { results: field, total_queried: field.length, total_matched: field.length, times: [1] }, universe: field, aqiFailed: new Set<string>(), columns: new Map(), late: null, lateSnow: null }
     })
   }
   // The next ranking shows its first row if asked, then stops: on the

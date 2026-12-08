@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -82,6 +83,7 @@ import { usePanelMessages } from './hooks/usePanelMessages'
 import { glacierRowCount } from './utils/snowCeiling'
 import { useDemoMessages } from './tour/demoMessages'
 import { checkNoticeDue } from './utils/fireProximity'
+import { type FailingLayer, NO_FAILING_LAYERS, withLayerFailure } from './utils/layerFailures'
 import {
   panelCommitCues,
   reportView,
@@ -184,7 +186,7 @@ export default function App() {
   const [showWelcome, setShowWelcome] = useState(() => !hasWelcomed() && !openedAtTutorial.current)
   const isDesktop = useIsDesktop()
   const { choice: themeChoice, setChoice: setThemeChoice } = useTheme()
-  // The controls are a card over a desk's map (record 0305) and the Controls
+  // The controls are a card over a desk's map (record 0353) and the Controls
   // sheet on phones (record 0141). They start open on a desktop and closed on
   // a phone (`useDrawer`, #696); the card's close button leaves the search
   // field and the chip that opens it again.
@@ -201,6 +203,13 @@ export default function App() {
   // The basemap style is failing to load: the map reports it and the panel's
   // messages say so (#580).
   const [basemapFailed, setBasemapFailed] = useState(false)
+  // The pod's map layers that are on and failing, which the panel's messages
+  // name (record 0344). Stable, because the layers are mounted once.
+  const [failingLayers, setFailingLayers] = useState<ReadonlySet<FailingLayer>>(NO_FAILING_LAYERS)
+  const onLayerFailing = useCallback(
+    (layer: FailingLayer, failing: boolean) => setFailingLayers((prev) => withLayerFailure(prev, layer, failing)),
+    [],
+  )
   const listTooLong = customCsvTooLong({ customCsv })
   const overlays = useMapOverlays(restored, isDesktop, storedView)
   const {
@@ -232,7 +241,7 @@ export default function App() {
     finishDrawing,
   } = drawMode
   // How many areas a run would search: the finished ones, and a new one
-  // mid-draw with three points, which Analyze keeps (record 0306).
+  // mid-draw with three points, which Analyze keeps (record 0354).
   const areaCount = areas.length + (drawing && drawMode.editing === null && drawPointCount >= 3 ? 1 : 0)
 
   function dismissWelcome() {
@@ -349,7 +358,10 @@ export default function App() {
     forecastModels: caps.forecastModels,
     forecastTimes,
     analysisSeq,
-    arriving,
+    // From the press, not from the first rows (record 0347): the lattice
+    // books on the weather pacer, so one still fetching held the run's first
+    // batches behind it.
+    arriving: arriving || loading,
     windowLimits: caps.windowLimits,
     aqiForecastDays: caps.aqiForecastDays,
   })
@@ -604,6 +616,7 @@ export default function App() {
     limit,
     hourlyCalls: caps.openMeteoHourlyCalls,
     aqiPartial: analysis.aqiPartial,
+    cloudFailed: analysis.cloudFailed,
     glacierRows: glacierRowCount(sortBy, results),
     failureSeq,
     commitReasons,
@@ -612,6 +625,11 @@ export default function App() {
     wildfireCheckFailed: checkNoticeDue(fire.status, showWildfires, results.length),
     closureCheckFailed: checkNoticeDue(closure.status, showAreaClosures, results.length),
     basemapFailed,
+    // A deployment whose places table cannot answer (`discovery_source`
+    // reads overpass) refuses the trailhead and crag markers by design, so
+    // their refusal there is how it works rather than a failure to report.
+    failingLayers:
+      caps.discoverySource === 'places' ? failingLayers : withLayerFailure(failingLayers, 'landmarks', false),
     presetListFailed,
     listTooLong,
     archiveDays: caps.archiveDays,
@@ -706,7 +724,8 @@ export default function App() {
     playerOn: playerShown,
     safeBottomPx,
     analysisSeq,
-    arriving,
+    // From the press: the comparison stops spending when a run starts (record 0347).
+    arriving: arriving || loading,
     sortBy: view.sortBy,
     sortDesc: view.sortDesc,
     pointSample,
@@ -762,7 +781,7 @@ export default function App() {
   const cardSections = useCardSections({ analysisSeq, held: tour.panelSection })
 
   // The controls: on a phone the Controls sheet, drawn here over the whole
-  // column; at a desk a card in the map's own rows (#825; record 0305). An
+  // column; at a desk a card in the map's own rows (#825; record 0353). An
   // element built in this render, which is sound here and nowhere else on
   // `MapStage`: the rows draw it and it never reaches the memoized `MapView`.
   const drawer = (
@@ -872,6 +891,7 @@ export default function App() {
           urlSync={urlSync}
           restoredView={restoredView}
           onBasemapFailed={setBasemapFailed}
+          onLayerFailing={onLayerFailing}
           maxPolygonPoints={caps.maxPolygonPoints}
           lowerSheetFirst={resultsView.lowerSheetFirst}
         />

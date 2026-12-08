@@ -196,7 +196,7 @@ describe('useDestinationCount', () => {
     expect(result.current.counted()).toBeNull()
   })
 
-  // Record 0306: each area is counted on its own, one after another, and the
+  // Record 0354: each area is counted on its own, one after another, and the
   // count is every area's field as one, a destination two areas share once.
   it('counts each area in turn and reads them as one field', async () => {
     const theirs = [FIVE[0], discovered({ name: 'Q', latitude: 47.5, osm_id: 'node/q' })]

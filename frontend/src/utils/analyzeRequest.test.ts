@@ -50,7 +50,7 @@ describe('planAnalysis', () => {
     const plan = planAnalysis(inputs())
     expect(plan.branch).toBe('discovery')
     expect(plan.willRank).toBe(true)
-    // The areas ride beside the request, one discovery each (record 0306).
+    // The areas ride beside the request, one discovery each (record 0354).
     expect(plan.run?.options.areas).toEqual([RING])
     expect(plan.run?.request.polygon).toBeUndefined()
     expect(plan.run?.request).toMatchObject({

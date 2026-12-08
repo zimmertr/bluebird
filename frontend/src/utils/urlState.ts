@@ -35,7 +35,7 @@ export type { LinkDrop } from './urlParams'
 // Fields that fully describe an analysis. Results are deliberately excluded —
 // they're re-fetched fresh so a shared link never replays stale forecasts.
 export interface ShareableState {
-  // Every area the reader drew, each a closed ring (record 0306). Empty when
+  // Every area the reader drew, each a closed ring (record 0354). Empty when
   // none is drawn. The kinds below apply to all of them.
   areas: GeoPolygon[]
   // A set, not a value: the areas can look for several kinds at once, and
@@ -71,7 +71,7 @@ export interface ShareableState {
   constraints: Constraints
   limit: number
   // The reader's own coordinates, as typed or pasted. Ready-made lists are not
-  // in here: they ride `presetLists` by id (record 0306).
+  // in here: they ride `presetLists` by id (record 0354).
   customCsv: string
   // The ready-made lists added, by `id` in the coordinate lists' manifest
   // (#864), in the order they were added. A link names them (`list=`) rather

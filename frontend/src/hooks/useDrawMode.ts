@@ -15,7 +15,7 @@ export interface DrawModeInputs {
 }
 
 /**
- * Draw mode (#118), for any number of areas up to `MAX_AREAS` (record 0306):
+ * Draw mode (#118), for any number of areas up to `MAX_AREAS` (record 0354):
  * whether a click on the map adds a vertex, how many the ring being drawn
  * has, which area it is, and the ways in and out of the mode — Search by
  * area or an area's chip, Done, Cancel, and Enter and Escape for a hand

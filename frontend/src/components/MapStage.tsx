@@ -1,6 +1,7 @@
 import { useCallback, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import MapView, { type MapViewHandle } from './MapView'
 import type { SearchBoxHandle } from './SearchBox'
+import type { FailingLayer } from '../utils/layerFailures'
 import TimelineTransport from './TimelineTransport'
 import AnalysisOverlay from './AnalysisOverlay'
 import LayersPopover from './LayersPopover'
@@ -108,7 +109,7 @@ export interface MapStageProps {
   showResults: boolean
   /** Whether the controls are open: a desk's card, a phone's sheet. */
   sidebarOpen: boolean
-  /** A desk's controls card, which the map's rows stand at their head (record 0305). */
+  /** A desk's controls card, which the map's rows stand at their head (record 0353). */
   controlsCard?: ReactNode
   /** Which edge of a desk's layout is moving, which the map's box holds still for (record 0202). */
   layoutMotion?: LayoutMotion
@@ -136,6 +137,8 @@ export interface MapStageProps {
   restoredView: CameraView | null
   /** Reports whether the basemap style is failing to load; a state setter. */
   onBasemapFailed: (failed: boolean) => void
+  /** Reports each pod layer starting and stopping failing (record 0344); a `useCallback`. */
+  onLayerFailing: (layer: FailingLayer, failing: boolean) => void
   /** The most positions a drawn ring may carry, from /api/capabilities. */
   maxPolygonPoints: number
   /**
@@ -184,6 +187,7 @@ export default function MapStage({
   urlSync,
   restoredView,
   onBasemapFailed,
+  onLayerFailing,
   maxPolygonPoints,
   lowerSheetFirst,
 }: MapStageProps) {
@@ -282,7 +286,7 @@ export default function MapStage({
     />
   )
   // A desk's controls card is open: a framing move leaves its width clear on
-  // the left (record 0305).
+  // the left (record 0353).
   const cardOpen = isDesktop && sidebarOpen && controlsCard !== undefined
   const cameraPadLeftPx = cardOpen ? DESK_CARD_REACH_PX : 0
   const legendChip = (
@@ -388,6 +392,7 @@ export default function MapStage({
           restoredView={restoredView}
           onCameraMove={urlSync.reportView}
           onBasemapFailed={onBasemapFailed}
+          onLayerFailing={onLayerFailing}
           maxPolygonPoints={maxPolygonPoints}
           lowerSheetFirst={lowerSheetFirst}
           locateSlot={locateSlot}

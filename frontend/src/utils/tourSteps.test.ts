@@ -208,7 +208,7 @@ describe('the tutorial steps', () => {
     expect(anchorSelector('search')).toBe('[data-tour="search"]')
   })
 
-  // A desk's controls are a card the reader may have shut (record 0305), so
+  // A desk's controls are a card the reader may have shut (record 0353), so
   // a step whose target stands in it opens it, and every other step leaves
   // it alone. A phone's sheet covers the map, so it opens and shuts by side.
   it('opens a desk\'s card for the steps it holds, and a phone\'s sheet for a panel step', () => {

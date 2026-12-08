@@ -9,7 +9,7 @@ import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
-// The section's own behavior (record 0306): the chips that name every
+// The section's own behavior (record 0354): the chips that name every
 // destination added, the search beside them at a desk, Search by list and
 // Search by area with their lines, the draw readout while an area is drawn,
 // the kinds the areas look for, and the coordinates box, which frames a paste
@@ -254,7 +254,7 @@ describe('DestinationsSection', () => {
   })
 
   describe('drawing an area', () => {
-    // The approved readout (record 0306): what to do, how far the ring is
+    // The approved readout (record 0354): what to do, how far the ring is
     // from an area, then both ways to finish.
     it('says what to do, then counts to three, then names both ways to finish', () => {
       const { rerender } = render(<DestinationsSection {...props({ drawing: true })} />)

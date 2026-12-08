@@ -32,7 +32,7 @@ export interface AnalyzeInputs {
   /** The selection's arm, and the UTC instants it resolved to at the click. */
   kind: SelectionKind
   window: { start: string; end: string }
-  /** Every finished area, in order; empty when none is drawn (record 0306). */
+  /** Every finished area, in order; empty when none is drawn (record 0354). */
   areas: readonly GeoPolygon[]
   destinationTypes: DiscoveryType[]
   includeUnnamedPeaks: boolean
@@ -197,7 +197,7 @@ export function planAnalysis(inputs: AnalyzeInputs): AnalyzePlan {
   if (hasAreas) {
     // Discovery, with the custom list riding along so the backend ranks the
     // areas ∪ CSV union as one report. The areas ride the options, one call
-    // each (record 0306). Recorded once the run returns, so the next
+    // each (record 0354). Recorded once the run returns, so the next
     // compatible Analyze refreshes.
     return {
       branch: 'discovery',

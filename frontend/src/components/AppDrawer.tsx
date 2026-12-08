@@ -98,7 +98,7 @@ interface AppDrawerProps {
   onPointAtMapPois: (on: boolean) => void
   /** How many areas a run would search (`AnalyzeGateInputs.areaCount`). */
   areaCount: number
-  /** A place picked in the panel's search, which stands there at a desk alone (record 0306). */
+  /** A place picked in the panel's search, which stands there at a desk alone (record 0354). */
   onSearchSelect: (place: Place) => void
   /** A place's chip: the camera goes to it. */
   onFramePlace: (place: Place) => void
@@ -122,7 +122,7 @@ interface AppDrawerProps {
 
 /**
  * The controls panel around `ControlPanel` (#409 cut it out of `App.tsx`):
- * a card over the map's top left at a desk (#825; record 0305), which
+ * a card over the map's top left at a desk (#825; record 0353), which
  * `MapRows` stands in the map's own stack, and on a phone the Controls sheet (#696;
  * record 0141), which the summary chip raises from the map's foot as a modal
  * sheet over the dimmed map, the way Layers and Legend rise (record 0207).
@@ -283,7 +283,7 @@ export default function AppDrawer({
     )
   }
   return (
-    // The desk's card (record 0305), in the map's stack. Shut, it is hidden
+    // The desk's card (record 0353), in the map's stack. Shut, it is hidden
     // whole, and the panel inside stays mounted so its state, and a link's
     // run on open, outlive a close. Hidden parts take no Tab stop
     // (#576) and are read by no screen reader.

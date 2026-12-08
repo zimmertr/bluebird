@@ -138,12 +138,12 @@ export interface DestinationsSectionProps {
   onFramePlace: (place: Place) => void
   /**
    * A place picked in the field's search. Given at a desk, where the search
-   * stands in the field; a phone's search is the map's pill (record 0306).
+   * stands in the field; a phone's search is the map's pill (record 0354).
    */
   onSearchSelect?: (place: Place) => void
   // A phone, where the lists menu opens the one menu's sheet (record 0252).
   phone?: boolean
-  // A desk's card opens and collapses the section under its heading (record 0305).
+  // A desk's card opens and collapses the section under its heading (record 0353).
   fold?: SectionFold
 }
 
@@ -155,7 +155,7 @@ export type DestinationsInputs = Omit<
 
 
 /**
- * The panel's first section (record 0306): every way to name destinations as
+ * The panel's first section (record 0354): every way to name destinations as
  * chips in one field, and the ways to add more. The search by name is the
  * field's own line at a desk, a place pressed on the map adds its chip too,
  * and only a list and an area need a button: `Search by list` and `Search by

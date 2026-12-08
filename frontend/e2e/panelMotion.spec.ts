@@ -1,7 +1,7 @@
 import { test, expect, expectRanked, resultRows, DESTINATION_NAMES } from './fixtures'
 import type { Page } from '@playwright/test'
 
-// A desk's controls are a card over the map (#825; record 0305), so opening
+// A desk's controls are a card over the map (#825; record 0353), so opening
 // or closing them moves no edge: the map keeps the window's width and is
 // never resized. A press on Table, Chart or Both opens and closes the results
 // panes over the panel speed's 300ms (#714; record 0202).

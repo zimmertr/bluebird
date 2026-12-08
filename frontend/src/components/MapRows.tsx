@@ -24,7 +24,7 @@ interface MapRowsProps {
   /** Whether the controls are open: the card at a desk, the Controls sheet on a phone. */
   sidebarOpen: boolean
   /**
-   * A desk's controls card (record 0305; `AppDrawer`), which stands where a
+   * A desk's controls card (record 0353; `AppDrawer`), which stands where a
    * phone's first row does. Absent on a phone.
    */
   card?: ReactNode
@@ -46,7 +46,7 @@ interface MapRowsProps {
  * The map's rows across its top (#696; record 0135): on a phone the search
  * pill, and at both widths (#714, record 0174) the chip row, the controls
  * summary, Legend and Layers. A desk's search stands in the panel's
- * Destinations field instead (record 0306), beside every other way of adding
+ * Destinations field instead (record 0354), beside every other way of adding
  * a destination. The row keeps that one shape from arrival to results:
  * Legend greys until it has a key to show rather than coming and going. On a
  * phone the locate button stands at the pill's right, the 3D button beside
@@ -56,7 +56,7 @@ interface MapRowsProps {
  *
  * The summary chip opens the controls. A phone's raises the Controls sheet
  * and lowers it again, lit while it is up. A desk's controls are a card in
- * these rows (#825; record 0305), and the chip row stands under it while the
+ * these rows (#825; record 0353), and the chip row stands under it while the
  * legend and the Layers menu have room to open there, and beside it while
  * they have not. The card has its own close button, so the chip stands only
  * while the card is shut, as the one way back to it.

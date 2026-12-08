@@ -229,7 +229,7 @@ test('a 3D link opens at the pitch its camera names, flat included', async ({ pa
 // A ready-made list rides the link by name (#864). Its rows are not in the
 // link, so the page fetches them once it opens: the list stands as a chip,
 // and the address bar goes on naming the list rather than writing the rows
-// out (record 0306).
+// out (record 0354).
 test('a link that names a ready-made list opens with the list as a chip', async ({ page }) => {
   await page.goto('/?list=wa-bulger-list')
   await expect(page.getByRole('button', { name: /^Remove The Bulger List · \d+$/ })).toBeVisible()

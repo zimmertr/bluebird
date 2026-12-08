@@ -47,7 +47,7 @@ const DROPDOWN = `${SURFACE_CHIP_CARD.menu} absolute left-0 top-full mt-1 w-full
 interface Props {
   onSelect: (place: Place) => void
   // The search's line inside the Destinations section's field at a desk
-  // (record 0306), where the field draws the edge, rather than the map's pill.
+  // (record 0354), where the field draws the edge, rather than the map's pill.
   inField?: boolean
   // Whether the field has the keyboard or its list or its notice is open,
   // each time that changes. The map's row widens the pill over the locate
@@ -226,7 +226,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
           // box taking a name is the least surprising thing on the page, and a
           // hover tooltip is invisible on touch anyway.
           // In the Destinations field it names the way in beside Search by
-          // list and Search by area (record 0306); the pill keeps its own.
+          // list and Search by area (record 0354); the pill keeps its own.
           placeholder={inField ? 'Search by name' : 'Search for a destination'}
           aria-label="Search for a place"
           autoComplete="off"

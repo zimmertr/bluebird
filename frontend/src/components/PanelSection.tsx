@@ -14,11 +14,11 @@ interface PanelSectionProps {
   'data-tour': PanelSectionId
   /** The section's name. Not `title`, which is a tooltip's attribute and counted as one (`styles.test.ts`). */
   heading: string
-  /** A desk's card (record 0305). Absent on a phone, whose sheet shows every section whole. */
+  /** A desk's card (record 0353). Absent on a phone, whose sheet shows every section whole. */
   fold?: SectionFold
   /** What the section is set to, in one line, which the card shows while it is collapsed. */
   summary: string
-  /** The pointer is over the section, or has left it: Destinations lights the map's features (record 0306). */
+  /** The pointer is over the section, or has left it: Destinations lights the map's features (record 0354). */
   onHover?: (on: boolean) => void
   children: ReactNode
 }
@@ -26,7 +26,7 @@ interface PanelSectionProps {
 /**
  * One of the controls' three sections under its heading. On a phone that is
  * the heading and the controls, as it always was. In a desk's card (#825;
- * record 0305) the heading is a button that opens the section and collapses
+ * record 0353) the heading is a button that opens the section and collapses
  * it again, and a collapsed section shows one line saying what it is set to.
  * The controls stay mounted while collapsed, hidden, so a field keeps what
  * was typed in it and a menu its state.

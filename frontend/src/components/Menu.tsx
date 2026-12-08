@@ -356,7 +356,7 @@ interface MenuBrowseProps {
   sheet?: boolean
   /**
    * What the trigger shows in place of a field holding the pick: the
-   * Destinations section's `Search by list` (record 0306), a tile that adds a
+   * Destinations section's `Search by list` (record 0354), a tile that adds a
    * list rather than a field that holds one. It names the trigger, which
    * wears the `tile` shape and no chevron.
    */

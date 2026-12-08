@@ -67,7 +67,7 @@ describe('fieldKey', () => {
   })
 })
 
-// Several areas are counted one by one (record 0306) and read as one field.
+// Several areas are counted one by one (record 0354) and read as one field.
 describe('mergedCount', () => {
   const found = (...names: string[]) => ({
     kind: 'found' as const,

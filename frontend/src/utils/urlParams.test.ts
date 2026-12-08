@@ -400,7 +400,7 @@ describe('decodeLink', () => {
 
 // Ready-made lists by name (#864): the link names each list rather than
 // carrying its rows, and carries the reader's own rows beside them (record
-// 0306).
+// 0354).
 describe('the list param', () => {
   const list = PRESET_LISTS[0]
   const other = PRESET_LISTS[1]

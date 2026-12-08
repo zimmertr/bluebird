@@ -134,7 +134,7 @@ test('render cost of an overlay toggle, a keystroke and the live knobs at 946 de
   await expect(resultRows(page)).toHaveCount(DESTINATIONS)
 
   // The box stands once Your own coordinates is picked from Search by list
-  // (record 0306).
+  // (record 0354).
   await page.getByRole('button', { name: /^Search by list/ }).click()
   await page.getByRole('button', { name: 'Your own coordinates', exact: true }).click()
   const box = page.getByRole('textbox', { name: /Custom destination coordinates/ })

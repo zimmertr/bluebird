@@ -33,7 +33,7 @@ interface Props {
   // A phone, where the model list and the calendar open as bottom sheets
   // (record 0136) rather than as cards under their fields.
   phone?: boolean
-  // A desk's card opens and collapses the section under its heading (record 0305).
+  // A desk's card opens and collapses the section under its heading (record 0353).
   fold?: SectionFold
 }
 

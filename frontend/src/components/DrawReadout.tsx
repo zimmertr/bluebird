@@ -20,7 +20,7 @@ interface Props {
  * section and the phone's draw bar (#687) both render this, so the two
  * cannot come to say different things about the same ring.
  *
- * Three states (record 0306): before the first point it says what to do, then
+ * Three states (record 0354): before the first point it says what to do, then
  * how far the ring is from an area, then both ways to finish.
  *
  * It sets a colour and no size: each place it stands in sets the size around

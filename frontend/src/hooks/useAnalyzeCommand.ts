@@ -14,7 +14,7 @@ export type AnalyzeCommandInputs = Omit<AnalyzeInputs, 'kind' | 'window' | 'area
   reset: () => void
   /**
    * Leaves draw mode, keeping an area drawn far enough to be one (record
-   * 0306), and answers every finished area, the kept one included.
+   * 0354), and answers every finished area, the kept one included.
    */
   finishDrawing: () => GeoPolygon[]
   forgetPreClamp: () => void

@@ -606,7 +606,7 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   bound('maxaqi', 'maxAqi'),
   bound('minclouddeck', 'minCloudDeckFt'),
   bound('maxclouddeck', 'maxCloudDeckFt'),
-  // Every area, in the order drawn, joined by `_` (record 0306); a link from
+  // Every area, in the order drawn, joined by `_` (record 0354); a link from
   // before several areas carries one and opens the same. Each ring is read on
   // its own, so a malformed one is dropped and said while the rest open, and
   // rings past `MAX_AREAS` are dropped the same way.
@@ -671,7 +671,7 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   // lists: the page fetches their rows after it opens (`usePresetLists`). An
   // id this build does not ship is a list the link carried and lost, said
   // like a `customz` that could not be read, while the rest open. A link from
-  // before several lists names one and opens the same (record 0306).
+  // before several lists names one and opens the same (record 0354).
   {
     key: 'list',
     encode: (state) => (state.presetLists.length > 0 ? state.presetLists.join(',') : null),

@@ -516,7 +516,7 @@ export function IconPlay({ playing, className }: IconProps & { playing: boolean 
 }
 
 // The three kinds of destination the Destinations section adds (record
-// 0306), on its chips and its two add buttons: a list, an area, a place. Each
+// 0354), on its chips and its two add buttons: a list, an area, a place. Each
 // takes a size, the chip's step on a chip and the control's on a button.
 
 /** A list: rows of points, the ready-made lists and the reader's own coordinates. */

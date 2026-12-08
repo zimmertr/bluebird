@@ -40,7 +40,7 @@ export function controlsSummary(
 /**
  * The three sections of the controls, by the anchor each one's `<section>`
  * carries. At a desk the card shows one of them open at a time and the others
- * as a one-line summary (#825; record 0305).
+ * as a one-line summary (#825; record 0353).
  */
 export type PanelSectionId = 'destinations' | 'forecast' | 'metrics'
 export const PANEL_SECTIONS: readonly PanelSectionId[] = ['destinations', 'forecast', 'metrics']
@@ -54,7 +54,7 @@ const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
  * areas read as their count and the kinds they look for (`2 areas · Peaks`),
  * each list as its own name, and every other point destination, pasted or
  * picked on the map, in one count (`12 destinations`). Areas replaced the
- * one ring's point count when a search could hold several (record 0306).
+ * one ring's point count when a search could hold several (record 0354).
  */
 export function destinationsSummary({
   areas,

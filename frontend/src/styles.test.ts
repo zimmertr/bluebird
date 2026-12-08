@@ -889,7 +889,7 @@ describe('grouping and segmenting', () => {
   })
 })
 
-// The Destinations section's field and its two add buttons (record 0306).
+// The Destinations section's field and its two add buttons (record 0354).
 describe('the destinations field', () => {
   // A list's chip names it and does nothing when pressed, so its name is the
   // pressable label's box without the pointer or the ring.
@@ -2716,7 +2716,7 @@ describe('the map rows', () => {
     // The class map.css keys the vendor group's margin on.
     for (const slot of Object.values(MAP_SLOT)) expect(tokens(slot)).toContain('map-slot')
     expect(mapCss).toContain('.map-slot .maplibregl-ctrl-group')
-    // A desk's map has no pill row at all (record 0306), so the slots stand
+    // A desk's map has no pill row at all (record 0354), so the slots stand
     // inside the phone's.
     expect(mapRowsSource).toContain('{!desk && (')
     expect(mapRowsSource).toContain('<div ref={onLocateSlot} className={MAP_SLOT.locate} />')
@@ -4579,7 +4579,7 @@ describe('the results bar buttons', () => {
     expect(fits).toBe(Math.ceil(MEASURED.switch + MEASURED.group + MEASURED.gap + MEASURED.digits))
     // A desk's bar at 1024 wide has 1000px, the window's width less its
     // padding, since the controls are a card over the map (#825; record
-    // 0305), and keeps them; the widest phone measured, 430, has 406.
+    // 0353), and keeps them; the widest phone measured, 430, has 406.
     const DESK_BAR = 1024 - 24
     expect(DESK_BAR).toBeGreaterThanOrEqual(fits)
     expect(406).toBeLessThan(fits)
@@ -4706,7 +4706,7 @@ describe('the one menu', () => {
   // results bar's group. Everything else is the one menu. The segment and the
   // square came with the chart's picker (#499), the header's round button
   // with the theme menu (#843), and the tile with Search by list (record
-  // 0306), each the look of what it stands beside.
+  // 0354), each the look of what it stands beside.
   it('keeps the trigger shapes and no more', () => {
     expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'header', 'segment', 'square', 'tile'])
     expect(MENU_TRIGGER.tile).toBe(DESTINATION_ADD.tile)
@@ -4919,7 +4919,7 @@ describe('the panel frame', () => {
     expect(MOTION.menu).toMatch(/(^|\s)transition-\[opacity,translate\](\s|$)/)
   })
 
-  // The controls at a desk are a card over the map (record 0305), where
+  // The controls at a desk are a card over the map (record 0353), where
   // they were a column that pushed it. 361px: the 360px panel and the left
   // edge a docked panel never drew, so the content is the same 359px and
   // every control keeps its measured width.

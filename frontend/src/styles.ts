@@ -2383,7 +2383,7 @@ export const ACTION_ITEM =
  * At a desk the three menu buttons carry chevrons, which a phone's never do
  * (record 0201), and the labelled group is 437.8px, measured 2026-10-20. A
  * desk's bar is the window's width since #825, the controls being a card
- * over the map (record 0305): 1000px of content at 1024 wide, where it had
+ * over the map (record 0353): 1000px of content at 1024 wide, where it had
  * 640 beside the docked panel, so it keeps its words and holds the line
  * with a three-digit Removed count (644px), which used to wrap the group
  * onto a line of its own there.
@@ -2973,7 +2973,7 @@ export const MOTION = {
 export const PANEL_MS = 300
 
 /**
- * The controls at a desk (#825; record 0305): a card over the map's top
+ * The controls at a desk (#825; record 0353): a card over the map's top
  * left, with the map running on under it and the results docked across the
  * whole window. It was a column beside the map (record 0202), 360px with one
  * edge on its right; the card is 361px, that panel and the left edge a
@@ -2987,7 +2987,7 @@ export const PANEL_MS = 300
  * to a row and the chips stand beside the card (`stackOpen`), since under
  * it they would hang off the map's foot. Shut, the card is hidden and the
  * chips stand where it stood. The search it held is the Destinations
- * field's since record 0306.
+ * field's since record 0354.
  *
  * Never taller than the map less one inset over and under it: the map's
  * wrapper is a size container (`MAP_EDGE.publish`), and past that the card's
@@ -3011,7 +3011,7 @@ export const DESK_CARD = {
 } as const
 
 /**
- * A section in a desk's card (record 0305). Its heading is a 40px button
+ * A section in a desk's card (record 0353). Its heading is a 40px button
  * across the card that opens the section and collapses it again, with one
  * rule between sections and no other space (`rule`), so three collapsed
  * sections are 122px and the whole card 335, which is what lets it stand
@@ -3086,7 +3086,7 @@ export const CHART_LEGEND = {
  * resize, so the map draws the way it would at every height in between and
  * is resized only where the box changes. `rest` is the box the rest of the
  * time. The controls move no edge: they are a card over the map (record
- * 0305), where they were a panel that pushed it and held the map, the table
+ * 0353), where they were a panel that pushed it and held the map, the table
  * and the chart to one width meanwhile (record 0216).
  */
 export const LAYOUT_HOLD = {
@@ -3316,7 +3316,7 @@ export const COORD_BOX = {
 } as const
 
 /**
- * The Destinations section's field (record 0306): every list, area and place
+ * The Destinations section's field (record 0354): every list, area and place
  * the reader added, each a `CHIP.rest` with its ×, and under them the search
  * by name, in one box with the field's look, so what the analysis covers and
  * the way to add more read as one control.
@@ -3340,7 +3340,7 @@ export const DESTINATION_FIELD = {
 } as const
 
 /**
- * The Destinations section's two add buttons (record 0306), `Search by list`,
+ * The Destinations section's two add buttons (record 0354), `Search by list`,
  * which opens the lists' menu (`MENU_TRIGGER.tile`), and `Search by area`,
  * which starts an area: two halves of one row, wearing one look, so the pair
  * reads as two ways to do one thing.
@@ -3445,7 +3445,7 @@ export const MENU_TRIGGER = {
   chip: CHIP_FACE,
   field: TRIGGER_FIELD,
   /**
-   * `Search by list` in the Destinations section (record 0306): the add
+   * `Search by list` in the Destinations section (record 0354): the add
    * buttons' tile (`DESTINATION_ADD`), so it and `Search by area` beside it
    * are one pair. It wears no chevron; its name says it opens something.
    */

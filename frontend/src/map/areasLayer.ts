@@ -1,5 +1,5 @@
 /**
- * The finished areas (record 0306): each area's shape in the draw colour and
+ * The finished areas (record 0354): each area's shape in the draw colour and
  * its number inside it, the number its chip in the Destinations section
  * names. The ring being drawn or edited is `drawRing.ts`'s, the one editable
  * shape; these never take a click, so a peak inside an area stays clickable.

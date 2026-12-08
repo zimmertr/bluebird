@@ -44,7 +44,7 @@ function observers() {
 afterEach(() => vi.unstubAllGlobals())
 
 // Where the chip row stands around a desk's open controls card (#825;
-// record 0305; the maintainer, 2026-11-17).
+// record 0353; the maintainer, 2026-11-17).
 describe('useCardChips', () => {
   it('is nothing while no card is open, and watches nothing', () => {
     const seen = observers()

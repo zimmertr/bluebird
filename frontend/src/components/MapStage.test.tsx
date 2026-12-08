@@ -176,6 +176,7 @@ const MESSAGES = panelMessages()
 const MAP_REF = createRef<MapViewHandle>()
 const URL_SYNC: MapStageProps['urlSync'] = { reportView: NOOP }
 const ON_BASEMAP_FAILED = (_failed: boolean) => {}
+const ON_LAYER_FAILING = (_layer: string, _failing: boolean) => {}
 const LOWER_SHEET_FIRST = (then: () => void) => then()
 
 function props(over: Partial<MapStageProps> = {}): MapStageProps {
@@ -204,6 +205,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     urlSync: URL_SYNC,
     restoredView: null,
     onBasemapFailed: ON_BASEMAP_FAILED,
+    onLayerFailing: ON_LAYER_FAILING,
     maxPolygonPoints: MAX_POLYGON_POINTS,
     lowerSheetFirst: LOWER_SHEET_FIRST,
     onOpenControls: NOOP,
@@ -261,6 +263,7 @@ describe('MapStage', () => {
     expect(got.cameraPadBottomPx).toBe(40)
     expect(got.modelId).toBe('gfs_seamless')
     expect(got.onBasemapFailed).toBe(ON_BASEMAP_FAILED)
+    expect(got.onLayerFailing).toBe(ON_LAYER_FAILING)
     // A tap on the map that opens a card lowers a phone's sheet through the
     // results view's own callback (TJ, 2026-11-04).
     expect(got.lowerSheetFirst).toBe(LOWER_SHEET_FIRST)
@@ -280,7 +283,7 @@ describe('MapStage', () => {
     expect(column().className).toContain(LAYOUT_HOLD.clip)
   })
 
-  // A desk's controls card stands in the rows (record 0305). While it is
+  // A desk's controls card stands in the rows (record 0353). While it is
   // open a framing move leaves its reach clear on the map's left and the
   // legend's chip stands beside it; shut, or on a phone, neither.
   it('hands a desk\'s rows the controls card, and the map where it stands', () => {

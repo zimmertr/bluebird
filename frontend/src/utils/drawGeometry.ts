@@ -23,7 +23,7 @@ import { poleOfInaccessibility, type Ring } from './polylabel'
  */
 export const MAX_POLYGON_POINTS = 1_000
 
-// The most areas a reader may draw at once (record 0306). Each area is one
+// The most areas a reader may draw at once (record 0354). Each area is one
 // POST /api/destinations, sent one after another, so the cap bounds how many
 // discovery calls one Analyze, one count or one hand-edited link can start.
 // Ten is far past what a comparison needs: the reader asked for "one of each
@@ -61,7 +61,7 @@ export function bboxAreaKm2(pts: [number, number][]): number | null {
 }
 
 /**
- * The finished areas as the `areas` source's features (record 0306): each
+ * The finished areas as the `areas` source's features (record 0354): each
  * area's shape, and a point inside it carrying its number, which its chip
  * reads too (`Area 1`). Numbered by place in the list, from 1. The area being
  * edited is left out by its index, because the editable ring stands in for it

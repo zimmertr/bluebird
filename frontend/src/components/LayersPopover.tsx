@@ -569,7 +569,7 @@ export default function LayersPopover({
           className={`${SURFACE_CHIP_CARD.menu} ${MAP_CHIP_MENU} ${CHIP_CARD_W.menu} overflow-y-auto overscroll-contain`}
           // As tall as its rows, over the results on a short map, but for
           // under a desk's open controls card, where it stops one inset over
-          // the window's foot and scrolls (`CHIP_MENU_MAX_CSS`; record 0305).
+          // the window's foot and scrolls (`CHIP_MENU_MAX_CSS`; record 0353).
           style={{ maxHeight: CHIP_MENU_MAX_CSS }}
           data-tour="layers-menu"
         >

@@ -14,7 +14,7 @@ function largestKm2(rings: readonly GeoPolygon[]): number | null {
 }
 
 /**
- * The ways a reader names destinations (record 0306): the areas drawn and the
+ * The ways a reader names destinations (record 0354): the areas drawn and the
  * kinds they look for, the ready-made lists added, the reader's own
  * coordinates, and the places searched by name or picked on the map.
  *

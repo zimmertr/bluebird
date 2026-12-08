@@ -10,7 +10,7 @@ function same(a: CardChips, b: CardChips): boolean {
 
 /**
  * Where the chip row stands around a desk's open controls card (record
- * 0305): under it while the legend's card has room there, beside it while
+ * 0353): under it while the legend's card has room there, beside it while
  * it has not (`cardChips`). `stackRef` is the map's stack of rows, whose
  * first child is the card and whose offset parent is the map's own box.
  *

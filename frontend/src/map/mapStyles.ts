@@ -114,7 +114,7 @@ export const DRAW_FILL_OPACITY = 0.12
 export const DRAW_LINE_WIDTH = 2
 
 /**
- * A finished area's number (record 0306), the one its chip names: bold white
+ * A finished area's number (record 0354), the one its chip names: bold white
  * on the markers' slate halo, a step larger than a marker's name so it reads
  * as the area's and not a place's. The map's ground ignores the theme, so one
  * value serves both.

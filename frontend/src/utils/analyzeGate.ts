@@ -45,7 +45,7 @@ export interface AnalyzeGate {
   // "nothing to analyze".
   polygonReady: boolean
   // At least one area is drawn, ready or not: what tells a missing kind from
-  // a missing destination (record 0306).
+  // a missing destination (record 0354).
   hasAreas: boolean
   hasCustom: boolean
   hasPins: boolean
@@ -96,7 +96,7 @@ export interface AnalyzeGate {
 
 /**
  * Whether the areas are ones a polygon search can use: at least one, and
- * none over the area cap, which the pod reads area by area (record 0306).
+ * none over the area cap, which the pod reads area by area (record 0354).
  * The kinds read this too, and stay greyed until it holds (the maintainer,
  * 2026-10-15, on PR #731): a kind with no usable area discovers nothing, and
  * a box that could be ticked then said otherwise. One spelling, so the kinds

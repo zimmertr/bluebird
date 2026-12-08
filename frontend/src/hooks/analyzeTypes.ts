@@ -134,7 +134,7 @@ export interface AnalyzeOptions {
    */
   onCommit?: () => void
   /**
-   * The areas the run discovers in, in order (record 0306). The request
+   * The areas the run discovers in, in order (record 0354). The request
    * carries the API's shape, which names one polygon, so the areas ride
    * beside it and `discoverCandidates` sends one call an area. Absent for a
    * run with no area.

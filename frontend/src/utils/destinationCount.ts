@@ -61,7 +61,7 @@ export function countWanted(
 }
 
 /**
- * The areas' count from each area's answer (record 0306), or undefined while
+ * The areas' count from each area's answer (record 0354), or undefined while
  * one has none yet. Every area found: their fields merged, one row for a
  * destination two areas share. Any area over the cap: the areas together are
  * too, and the count is what they found between them, with no field.

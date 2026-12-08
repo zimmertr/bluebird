@@ -4,7 +4,7 @@ import { usePresetLists, type PresetListsInputs } from './usePresetLists'
 import { PRESET_LISTS, forgetPresetLists } from '../utils/presetLists'
 import { fakeResponse } from '../testSupport/fixtures'
 
-// The ready-made lists the reader added (record 0306): held by id, each
+// The ready-made lists the reader added (record 0354): held by id, each
 // fetched once, each removed whole, and a link's lists arriving after the
 // panel does.
 

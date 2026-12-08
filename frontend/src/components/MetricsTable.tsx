@@ -190,7 +190,7 @@ const AGGREGATE_OPTIONS = Object.fromEntries(
 ) as Record<MetricFamily, { value: SortBy; label: string }[]>
 
 // The ranking's two directions, by the word each half of the segment shows,
-// which the section's summary line repeats (record 0305).
+// which the section's summary line repeats (record 0353).
 const DIRECTIONS = [
   { desc: false, label: 'Lowest' },
   { desc: true, label: 'Highest' },
@@ -234,7 +234,7 @@ interface Props {
   // the press that draws metrics as panels or takes them away (record 0290).
   charted: ChartMetrics
   onChart: (keys: readonly ChartMetric[], on: boolean) => void
-  // A desk's card opens and collapses the section under its heading (record 0305).
+  // A desk's card opens and collapses the section under its heading (record 0353).
   fold?: SectionFold
 }
 

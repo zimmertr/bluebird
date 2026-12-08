@@ -82,7 +82,7 @@ const KEPT_ANSWERS = 16
  */
 //
 // Several areas are counted one at a time, each under its own key (record
-// 0306), so moving one area asks again for that area alone; the answer is
+// 0354), so moving one area asks again for that area alone; the answer is
 // their merge (`mergedCount`).
 export function useDestinationCount(i: Inputs): DestinationCount {
   const areaTooLarge = i.largestAreaKm2 !== null && i.largestAreaKm2 > i.maxAreaKm2

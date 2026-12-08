@@ -64,7 +64,7 @@ test('the drawer leaves the Tab order when it closes, and each way through hands
   await close.focus()
   await page.keyboard.press('Enter')
   // Shut, the card hides everything but the search field, so none of it is
-  // a Tab stop (record 0305).
+  // a Tab stop (record 0353).
   await expect(close).toBeHidden()
   await expect(page.locator('aside').getByRole('button', { name: /^Analyze/ })).toBeHidden()
   const open = page.getByRole('button', { name: 'Open controls' })

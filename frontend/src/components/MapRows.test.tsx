@@ -94,7 +94,7 @@ describe('MapRows', () => {
     expect(chips.className).not.toBe('hidden')
   })
 
-  // A desk's search stands in the panel's Destinations field (record 0306),
+  // A desk's search stands in the panel's Destinations field (record 0354),
   // so its map carries no pill.
   it('carries the search on a phone and not at a desk', () => {
     const { rerender } = render(rows())
@@ -179,9 +179,9 @@ describe('MapRows at a desk', () => {
     expect(onOpenControls).toHaveBeenCalledOnce()
   })
 
-  // A desk's controls card stands at the head of the rows (record 0305),
+  // A desk's controls card stands at the head of the rows (record 0353),
   // with no search in or beside it, since a desk's search is the
-  // Destinations field's (record 0306). Here the chips stand beside the
+  // Destinations field's (record 0354). Here the chips stand beside the
   // card, where the legend has no room under it.
   it('stands a desk\'s card at the head of the rows, with the chips beside it where they have no room under it', () => {
     const card = <aside data-testid="card" />

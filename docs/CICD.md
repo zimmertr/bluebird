@@ -3,9 +3,9 @@
 How a change travels from a pull request to `bluebirdforecast.com`, across the
 three repositories and the supporting services that automate the path.
 
-> **Keep this current.** Any change that alters the flow — a workflow in
+> **Keep this current.** Any change that alters the flow (a workflow in
 > `bluebird` or `bluebird-helm`, an image/chart/tag convention, or the
-> `Kubernetes-Manifests` wiring — must update this document in the same change.
+> `Kubernetes-Manifests` wiring) must update this document in the same change.
 > The diagrams also describe two sibling repos, so changes made *there* should
 > come back here too; nothing enforces that automatically.
 
@@ -69,7 +69,7 @@ flowchart TD
 
     dev -.->|merge app PR| bbMain
     bbMain --> bbRel
-    bbRel -->|GitVersion, then build| dhImage
+    bbRel -->|version, then build| dhImage
     bbRel -->|build beside it| dhFill
     bbRel --> bbScan
     bbScan -->|passed| ghRelease
@@ -107,12 +107,11 @@ flowchart TD
 release at a time). It calls yggdrasil's **release** module, pinned like
 every other action. It runs on a push to `main` and nothing else: a manual
 dispatch from another branch would build, push and bump that branch into
-production, because GitVersion gives it a prerelease version that sorts above
+production, because the module would give it a version of its own beside
 the newest release (#632). Record:
 [0278](architectural-decision-records/0278-the-release-runs-on-yggdrasils-module.md)
 
-1. **Version**: GitVersion (Mainline, yggdrasil's default rules) computes the
-   SemVer from the squash commit's title (see [Conventions](#conventions)). A
+1. **Version**: yggdrasil's `actions/version` computes the SemVer from the squash commit's title (see [Conventions](#conventions)). A
    merge whose version is already tagged releases nothing.
 2. **Build & Push**: one job per image. Each builds a **multi-arch manifest
    (`linux/amd64` + `linux/arm64`, arm64 via QEMU)** with SBOM + provenance
@@ -125,14 +124,20 @@ the newest release (#632). Record:
    a re-run of a pushed image builds it again under the same tag; see
    [Finishing a failed release](#finishing-a-failed-release).
 
+   Each image is then attested with GitHub's signed build provenance, kept
+   by GitHub and pushed to GHCR beside the image, which is why `release.yml`
+   grants `attestations: write` and `id-token: write`. To check one:
+   `gh attestation verify oci://ghcr.io/zimmertr/bluebird:<semver> --owner zimmertr --signer-workflow zimmertr/yggdrasil/.github/workflows/release.yml`.
+   Record: [0306](architectural-decision-records/0306-ci-takes-yggdrasil-v3.md)
+
    Only the *backend* halves of the image are built per architecture. The
    frontend stage carries `--platform=$BUILDPLATFORM`, so the SPA is compiled
    once on the runner's own architecture and both images copy the same
-   `dist/` — see [Where the time goes](#where-the-time-goes) for what the
+   `dist/`: see [Where the time goes](#where-the-time-goes) for what the
    emulated version of that stage cost.
 
    **Build identity.** Three build args are passed here and baked into the
-   image as env vars: `APP_VERSION` (the GitVersion SemVer), `APP_COMMIT`
+   image as env vars: `APP_VERSION` (the release's SemVer), `APP_COMMIT`
    (`github.sha`), and `APP_BUILT_AT` (the image's
    `org.opencontainers.image.created` label, stamped when the job runs,
    because `github.event.repository.updated_at` is the last push rather than
@@ -158,7 +163,7 @@ the newest release (#632). Record:
    day. The chart runs the fill at its `appVersion`, so every release needs
    one. Record:
    [0184](architectural-decision-records/0184-planet-fill-cronjob-and-image.md)
-3. **Scan Pushed Image** — Trivy, once per image and platform
+3. **Scan Pushed Image**: Trivy, once per image and platform
    (`ghcr.io/zimmertr/bluebird` on `linux/amd64` and `linux/arm64`, and
    `ghcr.io/zimmertr/bluebird-fill` on `linux/amd64`), against each image's version tag, with the same scan
    settings as the PR gate and the weekly scan. It fails on a fixable
@@ -185,7 +190,7 @@ the newest release (#632). Record:
    the `appVersion` in `Chart.yaml` (bluebird-helm record 0005). It runs
    after step 4, as every bump of the module does.
 
-   Both bumps are made by `peter-evans/create-pull-request`, which pushes the
+   Both bumps are made by yggdrasil's `actions/open-pr`, which pushes the
    branch fresh off the default branch and opens the PR or updates the open
    one, so quick releases leave one PR each rather than a pile. Auto-merge is
    re-armed on every push, because GitHub disables it whenever the head
@@ -199,8 +204,8 @@ module confines to `main`). Like Path 1, every step is a job of yggdrasil's
 **release** module, which since v1.1.0 pushes a chart between its release and
 its deploy bumps (bluebird-helm record 0005, yggdrasil record 0054).
 
-1. **Release** (the module): GitVersion computes the **chart** SemVer from the
-   same title patterns, and the module makes the git tag and the GitHub
+1. **Release** (the module): it computes the **chart** SemVer from the same
+   title rules, and the module makes the git tag and the GitHub
    release. A merge whose version is already tagged releases nothing.
 2. **Push Chart (charts/bluebird)**, after the tag: `helm package
    --dependency-update --version <chartver>`, which fetches the database
@@ -211,7 +216,7 @@ its deploy bumps (bluebird-helm record 0005, yggdrasil record 0054).
 3. **Deploy Bump (zimmertr/Kubernetes-Manifests)**, twice, moves
    `Kubernetes-Manifests` onto the new chart via two PRs, one per consumer,
    the same job that makes Path 1's bumps (`yq` sets the value,
-   `peter-evans/create-pull-request` opens or advances the PR):
+   `actions/open-pr` opens or advances the PR):
    - preview: `chore/bluebird-preview-chart` sets `targetRevision: <chartver>`
      in `public/bluebird-pr/applicationset.yml` (the ephemeral per-PR envs).
      Always **self-merging**; nothing it touches reaches prod.
@@ -233,7 +238,7 @@ its deploy bumps (bluebird-helm record 0005, yggdrasil record 0054).
    pinned to an old chart. A new branch per version means `gh pr create` opens a
    new PR every time instead of advancing the existing one.
 
-**Path 3 — GitOps sync** (Argo CD → cluster): Argo CD reconciles
+**Path 3: GitOps sync** (Argo CD → cluster): Argo CD reconciles
 `public/bluebird/`. Kustomize inflates the OCI `helmCharts` entry with
 `values.yml`, overlays the namespace and the three `AnalysisTemplate`s
 (`api-test`, `error-rate` and `version-check`), and pins
@@ -246,8 +251,8 @@ sync. The operator that runs the `Cluster` is an Argo CD app of its own,
 `misc/cloudnative-pg` (chart 0.29.1). Sync waves order the rest: the
 database at -1, the app at 0, because the app's pods read the Secret the
 operator writes for the database. The rollout
-itself is a four-step canary — a scale step that starts one canary pod at zero
-user traffic, then three blocking analyses, then promotion in a single cutover — described
+itself is a four-step canary (a scale step that starts one canary pod at zero
+user traffic, then three blocking analyses, then promotion in a single cutover) described
 in [Inside the prod canary](#inside-the-prod-canary-argo-rollouts) below.
 
 ### Finishing a failed release
@@ -341,10 +346,10 @@ job merged is the first measurement.
 
 ### Two independent knobs reach prod
 
-- **Image tag** — Path 1, a self-merging PR (`chore/bluebird-image`).
-- **Chart version (stable)** — Path 2 → Path 3, a self-merging PR
+- **Image tag**: Path 1, a self-merging PR (`chore/bluebird-image`).
+- **Chart version (stable)**: Path 2 → Path 3, a self-merging PR
   (`chore/bluebird-stable-chart`); prod, and the one that triggers a canary.
-- **Chart version (preview)** — Path 2, a self-merging PR
+- **Chart version (preview)**: Path 2, a self-merging PR
   (`chore/bluebird-preview-chart`); ephemeral per-PR environments only, so it
   never touches prod.
 
@@ -367,7 +372,7 @@ writes above go through a PR, and what they wait on is the required
 check in that repo's `pr.yml`, **`Validate manifests`**, which:
 
 1. YAML-parses every changed `.yml`/`.yaml`. This is the failure mode the bump
-   jobs can actually cause — the two chart bumps rewrite version lines with
+   jobs can actually cause: the two chart bumps rewrite version lines with
    targeted `sed` (the image bump sets one path with `yq`, through
    yggdrasil's release module), and a regex matching more than intended
    corrupts the file.
@@ -401,7 +406,7 @@ strands the automation:
   `--auto` only.
 - **Auto-merge is re-armed on every release**, on the update path as well as
   the create path, because GitHub disables it on any force-push to the head
-  branch — and every one of these jobs force-pushes its fixed branch each
+  branch: and every one of these jobs force-pushes its fixed branch each
   release. On a failing required check GitHub disarms auto-merge itself and
   notifies the arming account.
 - **"Require branches to be up to date" must stay off** (`strict: false`). These
@@ -442,8 +447,8 @@ code before it: every `uses:` in the three repositories is a full commit SHA
 with its version in a comment (a tag is a pointer its owner can move, and an
 action in a job can rewrite every later step through `$GITHUB_PATH` and
 `$GITHUB_ENV`). Renovate reads the version comments and moves each pin by
-PR, yggdrasil's modules included. GitVersion and Helm are pinned to exact
-versions for the same reason. A value from the event or a step output reaches
+PR, yggdrasil's modules included. Helm is pinned to an exact version for
+the same reason. A value from the event or a step output reaches
 a `run:` script through `env:`, never pasted into it. Every `actions/checkout`
 sets `persist-credentials: false` except the one that pushes a tag (the
 chart's `publish`; this repo's release makes its tag through the API).
@@ -483,7 +488,7 @@ credentials, which no pull request can make:
 ### What a stable chart bump costs
 
 Most chart releases are `appVersion`-only and change nothing in prod's render:
-`bluebird.labels` — the only helper carrying `app.kubernetes.io/version` — is
+`bluebird.labels`, the only helper carrying `app.kubernetes.io/version`, is
 applied to *object* metadata, while the Rollout's pod template uses
 `bluebird.selectorLabels`, which omits it; and `bluebird.image` does default to
 `.Chart.AppVersion`, but KM's `images:` transformer pins an explicit `newTag`
@@ -494,7 +499,7 @@ whose image follows `.Chart.AppVersion` because `images:` names
 and it starts no canary either, since the CronJob is not the Rollout's pod
 template.
 
-A chart release that *does* change prod — a new default, a new resource — rolls
+A chart release that *does* change prod (a new default, a new resource) rolls
 out as a canary like any other pod-template change, and `Validate manifests` has
 already rendered it against prod's `values.yml`.
 
@@ -517,24 +522,24 @@ drops the value, by shipping the `Kubernetes-Manifests` edit alongside it.
 ## Inside the prod canary (Argo Rollouts)
 
 Every path above ends the same way: Argo CD applies a change to the Rollout's
-**pod template** — the image tag (Path 1) or the chart/values (Path 2 → 3) —
+**pod template**, the image tag (Path 1) or the chart/values (Path 2 → 3),
 and the Argo Rollouts controller takes over. This section is what "canary
 rollout" means concretely in this cluster. There are **no `pause` steps and no
 manual promotion**: a release either promotes itself to 100% or aborts itself
 back to stable, which is what makes the unattended loops in the next section
-safe — a Renovate auto-merge faces exactly the same gates as a hand-cut
+safe, a Renovate auto-merge faces exactly the same gates as a hand-cut
 release.
 
 The moving parts ("KM" = `Kubernetes-Manifests/public/bluebird/`):
 
 | Resource | Comes from | Role |
 | --- | --- | --- |
-| `Rollout bluebird` | chart `workload.yaml`; strategy, steps, and history limits from KM `values.yml` | the workload — `useRollout: true` turns the chart's Deployment into a Rollout |
+| `Rollout bluebird` | chart `workload.yaml`; strategy, steps, and history limits from KM `values.yml` | the workload: `useRollout: true` turns the chart's Deployment into a Rollout |
 | `Service bluebird` / `bluebird-canary` | chart | stable/canary endpoints; the controller injects `rollouts-pod-template-hash` selectors so each always tracks the right ReplicaSet |
 | `VirtualService bluebird` | chart | the three weighted routes `bluebird-stable`, `bluebird-api-public` and `bluebird-api-keyed`, whose destination weights the controller owns |
-| `AnalysisTemplate version-check` | KM `resources/analysisTemplate-versionCheck.yml` | identity gate — the canary must serve the exact image being rolled out |
+| `AnalysisTemplate version-check` | KM `resources/analysisTemplate-versionCheck.yml` | identity gate: the canary must serve the exact image being rolled out |
 | `AnalysisTemplate api-test` | KM `resources/analysisTemplate-apiTest.yml` | functional gate: a `POST /api/destinations` for the peaks in a fixed ring, which the places table answers with no third party on the path |
-| `AnalysisTemplate error-rate` | KM `resources/analysisTemplate-errorRate.yml` | soak gate — the canary's 5xx share read from Prometheus, three times a minute apart |
+| `AnalysisTemplate error-rate` | KM `resources/analysisTemplate-errorRate.yml` | soak gate: the canary's 5xx share read from Prometheus, three times a minute apart |
 
 The first two gates are Argo `web` providers and the third is a `prometheus`
 provider, so the controller makes every call itself: a release starts no Job
@@ -545,8 +550,7 @@ pods and mounts no scripts.
 cert-manager terminates TLS at the Istio ingress gateway, which routes by the
 `bluebird` VirtualService. Its named routes `bluebird-stable` (the SPA), `bluebird-api-public` (the API
 allowlist) and `bluebird-api-keyed` (the keyed analyze routes) each carry two
-weighted destinations —
-the stable and canary Services — and the Rollouts controller owns those weights
+weighted destinations (the stable and canary Services) and the Rollouts controller owns those weights
 while a release is in flight. The public hostnames reach the gateway through a
 Cloudflare Tunnel; [TRAFFIC.md](TRAFFIC.md) has that half:
 
@@ -571,7 +575,7 @@ flowchart LR
 `trafficRouting.istio` in KM `values.yml` is what hands those weights to the
 controller. It is not optional decoration: the `setCanaryScale` step below is
 rejected without it, because absent a router Argo derives the canary's traffic
-share from its replica count — the very dial `setCanaryScale` overrides. Prod
+share from its replica count, the very dial `setCanaryScale` overrides. Prod
 sat `Degraded` on exactly that once, when a comment-trimming commit deleted the
 block and left the step behind.
 
@@ -587,15 +591,15 @@ flowchart TD
     apply["Argo CD applies a new pod template<br/>(image newTag via Path 1, chart/values via Path 2)"]
     detect["Rollouts controller detects the new revision"]
 
-    subgraph GATE["Steps 0–3 — the whole gate runs at 0% user traffic"]
+    subgraph GATE["Steps 0–3: the whole gate runs at 0% user traffic"]
         scale["setCanaryScale: replicas 1<br/>one new-version pod behind Service bluebird-canary<br/>VirtualService still 100/0"]
         vc["AnalysisRun version-check (web provider)<br/>GET canary /api/version<br/>must match the image tag being rolled out"]
         at["AnalysisRun api-test (web provider)<br/>POST canary /api/destinations<br/>must return at least one peak"]
-        er["AnalysisRun error-rate (prometheus provider)<br/>canary 5xx share below 5%<br/>count 3, interval 60s — 120 s of wall clock"]
+        er["AnalysisRun error-rate (prometheus provider)<br/>canary 5xx share below 5%<br/>count 3, interval 60s, 120 s of wall clock"]
     end
 
-    done["Promoted — canary ReplicaSet scales to 3 and becomes stable,<br/>Service bluebird repointed at it, old ReplicaSet scaled down"]
-    abort["Aborted — canary scaled to 0, VirtualService never left<br/>100% stable, Rollout Degraded<br/>(Argo CD: Synced + Degraded)"]
+    done["Promoted: canary ReplicaSet scales to 3 and becomes stable,<br/>Service bluebird repointed at it, old ReplicaSet scaled down"]
+    abort["Aborted: canary scaled to 0, VirtualService never left<br/>100% stable, Rollout Degraded<br/>(Argo CD: Synced + Degraded)"]
     fix["Fix forward: the next release via Path 1<br/>(no rollback; see When a release is bad)"]
 
     apply --> detect --> scale --> vc
@@ -608,7 +612,7 @@ flowchart TD
     abort -.-> fix
 ```
 
-**Step 0 — `setCanaryScale: {replicas: 1}`.** One pod of the *new* version comes
+**Step 0: `setCanaryScale: {replicas: 1}`.** One pod of the *new* version comes
 up behind `Service bluebird-canary`, whose hash selector the controller has
 already repointed at the canary ReplicaSet. The VirtualService is untouched at
 100/0, so ordinary users keep hitting stable for the entire gate. The step
@@ -616,17 +620,17 @@ completes only once that pod counts as Available, which means both analyses
 below are guaranteed to run against a Ready pod and neither needs its own
 startup grace.
 
-**Step 1 — `version-check`, the identity gate.** A `web` provider GETs
+**Step 1: `version-check`, the identity gate.** A `web` provider GETs
 `http://bluebird-canary.bluebird-system.svc.cluster.local:8000/api/version` and
 reads `$.version`. The step passes the image being rolled out into the template
 via `fieldRef` on `spec.template.spec.containers[0].image`, so the condition is
-`hasSuffix("{{args.version}}", ":" + result)` — the canary must report the exact
+`hasSuffix("{{args.version}}", ":" + result)`: the canary must report the exact
 release, not merely something semver-shaped. The `:` is load-bearing: it anchors
 the comparison so a canary reporting `0.29.6` cannot satisfy an image tagged
-`10.29.6` or `0.29.60`. `count: 1`, `failureLimit: 0` — nothing external is in
+`10.29.6` or `0.29.60`. `count: 1`, `failureLimit: 0`: nothing external is in
 the path, so there is nothing legitimate to flake and nothing to retry.
 
-**Step 2 — `api-test`, the functional gate.** Same provider, a single POST to
+**Step 2: `api-test`, the functional gate.** Same provider, a single POST to
 the canary's `/api/destinations` with a fixed body: a known-good polygon (Tiger
 Mountain, Issaquah WA) and `destination_types: [peak]`. The condition is
 `len(result.destinations) >= 1`, so the step passes when the canary finds a
@@ -649,10 +653,10 @@ which is why the controller needs no route back in through the gateway. The
 cost is that ingress and TLS are no longer on the gate path; they are covered by
 the stable traffic that never stopped flowing.
 
-**Step 3 — `error-rate`, the soak gate.** A `prometheus` provider reads the
-canary pods' 5xx share —
-`bluebird_forecast_http_requests_total{role="canary",status=~"5.."}` over the
-same series without the status filter, both as a 2-minute rate — and requires
+**Step 3: `error-rate`, the soak gate.** A `prometheus` provider reads the
+canary pods' 5xx share
+(`bluebird_forecast_http_requests_total{role="canary",status=~"5.."}` over the
+same series without the status filter, both as a 2-minute rate) and requires
 it below `0.05`. `count: 3`, `interval: 60s`, `failureLimit: 1`: three readings
 a minute apart, of which one may fail. **This is 120 s of wall clock and the
 single largest segment of the whole merge-to-live path** (see [Where the time
@@ -688,8 +692,8 @@ Every term keeps `or vector(0)`, so an empty series answers 0 and never errors
 the measurement.
 
 Two things about it are worth stating plainly, because they bound what the
-120 s buys. The `role` label is real — it reaches Prometheus through the
-Rollout's `canaryMetadata`, verified against the live series — so the query is
+120 s buys. The `role` label is real (it reaches Prometheus through the
+Rollout's `canaryMetadata`, verified against the live series) so the query is
 not silently scoped to nothing. But the canary sits at **0% user traffic** for
 the entire gate, so the only requests in that window are the two analysis
 probes above plus the kubelet's `/healthz` probes. What the gate therefore
@@ -700,9 +704,9 @@ than flaking.
 
 **Promotion.** There is no weighted soak: once step 3 passes, the step index
 moves past the end of the list, which lifts the `setCanaryScale` pin. The canary
-ReplicaSet scales up to whatever the HPA asks for, three at the floor, *becomes* stable — the controller
+ReplicaSet scales up to whatever the HPA asks for, three at the floor, *becomes* stable (the controller
 repoints the `bluebird` Service's hash selector at it and returns the route to
-100/0 against the new pods — and the old ReplicaSet scales down. The cutover is
+100/0 against the new pods) and the old ReplicaSet scales down. The cutover is
 therefore all-at-once after the gate rather than gradual. History is kept
 deliberately short for Argo CD UI legibility by a single knob:
 `revisionHistoryLimit: 1`, current plus one previous ReplicaSet. That one knob
@@ -712,12 +716,12 @@ outright, so what survives is the gates of the last two releases. The
 deliberately **not** set: the controller's defaults sit above that cap and
 never bind, and a count low enough to bind is a trap. Those counts are per
 Rollout rather than per release, so anything below the number of analysis steps
-deletes a gate's run the instant it passes — which is what a former
+deletes a gate's run the instant it passes, which is what a former
 `successfulRunHistoryLimit: 1` did, leaving green releases looking like they
 had only ever run one gate.
 
-**Abort.** If any of the three analyses fails — or someone runs `kubectl argo
-rollouts abort` — the canary ReplicaSet scales to zero and the Rollout reports
+**Abort.** If any of the three analyses fails (or someone runs `kubectl argo
+rollouts abort`) the canary ReplicaSet scales to zero and the Rollout reports
 **Degraded**. Nothing has to snap back: the stable ReplicaSet was never scaled
 down and the VirtualService never left 100% stable, so no user request was ever
 served by the version that failed.
@@ -726,14 +730,14 @@ served by the version that failed.
 
 The `bluebird` Application is generated by the `public` ApplicationSet
 (`Kubernetes-Manifests/public/applicationset.yml`) with automated sync, prune,
-and **`selfHeal`** — which would instantly revert the controller's weight
+and **`selfHeal`**, which would instantly revert the controller's weight
 edits mid-rollout. The ApplicationSet therefore carries an
 `ignoreDifferences` jq rule matching exactly the destination weights on the
 three routes the controller weights (`-stable`, `-api-public`, `-api-keyed`),
 so live weight drift is invisible to the diff. A weighted route missing from
 that rule is one `selfHeal` would put back mid-rollout. Argo CD's health assessment understands Rollouts natively: the app shows
 *Progressing* during a canary, *Healthy* at promotion, and *Degraded* after an
-abort **while still being Synced** — an aborted rollout is Rollouts state, not
+abort **while still being Synced**: an aborted rollout is Rollouts state, not
 git drift, so `selfHeal` won't retry it. Remediation flows through git like
 everything else: ship the fix as the next release via Path 1; the next
 pod-template change supersedes the aborted revision and starts a fresh canary.
@@ -1001,19 +1005,22 @@ Three consequences, and two of them are reasons *not* to optimise:
 **`pr.yml` triggers on `pull_request` only.** It used to carry a `push` trigger
 as well, and ran the whole workflow twice per commit: the two events name
 different refs, so the `concurrency` group could not collapse them, and all 20
-sampled runs were such a pair. They ran in parallel, so nobody waited longer —
+sampled runs were such a pair. They ran in parallel, so nobody waited longer:
 the cost was a second set of runners per commit and two races to write the same
 cache keys, which fed straight into the budget problem below. The trade is that
 a branch pushed with no pull request open gets no checks until one is opened.
 Every check branch protection requires is a `pull_request` check anyway.
 
-Branch protection requires nine contexts: `Python Lint`,
-`Docker Build / Docker Build`, `Frontend Typecheck & Tests`, `Backend Tests`,
-`Browser Smoke & Axe`, `PR Title / PR Title`, `Lighthouse Budgets`,
-`Database Tests` and `Planet Fill` (read from the branch protection API on
-2026-10-27; `Lighthouse Budgets` joined on 2026-10-06 under #375, after 54
-passes and 0 failures over its first 60 PR runs). The two with a ` / ` call
-a yggdrasil module, and GitHub names such a check `<this job> / <module job>`
+Branch protection requires sixteen contexts, set in zimmertr/yggdrasil's
+`repos/zimmertr/bluebird.yml`: `Python Lint`, `Frontend Typecheck & Tests`,
+`Backend Tests`, `Database Tests`, `Planet Fill`,
+`Docker Build / Docker Build (zimmertr/bluebird)`,
+`Docker Build / Docker Build (zimmertr/bluebird-fill)`, `Browser Smoke & Axe`,
+`Lighthouse / Lighthouse`, `Dependency Review / Dependency Review`,
+`PR Title / PR Title` and the five `Lint /` checks (record [0306](architectural-decision-records/0306-ci-takes-yggdrasil-v3.md)). The
+Lighthouse gate joined on 2026-10-06 under #375, as `Lighthouse Budgets`,
+after 54 passes and 0 failures over its first 60 PR runs. The ones with a
+` / ` call a yggdrasil module, and GitHub names such a check `<this job> / <module job>`
 (record 0276). **A job here cannot be renamed or deleted on its own**: branch
 protection matches the name exactly, and a name it requires that no longer
 reports strands every open pull request. That is also why `Browser Smoke & Axe`
@@ -1041,9 +1048,9 @@ Where it was going:
 | everything else, mostly live buildx scopes | 819 | 4.53 GB |
 
 GitHub scopes a cache to the ref that wrote it and **never reclaims a closed
-pull request's** — 18 closed, merged pull requests were still holding 32% of
+pull request's**: 18 closed, merged pull requests were still holding 32% of
 the whole budget. `cache-cleanup.yml` now deletes a pull request's caches when
-it closes, and the npm cache is gone, which together is about 6.2 GB that stops
+it closes, through yggdrasil's `cache-cleanup` module, and the npm cache is gone, which together is about 6.2 GB that stops
 competing with the Docker layers.
 
 Caches expire on their own after 7 days unread, so the cleanup only removes
@@ -1084,7 +1091,7 @@ for amd64 alone since, which only the cluster runs.
 
 `Build & Push` is the multi-arch build, and within it one step dominates.
 In release run `34916818009` the **arm64 `npm run build` took 35.6 s against
-3.0 s for the identical amd64 step** — the emulation penalty on the one stage
+3.0 s for the identical amd64 step**: the emulation penalty on the one stage
 whose output does not depend on the architecture at all. Everything else in the
 arm64 half was a cache hit. That is why the Dockerfile's frontend stage is
 pinned with `--platform=$BUILDPLATFORM`: the stage runs once, natively, and both
@@ -1112,8 +1119,8 @@ sources named in the last column.
 | merged → Argo CD begins syncing | 43 s | 4–182 s | merge commit → `Application.status.history[].deployStartedAt` (n=9) |
 | Argo CD applies the sync | 4 s | 3–8 s | `deployStartedAt` → `deployedAt` (n=9) |
 | canary pod up (`setCanaryScale`) | 21 s | 21 s | Rollout step 0 → 1 (revisions 206, 207) |
-| `version-check` | 1 s | — | Rollout step 1 → 2 (revision 206) |
-| `api-test` | under 1 s | — | Revision 56 (2026-10-28), the first rollout on the discovery gate: its one measurement started and finished in the same second. The 13 s median of revisions 206 and 207 was the analyze gate's, before #787 |
+| `version-check` | 1 s | None | Rollout step 1 → 2 (revision 206) |
+| `api-test` | under 1 s | None | Revision 56 (2026-10-28), the first rollout on the discovery gate: its one measurement started and finished in the same second. The 13 s median of revisions 206 and 207 was the analyze gate's, before #787 |
 | `error-rate` | **120 s** | fixed | Rollout step 3 → 4 (revisions 206, 207) |
 | promotion + service cutover | 23 s | 21–25 s | step 4 → `RolloutCompleted` |
 | stable scale-up, old ReplicaSet down | 30 s | 30–31 s | `RolloutCompleted` → `RolloutHealthy` |
@@ -1155,6 +1162,7 @@ flowchart LR
         pr["PR opened / updated"]
         checks["pr.yml<br/>typecheck, ESLint, Vitest, ruff, mypy, pytest, OpenAPI + API-type drift,<br/>database tests against PostGIS, planet fill build + suite + Trivy,<br/>hadolint, docker build + Trivy scan (sticky comment),<br/>Lighthouse budgets, browser smoke + axe"]
         title["pr-title.yml<br/>PR Title: yggdrasil's pr-title module checks the type<br/>(also on a title edit)"]
+        automerge["dependabot-auto-merge.yml<br/>yggdrasil's auto-merge module: a Dependabot patch<br/>or minor fix merges once the checks pass"]
         lint["lint.yml<br/>yggdrasil's lint module: actionlint, zizmor,<br/>Semgrep's base-image digest rule"]
         preview["pr-preview.yml<br/>yggdrasil's pr-preview module, pull_request<br/>(same-repo PRs into main)"]
         label["label: create pr container"]
@@ -1172,6 +1180,7 @@ flowchart LR
     dev -->|open / push| pr
     pr --> checks
     pr --> title
+    pr --> automerge
     pr --> lint
     pr --> preview
     preview -->|build + push| dhpr
@@ -1198,8 +1207,7 @@ flowchart LR
   a `FROM` line reads no file. `backend/tests/test_node_version.py` fails when that tag and the
   file disagree, so CI always tests the runtime the image builds with.
 - `pr.yml`'s frontend job runs `npm run check:api` before the typecheck. The
-  SPA's wire types are hand-written, and `frontend/src/api-schema.d.ts` —
-  generated from the committed snapshot above — is what the typecheck holds them
+  SPA's wire types are hand-written, and `frontend/src/api-schema.d.ts` (generated from the committed snapshot above) is what the typecheck holds them
   against, so the same contract change has to land on both sides of the repo in
   one PR. Regenerate with `cd frontend && npm run generate:api`. The generator
   is a package of its own (`frontend/tools/api-types`, with its own lockfile, which
@@ -1223,8 +1231,9 @@ flowchart LR
   the fixtures and fails unless each ban reports its own violation and nothing
   else, and each per-file check reports every message it carries: a selector
   that matches nothing otherwise reads as a clean tree.
-- `pr.yml`'s docker-build job calls yggdrasil's **docker-build** module, which
-  lints the Dockerfile, builds the amd64 image into the runner and scans it
+- `pr.yml`'s docker-build job calls yggdrasil's **docker-build** module with
+  the release's two images, the app and the fill, as one matrix job each. Each
+  lints its Dockerfile, builds the amd64 image into the runner and scans it
   with **Trivy** (`ignore-unfixed`: Debian/Alpine no-fix CVEs never gate). The
   report lands in the job step summary and as a **sticky PR comment** (matched
   by its `image-scan` header, so it can't clobber the preview-URL comment).
@@ -1234,8 +1243,8 @@ flowchart LR
   image and the gates that check it later cannot disagree. Today its only
   entry skips pip's vendored-source SBOM, which Trivy would otherwise read as
   installed inventory (this repo found it, in its own copy, record 0278). This repo passes
-  the module its build arguments, the Actions layer cache, and
-  **`tests/structure-test.yaml`**, which container-structure-test runs against
+  the module its build arguments, and for the app's image the Actions layer
+  cache and **`tests/structure-test.yaml`**, which container-structure-test runs against
   the built image for what only a built image can show: the sentinel
   `APP_VERSION` reaches `/api/version` and the schema, `/docs` loads Swagger UI
   from the image and names no third-party host, the SPA and Swagger UI's files
@@ -1249,33 +1258,31 @@ flowchart LR
   build itself fails before that when a bundled or installed package has no
   license text, so this job is where a missing notice turns a PR red.
 - `pr.yml`'s **Database Tests** job (#760) runs the backend tests marked `db`,
-  the shared cache's schema, readers and writers, against a PostgreSQL 18 with
+  the shared cache's schema, readers and writers, against a PostgreSQL 19 with
   PostGIS built from `backend/tests/db/Dockerfile`. The database builds and
   starts in the background while Python installs, and the job waits for it
   over TCP for up to two minutes. It is a job of its own so `Backend Tests`
   keeps its time; `Backend Tests` skips those tests, since it has no database.
   `make test-backend-db` is the same run locally.
-- `pr.yml`'s **Planet Fill** job (#760) lints `fill/Dockerfile` with hadolint,
-  builds the fill image and its test stage while the same test database starts
-  in the background, runs the fill's suite against it (unit tests, and an end
-  to end fill of a small fixture planet), and scans the fill image with Trivy
-  under the same fixable Critical/High gate as `Docker Build`, with no scan
-  settings: the default's one rule is for pip, which the fill image doesn't
-  install. It posts no PR comment: the app's sticky comment stays the
-  one place to look, and this job's summary carries the table when it fails.
+- `pr.yml`'s **Planet Fill** job (#760) builds the fill's test stage while the
+  same test database starts in the background, and runs the fill's suite
+  against it (unit tests, and an end to end fill of a small fixture planet).
+  `Docker Build` lints, builds and scans the fill's image beside the app's,
+  under the same fixable Critical/High gate, with a sticky comment of its own
+  (record [0306](architectural-decision-records/0306-ci-takes-yggdrasil-v3.md)).
   It keeps no Actions layer cache, for the reason the fill's release build
   keeps none. `make test-fill` is the same run locally, and `Python Lint` checks
   `fill/` beside `backend/`.
-- `pr.yml`'s **Lighthouse Budgets** job runs after `docker-build`, loads the
-  image that job saved as an artifact, serves it, and audits `/` three
-  times with **Lighthouse CI**. It fails the PR when the first screen crosses a
+- `pr.yml`'s **Lighthouse** job runs after `docker-build` through yggdrasil's
+  `lighthouse` module, which loads the image that job saved as an artifact,
+  serves it, and audits `/` three times with **Lighthouse CI**. It fails the PR when the first screen crosses a
   byte or timing budget. The budgets and the reasoning live in
   **`.github/lighthouserc.js`**; two choices there make it a gate rather than a
   weather report: every third-party host is blocked (a gate that goes red when
   OpenFreeMap is slow teaches everyone to ignore it), and the default mobile
   preset is used, whose throttling is a simulation and therefore reproducible to
-  the millisecond. It reports as `Lighthouse Budgets` and is a required check
-  (#375, 2026-10-06), which is what closes the one path around it: a
+  the millisecond. It reports as `Lighthouse / Lighthouse` and is a required
+  check (#375, 2026-10-06, then as `Lighthouse Budgets`), which is what closes the one path around it: a
   Renovate update below a major arms auto-merge, and GitHub completes that on `main`'s
   required checks alone, so before this a bump that crossed a budget could
   merge and release with the job red. It became required only after its
@@ -1285,6 +1292,10 @@ flowchart LR
   over the 60 PR runs before that. It also asserts the
   **accessibility category** as an error, because that score is a set of pass
   or fail markup checks rather than a timing curve.
+- `pr.yml`'s **Dependency Review** job calls yggdrasil's `dependency-review`
+  module, which fails a PR that adds a package version with a known High or
+  Critical vulnerability. It reports as `Dependency Review / Dependency
+  Review`. Record: [0306](architectural-decision-records/0306-ci-takes-yggdrasil-v3.md)
 - `pr.yml`'s **Browser Smoke & Axe** job (issue #412) also runs after
   `docker-build` and loads the same artifact. It serves the image on the
   runner, installs **Chromium alone** with `npx playwright install chromium`
@@ -1309,7 +1320,7 @@ flowchart LR
   1 s to install Chromium alone ([The pull request path](#the-pull-request-path)).
 - `pr-title.yml`'s **PR Title** job calls yggdrasil's **pr-title** module,
   which fails a PR whose title doesn't start with one of the ten types
-  yggdrasil's default `GitVersion.yml` names, since that title becomes the squash
+  yggdrasil's release reads, since that title becomes the squash
   commit's and decides the release. It runs on `opened`, `edited`, `reopened`
   and `synchronize`, so fixing the title fixes the check without a push, and it
   is a workflow apart from `pr.yml` so a title edit does not restart the whole
@@ -1317,6 +1328,13 @@ flowchart LR
   It checks the type only: it no longer names the bump the merge will release
   or warns on a major (record 0276). It is a required check, as
   `PR Title / PR Title`.
+- `dependabot-auto-merge.yml`'s **Dependabot auto-merge** job calls yggdrasil's
+  **auto-merge** module, which arms a squash merge on a patch or minor update
+  Dependabot opens and skips every other PR. Those are its security updates,
+  most of them for a package only a lock file names. It arms the merge with
+  `AUTO_MERGE_PAT`, a Dependabot secret, because a run Dependabot starts
+  cannot read Actions secrets and a merge made with `GITHUB_TOKEN` would start
+  no release. It is not a required check.
 - `lint.yml`'s **Lint** job calls yggdrasil's **lint** module: actionlint and
   zizmor's pedantic audits over the workflows, and
   Semgrep's rule that every Dockerfile `FROM` carries a digest. They are
@@ -1433,7 +1451,7 @@ which scans both platforms of the pushed digest before production moves. This
 job is the later check: CVEs disclosed after that scan, on the amd64 half.
 
 - **Always:** SARIF upload → code-scanning alerts in the repo **Security tab**.
-- **Gate:** the job fails — triggering GitHub's workflow-failure email — only
+- **Gate:** the job fails (triggering GitHub's workflow-failure email) only
   when a **fixable Critical/High** vulnerability exists, i.e. only when there
   is something to do. It refuses through Trivy's own `severity` and
   `exit-code` inputs, as the PR gate does, and the failure names each image's
@@ -1468,6 +1486,13 @@ scan settings as the PR gate, yggdrasil's default `trivy.yaml`. That is
 deliberate: without the PR gate's exclusions, an image could pass `pr.yml`
 and then fail here on findings that gate had already ruled out.
 
+## Scorecard
+
+`scorecard.yml` runs yggdrasil's `scorecard` module every Monday and on every
+push to `main`. OpenSSF Scorecard's findings go to the Security tab, and
+nothing fails a PR. Record:
+[0306](architectural-decision-records/0306-ci-takes-yggdrasil-v3.md)
+
 ## Dependency updates
 
 Renovate opens the update PRs: the backend's pip locks, every npm package
@@ -1497,7 +1522,9 @@ Three things narrow what an auto-merged update can bring with it (#633):
   days of publication. The wait applies to version updates only: Renovate's
   **security** updates skip it, so a fix for a published advisory still
   arrives at once. Dependabot's security updates stay on as a repo setting,
-  and wait for TJ. Two things don't wait: a yggdrasil module release, which
+  and a patch or minor one merges itself through `dependabot-auto-merge.yml`;
+  a major waits for TJ. Record: [0352](architectural-decision-records/0352-dependabots-security-fixes-merge-themselves.md)
+  Two things don't wait: a yggdrasil module release, which
   is TJ's own, and an image whose registry gives no publish date (GHCR, Quay,
   ECR), which nothing can age.
 - **No `npm ci` runs install scripts.** The image build, both `npm ci` steps in
@@ -1533,7 +1560,7 @@ waits for review, a new Python minor (`python:3.16-alpine`) waits for review too
 Python's minors are its breaking releases (a rule of the preset), and a
 rebuild of the image under the same tag arrives as a digest PR, which merges
 itself. The fill's `debian:trixie-slim` and the test
-database's `postgres:18-trixie` are pinned the same way (#760). The test database's PostGIS package names its major (`postgresql-18-postgis-3`), so a major bump of that tag moves the package in the same PR. A Node major bump also fails `Backend Tests` until the
+database's `postgres:19-trixie` are pinned the same way (#760). The test database's PostGIS package names its major (`postgresql-19-postgis-3`), so a major bump of that tag moves the package in the same PR. A Node major bump also fails `Backend Tests` until the
 same PR moves `.node-version` to match, which is what keeps CI on the image's
 runtime. Base-OS *patch* fixes no longer arrive unannounced at the next build:
 they come as that digest PR.
@@ -1542,7 +1569,7 @@ The merge is the Renovate app's, so no token of this repo drives it. A merge
 made with the default `GITHUB_TOKEN` would be suppressed by GitHub's recursion
 guard and never fire `release.yml`'s `on: push`, so the update would land on
 `main` but never ship. An app's merge does fire it, so an auto-merged
-update deploys through Path 1 like any other merge — the prod canary still gates
+update deploys through Path 1 like any other merge: the prod canary still gates
 the rollout.
 
 The same trap applies to Path 1 step 6's auto-merged `appVersion` bump, which is
@@ -1581,13 +1608,13 @@ sequenceDiagram
 
 That last step is specific to an `appVersion`-only chart release, where the pod
 template never changes. A chart release that alters prod's render lands the same
-way and rolls out as a canary — see [What a stable chart bump
+way and rolls out as a canary: see [What a stable chart bump
 costs](#what-a-stable-chart-bump-costs).
 
 ## Conventions
 
 - **PR title → bump** (both repos). The squash commit's title is the PR title,
-  and GitVersion reads that line alone:
+  and the release reads that line alone:
 
   | PR title | Bump |
   | --- | --- |
@@ -1599,11 +1626,11 @@ costs](#what-a-stable-chart-bump-costs).
   starts `fix!:`, changes nothing, so a major is always the title's `!`
   ([0080](architectural-decision-records/0080-major-from-the-title-only.md)). A title that starts
   `BREAKING CHANGE:` names no type, so it is not read, and the PR Title check
-  refuses it. GitVersion matches without regard to case. A `!` anywhere else
+  refuses it. The types are lowercase, so the check refuses `Feat:`. A `!` anywhere else
   in the title (`fix: stop the crash!`) is not a major. Renovate's
   `chore(deps):` and `fix(deps):` and the release bot's `chore(release):` titles are patches.
   A title no pattern reads still releases a patch, which is why the `PR Title`
-  check exists. The patterns live in yggdrasil's default `GitVersion.yml`,
+  check exists. The types live in yggdrasil's `actions/version/version.sh`,
   which `bluebird-helm`'s release uses too.
 - **Cutting 1.0.0: the app first, then the chart.** The chart goes to 1.0
   with the app (TJ, 2026-10-01), and neither major happens by itself: each
