@@ -24,7 +24,7 @@ import type { SortBy } from '../types'
 import { LAYOUT_HOLD, MAP_EDGE } from '../styles'
 import type { LayoutMotion } from '../hooks/useLayoutMotion'
 import { NOUN, familyOf } from '../metrics'
-import { hourlyScale, rankedScale } from '../utils/colors'
+import { SCORE_SCALE, hourlyScale, rankedScale } from '../utils/colors'
 import {
   TRANSPORT_GAP_PX,
   fabBottomPx,
@@ -100,6 +100,8 @@ export interface MapStageProps {
   analysis: Pick<Analysis, 'loading' | 'statusMessage' | 'progress' | 'paceRemainingS' | 'paceReason' | 'cancel' | 'analyzedAtMs'>
   /** The metric the markers are coloured on. */
   sortBy: SortBy
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore: boolean
   /** Whether the window is one hour, which a popup's colours read as the table's do. */
   pointSample: boolean
   /** The model the markers' popups name. */
@@ -166,6 +168,7 @@ export default function MapStage({
   layout,
   analysis,
   sortBy,
+  byScore,
   pointSample,
   modelId,
   showResults,
@@ -241,7 +244,9 @@ export default function MapStage({
   // arrives without a scale. The key below has its own reason to stay away
   // (`fieldHasValue`): a box of bands over a field of N/A explains
   // nothing.
-  const markerScale = playbackIndex !== null ? hourlyScale(sortBy) : rankedScale(sortBy)
+  // Under the score (record 0359) the scale is the score's own, at an hour
+  // or over the window alike, since both are a score.
+  const markerScale = byScore ? SCORE_SCALE : playbackIndex !== null ? hourlyScale(sortBy) : rankedScale(sortBy)
 
   const hasColoredMarkers = showResults && results.length > 0
   // Whether the ranked metric has anything to colour AT ALL on the rows shown.
@@ -249,9 +254,9 @@ export default function MapStage({
   // publish no freezing level: every marker is then the neutral no-value fill,
   // every cell reads N/A, and a key of six height bands beside them would be
   // the only thing on screen claiming the field was measured.
-  const rankedFieldHasValue = fieldHasValue(results, sortBy)
+  const rankedFieldHasValue = byScore ? results.some((r) => r.score != null) : fieldHasValue(results, sortBy)
   // What the legend keys: a desk's card on the map, a phone's Legend sheet.
-  const legendInputs: LegendInputs = { sortBy, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }
+  const legendInputs: LegendInputs = { sortBy, byScore, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }
   const legend = legendSections(legendInputs, smokeId)
 
   // The phone's draw bar stands under the chip row while a ring is drawn
@@ -352,6 +357,7 @@ export default function MapStage({
           onDrawUpdate={drawMode.handleDrawUpdate}
           results={results}
           sortBy={sortBy}
+          byScore={byScore}
           modelId={modelId}
           times={timeline.forecastTimes}
           popupColumns={tableView.tableColumns}

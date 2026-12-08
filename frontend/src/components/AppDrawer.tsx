@@ -78,6 +78,8 @@ interface AppDrawerProps {
     | 'setSortBy'
     | 'sortDesc'
     | 'setSortDesc'
+    | 'byScore'
+    | 'rankByScore'
     | 'rowKeys'
     | 'constraints'
     | 'setConstraints'
@@ -171,6 +173,8 @@ export default function AppDrawer({
     setSortBy,
     sortDesc,
     setSortDesc,
+    byScore,
+    rankByScore,
     rowKeys,
     constraints,
     setConstraints,
@@ -226,6 +230,8 @@ export default function AppDrawer({
       setSortBy={setSortBy}
       sortDesc={sortDesc}
       setSortDesc={setSortDesc}
+      byScore={byScore}
+      onRankByScore={rankByScore}
       rowKeys={rowKeys}
       pointSample={panelPointSample}
       constraints={constraints}

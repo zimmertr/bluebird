@@ -20,6 +20,8 @@ function props(over: Partial<Props> = {}): Props {
     sortBy: DEFAULT_FAMILY_KEY.precip,
     setSortBy: noop,
     sortDesc: false,
+    byScore: false,
+    onRankByScore: noop,
     setSortDesc: noop,
     rowKeys: { ...DEFAULT_FAMILY_KEY },
     pointSample: false,

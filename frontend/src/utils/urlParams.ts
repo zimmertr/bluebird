@@ -472,6 +472,23 @@ export const URL_PARAMS: readonly ParamCodec[] = [
     },
   },
   flag('desc', 'sortDesc'),
+  // What ranks the field (record 0359): `metric` for a ranking by `sort`, and
+  // `score` only where `sort` or `desc` is written too, so a link from after
+  // the score is never read as one from before it, which named its metric
+  // ranking with those alone. A score ranking with neither writes nothing,
+  // and so does a state with no `byScore` at all, as before.
+  {
+    key: 'rank',
+    encode: (state) => {
+      if (state.byScore === undefined) return null
+      if (!state.byScore) return 'metric'
+      return state.sortBy !== DEFAULT_SORT || state.sortDesc ? 'score' : null
+    },
+    decode: (raw, out) => {
+      if (raw === 'metric') out.byScore = false
+      else if (raw === 'score') out.byScore = true
+    },
+  },
   ...RANKED_FAMILIES.map(aggregateRow),
   // Shape only, no ceiling: a link asking for more rows than this deployment
   // allows gets clamped down by the caller, never discarded. Dropping it here
@@ -801,6 +818,7 @@ export const FIELD_PARAMS = {
   compareModels: ['compare'],
   sortBy: ['sort'],
   sortDesc: ['desc'],
+  byScore: ['rank'],
   rowKeys: ['sort', ...RANKED_FAMILIES.map(aggregateParam)],
   constraints: [
     'minprecip', 'maxprecip', 'mintemp', 'maxtemp', 'minwind', 'maxwind',

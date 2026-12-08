@@ -89,8 +89,9 @@ function updateResults(
   results: DestinationResult[],
   sortBy: SortBy,
   hourIndex: number | null,
+  byScore: boolean,
 ) {
-  setSource(map, 'results', resultsFeatureCollection(results, sortBy, true, hourIndex))
+  setSource(map, 'results', resultsFeatureCollection(results, sortBy, true, hourIndex, byScore))
 }
 
 interface ResultsDrawing {
@@ -98,6 +99,8 @@ interface ResultsDrawing {
   sortBy: SortBy
   // The hour the markers are coloured for, or null for the window aggregate.
   playbackIndex: number | null
+  // The score ranks the field, so the markers wear it (record 0359).
+  byScore?: boolean
 }
 
 export interface ResultsLayer {
@@ -293,10 +296,11 @@ export function mountResultsLayer(
 
   let arrows = false
   return {
-    update({ results, sortBy, playbackIndex }) {
-      updateResults(map, results, sortBy, playbackIndex)
+    update({ results, sortBy, playbackIndex, byScore = false }) {
+      updateResults(map, results, sortBy, playbackIndex, byScore)
       // Set only when it changes, because a scrub calls this twice a second.
-      const showing = windArrowsShowing(sortBy, playbackIndex)
+      // No arrows under the score: they are the wind ranking's.
+      const showing = !byScore && windArrowsShowing(sortBy, playbackIndex)
       if (showing !== arrows) {
         map.setLayoutProperty('results-wind', 'visibility', showing ? 'visible' : 'none')
         arrows = showing

@@ -346,6 +346,9 @@ export function windowAggregate(sortBy: SortBy): string {
  * qualifier here: the caption already fixes the tense ("as of 12:09 PM"), and
  * "Highest Current Precipitation as of 12:09 PM" says it twice.
  */
+/** The score's name, wherever it is named (record 0359). */
+export const SCORE_NOUN = 'Score'
+
 export function rankedNoun(sortBy: SortBy, pointSample: boolean): string {
   const noun = NOUN[familyOf(sortBy)]
   return pointSample ? noun : `${windowAggregate(sortBy)} ${noun}`
@@ -366,8 +369,12 @@ export function resultsHeading(
   pointSample: boolean,
   rowCount: string | null,
   pendingCount: number,
+  // The score ranks the field, best first (record 0359): "Highest Score (5 of 5)".
+  byScore = false,
 ): string {
-  return `${sortDesc ? 'Highest' : 'Lowest'} ${rankedNoun(sortBy, pointSample)} (${rowCount ?? `0 of ${pendingCount}`})`
+  const count = rowCount ?? `0 of ${pendingCount}`
+  if (byScore) return `Highest ${SCORE_NOUN} (${count})`
+  return `${sortDesc ? 'Highest' : 'Lowest'} ${rankedNoun(sortBy, pointSample)} (${count})`
 }
 
 /**

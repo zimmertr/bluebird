@@ -1,6 +1,6 @@
 import type { DestinationResult } from '../../types'
 import { cellInks, cellStyle, scaleFor } from '../colors'
-import type { ColDef } from '../tableColumns'
+import { type ColDef, SCORE_KEY } from '../tableColumns'
 import type { ModelRow } from '../model/modelCompare'
 import {
   FIRE_UNAVAILABLE_NOTE,
@@ -123,7 +123,9 @@ export function cellColor(
   coloredGroup: ReadonlySet<string>,
   pointSample: boolean,
 ): { backgroundColor: string; color: string } | undefined {
-  const scale = coloredGroup.has(key) ? scaleFor(key, pointSample) : null
+  // The Score cell is coloured whatever ranks the field (record 0359): it is
+  // the one column whose colour is its whole reading.
+  const scale = key === SCORE_KEY || coloredGroup.has(key) ? scaleFor(key, pointSample) : null
   return scale && raw != null ? cellStyle(raw as number, scale) : undefined
 }
 

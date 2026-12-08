@@ -19,6 +19,8 @@ export interface UrlSyncInputs {
   /** The ranking and its direction. */
   sortBy: ShareableState['sortBy']
   sortDesc: boolean
+  /** Whether the score ranks the field in place of the metric (record 0359). */
+  byScore: boolean
   /** The aggregate each metric row's dropdown holds. */
   rowKeys: ShareableState['rowKeys']
   /** The forecast bounds. */
@@ -95,6 +97,7 @@ export function useUrlSync({
   comparedModels,
   sortBy,
   sortDesc,
+  byScore,
   rowKeys,
   constraints,
   limit,
@@ -196,6 +199,7 @@ export function useUrlSync({
         compareModels: comparedModels,
         sortBy,
         sortDesc,
+        byScore,
         rowKeys,
         constraints,
         limit,
@@ -236,6 +240,7 @@ export function useUrlSync({
     comparedModels,
     sortBy,
     sortDesc,
+    byScore,
     rowKeys,
     constraints,
     limit,

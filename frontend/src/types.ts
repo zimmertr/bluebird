@@ -166,7 +166,7 @@ export interface HourlySeries {
   // nothing for the row; every analysis asks it (#683).
   cloud_deck_ft?: (number | null)[] | null
   // The top of the deck's layer, feet above sea level, from the same walk
-  // (record 0305). Absent with the deck; the map's cloud sea reads it.
+  // (record 0357). Absent with the deck; the score's sky reads it.
   cloud_top_ft?: (number | null)[] | null
   // Wind bearing in degrees clockwise from north, the direction the wind blows
   // FROM. Client-populated only: the backend does not fetch it, because nothing
@@ -290,6 +290,15 @@ export interface DestinationResult {
   // Null once a lookup has placed the row. Client-populated; the API never
   // sends it.
   terrain_ft?: number | null
+  // The row's score, 0 to 100, and its best stretch of hours (record 0359).
+  // Client-populated over the held field by `scoreRows`; the API never sends
+  // them.
+  score?: number | null
+  best_start_ms?: number | null
+  best_end_ms?: number | null
+  // Every hour's score, unrounded, on the row's grid: what a marker is
+  // coloured by during playback while the score ranks the field.
+  score_hours?: (number | null)[] | null
   // Hourly series backing the comparison chart, aligned to AnalyzeResponse.times.
   series?: HourlySeries | null
   // Timestamps for `series` when the row came from its own analyze response

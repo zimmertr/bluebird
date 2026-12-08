@@ -165,6 +165,7 @@ export default function App() {
   const {
     sortBy,
     sortDesc,
+    byScore,
     rowKeys,
     constraints,
     limit,
@@ -451,6 +452,7 @@ export default function App() {
     comparedModels,
     sortBy,
     sortDesc,
+    byScore,
     rowKeys,
     constraints,
     limit,
@@ -859,6 +861,7 @@ export default function App() {
           layout={layout}
           analysis={analysis}
           sortBy={view.sortBy}
+          byScore={demo === null && byScore}
           pointSample={pointSample}
           modelId={analyzed?.forecastModel ?? forecastModel}
           showResults={showResults}
@@ -892,6 +895,7 @@ export default function App() {
           analysisSeq={analysisSeq}
           sortBy={view.sortBy}
           sortDesc={view.sortDesc}
+          byScore={demo === null && byScore}
           pointSample={pointSample}
           forecastTimes={forecastTimes}
           playbackIndex={playbackIndex}

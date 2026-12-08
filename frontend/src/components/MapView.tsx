@@ -39,6 +39,10 @@ import { type BaseOpacity, opacityOf } from '../utils/baseMapOpacity'
 import type { GridCell, GridSpec, GridStyle } from '../utils/forecastGrid/forecastGrid'
 import type { FailingLayer } from '../utils/layerFailures'
 
+// The grid's cells under a score ranking: none, and one array for good, so the
+// grid's effect sees no change while the score ranks.
+const NO_CELLS: GridCell[] = []
+
 /** Where the map stands, enough to put it back (#536). */
 /** A rectangle in viewport pixels, the shape `getBoundingClientRect` answers. */
 interface ViewportRect {
@@ -128,6 +132,8 @@ interface Props {
   onDrawUpdate: (count: number) => void
   results: DestinationResult[]
   sortBy: SortBy
+  /** The score ranks the field, so the markers wear it and the grid paints nothing (record 0359). */
+  byScore: boolean
   // What a popup's Windy links carry, matching the results table's cells: the
   // model every number came from, and the report's own hourly grid, which is
   // what turns a row's series into the HOUR behind a floor or a ceiling.
@@ -293,6 +299,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       onDrawUpdate,
       results,
       sortBy,
+      byScore,
       modelId,
       times,
       popupColumns,
@@ -858,8 +865,8 @@ const MapView = forwardRef<MapViewHandle, Props>(
     // feature-state (the arrows could not read it anyway — see resultFeatures).
     // Rows that arrive before the map loads are drawn when `mapReady` flips.
     useEffect(() => {
-      if (mapReady) featuresRef.current?.results.update({ results, sortBy, playbackIndex })
-    }, [results, sortBy, playbackIndex, mapReady])
+      if (mapReady) featuresRef.current?.results.update({ results, sortBy, playbackIndex, byScore })
+    }, [results, sortBy, playbackIndex, byScore, mapReady])
 
     // An open result card follows the report the way the table does: its
     // rank, its ranked mark and its columns (TJ, 2026-10-08). Not on a
@@ -877,12 +884,15 @@ const MapView = forwardRef<MapViewHandle, Props>(
       if (!mapReady) return
       featuresRef.current?.grid.update({
         spec: gridSpec,
-        cells: gridCells,
+        // The grid is a field of one metric, and the score is none: a cell
+        // has no cloud deck to score, so under the score it paints nothing
+        // (record 0359) and the switch keeps its state for a metric ranking.
+        cells: byScore ? NO_CELLS : gridCells,
         style: gridStyle,
         sortBy,
         playbackIndex,
       })
-    }, [gridSpec, gridCells, gridStyle, sortBy, playbackIndex, mapReady])
+    }, [gridSpec, gridCells, gridStyle, sortBy, playbackIndex, byScore, mapReady])
 
     // Light every clickable basemap feature while the panel points at them.
     useEffect(() => {

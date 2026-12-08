@@ -190,6 +190,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     layout: LAYOUT,
     analysis: ANALYSIS,
     sortBy: DEFAULT_FAMILY_KEY.temp,
+    byScore: false,
     pointSample: false,
     modelId: 'gfs_seamless',
     showResults: true,

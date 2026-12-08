@@ -28,6 +28,7 @@ import {
 import BottomSheet from './BottomSheet'
 import { IconFireAge } from './icons'
 import { MenuButton } from './Menu'
+import { SCORE_COL } from '../utils/tableColumns'
 import { writeViewPrefs } from '../utils/viewPrefs'
 import { CLOSURE_ROW_LABELS, USFS_HREF, closureAreaSwatch, closureTrailSwatch } from '../utils/closures'
 import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_HREF, fireActivityLegendChips } from '../utils/fireActivity'
@@ -158,6 +159,8 @@ function legendSection({
 export interface LegendInputs {
   /** The ranking, whose metric names the key. */
   sortBy: SortBy
+  /** The score ranks the field in place of `sortBy`, and names the key (record 0359). */
+  byScore?: boolean
   /** The markers' scale: the hourly one during playback, the window's otherwise. */
   markerScale: LabelledScale | null
   /** Whether the report's markers are on the map and coloured. */
@@ -192,7 +195,7 @@ export type LegendSectionSpec = Parameters<typeof legendSection>[0]
  * and, with a suffix of their own, the fire chips'.
  */
 export function legendSections(
-  { sortBy, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }: LegendInputs,
+  { sortBy, byScore = false, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }: LegendInputs,
   smokeId: string,
 ): LegendSectionSpec[] {
   const {
@@ -207,7 +210,8 @@ export function legendSections(
   } = overlays
   // The grid's states mean nothing under a ranking it cannot paint, so the
   // grid neither keys the metric nor gets a row of its own then.
-  const gridShows = gridPaints(sortBy)
+  // Nor under the score, which no cell carries (record 0359).
+  const gridShows = !byScore && gridPaints(sortBy)
   const gridPainted = gridShows && grid.gridPainted
   const gridCued = gridShows && grid.gridCued
   const gridFailed = gridShows && grid.gridFailed
@@ -237,7 +241,7 @@ export function legendSections(
   // left out while it stands.
   const metricKeyed =
     markerScale !== null && rankedFieldHasValue && (hasColoredMarkers || gridPainted || gridCued)
-  const snowKeyed = metricKeyed && familyOf(sortBy) === 'snow_depth'
+  const snowKeyed = metricKeyed && !byScore && familyOf(sortBy) === 'snow_depth'
   const sections: LegendSectionSpec[] = [
     // Keyed to the markers OR to the grid, because either can be
     // the only colored thing on screen: a live filter can empty
@@ -266,11 +270,13 @@ export function legendSections(
             // the results header and the table's own column
             // headers. AQI reads as the bare noun, its index
             // having no unit.
-            label: metricLabel(
-              familyOf(sortBy),
-              undefined,
-              markerScale.unit,
-            ),
+            label: byScore
+              ? SCORE_COL.label
+              : metricLabel(
+                  familyOf(sortBy),
+                  undefined,
+                  markerScale.unit,
+                ),
             ...(snowKeyed ? { credit: { href: NOHRSC_HREF, name: 'NOHRSC' } } : {}),
             ramp: {
               css: snowKeyed ? snowRampCss() : scaleRampCss(markerScale),

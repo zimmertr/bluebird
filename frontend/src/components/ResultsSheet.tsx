@@ -39,6 +39,8 @@ interface ResultsSheetProps
   isDesktop: boolean
   /** The ranking's direction, which the bar's title names. */
   sortDesc: boolean
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore: boolean
   /** The displayed rows, the title's parts and the header sort (`usePresentedReport`). */
   report: Pick<
     PresentedReport,
@@ -118,6 +120,7 @@ export default function ResultsSheet({
   showResults,
   isDesktop,
   sortDesc,
+  byScore,
   report,
   removals,
   analysisSeq,
@@ -192,7 +195,7 @@ export default function ResultsSheet({
   // bar on every keystroke and announcing each one would drown the reader.
   // Set while rendering, the way React derives state from a prop that moved,
   // so the words land in the same commit as the rows.
-  const heading = resultsHeading(sortBy, sortDesc, pointSample, rowCount, pending.length)
+  const heading = resultsHeading(sortBy, sortDesc, pointSample, rowCount, pending.length, byScore)
   const [announced, setAnnounced] = useState({ seq: analysisSeq, text: '' })
   if (announced.seq !== analysisSeq) setAnnounced({ seq: analysisSeq, text: heading })
 
@@ -231,6 +234,7 @@ export default function ResultsSheet({
             barRef={barRef}
             sortBy={sortBy}
             sortDesc={sortDesc}
+            byScore={byScore}
             pointSample={pointSample}
             rowCount={rowCount}
             pendingCount={pending.length}

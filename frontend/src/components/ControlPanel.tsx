@@ -40,6 +40,8 @@ interface Props {
   setSortBy: (s: SortBy) => void
   sortDesc: boolean
   setSortDesc: (d: boolean) => void
+  byScore: boolean
+  onRankByScore: () => void
   rowKeys: Record<MetricFamily, SortBy>
   // Whether the panel's When selection is one hourly stamp, handed through to
   // the Metrics table. It reads the selection and not the analyzed report,
@@ -108,6 +110,8 @@ export default function ControlPanel({
   setSortBy,
   sortDesc,
   setSortDesc,
+  byScore,
+  onRankByScore,
   rowKeys,
   pointSample,
   constraints,
@@ -246,6 +250,8 @@ export default function ControlPanel({
           setSortBy={setSortBy}
           sortDesc={sortDesc}
           setSortDesc={setSortDesc}
+          byScore={byScore}
+          onRankByScore={onRankByScore}
           rowKeys={rowKeys}
           pointSample={pointSample}
           constraints={constraints}

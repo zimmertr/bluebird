@@ -66,6 +66,8 @@ const KNOBS = {
   sortBy: 'temp_avg_f' as const,
   setSortBy: NOOP,
   sortDesc: false,
+  byScore: false,
+  rankByScore: () => {},
   setSortDesc: NOOP,
   rowKeys: DEFAULT_FAMILY_KEY,
   constraints: NO_CONSTRAINTS,

@@ -8,7 +8,8 @@ import { type Place, placeType } from '../utils/geocode'
 import { geoKey } from '../utils/points'
 import { type PresentationKnobs, presentResults } from '../utils/present'
 import { isRankingOrder } from '../utils/sortResults'
-import type { SortDir, SortKey } from '../utils/tableColumns'
+import { SCORE_KEY, type SortDir, type SortKey } from '../utils/tableColumns'
+import { scoreRows } from '../utils/score/windowScore'
 import { grouped } from '../utils/numbers'
 
 // Stands in for the analysis snapshot's covered set before the first analysis.
@@ -131,9 +132,14 @@ export function usePresentedReport({
   // the remembered discovery identities by coordinate; genuine custom-CSV rows
   // simply have no match and pass through unchanged.
   const knobs = demoKnobs ?? liveKnobs
+  // Every row scored before the derivation ranks them, so the table, the
+  // markers and the cards read one scored field (record 0359). Keyed on the
+  // field alone: a sort, cap or bound change re-presents the same scores.
+  const times = response?.times
+  const scored = useMemo(() => (universe !== null && times ? scoreRows(universe, times) : universe), [universe, times])
   const presented = useMemo(
-    () => presentResults(universe, knobs, removedKeys),
-    [universe, knobs, removedKeys],
+    () => presentResults(scored, knobs, removedKeys),
+    [scored, knobs, removedKeys],
   )
   const results = useMemo(
     () =>
@@ -167,10 +173,16 @@ export function usePresentedReport({
   // `tableRows` applies this sort for the table and the CSV. Handing the
   // sorted rows to the map would quietly make the markers follow a detail
   // sort, and the types would not complain.
+  // The ranking's own order, which the header arrow shows while nobody has
+  // pressed a header: the Score column, best first, while the score ranks the
+  // field (record 0359), and the panel's metric otherwise.
+  const byScore = liveKnobs.byScore === true
+  const rankKey: SortKey = byScore ? SCORE_KEY : view.sortBy
+  const rankDesc = byScore ? true : view.sortDesc
   const [detailSort, setDetailSort] = useState<{ key: SortKey; dir: SortDir }>(() =>
     restoredTableSort
       ? { key: restoredTableSort.key, dir: restoredTableSort.desc ? 'desc' : 'asc' }
-      : { key: view.sortBy, dir: view.sortDesc ? 'desc' : 'asc' },
+      : { key: rankKey, dir: rankDesc ? 'desc' : 'asc' },
   )
 
   // A link's header sort is for the report the link reopens, which is the
@@ -178,7 +190,7 @@ export function usePresentedReport({
   // it was made under is held beside it: a change to either drops the sort
   // like any other, as does every report after the first.
   const keepRestoredSortRef = useRef(
-    restoredTableSort ? { sortBy: view.sortBy, sortDesc: view.sortDesc, seq: analysisSeq } : null,
+    restoredTableSort ? { sortBy: rankKey, sortDesc: rankDesc, seq: analysisSeq } : null,
   )
 
   // Follow the ranking: on a new report, and on a live ranking change, drop any
@@ -189,7 +201,7 @@ export function usePresentedReport({
   // user just asked for.
   useEffect(() => {
     const kept = keepRestoredSortRef.current
-    if (kept && kept.sortBy === view.sortBy && kept.sortDesc === view.sortDesc) {
+    if (kept && kept.sortBy === rankKey && kept.sortDesc === rankDesc) {
       // The mount run, and then the first report, which the link's sort is for.
       if (analysisSeq === kept.seq) return
       if (analysisSeq === kept.seq + 1) {
@@ -198,17 +210,17 @@ export function usePresentedReport({
       }
     }
     keepRestoredSortRef.current = null
-    setDetailSort({ key: view.sortBy, dir: view.sortDesc ? 'desc' : 'asc' })
-  }, [view.sortBy, view.sortDesc, analysisSeq])
+    setDetailSort({ key: rankKey, dir: rankDesc ? 'desc' : 'asc' })
+  }, [rankKey, rankDesc, analysisSeq])
 
   // The header sort as a link carries it: null while it is the ranking's own
   // order, which is what the table shows when nobody clicked a header.
   const tableSort = useMemo(
     () =>
-      isRankingOrder(detailSort, view.sortBy, view.sortDesc)
+      isRankingOrder(detailSort, rankKey, rankDesc)
         ? null
         : { key: detailSort.key, desc: detailSort.dir === 'desc' },
-    [detailSort, view.sortBy, view.sortDesc],
+    [detailSort, rankKey, rankDesc],
   )
 
   // A stable identity for the table's callback, for the reason `NO_TIMES`

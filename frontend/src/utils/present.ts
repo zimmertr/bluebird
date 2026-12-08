@@ -37,6 +37,12 @@ export interface PresentationKnobs {
    * derivation answerable from the held field.
    */
   constraints: Constraints
+  /**
+   * Whether the score ranks the field, best first, in place of `sortBy`
+   * (record 0359). The rows must carry their score (`scoreRows`) for it to
+   * rank them; one with none sorts last. Absent reads as a metric ranking.
+   */
+  byScore?: boolean
 }
 
 /**
@@ -324,7 +330,7 @@ export function presentResults(
 
   const matching = filterConstraints(universe, knobs.constraints)
   const rows = kept(matching)
-  rows.sort(rankComparator(knobs.sortBy, knobs.sortDesc))
+  rows.sort(knobs.byScore ? rankComparator('score', true) : rankComparator(knobs.sortBy, knobs.sortDesc))
   return {
     rows: rows.slice(0, knobs.limit),
     eligible: matching.length,

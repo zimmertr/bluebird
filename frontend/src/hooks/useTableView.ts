@@ -34,6 +34,7 @@ import {
   moveColumn,
   visibleColumns,
   withModelColumn,
+  withScoreColumn,
 } from '../utils/tableColumns'
 import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
 
@@ -117,6 +118,9 @@ export function useTableView({
   fire,
   closure,
 }: TableViewInputs) {
+  // Whether the report's rows carry a score (record 0359), which stands the
+  // Score column after the name. The tutorial's demonstration carries none.
+  const scored = useMemo(() => results.some((r) => r.score != null), [results])
   // Which columns the table displays (null = use default narrowed set, Set = user choice).
   // The CSV export always gets the full displayedColumns set regardless.
   const [columnVisibility, setColumnVisibility] = useState<Set<string> | null>(
@@ -350,11 +354,11 @@ export function useTableView({
   const tableColumns = useMemo(() => {
     const cols = visibleColumns(pointSample, sortBy, effectiveVisibleKeys, rankedFirst)
     const flags = FLAG_COLS.filter((c) => effectiveVisibleKeys.has(c.key as string))
-    return applyColumnOrder(
-      withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? sortBy : null),
-      columnOrder,
+    return withScoreColumn(
+      applyColumnOrder(withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? sortBy : null), columnOrder),
+      scored,
     )
-  }, [pointSample, sortBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst])
+  }, [pointSample, sortBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst, scored])
 
   // Every column there is, in the reader's order: what the Columns picker
   // lists, and the list a move is made within.

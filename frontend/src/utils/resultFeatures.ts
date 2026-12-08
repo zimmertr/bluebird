@@ -1,6 +1,6 @@
 import type { FeatureCollection } from 'geojson'
 import { DestinationResult, SortBy } from '../types'
-import { colorOnScale, hourlyScale, markerColor } from './colors'
+import { SCORE_SCALE, colorOnScale, hourlyScale, markerColor } from './colors'
 import { valueAt } from './chart/chartData'
 import { familyOf } from '../metrics'
 import { isFiniteNumber } from './numbers'
@@ -33,7 +33,14 @@ export function fillColor(
   row: DestinationResult,
   sortBy: SortBy,
   hourIndex: number | null,
+  // The score ranks the field (record 0359): the marker wears its score, or
+  // that hour's during playback, on the score's own scale.
+  byScore = false,
 ): string {
+  if (byScore) {
+    const value = hourIndex !== null ? row.score_hours?.[hourIndex] : row.score
+    return value == null ? NO_VALUE : colorOnScale(value, SCORE_SCALE)
+  }
   if (hourIndex !== null) {
     const scale = hourlyScale(sortBy)
     const family = familyOf(sortBy)
@@ -101,6 +108,7 @@ export function resultsFeatureCollection(
   // aggregate the ranking used (#121). An index into the report's own hourly
   // grid, so the map and the chart's playhead read the same column.
   hourIndex: number | null = null,
+  byScore = false,
 ): FeatureCollection {
   return {
     type: 'FeatureCollection',
@@ -118,7 +126,7 @@ export function resultsFeatureCollection(
         // see the note above on why geometry can't be used for those.
         lat: r.latitude,
         lon: r.longitude,
-        color: fillColor(r, sortBy, hourIndex),
+        color: fillColor(r, sortBy, hourIndex, byScore),
         // Where the arrow layer points during wind playback, and the reason it
         // is a feature property rather than feature-state: `icon-rotate` is a
         // LAYOUT property, and layout properties cannot read feature-state at

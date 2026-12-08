@@ -125,6 +125,7 @@ function props(
     showResults: true,
     isDesktop: over.isDesktop ?? true,
     sortDesc: over.sortDesc ?? false,
+    byScore: false,
     report: over.rowCount === undefined ? REPORT : { ...REPORT, rowCount: over.rowCount },
     analysisSeq: over.analysisSeq ?? 0,
     removals: { ...REMOVALS, removed: new Map(Array.from({ length: over.removed ?? 0 }, (_, i) => [`r${i}`, {}])) },

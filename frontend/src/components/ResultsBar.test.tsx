@@ -16,6 +16,7 @@ function props(over: Partial<Props> = {}): Props {
   return {
     sortBy: 'temp_avg_f',
     sortDesc: false,
+    byScore: false,
     pointSample: false,
     rowCount: null,
     pendingCount: 2,

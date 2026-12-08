@@ -24,6 +24,7 @@ import {
 import { MenuSelect } from './Menu'
 import { IconChart } from './icons'
 import { useShiftRange } from '../hooks/useShiftRange'
+import { SCORE_COL } from '../utils/tableColumns'
 import { shiftHeld } from '../utils/rangeSelect'
 import { MAX_CHART_PANELS, type ChartMetric, type ChartMetrics } from '../utils/chart/chartData'
 import {
@@ -192,6 +193,10 @@ interface Props {
   setSortBy: (s: SortBy) => void
   sortDesc: boolean
   setSortDesc: (d: boolean) => void
+  /** Whether the score ranks the field in place of a metric (record 0359). */
+  byScore: boolean
+  /** Rank by the score. A metric's radio or a direction lets go of it. */
+  onRankByScore: () => void
   // Each metric row's aggregate choice (#291), active row included. App owns
   // the invariant that the active family's entry equals sortBy; changing any
   // row's dropdown goes through setSortBy, which is what makes a dropdown
@@ -236,6 +241,8 @@ export default function MetricsTable({
   setSortBy,
   sortDesc,
   setSortDesc,
+  byScore,
+  onRankByScore,
   rowKeys,
   pointSample,
   constraints,
@@ -326,10 +333,10 @@ export default function MetricsTable({
           ].map((dir, i) => (
             <button
               key={dir.label}
-              aria-pressed={sortDesc === dir.desc}
+              aria-pressed={!byScore && sortDesc === dir.desc}
               onClick={() => setSortDesc(dir.desc)}
               className={`${SEGMENT_ITEM} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
-                sortDesc === dir.desc ? ACCENT.fill : SEGMENT_IDLE
+                !byScore && sortDesc === dir.desc ? ACCENT.fill : SEGMENT_IDLE
               }`}
             >
               {dir.label}
@@ -369,6 +376,24 @@ export default function MetricsTable({
           title={LIMIT_NOTE}
           className={`${METRIC_BOX_WIDE} col-span-2`}
         />
+        {/* The score's row (record 0359), the first of the radios and the one
+            a new visit opens on: one number for the whole day out, so it
+            carries no aggregate and no bounds, and it stands over the heads
+            of the columns it has none of. It ranks best first, so neither
+            direction above is lit while it is picked, and a press on either,
+            or on a metric's radio, is a ranking by that metric. */}
+        <div className={`col-span-4 flex min-w-0 items-center ${METRIC_LABEL_PITCH}`}>
+          <label className={`${CHOICE_ROW} min-w-0 flex-1`}>
+            <input
+              type="radio"
+              name="sort_metric"
+              checked={byScore}
+              onChange={onRankByScore}
+              className={CHOICE_INPUT}
+            />
+            <span className="truncate">{SCORE_COL.label}</span>
+          </label>
+        </div>
         {/* The box columns' headings, the two aggregate names: for most
             rows that is literally what a box bounds (see BOUNDS). The
             unit moved from the label into each box's placeholder, because
@@ -392,7 +417,7 @@ export default function MetricsTable({
         ))}
         {RANKED_FAMILIES.map((family) => {
           const rowKey = rowKeys[family]
-          const isActive = familyOf(sortBy) === family
+          const isActive = !byScore && familyOf(sortBy) === family
           const drawn = charted.includes(family)
           const first = charted[0] === family
           const bounds = BOUNDS[family]

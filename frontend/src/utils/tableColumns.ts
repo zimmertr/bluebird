@@ -9,6 +9,7 @@ import {
   HEIGHT_FAMILIES,
   HOURLY_UNIT,
   metricLabel,
+  SCORE_NOUN,
 } from '../metrics'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 import { cloudDeckMark } from './cloudDeckMark'
@@ -79,6 +80,28 @@ export const WILDFIRE_COL: ColDef = { key: WILDFIRE_KEY, label: 'Wildfire (mi)' 
  */
 export const CLOSURE_KEY = 'closure'
 export const CLOSURE_COL: ColDef = { key: CLOSURE_KEY, label: 'Closure' }
+
+/**
+ * The score (record 0359), a whole number from 0 to 100. Not in `COLUMNS`,
+ * which are the metrics' and the Columns menu's: it stands right after the
+ * name on every scored report, because it is the app's one answer to where to
+ * go and the metric columns beside it are why.
+ */
+export const SCORE_KEY = 'score'
+export const SCORE_COL: ColDef = {
+  key: SCORE_KEY,
+  label: SCORE_NOUN,
+  format: (v) => String(Math.round(Number(v))),
+  csv: (v) => String(Math.round(Number(v))),
+}
+
+/** The columns with the score after the name, on a report whose rows carry one. */
+export function withScoreColumn(cols: readonly ColDef[], scored: boolean): ColDef[] {
+  if (!scored) return [...cols]
+  const at = cols.findIndex((c) => c.key === 'name')
+  const cut = at === -1 ? 0 : at + 1
+  return [...cols.slice(0, cut), SCORE_COL, ...cols.slice(cut)]
+}
 
 /** The two safety-flag columns, in the order they close the table. */
 export const FLAG_COLS: readonly ColDef[] = [WILDFIRE_COL, CLOSURE_COL]
@@ -222,7 +245,7 @@ export const TERRAIN_HEIGHT_NOTE = `${TERRAIN_HEIGHT_MARK} Elevation data is una
  * sign leads its distance, so the digits still end on one edge.
  */
 export function isNumberColumn(col: ColDef): boolean {
-  return col.key === ELEVATION_COL.key || col.key === WILDFIRE_KEY || col.unit !== undefined
+  return col.key === ELEVATION_COL.key || col.key === WILDFIRE_KEY || col.key === SCORE_KEY || col.unit !== undefined
 }
 
 /**

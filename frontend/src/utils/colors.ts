@@ -403,7 +403,23 @@ const HOURLY_OF_TOTAL: Partial<Record<SortBy, SortBy>> = {
  * list here would be a second answer. A family with no scale would contribute
  * no columns; every family carries one now, so every metric column is shaded.
  */
+/**
+ * The score's scale (record 0359): the verdict ramp reversed, since a score
+ * has an obvious good end and it is the high one, so green is the best of it
+ * as on every other verdict column (the maintainer, 2026-12-08, over a grey
+ * to blue ramp that left the whole map one hue). Absolute like every scale
+ * here: an 80 is green on a poor weekend and a fine one alike. No unit, a
+ * score having none.
+ */
+export const SCORE_SCALE: LabelledScale = {
+  thresholds: [20, 35, 50, 65, 80],
+  colors: VERDICT_RAMP_REVERSED,
+  ink: [...VERDICT_INK].reverse(),
+  unit: '',
+}
+
 const COLUMN_SCALE: Record<string, LabelledScale> = {
+  score: SCORE_SCALE,
   ...Object.fromEntries(
     (Object.keys(METRIC_SCALE) as ColoredFamily[]).flatMap((family) =>
       FAMILY_KEYS[family].map((column) => [column, METRIC_SCALE[family]]),

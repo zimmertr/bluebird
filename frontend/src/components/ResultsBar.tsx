@@ -37,6 +37,8 @@ interface ResultsBarProps {
   /** The ranking and its direction, which the title names. */
   sortBy: SortBy
   sortDesc: boolean
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore: boolean
   /** Whether the report is one hour, which drops the aggregate from the title. */
   pointSample: boolean
   /** The bar's element, which `useResultsLayout` measures for the docked map's floor. */
@@ -98,6 +100,7 @@ export default function ResultsBar({
   barRef,
   sortBy,
   sortDesc,
+  byScore,
   pointSample,
   rowCount,
   pendingCount,
@@ -239,7 +242,7 @@ export default function ResultsBar({
               been ranked yet. The window timestamp joins once a
               report exists (windowTitle below). */}
           <span className={`${TEXT.subheading} min-w-0 truncate`}>
-            {resultsHeading(sortBy, sortDesc, pointSample, rowCount, pendingCount)}
+            {resultsHeading(sortBy, sortDesc, pointSample, rowCount, pendingCount, byScore)}
           </span>
           {windowTitle !== null && (
             <span className={`${CAPTION_LIFTED} truncate`}>

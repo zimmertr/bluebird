@@ -16,7 +16,20 @@ import { DEFAULT_LIMIT, DEFAULT_SORT, type ShareableState, clampLimit } from '..
  */
 export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLimit: number) {
   const [sortBy, setSortByRaw] = useState<SortBy>(() => restored?.sortBy ?? DEFAULT_SORT)
-  const [sortDesc, setSortDesc] = useState(() => restored?.sortDesc ?? false)
+  const [sortDesc, setSortDescRaw] = useState(() => restored?.sortDesc ?? false)
+  // Whether the score ranks the field in place of `sortBy` (record 0359). A
+  // new visit opens on it; a link says which it was written under, and one
+  // from before the score, which named a metric ranking with `sort` and
+  // `desc` alone, reads as that ranking (`decodeLink`).
+  const [byScore, setByScore] = useState(() => restored?.byScore ?? true)
+  const rankByScore = useCallback(() => setByScore(true), [])
+  // A metric or a direction picked in the Metrics table is a ranking by that
+  // metric, so it lets go of the score; the table is the only caller of
+  // either setter.
+  const setSortDesc = useCallback((desc: boolean) => {
+    setByScore(false)
+    setSortDescRaw(desc)
+  }, [])
   // What each metric row's aggregate dropdown holds (#291), the active row's
   // entry always equal to sortBy. One state for every row because a
   // dropdown choice IS a ranking choice — picking an aggregate activates its
@@ -26,6 +39,7 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
     () => restored?.rowKeys ?? { ...DEFAULT_FAMILY_KEY },
   )
   const setSortBy = useCallback((key: SortBy) => {
+    setByScore(false)
     setSortByRaw(key)
     setRowKeys((rows) => (rows[familyOf(key)] === key ? rows : { ...rows, [familyOf(key)]: key }))
   }, [])
@@ -61,8 +75,8 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
   // The knobs the displayed report is rendered under: markers, legend, results
   // header, and table column order all read from here.
   const liveKnobs: PresentationKnobs = useMemo(
-    () => ({ sortBy, sortDesc, limit, constraints }),
-    [sortBy, sortDesc, limit, constraints],
+    () => ({ sortBy, sortDesc, limit, constraints, byScore }),
+    [sortBy, sortDesc, limit, constraints, byScore],
   )
 
   return {
@@ -70,6 +84,8 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
     setSortBy,
     sortDesc,
     setSortDesc,
+    byScore,
+    rankByScore,
     rowKeys,
     constraints,
     setConstraints,
