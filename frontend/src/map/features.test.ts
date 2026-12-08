@@ -91,6 +91,8 @@ describe('mountFeatures', () => {
       'draw-line',
       'draw-midpoints',
       'draw-vertices',
+      'spot-markers-halo',
+      'spot-markers-circles',
       'pending-destinations-halo',
       'pending-destinations-circles',
       'pending-destinations-labels',

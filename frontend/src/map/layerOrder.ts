@@ -104,7 +104,13 @@ const APP_LAYERS: Readonly<Record<AppSlot, readonly string[]>> = {
   landmarks: withGlows(LANDMARK_LAYERS),
   // The finished areas under the one being drawn (`areasLayer.ts`, record 0355).
   ring: ['areas-fill', 'areas-line', 'areas-label', 'draw-fill', 'draw-line', 'draw-midpoints', 'draw-vertices'],
-  pending: ['pending-destinations-halo', 'pending-destinations-circles', 'pending-destinations-labels'],
+  pending: [
+    'spot-markers-halo',
+    'spot-markers-circles',
+    'pending-destinations-halo',
+    'pending-destinations-circles',
+    'pending-destinations-labels',
+  ],
   results: ['results-halo', 'results-circles', 'results-wind', 'results-rank', 'results-labels'],
 }
 

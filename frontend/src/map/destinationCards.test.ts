@@ -172,6 +172,7 @@ import { stubMap } from '../testSupport/stubMap'
 import { AGGREGATE } from '../metrics'
 import { displayedColumns } from '../utils/tableColumns'
 import { type CardView, destinationPopupHtml, spotPlace } from '../utils/destinationCard'
+import type { SpotMarkers } from './spotMarkers'
 import { type BasemapPoi, poiToPlace } from '../utils/basemapPoi'
 import { type PendingDestination, pendingAsResult } from '../utils/customList'
 import type { Place } from '../utils/geocode'
@@ -214,6 +215,7 @@ function setup({
   searchedPlaces = [] as Place[],
   ground = undefined as GroundReadings | undefined,
   moving = undefined as (() => boolean) | undefined,
+  spots = undefined as SpotMarkers | undefined,
 } = {}) {
   const stub = stubMap({ canvasWidth: 1280, canvasHeight: 900, zoom: MAP_ZOOM, moving })
   const inputs = mapInputs({
@@ -226,7 +228,7 @@ function setup({
   const controller = createMapController(inputs)
   const { popups: board } = mountTestPopups(stub, controller)
   const gridHeads = createGridHeads(controller)
-  const cards = mountDestinationCards(stub.map, { controller, popups: board, gridHeads, ground })
+  const cards = mountDestinationCards(stub.map, { controller, popups: board, gridHeads, ground, spots })
   // What the map would draw for a subject now, for a test to compare against.
   const rankedHtml = (row: typeof ADAMS, rank: number | string, over: CardView = {}) =>
     destinationPopupHtml(
@@ -322,6 +324,30 @@ describe('mountDestinationCards', () => {
     expect(popups[1].html).toContain('Remove from analysis')
     popups[1].press()
     expect(again.inputs.onRemovePoi).toHaveBeenCalledWith(48.79012, -121.83211)
+  })
+
+  // The card's arrow pointed at bare map (record 0358): an open spot stands
+  // on a marker until the reader adds it, when its pending dot takes over, and
+  // the marker leaves with the card.
+  it("stands a spot's card on a marker until it is added or closed", () => {
+    const spots = { set: vi.fn() }
+    const { cards } = setup({ spots })
+    const at = { lat: 48.79012, lon: -121.83211 }
+    const opened = cards.open(SPOT, [SPOT.lon, SPOT.lat])
+    expect(spots.set).toHaveBeenLastCalledWith([at])
+    popups[0].press()
+    expect(spots.set).toHaveBeenLastCalledWith([])
+    popups[0].press()
+    expect(spots.set).toHaveBeenLastCalledWith([at])
+    opened.popup.remove()
+    expect(spots.set).toHaveBeenLastCalledWith([])
+  })
+
+  it('stands no marker under a card that is not a spot', () => {
+    const spots = { set: vi.fn() }
+    const { cards } = setup({ spots })
+    cards.open({ kind: 'label', poi: PEAK }, [PEAK.lon, PEAK.lat])
+    expect(spots.set).toHaveBeenLastCalledWith([])
   })
 
   // A spot's card carries no owner: what it holds is the layers' sections,

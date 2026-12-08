@@ -93,6 +93,7 @@ import type { MapController } from './controller'
 import type { GridHeads } from './gridHeads'
 import type { GroundReadings } from './groundReadings'
 import { CARD_FIT_MOVE, type MapPopups } from './mapPopups'
+import type { SpotMarkers } from './spotMarkers'
 
 /** Where a card opens, beyond its point. */
 export interface CardOpenOptions {
@@ -232,10 +233,16 @@ export function mountDestinationCards(
     gridHeads: GridHeads
     /** The ground under each card's point; with none, no card reads it. */
     ground?: GroundReadings
+    /** The marker under each spot's card; with none, a spot's card stands on bare map. */
+    spots?: SpotMarkers
   },
 ): DestinationCards {
-  const { controller, popups, gridHeads, ground } = deps
+  const { controller, popups, gridHeads, ground, spots } = deps
   let cards: Card[] = []
+  // Every open spot card the reader has not added stands on a marker (record
+  // 0358). One they added stands on its pending dot, or its ranked marker.
+  const markSpots = () =>
+    spots?.set(cards.filter((c) => c.subject.kind === 'spot' && c.registered === null).map((c) => subjectPoint(c.subject)))
   // Each section the reader folded or opened by hand, by its key, for the
   // session: the default is the card's (`sectionOpen`) until they do.
   const folds = new Map<string, boolean>()
@@ -401,6 +408,7 @@ export function mountDestinationCards(
           inputs.onAddPoi(place)
           card.registered = place
         }
+        markSpots()
         // A press, so focus goes where MapLibre puts it in new markup.
         write(card, false)
     }
@@ -661,10 +669,12 @@ export function mountDestinationCards(
       // The tutorial's marker step frames a ranked card (#536).
       if (subject.kind === 'ranked') placed.popup.getElement()?.setAttribute('data-tour', 'marker')
       cards.push(card)
+      markSpots()
       arm(card)
       placed.popup.on('close', () => {
         card.reading.abort()
         cards = cards.filter((c) => c !== card)
+        markSpots()
       })
       // The markers asked for the outlines when a crag came into view, so
       // this waits only on a card opened before they landed.

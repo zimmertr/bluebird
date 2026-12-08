@@ -44,6 +44,7 @@ import { mountWildfires, type WildfireOverlay } from './overlays/wildfires'
 import { mountPoiPopups, type PoiPopups } from './poiPopup'
 import type { PopupBoard } from './popups'
 import { mountResultsLayer, type ResultsLayer } from './resultsLayer'
+import { mountSpotMarkers } from './spotMarkers'
 import { mountTerrain, type TerrainLayers } from './terrain'
 
 export interface MapFeatures {
@@ -135,6 +136,7 @@ export function mountFeatures(
     popups: mapPopups,
     gridHeads: createGridHeads(controller),
     ground: createGroundReadings(terrain),
+    spots: mountSpotMarkers(map),
   })
   mapPopups.registerSpot((at) => {
     cards.open({ kind: 'spot', lat: at.lat, lon: at.lng }, at)
