@@ -30,7 +30,7 @@ Four more are not about speed:
 - **The Numbers Are Right** - wherever a forecast comes from, it matches what Open-Meteo itself answers for the same place, model and run, checked after every sync of our own copy.
 - **The Numbers Are Fresh** - the model run an analysis reads is never older than twice that model's update interval, and the places table never older than eight days.
 - **No Outage of One Provider Stops an Analysis** - however long it lasts. Every dependency on the path from opening the site to a ranked table has a second source that does not fail with the first.
-- **Nothing Is Lost for Good** - the database can be put back from a backup to within a day's changes, inside an hour, and that restore is rehearsed every quarter. A backup nobody has restored is a hope.
+- **Nothing Is Lost for Good** - the database can be put back from a backup to within a day's changes, inside an hour, and that restore is rehearsed every quarter. A backup nobody has restored is a hope. Not held for now: you left backups out on 2026-12-08, so a lost database is rebuilt from its sources instead: the places table by the planet fill in about 80 minutes, the overlay snapshots on their next refresh, and the year of snow depth history by its own backfill, which fills a year overnight (#849).
 
 ### What Counts
 
@@ -276,12 +276,12 @@ Ranked by how much failure each removes for the work it takes. The ones in this 
 
 | Mitigation | Where | Cost |
 |---|---|---|
-| The page and assets deployed to Cloudflare Pages or R2, `/api/*` through the tunnel | This repo's release workflow and the Cloudflare zone in yggdrasil | Free tier |
+| The page and assets deployed to Cloudflare Pages or R2, `/api/*` through the tunnel | This repo's release workflow and the Cloudflare zone in yggdrasil | Free tier. Not now (you, 2026-12-08) |
 | The weather mirror, wherever it lives (see the table above) | bluebird-helm and Kubernetes-Manifests, or a rented server | Disk, transfer, possibly $20 to $40 a month |
 | The places table published to R2 after every daily update, and read by the browser first | This repo (a job and the browser's reader) and an R2 bucket | Free tier |
-| CloudNativePG backups to object storage, and a quarterly restore | bluebird-helm | Cents a month |
+| CloudNativePG backups to object storage, and a quarterly restore | bluebird-helm | Cents a month. Not now (you, 2026-12-08), so the restore target below is not held |
 | The fill starting itself on an empty table | bluebird-helm | None |
-| Burn-rate alerts, an outside synthetic run every five minutes, a heartbeat for `Watchdog`, a receiver that reaches a phone | Kubernetes-Manifests, plus an outside probe and heartbeat service | Free tiers exist |
+| Burn-rate alerts, an outside synthetic run every five minutes, a heartbeat for `Watchdog`, a receiver that reaches a phone | Kubernetes-Manifests, plus an outside probe and heartbeat service | Free tiers exist. The burn-rate rules are merged, as tickets that notify no one (https://github.com/zimmertr/Kubernetes-Manifests/pull/2453); the rest is not now (you, 2026-12-08) |
 | A browser check in the release gate and the same after promotion, with no automatic abort | Kubernetes-Manifests | None. You kept fix-forward on 2026-11-25, so record 0083 stands |
 | istiod at two replicas, cloudflared spread hard and pinned by digest, an alert on the certificate's age | Kubernetes-Manifests | None |
 | Open-Meteo's paid API behind a Worker, as a third source | A Worker and a key | About $29 a month |
@@ -334,6 +334,8 @@ database:
 I am not certain of the exact keys: the `cluster` chart has moved between its built-in object store and the Barman Cloud plugin across releases, so check them against the chart version the subchart pins. Whichever it is, the restore is rehearsed once when it is set up and then every quarter, into a scratch cluster, and the time it took is written here.
 
 ### Alerting: Burn-Rate Rules
+
+Merged in https://github.com/zimmertr/Kubernetes-Manifests/pull/2453 (2026-12-08), all three as `severity: warning`, with nothing yet that notifies anyone. The draft below is what shipped, except that the fast alert is a ticket too and the latency alert counts degraded runs as successes.
 
 The browser's run reports (`bluebird_forecast_run_reports_total` and `bluebird_forecast_run_duration_seconds`, from this PR) are what the analysis target reads. Until the synthetic runs exist they are also the only signal, and at about 50 real runs a month they page on a handful of failures, so start these as tickets rather than pages. A failed or abandoned run counts against the budget, and a refused one counts as no run at all:
 
