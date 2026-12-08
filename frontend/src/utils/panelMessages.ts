@@ -210,7 +210,7 @@ export interface PanelMessageInputs {
   basemapFailed: boolean
   /** The pod's map layers that are on and failing (record 0344). Absent reads as none. */
   failingLayers?: ReadonlySet<FailingLayer>
-  /** The preset list last picked beside List search did not arrive (#838). */
+  /** A list picked from Search by list did not arrive (#838). */
   presetListFailed: boolean
   /** The pasted list is too long for a link to carry (`customCsvTooLong`, #864). Absent reads as not. */
   listTooLong?: boolean
@@ -425,7 +425,7 @@ export function panelMessages(p: PanelMessageInputs): FooterMessage[] {
       text: f.text,
       severity: 'warn' as const,
     })),
-    // A list picked beside List search that did not arrive (#838; record
+    // A list picked from Search by list that did not arrive (#838; record
     // 0263): the reader asked for rows and the box stayed as it was, so the
     // line opens the list the way the map's does. Gone when the next pick
     // lands.
