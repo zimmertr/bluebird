@@ -1,0 +1,25 @@
+name: Dependabot auto-merge
+
+# A patch or minor update Dependabot opens merges itself once main's required
+# checks pass, then releases and deploys like any other merge. A major waits
+# for review. Since the move to Renovate (record 0284) the only PRs Dependabot
+# opens are its security updates, most of them for a package only a lock file
+# names, which Renovate never proposes. yggdrasil's auto-merge module.
+# Decision record 0352.
+#
+# The merge is armed with AUTO_MERGE_PAT (a Dependabot secret, since a run
+# Dependabot starts cannot read Actions secrets), because a merge driven by the
+# default GITHUB_TOKEN would NOT trigger release.yml's `on: push` (GitHub's
+# recursion guard), leaving the fix merged but undeployed.
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    name: Dependabot auto-merge
+    uses: zimmertr/yggdrasil/.github/workflows/auto-merge.yml@7965387d85559934e1f73c00ad6490f501d8972a # v3.2.2
+    permissions:
+      pull-requests: read # the module reads the PR and its commits
+    secrets:
+      merge-token: ${{ secrets.AUTO_MERGE_PAT }}

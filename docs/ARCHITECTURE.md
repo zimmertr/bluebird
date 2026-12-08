@@ -90,12 +90,16 @@ in [TRAFFIC.md](TRAFFIC.md#security-response-headers).
 
 ## The shared cache
 
-Since #760 every pod reads one PostgreSQL 18 database with PostGIS 3.6
+Since #760 every pod reads one PostgreSQL 19 database with PostGIS 3.7
 (`backend/app/db/`), which holds what the app would otherwise ask an upstream
 for again and again. Record: [0175](architectural-decision-records/0175-shared-cache-in-postgresql.md)
-A new major is a new cluster rather than an upgrade in place: the operator
-upgrades only between images on one OS, and everything in the database is a
-cache the fill and the refreshes rebuild. Record:
+A new major whose image stays on one OS is an upgrade in place: the operator
+stops every instance, runs `pg_upgrade` and clones the standbys again, and for
+those minutes each pod searches Overpass. Record:
+[0351](architectural-decision-records/0351-a-postgres-major-on-the-same-os-is-upgraded-in-place.md)
+A major whose image changes OS is a new cluster: the operator upgrades only
+between images on one OS, and everything in the database is a cache the fill
+and the refreshes rebuild. Record:
 [0198](architectural-decision-records/0198-a-new-postgres-major-is-a-new-cluster.md)
 
 - **Places.** Every place discovery can find, worldwide, one row per
