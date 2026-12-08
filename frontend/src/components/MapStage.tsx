@@ -5,6 +5,7 @@ import type { Theme } from '../utils/viewPrefs'
 import MapView, { type MapViewHandle } from './MapView'
 import SearchBox, { type SearchBoxHandle } from './SearchBox'
 import { useSlashToSearch } from '../hooks/useSlashToSearch'
+import type { FailingLayer } from '../utils/layerFailures'
 import TimelineTransport from './TimelineTransport'
 import type { DeckPoint } from '../utils/cloudSea'
 import type { BandLimits, ForecastSelection } from '../utils/calendar/calendar'
@@ -144,6 +145,8 @@ export interface MapStageProps {
   restoredView: CameraView | null
   /** Reports whether the basemap style is failing to load; a state setter. */
   onBasemapFailed: (failed: boolean) => void
+  /** Reports each pod layer starting and stopping failing (record 0344); a `useCallback`. */
+  onLayerFailing: (layer: FailingLayer, failing: boolean) => void
   /** The most positions a drawn ring may carry, from /api/capabilities. */
   maxPolygonPoints: number
   /**
@@ -227,6 +230,7 @@ export default function MapStage({
   urlSync,
   restoredView,
   onBasemapFailed,
+  onLayerFailing,
   maxPolygonPoints,
   lowerSheetFirst,
   bar,
@@ -537,6 +541,7 @@ export default function MapStage({
           onCameraMove={onCameraMove}
           onMarkerHover={onMarkerHover}
           onBasemapFailed={onBasemapFailed}
+          onLayerFailing={onLayerFailing}
           maxPolygonPoints={maxPolygonPoints}
           lowerSheetFirst={lowerSheetFirst}
           locateSlot={locateSlot}

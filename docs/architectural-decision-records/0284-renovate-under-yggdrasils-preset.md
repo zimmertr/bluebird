@@ -1,6 +1,6 @@
 # 0284. Renovate keeps dependencies current, under yggdrasil's shared preset
 
-- Status: Accepted; supersedes 0273, and 0277 in part
+- Status: Accepted; supersedes 0273, and 0277 in part. Superseded in part by 0352: `dependabot-auto-merge.yml` is back, for Dependabot's security fixes
 - Date: 2026-11-11
 - Decider: the maintainer (TJ), 2026-11-11, in zimmertr/yggdrasil#40: "I am tempted to switch everything and just define it in yggdrasil and import it into the child repos", then "I agree, lets do it." On the wait: "Lets make sure everything has at least a 1-week cooldown then." On merging: "I need auto-merging as much as possible."
 - Issues and PRs: zimmertr/yggdrasil#40, zimmertr/yggdrasil#90, this PR

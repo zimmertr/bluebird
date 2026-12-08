@@ -224,7 +224,8 @@ describe('the repository around the plugin', () => {
 
   it('keeps an upstream copy only for a package that still ships no license of its own', () => {
     const upstream = join(FRONTEND, 'plugins/licenses')
-    for (const file of readdirSync(upstream)) {
+    // Git keeps no empty folder, so with no copy to keep there is none to read.
+    for (const file of existsSync(upstream) ? readdirSync(upstream) : []) {
       const dir = join(FRONTEND, 'node_modules', file.replace(/\.txt$/, '').replace('__', '/'))
       expect(existsSync(join(dir, 'package.json')), `${file} names an installed package`).toBe(true)
       const own = readdirSync(dir).filter((f) => /^(licen[cs]e|copying|notice)([.-]|$)/i.test(f))
