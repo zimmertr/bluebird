@@ -1,5 +1,7 @@
 # Bluebird Forecast
 
+<img src="frontend/public/icon.png" alt="" width="160">
+
 * [Summary](#summary)
 * [How It Works](#how-it-works)
 * [Quick Start](#quick-start)
