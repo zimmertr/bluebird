@@ -666,21 +666,21 @@ export default function App() {
   // list, and the list is the panel's.
   useOpenOnFailure(messages.openingSeq, openDrawer, isDesktop)
 
-  // On mobile the controls are an off-canvas drawer, and it closes when an
-  // analysis SUCCEEDS rather than when the button is pressed. Closing on press
-  // meant a failure was invisible: the drawer slid away, the overlay finished,
-  // and the reader was left looking at an empty map while the error sat in a
-  // panel they had to think to reopen. Keyed on `analysisSeq`, which only moves
-  // when a report commits, so a refusal or an upstream error leaves the drawer
-  // where it is, and the message list opens over the map's Analyze, where the
-  // phone's badge is (`useOpenOnFailure` in `PhoneFoot`, #803).
-  //
-  // Desktop is unaffected: the panel is docked there and closes only when the
-  // reader closes it.
+  // The controls close when an analysis SUCCEEDS rather than when the button
+  // is pressed, at a desk and on a phone alike (record 0356): the report is
+  // what the reader asked for, so it takes the room, the results the full
+  // width at a desk and the map the screen on a phone, and the summary chip
+  // is the one press back. Closing on press meant a failure was invisible:
+  // the panel slid away, the overlay finished, and the reader was left
+  // looking at an empty map while the error sat in a panel they had to think
+  // to reopen. Keyed on `analysisSeq`, which only moves when a report
+  // commits, so a refusal or an upstream error leaves the panel where it is,
+  // or opens it (`useOpenOnFailure`), and a live knob, which commits nothing,
+  // never shuts the panel it stands in.
   useEffect(() => {
-    if (analysisSeq > 0 && !isDesktop) setSidebarOpen(false)
-    // Kept: listing `isDesktop` would close the drawer when a window crossed
-    // the breakpoint, which is a resize rather than a committed report.
+    if (analysisSeq > 0) setSidebarOpen(false)
+    // Kept: the commit is the one thing that closes it, and the setter is a
+    // state setter, stable for good.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysisSeq])
 

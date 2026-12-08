@@ -28,11 +28,12 @@ async function analyzeFromTheKeyboard(page: Page) {
   return analyze
 }
 
-test('the keyboard comes back to Analyze after a run', async ({ page }) => {
+test('the keyboard goes to the controls chip when a run closes the panel', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
-  const analyze = await analyzeFromTheKeyboard(page)
-  // Disabled under the press while the run was up, and handed back after.
-  await expect(analyze).toBeFocused()
+  await analyzeFromTheKeyboard(page)
+  // The report closes the panel (record 0356), Analyze goes inert with it,
+  // and the chip that opens the panel again takes the keyboard.
+  await expect(page.getByRole('button', { name: 'Open controls' })).toBeFocused()
 })
 
 test('a value link is named by its value and described', async ({ page }) => {
