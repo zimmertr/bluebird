@@ -1162,6 +1162,7 @@ flowchart LR
         pr["PR opened / updated"]
         checks["pr.yml<br/>typecheck, ESLint, Vitest, ruff, mypy, pytest, OpenAPI + API-type drift,<br/>database tests against PostGIS, planet fill build + suite + Trivy,<br/>hadolint, docker build + Trivy scan (sticky comment),<br/>Lighthouse budgets, browser smoke + axe"]
         title["pr-title.yml<br/>PR Title: yggdrasil's pr-title module checks the type<br/>(also on a title edit)"]
+        automerge["dependabot-auto-merge.yml<br/>yggdrasil's auto-merge module: a Dependabot patch<br/>or minor fix merges once the checks pass"]
         lint["lint.yml<br/>yggdrasil's lint module: actionlint, zizmor,<br/>Semgrep's base-image digest rule"]
         preview["pr-preview.yml<br/>yggdrasil's pr-preview module, pull_request<br/>(same-repo PRs into main)"]
         label["label: create pr container"]
@@ -1179,6 +1180,7 @@ flowchart LR
     dev -->|open / push| pr
     pr --> checks
     pr --> title
+    pr --> automerge
     pr --> lint
     pr --> preview
     preview -->|build + push| dhpr
@@ -1326,6 +1328,13 @@ flowchart LR
   It checks the type only: it no longer names the bump the merge will release
   or warns on a major (record 0276). It is a required check, as
   `PR Title / PR Title`.
+- `dependabot-auto-merge.yml`'s **Dependabot auto-merge** job calls yggdrasil's
+  **auto-merge** module, which arms a squash merge on a patch or minor update
+  Dependabot opens and skips every other PR. Those are its security updates,
+  most of them for a package only a lock file names. It arms the merge with
+  `AUTO_MERGE_PAT`, a Dependabot secret, because a run Dependabot starts
+  cannot read Actions secrets and a merge made with `GITHUB_TOKEN` would start
+  no release. It is not a required check.
 - `lint.yml`'s **Lint** job calls yggdrasil's **lint** module: actionlint and
   zizmor's pedantic audits over the workflows, and
   Semgrep's rule that every Dockerfile `FROM` carries a digest. They are
@@ -1513,7 +1522,9 @@ Three things narrow what an auto-merged update can bring with it (#633):
   days of publication. The wait applies to version updates only: Renovate's
   **security** updates skip it, so a fix for a published advisory still
   arrives at once. Dependabot's security updates stay on as a repo setting,
-  and wait for TJ. Two things don't wait: a yggdrasil module release, which
+  and a patch or minor one merges itself through `dependabot-auto-merge.yml`;
+  a major waits for TJ. Record: [0352](architectural-decision-records/0352-dependabots-security-fixes-merge-themselves.md)
+  Two things don't wait: a yggdrasil module release, which
   is TJ's own, and an image whose registry gives no publish date (GHCR, Quay,
   ECR), which nothing can age.
 - **No `npm ci` runs install scripts.** The image build, both `npm ci` steps in
