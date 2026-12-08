@@ -256,7 +256,7 @@ describe('a polygon run', () => {
   // Record 0343: Cloudflare answering for a pod that is down.
   it('says Bluebird Forecast is offline when the edge answers for the pod, after asking twice', async () => {
     stubDestinations({ raw: '<html>error code: 1033</html>' }, 530)
-    await expect(runAnalysisPipeline(REQUEST, options())).rejects.toThrow(API_UNREACHABLE_MESSAGE)
+    await expect(run(REQUEST, options())).rejects.toThrow(API_UNREACHABLE_MESSAGE)
     expect(posted).toHaveLength(2)
   })
 })
