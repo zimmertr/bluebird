@@ -299,6 +299,10 @@ export interface DestinationResult {
   // Every hour's score, unrounded, on the row's grid: what a marker is
   // coloured by during playback while the score ranks the field.
   score_hours?: (number | null)[] | null
+  // Each of the score's five factors over the hours it read, 0 to 100, or
+  // null where the forecast never answered it: what a card lists behind the
+  // score (`SCORE_PARTS` in `utils/score/windowScore.ts`).
+  score_parts?: { sky: number | null; wind: number | null; comfort: number | null; dry: number | null; air: number | null } | null
   // Hourly series backing the comparison chart, aligned to AnalyzeResponse.times.
   series?: HourlySeries | null
   // Timestamps for `series` when the row came from its own analyze response

@@ -38,6 +38,10 @@
  * in a closed area under rain is one card of four sections.
  */
 import type { DestinationResult, SortBy } from '../types'
+import { NOUN, SCORE_NOUN } from '../metrics'
+import { SCORE_SCALE, colorOnScale } from './colors'
+import { SCORE_PARTS } from './score/windowScore'
+import { NO_VALUE_MARK } from './unavailableCell'
 import { type BasemapPoi, FEET_PER_METER, poiToPlace } from './basemapPoi'
 import { caltopoUrl } from './caltopoUrl'
 import type { PendingDestination } from './customList'
@@ -61,6 +65,7 @@ import {
   metricGrid,
   pendingValue,
   popupCard,
+  scoreBars,
   updatedAt,
   updatedLine,
   warningLine,
@@ -306,7 +311,48 @@ const FORECAST_HEADING = 'Forecast'
 export function sectionOpen(key: string, folds: ReadonlyMap<string, boolean> | undefined, analyzed: boolean): boolean {
   const chosen = folds?.get(key)
   if (chosen !== undefined) return chosen
-  return !analyzed || key === FORECAST_SECTION
+  return !analyzed || key === FORECAST_SECTION || key === SCORE_SECTION
+}
+
+/** The key the score section's fold is kept under. */
+export const SCORE_SECTION = 'score'
+
+/** What a card calls each of the score's factors, in the order it lists them. */
+export const SCORE_PART_LABEL: Record<(typeof SCORE_PARTS)[number], string> = {
+  sky: 'Visibility',
+  wind: NOUN.wind,
+  comfort: NOUN.temp,
+  dry: NOUN.precip,
+  air: NOUN.aqi,
+}
+
+/**
+ * A ranked row's score and what stands behind it, over its forecast (record
+ * 0359): `Score: 84` on the heading, then a line per factor, so a reader who
+ * asks why this place ranks where it does finds the answer on the card they
+ * opened. Open after an analysis, as the forecast is. Nothing on a row with
+ * no score, as on the tutorial's.
+ */
+function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
+  const { score, score_parts: parts } = s.row
+  if (score == null || !parts) return null
+  return cardSection({
+    key: SCORE_SECTION,
+    layer: SCORE_NOUN,
+    name: String(score),
+    open: sectionOpen(SCORE_SECTION, view.folds, view.analyzedAtMs != null),
+    body: scoreBars(
+      SCORE_PARTS.map((name) => {
+        const share = parts[name]
+        return {
+          label: SCORE_PART_LABEL[name],
+          value: share === null ? NO_VALUE_MARK : String(share),
+          share,
+          color: share === null ? null : colorOnScale(share, SCORE_SCALE),
+        }
+      }),
+    ),
+  })
 }
 
 /**
@@ -438,7 +484,10 @@ export function destinationPopupHtml(s: CardSubject, view: CardView = {}): strin
           meta: metaBand([pointFacts(String(TYPE_COL.format!(SPOT_KIND)), at.lat, at.lon, GROUND, view)]),
         }
       : placeHeader(s, view, forecast === null)
-  const sections = [...(view.sections ?? []).map((section) => layerSection(section, view)), forecast].filter(
+  // The score stands over the forecast it was made from (record 0359), under
+  // whatever the layers say about the point.
+  const score = s.kind === 'ranked' ? scoreSection(s, view) : null
+  const sections = [...(view.sections ?? []).map((section) => layerSection(section, view)), score, forecast].filter(
     (part): part is string => part !== null,
   )
   // The button stands in the title row whatever is under the band (TJ,

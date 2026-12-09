@@ -36,6 +36,40 @@ export interface RowScore {
   // The best stretch as indexes on the grid, its first hour and the one past
   // its last, or null.
   best: [number, number] | null
+  // Each factor over the hours the score read, 0 to 100, blended as the score
+  // is (three parts its best stretch, one part every read hour), or null
+  // where the forecast never answered it: what a card shows behind the score.
+  parts: Record<Factor, number | null>
+}
+
+/** The factors in the order a card lists them. */
+export const SCORE_PARTS: readonly Factor[] = ['sky', 'wind', 'comfort', 'dry', 'air']
+
+const NO_PARTS: Record<Factor, number | null> = { sky: null, wind: null, comfort: null, dry: null, air: null }
+
+function meanOf(values: readonly number[]): number | null {
+  return values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length
+}
+
+/** One factor's share of the score: its mean over the best stretch and over every read hour, blended as the score is. */
+function partOf(
+  factors: readonly Partial<Record<Factor, number | null>>[],
+  name: Factor,
+  read: readonly boolean[],
+  best: { start: number; end: number } | null,
+): number | null {
+  const at = (from: number, to: number) => {
+    const out: number[] = []
+    for (let i = from; i < to; i++) {
+      const v = factors[i]?.[name]
+      if (read[i] && v != null) out.push(v)
+    }
+    return out
+  }
+  const all = meanOf(at(0, factors.length))
+  if (all === null) return null
+  const stretch = best ? meanOf(at(best.start, best.end)) : null
+  return Math.round(100 * (stretch === null ? all : BEST_RUN_WEIGHT * stretch + (1 - BEST_RUN_WEIGHT) * all))
 }
 
 function at<T>(arr: readonly T[] | null | undefined, i: number): T | null {
@@ -102,13 +136,16 @@ function bestRun(
 
 export function scoreRow(row: DestinationResult, times: readonly number[]): RowScore {
   const grid = row.series_times ?? times
-  const hours = grid.map((_, i) => hourScore(hourFactors(row, i)))
+  const factors = grid.map((_, i) => hourFactors(row, i))
+  const hours = factors.map((f) => hourScore(f))
   const daylight = litHours(row.latitude, row.longitude, grid)
   const anyLit = daylight.some((d, i) => d && hours[i] != null)
   const lit = anyLit ? daylight : grid.map(() => true)
 
   const read = hours.filter((h, i): h is number => h != null && lit[i] === true)
-  if (read.length === 0) return { score: null, bestStartMs: null, bestEndMs: null, hours, lit, best: null }
+  if (read.length === 0) {
+    return { score: null, bestStartMs: null, bestEndMs: null, hours, lit, best: null, parts: NO_PARTS }
+  }
   const mean = read.reduce((a, b) => a + b, 0) / read.length
   const best = bestRun(grid, hours, lit, row.longitude)
   const bestMean = best?.mean ?? mean
@@ -120,6 +157,17 @@ export function scoreRow(row: DestinationResult, times: readonly number[]): RowS
     hours,
     lit,
     best: best ? [best.start, best.end] : null,
+    parts: Object.fromEntries(
+      SCORE_PARTS.map((name) => [
+        name,
+        partOf(
+          factors,
+          name,
+          hours.map((h, i) => h != null && lit[i] === true),
+          best,
+        ),
+      ]),
+    ) as Record<Factor, number | null>,
   }
 }
 
@@ -130,7 +178,7 @@ export function scoreRow(row: DestinationResult, times: readonly number[]): RowS
  */
 export function scoreRows(rows: readonly DestinationResult[], times: readonly number[]): DestinationResult[] {
   return rows.map((row) => {
-    const { score, bestStartMs, bestEndMs, hours } = scoreRow(row, times)
-    return { ...row, score, best_start_ms: bestStartMs, best_end_ms: bestEndMs, score_hours: hours }
+    const { score, bestStartMs, bestEndMs, hours, parts } = scoreRow(row, times)
+    return { ...row, score, best_start_ms: bestStartMs, best_end_ms: bestEndMs, score_hours: hours, score_parts: parts }
   })
 }

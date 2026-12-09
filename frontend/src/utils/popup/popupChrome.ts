@@ -407,6 +407,32 @@ export function colorSwatch(color: string): string {
   return `<span aria-hidden="true" style="display:inline-block;width:0.8em;height:0.8em;vertical-align:-0.05em;border-radius:2px;margin-right:4px;background:${color};box-shadow:inset 0 0 0 1px var(--popup-swatch-edge)"></span>`
 }
 
+/**
+ * What stands behind a row's score (record 0359): one line per factor, its
+ * name, a bar as long as its share of a hundred and the number, so a reader
+ * sees which factor cost the row its score before reading a digit. The bar is
+ * the score's own colour for that number (`color`, from `colors.ts`, the
+ * scale's owner), on a track of the band fill, and hidden from a screen
+ * reader, which hears the name and the number. A factor the forecast never
+ * answered prints the table's mark for no value and draws no bar.
+ */
+export function scoreBars(parts: readonly { label: string; value: string; share: number | null; color: string | null }[]): string {
+  const lines = parts
+    .map(({ label, value, share, color }) => {
+      const fill =
+        share === null || color === null
+          ? ''
+          : `<span style="display:block;height:100%;width:${clamp(share, 0, 100)}%;border-radius:3px;background:${color}"></span>`
+      return (
+        `<span style="${BOLD};${INK_COLOR}">${label}</span>` +
+        `<span aria-hidden="true" style="height:6px;border-radius:3px;overflow:hidden;background:${SECTION_BAND_COLOR}">${fill}</span>` +
+        `<span style="${VALUE_FACE};${LABEL_COLOR};text-align:right">${value}</span>`
+      )
+    })
+    .join('')
+  return `<div style="display:grid;grid-template-columns:auto minmax(48px,1fr) auto;align-items:center;gap:3px 10px">${lines}</div>`
+}
+
 /** The light dot between two facts, which a screen reader skips. */
 const FACTS_DOT = `<span aria-hidden="true" style="color:${FINE_COLOR};padding:0 5px">${SEP}</span>`
 

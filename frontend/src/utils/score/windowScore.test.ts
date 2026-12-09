@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { resultRow, series } from '../../testSupport/fixtures'
 import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
-import { scoreRow, scoreRows } from './windowScore'
+import { SCORE_PARTS, scoreRow, scoreRows } from './windowScore'
 
 // Mount Rainier in July: the sun is up from about 12:30 to 04:00 UTC.
 const H = 3_600_000
@@ -73,6 +73,49 @@ describe('scoreRow', () => {
   })
 })
 
+// What a card shows behind the score (record 0359): each factor as a number
+// out of a hundred, blended the way the score is.
+describe('the score\'s parts', () => {
+  it('reads every factor at 100 over a calm, clear, dry window', () => {
+    const { parts } = scoreRow(row(() => true), times)
+    for (const name of SCORE_PARTS) expect(parts[name]).toBe(100)
+  })
+
+  it('names the factor that cost the row its score', () => {
+    // Windy in every hour: the wind alone falls, and the rest stand at 100.
+    const { parts } = scoreRow(row(() => false), times)
+    expect(parts.wind).toBeLessThan(20)
+    for (const name of SCORE_PARTS.filter((n) => n !== 'wind')) expect(parts[name]).toBe(100)
+  })
+
+  it('weighs a factor over the best stretch three to one, as the score does', () => {
+    // Calm in the best four hours only, so the wind reads 1 there and the
+    // windy figure everywhere else the sun is up.
+    const calm = scoreRow(row(() => true), times)
+    const windy = scoreRow(row(() => false), times)
+    const out = scoreRow(row((i) => i >= 42 && i < 46), times)
+    const lit = out.lit.filter((d, i) => d && out.hours[i] != null).length
+    const mean = (4 * calm.parts.wind! + (lit - 4) * windy.parts.wind!) / lit
+    // Within one: the windy figure here is already a rounded number.
+    expect(Math.abs(out.parts.wind! - (0.75 * 100 + 0.25 * mean))).toBeLessThanOrEqual(1)
+    expect(out.parts.wind!).toBeGreaterThan(windy.parts.wind!)
+  })
+
+  it('answers null for a factor the forecast never gave', () => {
+    const r = row(() => true)
+    r.series = { ...r.series!, aqi: times.map(() => null) }
+    const { parts, score } = scoreRow(r, times)
+    expect(parts.air).toBeNull()
+    expect(parts.wind).toBe(100)
+    expect(score).toBe(100)
+  })
+
+  it('answers null for every factor of a row with no forecast', () => {
+    const { parts } = scoreRow(resultRow({ series: undefined }), times)
+    for (const name of SCORE_PARTS) expect(parts[name]).toBeNull()
+  })
+})
+
 // The markers read the score's hours during playback, so a scored row carries
 // them beside its window score.
 describe('scoreRows', () => {
@@ -84,5 +127,6 @@ describe('scoreRows', () => {
     expect(out.score).toBe(direct.score)
     expect(out.best_start_ms).toBe(direct.bestStartMs)
     expect(out.score_hours).toEqual(direct.hours)
+    expect(out.score_parts).toEqual(direct.parts)
   })
 })

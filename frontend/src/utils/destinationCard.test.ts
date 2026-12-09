@@ -8,6 +8,8 @@ import {
   CARD_ACTION_ATTR,
   type CardView,
   FORECAST_SECTION,
+  SCORE_PART_LABEL,
+  SCORE_SECTION,
   SPOT_GROUND_CH,
   cardAction,
   destinationPopupHtml,
@@ -28,6 +30,7 @@ import {
   cardButton,
   pendingValue,
   row as valueRow,
+  scoreBars,
   sectionHeading,
   updatedAt,
   updatedLine,
@@ -1036,6 +1039,74 @@ describe("a ranked card's forecast section", () => {
   })
 })
 
+// A ranked row's score and what stands behind it (record 0359): one section
+// over the forecast, a line per factor.
+describe('a ranked card: the score', () => {
+  const parts = { sky: 92, wind: 41, comfort: 100, dry: 100, air: null }
+  const scored = resultRow({ name: 'Mount Rainier', score: 84, score_parts: parts, series: series({}) })
+
+  it('heads a section with the score, over the forecast', () => {
+    const html = rankedHtml({ rank: 1, row: scored })
+    const text = markupText(html)
+    expect(text).toContain('Score: 84')
+    expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeGreaterThan(-1)
+    expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeLessThan(
+      html.indexOf(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"`),
+    )
+  })
+
+  it('lists every factor by the name its column wears, visibility for the sky', () => {
+    const text = markupText(rankedHtml({ rank: 1, row: scored }))
+    expect(SCORE_PART_LABEL).toEqual({
+      sky: 'Visibility',
+      wind: NOUN.wind,
+      comfort: NOUN.temp,
+      dry: NOUN.precip,
+      air: NOUN.aqi,
+    })
+    for (const label of Object.values(SCORE_PART_LABEL)) expect(text).toContain(label)
+  })
+
+  it('folds like any section and keeps the choice', () => {
+    const shut = rankedHtml({ rank: 1, row: scored, folds: new Map([[SCORE_SECTION, false]]) })
+    expect(shut).toContain(`${CARD_FOLD_ATTR}="${SCORE_SECTION}" data-popup-glyph`)
+    expect(markupText(shut)).not.toContain('Visibility')
+  })
+
+  it('is on no card whose row carries no score', () => {
+    const plain = rankedHtml({ rank: 1, row: resultRow({ name: 'Mount Rainier', series: series({}) }) })
+    expect(plain).not.toContain(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)
+    expect(pendingHtml({ pending: { name: 'Mount Rainier', latitude: 46.85, longitude: -121.76, source: 'search' } })).not.toContain(
+      `${CARD_FOLD_ATTR}="${SCORE_SECTION}"`,
+    )
+  })
+})
+
+describe('scoreBars', () => {
+  const html = scoreBars([
+    { label: 'Wind', value: '41', share: 41, color: 'var(--a)' },
+    { label: 'AQI', value: '-', share: null, color: null },
+    { label: 'Over', value: '140', share: 140, color: 'var(--b)' },
+  ])
+
+  it('draws each bar as long as its share of a hundred, in the colour it is handed', () => {
+    expect(html).toContain('width:41%;border-radius:3px;background:var(--a)')
+  })
+
+  it('draws no bar for a factor with no number, and prints what it is handed', () => {
+    expect(html.match(/width:\d+%/g)).toHaveLength(2)
+    expect(markupText(html)).toContain('-')
+  })
+
+  it('never draws a bar past its track', () => {
+    expect(html).toContain('width:100%;border-radius:3px;background:var(--b)')
+  })
+
+  it('hides the bars from a screen reader, which hears the name and the number', () => {
+    expect(html.match(/aria-hidden="true"/g)).toHaveLength(3)
+  })
+})
+
 describe('sectionOpen', () => {
   const LAYERS = ['fire', 'fire-activity', 'closure-area', 'closure-trail', 'smoke', 'radar', 'snow']
 
@@ -1044,10 +1115,11 @@ describe('sectionOpen', () => {
     for (const key of [...LAYERS, FORECAST_SECTION]) expect(sectionOpen(key, undefined, false)).toBe(true)
   })
 
-  // After one, the forecast alone, whatever the card and whatever the layer,
-  // a warning folded with the rest.
-  it('opens only the forecast once an analysis exists', () => {
+  // After one, the forecast and the score made from it (record 0359),
+  // whatever the card and whatever the layer, a warning folded with the rest.
+  it('opens only the forecast and the score over it once an analysis exists', () => {
     expect(sectionOpen(FORECAST_SECTION, undefined, true)).toBe(true)
+    expect(sectionOpen(SCORE_SECTION, undefined, true)).toBe(true)
     for (const key of LAYERS) expect(sectionOpen(key, undefined, true)).toBe(false)
   })
 
