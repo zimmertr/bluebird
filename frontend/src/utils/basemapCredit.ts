@@ -15,6 +15,7 @@
  * changes, and a style with no such source comes back as it was.
  */
 import type { StyleSpecification } from 'maplibre-gl'
+import { withLabelFonts } from './labelFonts'
 
 const link = (href: string, text: string) =>
   `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`
@@ -52,5 +53,12 @@ export function creditBasemap(_previous: StyleSpecification | undefined, next: S
   }
 }
 
-/** The options every load of the basemap style passes to `setStyle`. */
-export const BASEMAP_STYLE_OPTIONS = { transformStyle: creditBasemap } as const
+/**
+ * The options every load of the basemap style passes to `setStyle`: the
+ * style credited as above, with its labels drawn in the app's typeface
+ * (`withLabelFonts`, record 0360).
+ */
+export const BASEMAP_STYLE_OPTIONS = {
+  transformStyle: (previous: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification =>
+    withLabelFonts(creditBasemap(previous, next)),
+} as const

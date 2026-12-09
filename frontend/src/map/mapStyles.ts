@@ -23,6 +23,7 @@
  * object each now, spread into both layers.
  */
 import type { CircleLayerSpecification, SymbolLayerSpecification } from 'maplibre-gl'
+import { LABEL_FONT } from '../utils/labelFonts'
 
 /** Tailwind `sky-400`, the app's accent: the ring being drawn and its handles. */
 export const DRAW_COLOR = '#38bdf8'
@@ -80,7 +81,7 @@ export const MARKER_HALO_PAINT: CircleLayerSpecification['paint'] = {
 /** The rank digit drawn inside a result marker. */
 export const RANK_LAYOUT: SymbolLayerSpecification['layout'] = {
   'text-size': 10,
-  'text-font': ['Noto Sans Bold'],
+  'text-font': [LABEL_FONT.bold],
 }
 export const RANK_PAINT: SymbolLayerSpecification['paint'] = { 'text-color': MARKER_STROKE }
 
@@ -93,7 +94,7 @@ export const MARKER_LABEL_LAYOUT: Omit<SymbolLayerSpecification['layout'], 'text
   'text-offset': [0, 1.6],
   'text-size': 11,
   'text-anchor': 'top',
-  'text-font': ['Noto Sans Regular'],
+  'text-font': [LABEL_FONT.regular],
 }
 export const MARKER_LABEL_PAINT: SymbolLayerSpecification['paint'] = {
   'text-color': '#f8fafc',
@@ -121,7 +122,7 @@ export const DRAW_LINE_WIDTH = 2
  */
 export const AREA_LABEL_LAYOUT: Omit<SymbolLayerSpecification['layout'], 'text-field'> = {
   'text-size': 14,
-  'text-font': ['Noto Sans Bold'],
+  'text-font': [LABEL_FONT.bold],
   'text-allow-overlap': true,
 }
 export const AREA_LABEL_PAINT: SymbolLayerSpecification['paint'] = {

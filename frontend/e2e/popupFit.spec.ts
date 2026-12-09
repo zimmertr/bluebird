@@ -7,16 +7,13 @@ import { test, expect } from './fixtures'
 // built card, rewrites its numbers to the widest each column can print, and
 // checks that no family's label wraps and the body never scrolls sideways.
 //
-// The container's fonts are not the Mac's, so the test first makes them
-// measure like it: each number takes the letter-spacing that brings it to the
-// Mac's 7.225px a character, and the row labels take the one that brings
-// `Precipitation (in/hr)` to its 115.52px in the app's face at the heads'
-// 600 (Chrome on macOS, 12px, measured 2026-11-04; 109.03px at 400). Per number rather than per face, because the container's
-// monospace has no `≥` and draws it from a wider fallback, where the Mac's
-// draws it at one character's width. Without this the container's narrower
-// monospace would pass a grid that scrolls on a Mac.
+// The row labels take the letter-spacing that brings `Precipitation (in/hr)`
+// to the 115.52px it measured at the heads' 600 in Chrome on macOS (12px,
+// measured 2026-11-04; 109.03px at 400), the widest a label has measured. The
+// numbers take none: they are set in the app's bundled face with tabular
+// figures (record 0360), which measures the same in this container as on a
+// reader's machine, where the monospace they wore until then did not.
 
-const MAC_MONO_CHAR_PX = 7.225
 const MAC_WIDEST_LABEL = 'Precipitation (in/hr)'
 const MAC_WIDEST_LABEL_PX = 115.52
 
@@ -48,10 +45,10 @@ async function groundLanded(page: Page) {
   await expect(page.locator('.maplibregl-popup [data-pending]')).toHaveCount(0)
 }
 
-/** Make the fonts measure like the Mac's, and put the widest numbers in. */
+/** Make the labels measure their widest, and put the widest numbers in. */
 async function widenToMac(page: Page, total: string) {
   await page.evaluate(
-    ({ monoPx, label, labelPx, widest, total }) => {
+    ({ label, labelPx, widest, total }) => {
       const body = document.querySelector<HTMLElement>('.maplibregl-popup [data-popup-body]')!
       const probe = (text: string, style: string) => {
         const span = document.createElement('span')
@@ -75,18 +72,13 @@ async function widenToMac(page: Page, total: string) {
       }
       // Through each element's style rather than a stylesheet, which the
       // served Content-Security-Policy refuses.
-      for (const el of body.querySelectorAll<HTMLElement>('span[style*="monospace"]')) {
-        const chars = [...el.textContent!].length
-        el.style.letterSpacing = '0px'
-        el.style.letterSpacing = `${(monoPx * chars - el.getBoundingClientRect().width) / chars}px`
-      }
       for (const el of body.querySelectorAll<HTMLElement>('th[scope="row"]')) el.style.letterSpacing = `${labelPad}px`
       // A card keeps the width it opened at (TJ, 2026-11-04), and this one
       // opened on the demonstration's numbers: the hold comes off, so the
       // card measures as one that opened on the widest would, under its cap.
       document.querySelector<HTMLElement>('.maplibregl-popup .maplibregl-popup-content')!.style.width = ''
     },
-    { monoPx: MAC_MONO_CHAR_PX, label: MAC_WIDEST_LABEL, labelPx: MAC_WIDEST_LABEL_PX, widest: WIDEST, total },
+    { label: MAC_WIDEST_LABEL, labelPx: MAC_WIDEST_LABEL_PX, widest: WIDEST, total },
   )
 }
 

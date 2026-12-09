@@ -62,25 +62,22 @@ const POPUP_FINE_SIZE = 'font-size:11px'
 const BOLD = 'font-weight:600'
 
 /**
- * The face a value is set in. Monospace, because that is what the results table
- * already does — every metric cell is mono there and only the name is sans — so
- * the same numbers look the same in both places, and a column of them lines up
- * on the decimal.
+ * The face a value is set in: the card's own, Inter, with every digit one
+ * width (record 0360). Values were set in the system monospace so a column of
+ * them lined up, which put a typewriter face beside labels in the sans on
+ * every card; tabular figures line the digits up the same way without a
+ * second face, as the results table's numbers have since record 0304.
  *
- * It is not the whole of the key/value split. The face alone was too quiet
- * to read as a split (TJ, 2026-09-14), so a section's row parts its halves
- * on colour and weight as well (`row`), and the grid parts its heads from
- * its values the same way (`metricGrid`).
+ * The face was never the whole of the key/value split, and is no part of it
+ * now. A section's row parts its halves on colour and weight (`row`), and
+ * the grid parts its heads from its values the same way (`metricGrid`).
  *
  * No value is bold but the ranked one: a bold value marks a favourite row
  * rather than a kind of text, which is what two VALUES wearing one by no rule
- * at all — precipitation's total and the AQI average, singled out since the
- * original implementation — read as.
- *
- * The stack is spelled out rather than left to a bare `monospace` keyword
- * because this markup is handed to MapLibre's setHTML.
+ * at all, precipitation's total and the AQI average, singled out since the
+ * original implementation, read as.
  */
-const VALUE_FACE = 'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
+const VALUE_FACE = 'font-variant-numeric:tabular-nums'
 
 /**
  * One "key: value" line in a section: the key semibold in the ink, the value
@@ -141,7 +138,7 @@ export const LABEL_COLOR = 'color:var(--popup-label)'
  *
  * The colon stays outside it: it is punctuation joining the two halves rather
  * than part of the name, and it reads better light between a weighted key
- * and a mono value than swept into either.
+ * and a lighter value than swept into either.
  */
 function rowKey(label: string): string {
   return `<span style="${INK_COLOR};${BOLD}">${label}</span>`
@@ -474,8 +471,8 @@ export function bodyLines(lines: readonly (string | null | undefined)[]): string
  * number lands.
  *
  * `widthCh` is the widest value the bar stands for, in characters: a `ch` of
- * the face the bar stands in, which in a row is the values' mono face, where
- * a ch is exactly one character. A bar as wide as the widest answer keeps the
+ * the face the bar stands in, where a ch is one digit's width, since the
+ * values' figures are tabular. A bar as wide as the widest answer keeps the
  * card from widening when the answer lands (TJ, 2026-11-04), as `widestName`
  * keeps it for a name. With none it is 3.5em, for a bar whose room something
  * else keeps, a name in `widestName`'s cell.
@@ -646,7 +643,7 @@ export function widestName(shown: string, every: readonly string[]): string {
  * widest numbers (`RESULT_POPUP_MAX_WIDTH_PX`). A line with one value, a
  * family narrowed to a single column, may break its longer label rather than
  * push the card wider. Numbers never wrap and are right-aligned, so a column
- * lines up on its last digit in the mono face, the way the table's do.
+ * lines up on its last digit in tabular figures, the way the table's do.
  *
  * A number that links is underlined in the card's ink (`popupLink`), which
  * is how the results table marks the same number (`TABLE.valueLink`).
@@ -662,7 +659,7 @@ export function widestName(shown: string, every: readonly string[]): string {
  *
  * Key and value part as a section's row does (TJ, 2026-11-04): every head,
  * the families down the side and the aggregates across the top, is the ink
- * at 600, and every value the label grey at 400 in the mono face, where a
+ * at 600, and every value the label grey at 400 in tabular figures, where a
  * grey head over a value in the ink read as inverted. `compact` narrows every band's inset and the
  * label's gap to fit a map too narrow for the widest grid at full inset
  * (`compactGrid`).
@@ -784,7 +781,13 @@ export const GRID_COMPACT_LABEL_GAP_PX = 6
  * Compact, the same grid is 325.4px, and 318.2px with a two-digit total, which
  * is what a 360px phone's 320px of body holds. A change to the grid's
  * columns, insets or type re-measures these. `e2e/popupFit.spec.ts` holds the
- * built card to them with the Mac's wider fonts emulated.
+ * built card to them with the label at its widest.
+ *
+ * The numbers were measured in the monospace they wore until record 0360, at
+ * 7.225px a character. In the app's face with tabular figures each is a
+ * little narrower (`10,600` is 42.13px against 43.35px, `123.456` 49.91px
+ * against 50.57px, computed from the font file's advances 2026-12-08), so
+ * these stand as ceilings.
  */
 export const WIDEST_GRID_PX = 360
 /** The result card's body padding a side, `popupCard`'s 10px. */
@@ -909,7 +912,8 @@ export function bodyContentHeight(body: HTMLElement): number {
  * Width is still set by the coordinate row — the longest line either popup can
  * hold and the one that must not wrap — but the data sets at 12px now rather
  * than 13, which buys back most of the room it was costing: "Coordinates: "
- * runs about 80px and a five-decimal pair in the monospace face about 144px,
+ * runs about 80px and a five-decimal pair about 144px in the monospace face
+ * the values wore until record 0360 (narrower in Inter),
  * so the text needs ~224px inside the card's padding and the lane kept clear
  * for the close button.
  *

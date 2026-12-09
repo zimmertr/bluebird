@@ -29,6 +29,7 @@ import { addProtocol } from 'maplibre-gl'
 import type * as maplibregl from 'maplibre-gl'
 import { FEET_PER_METER } from '../utils/basemapPoi'
 import { OPACITY_DEFAULT, opacityOf, overDefault } from '../utils/baseMapOpacity'
+import { LABEL_FONT } from '../utils/labelFonts'
 import { DEM_MAXZOOM, DEM_TILES, MAPTERHORN_HREF } from '../utils/terrainSources'
 import { addLayerAt } from './layerOrder'
 import { CAMERA_MS } from './mapStyles'
@@ -287,7 +288,7 @@ const CONTOUR_LABEL_LAYOUT: maplibregl.SymbolLayerSpecification['layout'] = {
   'symbol-placement': 'line',
   // A whole number of feet with no separator, as a quad prints it.
   'text-field': ['to-string', ['get', 'ele']],
-  'text-font': ['Noto Sans Regular'],
+  'text-font': [LABEL_FONT.regular],
   'text-size': 11,
 }
 

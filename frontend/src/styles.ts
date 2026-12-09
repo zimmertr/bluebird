@@ -170,8 +170,10 @@ export const CONTROL_SIZE = 'text-xs'
  * were set in the system monospace so a column of figures aligned; tabular
  * figures do the same in Inter, every digit one width, without dropping the
  * table into a typewriter face beside the names in the sans. The coordinate
- * box stays monospace, because what it holds is pasted text a reader edits
- * character by character, not figures read down a column.
+ * box was the one field left in monospace, as pasted text a reader edits
+ * character by character; it is the app's face too since record 0360 (TJ,
+ * 2026-12-08: Inter throughout the app), its gutter's numbers in these
+ * figures so they stand in a column.
  */
 export const FIGURES = 'tabular-nums'
 
@@ -3280,13 +3282,13 @@ export const FIELD =
  */
 export const COORD_BOX = {
   frame: `${FIELD_LOOK} grid grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
-  gutter: `${TEXT.caption} h-0 min-h-full overflow-hidden select-none border-r ${SURFACE_DIVIDER} pt-2 pb-8 pl-3 pr-1.5 text-right font-mono`,
+  gutter: `${TEXT.caption} h-0 min-h-full overflow-hidden select-none border-r ${SURFACE_DIVIDER} pt-2 pb-8 pl-3 pr-1.5 text-right ${FIGURES}`,
   line: 'block',
   flagged:
     `relative ${STATUS.error} before:absolute before:top-1/2 before:-translate-y-1/2 before:-ml-1.5 ` +
     'before:size-1 before:rounded-full before:bg-current',
   area:
-    'w-full min-w-0 bg-transparent p-2 font-mono resize-y whitespace-pre overflow-x-auto ' +
+    'w-full min-w-0 bg-transparent p-2 resize-y whitespace-pre overflow-x-auto ' +
     'focus:outline-none placeholder-ink-soft',
 } as const
 

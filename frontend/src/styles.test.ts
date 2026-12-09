@@ -5043,7 +5043,12 @@ describe('the coordinates box', () => {
   it('stands each number on its line', () => {
     expect(sizes(COORD_BOX.gutter)).toEqual(sizes(TEXT.control))
     expect(sizes(COORD_BOX.area)).toEqual([])
-    for (const recipe of [COORD_BOX.gutter, COORD_BOX.area]) expect(words(recipe)).toContain('font-mono')
+    // Both in the app's face since record 0360, the numbers in tabular
+    // figures so the gutter's column lines up without a second typeface.
+    for (const recipe of [COORD_BOX.gutter, COORD_BOX.area]) {
+      expect(words(recipe).some((word) => word.startsWith('font-'))).toBe(false)
+    }
+    expect(words(COORD_BOX.gutter)).toContain(STYLES.FIGURES)
     expect(stepPx(COORD_BOX.gutter, 'pt')).toBe(stepPx(COORD_BOX.area, 'p'))
     expect(words(COORD_BOX.area)).toEqual(expect.arrayContaining(['whitespace-pre', 'overflow-x-auto', 'resize-y']))
     expect(source).toContain('wrap="off"')

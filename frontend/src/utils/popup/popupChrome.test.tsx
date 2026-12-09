@@ -235,7 +235,7 @@ describe('the popup grid', () => {
   })
 
   // Key and value part as a section's row does (TJ, 2026-11-04): every head
-  // the ink at 600, every value the label grey at 400 in the mono face.
+  // the ink at 600, every value the label grey at 400 in tabular figures.
   it('sets its heads in the ink at 600 and its values in the grey', () => {
     const html = metricGrid({
       columns: [AGGREGATE.minimum, AGGREGATE.maximum],
@@ -265,7 +265,8 @@ describe('the popup grid', () => {
     for (const td of cells) {
       expect(td.getAttribute('style')).toContain(LABEL_COLOR)
       const number = td.querySelector('span')!.getAttribute('style')!
-      expect(number).toContain('font-family:ui-monospace')
+      expect(number).toContain('font-variant-numeric:tabular-nums')
+      expect(number).not.toContain('font-family')
       expect(number).not.toMatch(/font-weight|(^|;)color:/)
     }
   })
@@ -860,7 +861,8 @@ describe('row', () => {
     expect(key.textContent).toBe('Size')
     expect(key.getAttribute('style')).toBe(`${INK_COLOR};font-weight:600`)
     expect(value.textContent).toBe('10 acres')
-    expect(value.getAttribute('style')).toContain('font-family:ui-monospace')
+    expect(value.getAttribute('style')).toContain('font-variant-numeric:tabular-nums')
+    expect(value.getAttribute('style')).not.toContain('font-family')
     expect(value.getAttribute('style')).toContain(LABEL_COLOR)
     expect(value.getAttribute('style')).not.toContain('font-weight')
   })

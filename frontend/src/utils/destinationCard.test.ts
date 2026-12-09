@@ -340,12 +340,13 @@ describe('a ranked card: identity band', () => {
 })
 
 // The label/value split is carried on three axes since TJ's 2026-11-04 call,
-// as a section row's is: the label the ink at 600, the value monospace at 400
-// in the label's grey.
+// as a section row's is: the label the ink at 600, the value at 400 in the
+// label's grey, in the card's own face with tabular figures (record 0360).
 describe('a ranked card: type', () => {
-  it('sets values in a monospace face in the grey and labels in the ink', () => {
+  it('sets values in tabular figures in the grey and labels in the ink, in one face', () => {
     const html = rankedHtml({ ...base })
-    const values = html.match(/<span style="font-family:ui-monospace[^"]*">[^<]*<\/span>/g) ?? []
+    expect(html).not.toContain('font-family')
+    const values = html.match(/<span style="font-variant-numeric:tabular-nums[^"]*">[^<]*<\/span>/g) ?? []
     // Twenty-six metric values, the elevation and the coordinates.
     expect(values).toHaveLength(28)
     // A label that wandered inside a value span would read as part of the
