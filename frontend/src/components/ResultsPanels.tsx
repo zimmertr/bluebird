@@ -114,6 +114,8 @@ export interface ResultsPanelsProps {
   removeResult: (row: DestinationResult) => void
   /** The ranking, which the table marks. */
   sortBy: SortBy
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore: boolean
   /** The ranking's direction, which the chart's extreme line follows. */
   sortDesc: boolean
   /** A phone, where three or four chart panels stack in one column (#499). */
@@ -175,6 +177,7 @@ export default function ResultsPanels({
   pending,
   removeResult,
   sortBy,
+  byScore,
   sortDesc,
   chartPhone,
   panesMove = false,
@@ -419,6 +422,7 @@ export default function ResultsPanels({
                     emptyReason={emptyReason}
                     results={tableRows}
                     sortBy={sortBy}
+                    byScore={byScore}
                     detailSortKey={detailSort.key}
                     detailSortDir={detailSort.dir}
                     onDetailSort={sortDetail}

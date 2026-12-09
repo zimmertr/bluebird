@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, DESTINATION_NAMES, resultRows, isoDay } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, resultRows, isoDay, openControls } from './fixtures'
 import type { Locator } from '@playwright/test'
 
 // A result popup is built from the report it opened over, so a new report
@@ -46,6 +46,8 @@ test('a popup clears the forecast player, and the next analysis closes it', asyn
     expect(apart, JSON.stringify({ card, player })).toBe(true)
   }).toPass({ timeout: 10_000 })
 
+  // The report shut the panel (record 0356), and Analyze is its.
+  await openControls(page)
   await analyze.click()
   await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
   await expect(popup).toHaveCount(0)
@@ -77,8 +79,13 @@ test('an open popup marks whichever number the panel ranks by', async ({ page })
         return `${tr.querySelector('th')!.textContent} ${head?.textContent ?? ''}`.trim()
       })
     })
-  await expect.poll(marked).toEqual(['AQI Avg'])
+  // A new visit ranks on the score (record 0359), which is none of the
+  // grid's numbers, so none is marked until a metric ranks.
+  await expect.poll(marked).toEqual([])
 
+  await openControls(page)
+  await page.getByRole('radio', { name: 'AQI', exact: true }).check()
+  await expect.poll(marked).toEqual(['AQI Avg'])
   await page.getByRole('radio', { name: 'Temperature' }).check()
   await expect.poll(marked).toEqual([expect.stringMatching(/^Temperature \(°F\) (Min|Max|Avg)$/)])
 

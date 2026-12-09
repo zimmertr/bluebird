@@ -349,9 +349,22 @@ export async function drawRing(page: Page) {
   ])
 }
 
+/**
+ * Opens a desk's panel again after a finished run shut it (record 0356), and
+ * waits out its 300ms push, so a press or a measurement after it meets the
+ * settled layout.
+ */
+export async function openControls(page: Page) {
+  await page.getByRole('button', { name: /^Open controls/ }).click()
+  await expect(page.getByRole('button', { name: 'Close controls' })).toBeVisible()
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+}
+
 // Replaces the area on the map with a new one, its chip's × and then Search
 // by area, the way a reader moves the search after a report.
 export async function redrawRing(page: Page, vertices: readonly [number, number][]) {
+  // The report shut the panel, and the chips are the panel's.
+  await openControls(page)
   await page.getByRole('button', { name: /^Remove Area 1 · / }).click()
   await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, vertices)

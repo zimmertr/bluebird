@@ -28,6 +28,8 @@ interface Props {
   // The ranking the displayed rows are already in. Live on the client path,
   // where the panel re-derives the rows from the held field on every change.
   sortBy: SortBy
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore?: boolean
   // The detail-column sort: which non-ranking column the rows are read in, and
   // which way. Held by App rather than here since #125, because the CSV export
   // has to leave in the order that is on screen, and a component that keeps its
@@ -121,6 +123,7 @@ function ResultsTable({
   results,
   emptyReason,
   sortBy,
+  byScore = false,
   detailSortKey,
   detailSortDir,
   onDetailSort,
@@ -151,7 +154,12 @@ function ResultsTable({
   partialNote = null,
 }: Props) {
   // Memoized because every row is memoized on it.
-  const coloredGroup = useMemo(() => new Set<string>(FAMILY_KEYS[familyOf(sortBy)]), [sortBy])
+  // The family the report ranks by wears its colours; under the score (record
+  // 0359) none does, the Score column's cell being coloured whatever ranks.
+  const coloredGroup = useMemo(
+    () => new Set<string>(byScore ? [] : FAMILY_KEYS[familyOf(sortBy)]),
+    [sortBy, byScore],
+  )
   // The ranked metric's columns lead the table (right after #/Name/Elevation), so
   // the numbers the ranking was built from are the first thing read. Keyed on
   // the analyzed snapshot, like the cell colors — panel knob changes don't

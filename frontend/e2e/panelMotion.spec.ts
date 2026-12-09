@@ -83,7 +83,7 @@ test('the desk panel pushes the map both ways at one speed', async ({ page }) =>
   expect(closed.panelRight).toBeLessThanOrEqual(0)
   expect(closed.mapWidth).toBe(width)
 
-  const opening = await framesAfter(page, 'button[aria-label="Open controls"]', 800)
+  const opening = await framesAfter(page, 'button[aria-label^="Open controls"]', 800)
   for (const f of opening) expect(Math.abs(f.mapLeft - Math.max(0, f.panelRight))).toBeLessThan(1)
   expect(opening.some((f) => f.panelRight > 5 && f.panelRight < PANEL_PX - 5)).toBe(true)
   const reopened = opening[opening.length - 1]
@@ -100,7 +100,7 @@ test('the map is resized once a move, not in every frame, after a move that ende
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   // A close resizes the map at its start and an open at its end (record 0202).
   expect(canvasSizes(await framesAfter(page, 'button[aria-label="Close controls"]', 800))).toBeLessThanOrEqual(2)
-  expect(canvasSizes(await framesAfter(page, 'button[aria-label="Open controls"]', 800))).toBeLessThanOrEqual(2)
+  expect(canvasSizes(await framesAfter(page, 'button[aria-label^="Open controls"]', 800))).toBeLessThanOrEqual(2)
 
   // A close at a twentieth of its speed outlasts the hold's fallback, so its
   // end comes after the hold has let go; the open after it is held all the
@@ -119,7 +119,7 @@ test('the map is resized once a move, not in every frame, after a move that ende
   await page.getByRole('button', { name: 'Close controls' }).click()
   await ended
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
-  expect(canvasSizes(await framesAfter(page, 'button[aria-label="Open controls"]', 800))).toBeLessThanOrEqual(2)
+  expect(canvasSizes(await framesAfter(page, 'button[aria-label^="Open controls"]', 800))).toBeLessThanOrEqual(2)
 })
 
 test('under a reduced-motion setting the panel moves at once', async ({ page }) => {
@@ -133,7 +133,7 @@ test('under a reduced-motion setting the panel moves at once', async ({ page }) 
   // The first frame after the press is already the closed layout.
   expect(closing[0].panelRight).toBeLessThanOrEqual(0)
   expect(closing[0].mapWidth).toBe(width)
-  const opening = await framesAfter(page, 'button[aria-label="Open controls"]', 200)
+  const opening = await framesAfter(page, 'button[aria-label^="Open controls"]', 200)
   expect(opening[0].panelRight).toBe(PANEL_PX)
   expect(opening[0].mapWidth).toBe(width - PANEL_PX)
 })

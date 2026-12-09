@@ -33,7 +33,7 @@ test('the keyboard goes to the controls chip when a run closes the panel', async
   await analyzeFromTheKeyboard(page)
   // The report closes the panel (record 0356), Analyze goes inert with it,
   // and the chip that opens the panel again takes the keyboard.
-  await expect(page.getByRole('button', { name: 'Open controls' })).toBeFocused()
+  await expect(page.getByRole('button', { name: /^Open controls/ })).toBeFocused()
 })
 
 test('a value link is named by its value and described', async ({ page }) => {
@@ -65,7 +65,7 @@ test('the drawer leaves the Tab order when it closes, and each way through hands
   await close.focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('aside')).toHaveAttribute('inert', '')
-  const open = page.getByRole('button', { name: 'Open controls' })
+  const open = page.getByRole('button', { name: /^Open controls/ })
   await expect(open).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('aside')).not.toHaveAttribute('inert')

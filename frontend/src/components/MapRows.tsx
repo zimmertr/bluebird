@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import SearchBox, { type SearchBoxHandle } from './SearchBox'
 import { IconMenu } from './icons'
 import { MenuButton } from './Menu'
@@ -72,7 +72,6 @@ export default function MapRows({
   legend,
   covered = false,
 }: MapRowsProps) {
-  const summaryId = useId()
   const [searching, setSearching] = useState(false)
   const summaryShown = !desk || !sidebarOpen
 
@@ -111,12 +110,15 @@ export default function MapRows({
             open={sidebarOpen}
             chevron={false}
             onClick={sidebarOpen ? onCloseControls : onOpenControls}
-            aria-label="Open controls"
-            aria-describedby={summaryId}
+            // Named with the words it shows after its verb, so the name a
+            // screen reader hears holds the text a sighted reader sees (WCAG
+            // 2.5.3), which an audit of a desk with the panel shut asks for
+            // now that a finished run shuts it (record 0356).
+            aria-label={`Open controls: ${controlsSummary}`}
             className="min-w-0"
           >
             <IconMenu className="flex-shrink-0" />
-            <span id={summaryId} className={MAP_CHIP_SUMMARY_TEXT}>
+            <span className={MAP_CHIP_SUMMARY_TEXT}>
               {controlsSummary}
             </span>
           </MenuButton>

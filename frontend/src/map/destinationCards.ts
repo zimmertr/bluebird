@@ -275,7 +275,7 @@ export function mountDestinationCards(
       modelId: (row as ModelRow).modelId ?? live.modelId,
       times: row.series_times ?? live.times,
       modelFallbackLabel: live.modelFallbackLabel,
-      rankedBy: live.sortBy,
+      rankedBy: live.byScore ? null : live.sortBy,
       pointSample: live.pointSample,
       compact: compactGrid(map.getCanvas().clientWidth),
       widths: gridHeads.widths(),

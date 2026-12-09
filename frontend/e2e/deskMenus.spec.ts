@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, DESTINATION_NAMES, isoDay } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, isoDay, openControls } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
 // Every menu at a desk is the one menu (#714, record 0201): a card 4px under
@@ -53,6 +53,8 @@ async function analyzed(page: Page, query = '') {
   // A row is removed and the results bar measured, so not before the
   // ranking lands.
   await expectRanked(page)
+  // The report shut the panel (record 0356), and half of these menus are its.
+  await openControls(page)
 }
 
 test('the Layers chip and the results bar open their menus under themselves, lit', async ({ page }) => {
@@ -208,6 +210,9 @@ test.describe('a long Removed count at 1024', () => {
     await page.getByRole('button', { name: 'Analyze' }).click()
     const button = page.getByRole('button', { name: 'Removed (100)' })
     await expect(button).toBeVisible()
+    // Beside the docked panel, which the report shut (record 0356): the bar
+    // is only this narrow with the panel open.
+    await openControls(page)
 
     const parts = await button.evaluate((el) => {
       const box = (e: Element) => e.getBoundingClientRect().toJSON() as DOMRect
@@ -306,7 +311,7 @@ test.describe('on a phone', () => {
   test('the model list and the calendar open as bottom sheets', async ({ page }) => {
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-    await page.getByRole('button', { name: 'Open controls' }).tap()
+    await page.getByRole('button', { name: /^Open controls/ }).tap()
 
     await page.getByRole('button', { name: /^Forecast model:/ }).tap()
     const models = page.getByRole('dialog', { name: 'Model' })
@@ -336,7 +341,7 @@ test.describe('on a phone', () => {
     await page.goto(`/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await expect(page.locator('select')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Open controls' }).tap()
+    await page.getByRole('button', { name: /^Open controls/ }).tap()
     const field = page.getByRole('button', { name: /^Temperature aggregate / })
     await field.tap()
     const sheet = page.getByRole('dialog', { name: 'Temperature aggregate' })

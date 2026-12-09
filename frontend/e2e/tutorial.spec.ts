@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, resultRows } from './fixtures'
+import { test, expect, resultRows, openControls } from './fixtures'
 
 // The guided tutorial (#536), walked the way a reader walks it. The unit
 // suites pin the steps, the placement arithmetic and the source anchors; this
@@ -345,6 +345,8 @@ test('at a desk the Results and Chart cards switch a pressed Both to their view 
   await page.getByRole('button', { name: SEGMENT.both }).first().click()
   await expectMode(page, 'both')
   expect(await storedMode(page)).toBe('both')
+  // The Tutorial link is the panel's, which the report shut (record 0356).
+  await openControls(page)
   await walkDeskViews(page)
   await expectMode(page, 'chart')
   expect(await storedMode(page)).toBe('both')
@@ -406,7 +408,7 @@ test.describe('on a phone with a report', () => {
     await page.getByRole('button', { name: 'Collapse results' }).first().tap()
     await expect(page.getByRole('button', { name: 'Expand results' }).first()).toBeVisible()
 
-    await page.getByRole('button', { name: 'Open controls' }).tap()
+    await page.getByRole('button', { name: /^Open controls/ }).tap()
     const link = page.getByRole('dialog', { name: 'Controls' }).getByRole('link', { name: 'Tutorial' })
     await link.scrollIntoViewIfNeeded()
     await link.tap()

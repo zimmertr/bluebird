@@ -201,7 +201,7 @@ describe('AppDrawer', () => {
       </>
     )
     const { rerender } = render(page(false))
-    screen.getByRole('button', { name: 'Open controls' }).focus()
+    screen.getByRole('button', { name: /^Open controls/ }).focus()
     rerender(page(true))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close controls' }))
   })
@@ -321,7 +321,7 @@ describe('AppDrawer', () => {
         </>
       )
       const { rerender } = render(page(false))
-      const chip = screen.getByRole('button', { name: 'Open controls' })
+      const chip = screen.getByRole('button', { name: /^Open controls/ })
       chip.focus()
       rerender(page(true))
       expect(document.activeElement).toBe(sheet())

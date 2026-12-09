@@ -400,6 +400,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       popupColumns,
       pointSample,
       sortBy,
+      byScore,
       analyzedAtMs,
       searchedPlaces,
       onAddPoi,
@@ -874,7 +875,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
     // inputs are this render's by now, because its effect is declared first.
     useEffect(() => {
       if (mapReady) featuresRef.current?.results.refreshPopups()
-    }, [results, sortBy, popupColumns, pointSample, modelId, times, modelFallbackLabel, analyzedAtMs, mapReady])
+    }, [results, sortBy, byScore, popupColumns, pointSample, modelId, times, modelFallbackLabel, analyzedAtMs, mapReady])
 
     // The forecast field and its arrows, on the same contract as the markers
     // above: one redraw per scrub tick, from series the browser already holds.

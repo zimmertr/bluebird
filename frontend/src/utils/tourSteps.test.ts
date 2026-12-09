@@ -211,7 +211,7 @@ describe('the tutorial steps', () => {
   it('leaves the drawer alone on desktop and opens it for a panel step on a phone', () => {
     const panel = TOUR_STEPS.find((s) => s.place === 'panel')!
     const map = TOUR_STEPS.find((s) => s.place === 'map')!
-    expect(stepLayout(panel, true)).toEqual({ drawerOpen: null })
+    expect(stepLayout(panel, true)).toEqual({ drawerOpen: true })
     expect(stepLayout(map, true)).toEqual({ drawerOpen: null })
     expect(stepLayout(panel, false)).toEqual({ drawerOpen: true })
     expect(stepLayout(map, false)).toEqual({ drawerOpen: false })

@@ -38,11 +38,11 @@ function rows(over: Partial<Parameters<typeof MapRows>[0]> = {}) {
 
 describe('MapRows', () => {
   // The summary chip opens the panel under the name the panel's own button
-  // carried, and reads its summary out as its description.
+  // carried, followed by the summary it shows (WCAG 2.5.3).
   it('opens the panel from the summary chip, which carries the summary', () => {
     const onOpenControls = vi.fn()
     render(rows({ onOpenControls }))
-    const chip = screen.getByRole('button', { name: 'Open controls', description: 'Current · NOAA GFS' })
+    const chip = screen.getByRole('button', { name: 'Open controls: Current · NOAA GFS' })
     expect(chip.textContent).toBe('Current · NOAA GFS')
     fireEvent.click(chip)
     expect(onOpenControls).toHaveBeenCalledOnce()
@@ -52,7 +52,7 @@ describe('MapRows', () => {
   it('lowers a phone\'s Controls sheet from the same chip', () => {
     const onCloseControls = vi.fn()
     render(rows({ sidebarOpen: true, onCloseControls }))
-    const chip = screen.getByRole('button', { name: 'Open controls' })
+    const chip = screen.getByRole('button', { name: /^Open controls/ })
     expect(chip.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(chip)
     expect(onCloseControls).toHaveBeenCalledOnce()
@@ -63,7 +63,7 @@ describe('MapRows', () => {
   it('stands the Legend and Layers chips it is handed after the summary', () => {
     render(rows())
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    expect(names.slice(-3)).toEqual(['Open controls', 'Legend', 'Layers'])
+    expect(names.slice(-3)).toEqual(['Open controls: Current · NOAA GFS', 'Legend', 'Layers'])
   })
 
   // Analyze is the panel's at a desk and the floating button's on a phone
@@ -77,7 +77,7 @@ describe('MapRows', () => {
   // step aside, kept mounted so their state survives.
   it('hides the chips while the search is open, and brings them back', () => {
     render(rows())
-    const chips = screen.getByRole('button', { name: 'Open controls' }).parentElement!
+    const chips = screen.getByRole('button', { name: /^Open controls/ }).parentElement!
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(chips.className).toBe('hidden')
     fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
@@ -109,7 +109,7 @@ describe('MapRows', () => {
     const locate = onLocateSlot.mock.calls[0][0] as HTMLDivElement
     expect(slot.parentElement).toBe(locate.parentElement)
     expect(slot.nextElementSibling).toBe(locate)
-    expect(slot.parentElement).not.toBe(screen.getByRole('button', { name: 'Open controls' }).parentElement)
+    expect(slot.parentElement).not.toBe(screen.getByRole('button', { name: /^Open controls/ }).parentElement)
   })
 
   // A phone's compass, at the chip row's right end under the locate button
@@ -118,7 +118,7 @@ describe('MapRows', () => {
     const onCompassSlot = vi.fn()
     render(rows({ onCompassSlot }))
     const slot = onCompassSlot.mock.calls[0][0] as HTMLDivElement
-    expect(slot.parentElement).toBe(screen.getByRole('button', { name: 'Open controls' }).parentElement)
+    expect(slot.parentElement).toBe(screen.getByRole('button', { name: /^Open controls/ }).parentElement)
     expect(slot.parentElement!.lastElementChild).toBe(slot)
   })
 
@@ -136,7 +136,7 @@ describe('MapRows', () => {
     const { rerender } = render(page(true))
     screen.getByRole('button', { name: 'Done' }).focus()
     rerender(page(false))
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open controls' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Open controls/ }))
   })
 })
 
@@ -161,9 +161,9 @@ describe('MapRows at a desk', () => {
   it('offers the summary chip only while the panel is shut, and it opens the panel', () => {
     const onOpenControls = vi.fn()
     const { rerender } = render(rows({ desk: true, sidebarOpen: true, onOpenControls }))
-    expect(screen.queryByRole('button', { name: 'Open controls' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Open controls/ })).toBeNull()
     rerender(rows({ desk: true, sidebarOpen: false, onOpenControls }))
-    const chip = screen.getByRole('button', { name: 'Open controls' })
+    const chip = screen.getByRole('button', { name: /^Open controls/ })
     expect(chip.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(chip)
     expect(onOpenControls).toHaveBeenCalledOnce()
@@ -201,7 +201,7 @@ describe('MapRows at a desk', () => {
     const { rerender } = render(page(true))
     screen.getByRole('button', { name: 'Close controls' }).focus()
     rerender(page(false))
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open controls' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Open controls/ }))
   })
 
   // The reader left the focus where it was, say by pressing the map: the

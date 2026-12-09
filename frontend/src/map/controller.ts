@@ -26,6 +26,9 @@ export interface MapInputs {
   popupColumns: readonly ColDef[]
   // What the report ranks by, whose number a result popup marks.
   sortBy: SortBy
+  // The score ranks it in place of `sortBy` (record 0359), so a card's grid
+  // marks no number: the score is not one of the grid's.
+  byScore?: boolean
   // Whether the window is one hour, which a result popup's colours read as
   // the table's do.
   pointSample: boolean

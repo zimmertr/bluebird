@@ -203,12 +203,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
 ]
 
 /**
- * What a step needs of the drawer. On desktop the panel is docked, so nothing
- * moves: `null`. On a phone the panel is a drawer that covers the map, so a
- * panel step needs it open and a map step needs it closed.
+ * What a step needs of the drawer. On desktop the panel is docked beside the
+ * map, so a map step moves nothing (`null`), and a panel step opens it, since
+ * a finished run shuts it (record 0356) and the step's target is inside. On a
+ * phone the panel is a drawer that covers the map, so a panel step needs it
+ * open and a map step needs it closed.
  */
 export function stepLayout(step: TourStep, isDesktop: boolean): { drawerOpen: boolean | null } {
-  if (isDesktop) return { drawerOpen: null }
+  if (isDesktop) return { drawerOpen: step.place === 'panel' ? true : null }
   return { drawerOpen: step.place === 'panel' }
 }
 

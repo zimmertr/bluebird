@@ -276,6 +276,7 @@ export default function ResultsSheet({
               pending={pending}
               removeResult={removeResult}
               sortBy={sortBy}
+              byScore={byScore}
               sortDesc={sortDesc}
               chartPhone={!isDesktop}
               panesMove={isDesktop}

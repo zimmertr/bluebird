@@ -1,4 +1,4 @@
-import { test, expect, drawRing, expectRanked, message, resultRows, DESTINATION_NAMES } from './fixtures'
+import { test, expect, drawRing, expectRanked, message, resultRows, DESTINATION_NAMES, openControls } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
 // The Analyze button counts the panel's messages in a badge at its corner and
@@ -99,6 +99,8 @@ test.describe('at a desk', () => {
     const analyze = page.getByRole('button', { name: 'Analyze', exact: true })
     await analyze.click()
     await expectRanked(page)
+    // The report shut the panel (record 0356), and the kinds are its.
+    await openControls(page)
     const before = await count(page)
     await page.getByRole('checkbox', { name: 'Lakes', exact: true }).check()
     await expect(badge(page)).toHaveAttribute('aria-label', `${before + 1} message${before + 1 === 1 ? '' : 's'}`)
@@ -160,7 +162,7 @@ for (const [width, height] of [
       await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
       await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
       const before = await count(page)
-      await page.getByRole('button', { name: 'Open controls' }).tap()
+      await page.getByRole('button', { name: /^Open controls/ }).tap()
       const controls = page.getByRole('dialog', { name: 'Controls' })
       await controls.getByRole('checkbox', { name: 'Lakes', exact: true }).check()
       await controls.getByRole('button', { name: 'Done' }).tap()

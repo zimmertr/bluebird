@@ -1,5 +1,5 @@
 import type { DestinationResult } from '../../types'
-import { cellInks, cellStyle, scaleFor } from '../colors'
+import { SCORE_SCALE, cellInks, cellStyle, scaleFor } from '../colors'
 import { type ColDef, SCORE_KEY } from '../tableColumns'
 import type { ModelRow } from '../model/modelCompare'
 import {
@@ -123,9 +123,13 @@ export function cellColor(
   coloredGroup: ReadonlySet<string>,
   pointSample: boolean,
 ): { backgroundColor: string; color: string } | undefined {
-  // The Score cell is coloured whatever ranks the field (record 0359): it is
-  // the one column whose colour is its whole reading.
-  const scale = key === SCORE_KEY || coloredGroup.has(key) ? scaleFor(key, pointSample) : null
+  // The Score cell is coloured whatever ranks the field (record 0359), as a
+  // tint under the row's own ink: the ramp's green as text on its own tint
+  // reads 4.46:1 on the dark panel, under the 4.5:1 a 12px number needs.
+  if (key === SCORE_KEY) {
+    return raw != null ? { backgroundColor: cellInks(raw as number, SCORE_SCALE).fill, color: 'inherit' } : undefined
+  }
+  const scale = coloredGroup.has(key) ? scaleFor(key, pointSample) : null
   return scale && raw != null ? cellStyle(raw as number, scale) : undefined
 }
 
