@@ -50,7 +50,7 @@ function press(page: Page, label: string, edge: 'panel' | 'results', ms: number)
       const before = read()
       const t: number[] = []
       const v: number[] = []
-      ;(document.querySelector(`button[aria-label="${name}"]`) as HTMLElement).click()
+      ;(document.querySelector(`button[aria-label^="${name}"]`) as HTMLElement).click()
       const t0 = performance.now()
       await new Promise<void>((resolve) => {
         const tick = (now: number) => {
@@ -105,7 +105,7 @@ async function sample(browser: Browser, page: Page, theme: string, label: string
     } else moves.push(await press(page, label, edge, 900))
     await page.waitForTimeout(500)
     if (back) {
-      await page.locator(`button[aria-label="${back}"]`).click()
+      await page.locator(`button[aria-label^="${back}"]`).click()
       await page.waitForTimeout(900)
     }
   }
@@ -147,7 +147,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.locator('button[aria-label="Close controls"]').click()
     await page.waitForTimeout(900)
     results.push(await sample(browser, page, theme, 'Open controls', 'panel', 'Close controls'))
-    await page.locator('button[aria-label="Open controls"]').click()
+    await page.locator('button[aria-label^="Open controls"]').click()
     await page.waitForTimeout(900)
     // The panes, each move and its way back.
     await page.locator('button[aria-label="Show table only"]').click()

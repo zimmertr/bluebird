@@ -159,6 +159,11 @@ body {
   --color-range: var(--ui-range);
   --color-range-hover: var(--ui-range-hover);
   --color-on-fill: var(--ui-on-fill);
+  /* The warm fill the Analyze button alone wears (record 0360), its hover
+     and the dark label on it. */
+  --color-act: var(--ui-act);
+  --color-act-hover: var(--ui-act-hover);
+  --color-on-act: var(--ui-on-act);
   /* Status inks, and the notice boxes' tints and rules. */
   --color-ok: var(--ui-ok);
   --color-warn: var(--ui-warn);
@@ -211,6 +216,13 @@ body {
   --ui-range: var(--color-sky-950);
   --ui-range-hover: var(--color-sky-900);
   --ui-on-fill: var(--color-white);
+  /* Alpenglow, the warm light on a summit at first light (record 0360): the
+     one fill that is not the accent, for the one press that spends a
+     forecast. A dark label, because a warm fill light enough to stand out on
+     this panel cannot carry white at 4.5:1. Measured in `styles.test.ts`. */
+  --ui-act: #e8925a;
+  --ui-act-hover: #f2a673;
+  --ui-on-act: #24140a;
   --ui-ok: var(--color-green-400);
   --ui-warn: var(--color-amber-300);
   --ui-danger: var(--color-red-400);
@@ -278,6 +290,9 @@ body {
   --ui-range: #cfe5ff;
   --ui-range-hover: #bcdafc;
   --ui-on-fill: #ffffff;
+  --ui-act: #cf6530;
+  --ui-act-hover: #d96f38;
+  --ui-on-act: #24140a;
   --ui-ok: #1d6b33;
   /* Amber-800 rather than the palette's #6b4600, a brown that no longer read
      as a warning beside dark's amber (the maintainer on PR #733): still

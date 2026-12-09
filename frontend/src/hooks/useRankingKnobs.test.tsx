@@ -42,6 +42,30 @@ describe('useRankingKnobs', () => {
     expect(result.current.limit).toBe(DEFAULT_LIMIT)
   })
 
+  // The score ranks a new visit (record 0359). It is a knob beside the metric
+  // and its direction, so the panel keeps both while the score ranks, and
+  // picking either is how a reader lets go of it.
+  it('opens ranked on the score, and a metric or a direction lets go of it', () => {
+    const { result } = renderHook(() => useRankingKnobs(null, 1500))
+    expect(result.current.byScore).toBe(true)
+    expect(result.current.liveKnobs.byScore).toBe(true)
+    act(() => result.current.setSortBy('wind_max_mph'))
+    expect(result.current.byScore).toBe(false)
+    expect(result.current.liveKnobs).toMatchObject({ byScore: false, sortBy: 'wind_max_mph' })
+    act(() => result.current.rankByScore())
+    expect(result.current.byScore).toBe(true)
+    // The metric it let go of is still the panel's, for when it is picked again.
+    expect(result.current.sortBy).toBe('wind_max_mph')
+    act(() => result.current.setSortDesc(true))
+    expect(result.current.byScore).toBe(false)
+  })
+
+  it('opens a link that ranks on a metric on that metric', () => {
+    const { result } = renderHook(() => useRankingKnobs({ byScore: false, sortBy: 'aqi_max' }, 1500))
+    expect(result.current.byScore).toBe(false)
+    expect(result.current.sortBy).toBe('aqi_max')
+  })
+
   // `present.ts` re-derives the table from this value, so a render that
   // changed no knob must hand back the same one.
   it('keeps liveKnobs and its callbacks stable across a render that changes no knob', () => {

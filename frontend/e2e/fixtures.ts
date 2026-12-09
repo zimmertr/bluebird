@@ -351,13 +351,24 @@ export async function drawRing(page: Page) {
 
 /**
  * Opens a desk's panel again after a finished run shut it (record 0356), and
- * waits out its 300ms push, so a press or a measurement after it meets the
- * settled layout.
+ * waits out its push, so a press or a measurement after it meets the settled
+ * layout: the panel's box read twice the same, since the page's animations
+ * cannot be awaited (the analysis overlay's never finishes, and a cancelled
+ * one rejects).
  */
 export async function openControls(page: Page) {
   await page.getByRole('button', { name: /^Open controls/ }).click()
   await expect(page.getByRole('button', { name: 'Close controls' })).toBeVisible()
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  const panel = page.locator('aside')
+  let last = ''
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await panel.boundingBox())
+      const still = box === last
+      last = box
+      return still
+    })
+    .toBe(true)
 }
 
 // Replaces the area on the map with a new one, its chip's × and then Search

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { type PresentedReportInputs, usePresentedReport } from './usePresentedReport'
-import { analyzedSnapshot, discovered, place, resultRow } from '../testSupport/fixtures'
+import { analyzedSnapshot, discovered, place, resultRow, series } from '../testSupport/fixtures'
 import { NO_IDENTITY } from '../utils/elevationLookup'
 import type { AnalyzeResponse, DestinationResult, DiscoveredDestination } from '../types'
 import { NO_CONSTRAINTS } from '../utils/constraints'
@@ -58,6 +58,46 @@ describe('usePresentedReport', () => {
     expect(result.current.rowCount).toBe('3 of 3')
     expect(result.current.emptyReason).toBeNull()
     expect(result.current.windowTitle).not.toBeNull()
+  })
+
+  // Every row is scored before the derivation ranks it (record 0359), so the
+  // table, the markers and the cards read one scored field.
+  describe('the score', () => {
+    const H = 3_600_000
+    const times = Array.from({ length: 24 }, (_, i) => Date.UTC(2026, 6, 10, 12) + i * H)
+    const hourly = (windMph: number) =>
+      series({
+        temp_f: times.map(() => 50),
+        wind_mph: times.map(() => windMph),
+        precip_in: times.map(() => 0),
+        aqi: times.map(() => 20),
+      })
+    // The wetter row is the calm one, so a precipitation ranking and a score
+    // ranking order the pair opposite ways.
+    const calm = resultRow({ name: 'Calm', latitude: 46.8, longitude: -121.7, precip_total_in: 0.5, series: hourly(5) })
+    const windy = resultRow({ name: 'Windy', latitude: 46.9, longitude: -121.8, precip_total_in: 0.1, series: hourly(38) })
+    const scoredInputs = (over: Partial<PresentedReportInputs> = {}) =>
+      inputs({ universe: [windy, calm], response: { ...RESPONSE, results: [windy, calm], times }, ...over })
+
+    it('lays a score on every row, whatever ranks the field', () => {
+      const { result } = renderHook(() => usePresentedReport(scoredInputs()))
+      expect(names(result.current.results)).toEqual(['Windy', 'Calm'])
+      for (const row of result.current.results) expect(row.score).toEqual(expect.any(Number))
+      const [first, second] = result.current.results
+      expect(second.score!).toBeGreaterThan(first.score!)
+    })
+
+    it('ranks on it, highest first, while the score ranks', () => {
+      const { result } = renderHook(() => usePresentedReport(scoredInputs({ liveKnobs: { ...KNOBS, byScore: true } })))
+      expect(names(result.current.results)).toEqual(['Calm', 'Windy'])
+    })
+
+    // The tutorial's demonstration teaches a ranking on one metric, and its
+    // marker card is sized to stand whole over the sheet.
+    it('leaves the tutorial\'s demonstration unscored', () => {
+      const { result } = renderHook(() => usePresentedReport(scoredInputs({ demoKnobs: KNOBS })))
+      for (const row of result.current.results) expect(row.score).toBeUndefined()
+    })
   })
 
   it('marks the count while the field is still arriving', () => {

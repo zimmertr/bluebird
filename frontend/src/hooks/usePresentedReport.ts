@@ -136,7 +136,13 @@ export function usePresentedReport({
   // markers and the cards read one scored field (record 0359). Keyed on the
   // field alone: a sort, cap or bound change re-presents the same scores.
   const times = response?.times
-  const scored = useMemo(() => (universe !== null && times ? scoreRows(universe, times) : universe), [universe, times])
+  // The tutorial's demonstration is not scored: its cards teach a ranking on
+  // one metric, and its marker card is sized to stand whole over the sheet.
+  const scorable = demoKnobs === null
+  const scored = useMemo(
+    () => (scorable && universe !== null && times ? scoreRows(universe, times) : universe),
+    [scorable, universe, times],
+  )
   const presented = useMemo(
     () => presentResults(scored, knobs, removedKeys),
     [scored, knobs, removedKeys],

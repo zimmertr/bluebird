@@ -677,7 +677,17 @@ export function mountMapPopups(
       const chrome = (el?.offsetHeight ?? 0) - (body?.offsetHeight ?? 0)
       const content = body ? bodyContentHeight(body) : 0
       const width = widthRange(popup)
-      const range = dragBodyRange(regionNow(), chrome, content, roomOf(popup)?.height)
+      const room = roomOf(popup)?.height
+      const drag = dragBodyRange(regionNow(), chrome, content, room)
+      // A body that stands taller than the drag's most, inside the room where
+      // the card stands, keeps its height as the most. The app caps a body
+      // by the map's height alone, and stands the card with its marker half
+      // inside the fit's breath, where the drag's range keeps the whole
+      // marker clear of it: eight pixels apart, so a card opened at the cap
+      // shrank on the first move of a drag that asked it to grow (found when
+      // the score's section made a ranked card that tall, record 0359).
+      const stood = clamp((room ?? 0) - chrome, 0, body?.offsetHeight ?? 0)
+      const range = { min: drag.min, max: Math.max(drag.max, stood) }
       // Optional: a test's stub popup has no place on the map.
       const at = popup.getLngLat?.()
       if (!el || !at) return { width, body: range, clear: (w, b) => ({ width: w, body: b }) }

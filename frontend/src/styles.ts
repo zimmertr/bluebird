@@ -120,8 +120,12 @@ export const TEXT = {
    * capitals read dated beside Inter, so the heading holds its rank on size,
    * weight and the strongest ink instead. The words in the source never
    * changed; only the transform that capitalised them went.
+   *
+   * 16px since record 0360, a step over the 14px it kept until then: the
+   * rule that parted one section from the next went with that record, so
+   * the heading's size and the room over it are what part them now.
    */
-  section: 'text-sm font-semibold text-ink-strong',
+  section: 'text-base font-semibold text-ink-strong',
   /** The single call to action, deliberately a step up from the panel body. */
   cta: 'text-sm font-semibold',
   /** Panel identity in the header. Outside the body ramp on purpose. */
@@ -731,6 +735,37 @@ const TRIGGER_STATE =
 export const BUTTON_PRIMARY =
   `${TEXT.cta} ${TAP.action} w-full py-2.5 ${RADIUS.surface} transition-colors ` +
   `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING}`
+
+/**
+ * Alpenglow (record 0360): the warm light on a summit at first light, worn by
+ * the one control that spends a forecast and by nothing else, so the eye
+ * finds the press that costs upstream calls on a panel where everything else
+ * that acts is the sky accent. The label is a dark ink rather than white,
+ * because a warm fill light enough to stand out on a dark panel cannot carry
+ * a white label at 4.5:1.
+ *
+ * Dark: the label reads 7.37:1 on the fill and 8.88:1 on its hover, and the
+ * fill stands 6.05:1 on the panel. Light: the label 4.71:1, the fill 3.37:1
+ * on the panel and 3.6:1 on the page; the light hover lightens, gaining label
+ * contrast (5.33:1) and standing 2.98:1 on the panel, the one state under
+ * 3:1, kept for the reason the accent's dark hover is: the state read while
+ * the pointer is off it passes. `styles.test.ts` pins every number.
+ */
+// Not exported: the two Analyze buttons below are its only wearers, and a
+// warm fill at a call site would be a second thing that looks like Analyze.
+const ACT = {
+  fill: 'bg-act text-on-act',
+  fillHover: 'hover:bg-act-hover',
+} as const
+
+/**
+ * The panel's Analyze button: `BUTTON_PRIMARY`'s box in the alpenglow fill
+ * (`ACT`, record 0360). The welcome dialog's button and the error page's keep
+ * the accent, since neither spends anything.
+ */
+export const BUTTON_ANALYZE =
+  `${TEXT.cta} ${TAP.action} w-full py-2.5 ${RADIUS.surface} transition-colors ` +
+  `${ACT.fill} ${ACT.fillHover} ${FOCUS_RING}`
 
 /**
  * The secondary action standing next to something else: Clear under the
@@ -2035,8 +2070,8 @@ export const MAP_CHIP_SUMMARY_TEXT = 'min-w-0 truncate'
 
 /**
  * The button's pressed state, Material's for a floating button (TJ,
- * 2026-10-14): a state layer of the label's white at 12% over the whole
- * button, and the shadow dropping from `ELEVATION.overlay` to
+ * 2026-10-14): a state layer of the label's own ink at 12% over the whole
+ * button (white until record 0360 gave the button a dark label), and the shadow dropping from `ELEVATION.overlay` to
  * `ELEVATION.raised` while a finger or a mouse holds it down. A run that
  * reuses every forecast it holds finishes in a frame, so a press had nothing
  * on screen to show it landed; the press itself now does, and the button is
@@ -2046,7 +2081,7 @@ export const MAP_CHIP_SUMMARY_TEXT = 'min-w-0 truncate'
  * disabled button from answering a press it will not act on.
  */
 const MAP_FAB_PRESSED =
-  'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-on-fill ' +
+  'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-on-act ' +
   'after:opacity-0 after:transition-opacity enabled:active:after:opacity-[0.12] enabled:active:shadow-lg'
 
 /**
@@ -2054,8 +2089,8 @@ const MAP_FAB_PRESSED =
  * button in Material's sense, the form for a screen's one primary action. 56px
  * tall (`FAB_PX` in `resultsSheet.ts`, which places it), a 16px corner rather
  * than the capsule the chips wear, and the label in the call to action's 14px
- * semibold. The accent fill is `BUTTON_PRIMARY`'s, `ACCENT.fill` on
- * `--color-sky-650`, so the white label keeps its 4.56:1 (record 0008); the
+ * semibold. The fill is the panel's Analyze button's, alpenglow under a dark
+ * label (`ACT`, record 0360), where it was the accent's until then; the
  * call site adds `DISABLED` and `BLOCKED`, the panel's grey, because the gate
  * is the panel's. The deepest shadow, since it stands over the map and over
  * the sheet's edge alike.
@@ -2074,7 +2109,7 @@ const MAP_FAB_PRESSED =
 export const MAP_FAB_SLOT = `absolute right-4 ${LAYER.mapControls}`
 export const MAP_FAB =
   `relative h-14 rounded-2xl px-5 ${ELEVATION.overlay} ` +
-  `${TEXT.cta} transition-[color,background-color,box-shadow] ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING} ` +
+  `${TEXT.cta} transition-[color,background-color,box-shadow] ${ACT.fill} ${ACT.fillHover} ${FOCUS_RING} ` +
   MAP_FAB_PRESSED
 
 
@@ -2598,7 +2633,7 @@ export const NOTICE_DISMISS = {
 } as const
 
 /**
- * The three weights of rule in the app.
+ * The two weights of rule in the app.
  *
  * `PANEL_EDGE` closes the panel: the line under the app title, the one over
  * the Analyze button, and the panel's right edge where it meets the map and
@@ -2615,36 +2650,16 @@ export const NOTICE_DISMISS = {
  * declined beside it, and so was leaving the seam alone (the maintainer,
  * 2026-10-13).
  *
- * `PANEL_RULE` separates one numbered step from the next *inside* that body,
- * and is the whole recipe rather than a colour, because Tailwind scans source
- * as raw text: a variant assembled from a template at a call site is a class
- * name that never appears anywhere, so no CSS is generated for it. Spelling it
- * out here is what makes it exist, and it keeps the decision in the design
- * system where the rest of the panel's chrome lives.
+ * Between the panel's sections there is no rule since record 0360
+ * (`PANEL_SECTIONS` below). The stack drew one there until then, in
+ * `SURFACE_DIVIDER`'s colour, 16px of room either side of it.
  *
- * Three things it settles:
- *
- * - **The weight.** slate-600 at 1.93:1 read heavy once the gutters
- *   tightened, so it was half-opacity slate-600 for a while, compositing to
- *   1.37:1. That is `SURFACE_DIVIDER`'s 1.41:1 by eye, so since #687 it is
- *   that colour: one quiet line in the app rather than two that only a
- *   measurement could tell apart. The panel's structural edges stay above it
- *   at slate-500 (3.07:1), which is what keeps the two weights distinct.
- * - **The gap.** 16px on both sides, and equal is the part that matters. It
- *   was 20 and read as hugging the control above; 32/16 only moved the
- *   imbalance to the other side; 32/32 was balanced but left the panel mostly
- *   air. Symmetry does the separating, not size.
- * - **Where it is drawn.** From the stack, so a section added later cannot
- *   forget its line or draw a second one.
- *
- * `SURFACE_DIVIDER` is that same quiet line where the stack cannot draw it:
- * one rule a component places itself, between two blocks of one surface. The
+ * `SURFACE_DIVIDER` is the quiet line a component places itself, between
+ * two blocks of one surface. The
  * dialog's header over its body, the popover's overline strip over its rows,
  * the month navigation under the calendar's Hours row. On the slate-800 panel
- * and card it is 1.41:1, and `PANEL_RULE` draws the same colour, which is the
- * point: a surface that has to place its own rule should not look like a
- * different kind of rule. What splits them is only whether the stack or the
- * call site decides WHERE, so a bare colour is all this one carries.
+ * and card it is 1.41:1. The call site decides where it goes, so a bare
+ * colour is all it carries.
  *
  * It was a slate-700 border class at eleven call sites in eight files before it had a
  * name (#390), which is a third weight nothing had chosen and nothing could
@@ -2653,11 +2668,20 @@ export const NOTICE_DISMISS = {
  */
 export const PANEL_EDGE = 'border-edge'
 export const SURFACE_DIVIDER = 'border-rule'
-// SURFACE_DIVIDER's colour under the stack's variant, spelled because Tailwind
-// cannot compile an interpolated variant; `styles.test.ts` holds the two to
-// one colour (#687).
-export const PANEL_RULE =
-  '[&>*+*]:mt-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*+*]:pt-4'
+
+/**
+ * The room between the panel's sections (record 0360): 28px and no line. The
+ * stack drew a rule there until then, with 16px either side, and three ruled
+ * bands down a narrow panel read as a form. The section
+ * heading is a step larger instead (`TEXT.section`), so the heading and the
+ * room over it part the sections, and the panel's two structural edges, under
+ * the title and over Analyze, are the only lines it draws across itself.
+ * From the stack, as the rule was, so a section added later cannot forget
+ * its gap; the whole recipe rather than a number, because Tailwind scans
+ * source as raw text and a variant assembled at a call site would be a class
+ * that never appears anywhere.
+ */
+export const PANEL_SECTIONS = '[&>*+*]:mt-7'
 
 /**
  * The welcome dialog's actions, in a foot that stays in view while the body
@@ -4070,7 +4094,21 @@ export const TRANSPORT_PLAY = 'flex h-7 w-7 touch:h-8 touch:w-8 flex-shrink-0 it
  * destination link — get the floor; the row keeps its density.
  */
 export const TABLE = {
-  cell: 'px-2 py-1.5',
+  /**
+   * A body cell: 8px over and under since record 0360, so a row stands 32px
+   * where 6px made it 28, and rows part by their own height now that no rule
+   * is drawn between them (`row`).
+   */
+  cell: 'px-2 py-2',
+  /**
+   * The two cells a reader's eye goes to first (record 0360): the name in the
+   * strong ink at 600, where it was 500 in the table's ink, and the score at
+   * 600 on its tint. Every other number keeps the table's ink at 400, so a
+   * row reads name, verdict, then the figures behind it, where every cell at
+   * one weight read as a spreadsheet's.
+   */
+  name: 'font-semibold text-ink-strong',
+  score: 'font-semibold',
   /**
    * A header cell stands at the row's top edge (#825; record 0304): a
    * metric's header is two lines, its name over its unit (`headUnit`), and a
@@ -4106,14 +4144,14 @@ export const TABLE = {
    * the ranked results under them — and they had spelled it separately, which
    * is how a hover could have come to mean two things in one table.
    *
-   * Half-opacity slate-700 rather than `SURFACE_DIVIDER` itself: a rule
-   * between two blocks of a card is drawn once, and this one is drawn twenty
-   * times down a screen, where the full weight reads as a grid. `group` is
-   * load-bearing rather than decorative — the rank cell's remove × appears on
-   * `group-hover`, so a row that forgets it is a row that cannot be removed
-   * with a pointer.
+   * No rule above a row since record 0360. It drew one at half-opacity
+   * slate-700, twenty times down a screen, and with the header's column
+   * edges that was a grid; the taller cell (`cell`) and the hover's fill
+   * part the rows instead. `group` is load-bearing rather than decorative:
+   * the rank cell's remove × appears on `group-hover`, so a row that forgets
+   * it is a row that cannot be removed with a pointer.
    */
-  row: 'group border-t border-rule/50 hover:bg-raised/30 transition-colors',
+  row: 'group hover:bg-raised/30 transition-colors',
   /**
    * A ranked row a press opens the marker popup from (#696; record 0143):
    * the pointer says the whole row answers, where it said so over the name

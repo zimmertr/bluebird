@@ -6,7 +6,7 @@ import MetricsTable from './MetricsTable'
 import PanelFooter from './PanelFooter'
 import { parseCustomCsv } from '../utils/customDestinations'
 import { distinctRows } from '../utils/customList'
-import { CONTROLS_SHEET, PANEL_BODY, PANEL_EDGE, PANEL_HEADER, PANEL_RULE, TEXT } from '../styles'
+import { CONTROLS_SHEET, PANEL_BODY, PANEL_EDGE, PANEL_HEADER, PANEL_SECTIONS, TEXT } from '../styles'
 import { useScrollShadows } from '../hooks/useScrollShadows'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import { MetricFamily } from '../metrics'
@@ -207,14 +207,11 @@ export default function ControlPanel({
       )}
 
       <div
-        // One rule between steps, drawn by the stack rather than by each
-        // section, so a section added later cannot forget its line or draw a
-        // second one. The two spacing utilities are a matched pair and have to
-        // stay equal: `space-y` is the gap ABOVE each rule (margin sits outside
-        // the border) and `pt` the gap below it, so the line lands centred in
-        // the gutter between two steps rather than tucked under the one above.
+        // The room between sections, set by the stack rather than by each
+        // section (record 0360), so a section added later cannot forget its
+        // gap or add a second one.
         ref={bodyRef}
-        className={`${PANEL_BODY} ${PANEL_RULE} ${phone ? CONTROLS_SHEET.body : ''}`}
+        className={`${PANEL_BODY} ${PANEL_SECTIONS} ${phone ? CONTROLS_SHEET.body : ''}`}
       >
         {/* Destinations: every way of naming them, as chips in one
             field, unioned into a single ranked report */}

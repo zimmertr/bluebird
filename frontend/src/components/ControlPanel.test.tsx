@@ -11,7 +11,7 @@ import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { DEFAULT_LIMIT } from '../utils/urlState'
 import { forecastModel, refusalPanel } from '../testSupport/fixtures'
 import { render } from '../testSupport/render'
-import { CONTROLS_SHEET, MESSAGE_BADGE, PANEL_BODY, PANEL_RULE } from '../styles'
+import { CONTROLS_SHEET, MESSAGE_BADGE, PANEL_BODY, PANEL_SECTIONS } from '../styles'
 
 // The panel's contract with its reader (record 0208): the Analyze button is
 // held up for each reason the gate in `utils/analyzeGate.ts` names, and
@@ -436,7 +436,7 @@ describe('the body on a phone', () => {
   it('pads its scrolling end for the home indicator, and only on a phone', () => {
     const { unmount } = render(<Panel phone />)
     const body = screen.getByRole('link', { name: 'Terms' }).closest<HTMLElement>('[class*="overflow-y-auto"]')
-    expect(body?.className).toBe(`${PANEL_BODY} ${PANEL_RULE} ${CONTROLS_SHEET.body}`)
+    expect(body?.className).toBe(`${PANEL_BODY} ${PANEL_SECTIONS} ${CONTROLS_SHEET.body}`)
     expect(body?.lastElementChild?.contains(screen.getByRole('link', { name: 'Terms' }))).toBe(true)
     expect(screen.queryByRole('button', { name: /^(Analyze|\d+ messages?)$/ })).toBeNull()
     unmount()

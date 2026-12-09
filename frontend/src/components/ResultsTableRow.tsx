@@ -11,6 +11,7 @@ import {
   isNumberColumn,
   readAtTerrainHeight,
   type ColDef,
+  SCORE_KEY,
 } from '../utils/tableColumns'
 import {
   checkRunning,
@@ -448,7 +449,8 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   // inline color beats the inherited one either way.
   // Words as words, numbers in tabular figures (record 0304): the name and
   // the type are words (record 0222), the type in the table's own weight.
-  const face = key === 'name' ? 'font-medium' : key === 'type' ? '' : FIGURES
+  const face =
+    key === 'name' ? TABLE.name : key === 'type' ? '' : key === SCORE_KEY ? `${FIGURES} ${TABLE.score}` : FIGURES
   const cellClass = `${TABLE.cell}${align} whitespace-nowrap ${face}`.trimEnd()
   if (key === 'name') {
     return <NameTd cellClass={cellClass} widths={ctx.widths} label={display} name={row.name} onCenter={ctx.onCenter} link={row} />
@@ -632,7 +634,7 @@ function PendingTableRow({
       {columns.map((col) => {
         const key = col.key as string
         if (key === 'name') {
-          const cellClass = `${TABLE.cell} whitespace-nowrap font-sans font-medium`
+          const cellClass = `${TABLE.cell} whitespace-nowrap ${TABLE.name}`
           return <NameTd key={key} cellClass={cellClass} widths={widths} label={d.name} name={d.name} onCenter={center} link={pendingLinkRow(d)} />
         }
         const align = isNumberColumn(col) ? ` ${TABLE.number}` : ''

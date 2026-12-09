@@ -23,6 +23,7 @@ import {
   ELEVATION,
   SLIDER,
   BANNER_PREVIEW,
+  BUTTON_ANALYZE,
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   CHIP,
@@ -124,7 +125,7 @@ import {
   MICRO_SIZE,
   MUTED,
   PANEL_EDGE,
-  PANEL_RULE,
+  PANEL_SECTIONS,
   MAP_EDGE,
   PROSE,
   RADIUS,
@@ -461,10 +462,11 @@ describe('the compact tier', () => {
   // the subheading's weight class, so the ink has to carry the rank the
   // capitals did: the strong ink, white on the dark panel at 14.62:1, a step
   // above the subheading it heads and every caption under it.
-  it('brightens the section heading past the subheading and keeps its size', () => {
+  it('brightens the section heading past the subheading and sets it a step larger', () => {
     const MEASURED = { section: 14.62, wasBefore: 5.56 }
     expect(darkStep(token(TEXT.section, 'text'))).toBe('white')
-    expect(TEXT.section).toContain('text-sm')
+    // A step over the subheading and the controls since record 0360.
+    expect(TEXT.section).toContain('text-base')
     expect(TEXT.section).not.toMatch(/(^|\s)uppercase(\s|$)/)
     expect(token(TEXT.subheading, 'text')).toBe('ink')
     const panel = dark('panel')
@@ -923,6 +925,7 @@ describe('shared recipes', () => {
   // module, because the interesting failure is a *new* recipe that forgot one,
   // and a new recipe has to be added here to be covered — which is the prompt.
   it.each([
+    ['BUTTON_ANALYZE', BUTTON_ANALYZE],
     ['BUTTON_PRIMARY', BUTTON_PRIMARY],
     ['BUTTON_SECONDARY', BUTTON_SECONDARY],
     ['BUTTON_ACCENT', BUTTON_ACCENT],
@@ -1293,17 +1296,13 @@ describe('shared recipes', () => {
     expect(SURFACE_DIVIDER.split(' ')).toHaveLength(1)
     expect(darkStep(token(PANEL_EDGE, 'border'))).toBe('slate-500')
     expect(PANEL_EDGE.split(' ')).toHaveLength(1)
-    expect(PANEL_RULE).toContain('[&>*+*]:border-t')
   })
 
-  // Since #687 the panel's rule draws the divider's colour rather than
-  // half-opacity slate-600, which composited to 1.37:1 beside the divider's
-  // 1.41: the same line by eye, so it is the same line. Spelled under the
-  // stack's variant because Tailwind cannot compile an interpolated one, and
-  // held to the divider here.
-  it('draws the panel rule in the divider colour', () => {
-    expect(PANEL_RULE).toContain(`[&>*+*]:${SURFACE_DIVIDER}`)
-    expect(token(PANEL_RULE, '[&>*+*]:border')).toBe(token(SURFACE_DIVIDER, 'border'))
+  // The panel's sections part by room and a larger heading, with no rule
+  // between them (record 0360): the stack sets one gap and draws no line.
+  it('parts the panel\'s sections by room alone', () => {
+    expect(words(PANEL_SECTIONS)).toEqual(['[&>*+*]:mt-7'])
+    expect(PANEL_SECTIONS).not.toMatch(/border/)
   })
 
   // The panel's controls share a left edge as well as a right one. The segment
@@ -1469,6 +1468,7 @@ describe('shared recipes', () => {
   // ring. FOCUS_RING fires on focus-visible, not on pointer focus, so mouse
   // users see no change while keyboard users get a clear outline.
   it.each([
+    ['BUTTON_ANALYZE', BUTTON_ANALYZE],
     ['BUTTON_PRIMARY', BUTTON_PRIMARY],
     ['BUTTON_SECONDARY', BUTTON_SECONDARY],
     ['BUTTON_ACCENT', BUTTON_ACCENT],
@@ -1605,7 +1605,7 @@ describe('shared recipes', () => {
   // legends used to run a darker fill and border, so the map carried two ideas
   // of "floating box" a few hundred pixels apart.
   it('builds both surfaces and both buttons on the radius scale', () => {
-    for (const recipe of [SURFACE_FLOATING, SURFACE_CARD, BUTTON_PRIMARY]) {
+    for (const recipe of [SURFACE_FLOATING, SURFACE_CARD, BUTTON_PRIMARY, BUTTON_ANALYZE]) {
       expect(recipe).toContain(RADIUS.surface)
     }
     expect(FIELD).toContain(RADIUS.control)
@@ -2530,7 +2530,16 @@ describe('the results table rank cell', () => {
   // cannot be removed with a pointer.
   it('draws every row in the body from one recipe', () => {
     expect(STYLES.TABLE.row.split(' ')).toContain('group')
-    expect(STYLES.TABLE.row).toMatch(/\bborder-t\b/)
+  })
+
+  // Rows part by their height and the hover's fill, with no rule between
+  // them, and the name and the score are the two cells set heavier (record
+  // 0360).
+  it('parts rows by height, and sets the name and the score above the figures', () => {
+    expect(STYLES.TABLE.row).not.toMatch(/border/)
+    expect(STYLES.TABLE.cell.split(' ')).toEqual(['px-2', 'py-2'])
+    expect(STYLES.TABLE.name.split(' ')).toEqual(['font-semibold', 'text-ink-strong'])
+    expect(STYLES.TABLE.score).toBe('font-semibold')
   })
 })
 
@@ -3109,7 +3118,7 @@ describe('the Analyze button on a phone', () => {
   })
 
   // A press shows on the button itself (TJ, 2026-10-14), Material's way: a
-  // white state layer at 12% and the shadow dropping a step, on a mouse and a
+  // state layer of the label's ink at 12% and the shadow dropping a step, on a mouse and a
   // finger alike, and never on a disabled button.
   it('shows a press with a state layer and a lower shadow', () => {
     const t = tokens(MAP_FAB)
@@ -3117,7 +3126,7 @@ describe('the Analyze button on a phone', () => {
       expect.arrayContaining([
         'after:absolute',
         'after:inset-0',
-        `after:bg-${token(ACCENT.fill, 'text')}`,
+        `after:bg-${token(MAP_FAB, 'text')}`,
         'after:opacity-0',
         'enabled:active:after:opacity-[0.12]',
         'after:pointer-events-none',
@@ -3128,11 +3137,11 @@ describe('the Analyze button on a phone', () => {
     expect(t.some((c) => c.startsWith('disabled:') || c === 'active:after:opacity-[0.12]')).toBe(false)
   })
 
-  // The primary fill, so the white label keeps record 0008's contrast; the
-  // call to action's type; the panel's grey from the call site.
-  it('wears BUTTON_PRIMARY\'s fill and the call to action\'s type', () => {
-    for (const part of [ACCENT.fill, ACCENT.fillHover, FOCUS_RING, TEXT.cta]) expect(MAP_FAB).toContain(part)
-    for (const part of [ACCENT.fill, TEXT.cta]) expect(BUTTON_PRIMARY).toContain(part)
+  // The panel's Analyze fill, alpenglow under its dark label (record 0360);
+  // the call to action's type; the panel's grey from the call site.
+  it('wears the panel\'s Analyze fill and the call to action\'s type', () => {
+    for (const utility of ['bg', 'text', 'hover:bg']) expect(token(MAP_FAB, utility)).toBe(token(BUTTON_ANALYZE, utility))
+    for (const part of [FOCUS_RING, TEXT.cta]) expect(MAP_FAB).toContain(part)
     expect(phoneFootSource).toContain('${MAP_FAB} ${DISABLED} ${BLOCKED}')
   })
 
@@ -3338,14 +3347,48 @@ describe('the safe area', () => {
       'pb-[calc(1rem+env(safe-area-inset-bottom))]',
       '[--scroll-shadow-end-inset:env(safe-area-inset-bottom)]',
     ])
-    // The Controls body's 16px is the stack's gap above each rule.
-    expect(words(PANEL_RULE)).toContain('[&>*+*]:mt-4')
   })
 
   // The end shade stands on the scroller's padding, so a scroller that pads
   // for the band tells the shade, which then still meets the bottom edge.
   it('drops the end shade by the band a scroller names', () => {
     expect(indexCss).toMatch(/bottom: calc\(-1 \* var\(--scroll-shadow-bleed, 0px\) - var\(--scroll-shadow-end-inset, 0px\)\)/)
+  })
+})
+
+// Alpenglow (record 0360): the Analyze button's fill and its dark label, on
+// the panel and on a phone's map. Both themes measured here, the label
+// against the fill (1.4.3) and the fill against the surfaces it stands on
+// (1.4.11); the light hover is the one state under 3:1 on the panel and is
+// pinned so a change to it is a re-measurement.
+describe('the alpenglow fill', () => {
+  it('is the panel\'s Analyze button on the primary button\'s box', () => {
+    const box = (recipe: string) => words(recipe).filter((w) => !/^(hover:)?(bg|text)-(accent|act|on-)/.test(w))
+    expect(box(BUTTON_ANALYZE)).toEqual(box(BUTTON_PRIMARY))
+    expect(token(BUTTON_ANALYZE, 'bg')).toBe('act')
+    expect(token(BUTTON_ANALYZE, 'text')).toBe('on-act')
+    expect(token(BUTTON_ANALYZE, 'hover:bg')).toBe('act-hover')
+    // The accent stays every other fill's: the two primary buttons that spend
+    // nothing keep it.
+    expect(token(BUTTON_PRIMARY, 'bg')).toBe('accent')
+  })
+
+  it('reads the label at AA on the fill and its hover in both themes', () => {
+    expect(ratio(dark('on-act'), dark('act'))).toBe(7.37)
+    expect(ratio(dark('on-act'), dark('act-hover'))).toBe(8.88)
+    expect(ratio(light('on-act'), light('act'))).toBe(4.71)
+    expect(ratio(light('on-act'), light('act-hover'))).toBe(5.33)
+  })
+
+  it('stands the fill 3:1 on the surfaces it sits on', () => {
+    expect(ratio(dark('act'), dark('panel'))).toBe(6.05)
+    for (const ground of [dark('panel'), dark('raised'), dark('page')]) {
+      expect(contrast(dark('act'), ground)).toBeGreaterThanOrEqual(3)
+    }
+    expect(ratio(light('act'), light('panel'))).toBe(3.37)
+    expect(ratio(light('act'), light('page'))).toBe(3.6)
+    // The light hover lightens to gain label contrast, and pays for it here.
+    expect(ratio(light('act-hover'), light('panel'))).toBe(2.98)
   })
 })
 
