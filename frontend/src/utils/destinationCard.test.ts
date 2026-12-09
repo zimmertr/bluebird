@@ -1044,10 +1044,10 @@ describe("a ranked card's forecast section", () => {
 // over the forecast, a line per factor.
 describe('a ranked card: the score', () => {
   const parts = { sky: 92, wind: 41, comfort: 100, dry: 100, air: null }
-  const scored = resultRow({ name: 'Mount Rainier', score: 84, score_parts: parts, series: series({}) })
+  const scored = { ...row, score: 84, score_parts: parts }
 
   it('heads a section with the score, over the forecast', () => {
-    const html = rankedHtml({ rank: 1, row: scored })
+    const html = rankedHtml({ ...base, row: scored })
     const text = markupText(html)
     expect(text).toContain('Score: 84')
     expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeGreaterThan(-1)
@@ -1057,7 +1057,7 @@ describe('a ranked card: the score', () => {
   })
 
   it('lists every factor by the name its column wears, visibility for the sky', () => {
-    const text = markupText(rankedHtml({ rank: 1, row: scored }))
+    const text = markupText(rankedHtml({ ...base, row: scored }))
     expect(SCORE_PART_LABEL).toEqual({
       sky: 'Visibility',
       wind: NOUN.wind,
@@ -1069,13 +1069,13 @@ describe('a ranked card: the score', () => {
   })
 
   it('folds like any section and keeps the choice', () => {
-    const shut = rankedHtml({ rank: 1, row: scored, folds: new Map([[SCORE_SECTION, false]]) })
+    const shut = rankedHtml({ ...base, row: scored, folds: new Map([[SCORE_SECTION, false]]) })
     expect(shut).toContain(`${CARD_FOLD_ATTR}="${SCORE_SECTION}" data-popup-glyph`)
     expect(markupText(shut)).not.toContain('Visibility')
   })
 
   it('is on no card whose row carries no score', () => {
-    const plain = rankedHtml({ rank: 1, row: resultRow({ name: 'Mount Rainier', series: series({}) }) })
+    const plain = rankedHtml({ ...base })
     expect(plain).not.toContain(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)
     expect(pendingHtml({ pending: { name: 'Mount Rainier', latitude: 46.85, longitude: -121.76, source: 'search' } })).not.toContain(
       `${CARD_FOLD_ATTR}="${SCORE_SECTION}"`,
