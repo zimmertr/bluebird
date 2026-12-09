@@ -380,3 +380,23 @@ export async function redrawRing(page: Page, vertices: readonly [number, number]
   await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, vertices)
 }
+
+// The page builds one map and keeps it to itself. MapLibre's constructor
+// assigns `_canvasContainer` on the map it is building, so a setter on
+// Object's prototype is handed that map once, before the app runs, and
+// leaves a plain property behind it. Nothing in the app changes for it.
+// The map's cooperative gestures handler assigns the same name since
+// maplibre-gl 6.18, so only an object with the map's `getStyle` is kept.
+export async function captureMap(page: Page) {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { maps: object[] }
+    seen.maps = []
+    Object.defineProperty(Object.prototype, '_canvasContainer', {
+      configurable: true,
+      set(value: unknown) {
+        Object.defineProperty(this, '_canvasContainer', { value, writable: true, configurable: true, enumerable: true })
+        if (typeof (this as { getStyle?: unknown }).getStyle === 'function') seen.maps.push(this)
+      },
+    })
+  })
+}

@@ -1,0 +1,87 @@
+import type { Page } from '@playwright/test'
+import { test, expect, captureMap, expectRanked, openControls, resultRows, typeCell, DESTINATION_NAMES } from './fixtures'
+
+// The score (record 0359): a new report ranks on it, its column stands in the
+// table and its parts on a marker's card, and a metric's radio takes the
+// ranking and gives it back, with the link saying which.
+
+const LINK = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
+
+/** The numbers down the table's Score column, top to bottom. */
+async function scores(page: Page): Promise<number[]> {
+  return page.locator('[data-results-table]').evaluate((table) => {
+    const heads = [...table.querySelectorAll('thead th')]
+    const at = heads.findIndex((th) => th.textContent?.includes('Score'))
+    return [...table.querySelectorAll('tbody tr')].map((tr) => Number(tr.querySelectorAll('td')[at]?.textContent))
+  })
+}
+
+test('a new report ranks on the score, and a metric takes the ranking and gives it back', async ({ page }) => {
+  await page.goto(LINK)
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'Analyze' }).click()
+  await expectRanked(page)
+
+  const count = DESTINATION_NAMES.length
+  await expect(page.getByText(`Highest Score (${count} of ${count})`, { exact: true }).first()).toBeVisible()
+  const ranked = await scores(page)
+  expect(ranked).toHaveLength(count)
+  for (const score of ranked) expect(score).toBeGreaterThanOrEqual(0)
+  for (const score of ranked) expect(score).toBeLessThanOrEqual(100)
+  expect(ranked).toEqual([...ranked].sort((a, b) => b - a))
+
+  // The card of the first row says what stands behind its score.
+  await (await typeCell(page, resultRows(page).first())).click()
+  const popup = page.locator('.maplibregl-popup')
+  await expect(popup).toHaveCount(1)
+  await expect(popup.getByText(`Score: ${ranked[0]}`, { exact: true })).toBeVisible()
+  for (const part of ['Visibility', 'Wind', 'Temperature', 'Precipitation', 'AQI']) {
+    await expect(popup.getByText(part, { exact: true }).first()).toBeVisible()
+  }
+
+  // A metric's radio takes the ranking; the column stays, and the link says so.
+  await openControls(page)
+  await expect(page.getByRole('radio', { name: 'Score', exact: true })).toBeChecked()
+  await page.getByRole('radio', { name: 'AQI', exact: true }).check()
+  await expect(page.getByText(/^Highest Score/)).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Score', exact: true })).not.toBeChecked()
+  expect(await scores(page)).toHaveLength(count)
+  await expect.poll(() => new URL(page.url()).searchParams.get('rank')).toBe('metric')
+
+  // And gives it back.
+  await page.getByRole('radio', { name: 'Score', exact: true }).check()
+  await expect(page.getByText(`Highest Score (${count} of ${count})`, { exact: true }).first()).toBeVisible()
+  await expect.poll(() => new URL(page.url()).searchParams.get('rank')).not.toBe('metric')
+})
+
+interface SpotMap {
+  queryRenderedFeatures(at: undefined, options: { layers: string[] }): unknown[]
+}
+
+// A press on bare map stands a marker under the card it opens (record 0358),
+// and the marker goes when the card does.
+test('a press on bare map stands a marker under its card', async ({ page }) => {
+  await captureMap(page)
+  await page.goto('/')
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { maps: unknown[] }).maps.length)).toBe(1)
+  const spots = () =>
+    page.evaluate(() => {
+      const map = (window as unknown as { maps: SpotMap[] }).maps[0]
+      return map.queryRenderedFeatures(undefined, { layers: ['spot-markers-circles'] }).length
+    })
+  await expect.poll(spots).toBe(0)
+
+  const box = (await page.locator('.maplibregl-canvas').boundingBox())!
+  const at = { x: box.x + box.width * 0.6, y: box.y + box.height * 0.5 }
+  await page.mouse.click(at.x, at.y)
+  const popup = page.locator('.maplibregl-popup')
+  await expect(popup).toHaveCount(1)
+  await expect(popup.locator('strong').first()).toHaveText(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/)
+  await expect.poll(spots).toBe(1)
+
+  // A press elsewhere closes the card, and the marker with it.
+  await page.mouse.click(at.x - 200, at.y + 100)
+  await expect(popup).toHaveCount(0)
+  await expect.poll(spots).toBe(0)
+})
