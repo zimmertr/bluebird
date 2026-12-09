@@ -53,7 +53,8 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 
 | Role | Purpose |
 |---|---|
-| `BUTTON_PRIMARY` | Full-width main action: the Analyze button, which reads `Try again` after a failed run (record 0169) |
+| `BUTTON_PRIMARY` | Full-width main action in the accent: the welcome dialog's button and the error page's |
+| `BUTTON_ANALYZE` | The Analyze button, which reads `Try again` after a failed run (record 0169): `BUTTON_PRIMARY`'s box in the alpenglow fill under a dark label (record 0360), the one press that spends a forecast |
 | `BUTTON_SECONDARY` | Secondary action beside something else |
 | `BUTTON_ACCENT` | Leading action in a pair: Done button in draw mode |
 | `DESTINATION_ADD` | The Destinations section's two add buttons, `Search by list` and `Search by area`: one row of two tiles in one face, `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states, each its name over a line saying what it does while nothing is added, the line in the lifted caption (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
@@ -89,7 +90,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `CAPTION_LIFTED` | `TEXT.caption` re-derived for the slate-700 fills: the window caption on the results sheet's header bar, and a search result's description, which stood on slate-700 until the search list took the menu card. slate-300 (6.97:1) because slate-400 falls to 3.93:1 on that fill |
 | `SEARCH_KIND` | A search result's kind beside its name: `CAPTION_LIFTED` at the heading weight, 600, so places with similar names read apart by what each one is (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `SLIDER` | The parts of the two range inputs that are not the input itself, one object since #687: `overlay`, `value`, `wordmark` and `idle` are the coverage slider in the Layers popover (the transparent range input laid over the drawn track, the value readout at `CONTROL_SIZE`, the in-track wordmark at the same size in sentence case, and the idle tint), `well` is the recessed well that slider's layers stack in, and `track` is the rail the map timeline's scrubber slides on |
-| `PANEL_EDGE` / `PANEL_RULE` | The panel's own border tint (the rule under the header, the one over the footer, and since #697 the panel's right edge against the map and the results), and the rule between the panel's sections, drawn from the stack so a section added later cannot forget its line. `SURFACE_DIVIDER` above is the same quiet line where a call site has to place it by hand |
+| `PANEL_EDGE` / `PANEL_SECTIONS` | The panel's own border tint (the rule under the header, the one over the footer, and since #697 the panel's right edge against the map and the results), and the 28px of room between the panel's sections, set from the stack so a section added later cannot forget its gap. No rule is drawn there since record 0360 |
 | `PANEL_BODY` | The panel's scrolling body: `px-4 py-4`, the shared bar with its width kept (`scrollbar-gutter: stable`, so the column never jumps when a section opens), and both scroll shadows reaching across the padding |
 | `PANEL_HEADER` | The panel's header, 56px plus its rule: a 40px logo with 8px around it, and the title block at `py-2`. It was 81px (#687). `actions` is the top-right spot its round buttons share, the theme menu on the close button's left (#706, #843). `actions` stands 12px down so the buttons centre at 28px with the logo (record [0226](architectural-decision-records/0226-header-lockup-centred-tagline-italic.md)), and `title` starts the name and the tagline together at the left: the maintainer tried them centred, with the tagline in italics, and had both put back (record [0229](architectural-decision-records/0229-header-left-upright-no-the.md)) |
 | `HEADER_BUTTON` | A round button in a panel's header: the desk panel's close button, whose shape the theme menu's trigger wears beside it as `MENU_TRIGGER.header`, and again beside Done in a phone's Controls sheet title row (`BOTTOM_SHEET.actions`). A 32px circle on either pointer, a finger's height and no wider, where `TAP.action`'s 44px width would draw a capsule (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)). The close button's recipe, named once it had a twin (#706) |
@@ -247,9 +248,9 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 
 ### Shapes and tables
 
-A button's shape says where it stands. A circle floats on the map with nothing behind it; every control inside the panel, a sheet, a card or a popup is a rounded rectangle, and an icon-only one is `SQUARE_BUTTON`, a raised square with a frame. The results table, the marker popup and the chart's card share one table look: the table's heads, a hairline between rows with the table's tint under the pointer, digits grouped in thousands, and the ranked family in `cellStyle`'s colours. Record: [0257](architectural-decision-records/0257-one-table-look-and-button-shape-by-place.md)
+A button's shape says where it stands. A circle floats on the map with nothing behind it; every control inside the panel, a sheet, a card or a popup is a rounded rectangle, and an icon-only one is `SQUARE_BUTTON`, a raised square with a frame. The results table, the marker popup and the chart's card share one table look: the table's heads, the table's tint under the pointer, digits grouped in thousands, and the ranked family in `cellStyle`'s colours. Record: [0257](architectural-decision-records/0257-one-table-look-and-button-shape-by-place.md) The popup and the chart's card keep a hairline between their rows, which stand 21px apart; the results table draws none since record [0360](architectural-decision-records/0360-inter-in-every-channel-and-the-visual-pass.md), where a taller row parts itself from the next.
 
-The results table is a spreadsheet first, so it spends its width on numbers. A metric's header is two lines, its name over its unit (`TABLE.headUnit`), top aligned so every name shares the first line, and tight, about 36px for the pair. The numbers wear tabular figures (`FIGURES`) rather than a monospace face, and print as the popup's and the chart card's do. Every corner is `RADIUS.control`'s 6px or `RADIUS.surface`'s 12px, and the app's one face is Inter, bundled with the app so every reader's widths are the ones `styles.test.ts` measured. Record: [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md)
+The results table spends its width on numbers, and since record [0360](architectural-decision-records/0360-inter-in-every-channel-and-the-visual-pass.md) a row reads name first, then score, then the figures behind it: the name is the strong ink at 600 (`TABLE.name`), the score 600 on its tint (`TABLE.score`), and every other number the table's ink at 400, in rows 32px tall with no rule between them. A metric's header is two lines, its name over its unit (`TABLE.headUnit`), top aligned so every name shares the first line, and tight, about 36px for the pair. The numbers wear tabular figures (`FIGURES`) rather than a monospace face, and print as the popup's and the chart card's do. Every corner is `RADIUS.control`'s 6px or `RADIUS.surface`'s 12px, and the app's one face is Inter, bundled with the app so every reader's widths are the ones `styles.test.ts` measured. Record: [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md) Since record [0360](architectural-decision-records/0360-inter-in-every-channel-and-the-visual-pass.md) that holds off the stylesheet too: a popup's numbers are the card's face with tabular figures, the coordinates box and its gutter are no longer monospace, and the map's labels are drawn from Inter's own files, which `utils/labelFonts.ts` declares to MapLibre under the three font names the basemap's style uses. A codepoint Inter has no glyph for still comes from the basemap's glyph server, in Noto Sans. The `/docs` page keeps Swagger's type.
 
 ## Two themes
 
@@ -279,7 +280,7 @@ utilities and ride the same block as plain variables: the accent ring's glow
 | `highlight` | slate-600 at 50% | `#d4dae3` | a search result under the keyboard |
 | `floating` | slate-800 | `#f8f9ff` | `SURFACE_FLOATING` at 95%, and `SURFACE_CHIP_CARD` opaque |
 | `recessed` | slate-900 | `#ffffff` | `RECESSED_FILL` and every well that composes it |
-| `rule` | slate-700 | `#c2c8d1` | `SURFACE_DIVIDER`, `PANEL_RULE`, `TABLE.row` at 50% |
+| `rule` | slate-700 | `#c2c8d1` | `SURFACE_DIVIDER` |
 | `frame` | slate-600 | `#9aa0a8` | a phone sheet's top rule, the results sheet's strip, a popup's inner rules (`--popup-rule`). No floating card wears it: 1.93:1 dark and 2.51:1 light on a card's own fill, under the 3:1 a boundary owes (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `edge` / `edge-lifted` | slate-500 / slate-400 | `#72787f` / `#72787f` | `PANEL_EDGE`, `RECESSED_EDGE`, `SEGMENT_DIVIDER`, `SURFACE_CHIP_CARD`, `SURFACE_FLOATING`, `SURFACE_CARD`, the chips, the map's buttons, `POPUP_FACE`, the scroll thumb; the marker popup's scroll thumb |
 | `ink-strong` / `ink` | white / slate-200 | `#181c21` / `#181c21` | headings and the primary text |
@@ -290,7 +291,9 @@ utilities and ride the same block as plain variables: the accent ring's glow
 | `accent-ink` / `accent-ink-hover` | sky-400 / sky-300 | `#00639b` / `#004a75` | `LINK_ACTION`, `ACCENT.text`, `FOCUS_RING` |
 | `mark` | sky-500 | sky-650 | `ACCENT.input`, `ACCENT.mark` |
 | `range` / `range-hover` | sky-950 / sky-900 | `#cfe5ff` / `#bcdafc` | `DAY.range` |
-| `on-fill` | white | `#ffffff` | the label on any fill |
+| `on-fill` | white | `#ffffff` | the label on any accent fill |
+| `act` / `act-hover` | `#e8925a` / `#f2a673` | `#cf6530` / `#d96f38` | `BUTTON_ANALYZE`, `MAP_FAB` |
+| `on-act` | `#24140a` | `#24140a` | the label on the alpenglow fill |
 | `ok`, `warn`, `danger`, `info` | green-400, amber-300, red-400, sky-300 | `#1d6b33`, `#973c00`, `#93000a`, `#0b4a73` | `STATUS`, the `NOTICE` inks |
 | `*-tint` / `*-line` | the hue's 950 at 40% / 800 at 60% | `#fbe7c4`, `#ffdad6`, `#d6e7fb` / the ink at 38% over its tint | the `NOTICE` boxes |
 | `lift`, `thumb`, `scrim` | white, white, black | `#181c21`, `#181c21`, black | a hovered row's tint, a range thumb, the dim under a modal |
@@ -393,10 +396,10 @@ step past it as in dark. The third is the warning band, below. A section's
 heading stands on the band, edge to edge: the layer's word and its colon
 semibold, the name regular, both in the ink, `Active wildfire: Bolt Creek`.
 Its rows set the key semibold in the ink and the value regular in the label
-grey's mono, and a gap of the card's surface parts one section from the next
+grey, in tabular figures, and a gap of the card's surface parts one section from the next
 (record [0266](architectural-decision-records/0266-every-card-is-a-stack-of-foldable-layer-sections.md)). The forecast
 grid splits the same way: its heads semibold in the ink, its values regular
-in the label grey's mono, but for the ranked family, which wears its scale's
+in the label grey, in tabular figures, but for the ranked family, which wears its scale's
 inks, and a ranked number with no scale colour, which keeps the ink on its
 cell, where the grey reads 3.94:1 in dark. A link in a
 card is in the colour of the text around it, the way the results table's are:
@@ -550,6 +553,32 @@ The accent fill answers four measured constraints at once and must pass WCAG AA 
 
 **Re-measure condition:** if `DAY.range` ever changes, re-derive this shade. The binding edge is `DAY.range` at 3.04:1, so the selected day must still be findable against the range band beside it.
 
+### The alpenglow fill
+
+The Analyze button, in the panel and on a phone's map, is the one fill that is
+not the accent: the warm light on a summit at first light, on the one press
+that spends a forecast (record
+[0360](architectural-decision-records/0360-inter-in-every-channel-and-the-visual-pass.md)).
+Its label is a dark ink, because a warm fill light enough to stand out on the
+dark panel cannot carry a white label at 4.5:1. The tokens are `act`,
+`act-hover` and `on-act` in `frontend/src/index.css`, and only `styles.ts`
+may name them: the linter's hue ban covers all three.
+
+| | Dark | Light |
+|---|---|---|
+| Fill | `#e8925a` | `#cf6530` |
+| Hover | `#f2a673` | `#d96f38` |
+| Label | `#24140a` | `#24140a` |
+| Label on the fill | **7.37:1** | **4.71:1** |
+| Label on the hover | **8.88:1** | **5.33:1** |
+| Fill on the panel | **6.05:1** | **3.37:1** |
+| Hover on the panel | | **2.98:1** |
+
+The light hover is the one state under 3:1, and it is deliberate, for the
+accent's reason in reverse: with a dark label lightening is the direction that
+gains label contrast, and the state you read while not touching the button
+passes. `styles.test.ts` pins every number.
+
 ### The light theme
 
 The light accent is the dark theme's own sky-650, so the accent is one colour
@@ -669,15 +698,14 @@ results sheet. The tutorial's spotlight is not on the scale, because it points a
 something rather than lifts it.
 Record: [0131](architectural-decision-records/0131-type-scale-floor-and-elevation-scale.md)
 
-### The three weights of rule
+### The two weights of rule
 
-Measured against the slate-800 panel and card, which is what every one of them
-is drawn on except the calendar's ground in its popover:
+Measured against the slate-800 panel and card, which is what both of them are
+drawn on except the calendar's ground in its popover:
 
 | Role | Colour | Contrast | Who places it |
 |---|---|---|---|
 | `PANEL_EDGE` | slate-500 | 3.07:1 | The call site |
-| `PANEL_RULE` | slate-700 | 1.41:1 | The panel's stack |
 | `SURFACE_DIVIDER` | slate-700 | 1.41:1 | The call site |
 
 Only the first is meant to be seen as a boundary, and it is the one step that
@@ -689,21 +717,20 @@ same way on both sides, which the light theme's pale bar needs, and no rule at
 its foot, where the grip under it draws one (record 0220). That edge was `SURFACE_DIVIDER` at 1.41:1,
 which left the panel and the slate-800 results one L-shaped block; `PANEL_EDGE`
 is 3.07:1 there and 3.74:1 on slate-900. An 8px slate-900 gutter was mocked
-beside it and declined (record 0128). The other two are the same quiet line, and
-since #687 the same colour: `PANEL_RULE` was slate-600 at half opacity, which
-composited to (50.5, 63, 82) on the panel where slate-700 is (51, 65, 85), a
-second spelling of one line that nothing but the arithmetic held together.
-`styles.test.ts` now holds the two to one colour. They stay two roles because
-they differ in who decides WHERE the line goes, not in what it looks like:
-`PANEL_RULE` is a whole recipe with its own margins and padding, drawn from the
-stack so a section added later cannot forget its line, and `SURFACE_DIVIDER` is
-a bare colour for the surfaces that place one rule themselves.
+beside it and declined (record 0128).
 
-`SURFACE_DIVIDER` was the literal `border-slate-700` at eleven call sites in
-eight files before #390 named it. The results table's rows are the one place
-that still takes it at half opacity, inside `TABLE.row`: a rule drawn once
-between two blocks of a card is a line, and the same rule drawn twenty times
-down a screen is a grid.
+`SURFACE_DIVIDER` is the quiet line a surface places itself, between two blocks
+of one card. It was the literal `border-slate-700` at eleven call sites in
+eight files before #390 named it.
+
+There were three until record
+[0360](architectural-decision-records/0360-inter-in-every-channel-and-the-visual-pass.md).
+The panel's stack drew a rule between its sections, in `SURFACE_DIVIDER`'s
+colour with 16px either side, and the results table drew one above every row
+at half that colour's weight. Both went together: the panel's sections are
+parted by 28px of room under a 16px heading (`PANEL_SECTIONS`, `TEXT.section`),
+and a table row by its own 32px. Three ruled bands down a 360px panel read as
+a form, and a rule drawn twenty times down a table read as a grid.
 
 ### Copy length budget
 
@@ -800,7 +827,7 @@ call site.
 
 Analyze is Material's extended floating action button: 56px tall, 16px off
 the right edge and off whatever it stands on, a 16px corner, the call to
-action's type on `BUTTON_PRIMARY`'s fill. Its three words (`Analyze`,
+action's type on `BUTTON_ANALYZE`'s fill. Its three words (`Analyze`,
 `Analyzing…`, `Try again`; record 0169) stand in one grid cell, so it is as
 wide as the widest. Measured 2026-10-14 in the Playwright
 image's Chromium at 360, 390 and 430 wide: the summary chip 169.4px, Layers

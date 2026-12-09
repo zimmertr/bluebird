@@ -5,7 +5,7 @@
 - Decider: the maintainer (TJ), 2026-12-08, who said `main` "looks like an old school UI. A spreadsheet", picked `Results rows`, `Panel headings` and `Warm Analyze button` for a visual pass, chose Inter over Archivo ("Lets keep Inter and make sure it is used comprehensively throughout the entire app"), and picked the three places that were not Inter: `Popup numbers`, `Coordinates box` and `Labels drawn on the map`
 - Issues and PRs: #825, PR #965 (where the warm fill was first measured), PR #1048
 - Cited in code as: record 0360
-- Amends: [0304](0304-the-refreshed-look-and-a-denser-table.md) (the coordinate box and the popup's numbers leave monospace; the section heading is a step larger)
+- Amends: [0304](0304-the-refreshed-look-and-a-denser-table.md) (the coordinate box and the popup's numbers leave monospace; the section heading is a step larger); [0257](0257-one-table-look-and-button-shape-by-place.md) (the results table drops the hairline between rows that the popup's grid and the chart's card keep)
 - Guide: [`docs/STYLES.md`](../STYLES.md), The alpenglow fill, The two weights of rule, One typeface; [`frontend/src/utils/CLAUDE.md`](../../frontend/src/utils/CLAUDE.md), `labelFonts.ts`; [`frontend/src/utils/popup/CLAUDE.md`](../../frontend/src/utils/popup/CLAUDE.md), `popupChrome.ts`
 
 ## Context
@@ -27,7 +27,7 @@ Three things on screen were not in the app's typeface. A marker card set its num
 
 **Section headings by size.** `Destinations`, `Forecast` and `Metrics` are 16px, a step over the 14px they were, and the rule the panel drew between sections is gone: 28px of room parts them (`PANEL_SECTIONS`). The panel's two structural edges, under the title and over Analyze, are the only lines across it.
 
-**Rows without rules.** A results row draws no line above it and stands 32px tall where it stood 28. The name is the strong ink at 600 and the score is 600 on its tint; every other number keeps the table's ink at 400.
+**Rows without rules.** A results row draws no line above it and stands 32px tall where it stood 28. The name is the strong ink at 600 and the score is 600 on its tint; every other number keeps the table's ink at 400. The marker popup's grid and the chart's card keep their hairlines: their rows stand 21px apart, too close to part by height. That is a difference from the one table look of 0257, and it is Claude's call for the maintainer to confirm or reverse from the screenshots.
 
 ## Evidence
 

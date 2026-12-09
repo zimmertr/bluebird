@@ -807,9 +807,9 @@ new data:
 
 ### Cloud top
 
-Each hour also carries the deck's **top**, for the map to draw a sea of cloud
-over the terrain. It rides the hourly series as `cloud_top_ft` and has no
-aggregate column. The walk that found the deck carries on up the same column:
+Each hour also carries the deck's **top**, so [the score](#the-score) can
+tell a summit inside the cloud from one standing clear above it. It rides the
+hourly series as `cloud_top_ft` and has no aggregate column. The walk that found the deck carries on up the same column:
 
 1. Saturated points are passed over, and so are levels that answered null.
 2. The first answered point under 95 % above the deck is where the layer ends.
@@ -828,6 +828,63 @@ the **Elevation (ft)** column: a summit above it stands clear of the layer.
 The caveats on the deck hold for the top as well, and one weighs more: the
 levels above 850 hPa stand 1,100 to 2,000 m apart, so the top of a layer that
 ends between two of them is interpolated rather than seen.
+
+## The score
+
+The score is the app's own arithmetic over the forecast, not a number any
+provider publishes. It is worked out in your browser from the hours an
+analysis already fetched, so it costs no request and it changes the moment a
+forecast does. It is one opinion about what makes a good day out, and the
+metrics beside it are there for when yours differs.
+
+**Each hour gets five factors**, each between 0 (this ruins the hour) and 1
+(this costs the hour nothing). Between the points below each one is a straight
+line, and outside them it holds its end value.
+
+| Factor | Reads | Points |
+|---|---|---|
+| Visibility | The cloud deck's base and top against the destination's elevation | A dry column, or a summit above the layer's top: 1. A deck above the summit: 0.5 at the summit, rising to 1 once the base is 5,000 ft over it. A summit between the base and the top: 0. No elevation known: 0.5 under any deck |
+| Wind | Wind at the destination's elevation, mph | 10 or less: 1. 20: 0.7. 30: 0.3. 40 or more: 0 |
+| Precipitation | Precipitation in the hour, inches | 0: 1. 0.01: 0.7. 0.05: 0.3. 0.1 or more: 0 |
+| Temperature | Temperature at the destination's elevation, °F | -10 or less: 0. 10: 0.4. 25: 0.75. 40 to 70: 1. 85 or more: 0.6 |
+| AQI | US AQI | 50 or less: 1. 100: 0.6. 150: 0.2. 200 or more: 0 |
+
+**An hour's score** is 100 times the weighted geometric mean of its factors.
+The weights are 0.40 for visibility, 0.20 each for wind and precipitation, and
+0.10 each for temperature and air quality. Geometric, so one bad factor sinks
+the hour: a calm, dry hour inside the cloud is a bad hour, not a good hour
+three fifths of the way. Each factor is floored at 0.05 first, so a ruined
+hour still scores a little and ruined hours can be told apart. A factor the
+forecast did not answer is left out and the others are reweighed, so an hour
+past the air quality horizon is scored on what the forecast does say.
+
+**The window's score** is 0.75 times the best four daylight hours in a row,
+on any one day, plus 0.25 times the mean of every daylight hour, rounded to a
+whole number. A day out is one stretch of hours, so the best stretch carries
+the weight; the mean keeps a place with one good morning in a wet week under a
+place that is good all week. Sunrise and sunset are computed in the browser
+from NOAA's solar position equations, at each destination's own coordinates.
+A window with no daylight hour, such as a single hour at night, is scored on
+every hour it has.
+
+**The bars on a result's card** are the same factors, each blended the way
+the score is: three parts its mean over the best stretch, one part its mean
+over every daylight hour, as a number out of 100.
+
+What to keep in mind:
+
+- **Visibility is the cloud deck's caveats again.** The deck and its top are
+  found on pressure levels that stand 1,100 to 2,000 m apart above 850 hPa
+  ([Cloud deck](#cloud-deck)), so a thin layer between two levels can be
+  missed, and the top of one that ends between them is interpolated.
+- **An archive window has no cloud deck**, so its score leaves visibility out
+  and is built from the other four.
+- **It knows nothing about the ground.** Snow on the route, a closed road, a
+  fire nearby and avalanche danger are not in it. The Wildfire and Closure
+  columns and the map's layers are where those live.
+- **The curves are a starting point.** They are a first pass, and nothing has
+  tuned them against trip reports yet. If a ranking looks wrong to you, feel
+  free to raise an issue with the destination and the window.
 
 ## Nominatim
 
