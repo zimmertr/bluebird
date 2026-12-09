@@ -677,22 +677,23 @@ export function mountMapPopups(
       const chrome = (el?.offsetHeight ?? 0) - (body?.offsetHeight ?? 0)
       const content = body ? bodyContentHeight(body) : 0
       const width = widthRange(popup)
-      const room = roomOf(popup)?.height
-      const drag = dragBodyRange(regionNow(), chrome, content, room)
-      // A body that stands taller than the drag's most, inside the room where
-      // the card stands, keeps its height as the most. The app caps a body
-      // by the map's height alone, and stands the card with its marker half
-      // inside the fit's breath, where the drag's range keeps the whole
-      // marker clear of it: eight pixels apart, so a card opened at the cap
-      // shrank on the first move of a drag that asked it to grow (found when
-      // the score's section made a ranked card that tall, record 0359).
-      const stood = clamp((room ?? 0) - chrome, 0, body?.offsetHeight ?? 0)
-      const range = { min: drag.min, max: Math.max(drag.max, stood) }
+      const region = regionNow()
+      const drag = dragBodyRange(region, chrome, content, roomOf(popup)?.height)
       // Optional: a test's stub popup has no place on the map.
       const at = popup.getLngLat?.()
-      if (!el || !at) return { width, body: range, clear: (w, b) => ({ width: w, body: b }) }
+      if (!el || !at) return { width, body: drag, clear: (w, b) => ({ width: w, body: b }) }
       const marker = map.project(at)
       const anchor: PopupSide = popup.options?.anchor === 'bottom' ? 'bottom' : 'top'
+      // A body that stands taller than the drag's most keeps as the most
+      // whatever of it stands on the map. The app caps an opening body by the
+      // map's edge alone, where the drag's range keeps the fit's breath from
+      // that edge: eight pixels apart, so a card opened at the cap shrank on
+      // the first move of a drag that asked it to grow (found when the
+      // score's section made a ranked card that tall, record 0359).
+      const past =
+        anchor === 'top' ? marker.y + el.offsetHeight - region.bottom : region.top - (marker.y - el.offsetHeight)
+      const stood = Math.max(0, (body?.offsetHeight ?? 0) - Math.max(0, past))
+      const range = { min: drag.min, max: Math.max(drag.max, stood) }
       // What the card stands over already is not the drag's to clear.
       const stands = figureOf(marker, { width: el.offsetWidth, height: el.offsetHeight }, anchor)
       const ahead = obstacles(avoid).filter(

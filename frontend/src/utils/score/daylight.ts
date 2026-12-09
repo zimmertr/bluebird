@@ -95,8 +95,7 @@ export function isDaylightHour(latDeg: number, lonDeg: number, hourMs: number): 
 /**
  * Which hours of a grid are daylight hours at one coordinate: `isDaylightHour`
  * for each, with each solar day's sunrise and sunset worked out once. A
- * sixteen-day window reads about fifty days' worth rather than three per hour,
- * which is what lets a 1,500-row field be scored in one frame.
+ * sixteen-day window reads about fifty days' worth rather than three per hour.
  */
 export function litHours(latDeg: number, lonDeg: number, times: readonly number[]): boolean[] {
   const days = new Map<number, SunTimes>()

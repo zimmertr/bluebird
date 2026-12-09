@@ -23,13 +23,19 @@ export const SCORE_WEIGHTS: Weights = { sky: 0.4, wind: 0.2, comfort: 0.1, dry: 
 
 export const FACTOR_FLOOR = 0.05
 
+/** Every factor, in the order the weights name them. */
+export const FACTORS: readonly Factor[] = ['sky', 'wind', 'comfort', 'dry', 'air']
+
 export function hourScore(
   factors: Readonly<Partial<Record<Factor, number | null>>>,
   weights: Weights = SCORE_WEIGHTS,
 ): number | null {
   let logSum = 0
   let weightSum = 0
-  for (const [name, weight] of Object.entries(weights) as [Factor, number][]) {
+  // Over the names rather than the weights' entries: this runs once an hour
+  // of every row, and an entries array apiece was a third of its cost.
+  for (const name of FACTORS) {
+    const weight = weights[name]
     if (!weight) continue
     const value = factors[name]
     if (value == null) continue

@@ -16,7 +16,7 @@ import type { DestinationResult } from '../../types'
 import { HOUR_MS } from '../forecastWindow'
 import { litHours, solarDay } from './daylight'
 import { AIR_CURVE, COMFORT_CURVE, DRY_CURVE, WIND_CURVE, ramp, skyFactor } from './factors'
-import { type Factor, hourScore } from './hourScore'
+import { FACTORS, type Factor, hourScore } from './hourScore'
 
 /** How many consecutive hours make the best stretch of a day. */
 export const BEST_RUN_HOURS = 4
@@ -42,8 +42,8 @@ export interface RowScore {
   parts: Record<Factor, number | null>
 }
 
-/** The factors in the order a card lists them. */
-export const SCORE_PARTS: readonly Factor[] = ['sky', 'wind', 'comfort', 'dry', 'air']
+/** The factors in the order a card lists them, which is the order the weights name them. */
+export const SCORE_PARTS: readonly Factor[] = FACTORS
 
 const NO_PARTS: Record<Factor, number | null> = { sky: null, wind: null, comfort: null, dry: null, air: null }
 
@@ -148,6 +148,8 @@ export function scoreRow(row: DestinationResult, times: readonly number[]): RowS
   }
   const mean = read.reduce((a, b) => a + b, 0) / read.length
   const best = bestRun(grid, hours, lit, row.longitude)
+  // The hours the score read, as a mask every part reads.
+  const readMask = hours.map((h, i) => h != null && lit[i] === true)
   const bestMean = best?.mean ?? mean
   const score = Math.round(BEST_RUN_WEIGHT * bestMean + (1 - BEST_RUN_WEIGHT) * mean)
   return {
@@ -157,17 +159,10 @@ export function scoreRow(row: DestinationResult, times: readonly number[]): RowS
     hours,
     lit,
     best: best ? [best.start, best.end] : null,
-    parts: Object.fromEntries(
-      SCORE_PARTS.map((name) => [
-        name,
-        partOf(
-          factors,
-          name,
-          hours.map((h, i) => h != null && lit[i] === true),
-          best,
-        ),
-      ]),
-    ) as Record<Factor, number | null>,
+    parts: Object.fromEntries(SCORE_PARTS.map((name) => [name, partOf(factors, name, readMask, best)])) as Record<
+      Factor,
+      number | null
+    >,
   }
 }
 

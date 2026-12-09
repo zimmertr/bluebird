@@ -708,21 +708,25 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
     expect(popups.cardBounds(below).body).toEqual({ min: 250, max: 250 })
   })
 
-  // A card the app opened at its cap stands with its marker half inside the
-  // fit's breath, eight pixels taller than the drag's own most, which keeps
-  // the whole marker clear. The height it stands at is then the most, so the
-  // first move of a drag never shrinks it (record 0359, whose section made a
-  // ranked card that tall). Here the point is 8px down a 1000px map: the room
-  // under it is 1000 less 8 of breath, the point's 8 and the tip's 10, 974,
-  // less the header 934, where the drag's own most is 926.
-  it('never bounds a drag under the height a card already stands at in its room', () => {
-    const { popups } = mount(1280, 1000, { x: 640, y: 8 })
-    standCard(40, 930)
+  // A card the app opened at its cap stands as far as the map's edge allows,
+  // where the drag's own most keeps the fit's breath from that edge. What of
+  // the body stands on the map is then the most, so the first move of a drag
+  // never shrinks it (record 0359, whose section made a ranked card that
+  // tall). Here the point is 16px down a 1000px map and the card 974 tall, so
+  // its foot is at 990, inside the map, where the drag's own most is 926: the
+  // room under the point, 1000 less 8 of breath, the point's 16 and the tip's
+  // 10, less the header.
+  it('never bounds a drag under the height a card already stands at on the map', () => {
+    const { popups } = mount(1280, 1000, { x: 640, y: 16 })
+    standCard(40, 934)
     const stands = new Popup({ anchor: 'top' })
-    expect(popups.cardBounds(stands).body).toEqual({ min: 250, max: 930 })
+    expect(popups.cardBounds(stands).body).toEqual({ min: 250, max: 934 })
     // A shorter card on the same point keeps the drag's own most.
     standCard(40, 600)
     expect(popups.cardBounds(new Popup({ anchor: 'top' })).body).toEqual({ min: 250, max: 926 })
+    // One that runs 40px past the map's foot keeps only what stands on it.
+    standCard(40, 984)
+    expect(popups.cardBounds(new Popup({ anchor: 'top' })).body).toEqual({ min: 250, max: 944 })
   })
 
   // A surface inside the fit's breath as a drag starts never takes the card
