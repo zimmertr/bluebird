@@ -54,10 +54,16 @@ async function settledMarker(card: Locator) {
 }
 
 // Analyze, and press the first row's "Center map on" from inside the page,
-// in the first frame where the row is ranked and the canvas still runs on
-// under the results: a press sent from the test waits on a round trip and can
-// land after the move. With `close`, the card the press opens is closed by its
-// own button in the same frame, before the resize comes.
+// in the first frame where the row is ranked: a press sent from the test
+// waits on a round trip and can land after the move. The report's panes open
+// from the commit that ranks the row, and the desk's panel closes with them
+// (record 0356), so in that frame the canvas still stands at the height it
+// had over the pending rows, which each test then holds against the settled
+// one. It used to wait for a frame where the canvas ran on under the results;
+// with the panel closing in the same move, a runner with one core to spare
+// draws no frame inside it (a 390 to 416 ms gap, measured 2026-12-08 on one
+// CPU), and the press never came. With `close`, the card the press opens is
+// closed by its own button in the same frame, before the resize comes.
 async function pressInsideTheMove(page: Page, { close = false } = {}) {
   await page.goto(`/?type=peak&poly=${RING}`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -73,7 +79,7 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
           // A ranked row's rank is the first cell that holds no input, as
           // `expectRanked` reads it; a pending row's is a dash.
           const rank = button?.closest('tr')?.querySelector(':scope > td:not(:has(input))')?.textContent?.trim()
-          if (canvas && results && button && rank === '1' && canvas.bottom > results.top + 1) {
+          if (canvas && results && button && rank === '1') {
             button.click()
             const shut = close ? document.querySelector<HTMLButtonElement>('.maplibregl-popup-close-button') : null
             shut?.click()
