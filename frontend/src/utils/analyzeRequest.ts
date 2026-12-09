@@ -47,6 +47,8 @@ export interface AnalyzeInputs {
   limit: number
   sortBy: SortBy
   sortDesc: boolean
+  /** Whether the score ranks the report, which a run's arriving rows wait on (record 0359). */
+  byScore: boolean
   constraints: Constraints
   /** The held field, the rows on screen, and the ×-removed keys. */
   universe: DestinationResult[] | null
@@ -136,6 +138,7 @@ export function planAnalysis(inputs: AnalyzeInputs): AnalyzePlan {
     compareModels: comparedModels,
     knownTypes: knownTypes(inputs.universe, places),
     identity: inputs.identity,
+    byScore: inputs.byScore,
   }
 
   // Removals reset only when the user changed a discovery input. Searched

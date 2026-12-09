@@ -93,6 +93,7 @@ export function useAnalyzeCommand(inputs: AnalyzeCommandInputs) {
       limit: inputs.limit,
       sortBy: inputs.sortBy,
       sortDesc: inputs.sortDesc,
+      byScore: inputs.byScore,
       constraints: inputs.constraints,
       universe: inputs.universe,
       results: inputs.results,

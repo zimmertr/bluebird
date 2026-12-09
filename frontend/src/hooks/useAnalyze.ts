@@ -216,7 +216,11 @@ export function useAnalyze(
             // reader's list, already pending as inputs.
             if (key !== null) holdFound({ found: field, key })
           },
-          onPartial: (data, fieldSoFar) => report.commitArriving(data, fieldSoFar, view()),
+          // Under a score ranking the rows wait for the run to finish
+          // (`AnalyzeOptions.byScore`).
+          onPartial: (data, fieldSoFar) => {
+            if (!options.byScore) report.commitArriving(data, fieldSoFar, view())
+          },
           onProgress: run.onProgress,
           onTail: run.onTail,
           onPace: run.onPace,

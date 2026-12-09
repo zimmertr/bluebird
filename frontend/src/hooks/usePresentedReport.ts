@@ -138,7 +138,11 @@ export function usePresentedReport({
   const times = response?.times
   // The tutorial's demonstration is not scored: its cards teach a ranking on
   // one metric, and its marker card is sized to stand whole over the sheet.
-  const scorable = demoKnobs === null
+  // Nor are a run's rows while they arrive: they carry no air quality and no
+  // cloud until the run commits, so a score then would be a number that
+  // changes at the end, and the whole field would be scored again at every
+  // batch (58 ms for 946 rows over four days, measured 2026-12-08).
+  const scorable = demoKnobs === null && !arriving
   const scored = useMemo(
     () => (scorable && universe !== null && times ? scoreRows(universe, times) : universe),
     [scorable, universe, times],

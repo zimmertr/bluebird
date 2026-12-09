@@ -563,6 +563,7 @@ export default function App() {
     limit,
     sortBy,
     sortDesc,
+    byScore,
     constraints,
     universe,
     results,

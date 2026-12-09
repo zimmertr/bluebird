@@ -36,6 +36,7 @@ PR #965 built a score with five named lenses (`Bluebird`, `Calm summit`, `Clean 
 - **Map.** Under the score the markers wear the score's colour, hour by hour while the player runs, and the legend is titled `Score`. The forecast grid paints nothing, because a grid cell has no cloud deck to score, and its switch keeps its state for a metric ranking. No wind arrows are drawn.
 - **Card.** A ranked marker's card carries a `Score` section over its forecast: the number on the heading, then a line for each factor with a bar and its number, blended the way the score is (three parts the best stretch, one part every daylight hour). The sky's line reads `Visibility`; the others wear their column's noun.
 - **Link.** `rank=score` or `rank=metric`. A link written before the score that names `sort` or `desc` reads as a metric ranking, so it opens as it did. A link that names neither opens on the score.
+- **While a run arrives.** A row that lands mid-run has no air quality and no cloud yet, so it is not scored until the run commits, and its Score cell is empty. Under a score ranking the arriving rows are held back and the report lands whole (`AnalyzeOptions.byScore`), the rule an air-quality or cloud-deck ranking already follows: a field ranked on numbers that have not landed would be ranked on numbers that then change.
 
 **Colours.** The verdict ramp from maroon through green (`SCORE_SCALE`, thresholds 20, 35, 50, 65, 80), the ramp AQI and precipitation already wear with its good end at the top. The maintainer rejected a grey-to-blue ramp as the monochrome #965 had.
 
@@ -43,6 +44,7 @@ PR #965 built a score with five named lenses (`Bluebird`, `Calm summit`, `Clean 
 
 - The score reads fields the browser already holds: no request was added for it. The cloud top is record 0357's.
 - The Score cell's contrast was measured by the browser suite's axe run on 2026-12-08: the scale's ink on its 20% tint read 4.46:1, under 4.5:1, which is why the cell keeps the table's ink.
+- Scoring a held field once, measured in Node in the test container on 2026-12-08 (median of five): 200 rows over 96 hours 14.5 ms, 946 rows 57.9 ms, 1,500 rows 90.1 ms, and 1,500 rows over 384 hours 382 ms. It runs when a report commits and never per batch, which is the second reason arriving rows are not scored.
 - `windowScore.test.ts`, `hourScore.test.ts`, `factors.test.ts` and `daylight.test.ts` pin the table above.
 
 ## Alternatives rejected

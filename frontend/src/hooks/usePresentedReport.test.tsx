@@ -92,6 +92,13 @@ describe('usePresentedReport', () => {
       expect(names(result.current.results)).toEqual(['Calm', 'Windy'])
     })
 
+    // A row that arrives mid-run has no air quality and no cloud yet, so its
+    // score waits for the run to finish.
+    it('leaves a run\'s arriving rows unscored', () => {
+      const { result } = renderHook(() => usePresentedReport(scoredInputs({ arriving: true })))
+      for (const row of result.current.results) expect(row.score).toBeUndefined()
+    })
+
     // The tutorial's demonstration teaches a ranking on one metric, and its
     // marker card is sized to stand whole over the sheet.
     it('leaves the tutorial\'s demonstration unscored', () => {

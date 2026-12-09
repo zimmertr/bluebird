@@ -32,6 +32,7 @@ function inputs(over: Partial<AnalyzeInputs> = {}): AnalyzeInputs {
     limit: 200,
     sortBy: 'precip_total_in',
     sortDesc: false,
+    byScore: false,
     constraints: NO_CONSTRAINTS,
     universe: null,
     results: [],
@@ -132,6 +133,12 @@ describe('planAnalysis', () => {
     expect(planAnalysis(inputs()).removalScope).toBe(one)
     expect(planAnalysis(inputs({ areas: []})).removalScope).not.toBe(one)
     expect(planAnalysis(inputs({ destinationScope: 'other' })).removalScope).not.toBe(one)
+  })
+
+  // The run holds its arriving rows back while the score ranks (record 0359).
+  it('tells the run whether the score ranks', () => {
+    expect(planAnalysis(inputs()).run?.options.byScore).toBe(false)
+    expect(planAnalysis(inputs({ byScore: true })).run?.options.byScore).toBe(true)
   })
 
   it('records the compared models on every run', () => {
