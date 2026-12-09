@@ -60,9 +60,27 @@ describe('MetricsTable', () => {
     render(<MetricsTable {...props()} />)
     // By identity per index: toEqual compares DOM nodes structurally, and the
     // radios are alike, so it would pass a reversed list.
+    // The score's radio leads them (record 0359).
     const radios = screen.getAllByRole('radio')
-    expect(radios).toHaveLength(RANKED_FAMILIES.length)
-    RANKED_FAMILIES.forEach((f, i) => expect(radios[i]).toBe(screen.getByRole('radio', { name: NOUN[f] })))
+    expect(radios).toHaveLength(RANKED_FAMILIES.length + 1)
+    expect(radios[0]).toBe(screen.getByRole('radio', { name: 'Score' }))
+    RANKED_FAMILIES.forEach((f, i) => expect(radios[i + 1]).toBe(screen.getByRole('radio', { name: NOUN[f] })))
+  })
+
+  // One number for the whole day out (record 0359): its radio is the checked
+  // one while it ranks, no metric's is, neither direction is lit, and a press
+  // on it asks for the score.
+  it('checks the score alone while it ranks, and asks for it on a press', () => {
+    const onRankByScore = vi.fn()
+    const { rerender } = render(<MetricsTable {...props({ byScore: true, onRankByScore })} />)
+    expect((screen.getByRole('radio', { name: 'Score' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Lowest' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Highest' }).getAttribute('aria-pressed')).toBe('false')
+    rerender(<MetricsTable {...props({ byScore: false, onRankByScore })} />)
+    expect((screen.getByRole('radio', { name: 'Score' }) as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(screen.getByRole('radio', { name: 'Score' }))
+    expect(onRankByScore).toHaveBeenCalledTimes(1)
   })
 
   // A desk picks the aggregate from the one menu's card (record 0201), and a

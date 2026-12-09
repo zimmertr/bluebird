@@ -180,6 +180,22 @@ describe('the codec table against the links it wrote before', () => {
     )
   })
 
+  // What ranks the field (record 0359): a score ranking at the defaults writes
+  // nothing, a metric ranking says so, and a score ranking that still carries
+  // a metric's `sort` says `score`, or it would read as a link from before.
+  it('writes what ranks the field, and reads a link from before the score as a metric ranking', () => {
+    const scored = { ...nowOnly, byScore: true }
+    expect(encodeState(scored, DEFAULT_MODEL)).toBe(encodeState(nowOnly, DEFAULT_MODEL))
+    expect(encodeState({ ...nowOnly, byScore: false }, DEFAULT_MODEL)).toContain('rank=metric')
+    const withSort = encodeState({ ...dateless, byScore: true }, DEFAULT_MODEL)
+    expect(withSort).toContain('rank=score')
+    expect(decodeState(withSort)?.byScore).toBe(true)
+    expect(decodeState('rank=metric')?.byScore).toBe(false)
+    expect(decodeState('sort=wind_max_mph')?.byScore).toBe(false)
+    expect(decodeState('desc=1')?.byScore).toBe(false)
+    expect(decodeState('limit=7')?.byScore).toBeUndefined()
+  })
+
   it('reads each written link back to the same state', () => {
     expect(decodeState(encodeState(full, DEFAULT_MODEL))).toEqual(golden.full)
     expect(decodeState(encodeState(nowOnly, DEFAULT_MODEL))).toEqual(golden.nowOnly)
@@ -256,6 +272,7 @@ describe('the codec table', () => {
       'type',
       'sort',
       'desc',
+      'rank',
       'aqi',
       'clouddeck',
       'freeze',

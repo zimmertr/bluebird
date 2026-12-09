@@ -127,7 +127,8 @@
     "chart": [
       "temp",
       "precip"
-    ]
+    ],
+    "byScore": false
   },
   "nowOnly": {
     "selection": {
@@ -176,7 +177,8 @@
     },
     "forecastModel": "ecmwf_ifs025",
     "showGrid": true,
-    "gridStyle": "blocks"
+    "gridStyle": "blocks",
+    "byScore": false
   },
   "links": [
     {
@@ -195,7 +197,8 @@
         },
         "showGrid": true,
         "gridStyle": "blocks",
-        "gridReachFrac": 1
+        "gridReachFrac": 1,
+        "byScore": false
       }
     },
     {
@@ -259,7 +262,8 @@
             "start": "07:00",
             "end": "09:00"
           }
-        }
+        },
+        "byScore": false
       }
     },
     {
@@ -302,7 +306,8 @@
           "aqi": "aqi_avg",
           "cloud_deck": "cloud_deck_min_ft",
           "snow_depth": "snow_depth_max_in"
-        }
+        },
+        "byScore": false
       }
     },
     {
@@ -333,13 +338,15 @@
           "aqi": "aqi_avg",
           "cloud_deck": "cloud_deck_min_ft",
           "snow_depth": "snow_depth_max_in"
-        }
+        },
+        "byScore": false
       }
     },
     {
       "q": "sort=temp_avg_f&sort=wind_max_mph&limit=2.5",
       "dec": {
-        "sortBy": "temp_avg_f"
+        "sortBy": "temp_avg_f",
+        "byScore": false
       }
     },
     {
@@ -416,7 +423,8 @@
         ],
         "showWildfires": true,
         "showSnow": true,
-        "includeUnnamedPeaks": true
+        "includeUnnamedPeaks": true,
+        "byScore": false
       }
     },
     {

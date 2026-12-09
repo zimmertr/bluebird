@@ -270,13 +270,14 @@ export function legendSections(
             // the results header and the table's own column
             // headers. AQI reads as the bare noun, its index
             // having no unit.
-            label: byScore
-              ? SCORE_COL.label
-              : metricLabel(
-                  familyOf(sortBy),
-                  undefined,
-                  markerScale.unit,
-                ),
+            label: metricLabel(
+              familyOf(sortBy),
+              undefined,
+              markerScale.unit,
+            ),
+            // Under the score the key is the score's, and so is its name
+            // (record 0359).
+            ...(byScore ? { label: SCORE_COL.label } : {}),
             ...(snowKeyed ? { credit: { href: NOHRSC_HREF, name: 'NOHRSC' } } : {}),
             ramp: {
               css: snowKeyed ? snowRampCss() : scaleRampCss(markerScale),

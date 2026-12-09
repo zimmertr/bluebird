@@ -11,6 +11,7 @@ import {
   markerColor,
   rankedScale,
   scaleFor,
+  SCORE_SCALE,
 } from './colors'
 import { COLUMNS } from './tableColumns'
 import { scaleTicks } from './legendRamp'
@@ -866,6 +867,10 @@ describe('the cloud deck ramp', () => {
   it('wears the verdict ramp with green at the top', () => {
     expect(METRIC_SCALE.cloud_deck.colors).toEqual(VERDICT_RAMP_REVERSED)
     expect(METRIC_SCALE.cloud_deck.colors).toEqual([MAROON, PURPLE, RED, ORANGE, YELLOW, GREEN])
+    // The score wears it too (record 0359): its good end is the high one.
+    expect(SCORE_SCALE.colors).toEqual(VERDICT_RAMP_REVERSED)
+    expect(SCORE_SCALE.ink).toEqual(METRIC_SCALE.cloud_deck.ink)
+    expect(SCORE_SCALE.thresholds).toEqual([20, 35, 50, 65, 80])
     expect(METRIC_SCALE.cloud_deck.unit).toBe('ft')
   })
 
