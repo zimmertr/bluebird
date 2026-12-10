@@ -154,7 +154,6 @@ const dateless: ShareableState = {
   forecastModel: DEFAULT_MODEL,
   selection: { kind: 'days', startDate: null, endDate: null, hours: { start: '00:00', end: '23:59' } },
   sortBy: 'temp_min_f',
-  chart: ['temp'],
   showGrid: true,
   gridStyle: 'blocks',
   gridReachFrac: 0.5,
