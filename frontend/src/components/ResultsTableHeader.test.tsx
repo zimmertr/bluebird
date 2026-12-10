@@ -437,9 +437,12 @@ describe('a metric heading', () => {
     placeAt(header(/^Name/), { left: 0, top: 0, width: 100, height: 48 })
     placeAt(header(/^Elevation/), { left: 100, top: 0, width: 100, height: 48 })
     placeAt(heading, { left: 200, top: 0, width: 300, height: 24 })
+    // The heading sets its unit apart, so the whole phrase as one text is the
+    // ghost's alone.
+    expect(screen.queryByText('Wind (mph)')).toBeNull()
     fireEvent.pointerDown(heading, { clientX: 300, clientY: 12, pointerType: 'mouse' })
     fireEvent.pointerMove(document, { clientX: 20, clientY: 12, pointerType: 'mouse' })
-    expect(screen.getAllByText('Wind (mph)').length).toBeGreaterThan(1)
+    expect(screen.getByText('Wind (mph)')).toBeTruthy()
     fireEvent.pointerUp(document)
     expect(onColumnMove).toHaveBeenCalledWith(heading.getAttribute('data-col'), 'name')
   })
