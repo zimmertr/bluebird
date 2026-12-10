@@ -179,6 +179,10 @@ export interface HourlySeries {
   // `wind_dir_deg`. Null after the newest day analyzed, so a chart line stops
   // where the measurements do.
   snow_depth_in?: (number | null)[]
+  // Every hour's Bluebird score, unrounded, on the series' own grid: the
+  // row's `score_hours`, laid here by `scoreRows` so the chart reads it like
+  // any other hourly series (PR 1048). Client-populated, as the bearings are.
+  score?: (number | null)[] | null
 }
 
 // POST /api/reports (record 0339): how one run or one map load ended, the

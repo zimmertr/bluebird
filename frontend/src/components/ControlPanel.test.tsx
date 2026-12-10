@@ -136,6 +136,8 @@ function props(over: Over = {}): Props {
     sortDesc: false,
     byScore: false,
     onRankByScore: noop,
+    tripHours: 8,
+    setTripHours: noop,
     setSortDesc: noop,
     rowKeys: { ...DEFAULT_FAMILY_KEY },
     pointSample: false,

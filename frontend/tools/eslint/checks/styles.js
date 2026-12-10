@@ -443,7 +443,9 @@ export const STYLES = [
   },
   {
     // The panel's menus and the chart's open from the field shape: the model
-    // picker, the calendar, each metric's aggregate and the chart's metric.
+    // picker, the calendar, each metric's aggregate, the score's trip length
+    // and the chart's metric. At least one each, since the Metrics table has
+    // two (record 0365).
     name: 'style-menu-field',
     files: [
       'src/components/ModelPicker.tsx',
@@ -454,7 +456,7 @@ export const STYLES = [
     require: [
       {
         selector: `${MENU_BUTTON('field')}, JSXOpeningElement[name.name="MenuSelect"]`,
-        count: 1,
+        min: 1,
         message: 'Open a panel menu from the field shape: one MenuButton shape="field" or MenuSelect.',
       },
     ],

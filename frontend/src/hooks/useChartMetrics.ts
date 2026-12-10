@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { SortBy } from '../types'
+import { useCallback, useEffect, useState } from 'react'
 import {
   type ChartMetric,
   type ChartMetrics,
+  DEFAULT_CHART,
   addMetric,
-  metricForSort,
-  metricsFor,
   pickMetric,
   moveMetric, removeMetric,
   chartFamilies,
@@ -14,8 +12,8 @@ import type { ChartLayout } from '../utils/chart/chartLayout'
 import { writeViewPrefs } from '../utils/viewPrefs'
 
 /**
- * The chart's metric slots (#499): one to four families, each its own panel,
- * the first following the ranking, and the arrangement a desk picked.
+ * The chart's metric slots (#499): none to four metrics, each its own panel,
+ * and the arrangement a desk picked.
  *
  * Its own hook, called in `App.tsx` above the address bar's sync, because the
  * slots ride the share link (`chart=`) and `useUrlSync` runs before the
@@ -23,16 +21,17 @@ import { writeViewPrefs } from '../utils/viewPrefs'
  * in `utils/chart/chartData.ts` (`pickMetric`, `addMetric`, `removeMetric`,
  * `moveMetric`, and `chartFamilies` for the Metrics table's chart toggles).
  *
- * `restored` is a link's list, which the session opens on. The first slot
- * follows each NEW ranking after that; the ranking the session opened on is
- * not new, so a link's first slot is not clobbered by the mount.
+ * `restored` is a link's list, which the session opens on, and `DEFAULT_CHART`,
+ * the score alone, otherwise. No slot follows the ranking (PR 1048): what is
+ * charted is the reader's, from the Metrics table's chart buttons and the
+ * chart's own pickers, so every chart can be turned off.
  *
  * `storedLayout` is the arrangement this browser kept. It is a habit of the
  * browser's and never a link's (#864): a phone always stacks the panels, and
  * column choice and order, the same kind of setting, already live there.
  */
-export function useChartMetrics(restored: ChartMetrics | undefined, sortBy: SortBy, storedLayout: ChartLayout | null) {
-  const [metrics, setMetrics] = useState<ChartMetrics>(() => restored ?? metricsFor(sortBy))
+export function useChartMetrics(restored: ChartMetrics | undefined, storedLayout: ChartLayout | null) {
+  const [metrics, setMetrics] = useState<ChartMetrics>(() => restored ?? DEFAULT_CHART)
   // The arrangement the reader picked from the Panel layout menu, or null for
   // the panel count's own (#499). Kept while panels come and go, and drawn
   // whenever the count offers it (`layoutFor`).
@@ -40,16 +39,6 @@ export function useChartMetrics(restored: ChartMetrics | undefined, sortBy: Sort
   useEffect(() => {
     writeViewPrefs({ chartLayout: layout })
   }, [layout])
-
-  // The first slot follows each new ranking; a same-ranking refresh leaves a
-  // manually chosen metric alone (the dep is the value, not the report). Held
-  // in a ref rather than run on mount, so a restored first slot survives it.
-  const followedRef = useRef(sortBy)
-  useEffect(() => {
-    if (followedRef.current === sortBy) return
-    followedRef.current = sortBy
-    setMetrics((m) => pickMetric(m, 0, metricForSort(sortBy)))
-  }, [sortBy])
 
   // Props of the memoized chart, so each keeps one identity (#337).
   const pick = useCallback((index: number, m: ChartMetric) => setMetrics((list) => pickMetric(list, index, m)), [])

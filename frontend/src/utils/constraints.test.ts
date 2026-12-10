@@ -213,11 +213,13 @@ describe('filterConstraints', () => {
 })
 
 describe('constraint round trips', () => {
-  it('carries every bound out to the wire fields and back', () => {
+  it('carries every forecast bound out to the wire fields and back, and the score\'s nowhere', () => {
     // Every key, each with its own value, so a dropped mapping or a min and a
-    // max swapped on the way out cannot come back looking right.
+    // max swapped on the way out cannot come back looking right. The score's
+    // two are the browser's alone (PR 1048): the API returns no score.
     const c = Object.fromEntries(Object.keys(NO_CONSTRAINTS).map((k, i) => [k, i + 1])) as unknown as Constraints
-    expect(constraintsFromRequest({ ...REQUEST, ...constraintFields(c) })).toEqual(c)
+    expect(constraintsFromRequest({ ...REQUEST, ...constraintFields(c) })).toEqual({ ...c, minScore: null, maxScore: null })
+    expect(Object.keys(constraintFields(c)).some((k) => k.includes('score'))).toBe(false)
   })
 
   it('reads an unbounded request as no bounds at all', () => {
@@ -261,10 +263,28 @@ describe('invertedFamilies', () => {
   })
 
   // One table for the row and the check, covering every bound exactly once.
-  it('pairs every ranked metric with two bounds, each used once', () => {
-    expect(Object.keys(FAMILY_BOUNDS).sort()).toEqual([...RANKED_FAMILIES].sort())
+  it('pairs every ranked metric and the score with two bounds, each used once', () => {
+    expect(Object.keys(FAMILY_BOUNDS).sort()).toEqual([...RANKED_FAMILIES, 'score'].sort())
     const keys = Object.values(FAMILY_BOUNDS).flat()
     expect(new Set(keys).size).toBe(keys.length)
     expect([...keys].sort()).toEqual(Object.keys(NO_CONSTRAINTS).sort())
+  })
+})
+
+// The score's bounds (PR 1048): one number for the window, so both ends read
+// it, and a row with no score passes as every null does.
+describe('filterConstraints on the score', () => {
+  const low = resultRow({ name: 'Low', score: 40 })
+  const high = resultRow({ name: 'High', score: 85 })
+  const none = resultRow({ name: 'None', score: null })
+  const names = (rows: readonly DestinationResult[]) => rows.map((r) => r.name)
+
+  it('keeps a floor to the rows scoring at least it, and a ceiling to those under it', () => {
+    expect(names(filterConstraints([low, high, none], { ...NO_CONSTRAINTS, minScore: 60 }))).toEqual(['High', 'None'])
+    expect(names(filterConstraints([low, high, none], { ...NO_CONSTRAINTS, maxScore: 60 }))).toEqual(['Low', 'None'])
+  })
+
+  it('reads a floor over its ceiling as a contradiction', () => {
+    expect(invertedFamilies({ ...NO_CONSTRAINTS, minScore: 80, maxScore: 50 })).toEqual(['score'])
   })
 })

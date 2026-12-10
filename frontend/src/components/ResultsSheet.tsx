@@ -69,6 +69,7 @@ interface ResultsSheetView {
     | 'resultsMode'
     | 'chooseResultsMode'
     | 'bothHasRoom'
+    | 'chartless'
     | 'chartGrip'
     | 'chartPanelPx'
     | 'chartPaneRef'
@@ -136,7 +137,7 @@ export default function ResultsSheet({
   modelId,
 }: ResultsSheetProps) {
   const { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending } = resultsView
-  const { sheetRef, barRef, resultsCollapsed, toggleCollapsed, resultsMode, chooseResultsMode, bothHasRoom } = layout
+  const { sheetRef, barRef, resultsCollapsed, toggleCollapsed, resultsMode, chooseResultsMode, bothHasRoom, chartless } = layout
   const { results, windowTitle, pending, rowCount } = report
   const { selectedModelRows, hiddenModels, toggleHiddenModel, showAllModels, compareWait, compareNotes } = charts
   const {
@@ -242,6 +243,7 @@ export default function ResultsSheet({
             resultsMode={resultsMode}
             chooseResultsMode={chooseResultsMode}
             bothHasRoom={bothHasRoom}
+            chartless={chartless}
             showTable={showTable}
             sheet={sheet}
             columnsButtonRef={columnsButtonRef}

@@ -79,6 +79,8 @@ const full: ShareableState = {
     maxAqi: 50,
     minCloudDeckFt: 3000,
     maxCloudDeckFt: 15000,
+    minScore: null,
+    maxScore: null,
   },
   limit: 50,
   customCsv: 'Name,Lat,Lon\nA peak,46.85,-121.76\n',
@@ -258,9 +260,13 @@ describe('the chart param', () => {
     expect(encodeChart(['temp'])).toBe('temp')
   })
 
-  it('leaves the param out while the chart follows the ranking alone', () => {
-    expect(encodeChart(['wind'])).toBeNull()
-    expect(encodeChart(['wind', 'aqi'])).toBe('wind,aqi')
+  // The score alone is a fresh session's chart (PR 1048), and none is
+  // written as a word.
+  it('leaves the param out for the score alone, and writes none', () => {
+    expect(encodeChart(['score'])).toBeNull()
+    expect(encodeChart(['wind'])).toBe('wind')
+    expect(encodeChart(['score', 'aqi'])).toBe('score,aqi')
+    expect(encodeChart([])).toBe('none')
   })
 
   it('makes a link by itself', () => {
@@ -277,6 +283,8 @@ describe('the chart param', () => {
     expect(decodeState('chart=temp,temp')?.chart).toEqual(['temp'])
     expect(decodeState('chart=temp,wind,aqi,precip,freeze')?.chart).toEqual(['temp', 'wind', 'aqi', 'precip'])
     expect(decodeState('chart=,&limit=50')?.chart).toBeUndefined()
+    expect(decodeState('chart=none')?.chart).toEqual([])
+    expect(decodeState('chart=score,temp')?.chart).toEqual(['score', 'temp'])
   })
 })
 

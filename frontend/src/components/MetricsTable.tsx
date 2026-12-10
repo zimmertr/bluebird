@@ -41,6 +41,7 @@ import {
 } from '../metrics'
 import { Constraints, hasConstraints } from '../utils/clientAnalyze'
 import { FAMILY_BOUNDS, invertedFamilies } from '../utils/constraints'
+import { TRIP_HOURS, type TripHours } from '../utils/score/windowScore'
 import { ALL_ANSWERED, type UnansweredMetrics } from '../utils/metricReach'
 import { DEFAULT_LIMIT, clampLimit } from '../utils/urlState'
 
@@ -181,6 +182,23 @@ const BOX_PLACEHOLDER: Record<MetricFamily, string> = {
   aqi: 'aqi',
 }
 
+// The score's row bounds the window score at both ends, 0 to 100, and its
+// empty box names the score the way the air-quality row's names its index,
+// there being no unit to show (record 0365).
+const SCORE_BOUNDS = {
+  id: 'score',
+  hint: ['The score must be at least this.', 'The score must be at most this.'],
+} as const
+
+// Where the metric rows have their aggregate, the score's row has the length
+// of the stretch of daylight it reads (record 0361): the same menu, the
+// lengths in hours.
+const TRIP_OPTIONS = TRIP_HOURS.map((hours) => ({ value: String(hours), label: `${hours} hr` }))
+
+// The order a Shift range walks the chart toggles in: the score's row, then
+// the metrics', as they stand in the table.
+const CHART_ROWS: readonly ChartMetric[] = ['score', ...RANKED_FAMILIES]
+
 // Each row's aggregate menu at a desk (record 0201): the keys its family
 // ranks by, in the words the native select's options carried.
 const AGGREGATE_OPTIONS = Object.fromEntries(
@@ -206,6 +224,9 @@ interface Props {
   byScore: boolean
   /** Rank by the score. A metric's radio or a direction lets go of it. */
   onRankByScore: () => void
+  /** How long a stretch of daylight the score reads (record 0361). */
+  tripHours: TripHours
+  setTripHours: (h: TripHours) => void
   // Each metric row's aggregate choice (#291), active row included. App owns
   // the invariant that the active family's entry equals sortBy; changing any
   // row's dropdown goes through setSortBy, which is what makes a dropdown
@@ -235,8 +256,9 @@ interface Props {
   // outside its coverage. The grey row is the whole message; the line that
   // blocks a ranking on one is the Analyze button's.
   unanswered?: UnansweredMetrics
-  // The results chart's panels, first the ranking's (`useChartMetrics`), and
-  // the press that draws metrics as panels or takes them away (record 0290).
+  // The results chart's panels (`useChartMetrics`), and the press that draws
+  // metrics as panels or takes them away (records 0290 and 0365). Any of them,
+  // the score's included, can be taken away.
   charted: ChartMetrics
   onChart: (keys: readonly ChartMetric[], on: boolean) => void
   // A desk's card opens and collapses the section under its heading (record 0363).
@@ -254,6 +276,8 @@ export default function MetricsTable({
   setSortDesc,
   byScore,
   onRankByScore,
+  tripHours,
+  setTripHours,
   rowKeys,
   pointSample,
   constraints,
@@ -288,18 +312,37 @@ export default function MetricsTable({
   const inverted = new Set(invertedFamilies(constraints))
 
   // A chart toggle's press, with Shift reaching every row between it and the
-  // last one pressed (record 0209). The rows a range crosses that take no
-  // press, the ranking's and a greyed one, are left out; past the chart's
-  // cap a range draws what fits (`chartFamilies`). The table is always open,
-  // so the anchor lives as long as the panel does.
+  // last one pressed (record 0209). A greyed row a range crosses is left out;
+  // past the chart's cap a range draws what fits (`chartFamilies`). No row is
+  // held on: the chart may be empty, and then the results show the table
+  // alone (record 0365). The table is always open, so the anchor lives as
+  // long as the panel does.
   const pressRange = useShiftRange(true)
   const full = charted.length >= MAX_CHART_PANELS
-  function toggleChart(family: MetricFamily, e: SyntheticEvent) {
-    const on = !charted.includes(family)
-    const keys = pressRange(RANKED_FAMILIES, family, shiftHeld(e)) as MetricFamily[]
+  const greyed = (key: ChartMetric) => key !== 'score' && unanswered.has(key)
+  function toggleChart(key: ChartMetric, e: SyntheticEvent) {
+    const on = !charted.includes(key)
+    const keys = pressRange(CHART_ROWS, key, shiftHeld(e)) as ChartMetric[]
     onChart(
-      keys.filter((key) => key !== charted[0] && !unanswered.has(key)),
+      keys.filter((k) => !greyed(k)),
       on,
+    )
+  }
+  // One row's chart toggle. No title: a tooltip does not exist on touch, and
+  // the pressed state is announced.
+  function chartToggle(key: ChartMetric, name: string, inert: boolean) {
+    const drawn = charted.includes(key)
+    return (
+      <button
+        type="button"
+        aria-label={`Show ${name} on the chart`}
+        aria-pressed={drawn}
+        disabled={inert || (!drawn && full)}
+        onClick={(e) => toggleChart(key, e)}
+        className={`${METRIC_CHART.toggle} ${drawn ? METRIC_CHART.on : METRIC_CHART.off}`}
+      >
+        <IconChart filled={drawn} />
+      </button>
     )
   }
 
@@ -387,24 +430,6 @@ export default function MetricsTable({
           title={LIMIT_NOTE}
           className={`${METRIC_BOX_WIDE} col-span-2`}
         />
-        {/* The score's row (record 0359), the first of the radios and the one
-            a new visit opens on: one number for the whole day out, so it
-            carries no aggregate and no bounds, and it stands over the heads
-            of the columns it has none of. It ranks best first, so neither
-            direction above is lit while it is picked, and a press on either,
-            or on a metric's radio, is a ranking by that metric. */}
-        <div className={`col-span-4 flex min-w-0 items-center ${METRIC_LABEL_PITCH}`}>
-          <label className={`${CHOICE_ROW} min-w-0 flex-1`}>
-            <input
-              type="radio"
-              name="sort_metric"
-              checked={byScore}
-              onChange={onRankByScore}
-              className={CHOICE_INPUT}
-            />
-            <span className="truncate">{SCORE_COL.label}</span>
-          </label>
-        </div>
         {/* The box columns' headings, the two aggregate names: for most
             rows that is literally what a box bounds (see BOUNDS). The
             unit moved from the label into each box's placeholder, because
@@ -426,11 +451,62 @@ export default function MetricsTable({
             {aggregate}
           </span>
         ))}
+        {/* The score's row (records 0359 and 0365), the first of the radios
+            and the one a new visit opens on. It ranks best first, so neither
+            direction above is lit while it is picked, and a press on either,
+            or on a metric's radio, is a ranking by that metric. It charts and
+            bounds like the rows under it; where they pick an aggregate, it
+            picks the trip length, which re-scores the held hours and fetches
+            nothing. */}
+        <div className={`flex min-w-0 items-center ${METRIC_LABEL_PITCH} ${pointSample ? 'col-span-2' : ''}`}>
+          <label className={`${CHOICE_ROW} min-w-0 flex-1`}>
+            <input
+              type="radio"
+              name="sort_metric"
+              checked={byScore}
+              onChange={onRankByScore}
+              className={CHOICE_INPUT}
+            />
+            <span className="truncate">{SCORE_COL.label}</span>
+          </label>
+          {chartToggle('score', SCORE_COL.label, false)}
+        </div>
+        {!pointSample && (
+          <div className={`relative flex ${byScore ? '' : MUTED}`}>
+            <MenuSelect
+              label="Trip length"
+              value={String(tripHours)}
+              options={TRIP_OPTIONS}
+              onChange={(v) => setTripHours(Number(v) as TripHours)}
+              sheet={phone}
+              className={`${SELECT_W_AGGREGATE} px-2 py-0.5`}
+            />
+          </div>
+        )}
+        {EDGES.map(([edge, aggregate], i) => (
+          <input
+            key={edge}
+            id={`${SCORE_BOUNDS.id}-${edge}`}
+            type="number"
+            step={1}
+            min={0}
+            max={100}
+            placeholder="score"
+            aria-label={`${SCORE_COL.label} ${aggregate}. ${SCORE_BOUNDS.hint[i]}`}
+            aria-invalid={inverted.has('score') ? true : undefined}
+            value={constraints[FAMILY_BOUNDS.score[i]] ?? ''}
+            onChange={(e) =>
+              setConstraints({
+                ...constraints,
+                [FAMILY_BOUNDS.score[i]]: e.target.value === '' ? null : Number(e.target.value),
+              })
+            }
+            className={`${METRIC_BOX} ${DISABLED}`}
+          />
+        ))}
         {RANKED_FAMILIES.map((family) => {
           const rowKey = rowKeys[family]
           const isActive = !byScore && familyOf(sortBy) === family
-          const drawn = charted.includes(family)
-          const first = charted[0] === family
           const bounds = BOUNDS[family]
           const edgeKeys = FAMILY_BOUNDS[family]
           // The window or the models cannot answer this metric: its radio, its
@@ -461,25 +537,7 @@ export default function MetricsTable({
                   />
                   <span className="truncate">{NOUN[family]}</span>
                 </label>
-                {/* The results chart's panel for this metric (record 0290).
-                    The first panel's is lit and takes no press, because the
-                    chart keeps that slot for the ranking; it is the ranked
-                    row's unless a link or the chart's own picker put another
-                    metric there. No title: a tooltip does not exist on touch,
-                    and the pressed state is announced. */}
-                <button
-                  type="button"
-                  aria-label={`Show ${NOUN[family]} on the chart`}
-                  aria-pressed={drawn}
-                  aria-disabled={first || undefined}
-                  disabled={inert || (!drawn && full)}
-                  onClick={(e) => {
-                    if (!first) toggleChart(family, e)
-                  }}
-                  className={`${METRIC_CHART.toggle} ${drawn ? METRIC_CHART.on : METRIC_CHART.off}`}
-                >
-                  <IconChart filled={drawn} />
-                </button>
+                {chartToggle(family, NOUN[family], inert)}
               </div>
               {!pointSample && (
                 // flex, not block: an inline-level select in a block

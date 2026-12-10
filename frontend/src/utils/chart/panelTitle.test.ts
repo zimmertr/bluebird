@@ -78,8 +78,9 @@ describe('the title drag', () => {
     expect(slotAt(boxes, all, 250, 105, 4)).toBe(3)
   })
 
-  it('takes no drop on the first slot, a held panel, or outside every box', () => {
-    expect(slotAt(boxes, all, 150, 50, 4)).toBeNull()
+  // The first slot takes a drop like any other (PR 1048).
+  it('takes a drop on the first slot, and none on a held panel or outside every box', () => {
+    expect(slotAt(boxes, all, 150, 50, 4)).toBe(0)
     expect(slotAt(boxes, [true, true, false, true], 150, 150, 4)).toBeNull()
     expect(slotAt(boxes, all, 150, 400, 4)).toBeNull()
     expect(slotAt(boxes, all, -20, 150, 4)).toBeNull()

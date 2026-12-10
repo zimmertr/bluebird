@@ -855,7 +855,7 @@ describe('TimeSeriesChart with more than one metric', () => {
     expect(rowShare()).toBe('1')
     expect(cross.style.transform).toBe('')
     expect(cross.style.willChange).toBe('')
-    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(4)
     press(cross, 5000)
     press(cross, 5100)
     expect(colShare()).toBe('0.5')
@@ -878,7 +878,8 @@ describe('TimeSeriesChart with more than one metric', () => {
     expect(last(chart.charts, 2).every((c) => c.onMouseMove !== undefined)).toBe(true)
   })
 
-  it('stands a picker per slot at a desk, an × after each but the first and a + after the last', () => {
+  // Every picker carries its ×, the first's too (PR 1048): no slot is the ranking's.
+  it('stands a picker per slot at a desk, an × after each and a + after the last', () => {
     const onAdd = vi.fn()
     const onRemove = vi.fn()
     render(<TimeSeriesChart {...props({ ...TWO, metrics: ['precip', 'temp', 'wind'], onAdd, onRemove })} />)
@@ -886,29 +887,34 @@ describe('TimeSeriesChart with more than one metric', () => {
       expect(screen.getByRole('button', { name: new RegExp(`^${name}`) })).toBeTruthy()
     }
     const temp = CHART_METRICS.find((m) => m.key === 'temp')!.label
-    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: `Remove ${temp}` }))
     expect(onRemove).toHaveBeenCalledWith(1)
+    const precip = CHART_METRICS.find((m) => m.key === 'precip')!.label
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${precip}` }))
+    expect(onRemove).toHaveBeenLastCalledWith(0)
     const add = screen.getByRole('button', { name: 'Add a panel' }) as HTMLButtonElement
     expect(add.disabled).toBe(false)
     fireEvent.click(add)
     expect(onAdd).toHaveBeenCalled()
   })
 
-  // The panels follow the row (#499; TJ 2026-10-30): every picker but the
-  // first has a grip; the arrow keys move it one place and a drag over the
-  // row lands it on the nearest slot. Nothing moves into the first slot.
+  // The panels follow the row (#499; TJ 2026-10-30): every picker has a grip
+  // while there are two (PR 1048); the arrow keys move it one place and a
+  // drag over the row lands it on the nearest slot, the first included.
   it('moves a panel with its grip, by the arrow keys and by a drag', () => {
     const onMove = vi.fn()
     const { container } = render(<TimeSeriesChart {...props({ ...FOUR, onMove })} />)
     const label = (k: string) => CHART_METRICS.find((m) => m.key === k)!.label
     const grips = screen.getAllByRole('button', { name: /^Move / })
-    expect(grips).toHaveLength(3)
+    expect(grips).toHaveLength(4)
     const second = screen.getByRole('button', { name: `Move ${label('temp')}` })
     fireEvent.keyDown(second, { key: 'ArrowRight' })
     expect(onMove).toHaveBeenLastCalledWith(1, 2)
     fireEvent.keyDown(second, { key: 'ArrowLeft' })
-    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenLastCalledWith(1, 0)
+    fireEvent.keyDown(screen.getByRole('button', { name: `Move ${label('precip')}` }), { key: 'ArrowLeft' })
+    expect(onMove).toHaveBeenCalledTimes(2)
 
     // The slots stand 200px apart on one line; a drag from slot 3 to over
     // slot 1 shows the drop bar there and lands it on release.
@@ -1353,12 +1359,10 @@ describe('TimeSeriesChart panel titles', () => {
     expect(texts(container)).toEqual(['wind', 'precip', 'aqi', 'temp'].map((k) => label(k as ChartMetric)))
   })
 
-  it('makes the first title a label and every other a handle that lights under the pointer', () => {
+  // The first title drags too (PR 1048): no slot is the ranking's.
+  it('makes every title a handle that lights under the pointer', () => {
     const { container } = render(<TimeSeriesChart {...props({ metrics: FOUR })} />)
-    const [first, ...rest] = titles(container)
-    expect(first.className).not.toContain('cursor-grab')
-    expect(first.className).not.toContain(ACCENT.hoverText)
-    for (const t of rest) {
+    for (const t of titles(container)) {
       expect(t.className).toContain(CHART_PANEL_TITLE.grab)
       expect(t.className).toContain(ACCENT.hoverText)
     }
@@ -1403,7 +1407,7 @@ describe('TimeSeriesChart panel titles', () => {
     release({ x: 158, y: 50 })
     expect(onMove.mock.calls).toEqual([[3, 1]])
     expect(texts(container)).toEqual(['precip', 'aqi', 'temp', 'wind'].map((k) => label(k as ChartMetric)))
-    expect(grips()).toEqual(['aqi', 'temp', 'wind'].map((k) => `Move ${label(k as ChartMetric)}`))
+    expect(grips()).toEqual(['precip', 'aqi', 'temp', 'wind'].map((k) => `Move ${label(k as ChartMetric)}`))
     // Keyed by metric, so the panel that moved is the same element.
     expect(titleOf(container, 'aqi').closest('[data-chart-box]')).toBe(aqiBox)
     expect(container.querySelectorAll('[data-chart-box]')[1]).toBe(aqiBox)
@@ -1432,11 +1436,11 @@ describe('TimeSeriesChart panel titles', () => {
     expect(ghost()).toBeUndefined()
   })
 
-  it('changes nothing on a drop on the first slot, its own slot, or outside every panel', () => {
+  it('changes nothing on a drop on its own slot or outside every panel', () => {
     const onMove = vi.fn()
     const { container } = render(<Held start={FOUR} layout="row" onMove={onMove} />)
     layOut(container)
-    for (const at of [{ x: 50, y: 50 }, { x: 380, y: 50 }, { x: 200, y: 400 }]) {
+    for (const at of [{ x: 380, y: 50 }, { x: 200, y: 400 }]) {
       dragTitle(titleOf(container, 'aqi'), { x: 350, y: 10 }, at)
       expect(bar(container).hidden).toBe(true)
       release(at)
@@ -1447,10 +1451,6 @@ describe('TimeSeriesChart panel titles', () => {
     fireEvent.pointerMove(document, { pointerId: 1, clientX: 352, clientY: 11 })
     expect(ghost()).toBeUndefined()
     fireEvent.pointerUp(document, { pointerId: 1, clientX: 352, clientY: 11 })
-    // The first title takes no drag at all.
-    dragTitle(titleOf(container, 'precip'), { x: 60, y: 10 }, { x: 260, y: 50 })
-    expect(ghost()).toBeUndefined()
-    release({ x: 260, y: 50 })
     expect(onMove).not.toHaveBeenCalled()
     expect(texts(container)).toEqual(FOUR.map(label))
   })

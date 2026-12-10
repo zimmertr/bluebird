@@ -26,7 +26,7 @@ import { urlNeedsSync } from './urlSync'
 import { MAX_CUSTOMZ_CHARS, URL_PARAMS, escapeQueryText, unescapeQueryText } from './urlParams'
 import { compressToEncodedURIComponent } from 'lz-string'
 import { place } from '../testSupport/fixtures'
-import { metricsFor } from './chart/chartData'
+import { DEFAULT_CHART } from './chart/chartData'
 import { MAX_POLYGON_POINTS } from './drawGeometry'
 
 // The candidate cap as the app hands it over at mount, which is the hook's
@@ -105,7 +105,7 @@ const base: ShareableState = {
   pins: [],
   removed: [],
   tableSort: null,
-  chart: metricsFor(DEFAULT_SORT),
+  chart: DEFAULT_CHART,
   view: null,
 }
 
@@ -146,7 +146,7 @@ const pristine: ShareableState = {
   pins: [],
   removed: [],
   tableSort: null,
-  chart: metricsFor(DEFAULT_SORT),
+  chart: DEFAULT_CHART,
   view: null,
 }
 
@@ -559,6 +559,8 @@ describe('encodeState', () => {
       maxAqi: 100,
       minCloudDeckFt: 5000,
       maxCloudDeckFt: 14000,
+      minScore: 60,
+      maxScore: 95,
     }
     const qs = encodeState({ ...base, constraints }, DEFAULT_MODEL)
     // Plain numbers under names you can guess, which is the whole convention:
@@ -568,6 +570,9 @@ describe('encodeState', () => {
     expect(new URLSearchParams(qs).get('maxprecip')).toBe('0.1')
     expect(new URLSearchParams(qs).get('minsnowfall')).toBe('2')
     expect(new URLSearchParams(qs).get('minsnow')).toBe('12')
+    // The score's two (PR 1048).
+    expect(new URLSearchParams(qs).get('minscore')).toBe('60')
+    expect(new URLSearchParams(qs).get('maxscore')).toBe('95')
     expect(new URLSearchParams(qs).get('minclouddeck')).toBe('5000')
     expect(new URLSearchParams(qs).get('maxclouddeck')).toBe('14000')
     expect(decodeState(`?${qs}`)?.constraints).toEqual(constraints)

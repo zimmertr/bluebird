@@ -260,6 +260,9 @@ export function scoreRows(
     const s = scoreRow(row, times, tripHours)
     const scored: DestinationResult = {
       ...row,
+      // The hours on the series too, so the chart draws the score like any
+      // other hourly line (PR 1048).
+      series: row.series ? { ...row.series, score: s.hours } : row.series,
       score: s.score,
       score_exact: s.exact,
       score_raw_lost: s.rawLost,

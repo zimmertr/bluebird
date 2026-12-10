@@ -134,9 +134,9 @@ export interface ShareableState {
   // The link carries it because the order on screen is part of what a shared
   // report says; `usePresentedReport` owns when it is set.
   tableSort: { key: SortKey; desc: boolean } | null
-  // The chart's metric slots (#499), one to four, first panel first.
-  // Written only when there is more than one or the first is not the
-  // ranking's family, because a chart that follows the ranking is a fresh one.
+  // The chart's metric slots (#499), none to four, first panel first.
+  // Written only when they are not the score alone, the chart a fresh session
+  // draws (PR 1048).
   chart: ChartMetrics
   // The map camera, or null before the map has reported one. It is written
   // only in a link that exists: an app move never makes a link by itself, and

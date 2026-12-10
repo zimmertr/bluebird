@@ -58,6 +58,8 @@ interface ResultsBarProps {
   resultsMode: ResultsMode
   chooseResultsMode: (mode: ResultsMode) => void
   bothHasRoom: boolean
+  /** Nothing is charted (PR 1048): Chart and Both grey, as Both does without the room. */
+  chartless?: boolean
   /** Whether the results area shows, which is when Columns and Models stand. */
   showTable: boolean
   /**
@@ -111,6 +113,7 @@ export default function ResultsBar({
   resultsMode,
   chooseResultsMode,
   bothHasRoom,
+  chartless = false,
   showTable,
   sheet,
   columnsButtonRef,
@@ -287,7 +290,8 @@ export default function ResultsBar({
               <div className={SEGMENT_DIVIDER} />
               <button
                 onClick={() => chooseResultsMode('chart')}
-                className={`${SEGMENT_ITEM} ${BAR_PRESS} ${resultsMode === 'chart' ? ACCENT.fill : SEGMENT_IDLE}`}
+                disabled={chartless}
+                className={`${SEGMENT_ITEM} ${BAR_PRESS} ${DISABLED} ${resultsMode === 'chart' ? ACCENT.fill : SEGMENT_IDLE}`}
                 aria-pressed={resultsMode === 'chart'}
                 aria-label="Show chart only"
               >
@@ -301,7 +305,7 @@ export default function ResultsBar({
                   again, which is the same call Clear filters made. */}
               <button
                 onClick={() => chooseResultsMode('both')}
-                disabled={!bothHasRoom}
+                disabled={!bothHasRoom || chartless}
                 className={`${SEGMENT_ITEM} ${BAR_PRESS} ${DISABLED} ${resultsMode === 'both' ? ACCENT.fill : SEGMENT_IDLE}`}
                 aria-pressed={resultsMode === 'both'}
                 // Holds the word the button shows, for a reader using voice

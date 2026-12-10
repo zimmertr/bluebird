@@ -18,6 +18,7 @@ import { ForecastSelection } from '../utils/calendar/calendar'
 import { type ForecastModelOption } from '../hooks/useCapabilities'
 import { logoUrl } from '../logo'
 import type { ChartMetric, ChartMetrics } from '../utils/chart/chartData'
+import type { TripHours } from '../utils/score/windowScore'
 
 // The panel's frame: the header, the three sections and the footer, and the
 // state they share. Each section is its own component taking only the inputs
@@ -57,6 +58,8 @@ interface Props {
   setSortDesc: (d: boolean) => void
   byScore: boolean
   onRankByScore: () => void
+  tripHours: TripHours
+  setTripHours: (h: TripHours) => void
   rowKeys: Record<MetricFamily, SortBy>
   // Whether the panel's When selection is one hourly stamp, handed through to
   // the Metrics table. It reads the selection and not the analyzed report,
@@ -130,6 +133,8 @@ export default function ControlPanel({
   setSortDesc,
   byScore,
   onRankByScore,
+  tripHours,
+  setTripHours,
   rowKeys,
   pointSample,
   constraints,
@@ -286,6 +291,8 @@ export default function ControlPanel({
           setSortDesc={setSortDesc}
           byScore={byScore}
           onRankByScore={onRankByScore}
+          tripHours={tripHours}
+          setTripHours={setTripHours}
           rowKeys={rowKeys}
           pointSample={pointSample}
           constraints={constraints}

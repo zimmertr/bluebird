@@ -254,7 +254,7 @@ export function analyzeGateFor(i: AnalyzeGateInputs): {
       archiveCloud: rankFamily === 'cloud_deck' && rankGap === 'archive',
       archiveFreeze: rankFamily === 'freeze' && rankGap === 'archive',
       aqiHorizon: rankFamily === 'aqi' && rankGap === 'horizon',
-      boundOrder: i.constraints !== undefined && invertedFamilies(i.constraints).some((f) => !unanswered.has(f)),
+      boundOrder: i.constraints !== undefined && invertedFamilies(i.constraints).some((f) => f === 'score' || !unanswered.has(f)),
       modelDomain: source === 'archive' ? null : modelOutsideDomain(selected, i.points ?? []),
     },
     freezeGaps,

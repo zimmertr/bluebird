@@ -25,7 +25,7 @@ import { isSortKey } from './tableColumns'
 import { parseCustomCsv } from './customDestinations'
 import type { DecodeLimits, ShareableState } from './urlState'
 import { clamp, roundTo } from './numbers'
-import { MAX_CHART_PANELS, isChartMetric, metricForSort } from './chart/chartData'
+import { DEFAULT_CHART, MAX_CHART_PANELS, isChartMetric } from './chart/chartData'
 import { presetListById } from './presetLists'
 import { MAX_AREAS } from './drawGeometry'
 import { DEFAULT_TRIP_HOURS, TRIP_HOURS, type TripHours } from './score/windowScore'
@@ -145,13 +145,15 @@ const PLACE_KIND = /^[\p{L}\p{N} ]*$/u
 const round = (n: number): number => roundTo(n, POLY_PRECISION)
 
 /**
- * Whether the chart shows something other than a fresh session's (#499):
- * more than one panel, or a first panel the reader moved off the ranking's
- * family.
+ * Whether the chart shows something other than a fresh session's (#499): any
+ * list but the score alone (PR 1048), none included.
  */
 export function chartDiffers(state: ShareableState): boolean {
-  return state.chart.length > 1 || state.chart[0] !== metricForSort(state.sortBy)
+  return state.chart.length !== DEFAULT_CHART.length || state.chart.some((m, i) => m !== DEFAULT_CHART[i])
 }
+
+/** The word a link writes for a chart with no panel. */
+const NO_CHART = 'none'
 
 /** Whether a ring is worth writing: three corners at least. */
 function ringWritable(polygon: GeoPolygon): boolean {
@@ -559,14 +561,19 @@ export const URL_PARAMS: readonly ParamCodec[] = [
     },
   },
   // The chart's metrics (#499): every panel's, first panel first, comma
-  // joined, `chart=precip,temp,wind,aqi`, and `chart=temp` for one panel.
-  // Written only when it differs from the chart a fresh session draws. Read
-  // tolerantly: an unknown name is dropped, a repeat is dropped, and a name
-  // past the fourth is ignored, since the chart has four slots.
+  // joined, `chart=precip,temp,wind,aqi`, `chart=temp` for one panel and
+  // `chart=none` for none (PR 1048). Written only when it differs from the
+  // chart a fresh session draws, the score alone. Read tolerantly: an unknown
+  // name is dropped, a repeat is dropped, and a name past the fourth is
+  // ignored, since the chart has four slots.
   {
     key: 'chart',
-    encode: (state) => (chartDiffers(state) ? state.chart.join(',') : null),
+    encode: (state) => (chartDiffers(state) ? (state.chart.length === 0 ? NO_CHART : state.chart.join(',')) : null),
     decode: (raw, out) => {
+      if (raw === NO_CHART) {
+        out.chart = []
+        return
+      }
       const names = raw.split(',').filter(isChartMetric)
       const unique = names.filter((m, i) => names.indexOf(m) === i)
       if (unique.length > 0) out.chart = unique.slice(0, MAX_CHART_PANELS)
@@ -637,6 +644,9 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   bound('maxaqi', 'maxAqi'),
   bound('minclouddeck', 'minCloudDeckFt'),
   bound('maxclouddeck', 'maxCloudDeckFt'),
+  // The Bluebird score's two (PR 1048), named as the others are.
+  bound('minscore', 'minScore'),
+  bound('maxscore', 'maxScore'),
   // Every area, in the order drawn, joined by `_` (record 0355); a link from
   // before several areas carries one and opens the same. Each ring is read on
   // its own, so a malformed one is dropped and said while the rest open, and

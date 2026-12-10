@@ -75,6 +75,8 @@ const KNOBS = {
   sortDesc: false,
   byScore: false,
   rankByScore: () => {},
+  tripHours: 8 as const,
+  setTripHours: NOOP,
   setSortDesc: NOOP,
   rowKeys: DEFAULT_FAMILY_KEY,
   constraints: NO_CONSTRAINTS,

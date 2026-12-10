@@ -132,6 +132,12 @@ export interface ResultsLayoutInputs {
    */
   tallResults?: boolean
   /**
+   * Nothing is charted (PR 1048): every chart button in the Metrics table is
+   * off, so the results draw the table alone whatever mode was chosen, and
+   * the bar greys Chart and Both.
+   */
+  chartless?: boolean
+  /**
    * The reader has the forecast player on, so a phone's full sheet leaves it
    * room above the Analyze button (#696, `PLAYER_ROOM_PX`).
    */
@@ -168,6 +174,7 @@ export function useResultsLayout({
   restView = null,
   fullOverride = false,
   tallResults = false,
+  chartless = false,
   playerOn = false,
   safeBottomPx = 0,
 }: ResultsLayoutInputs) {
@@ -426,11 +433,15 @@ export function useResultsLayout({
   const bothHasRoom = bothFits(usableH, {
     mapMinPx: isDesktop ? undefined : draggedMapFloorPx(2, playerOn),
   })
-  const resultsMode = heldResultsMode(resolveResultsMode(modePref, lastPanelRef.current, bothHasRoom), {
-    pendingOnly: response === null,
-    pressed: pressedRef.current,
-    isDesktop,
-  })
+  // With nothing charted the table stands alone, and the reader's mode is
+  // kept for when a chart is turned on again (PR 1048).
+  const resultsMode = chartless
+    ? 'table'
+    : heldResultsMode(resolveResultsMode(modePref, lastPanelRef.current, bothHasRoom), {
+        pendingOnly: response === null,
+        pressed: pressedRef.current,
+        isDesktop,
+      })
   // Which panels are visible: the mode and the collapse chevron alone decide.
   // Deliberately NOT gated on having data — a mode with nothing to draw shows
   // its empty panel (the chart with no analysis renders bare axes), because a
@@ -912,6 +923,7 @@ export function useResultsLayout({
     resultsMode,
     chooseResultsMode,
     bothHasRoom,
+    chartless,
     chartShowing,
     chartPanelPx,
     tablePanelPx,

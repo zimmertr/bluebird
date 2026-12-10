@@ -84,6 +84,8 @@ interface AppDrawerProps {
     | 'setSortDesc'
     | 'byScore'
     | 'rankByScore'
+    | 'tripHours'
+    | 'setTripHours'
     | 'rowKeys'
     | 'constraints'
     | 'setConstraints'
@@ -179,6 +181,8 @@ export default function AppDrawer({
     setSortDesc,
     byScore,
     rankByScore,
+    tripHours,
+    setTripHours,
     rowKeys,
     constraints,
     setConstraints,
@@ -234,6 +238,8 @@ export default function AppDrawer({
       setSortDesc={setSortDesc}
       byScore={byScore}
       onRankByScore={rankByScore}
+      tripHours={tripHours}
+      setTripHours={setTripHours}
       rowKeys={rowKeys}
       pointSample={panelPointSample}
       constraints={constraints}

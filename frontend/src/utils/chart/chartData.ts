@@ -2,16 +2,16 @@ import { DestinationResult, HourlySeries, SortBy } from '../../types'
 import { cloudDeckMark } from '../cloudDeckMark'
 import { HOURLY_UNIT, MetricFamily, RANKED_FAMILIES, familyOf, formatPrecipRate, metricLabel } from '../../metrics'
 import { setKey } from '../points'
-import { TYPE_COL } from '../tableColumns'
+import { SCORE_COL, TYPE_COL } from '../tableColumns'
 import { clamp, grouped as groupDigits } from '../numbers'
 import { HOUR_MS } from '../forecastWindow'
 
 /**
- * The families this chart can plot, which is every one: each is an hourly
- * series. Snow depth's is its daily analyses spread over each day's hours,
- * and stops at the newest day analyzed (#849).
+ * What this chart can plot: the Bluebird score's hours (PR 1048) and every
+ * family, each an hourly series. Snow depth's is its daily analyses spread
+ * over each day's hours, and stops at the newest day analyzed (#849).
  */
-export type ChartMetric = MetricFamily
+export type ChartMetric = MetricFamily | 'score'
 
 const SERIES_FIELD: Record<ChartMetric, keyof HourlySeries> = {
   precip: 'precip_in',
@@ -22,16 +22,23 @@ const SERIES_FIELD: Record<ChartMetric, keyof HourlySeries> = {
   snow_depth: 'snow_depth_in',
   aqi: 'aqi',
   cloud_deck: 'cloud_deck_ft',
+  score: 'score',
+}
+
+/** An hour's unit on the chart; the score has none, being points out of 100. */
+export function hourlyUnit(metric: ChartMetric): string {
+  return metric === 'score' ? '' : HOURLY_UNIT[metric]
 }
 
 // The chart's metric select, in option order: the panel's, alphabetical by noun
 // (record 0222). No aggregate: these plot the raw hourly series, so a point is
 // that hour's own value rather than anything reduced over the window, and its
 // unit is an hour's (`in/hr` for precipitation, where the window's is `in`).
-export const CHART_METRICS: { key: ChartMetric; label: string }[] = RANKED_FAMILIES.map((key) => ({
-  key,
-  label: metricLabel(key, null, HOURLY_UNIT[key]),
-}))
+// The score leads, as its row leads the Metrics table (PR 1048).
+export const CHART_METRICS: { key: ChartMetric; label: string }[] = [
+  { key: 'score', label: SCORE_COL.label },
+  ...RANKED_FAMILIES.map((key) => ({ key, label: metricLabel(key, null, HOURLY_UNIT[key]) })),
+]
 
 // The chart opens on whatever metric the results were ranked by.
 //
@@ -43,9 +50,9 @@ export function metricForSort(sortBy: SortBy): ChartMetric {
 }
 
 /**
- * The chart's metric slots (#499), top left first: one to four distinct
- * families, each drawn as its own panel. The first is the primary, which
- * follows the ranking.
+ * The chart's metric slots (#499), top left first: none to four distinct
+ * metrics, each drawn as its own panel. No slot is the ranking's (PR 1048):
+ * with none the results show the table alone.
  */
 export type ChartMetrics = readonly ChartMetric[]
 
@@ -56,14 +63,11 @@ export type ChartMetrics = readonly ChartMetric[]
  */
 export const MAX_CHART_PANELS = 4
 
-/** The slots a session opens on: the ranking's family alone. */
-export function metricsFor(sortBy: SortBy): ChartMetrics {
-  return [metricForSort(sortBy)]
-}
+/** The slots a session opens on: the score alone, the ranking it opens on (PR 1048). */
+export const DEFAULT_CHART: ChartMetrics = ['score']
 
 /**
- * Put a metric in slot `index`, from its picker or (slot 0) from a new
- * ranking. One rule for every slot: a metric another slot already holds swaps
+ * Put a metric in slot `index`, from its picker. One rule for every slot: a metric another slot already holds swaps
  * the two rather than drawing one family twice, so precipitation over
  * temperature ranked by temperature becomes temperature over precipitation.
  * Answers the same list when nothing moves, so a memoized chart is handed the
@@ -85,20 +89,19 @@ export function addMetric(metrics: ChartMetrics): ChartMetrics {
   return unused ? [...metrics, unused.key] : metrics
 }
 
-/** Take slot `index` away. Never the first, which the ranking keeps. */
+/** Take slot `index` away, any slot, the last included (PR 1048). */
 export function removeMetric(metrics: ChartMetrics, index: number): ChartMetrics {
-  if (index <= 0 || index >= metrics.length) return metrics
+  if (index < 0 || index >= metrics.length) return metrics
   return metrics.filter((_, i) => i !== index)
 }
 
 /**
  * Move the panel in slot `from` to slot `to` (#499; TJ 2026-10-30), the
  * others closing up behind it, so the panels follow the row's new order.
- * The first slot never moves and nothing moves into it: it is the
- * ranking's. A move that changes nothing hands the same list back.
+ * A move that changes nothing hands the same list back.
  */
 export function moveMetric(metrics: ChartMetrics, from: number, to: number): ChartMetrics {
-  if (from <= 0 || from >= metrics.length || to <= 0 || to >= metrics.length || from === to) return metrics
+  if (from < 0 || from >= metrics.length || to < 0 || to >= metrics.length || from === to) return metrics
   const next = metrics.slice()
   const [moved] = next.splice(from, 1)
   next.splice(to, 0, moved)
@@ -110,15 +113,15 @@ export function moveMetric(metrics: ChartMetrics, from: number, to: number): Cha
  * Metrics table's chart toggles (record 0290). One press is one key; a Shift
  * press is the range it reaches (record 0209). Drawing appends in the order
  * given and stops at `MAX_CHART_PANELS`, so a range past the cap draws what
- * fits; taking away never reaches the first slot, which is the ranking's. A
- * press that changes nothing hands the same list back.
+ * fits; taking away reaches every slot, since none is the ranking's (PR
+ * 1048). A press that changes nothing hands the same list back.
  */
 export function chartFamilies(metrics: ChartMetrics, keys: readonly ChartMetric[], on: boolean): ChartMetrics {
   let next = metrics
   for (const key of keys) {
     const at = next.indexOf(key)
     if (on && at < 0 && next.length < MAX_CHART_PANELS) next = [...next, key]
-    else if (!on && at > 0) next = next.filter((_, i) => i !== at)
+    else if (!on && at >= 0) next = next.filter((_, i) => i !== at)
   }
   return next
 }
@@ -236,6 +239,8 @@ export function alignRowToGrid(row: DestinationResult, times: number[]): Destina
       // forecast grid aligns its cells through here (#246) and a silently
       // dropped series would take that layer's wind arrows with it.
       ...(row.series.wind_dir_deg ? { wind_dir_deg: remap(row.series.wind_dir_deg) } : {}),
+      // The score's hours (PR 1048), client-populated and spread for the same reason.
+      ...(row.series.score ? { score: remap(row.series.score) } : {}),
     },
   }
 }
@@ -427,6 +432,8 @@ export function cardCells(line: ChartLine, metrics: ChartMetrics, index: number)
 }
 
 export function formatMetricValue(v: number, metric: ChartMetric): string {
+  // Whole points, as the table's score cell prints them.
+  if (metric === 'score') return String(Math.round(v))
   if (metric === 'precip' || metric === 'snowfall') return formatPrecipRate(v)
   // Whole units: an AQI is an integer index, and a freezing level or a cloud
   // deck in feet carries no decimal the model could support.
@@ -520,6 +527,9 @@ export function computeYDomain(
       if (v > max) max = v
     }
   }
+  // The score's scale is its own: 0 to 100 whatever the lines reach, so two
+  // charts of it read alike (PR 1048).
+  if (metric === 'score') return [0, 100]
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1]
   const floor = metric === 'temp' ? min : Math.min(0, min)
   if (min === max) {
@@ -581,7 +591,7 @@ export function extremeValue(
  * is chrome, and the number is the whole of what it says.
  */
 export function extremeLabel(v: number, metric: ChartMetric): string {
-  const unit = HOURLY_UNIT[metric]
+  const unit = hourlyUnit(metric)
   const value = formatTooltipValue(v, metric)
   return unit ? `${value} ${unit}` : value
 }

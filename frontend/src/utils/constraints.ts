@@ -9,7 +9,9 @@ import type { AnalyzeRequest, DestinationResult } from '../types'
 
 /**
  * The forecast bounds an analysis is narrowed by, mirroring the sixteen optional
- * fields on `AnalyzeRequest`.
+ * fields on `AnalyzeRequest`, and the Bluebird score's two (PR 1048), which
+ * the browser alone holds: the score is worked out here and the API returns
+ * none, so they never ride a request (`constraintFields`).
  *
  * Elevation is deliberately NOT in here, and the app sends no elevation bound
  * at all. It is the one bound known before any forecast exists, so it gates
@@ -35,6 +37,8 @@ export interface Constraints {
   maxAqi: number | null
   minCloudDeckFt: number | null
   maxCloudDeckFt: number | null
+  minScore: number | null
+  maxScore: number | null
 }
 
 export const NO_CONSTRAINTS: Constraints = {
@@ -54,6 +58,8 @@ export const NO_CONSTRAINTS: Constraints = {
   maxAqi: null,
   minCloudDeckFt: null,
   maxCloudDeckFt: null,
+  minScore: null,
+  maxScore: null,
 }
 
 // Which result field each bound compares — the port of _LOWER_BOUNDS and
@@ -82,6 +88,8 @@ const LOWER_BOUNDS = [
   ['minSnowDepthIn', 'snow_depth_min_in'],
   ['minAqi', 'aqi_max'],
   ['minCloudDeckFt', 'cloud_deck_min_ft'],
+  // The score is one number for the window, so both ends read it (PR 1048).
+  ['minScore', 'score'],
 ] as const satisfies readonly (readonly [keyof Constraints, keyof DestinationResult])[]
 
 const UPPER_BOUNDS = [
@@ -93,14 +101,18 @@ const UPPER_BOUNDS = [
   ['maxSnowDepthIn', 'snow_depth_max_in'],
   ['maxAqi', 'aqi_max'],
   ['maxCloudDeckFt', 'cloud_deck_max_ft'],
+  ['maxScore', 'score'],
 ] as const satisfies readonly (readonly [keyof Constraints, keyof DestinationResult])[]
 
+/** A row of the Metrics table that takes bounds: every metric, and the score's row (PR 1048). */
+export type BoundRow = MetricFamily | 'score'
+
 /**
- * Each metric's floor and ceiling, as the Metrics table's row for it edits
+ * Each row's floor and ceiling, as the Metrics table's row for it edits
  * them. One table, read by the row and by `invertedFamilies`, so the boxes the
  * table marks and the pair the gate refuses are the same two.
  */
-export const FAMILY_BOUNDS: Record<MetricFamily, readonly [lower: keyof Constraints, upper: keyof Constraints]> = {
+export const FAMILY_BOUNDS: Record<BoundRow, readonly [lower: keyof Constraints, upper: keyof Constraints]> = {
   precip: ['minPrecipTotalIn', 'maxPrecipTotalIn'],
   temp: ['minTempF', 'maxTempF'],
   wind: ['minWindMph', 'maxWindMph'],
@@ -109,6 +121,7 @@ export const FAMILY_BOUNDS: Record<MetricFamily, readonly [lower: keyof Constrai
   snow_depth: ['minSnowDepthIn', 'maxSnowDepthIn'],
   aqi: ['minAqi', 'maxAqi'],
   cloud_deck: ['minCloudDeckFt', 'maxCloudDeckFt'],
+  score: ['minScore', 'maxScore'],
 }
 
 /**
@@ -119,8 +132,8 @@ export const FAMILY_BOUNDS: Record<MetricFamily, readonly [lower: keyof Constrai
  * holds Analyze on one instead, the misreading #563 fixed on the API. Equal
  * ends are a bound on one value, not a contradiction.
  */
-export function invertedFamilies(c: Constraints): MetricFamily[] {
-  return (Object.keys(FAMILY_BOUNDS) as MetricFamily[]).filter((family) => {
+export function invertedFamilies(c: Constraints): BoundRow[] {
+  return (Object.keys(FAMILY_BOUNDS) as BoundRow[]).filter((family) => {
     const [lower, upper] = FAMILY_BOUNDS[family]
     const lo = c[lower]
     const hi = c[upper]
@@ -152,6 +165,8 @@ export function constraintsFromRequest(request: AnalyzeRequest): Constraints {
     maxAqi: request.max_aqi ?? null,
     minCloudDeckFt: request.min_cloud_deck_ft ?? null,
     maxCloudDeckFt: request.max_cloud_deck_ft ?? null,
+    minScore: null,
+    maxScore: null,
   }
 }
 

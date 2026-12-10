@@ -179,7 +179,8 @@ interface Props {
   times: number[]
   rows: DestinationResult[]
   /**
-   * The metrics in the chart's slots (#499), first panel first: one to four,
+   * The metrics in the chart's slots (#499), first panel first: one to four
+   * while the chart is drawn (none draws the table alone, PR 1048),
    * at a desk and on a phone alike. One list held in state by
    * `useChartMetrics`, so the memo compares one identity that moves only
    * when a slot does.
@@ -189,9 +190,9 @@ interface Props {
   onPick: (index: number, m: ChartMetric) => void
   /** Add a panel, holding the first metric not drawn yet. */
   onAdd: () => void
-  /** Take slot `index` away. Never the first. */
+  /** Take slot `index` away, any slot (PR 1048). */
   onRemove: (index: number) => void
-  /** Move the panel in slot `from` to slot `to`. Never into or out of the first. */
+  /** Move the panel in slot `from` to slot `to`. */
   onMove: (from: number, to: number) => void
   /** The arrangement the reader picked at a desk, or null for the count's own (#499). */
   layout?: ChartLayout | null
@@ -445,8 +446,9 @@ function TimeSeriesChart({
     if (need > have) onShort(need - have)
   }, [shapeKey, onShort, phone, areaRef, rowCounts, shape, MARGIN])
   // At a desk with two or more panels each names its metric at its plot's top
-  // left (#846; TJ 2026-11-03), and every title but the first drags its panel
-  // to another slot through `onMove`, the grip's own move. One panel's picker
+  // left (#846; TJ 2026-11-03), and every title drags its panel to another
+  // slot through `onMove`, the grip's own move, the first's too since no slot
+  // is the ranking's (PR 1048). One panel's picker
   // stands right over it, and a phone's picker is its panel's heading.
   const titled = !phone && count > 1
   const { onTitleDown, barRef } = usePanelDrag(areaRef, onMove, GUTTER_PX / 2)
@@ -846,7 +848,8 @@ function TimeSeriesChart({
     metricLabel: metricLabelOf(metric),
   }))
 
-  // One slot's picker: its field, with a grip and an × after the first.
+  // One slot's picker: its field and its ×, with a grip while there is
+  // another panel to move it past (PR 1048, where the first had neither).
   const picker = (p: (typeof pickers)[number]) => (
     // flex, not block, for the reason the ranking rows' dropdown
     // gives: an inline-level select in a block wrapper reserves
@@ -863,25 +866,26 @@ function TimeSeriesChart({
         <span aria-hidden="true" className={`${CHART_PICKER.drop} ${drag.to < drag.from ? CHART_PICKER.before : CHART_PICKER.after}`} />
       )}
       {segmented(
-        p.index,
         <MenuSelect
           label={p.label}
           value={p.metric}
           options={METRIC_OPTIONS}
           onChange={(m: ChartMetric) => onPick(p.index, m)}
           className={`${CHART_METRIC_W} px-2 py-0.5`}
-          shape={p.index === 0 ? 'field' : 'segment'}
+          shape="segment"
           // A phone opens the one menu's sheet, headed by the picker's name (record 0252).
           sheet={phone}
         />,
         <RemoveButton index={p.index} metricLabel={p.metricLabel} onRemove={onRemove} width={CHART_PICKER.x} />,
-        <MoveGrip
-          index={p.index}
-          count={metrics.length}
-          metricLabel={p.metricLabel}
-          onMove={onMove}
-          onDragTo={setDrag}
-        />,
+        metrics.length > 1 ? (
+          <MoveGrip
+            index={p.index}
+            count={metrics.length}
+            metricLabel={p.metricLabel}
+            onMove={onMove}
+            onDragTo={setDrag}
+          />
+        ) : undefined,
       )}
     </div>
   )
@@ -961,9 +965,9 @@ function TimeSeriesChart({
             <div
               aria-hidden="true"
               data-panel-label={i}
-              className={`${CHART_PANEL_TITLE.chip} ${i > 0 ? CHART_PANEL_TITLE.grab : ''}`}
+              className={`${CHART_PANEL_TITLE.chip} ${CHART_PANEL_TITLE.grab}`}
               style={TITLE_PLACE}
-              onPointerDown={i > 0 ? (e) => onTitleDown(e, i) : undefined}
+              onPointerDown={(e) => onTitleDown(e, i)}
             >
               {metricLabelOf(drawn[i])}
             </div>
@@ -992,7 +996,7 @@ function TimeSeriesChart({
       data-tour="chart"
       data-picker-root=""
     >
-      {/* The metrics, one per panel; the first opens on the ranked metric.
+      {/* The metrics, one per panel; a session opens on the score.
 
           A select rather than one radio per metric (#348). The labels carry
           their units, and five of them at the panel's 12px type need 584px of
@@ -1006,8 +1010,8 @@ function TimeSeriesChart({
           each opens the one menu rather than the platform's list (record
           0201). */}
       {/* At a desk the selects stand in a row above the plots, one per slot
-          in slot order, each but the first with a grip before it and an ×
-          after it, and the last with a + (#499). On a phone each stands at
+          in slot order, each with a grip before it while there are two
+          and an × after it, and the last with a + (#499; PR 1048). On a phone each stands at
           its own panel's top left, because four in a row wrapped onto a
           second line at a phone's width (TJ 2026-10-30), and the row stands
           only to hold a comparison's note. */}
@@ -1285,18 +1289,15 @@ const GUTTER_PX = 8
 
 const metricLabelOf = (m: ChartMetric) => CHART_METRICS.find((c) => c.key === m)?.label ?? ''
 
-// Every picker but the first and its × are one field in two segments
-// (#499; TJ 2026-10-29); the first stands alone.
-const segmented = (index: number, picker: ReactNode, remove: ReactNode, grip?: ReactNode) =>
-  index === 0 ? (
-    picker
-  ) : (
-    <div className={CHART_PICKER.group}>
-      {grip}
-      {picker}
-      {remove}
-    </div>
-  )
+// Every picker and its × are one field in two segments (#499; TJ
+// 2026-10-29), the first's too since no slot is the ranking's (PR 1048).
+const segmented = (picker: ReactNode, remove: ReactNode, grip?: ReactNode) => (
+  <div className={CHART_PICKER.group}>
+    {grip}
+    {picker}
+    {remove}
+  </div>
+)
 
 /** A picker drag in flight: the slot it left and the slot it would land in. */
 interface PickerDrag {
@@ -1315,7 +1316,7 @@ function slotAt(row: Element | null, x: number, y: number): number | null {
   let bestD = Infinity
   for (const el of Array.from(row.querySelectorAll<HTMLElement>('[data-picker-slot]'))) {
     const slot = Number(el.dataset.pickerSlot)
-    if (!(slot > 0)) continue
+    if (!(slot >= 0)) continue
     const r = el.getBoundingClientRect()
     const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2))
     if (d < bestD) {
@@ -1328,10 +1329,9 @@ function slotAt(row: Element | null, x: number, y: number): number | null {
 
 /**
  * The grip that moves a panel (#499; TJ 2026-10-30): the left segment of
- * every picker but the first. A pointer drags it over the row, an accent bar
- * showing where it lands, and the release moves it there; Left and Right
- * move it one place. The first slot is the ranking's, so nothing moves into
- * or out of it.
+ * every picker while there are two or more. A pointer drags it over the row,
+ * an accent bar showing where it lands, and the release moves it there; Left
+ * and Right move it one place, the first slot included (PR 1048).
  */
 function MoveGrip({
   index,
@@ -1364,7 +1364,7 @@ function MoveGrip({
         const to = back ? index - 1 : on ? index + 1 : null
         if (to === null) return
         e.preventDefault()
-        if (to >= 1 && to < count) onMove(index, to)
+        if (to >= 0 && to < count) onMove(index, to)
       }}
       onPointerDown={(e) => {
         if (e.button !== 0) return

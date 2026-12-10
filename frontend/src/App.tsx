@@ -414,7 +414,7 @@ export default function App() {
   // The chart's metric slots (#499), here rather than in the results view
   // because the address bar's sync below carries them. The reader's ranking,
   // never the demonstration's, so the tour moves none of the reader's slots.
-  const chartMetrics = useChartMetrics(restored?.chart, sortBy, storedView.chartLayout)
+  const chartMetrics = useChartMetrics(restored?.chart, storedView.chartLayout)
 
   const report = usePresentedReport({
     universe: shownUniverse,

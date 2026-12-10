@@ -22,6 +22,8 @@ function props(over: Partial<Props> = {}): Props {
     sortDesc: false,
     byScore: false,
     onRankByScore: noop,
+    tripHours: 8,
+    setTripHours: noop,
     setSortDesc: noop,
     rowKeys: { ...DEFAULT_FAMILY_KEY },
     pointSample: false,
@@ -264,6 +266,7 @@ describe('MetricsTable', () => {
   describe('the chart toggles', () => {
     const toggle = (family: keyof typeof NOUN) =>
       screen.getByRole('button', { name: `Show ${NOUN[family]} on the chart` }) as HTMLButtonElement
+    const scoreToggle = () => screen.getByRole('button', { name: 'Show Bluebird score on the chart' }) as HTMLButtonElement
 
     it('gives every row one, pressed while its metric is drawn', () => {
       render(<MetricsTable {...props({ charted: ['precip', 'wind'] })} />)
@@ -272,14 +275,35 @@ describe('MetricsTable', () => {
       }
     })
 
-    // The chart keeps its first panel for the ranking, so that row's toggle
-    // stays lit and a press changes nothing.
-    it("holds the first panel's toggle lit and takes no press on it", async () => {
+    // No panel is held for the ranking (record 0365): the first one's toggle
+    // takes it away like any other, and an empty chart is allowed.
+    it("takes the first panel away like any other", async () => {
       const onChart = vi.fn()
       const { user } = render(<MetricsTable {...props({ onChart })} />)
-      expect(toggle('precip').getAttribute('aria-disabled')).toBe('true')
+      expect(toggle('precip').hasAttribute('aria-disabled')).toBe(false)
       await user.click(toggle('precip'))
-      expect(onChart).not.toHaveBeenCalled()
+      expect(onChart).toHaveBeenLastCalledWith(['precip'], false)
+    })
+
+    // The score's row charts like the rows under it.
+    it("draws the score's panel and takes it away", async () => {
+      const onChart = vi.fn()
+      const { user, rerender } = render(<MetricsTable {...props({ charted: [], onChart })} />)
+      expect(scoreToggle().getAttribute('aria-pressed')).toBe('false')
+      await user.click(scoreToggle())
+      expect(onChart).toHaveBeenLastCalledWith(['score'], true)
+      rerender(<MetricsTable {...props({ charted: ['score'], onChart })} />)
+      expect(scoreToggle().getAttribute('aria-pressed')).toBe('true')
+      await user.click(scoreToggle())
+      expect(onChart).toHaveBeenLastCalledWith(['score'], false)
+    })
+
+    it("reaches from the score's row into the metrics' with Shift", () => {
+      const onChart = vi.fn()
+      render(<MetricsTable {...props({ charted: [], onChart })} />)
+      fireEvent.click(scoreToggle())
+      fireEvent.click(toggle(RANKED_FAMILIES[1]), { shiftKey: true })
+      expect(onChart).toHaveBeenLastCalledWith(['score', RANKED_FAMILIES[0], RANKED_FAMILIES[1]], true)
     })
 
     it('draws an undrawn metric and takes a drawn one away', async () => {
@@ -303,9 +327,9 @@ describe('MetricsTable', () => {
     })
 
     // Every group of toggles takes a Shift range (record 0209). The range is
-    // the rows between the two presses, both included, less the first
-    // panel's and a greyed one, all set to the state the second press takes.
-    it('sets every row a Shift press reaches, past the first panel and a greyed row', () => {
+    // the rows between the two presses, both included, less a greyed one,
+    // all set to the state the second press takes.
+    it('sets every row a Shift press reaches, past a greyed row', () => {
       const onChart = vi.fn()
       render(
         <MetricsTable
@@ -316,8 +340,50 @@ describe('MetricsTable', () => {
       fireEvent.click(toggle('snowfall'), { shiftKey: true })
       const from = RANKED_FAMILIES.indexOf('aqi')
       const to = RANKED_FAMILIES.indexOf('snowfall')
-      const reached = RANKED_FAMILIES.slice(from, to + 1).filter((f) => f !== 'freeze' && f !== 'cloud_deck')
+      const reached = RANKED_FAMILIES.slice(from, to + 1).filter((f) => f !== 'cloud_deck')
       expect(onChart).toHaveBeenLastCalledWith(reached, true)
+    })
+  })
+
+  // The score's row (record 0365): where a metric has its aggregate, the
+  // score has the trip length, and it takes a floor and a ceiling like any
+  // row.
+  describe("the score's row", () => {
+    const box = (aggregate: string) =>
+      screen.getByRole('spinbutton', { name: new RegExp(`^Bluebird score ${aggregate}\\.`) }) as HTMLInputElement
+
+    it('picks the trip length from the menu', async () => {
+      const setTripHours = vi.fn()
+      const { user } = render(<MetricsTable {...props({ setTripHours })} />)
+      await user.click(screen.getByRole('button', { name: /^Trip length / }))
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['4 hr', '8 hr', '12 hr', '16 hr'])
+      await user.click(screen.getByRole('option', { name: '12 hr' }))
+      expect(setTripHours).toHaveBeenCalledWith(12)
+    })
+
+    it('hides the trip length for a single-hour window', () => {
+      render(<MetricsTable {...props({ pointSample: true })} />)
+      expect(screen.queryByRole('button', { name: /^Trip length / })).toBeNull()
+    })
+
+    it('bounds the score at both ends', () => {
+      const setConstraints = vi.fn()
+      render(<MetricsTable {...props({ setConstraints })} />)
+      fireEvent.change(box(AGGREGATE.minimum), { target: { value: '60' } })
+      expect(setConstraints).toHaveBeenLastCalledWith({ ...NO_CONSTRAINTS, minScore: 60 })
+      fireEvent.change(box(AGGREGATE.maximum), { target: { value: '95' } })
+      expect(setConstraints).toHaveBeenLastCalledWith({ ...NO_CONSTRAINTS, maxScore: 95 })
+    })
+
+    it('marks a floor above its ceiling invalid', () => {
+      render(<MetricsTable {...props({ constraints: { ...NO_CONSTRAINTS, minScore: 80, maxScore: 60 } })} />)
+      expect(box(AGGREGATE.minimum).getAttribute('aria-invalid')).toBe('true')
+      expect(box(AGGREGATE.maximum).getAttribute('aria-invalid')).toBe('true')
+    })
+
+    it('counts a score bound for Clear filters', () => {
+      render(<MetricsTable {...props({ constraints: { ...NO_CONSTRAINTS, minScore: 60 } })} />)
+      expect(clear().disabled).toBe(false)
     })
   })
 })

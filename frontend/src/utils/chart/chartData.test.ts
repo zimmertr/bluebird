@@ -19,7 +19,7 @@ import {
   chartFamilies,
   cardCells,
   isChartMetric,
-  metricsFor,
+  DEFAULT_CHART,
   pickMetric,
   removeMetric,
   moveMetric,
@@ -85,9 +85,11 @@ describe('metricForSort', () => {
     expect(metricForSort('snowfall_max_in_hr')).toBe('snowfall')
   })
 
-  // In the panel's order, and in an hour's unit (record 0222).
-  it('offers every metric family in the panel\'s order, each in an hour\'s unit', () => {
-    expect(CHART_METRICS.map((m) => m.key)).toEqual([...RANKED_FAMILIES])
+  // The score first, as its row leads the Metrics table (PR 1048), then
+  // the panel's order, each in an hour's unit (record 0222).
+  it('offers the score and every metric family in the panel\'s order, each in an hour\'s unit', () => {
+    expect(CHART_METRICS.map((m) => m.key)).toEqual(['score', ...RANKED_FAMILIES])
+    expect(CHART_METRICS[0].label).toBe('Bluebird score')
     expect(CHART_METRICS.find((m) => m.key === 'precip')!.label).toBe('Precipitation (in/hr)')
     expect(CHART_METRICS.find((m) => m.key === 'snowfall')!.label).toBe('Snowfall (in/hr)')
     expect(CHART_METRICS.find((m) => m.key === 'wind')!.label).toBe('Wind (mph)')
@@ -272,6 +274,8 @@ describe('computeYDomain', () => {
 
   it('falls back to a placeholder range when nothing has data', () => {
     expect(computeYDomain([], 'precip')).toEqual([0, 1])
+    // The score's own scale, whatever the lines reach (PR 1048).
+    expect(computeYDomain([row('A', 1, { score: [40, 70] })], 'score')).toEqual([0, 100])
   })
 })
 
@@ -667,16 +671,16 @@ describe('a name two places share', () => {
   })
 })
 
-// The chart's slots (#499): one rule moves them, whether the ranking or a
-// picker asks, and a metric never stands in two.
+// The chart's slots (#499): one rule moves them, and a metric never stands in
+// two. No slot is the ranking's (PR 1048).
 describe('the chart metric slots', () => {
   const PT: ChartMetrics = ['precip', 'temp']
 
-  it('opens on the ranking, with one panel', () => {
-    expect(metricsFor('temp_max_f')).toEqual(['temp'])
+  it('opens on the score, with one panel', () => {
+    expect(DEFAULT_CHART).toEqual(['score'])
   })
 
-  it('follows a new ranking in the first slot, swapping with the slot that held it', () => {
+  it('swaps the first slot with the slot that held a metric', () => {
     expect(pickMetric(PT, 0, 'temp')).toEqual(['temp', 'precip'])
     expect(pickMetric(['precip', 'temp', 'wind'], 0, 'wind')).toEqual(['wind', 'temp', 'precip'])
     expect(pickMetric(PT, 0, 'aqi')).toEqual(['aqi', 'temp'])
@@ -690,7 +694,7 @@ describe('the chart metric slots', () => {
   it('answers the same list when nothing moves', () => {
     expect(pickMetric(PT, 0, 'precip')).toBe(PT)
     expect(pickMetric(PT, 5, 'wind')).toBe(PT)
-    expect(removeMetric(PT, 0)).toBe(PT)
+    expect(removeMetric(PT, 2)).toBe(PT)
   })
 
   it('adds the first metric not drawn, up to the ceiling', () => {
@@ -701,30 +705,30 @@ describe('the chart metric slots', () => {
     expect(addMetric(full)).toBe(full)
   })
 
-  it('moves a panel among the slots after the first, the rest closing up', () => {
+  it('moves a panel among every slot, the rest closing up', () => {
     const four: ChartMetrics = ['precip', 'temp', 'wind', 'freeze']
     expect(moveMetric(four, 2, 1)).toEqual(['precip', 'wind', 'temp', 'freeze'])
     expect(moveMetric(four, 1, 3)).toEqual(['precip', 'wind', 'freeze', 'temp'])
-    // The first slot is the ranking's: nothing moves into it or out of it.
-    expect(moveMetric(four, 1, 0)).toBe(four)
-    expect(moveMetric(four, 0, 2)).toBe(four)
+    expect(moveMetric(four, 1, 0)).toEqual(['temp', 'precip', 'wind', 'freeze'])
+    expect(moveMetric(four, 0, 2)).toEqual(['temp', 'wind', 'precip', 'freeze'])
     expect(moveMetric(four, 2, 2)).toBe(four)
     expect(moveMetric(four, 2, 4)).toBe(four)
   })
 
-  it('removes any slot but the first', () => {
+  it('removes any slot, the last one included', () => {
     expect(removeMetric(['precip', 'temp', 'wind'], 1)).toEqual(['precip', 'wind'])
-    expect(removeMetric(['precip', 'temp', 'wind'], 0)).toEqual(['precip', 'temp', 'wind'])
+    expect(removeMetric(['precip', 'temp', 'wind'], 0)).toEqual(['temp', 'wind'])
+    expect(removeMetric(['score'], 0)).toEqual([])
   })
 
   // The Metrics table's chart toggles (record 0290).
-  it('draws and takes away families, never the first, up to the ceiling', () => {
+  it('draws and takes away metrics, the first included, up to the ceiling', () => {
     const PTW: ChartMetrics = ['precip', 'temp', 'wind']
     expect(chartFamilies(PTW, ['aqi'], true)).toEqual(['precip', 'temp', 'wind', 'aqi'])
     expect(chartFamilies(PTW, ['aqi', 'freeze'], true)).toEqual(['precip', 'temp', 'wind', 'aqi'])
-    expect(chartFamilies(PTW, ['temp', 'precip'], false)).toEqual(['precip', 'wind'])
+    expect(chartFamilies(PTW, ['temp', 'precip'], false)).toEqual(['wind'])
     expect(chartFamilies(PTW, ['temp'], true)).toBe(PTW)
-    expect(chartFamilies(PTW, ['precip'], false)).toBe(PTW)
+    expect(chartFamilies(PTW, ['aqi'], false)).toBe(PTW)
   })
 
   it('holds four panels at most', () => {
@@ -733,6 +737,7 @@ describe('the chart metric slots', () => {
 
   it('knows its own names', () => {
     expect(RANKED_FAMILIES.every(isChartMetric)).toBe(true)
+    expect(isChartMetric('score')).toBe(true)
     // Snow depth draws its daily analyses since #849.
     expect(isChartMetric('snow_depth')).toBe(true)
     expect(isChartMetric('snow')).toBe(false)
