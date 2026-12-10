@@ -91,15 +91,17 @@ describe('MapRows', () => {
     expect(screen.queryByRole('button', { name: /^Analyz/ })).toBeNull()
   })
 
-  // While the field has the keyboard the pill takes the row and the chips
-  // step aside, kept mounted so their state survives.
-  it('hides the chips while the search is open, and brings them back', () => {
+  // The chips stand while the search is open, at either width (the
+  // maintainer, 2026-12-10): the list hangs over them. Hiding them left a
+  // desk, which keeps the keyboard after a pick, without Legend and Layers
+  // until a press elsewhere.
+  it('keeps the chips while the search is open', () => {
     render(rows())
     const chips = screen.getByRole('button', { name: /^Open controls/ }).parentElement!
+    const before = chips.className
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
-    expect(chips.className).toBe('hidden')
-    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
-    expect(chips.className).not.toBe('hidden')
+    expect(chips.className).toBe(before)
+    expect(chips.className).not.toContain('hidden')
   })
 
   // The search is the map's bar at every width (PR 1048), and a desk's

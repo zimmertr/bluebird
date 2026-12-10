@@ -67,8 +67,8 @@ interface MapRowsProps {
  * the one way back to it.
  *
  * While the field has the keyboard or its list is open, a phone's pill takes
- * the whole first row, over the two buttons, and the chip row steps aside
- * under it, so the list hangs over the map rather than over the chips.
+ * the whole first row, over the two buttons. The chip row stays, and the
+ * list hangs over it.
  */
 export default function MapRows({
   searchBoxRef,
@@ -146,10 +146,11 @@ export default function MapRows({
         {search}
         {card?.()}
       </div>
-      {/* Hidden rather than unmounted while the pill is wide, so an open
-          menu's chip and the panel's focus hand-off keep their state. Beside
-          an open card the bar's list hangs over the card, not the chips. */}
-      <div data-map-overlay={card ? '' : undefined} className={searching && !cardOpen ? 'hidden' : MAP_ROWS.chips}>
+      {/* Stands whatever the search is doing: the bar's list hangs over
+          the chips as it does over the card (`MAP_ROWS.row`), so a pick
+          leaves Legend and Layers where they were (PR 1048, the maintainer,
+          2026-12-10). */}
+      <div data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
         {summaryShown && (
           // A chip like Layers and Legend beside it, so it answers the
           // pointer and lights while its sheet is up as they do (record
