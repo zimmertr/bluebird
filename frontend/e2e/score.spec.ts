@@ -42,7 +42,8 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   // Its badge, its info button, and the total under the five lines (record 0366).
   await expect(popup.getByText(String(ranked[0]), { exact: true }).first()).toBeVisible()
   await expect(popup.getByRole('button', { name: 'About the Bluebird score' })).toBeVisible()
-  await expect(popup.getByText(`-${100 - ranked[0]}`, { exact: true }).last()).toBeVisible()
+  const lost = 100 - ranked[0]
+  await expect(popup.getByText(lost === 0 ? '0' : `-${lost}`, { exact: true }).last()).toBeVisible()
   for (const part of ['Best window', 'Points lost', 'Visibility', 'Wind', 'Temperature', 'Precipitation', 'AQI']) {
     await expect(popup.getByText(part, { exact: true }).first()).toBeVisible()
   }
