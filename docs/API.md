@@ -1095,6 +1095,16 @@ carries `cloud_deck_ft` and `cloud_top_ft`, the top of the same layer, both alig
 nine hourly variables at one model, a weight of 1 per location against the
 weather request's 1.5.
 
+## The Bluebird score
+
+The app ranks a report by the Bluebird score until the reader picks a metric.
+The API returns no score: the browser works it out from each row's `series`
+and the response's `times`, so you can apply the rule in
+[Bluebird Score](BLUEBIRD_SCORE.md) to the same hours yourself. A share link
+names the ranking as `rank=` (`score` or `metric`) and the score's trip length
+as `trip=`, in hours: 4, 8, 12 or 16, written only when it is not 8. Any other
+`trip=` opens at 8.
+
 ## When a search finds too much
 
 Every candidate gets a real forecast, so analyses are capped at a candidate

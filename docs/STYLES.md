@@ -443,6 +443,9 @@ button against the panel's in a browser. Record: [0163](architectural-decision-r
 | Metric names are centralized | `eslint.config.js` | Ban the six abbreviations in strings and templates across twelve consumer files |
 | Precipitation precision is centralized | `metrics.test.ts` | Ban a `toFixed` on a precipitation value in the same twelve files, read as text; `formatPrecipTotal` / `formatPrecipRate` decide |
 | Tooltips match the approved list, count for count | `styles.test.ts` | `title=` occurrences per component file |
+| No separator glyph | `checks/data.js` | `no-separator-glyph` fails a `·` or a spaced `\|` in any string the app draws; `basemapCredit.ts` keeps MapLibre's bar between sources and `fireProximity.ts` is exempt (record [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)) |
+| An icon button names its role | `checks/styles.js` | `icon-button-role` fails a button around a close, plus or chevron glyph whose opening tag names neither `ICON_FRAMED` nor `ICON_DISMISS` (record [0369](architectural-decision-records/0369-two-icon-button-roles.md)) |
+| One home for the safe area | `checks/styles.js`, `styles.test.ts` | `safe-area-one-home` fails an `env(safe-area-inset-*)` outside `index.css`, which reads each inset once (record [0371](architectural-decision-records/0371-the-safe-area-through-one-property.md)) |
 | No unsafe error message patterns | `checks/data.js` | `open-meteo-copy` bans `failed: ${...}` and the retired phrases; `open-meteo-throw-tail` holds every thrown Open-Meteo message to the standing tail |
 | Every full page stands on one ground | `checks/styles.js` | No component or `App.tsx` spells the bare page fill, and `App.tsx`, `PageShell.tsx` and `ErrorBoundary.tsx` each wear `SURFACE_PAGE` |
 | Every radius is on the scale | `styles.test.ts` | Any `rounded*` in a component source must be a `RADIUS` value |
@@ -939,6 +942,14 @@ white on the accent fill. The sheet carries no messages, no count and no fixed
 foot: the document links are the last thing in its scrolling body.
 Record: [0207](architectural-decision-records/0207-phone-controls-sheet-is-modal.md)
 
+Every inset is read through one of four properties, `--safe-top`,
+`--safe-right`, `--safe-bottom` and `--safe-left`, which `index.css` sets once
+from `env(safe-area-inset-*)`. On Android `public/viewport.js` sets all four to
+0px, because Firefox for Android reports its navigation bar as an inset over a
+page that already ends above it. The linter's `safe-area-one-home` fails an
+`env()` read anywhere else, and `styles.test.ts` holds the stylesheets to the
+four. Record: [0371](architectural-decision-records/0371-the-safe-area-through-one-property.md)
+
 A phone's home indicator band (`SAFE_AREA`) is padded under the results sheet,
 and the chrome placed in pixels stands on its top edge before there is a
 sheet. A sheet that scrolls takes the band as padding at its scroller's end,
@@ -1146,6 +1157,14 @@ All UI copy is sentence case (capitalize first word and proper nouns only). Acro
 
 One exception: the name of a coordinate list in `frontend/src/coordinate-lists/lists.json` is title case, as the club or author who keeps the list writes it ("The Bulger List", "New Hampshire 52 With a View"). The region headings over the lists, their descriptions and every other string in the menu stay sentence case. Record [0282](architectural-decision-records/0282-list-names-are-title-case.md).
 
+### No separator glyphs
+
+Items on one line are set apart by space, a quieter ink or a comma, never by
+a middle dot or a bar: the card's facts, the footer's links (`Tutorial`
+`Scoring` `Privacy` `Terms`), the progress line and the preview banner alike.
+The one exception is the map's credit line, which keeps the bar MapLibre puts
+between sources so the corner reads one way. Record: [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)
+
 ### Error messages and remedies
 
 Errors end with period and a standing sentence: `Try again later.` This has two exceptions:
@@ -1191,6 +1210,17 @@ outside `styles.ts` allowed to name a hue, because a band's colour is what the
 number means rather than what the surface is. `snowDepth.ts` is the same
 exemption for the same reason: those bands are NOAA's, and the map draws NOAA's
 rendered image.
+
+The Bluebird score has a scale of its own, `SCORE_SCALE` beside them: the
+verdict ramp's hues with the good end high, maroon at 0, red at 20, orange at
+40, yellow at 60 and green from 85 up, blended between, and without the
+EPA's purple, which read as a seventh verdict on a score. Its anchors stand
+where the score's arithmetic puts them: one serious problem leaves a 30, red
+going orange. It is absolute like every scale here, and one ramp in both
+themes. A score's badge takes black or white, whichever reads better on its
+colour (`scoreBadgeInk`), and the better one clears 4.5:1 at every whole score
+(4.64:1 at its worst, a 15, measured 2026-12-09), which `colors.test.ts` holds
+score by score. Record: [0361](architectural-decision-records/0361-the-bluebird-score-as-points-lost.md)
 
 Neither of them decides how a scale is DRAWN. That is `utils/legendRamp.ts`,
 which turns a band table into the legend's strip and the tick numbers on it, and
