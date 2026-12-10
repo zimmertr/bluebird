@@ -123,10 +123,20 @@ async function expectFits(page: Page) {
 test.describe('on a desktop', () => {
   test('the widest grid fits the card, with a three-digit total', async ({ page }) => {
     await openMarkerCard(page)
-    // The demonstration report is ranked, and the card marks that one number.
-    // The one semibold span in a grid cell: a section's key and a row's key are
-    // semibold spans too, outside the grid.
-    await expect(page.locator('[data-popup-body] td span[style*="font-weight:600"]')).toHaveCount(1)
+    // The demonstration ranks by the score (PR 1048), which the card's score
+    // section carries, so no grid cell is marked. A metric ranking marks its
+    // one number semibold, the widest a cell gets, so the test marks the
+    // total the way that ranking would before widening.
+    const cells = page.locator('[data-popup-body] td span[style*="font-weight:600"]')
+    await expect(cells).toHaveCount(0)
+    await page.evaluate(() => {
+      const row = [...document.querySelectorAll('.maplibregl-popup [data-popup-body] tr')].find(
+        (tr) => tr.querySelector('th[scope="row"]') && tr.querySelectorAll('td').length === 4,
+      )
+      const span = row?.querySelectorAll('td')[3].querySelector('span')
+      if (span) span.style.fontWeight = '600'
+    })
+    await expect(cells).toHaveCount(1)
     await widenToMac(page, '123.456')
     await expectFits(page)
   })
