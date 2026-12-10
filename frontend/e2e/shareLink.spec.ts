@@ -234,7 +234,7 @@ test('a 3D link opens at the pitch its camera names, flat included', async ({ pa
 // out (record 0355).
 test('a link that names a ready-made list opens with the list as a chip', async ({ page }) => {
   await page.goto('/?list=wa-bulger-list')
-  await expect(page.getByRole('button', { name: /^Remove The Bulger List · \d+$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove The Bulger List', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: /^Custom destination coordinates/ })).toHaveCount(0)
   const search = () => new URL(page.url()).searchParams
   await holdsPastDebounce(page, () => search().get('list'), 'wa-bulger-list')

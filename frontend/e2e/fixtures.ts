@@ -394,7 +394,7 @@ export async function redrawRing(page: Page, vertices: readonly [number, number]
   // The report shut the panel, and the chips are the panel's.
   await openControls(page)
   await openSection(page, 'Destinations')
-  await page.getByRole('button', { name: /^Remove Area 1 · / }).click()
+  await page.getByRole('button', { name: 'Remove Area 1', exact: true }).click()
   await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, vertices)
 }

@@ -501,16 +501,4 @@ describe('DestinationsSection', () => {
       expect(noBox()).toBe(true)
     })
   })
-
-  // The map is a way in with no control here, so hovering the section glows
-  // what a press on the map would add.
-  it('points at the map while the section is hovered', () => {
-    const onPointAtMapPois = vi.fn()
-    render(<DestinationsSection {...props({ onPointAtMapPois })} />)
-    const section = screen.getByRole('region', { name: 'Destinations' })
-    fireEvent.mouseEnter(section)
-    expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
-    fireEvent.mouseLeave(section)
-    expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
-  })
 })

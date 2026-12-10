@@ -112,7 +112,7 @@ describe('the map chrome anchors', () => {
   // 32px pill row, 12px between and the 32px chip row. Their sum is what every
   // anchor under them reads, a desk's legend card included (#714).
   it('ends the rows where the role\'s four numbers do, at both widths', () => {
-    expect(stylesSource).toContain("row: `relative h-8 ${YIELD_EMPTY}`")
+    expect(stylesSource).toContain("row: `relative z-20 h-8 ${YIELD_EMPTY}`")
     expect(stylesSource).toContain("chips: `flex h-8 items-center gap-1.5 ${YIELD_EMPTY}`")
     expect(MAP_ROWS_PX).toBe(12 + 32 + 12 + 32)
     // The phone's resting reserve keeps the column it was measured with.
