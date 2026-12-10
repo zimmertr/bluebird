@@ -373,6 +373,22 @@ test('at a desk the Results and Chart cards switch a pressed Both to their view 
   expect(await storedMode(page)).toBe('both')
 })
 
+// The Markers card over a scored demonstration is about 560px tall (PR
+// 1048), so it is framed again at a taller desk window, the maintainer's
+// own (1389x868), where the card stands uncapped and must still hang whole.
+test.describe('at a tall desk window', () => {
+  test.use({ viewport: { width: 1389, height: 868 } })
+
+  test('the Markers card shows the score and stands whole in the map', async ({ page }) => {
+    await page.goto('/tutorial')
+    await expect(heading(page)).toHaveText('Destinations')
+    for (let i = 1; i < STEPS.length; i++) await page.keyboard.press('ArrowRight')
+    await expect(heading(page)).toHaveText('Markers')
+    await expect(page.locator('[data-tour="marker"]')).toContainText('Bluebird score')
+    await expectPopupClear(page)
+  })
+})
+
 test('the browser\'s Back leaves the tour the way it leaves a page', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
