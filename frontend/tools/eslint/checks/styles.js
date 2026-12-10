@@ -274,9 +274,11 @@ export const STYLES = [
     ban: [
       {
         selector:
+          // The opening tag rather than the element, so a glyph's own
+          // `size={ICON_DISMISS.glyph}` cannot stand in for the role.
           'JSXElement[openingElement.name.name="button"]' +
           ':has(> JSXElement[openingElement.name.name=/^Icon(Close|Plus|Chevron)$/])' +
-          ':not(:has(> JSXOpeningElement Identifier[name=/^ICON_(FRAMED|DISMISS)$/]))',
+          ' > JSXOpeningElement:not(:has(Identifier[name=/^ICON_(FRAMED|DISMISS)$/]))',
         message: 'An icon button wears ICON_FRAMED or ICON_DISMISS from styles.ts.',
       },
     ],
