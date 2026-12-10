@@ -622,9 +622,13 @@ export const DATA = [
     // Items stand apart on space, a quieter ink or a comma, never a glyph
     // between them (PR 1048, task 9). The Fire column's ticking dots are a
     // loading sign rather than a separator, and are fireProximity.ts's own.
+    // The basemap's credit parts its three credits with MapLibre's own pipe,
+    // the one the attribution control puts between sources, so the corner's
+    // line reads one way (record 0268); dropping it there means drawing the
+    // whole credit line ourselves.
     name: 'no-separator-glyph',
     files: APP_CODE,
-    ignores: [...TESTS, 'src/utils/fireProximity.ts'],
+    ignores: [...TESTS, 'src/utils/fireProximity.ts', 'src/utils/basemapCredit.ts'],
     probe: 'src/components/ModelPicker.tsx',
     ban: [
       {

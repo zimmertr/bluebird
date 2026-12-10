@@ -29,8 +29,9 @@ The lint check `no-separator-glyph` fails a middle dot or a spaced bar in any st
 
 ### Claude's choices
 
-- The Fire column's three ticking dots are a loading sign, not a separator, so `fireProximity.ts` is the check's one exception.
-- The map's credit keeps MapLibre's bars. The credit is the library's control, and drawing it ourselves to drop two bars would take every credit's link and its compact form on a phone with it.
+- The Fire column's three ticking dots are a loading sign, not a separator, so `fireProximity.ts` is exempt from the check.
+- The map's credit keeps its bars. MapLibre's attribution control puts one between sources, and `basemapCredit.ts` parts the basemap's three credits with the same bar so the line reads one way (record 0268). Dropping them would mean drawing the whole credit line ourselves, every link and the phone's compact form with it, so the check exempts that file.
+- The preview banner reads `You are viewing a preview release of Bluebird Forecast, PR 123, commit 0123456`.
 - The model picker's range column is 7ch wide and the resolution column takes what is left, so the widest first line still fits the panel.
 - A screen reader hears the progress as `Retrieving 40 forecasts, 55%`, the comma standing in for the space the eye sees.
 

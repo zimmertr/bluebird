@@ -10,11 +10,11 @@ describe('PreviewBanner', () => {
     const { unmount } = render(<PreviewBanner pr="123" commit={commit} />)
     const link = screen.getByRole('link')
     expect(link.getAttribute('href')).toBe(`${REPO_URL}/pull/123`)
-    expect(link.textContent).toBe('You are viewing a preview release of Bluebird Forecast | PR: 123 | Commit: 0123456')
+    expect(link.textContent).toBe('You are viewing a preview release of Bluebird Forecast, PR 123, commit 0123456')
     unmount()
 
     const { container } = render(<PreviewBanner pr={null} commit={null} />)
     expect(screen.queryByRole('link')).toBeNull()
-    expect(container.textContent).toBe('You are viewing a preview release of Bluebird Forecast | PR: unknown | Commit: unknown')
+    expect(container.textContent).toBe('You are viewing a preview release of Bluebird Forecast, PR unknown, commit unknown')
   })
 })
