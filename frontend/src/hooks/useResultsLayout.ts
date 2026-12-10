@@ -798,11 +798,9 @@ export function useResultsLayout({
     // height it was lifted from.
     const lift = bothLiftRef.current
     if (lift && drag.panel === 'chart' && release !== 'full') {
-      bothLiftRef.current = null
+      // As a press on that panel's segment would: the one write of the mode.
+      chooseResultsMode(lift.mode)
       chartPaneRef.current?.style.setProperty('height', `${lift.chart}px`)
-      lastPanelRef.current = lift.mode
-      setModePref(lift.mode)
-      writeViewPrefs({ modeChosen: lift.mode })
       setChartHeight(lift.chart)
       setTableHeight(lift.table)
       setHeightsChosen(lift.chosen)

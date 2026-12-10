@@ -46,9 +46,7 @@ async function foot(page: Page) {
     .locator('.overflow-y-auto')
     .first()
     .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
-  await sheet.getByRole('button', { name: 'Done' }).tap()
-  // Kept mounted and inert once shut, which takes it out of the tree.
-  await expect(sheet).toHaveCount(0)
+  // Left open: the next reading starts from a fresh load.
   return { fabGap, chipTop, resultsPad, controlsPad }
 }
 
