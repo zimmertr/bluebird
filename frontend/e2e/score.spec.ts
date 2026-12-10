@@ -39,8 +39,11 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   await (await typeCell(page, resultRows(page).first())).click()
   const popup = page.locator('.maplibregl-popup')
   await expect(popup).toHaveCount(1)
-  await expect(popup.getByText(`Bluebird score: ${ranked[0]}`, { exact: true })).toBeVisible()
-  for (const part of ['Visibility', 'Wind', 'Temperature', 'Precipitation', 'AQI']) {
+  // Its badge, its info button, and the total under the five lines (record 0366).
+  await expect(popup.getByText(String(ranked[0]), { exact: true }).first()).toBeVisible()
+  await expect(popup.getByRole('button', { name: 'About the Bluebird score' })).toBeVisible()
+  await expect(popup.getByText(`-${100 - ranked[0]}`, { exact: true }).last()).toBeVisible()
+  for (const part of ['Best window', 'Points lost', 'Visibility', 'Wind', 'Temperature', 'Precipitation', 'AQI']) {
     await expect(popup.getByText(part, { exact: true }).first()).toBeVisible()
   }
 
