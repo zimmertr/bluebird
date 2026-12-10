@@ -452,13 +452,14 @@ describe('the facts line', () => {
 
   // The coordinates alone, then the type, the elevation and the slope (TJ,
   // 2026-10-31, #832).
-  it('stands the coordinates alone, then parts the type, elevation and slope with a dot a screen reader skips', () => {
+  // Parted by space alone since record 0366, which a screen reader hears.
+  it('stands the coordinates alone, then parts the type, elevation and slope by space', () => {
     const popup = mount(factsRow('Trailhead', '3,120 ft', 47.5, -121.25, null, '13° S'))
     expect(lines(factsRow('Trailhead', '3,120 ft', 47.5, -121.25, null, '13° S'))).toEqual([
       '47.50000, -121.25000',
-      'Trailhead·3,120 ft·13° S',
+      'Trailhead 3,120 ft 13° S',
     ])
-    expect(popup.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2)
+    expect(popup.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0)
   })
 
   it('drops a part it does not have, and a line with none', () => {
@@ -471,7 +472,7 @@ describe('the facts line', () => {
   it('links the coordinates, and only them, where it is given somewhere to go', () => {
     const url = 'https://caltopo.com/map.html#ll=47.50000,-121.25000&z=14'
     const popup = mount(factsRow('Peak', '7,000 ft', 47.5, -121.25, url))
-    expect(lines(factsRow('Peak', '7,000 ft', 47.5, -121.25, url))).toEqual(['47.50000, -121.25000', 'Peak·7,000 ft'])
+    expect(lines(factsRow('Peak', '7,000 ft', 47.5, -121.25, url))).toEqual(['47.50000, -121.25000', 'Peak 7,000 ft'])
     const links = within(popup).getAllByRole('link')
     expect(links).toHaveLength(1)
     expect(links[0].textContent).toBe('47.50000, -121.25000')
@@ -602,10 +603,10 @@ describe('compactGrid', () => {
 
 
 describe("an overlay's facts line and body", () => {
-  it('parts the kind and its figure with the dot a destination wears, and cuts rather than wraps', () => {
+  it('parts the kind and its figure with the gap a destination wears, and cuts rather than wraps', () => {
     const line = mount(factsLine(['Trail closure', 'BACON CR 1060000']))
-    expect(line.textContent).toBe('Trail closure·BACON CR 1060000')
-    expect(line.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1)
+    expect(line.textContent).toBe('Trail closure BACON CR 1060000')
+    expect(line.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0)
     expect(line.firstElementChild!.getAttribute('style')).toContain('text-overflow:ellipsis')
   })
 

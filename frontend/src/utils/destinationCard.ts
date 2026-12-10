@@ -39,7 +39,9 @@
  */
 import type { DestinationResult, SortBy } from '../types'
 import { NOUN, SCORE_NOUN } from '../metrics'
-import { SCORE_SCALE, colorOnScale } from './colors'
+import { SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
+import { bestWindowLabel } from './score/bestWindow'
+import { solarDay } from './score/daylight'
 import { SCORE_PARTS } from './score/windowScore'
 import { UNAVAILABLE } from './unavailableCell'
 import { type BasemapPoi, FEET_PER_METER, poiToPlace } from './basemapPoi'
@@ -53,8 +55,10 @@ import type { PointSection } from './pointReadout'
 import { coordinateLabel } from './points'
 import { type GroundState, SLOPE_FACT_CH, slopeFact } from './popup/groundFact'
 import {
+  type StripHour,
   bodyLines,
   cardButton,
+  cardFooter,
   cardSection,
   cardSections,
   escapeHtml,
@@ -65,7 +69,10 @@ import {
   metricGrid,
   pendingValue,
   popupCard,
-  scoreBars,
+  hourStrip,
+  scoreBadge,
+  scoreHead,
+  scoreLosses,
   updatedAt,
   updatedLine,
   warningLine,
@@ -326,12 +333,61 @@ export const SCORE_PART_LABEL: Record<(typeof SCORE_PARTS)[number], string> = {
   air: NOUN.aqi,
 }
 
+/** The attribute the map finds a score section's info button by (record 0366). */
+export const SCORE_INFO_ATTR = 'data-score-info'
+
+/** The info button's accessible name. */
+export const SCORE_INFO_LABEL = 'About the Bluebird score'
+
+/** What the score section calls the stretch its number was made from. */
+const BEST_WINDOW = 'Best window'
+
+/** What the score section calls the sum of its lines. */
+const POINTS_LOST = 'Points lost'
+
+/** A loss as a card prints it: `-38`, `0`, or the table's mark for a factor never read. */
+function lossText(loss: number | null): string {
+  return loss === null ? UNAVAILABLE : loss === 0 ? '0' : `-${loss}`
+}
+
 /**
- * A ranked row's score and where its points went, over its forecast (record
- * 0361): the score on the heading, then a line per factor with what it took,
- * and the lines add up to 100 minus the score, so a reader who asks why this
- * place ranks where it does can do the sum on the card they opened. Open
- * after an analysis, as the forecast is. Nothing on a row with no score.
+ * Every daylight hour of the row's window that has a score, grouped by the
+ * destination's own solar day, each marked in or out of the best stretch.
+ */
+function stripDays(row: DestinationResult, times: readonly number[]): StripHour[][] {
+  const hours = row.score_hours
+  const lit = row.score_lit
+  if (!hours || !lit) return []
+  const start = row.best_start_ms ?? null
+  const end = row.best_end_ms ?? null
+  const days: StripHour[][] = []
+  let dayOf: number | null = null
+  hours.forEach((score, i) => {
+    const t = times[i]
+    if (score == null || !lit[i] || t === undefined) return
+    const day = solarDay(t, row.longitude)
+    if (day !== dayOf) {
+      days.push([])
+      dayOf = day
+    }
+    days[days.length - 1].push({
+      score,
+      color: colorOnScale(score, SCORE_SCALE),
+      best: start !== null && end !== null && t >= start && t < end,
+    })
+  })
+  return days
+}
+
+/**
+ * A ranked row's score and where its points went, over its forecast (records
+ * 0361 and 0366). The heading is the score's name with its info button. The
+ * body opens on the score as a badge in its own colour beside the best
+ * window, then a strip of every daylight hour with that stretch underlined,
+ * then a line per factor with what it took and the total, which is 100 less
+ * the badge, so a reader who asks why this place ranks where it does can do
+ * the sum on the card they opened. Open after an analysis, as the forecast
+ * is. Nothing on a row with no score.
  *
  * A bar is as long as its loss out of 100 and wears the colour of the score
  * that factor would leave on its own, so a loss of 35 is the colour of a 65.
@@ -339,22 +395,31 @@ export const SCORE_PART_LABEL: Record<(typeof SCORE_PARTS)[number], string> = {
 function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
   const { score, score_lost: lost } = s.row
   if (score == null || !lost) return null
+  const times = s.row.series_times ?? view.times ?? []
+  const start = s.row.best_start_ms
+  const end = s.row.best_end_ms
+  const when = start != null && end != null ? escapeHtml(bestWindowLabel(start, end)) : null
+  const badge = scoreBadge(score, colorOnScale(score, SCORE_SCALE), scoreBadgeInk(score))
   return cardSection({
     key: SCORE_SECTION,
     layer: SCORE_NOUN,
-    name: String(score),
+    info: { attr: SCORE_INFO_ATTR, label: SCORE_INFO_LABEL },
     open: sectionOpen(SCORE_SECTION, view.folds, view.analyzedAtMs != null),
-    body: scoreBars(
-      SCORE_PARTS.map((name) => {
-        const loss = lost[name]
-        return {
-          label: SCORE_PART_LABEL[name],
-          value: loss === null ? UNAVAILABLE : loss === 0 ? '0' : `-${loss}`,
-          share: loss,
-          color: loss === null ? null : colorOnScale(100 - loss, SCORE_SCALE),
-        }
-      }),
-    ),
+    body:
+      scoreHead(badge, BEST_WINDOW, when) +
+      hourStrip(stripDays(s.row, times)) +
+      scoreLosses(
+        SCORE_PARTS.map((name) => {
+          const loss = lost[name]
+          return {
+            label: SCORE_PART_LABEL[name],
+            value: lossText(loss),
+            share: loss,
+            color: loss === null ? null : colorOnScale(100 - loss, SCORE_SCALE),
+          }
+        }),
+        { label: POINTS_LOST, value: lossText(100 - score) },
+      ),
   })
 }
 
@@ -379,25 +444,24 @@ function rankedGrid(row: DestinationResult, view: CardView): string {
 /**
  * A ranked row's forecast as the card's last section: `Forecast: GFS
  * Seamless`, the model the numbers came from (a comparison row's own, or the
- * one model that answered every row), the grid, and when the report was
- * analyzed in the fine print, `Analyzed: Nov 3, 2026, 1:36 PM` (TJ,
- * 2026-11-03). Nothing with no column to show.
+ * one model that answered every row), and the grid. When the report was
+ * analyzed is the card's footer since record 0366, under this section and the
+ * score's. Nothing with no column to show.
  */
 function forecastSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
   const grid = rankedGrid(s.row, view)
   if (!grid) return null
   const model = (s.row as ModelRow).modelLabel ?? view.modelFallbackLabel ?? null
-  const analyzed = updatedAt(view.analyzedAtMs)
   return cardSection({
     key: FORECAST_SECTION,
     layer: FORECAST_HEADING,
     ...(model ? { name: escapeHtml(model) } : {}),
     open: sectionOpen(FORECAST_SECTION, view.folds, view.analyzedAtMs != null),
-    body: grid + (analyzed ? bodyLines([updatedLine(escapeHtml(analyzed), ANALYZED)]) : ''),
+    body: grid,
   })
 }
 
-/** What the forecast section's fine print calls the report's time. */
+/** What a ranked card's footer calls the report's time. */
 const ANALYZED = 'Analyzed'
 
 /**
@@ -493,7 +557,11 @@ export function destinationPopupHtml(s: CardSubject, view: CardView = {}): strin
   const sections = [...(view.sections ?? []).map((section) => layerSection(section, view)), score, forecast].filter(
     (part): part is string => part !== null,
   )
+  // When the report was analyzed closes a ranked card, under both its
+  // sections, so a folded one does not take it along (record 0366).
+  const analyzed = s.kind === 'ranked' && sections.length > 0 ? updatedAt(view.analyzedAtMs) : null
+  const footer = analyzed ? cardFooter(updatedLine(escapeHtml(analyzed), ANALYZED)) : ''
   // The button stands in the title row whatever is under the band (TJ,
   // 2026-11-04), so a card with no section is its band alone.
-  return popupCard({ ...header, body: cardSections(sections), action: button })
+  return popupCard({ ...header, body: cardSections(sections) + footer, action: button })
 }

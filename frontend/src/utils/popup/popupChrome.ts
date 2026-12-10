@@ -23,9 +23,9 @@
 // the panel's `BUTTON_ACCENT` itself (`popupButton`). It lives in utils, like
 // the popup bodies that compose it, because a string module is unit-testable
 // without pulling maplibre-gl into a node test.
-import { chevronMarkup, externalLinkMarkup, gripMarkup } from '../../iconPaths'
+import { chevronMarkup, externalLinkMarkup, gripMarkup, infoMarkup } from '../../iconPaths'
 import { BUTTON_ACCENT, CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_TITLE_ROW } from '../../styles'
-import { AGGREGATE, SEP } from '../../metrics'
+import { AGGREGATE } from '../../metrics'
 import type { PopupGrid, PopupGridCell } from './popupRows'
 import { clamp, isFiniteNumber } from '../numbers'
 import { WARNING_MARK } from '../fireProximity'
@@ -337,8 +337,8 @@ export function metaBand(lines: string[]): string {
 /**
  * A destination's facts under its name, on two lines (TJ, 2026-10-31, #832):
  * the coordinates alone, then the type, the elevation and the slope, parted
- * by a light dot (TJ, 2026-10-08), the app's one separator (`SEP`; record
- * 0222). A ranked result, a clicked basemap feature and a pending dot all
+ * by space alone (PR 1048, record 0366), where a light dot parted them
+ * before (TJ, 2026-10-08). A ranked result, a clicked basemap feature and a pending dot all
  * draw it, so the same mountain reads the same before and after an analysis
  * (TJ, 2026-10-14, #712); a fact the card does not have is left off rather
  * than filled in, and a line with no fact on it is left off whole.
@@ -347,9 +347,8 @@ export function metaBand(lines: string[]): string {
  * joined them: on one, a peak's line measured 372px with its slope, past the
  * 340px card, and the line never wraps.
  *
- * The dot is drawn in `FINE_COLOR`, which shows on the header band where
- * `RULE_COLOR` all but vanishes, and is hidden from a screen reader, which
- * hears the facts as a list; it is a divider, not a character to read.
+ * The gap is a space widened by padding, so a screen reader hears the facts
+ * as words apart and the eye sees them as a row of three.
  *
  * Neither line wraps. A latitude and a longitude are one value in two halves,
  * and breaking between them leaves a bare negative number on its own line
@@ -382,7 +381,7 @@ export function factsRow(
     ground,
   ].filter(Boolean)
   const line = (inner: string) => `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${inner}</div>`
-  return `${line(coords)}${facts.length ? line(facts.join(FACTS_DOT)) : ''}`
+  return `${line(coords)}${facts.length ? line(facts.join(FACTS_GAP)) : ''}`
 }
 
 /** A number in a facts line, in the face every value on a card wears. */
@@ -405,15 +404,19 @@ export function colorSwatch(color: string): string {
 }
 
 /**
- * What stands behind a row's score (record 0359): one line per factor, its
- * name, a bar as long as its share of a hundred and the number, so a reader
- * sees which factor cost the row its score before reading a digit. The bar is
- * the score's own colour for that number (`color`, from `colors.ts`, the
- * scale's owner), on a track of the band fill, and hidden from a screen
- * reader, which hears the name and the number. A factor the forecast never
- * answered prints the table's mark for no value and draws no bar.
+ * What stands behind a row's score (records 0361 and 0366): one line per
+ * factor, its name, a bar as long as its loss out of a hundred and the points
+ * it took, then a ruled line with the total, so 100 less the total is the
+ * badge over them. The bar is the colour of the score that factor would leave
+ * on its own (`color`, from `colors.ts`, the scale's owner), on a track of
+ * the band fill, and hidden from a screen reader, which hears the name and
+ * the number. A factor the forecast never answered prints the table's mark
+ * for no value and draws no bar.
  */
-export function scoreBars(parts: readonly { label: string; value: string; share: number | null; color: string | null }[]): string {
+export function scoreLosses(
+  parts: readonly { label: string; value: string; share: number | null; color: string | null }[],
+  total: { label: string; value: string },
+): string {
   const lines = parts
     .map(({ label, value, share, color }) => {
       const fill =
@@ -421,23 +424,98 @@ export function scoreBars(parts: readonly { label: string; value: string; share:
           ? ''
           : `<span style="display:block;height:100%;width:${clamp(share, 0, 100)}%;border-radius:3px;background:${color}"></span>`
       return (
-        `<span style="${BOLD};${INK_COLOR}">${label}</span>` +
+        `<span style="${INK_COLOR}">${label}</span>` +
         `<span aria-hidden="true" style="height:6px;border-radius:3px;overflow:hidden;background:${SECTION_BAND_COLOR}">${fill}</span>` +
-        `<span style="${VALUE_FACE};${LABEL_COLOR};text-align:right">${value}</span>`
+        `<span style="${VALUE_FACE};${INK_COLOR};text-align:right">${value}</span>`
       )
     })
     .join('')
-  return `<div style="display:grid;grid-template-columns:auto minmax(48px,1fr) auto;align-items:center;gap:3px 10px">${lines}</div>`
+  const rule = `<span aria-hidden="true" style="grid-column:1/-1;border-top:1px solid ${RULE_COLOR};margin-top:2px"></span>`
+  const sum =
+    `<span style="${BOLD};${INK_COLOR}">${total.label}</span><span></span>` +
+    `<span style="${BOLD};${VALUE_FACE};${INK_COLOR};text-align:right">${total.value}</span>`
+  return `<div style="display:grid;grid-template-columns:auto minmax(48px,1fr) auto;align-items:center;gap:3px 10px">${lines}${rule}${sum}</div>`
 }
 
-/** The light dot between two facts, which a screen reader skips. */
-const FACTS_DOT = `<span aria-hidden="true" style="color:${FINE_COLOR};padding:0 5px">${SEP}</span>`
+/** The score's badge number: a step over the title, so it is the first thing the section says. */
+const BADGE_SIZE = 'font-size:16px'
+
+/**
+ * A score as a badge in its own colour (record 0366), as the table's score
+ * cell is: `fill` is the score's colour and `ink` the black or white that
+ * reads better on it (`scoreBadgeInk`), both from `colors.ts`.
+ */
+export function scoreBadge(score: number, fill: string, ink: string): string {
+  return (
+    `<span style="display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:2.25em;height:1.75em;` +
+    `padding:0 6px;border-radius:6px;background:${fill};color:${ink};${BADGE_SIZE};${BOLD};${VALUE_FACE}">${score}</span>`
+  )
+}
+
+/**
+ * The head of the score section: the badge, then the best window's label over
+ * its day and hours, `Best window` / `Sat, Dec 12, 8 AM to 4 PM`. `when` is
+ * markup the caller escaped, or null where the score has no stretch to name.
+ */
+export function scoreHead(badge: string, label: string, when: string | null): string {
+  const window = when
+    ? `<div style="display:flex;flex-direction:column;min-width:0"><span style="${POPUP_FINE_SIZE};${LABEL_COLOR}">${label}</span>` +
+      `<span style="${BOLD};${INK_COLOR};${ONE_LINE}">${when}</span></div>`
+    : ''
+  return `<div style="display:flex;align-items:center;gap:10px;min-width:0">${badge}${window}</div>`
+}
+
+/** One hour on the score strip: its score, its colour, and whether it is in the best stretch. */
+export interface StripHour {
+  score: number
+  color: string
+  best: boolean
+}
+
+/** How tall the strip stands, the bars' full height. */
+const STRIP_HEIGHT_PX = 24
+
+/**
+ * Every daylight hour in the window as a bar, grouped by day (record 0366):
+ * each as tall as its score out of 100 and in its colour, and the best
+ * stretch underlined in the ink, so the reader sees where the badge's hours
+ * fall among the rest. Each day is as wide as its hours, so every bar is one
+ * width. Hidden from a screen reader, which hears the best window named in
+ * words above it.
+ */
+export function hourStrip(days: readonly (readonly StripHour[])[]): string {
+  const shown = days.filter((day) => day.length > 0)
+  if (shown.length === 0) return ''
+  const bar = ({ score, color, best }: StripHour) =>
+    `<span style="flex:1 1 0;min-width:1px;display:flex;flex-direction:column;justify-content:flex-end;height:100%">` +
+    `<span style="height:max(2px,${clamp(score, 0, 100)}%);border-radius:1px;background:${color}"></span>` +
+    `<span style="height:2px;margin-top:2px;background:${best ? 'var(--popup-ink)' : 'transparent'}"></span></span>`
+  const day = (hours: readonly StripHour[]) =>
+    `<span style="flex:${hours.length} 1 0;min-width:0;display:flex;gap:1px;height:100%">${hours.map(bar).join('')}</span>`
+  return `<div aria-hidden="true" style="display:flex;gap:4px;height:${STRIP_HEIGHT_PX + 4}px;margin:6px 0">${shown.map(day).join('')}</div>`
+}
+
+/**
+ * A ranked card's footer, under every section (record 0366): when the report
+ * was analyzed, which belongs to the score as much as to the forecast, so it
+ * stays when either is folded. `inner` is an `updatedLine`.
+ */
+export function cardFooter(inner: string): string {
+  return `<div style="margin-top:${SECTION_GAP}">${inner}</div>`
+}
+
+/**
+ * Between two facts: a space and a little more, with no mark in it (PR 1048,
+ * record 0366). The facts are each a word or a number, so the room alone
+ * parts them, and a screen reader hears the space.
+ */
+const FACTS_GAP = `<span style="padding:0 4px"> </span>`
 
 /**
  * An overlay's facts line: what kind of thing it is, in the Layers menu's own
- * word for it, and the one figure that identifies it, parted by the dot a
- * destination's facts wear (#738, TJ 2026-10-16). `Wildfire · 138,285 acres`
- * under a fire's name reads the way `Peak · 7,000 ft` does under a summit's.
+ * word for it, and the one figure that identifies it, parted by the gap a
+ * destination's facts wear (#738, TJ 2026-10-16). `Wildfire 138,285 acres`
+ * under a fire's name reads the way `Peak 7,000 ft` does under a summit's.
  *
  * Unlike a destination's it may be cut with an ellipsis: a route name or a
  * satellite is third-party text with no bound on its length, where a
@@ -445,7 +523,7 @@ const FACTS_DOT = `<span aria-hidden="true" style="color:${FINE_COLOR};padding:0
  * caller has escaped; an empty one is left off.
  */
 export function factsLine(parts: readonly (string | null | undefined)[]): string {
-  return `<div style="${ONE_LINE}">${parts.filter(Boolean).join(FACTS_DOT)}</div>`
+  return `<div style="${ONE_LINE}">${parts.filter(Boolean).join(FACTS_GAP)}</div>`
 }
 
 /**
@@ -510,6 +588,11 @@ export interface CardSection {
   warning?: boolean
   /** Where the name links out, and what a screen reader hears for the glyph. */
   link?: { href: string; label: string } | null
+  /**
+   * A button beside the name that explains the section (record 0366): the
+   * attribute the map finds it by, written whole, and its accessible name.
+   */
+  info?: { attr: string; label: string } | null
   /** Whether its body shows. */
   open: boolean
   /** The body under the name: the rows, the fine print, a grid. Drawn only while open. */
@@ -555,16 +638,22 @@ export function sectionHeading(layer: string, name?: string): string {
  * `data-popup-glyph`), and `CARD_FOLD` in `styles.ts` gives it its box and
  * its focus ring. A folded section is its heading and nothing under it.
  */
-export function cardSection({ key, layer, name, warning = false, link = null, open, body }: CardSection): string {
+export function cardSection({ key, layer, name, warning = false, link = null, info = null, open, body }: CardSection): string {
   const fill = warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR
   const mark = warning ? `<span style="${WARNING_SLOT}">${WARNING_MARK}</span>` : ''
-  const text = `<div style="flex:1;min-width:0;${INK_COLOR};${ONE_LINE}">${sectionHeading(layer, name)}</div>`
+  // With an info button the name keeps its own width and the button stands
+  // right after it, the fold still at the band's far edge.
+  const text = `<div style="${info ? 'flex:0 1 auto' : 'flex:1'};min-width:0;${INK_COLOR};${ONE_LINE}">${sectionHeading(layer, name)}</div>`
+  const about = info
+    ? `<button type="button" ${info.attr} data-popup-glyph class="${CARD_FOLD}" aria-label="${info.label}" ` +
+      `style="color:${HEADER_ICON_COLOR};margin-right:auto">${infoMarkup()}</button>`
+    : ''
   const fold =
     `<button type="button" ${CARD_FOLD_ATTR}="${key}" data-popup-glyph class="${CARD_FOLD}" ` +
     `aria-expanded="${open}" aria-label="${layer}" style="color:${HEADER_ICON_COLOR}">${chevronMarkup(!open)}</button>`
   const heading =
     `<div style="display:flex;align-items:center;gap:6px;min-height:24px;margin:0 -${BODY_SIDE};padding:0 ${BODY_SIDE};background:${fill}">` +
-    `${mark}${text}${link ? linkIcon(link) : ''}${fold}</div>`
+    `${mark}${text}${about}${link ? linkIcon(link) : ''}${fold}</div>`
   return `${heading}${open ? `<div style="padding-top:${SECTION_BODY_GAP}">${body}</div>` : ''}`
 }
 

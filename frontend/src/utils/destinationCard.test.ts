@@ -8,6 +8,8 @@ import {
   CARD_ACTION_ATTR,
   type CardView,
   FORECAST_SECTION,
+  SCORE_INFO_ATTR,
+  SCORE_INFO_LABEL,
   SCORE_PART_LABEL,
   SCORE_SECTION,
   SPOT_GROUND_CH,
@@ -30,7 +32,7 @@ import {
   cardButton,
   pendingValue,
   row as valueRow,
-  scoreBars,
+  scoreLosses,
   sectionHeading,
   updatedAt,
   updatedLine,
@@ -51,7 +53,8 @@ import {
   WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from './popup/popupChrome'
-import { SCORE_SCALE, colorOnScale } from './colors'
+import { SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
+import { bestWindowLabel } from './score/bestWindow'
 import { WARNING_MARK } from './fireProximity'
 import { SLOPE_BANDS } from './slopeAngle'
 import { ELEVATION_COL, MODEL_COL, displayedColumns } from './tableColumns'
@@ -310,7 +313,7 @@ describe('a ranked card: identity band', () => {
   // like a third figure.
   it('puts the coordinates, then the type and elevation, on unlabelled lines', () => {
     const html = rankedHtml({ ...base })
-    expect(factsText(html)).toBe('46.85173, -121.76040 / Peak · 14,406 ft')
+    expect(factsText(html)).toBe('46.85173, -121.76040 / Peak 14,406 ft')
     expect(html).not.toContain('Coordinates')
     expect(html).not.toContain('Elevation (ft)')
   })
@@ -323,7 +326,7 @@ describe('a ranked card: identity band', () => {
   // The slope at the marker's point, after its elevation (#832).
   it('says the slope and the way the ground falls after the elevation', () => {
     const ground = { kind: 'read', reading: { elevationM: 4391, degrees: 12.3, aspect: 90 } } as const
-    expect(factsText(rankedHtml({ ...base, ground }))).toBe('46.85173, -121.76040 / Peak · 14,406 ft · 12° E')
+    expect(factsText(rankedHtml({ ...base, ground }))).toBe('46.85173, -121.76040 / Peak 14,406 ft 12° E')
   })
 
   // The pair links to CalTopo centred on the point, one level above the
@@ -532,16 +535,16 @@ describe('a pending card', () => {
     const ground = { kind: 'read', reading: { elevationM: 3072, degrees: 21.5, aspect: 180 } } as const
     const html = pendingHtml({ pending: { ...at, source: 'csv' }, ground })
     expect(html).toContain('Camp Muir')
-    expect(factsText(html)).toBe('46.83545, -121.73231 / 10,080 ft · 21° S')
+    expect(factsText(html)).toBe('46.83545, -121.73231 / 10,080 ft 21° S')
     expect(html).not.toContain('<table')
   })
 
   it("names a found or searched destination's type in the Type column's word", () => {
     expect(factsText(pendingHtml({ pending: { ...at, kind: 'peak', source: 'polygon' } }))).toBe(
-      '46.83545, -121.73231 / Peak · 10,080 ft',
+      '46.83545, -121.73231 / Peak 10,080 ft',
     )
     expect(factsText(pendingHtml({ pending: { ...at, kind: 'volcano', source: 'search' } }))).toBe(
-      '46.83545, -121.73231 / Peak · 10,080 ft',
+      '46.83545, -121.73231 / Peak 10,080 ft',
     )
   })
 
@@ -577,7 +580,7 @@ describe('a pending card', () => {
       expect(markupText(html).split('48.07030, -121.07337')).toHaveLength(3)
       expect(html).toContain('aria-label="Open in CalTopo"')
       expect(html).toContain('href="https://caltopo.com/map.html#ll=48.07030,-121.07337"')
-      expect(markupText(html)).toMatch(/Coordinates\s*·\s*5,906 ft\s*·\s*14° NE/)
+      expect(markupText(html)).toMatch(/Coordinates\s+5,906 ft\s+14° NE/)
     }
   })
 
@@ -586,7 +589,7 @@ describe('a pending card', () => {
     const ground = { kind: 'read', reading: { elevationM: 1800, degrees: 14.2, aspect: 45 } } as const
     const spot = { name: '48.07030, -121.07337', latitude: 48.0703, longitude: -121.07337, kind: 'coordinates' }
     const html = pendingHtml({ pending: { ...spot, source: 'search', elevation_ft: 6100 }, ground })
-    expect(markupText(html)).toMatch(/Coordinates\s*·\s*6,100 ft\s*·\s*14° NE/)
+    expect(markupText(html)).toMatch(/Coordinates\s+6,100 ft\s+14° NE/)
   })
 
   it('escapes the name', () => {
@@ -622,7 +625,7 @@ describe('a label card', () => {
   it("says what the feature is on the facts line, in the Type column's word", () => {
     const html = labelHtml(RAINIER, false)
     expect(html).toContain('Mount Rainier')
-    expect(factsText(html)).toBe('46.85290, -121.76040 / Peak · 14,410 ft')
+    expect(factsText(html)).toBe('46.85290, -121.76040 / Peak 14,410 ft')
     expect(html).not.toContain('volcano')
     expect(html).not.toContain(ELEVATION_COL.label)
   })
@@ -719,7 +722,7 @@ describe('a label card', () => {
   // The slope at the place's point, after its elevation (#832, TJ 2026-10-31).
   it('says the slope and the way the ground falls after the elevation', () => {
     const ground = { kind: 'read', reading: { elevationM: 2198, degrees: 33.1, aspect: 315 } } as const
-    expect(factsText(labelHtml(RAINIER, false, { ground }))).toBe('46.85290, -121.76040 / Peak · 14,410 ft · 33° NW')
+    expect(factsText(labelHtml(RAINIER, false, { ground }))).toBe('46.85290, -121.76040 / Peak 14,410 ft 33° NW')
   })
 
   // OSM names are third-party text reaching setHTML, same as the NIFC incident
@@ -757,7 +760,7 @@ describe('a spot card', () => {
   })
 })
 
-// The ground under a spot's title, layout 1 (TJ, 2026-10-30): `8,412 ft · [swatch] 38° NE`.
+// The ground under a spot's title, layout 1 (TJ, 2026-10-30): `8,412 ft [swatch] 38° NE`.
 describe("a spot card's ground", () => {
   const read = (degrees: number, aspect: number | null) =>
     spotHtml(48.79012, -121.83211, [], {
@@ -766,7 +769,7 @@ describe("a spot card's ground", () => {
 
   it('says the height, the slope in its band and the way it faces', () => {
     const html = read(38.7, 40)
-    expect(markupText(html)).toMatch(/Coordinates\s*·\s*8,412 ft\s*·\s*38° NE/)
+    expect(markupText(html)).toMatch(/Coordinates\s+8,412 ft\s+38° NE/)
     expect(html).toContain(colorSwatch(SLOPE_BANDS[3].color))
   })
 
@@ -779,7 +782,7 @@ describe("a spot card's ground", () => {
   })
 
   it('names no direction for ground with no fall', () => {
-    expect(markupText(read(0, null))).toMatch(/8,412 ft\s*·\s*0°/)
+    expect(markupText(read(0, null))).toMatch(/8,412 ft\s+0°/)
     expect(markupText(read(0, null))).not.toMatch(/0° [NESW]/)
   })
 
@@ -1025,6 +1028,15 @@ describe("a ranked card's forecast section", () => {
     expect(rankedHtml({ ...base, analyzedAtMs: null })).not.toContain('Analyzed:')
   })
 
+  // The card's footer since record 0366: it belongs to the score as much as
+  // to the forecast, so folding either leaves it standing.
+  it('keeps the analyzed line as the footer when the forecast is folded', () => {
+    const analyzed = Date.UTC(2026, 10, 3, 21, 36)
+    const html = rankedHtml({ ...base, analyzedAtMs: analyzed, folds: new Map([[FORECAST_SECTION, false]]) })
+    expect(html).not.toContain('</table>')
+    expect(html).toContain(updatedLine(escapeHtml(updatedAt(analyzed)!), 'Analyzed'))
+  })
+
   // With no column to show there is no forecast to section, and with no
   // layer either the card is its band, the button in its title row.
   it('draws no section without a column, and keeps the button in the title row', () => {
@@ -1042,20 +1054,63 @@ describe("a ranked card's forecast section", () => {
   })
 })
 
-// A ranked row's score and where its points went (record 0361): one section
-// over the forecast, a line per factor.
+// A ranked row's score and where its points went (records 0361 and 0366):
+// one section over the forecast, the badge and the best window, the hours,
+// and a line per factor with the total.
 describe('a ranked card: the score', () => {
   const lost = { visibility: 28, wind: 21, temperature: 5, precipitation: 0, air: null }
-  const scored = { ...row, score: 46, score_lost: lost }
+  // Two days of three hours, all lit; the best stretch is the second day's
+  // first two hours.
+  const day1 = Date.UTC(2026, 11, 12, 18)
+  const day2 = Date.UTC(2026, 11, 13, 18)
+  const HOUR = 3_600_000
+  const times = [day1, day1 + HOUR, day1 + 2 * HOUR, day2, day2 + HOUR, day2 + 2 * HOUR]
+  const scored = {
+    ...row,
+    series_times: times,
+    score: 46,
+    score_lost: lost,
+    best_start_ms: day2,
+    best_end_ms: day2 + 2 * HOUR,
+    score_hours: [10, 20, 30, 50, 42, 15],
+    score_lit: times.map(() => true),
+  }
 
   it('heads a section with the score, over the forecast', () => {
     const html = rankedHtml({ ...base, row: scored })
-    const text = markupText(html)
-    expect(text).toContain('Bluebird score: 46')
+    expect(html).toContain(`>${sectionHeading('Bluebird score')}</div>`)
     expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeGreaterThan(-1)
     expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeLessThan(
       html.indexOf(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"`),
     )
+  })
+
+  it('puts the score in a badge in its own colour, beside the best window', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html).toContain(`background:${colorOnScale(46, SCORE_SCALE)};color:${scoreBadgeInk(46)}`)
+    expect(markupText(html)).toContain(`46Best window${bestWindowLabel(day2, day2 + 2 * HOUR)}`)
+  })
+
+  it('stands an info button beside the name, named for what it opens', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html).toMatch(new RegExp(`<button type="button" ${SCORE_INFO_ATTR}[^>]*aria-label="${SCORE_INFO_LABEL}"`))
+    expect(SCORE_INFO_LABEL).toBe('About the Bluebird score')
+  })
+
+  // Every lit hour with a score, grouped by day, the best stretch underlined.
+  it('draws a bar per daylight hour and underlines the best stretch', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html.match(/height:max\(2px,/g)).toHaveLength(6)
+    expect(html.match(/margin-top:2px;background:var\(--popup-ink\)/g)).toHaveLength(2)
+  })
+
+  it('leaves the dark hours off the strip', () => {
+    const html = rankedHtml({ ...base, row: { ...scored, score_lit: [true, true, false, true, true, false] } })
+    expect(html.match(/height:max\(2px,/g)).toHaveLength(4)
+  })
+
+  it('totals the points lost, which is 100 less the badge', () => {
+    expect(markupText(rankedHtml({ ...base, row: scored }))).toMatch(/Points lost\s*-54/)
   })
 
   it('lists every factor by the name its column wears, visibility for the sky', () => {
@@ -1102,12 +1157,15 @@ describe('a ranked card: the score', () => {
   })
 })
 
-describe('scoreBars', () => {
-  const html = scoreBars([
-    { label: 'Wind', value: '41', share: 41, color: 'var(--a)' },
-    { label: 'AQI', value: '-', share: null, color: null },
-    { label: 'Over', value: '140', share: 140, color: 'var(--b)' },
-  ])
+describe('scoreLosses', () => {
+  const html = scoreLosses(
+    [
+      { label: 'Wind', value: '41', share: 41, color: 'var(--a)' },
+      { label: 'AQI', value: '-', share: null, color: null },
+      { label: 'Over', value: '140', share: 140, color: 'var(--b)' },
+    ],
+    { label: 'Points lost', value: '-181' },
+  )
 
   it('draws each bar as long as its share of a hundred, in the colour it is handed', () => {
     expect(html).toContain('width:41%;border-radius:3px;background:var(--a)')
@@ -1122,8 +1180,12 @@ describe('scoreBars', () => {
     expect(html).toContain('width:100%;border-radius:3px;background:var(--b)')
   })
 
-  it('hides the bars from a screen reader, which hears the name and the number', () => {
-    expect(html.match(/aria-hidden="true"/g)).toHaveLength(3)
+  it('hides the bars and the rule from a screen reader, which hears the name and the number', () => {
+    expect(html.match(/aria-hidden="true"/g)).toHaveLength(4)
+  })
+
+  it('ends on the total, under a rule', () => {
+    expect(markupText(html)).toMatch(/Points lost\s*-181$/)
   })
 })
 
@@ -1227,14 +1289,13 @@ describe('what a subject is', () => {
 
 
 /**
- * The facts lines' text as a reader sees it, a slash between lines and each hidden dot spaced the
- * way the eye reads it. Read from the text runs between tags rather than by
+ * The facts lines' text as a reader sees it, a slash between lines. Read from the text runs between tags rather than by
  * deleting tags, so nothing here looks like a sanitizer to CodeQL.
  */
 function factsText(html: string): string {
   return [...html.matchAll(/<div style="white-space:nowrap[^"]*">(.*?)<\/div>/g)]
     .map(([, line]) =>
-      [...`>${line}<`.matchAll(/>([^<]*)</g)].map((m) => (m[1] === '·' ? ' · ' : m[1])).join(''),
+      [...`>${line}<`.matchAll(/>([^<]*)</g)].map((m) => m[1]).join(''),
     )
     .join(' / ')
 }
