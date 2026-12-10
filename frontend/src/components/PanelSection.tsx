@@ -22,13 +22,6 @@ interface PanelSectionProps {
    * they no longer fit (`SummaryNames`).
    */
   summary: string | readonly string[]
-  /**
-   * A control beside the heading's word, the Metrics section's (i) (record
-   * 0366). In a desk's card the heading is one button that folds the
-   * section, and a button cannot hold another, so it stands over the heading
-   * beside the word, with the word's room kept inside the button.
-   */
-  aside?: ReactNode
   children: ReactNode
 }
 
@@ -90,7 +83,6 @@ export default function PanelSection({
   heading,
   fold,
   summary,
-  aside,
   children,
 }: PanelSectionProps) {
   const bodyId = useId()
@@ -102,29 +94,24 @@ export default function PanelSection({
   if (fold === undefined) {
     return (
       <section {...section}>
-        <div className="mb-2.5 flex items-center gap-2">
-          <h2 id={headingId} className={TEXT.section}>
-            {heading}
-          </h2>
-          {aside}
-        </div>
+        <h2 id={headingId} className={`${TEXT.section} mb-2.5`}>
+          {heading}
+        </h2>
         {children}
       </section>
     )
   }
   return (
     <section {...section}>
-      <h2 id={headingId} className={aside ? 'grid' : undefined}>
+      <h2 id={headingId}>
         <button
           type="button"
           aria-expanded={fold.open}
           aria-controls={bodyId}
           onClick={fold.onToggle}
-          className={aside ? `${CARD_SECTION.head} col-start-1 row-start-1` : CARD_SECTION.head}
+          className={CARD_SECTION.head}
         >
           <span className={TEXT.section}>{heading}</span>
-          {/* The aside's room, so the summary starts after it. */}
-          {aside && <span aria-hidden="true" className={CARD_SECTION.asideRoom} />}
           {/* The space is the button's name's: a flex row draws none, and
               without it a screen reader runs the two together. */}
           {!fold.open && ' '}
@@ -136,16 +123,6 @@ export default function PanelSection({
             ))}
           <IconFold open={fold.open} className={CARD_SECTION.fold} />
         </button>
-        {aside && (
-          // Over the button in the same grid cell: an unseen copy of the word
-          // stands where the button's does, so the aside lands beside it.
-          <span className={CARD_SECTION.asideLayer}>
-            <span aria-hidden="true" className={`${TEXT.section} invisible`}>
-              {heading}
-            </span>
-            <span className="pointer-events-auto">{aside}</span>
-          </span>
-        )}
       </h2>
       <div id={bodyId} className={fold.open ? CARD_SECTION.body : 'hidden'}>
         {children}

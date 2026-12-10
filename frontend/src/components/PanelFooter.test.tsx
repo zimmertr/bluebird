@@ -304,7 +304,7 @@ describe('PanelFooter', () => {
     )
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
-    expect(container.textContent).toBe('Tutorial · Privacy · Terms')
+    expect(container.textContent).toBe('TutorialScoringPrivacyTerms')
     // The tour's Analyze step lights the map's button instead.
     expect(container.querySelector('[data-tour="analyze"]')).toBeNull()
     rerender(<PanelFooter {...props()} />)

@@ -11,7 +11,7 @@ import {
   SKY_CLEARANCE_FT,
   UNDER_DECK_LOSS,
 } from '../utils/score/factors'
-import { SCORE_EXAMPLES, type ScoreExample, exampleScore, skyWords } from '../utils/score/scoreExamples'
+import { SCORE_EXAMPLES, type ScoreExample, exampleScore } from '../utils/score/scoreExamples'
 import { DEFAULT_TRIP_HOURS } from '../utils/score/windowScore'
 
 // The Scoring page's diagrams (record 0366): drawings of the score's own
@@ -195,35 +195,37 @@ const FACTOR_WORD: Record<Factor, string> = {
   air: 'AQI',
 }
 
-/** The example the hour diagram takes apart: three factors costing something at once. */
-const HOUR_EXAMPLE: ScoreExample = SCORE_EXAMPLES.find((e) => {
+/** The hour the Scoring page opens its try-out on: three factors costing something at once. */
+export const HOUR_EXAMPLE: ScoreExample = SCORE_EXAMPLES.find((e) => {
   const { lost } = exampleScore(e)
   return FACTORS.filter((f) => lost[f] > 0).length >= 3 && exampleScore(e).score > 0
 })!
 
 /**
  * One hour taken apart: a bar of 100 points, the score it keeps first in its
- * colour, then a piece for each factor that cost something, named over it.
+ * colour, then a piece for each factor that cost something, named over or
+ * under it in turn so two neighbours' names do not collide.
  */
-export function HourDiagram() {
-  const { score, lost } = exampleScore(HOUR_EXAMPLE)
+export function HourDiagram({ hour }: { hour: ScoreExample }) {
+  const { score, lost } = exampleScore(hour)
   const W = 560
-  const H = 120
+  const H = 104
   const L = 8
   const span = W - 2 * L
   const x = (points: number) => L + (points / 100) * span
   const pieces = FACTORS.filter((f) => lost[f] > 0)
   let at = score
-  const e = HOUR_EXAMPLE
   return (
     <Frame width={W} height={H} label={`One hour: ${score} kept of 100`}>
-      <text x={L} y={14} fill="currentColor">
-        {skyWords(e.sky)}, {e.windMph} mph, {e.tempF}°F
-      </text>
-      <rect x={x(0)} y={40} width={x(score) - x(0)} height={32} rx={4} fill={colorOnScale(score, SCORE_SCALE)} />
-      <text x={x(score / 2)} y={61} textAnchor="middle" fill={scoreBadgeInk(score)} fontWeight={700}>
-        {score}
-      </text>
+      <rect x={x(0)} y={24} width={x(100) - x(0)} height={32} rx={4} fill="none" stroke="currentColor" strokeOpacity={0.25} />
+      {score > 0 && (
+        <>
+          <rect x={x(0)} y={24} width={x(score) - x(0)} height={32} rx={4} fill={colorOnScale(score, SCORE_SCALE)} />
+          <text x={x(score / 2)} y={45} textAnchor="middle" fill={scoreBadgeInk(score)} fontWeight={700}>
+            {score}
+          </text>
+        </>
+      )}
       {pieces.map((f, i) => {
         const from = at
         at += lost[f]
@@ -231,15 +233,15 @@ export function HourDiagram() {
         const above = i % 2 === 0
         return (
           <g key={f}>
-            <rect x={x(from)} y={40} width={x(at) - x(from)} height={32} fill="currentColor" fillOpacity={0.12 + i * 0.08} />
-            <line x1={mid} x2={mid} y1={above ? 36 : 76} y2={above ? 28 : 84} stroke="currentColor" strokeOpacity={0.5} />
-            <text x={mid} y={above ? 24 : 96} textAnchor="middle" fill="currentColor" fontSize={SMALL}>
+            <rect x={x(from)} y={24} width={x(at) - x(from)} height={32} fill="currentColor" fillOpacity={0.12 + i * 0.08} />
+            <line x1={mid} x2={mid} y1={above ? 20 : 60} y2={above ? 12 : 68} stroke="currentColor" strokeOpacity={0.5} />
+            <text x={mid} y={above ? 8 : 80} textAnchor="middle" fill="currentColor" fontSize={SMALL}>
               {FACTOR_WORD[f]} -{lost[f]}
             </text>
           </g>
         )
       })}
-      <text x={x(100)} y={112} textAnchor="end" fill="currentColor" fontSize={SMALL}>
+      <text x={x(100)} y={98} textAnchor="end" fill="currentColor" fontSize={SMALL}>
         100 - {100 - score} = {score}
       </text>
     </Frame>

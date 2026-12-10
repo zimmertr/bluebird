@@ -87,9 +87,10 @@ describe('MetricsTable', () => {
 
   // A desk picks the aggregate from the one menu's card (record 0201), and a
   // phone from the same menu's sheet (record 0252). Both name the choice alike.
-  // The score's (i) stands by the section's heading (record 0366): the score
-  // row has no room for it beside the score's name.
-  it("opens the score's rule from the (i) by the heading", async () => {
+  // The score's (i) stands over the score's row, in the cell the box
+  // headings leave empty (record 0366): the row has no room for it beside
+  // the score's name.
+  it("opens the score's rule from the (i) over the score's row", async () => {
     const { user } = render(<MetricsTable {...props()} />)
     await user.click(screen.getByRole('button', { name: 'About the Bluebird score' }))
     expect(screen.getByRole('link', { name: 'Open the Scoring page' })).toBeTruthy()

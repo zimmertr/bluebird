@@ -1,6 +1,7 @@
 import PageShell, { Section } from './PageShell'
 import ScoreRule from './ScoreRule'
-import { HourDiagram, LossCurveDiagram, ScoreRampDiagram, StretchDiagram, VisibilityDiagram } from './ScoreDiagrams'
+import ScoreTryOut from './ScoreTryOut'
+import { LossCurveDiagram, ScoreRampDiagram, StretchDiagram, VisibilityDiagram } from './ScoreDiagrams'
 import { grouped } from '../utils/numbers'
 import { PROSE, SURFACE_DIVIDER, TEXT } from '../styles'
 import {
@@ -76,9 +77,9 @@ export default function ScoringPage() {
       <Section id="an-hour" heading="How an hour is scored">
         <p className={`${PROSE.body} mb-3`}>
           Every daylight hour starts at 100. Each factor that is a problem in that hour takes points away, and the
-          hour's score is what is left, never below 0. Here one hour loses points to three factors at once.
+          hour's score is what is left, never below 0. Pick a sky and move the sliders to see what each reading costs.
         </p>
-        <HourDiagram />
+        <ScoreTryOut />
       </Section>
 
       <Section id="points-lost" heading="Points lost">

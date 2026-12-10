@@ -371,9 +371,6 @@ export default function MetricsTable({
       heading="Metrics"
       fold={fold}
       summary={rankingTitle(sortBy, sortDesc, pointSample, byScore)}
-      // What the score is, beside the section's name: the score row's label
-      // has no room left for it (record 0366).
-      aside={<ScoreInfoButton sheet={phone} />}
     >
       <div className={METRICS_GRID}>
         {/* The one direction. Pressing a half never changes WHICH metric
@@ -445,7 +442,15 @@ export default function MetricsTable({
             columns of the grid in step; it is what tells the two wide
             controls above from the table below now that no rule may (TJ,
             2026-09-14). */}
-        <div className={`col-span-2 ${METRIC_HEAD_GAP}`} aria-hidden="true" />
+        {/* What the score is, over the score's row in the cell the box
+            headings leave empty: the row itself has no room beside
+            `Bluebird score` (the maintainer, 2026-12-10; record 0366). The
+            glyph stands over the radio. */}
+        <div className={`flex col-span-2 ${METRIC_HEAD_GAP}`}>
+          <span className="-ml-1">
+            <ScoreInfoButton sheet={phone} />
+          </span>
+        </div>
         {EDGES.map(([edge, aggregate]) => (
           <span
             key={edge}
