@@ -21,10 +21,17 @@ const FIREFOX_ANDROID = 'Mozilla/5.0 (Android 15; Mobile; rv:150.0) Gecko/150.0 
 const CHROME_ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'
 const DESK = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
 
+// The properties the script set on the root's style, by the last run.
+let rootStyle: Record<string, string> = {}
+
 function run(userAgent: string): string {
   let content = CONTENT
+  rootStyle = {}
   const meta = { getAttribute: () => content, setAttribute: (_: string, value: string) => (content = value) }
-  const doc = { querySelector: (selector: string) => (selector === 'meta[name="viewport"]' ? meta : null) }
+  const doc = {
+    querySelector: (selector: string) => (selector === 'meta[name="viewport"]' ? meta : null),
+    documentElement: { style: { setProperty: (name: string, value: string) => (rootStyle[name] = value) } },
+  }
   new Function('navigator', 'document', script)({ userAgent }, doc)
   return content
 }
@@ -43,7 +50,19 @@ describe('the viewport on Android (#837)', () => {
 
   it('leaves an iPhone and a desk as the page says', () => {
     expect(run(IPHONE)).toBe(CONTENT)
+    expect(rootStyle).toEqual({})
     expect(run(DESK)).toBe(CONTENT)
+    expect(rootStyle).toEqual({})
+  })
+
+  // Firefox for Android 150 and later reports its navigation bar as a bottom
+  // inset even without cover (Mozilla bugs 2057232, 2073972), so the script
+  // also zeroes the four insets every surface reads (record 0371).
+  it('zeroes every inset on Android', () => {
+    for (const ua of [FIREFOX_ANDROID, CHROME_ANDROID]) {
+      run(ua)
+      expect(rootStyle).toEqual({ '--safe-top': '0px', '--safe-right': '0px', '--safe-bottom': '0px', '--safe-left': '0px' })
+    }
   })
 
   // Small and classic, because it blocks the parse; right under the tag it

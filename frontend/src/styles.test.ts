@@ -3363,10 +3363,22 @@ describe('a blocked Analyze and the message list', () => {
 // The band a phone keeps for its home indicator (#336, #696; record 0145).
 describe('the safe area', () => {
   it('pads by the bottom inset, and probes the same height', () => {
-    expect(SAFE_AREA.pad).toBe('pb-[env(safe-area-inset-bottom)]')
+    expect(SAFE_AREA.pad).toBe('pb-[var(--safe-bottom)]')
     expect(words(SAFE_AREA.probe)).toEqual(
-      expect.arrayContaining(['h-[env(safe-area-inset-bottom)]', 'fixed', 'bottom-0', 'invisible', 'pointer-events-none']),
+      expect.arrayContaining(['h-[var(--safe-bottom)]', 'fixed', 'bottom-0', 'invisible', 'pointer-events-none']),
     )
+  })
+
+  // Every inset is read once, in index.css's root, so the start-up script can
+  // zero all four on Android, where Firefox reports a band it never draws the
+  // page under (record 0371). The linter's `safe-area-one-home` holds the
+  // TypeScript; this holds the stylesheets.
+  it('reads the browser insets in one place', () => {
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      expect(indexCss).toContain(`--safe-${side}: env(safe-area-inset-${side}, 0px);`)
+    }
+    expect(indexCss.match(/env\(safe-area-inset-/g)).toHaveLength(4)
+    expect(mapCss).not.toContain('env(safe-area-inset-')
   })
 
   // A sheet whose body scrolls ends its content the band above the screen's
@@ -3380,11 +3392,11 @@ describe('the safe area', () => {
   // Those are browser pixels, which this file cannot take; what it holds is
   // the padding that produced them.
   it('ends every sheet scroller the band above the foot, and pads no sheet card', () => {
-    for (const recipe of [BOTTOM_SHEET.card, CONTROLS_SHEET.card]) expect(recipe).not.toContain('safe-area')
+    for (const recipe of [BOTTOM_SHEET.card, CONTROLS_SHEET.card]) expect(recipe).not.toContain('--safe-')
     expect(words(BOTTOM_SHEET.body)).toContain(SAFE_AREA.pad)
     expect(words(CONTROLS_SHEET.body)).toEqual([
-      'pb-[calc(1rem+env(safe-area-inset-bottom))]',
-      '[--scroll-shadow-end-inset:env(safe-area-inset-bottom)]',
+      'pb-[calc(1rem+var(--safe-bottom))]',
+      '[--scroll-shadow-end-inset:var(--safe-bottom)]',
     ])
   })
 

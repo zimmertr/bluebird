@@ -179,6 +179,20 @@ body {
   --color-scrim: var(--ui-scrim);
 }
 
+/* The bands a phone keeps for its own bars, read once, here (PR 1048, task 11;
+   record 0371). Everything that keeps clear of them reads these four rather
+   than env(), and the linter's `safe-area-one-home` check fails an env() read
+   anywhere else. One home because Firefox for Android 150 and later reports
+   its navigation bar as a bottom inset though the page already ends above it
+   (Mozilla bugs 2057232 and 2073972): public/viewport.js sets all four to 0px
+   on Android, and every surface follows. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
 /* The dark theme: today's palette, named. The browser is told the app is
    dark (#697): without it Chromium and Safari draw their light-theme chrome
    on every surface the app does not style itself, the welcome dialog's and

@@ -2797,7 +2797,7 @@ export const SEARCH_LIST = `${SCROLL_BARS} max-h-[min(20rem,50dvh)] overflow-y-a
  * the home indicator on an iPhone (#336, #696; record 0145), which nothing a
  * finger presses may stand in. `index.html` asks for the whole screen
  * (`viewport-fit=cover`), so the browser draws the page under the band and
- * reports its height as `env(safe-area-inset-bottom)`, 34px on a 390x844
+ * reports its height as `var(--safe-bottom)`, 34px on a 390x844
  * iPhone and 0 on a desk.
  *
  * `pad` is for a surface that reaches the screen's foot and keeps its own
@@ -2817,8 +2817,8 @@ export const SEARCH_LIST = `${SCROLL_BARS} max-h-[min(20rem,50dvh)] overflow-y-a
  * screen's foot.
  */
 export const SAFE_AREA = {
-  pad: 'pb-[env(safe-area-inset-bottom)]',
-  probe: 'pointer-events-none invisible fixed bottom-0 left-0 w-0 h-[env(safe-area-inset-bottom)]',
+  pad: 'pb-[var(--safe-bottom)]',
+  probe: 'pointer-events-none invisible fixed bottom-0 left-0 w-0 h-[var(--safe-bottom)]',
 } as const
 
 // The hairline between a phone sheet's rows, which a group of rows inside the
@@ -2843,16 +2843,16 @@ export const BOTTOM_SHEET = {
    * rather than a number, so a rotation clamps a held sheet to the screen it
    * now has and its grip stays on it.
    */
-  ceiling: 'max-h-[calc(100%-env(safe-area-inset-top))]',
+  ceiling: 'max-h-[calc(100%-var(--safe-top))]',
   /** A sheet let go at the top: as tall as the ceiling, whatever the screen turns to. */
-  full: 'h-[calc(100%-env(safe-area-inset-top))]',
+  full: 'h-[calc(100%-var(--safe-top))]',
   /**
    * A sheet a drag held between its own height and the top: its share of the
    * ceiling, which the card carries as `--sheet-share` (record 0291). CSS
    * rather than px, so a turned screen gives it the same share of the room it
    * now has.
    */
-  held: 'h-[calc(var(--sheet-share)*(100%-env(safe-area-inset-top)))]',
+  held: 'h-[calc(var(--sheet-share)*(100%-var(--safe-top)))]',
   grip: 'flex h-5 flex-shrink-0 touch-none items-center justify-center [&>span]:h-1 [&>span]:w-9 [&>span]:rounded-full [&>span]:bg-edge',
   /**
    * 8px under the title row, the same 8px the grip keeps between its bar and
@@ -2877,12 +2877,12 @@ export const BOTTOM_SHEET = {
     `${SHEET_RULES} [&>*]:min-h-8`,
   /**
    * An invisible box as tall as the status bar's band at the screen's top,
-   * `env(safe-area-inset-top)`, which every sheet reads when a drag begins
+   * `var(--safe-top)`, which every sheet reads when a drag begins
    * (record 0291): a sheet rises to the screen's top less that band, so its
    * grip never stands under an iPhone's clock. 0 where the browser reports
    * none. The probe `SAFE_AREA` keeps for the foot, turned over.
    */
-  topBand: 'pointer-events-none invisible absolute top-0 left-0 w-0 h-[env(safe-area-inset-top)]',
+  topBand: 'pointer-events-none invisible absolute top-0 left-0 w-0 h-[var(--safe-top)]',
 } as const
 
 /**
@@ -3188,7 +3188,7 @@ export const CONTROLS_SHEET = {
    * scrolled to. The end shade is told the band, since it stands on the
    * scroller's padding.
    */
-  body: 'pb-[calc(1rem+env(safe-area-inset-bottom))] [--scroll-shadow-end-inset:env(safe-area-inset-bottom)]',
+  body: 'pb-[calc(1rem+var(--safe-bottom))] [--scroll-shadow-end-inset:var(--safe-bottom)]',
 } as const
 
 /**

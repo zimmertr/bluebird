@@ -264,6 +264,22 @@ export const STYLES = [
     ],
   },
   {
+    // The safe area is read once, in index.css, as four custom properties
+    // the start-up script zeroes on Android, where Firefox reports a band
+    // the page never runs under (PR 1048, task 11; record 0371). An env()
+    // read anywhere else would put the band back on that phone.
+    name: 'safe-area-one-home',
+    files: SHIPPED,
+    ignores: TESTS,
+    probe: 'src/styles.ts',
+    ban: [
+      {
+        selector: 'Literal[value=/safe-area-inset/], TemplateElement[value.raw=/safe-area-inset/]',
+        message: 'Read the safe area through var(--safe-top), --safe-right, --safe-bottom or --safe-left.',
+      },
+    ],
+  },
+  {
     // An icon button is one of two roles, framed or dismiss (PR 1048, task 9;
     // record 0369), where the × alone had been drawn in eleven looks. A button
     // around a close, plus or chevron glyph names one of them in its class
