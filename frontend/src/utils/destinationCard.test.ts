@@ -51,9 +51,11 @@ import {
   WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from './popup/popupChrome'
+import { SCORE_SCALE, colorOnScale } from './colors'
 import { WARNING_MARK } from './fireProximity'
 import { SLOPE_BANDS } from './slopeAngle'
 import { ELEVATION_COL, MODEL_COL, displayedColumns } from './tableColumns'
+import { UNAVAILABLE } from './unavailableCell'
 import { resultRow, series } from '../testSupport/fixtures'
 import { markupText } from '../testSupport/markupText'
 import outlines from './usStateOutlines.json'
@@ -1040,16 +1042,16 @@ describe("a ranked card's forecast section", () => {
   })
 })
 
-// A ranked row's score and what stands behind it (record 0359): one section
+// A ranked row's score and where its points went (record 0361): one section
 // over the forecast, a line per factor.
 describe('a ranked card: the score', () => {
-  const parts = { sky: 92, wind: 41, comfort: 100, dry: 100, air: null }
-  const scored = { ...row, score: 84, score_parts: parts }
+  const lost = { visibility: 28, wind: 21, temperature: 5, precipitation: 0, air: null }
+  const scored = { ...row, score: 46, score_lost: lost }
 
   it('heads a section with the score, over the forecast', () => {
     const html = rankedHtml({ ...base, row: scored })
     const text = markupText(html)
-    expect(text).toContain('Score: 84')
+    expect(text).toContain('Bluebird score: 46')
     expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeGreaterThan(-1)
     expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeLessThan(
       html.indexOf(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"`),
@@ -1059,13 +1061,30 @@ describe('a ranked card: the score', () => {
   it('lists every factor by the name its column wears, visibility for the sky', () => {
     const text = markupText(rankedHtml({ ...base, row: scored }))
     expect(SCORE_PART_LABEL).toEqual({
-      sky: 'Visibility',
+      visibility: 'Visibility',
       wind: NOUN.wind,
-      comfort: NOUN.temp,
-      dry: NOUN.precip,
+      temperature: NOUN.temp,
+      precipitation: NOUN.precip,
       air: NOUN.aqi,
     })
     for (const label of Object.values(SCORE_PART_LABEL)) expect(text).toContain(label)
+  })
+
+  it('prints what each factor took, nothing as 0, and N/A for one it could not read', () => {
+    const text = markupText(rankedHtml({ ...base, row: scored }))
+    expect(text).toContain('-28')
+    expect(text).toContain('-21')
+    expect(text).toContain('-5')
+    expect(text).toContain(UNAVAILABLE)
+  })
+
+  // A bar is as long as its loss out of 100 and wears the colour of the score
+  // that factor would leave on its own.
+  it('draws each bar as long as its loss, in the colour of the score it would leave', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html).toContain(`width:28%;border-radius:3px;background:${colorOnScale(72, SCORE_SCALE)}`)
+    expect(html).toContain(`width:21%;border-radius:3px;background:${colorOnScale(79, SCORE_SCALE)}`)
+    expect(html).toContain(`width:0%;border-radius:3px;background:${colorOnScale(100, SCORE_SCALE)}`)
   })
 
   it('folds like any section and keeps the choice', () => {

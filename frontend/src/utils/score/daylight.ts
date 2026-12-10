@@ -4,7 +4,7 @@
  * score can leave the dark hours out without asking any service.
  *
  * A day here is the destination's own solar day: the 24 hours centred on its
- * local mean noon, which is what "one day" means to the best-four-hours run in
+ * local mean noon, which is what "one day" means to the best stretch in
  * `windowScore.ts`. It differs from the reader's calendar day only for a
  * destination far from the reader's meridian, and the hours it groups are the
  * ones the sun actually lights there.

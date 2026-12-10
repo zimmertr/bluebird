@@ -143,9 +143,12 @@ export function usePresentedReport({
   // changes at the end, and the whole field would be scored again at every
   // batch (58 ms for 946 rows over four days, measured 2026-12-08).
   const scorable = demoKnobs === null && !arriving
+  // Its own value so a sort, cap or bound change, which rebuilds the knobs,
+  // re-presents the same scores, and a new trip length re-scores them.
+  const tripHours = knobs.tripHours
   const scored = useMemo(
-    () => (scorable && universe !== null && times ? scoreRows(universe, times) : universe),
-    [scorable, universe, times],
+    () => (scorable && universe !== null && times ? scoreRows(universe, times, tripHours) : universe),
+    [scorable, universe, times, tripHours],
   )
   const presented = useMemo(
     () => presentResults(scored, knobs, removedKeys),

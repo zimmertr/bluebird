@@ -55,6 +55,7 @@ Then open `http://localhost:8000`.
 | [Usage](docs/USAGE.md) | Drawing polygons, forecast windows, and reading the results |
 | [Limits](docs/LIMITS.md) | The eight caps, why each exists, and what hitting one looks like |
 | [Data Sources](docs/DATA.md) | What each source can tell you, and what it cannot |
+| [Bluebird Score](docs/BLUEBIRD_SCORE.md) | How the score is worked out, with every curve and worked examples |
 | [API](docs/API.md) | The full HTTP API: no accounts, and an Open-Meteo key only for forecasts |
 | [Configuration](docs/CONFIGURATION.md) | Environment variables and log levels |
 | [Architecture](docs/ARCHITECTURE.md) | How it is built and how it deploys |

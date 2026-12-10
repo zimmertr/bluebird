@@ -60,6 +60,21 @@ describe('useRankingKnobs', () => {
     expect(result.current.byScore).toBe(false)
   })
 
+  // The trip length the score reads its best stretch at (record 0361): a knob
+  // beside the ranking, which re-ranks the held field and fetches nothing.
+  it('opens on an 8 hour trip, takes the reader\'s pick and restores a link\'s', () => {
+    const { result } = renderHook(() => useRankingKnobs(null, 1500))
+    expect(result.current.tripHours).toBe(8)
+    expect(result.current.liveKnobs.tripHours).toBe(8)
+    act(() => result.current.setTripHours(12))
+    expect(result.current.tripHours).toBe(12)
+    expect(result.current.liveKnobs.tripHours).toBe(12)
+    // Picking a trip length lets go of nothing: the score still ranks.
+    expect(result.current.byScore).toBe(true)
+    const linked = renderHook(() => useRankingKnobs({ tripHours: 16 }, 1500))
+    expect(linked.result.current.tripHours).toBe(16)
+  })
+
   it('opens a link that ranks on a metric on that metric', () => {
     const { result } = renderHook(() => useRankingKnobs({ byScore: false, sortBy: 'aqi_max' }, 1500))
     expect(result.current.byScore).toBe(false)

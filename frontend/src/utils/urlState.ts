@@ -3,6 +3,7 @@
 // These functions are intentionally pure (no React, no DOM) so they're trivial
 // to unit-test. App.tsx and `useRunOnOpen` read location once at mount, and
 // `useUrlSync` writes it.
+import { DEFAULT_TRIP_HOURS, type TripHours } from './score/windowScore'
 import { GeoPolygon, DiscoveryType, SortBy } from '../types'
 import { DEFAULT_FAMILY_KEY, MetricFamily, RANKED_FAMILIES } from '../metrics'
 import { Constraints, hasConstraints } from './constraints'
@@ -64,6 +65,9 @@ export interface ShareableState {
   // Optional so a state built before the score existed still types; such a
   // state encodes exactly as it did.
   byScore?: boolean
+  // The trip length the score reads at (record 0361); absent reads as the
+  // default, for the reason `byScore` is optional.
+  tripHours?: TripHours
   // Which aggregate each metric's ranking-row dropdown holds (#291), active
   // row included — its entry always equals `sortBy`. Carried whole because the
   // three inactive rows are real state a reload must not lose, per TJ's call
@@ -197,6 +201,7 @@ export function encodeState(
     RANKED_FAMILIES.some((family) => state.rowKeys[family] !== DEFAULT_FAMILY_KEY[family]) ||
     state.sortDesc ||
     state.byScore === false ||
+    (state.tripHours !== undefined && state.tripHours !== DEFAULT_TRIP_HOURS) ||
     state.limit !== DEFAULT_LIMIT ||
     state.destinationTypes.length !== DEFAULT_TYPES.length ||
     state.includeUnnamedPeaks ||

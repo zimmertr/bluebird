@@ -338,6 +338,13 @@ export function windowAggregate(sortBy: SortBy): string {
 }
 
 /**
+ * The score's name, wherever it is named: the Metrics row, the column, the
+ * results title, the legend and the card (record 0361). One of the two
+ * phrases that say "Bluebird" without "Forecast", with "Bluebird day".
+ */
+export const SCORE_NOUN = 'Bluebird score'
+
+/**
  * The ranked metric as the results header names it: "Total Precipitation" over
  * a window, plain "Precipitation" for a single hour.
  *
@@ -346,9 +353,6 @@ export function windowAggregate(sortBy: SortBy): string {
  * qualifier here: the caption already fixes the tense ("as of 12:09 PM"), and
  * "Highest Current Precipitation as of 12:09 PM" says it twice.
  */
-/** The score's name, wherever it is named (record 0359). */
-export const SCORE_NOUN = 'Score'
-
 export function rankedNoun(sortBy: SortBy, pointSample: boolean): string {
   const noun = NOUN[familyOf(sortBy)]
   return pointSample ? noun : `${windowAggregate(sortBy)} ${noun}`
@@ -369,7 +373,7 @@ export function resultsHeading(
   pointSample: boolean,
   rowCount: string | null,
   pendingCount: number,
-  // The score ranks the field, best first (record 0359): "Highest Score (5 of 5)".
+  // The score ranks the field, best first (record 0359): "Highest Bluebird score (5 of 5)".
   byScore = false,
 ): string {
   const count = rowCount ?? `0 of ${pendingCount}`

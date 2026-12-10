@@ -79,8 +79,11 @@ type ClientOnly =
   | 'score'
   | 'best_start_ms'
   | 'best_end_ms'
+  | 'score_exact'
+  | 'score_raw_lost'
   | 'score_hours'
-  | 'score_parts'
+  | 'score_lit'
+  | 'score_lost'
 
 /**
  * A type as it travels on the wire: client-only fields dropped, and every

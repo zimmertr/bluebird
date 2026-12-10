@@ -196,6 +196,20 @@ describe('the codec table against the links it wrote before', () => {
     expect(decodeState('limit=7')?.byScore).toBeUndefined()
   })
 
+  // The trip length the score reads (record 0361): written only off the
+  // default of 8 hours, and anything that is not an offered length reads as
+  // nothing, so an old link and a mistyped one both open at the default.
+  it('writes a trip length off the default and reads only the offered ones', () => {
+    expect(encodeState({ ...nowOnly, tripHours: 8 }, DEFAULT_MODEL)).toBe(encodeState(nowOnly, DEFAULT_MODEL))
+    expect(encodeState({ ...nowOnly, tripHours: 12 }, DEFAULT_MODEL)).toContain('trip=12')
+    expect(decodeState('trip=4')?.tripHours).toBe(4)
+    expect(decodeState('trip=16')?.tripHours).toBe(16)
+    expect(decodeState('trip=8')?.tripHours).toBe(8)
+    expect(decodeState('trip=20&limit=7')?.tripHours).toBeUndefined()
+    expect(decodeState('trip=long&limit=7')?.tripHours).toBeUndefined()
+    expect(decodeState(encodeState({ ...nowOnly, tripHours: 16 }, DEFAULT_MODEL))?.tripHours).toBe(16)
+  })
+
   it('reads each written link back to the same state', () => {
     expect(decodeState(encodeState(full, DEFAULT_MODEL))).toEqual(golden.full)
     expect(decodeState(encodeState(nowOnly, DEFAULT_MODEL))).toEqual(golden.nowOnly)
@@ -273,6 +287,7 @@ describe('the codec table', () => {
       'sort',
       'desc',
       'rank',
+      'trip',
       'aqi',
       'clouddeck',
       'freeze',

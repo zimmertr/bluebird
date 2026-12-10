@@ -290,19 +290,33 @@ export interface DestinationResult {
   // Null once a lookup has placed the row. Client-populated; the API never
   // sends it.
   terrain_ft?: number | null
-  // The row's score, 0 to 100, and its best stretch of hours (record 0359).
-  // Client-populated over the held field by `scoreRows`; the API never sends
-  // them.
+  // The row's Bluebird score, 0 to 100, and its best stretch of hours (record
+  // 0361). Client-populated over the held field by `scoreRows`; the API never
+  // sends them.
   score?: number | null
   best_start_ms?: number | null
   best_end_ms?: number | null
+  // The stretch's average before rounding, and what its factors would have
+  // taken an hour on average, which passes 100 in a storm: what `byScore`
+  // ranks two level rows by.
+  score_exact?: number | null
+  score_raw_lost?: number | null
   // Every hour's score, unrounded, on the row's grid: what a marker is
-  // coloured by during playback while the score ranks the field.
+  // coloured by during playback while the score ranks the field, and which of
+  // those hours are daylight ones the score could read.
   score_hours?: (number | null)[] | null
-  // Each of the score's five factors over the hours it read, 0 to 100, or
-  // null where the forecast never answered it: what a card lists behind the
-  // score (`SCORE_PARTS` in `utils/score/windowScore.ts`).
-  score_parts?: { sky: number | null; wind: number | null; comfort: number | null; dry: number | null; air: number | null } | null
+  score_lit?: boolean[] | null
+  // What each of the score's five factors took over the best stretch, in
+  // whole points that add up to 100 minus the score, or null where the
+  // forecast never answered it: the lines of a card (`SCORE_PARTS` in
+  // `utils/score/windowScore.ts`).
+  score_lost?: {
+    visibility: number | null
+    wind: number | null
+    temperature: number | null
+    precipitation: number | null
+    air: number | null
+  } | null
   // Hourly series backing the comparison chart, aligned to AnalyzeResponse.times.
   series?: HourlySeries | null
   // Timestamps for `series` when the row came from its own analyze response

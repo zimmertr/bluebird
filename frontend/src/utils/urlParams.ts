@@ -28,6 +28,7 @@ import { clamp, roundTo } from './numbers'
 import { MAX_CHART_PANELS, isChartMetric, metricForSort } from './chart/chartData'
 import { presetListById } from './presetLists'
 import { MAX_AREAS } from './drawGeometry'
+import { DEFAULT_TRIP_HOURS, TRIP_HOURS, type TripHours } from './score/windowScore'
 
 /**
  * One query parameter.
@@ -489,6 +490,19 @@ export const URL_PARAMS: readonly ParamCodec[] = [
       else if (raw === 'score') out.byScore = true
     },
   },
+  // The trip length the score reads its best stretch at (record 0361), in
+  // hours and written only off the default, so a shared score ranking opens
+  // as the sender saw it. Anything that is not one of the offered lengths
+  // reads as nothing.
+  {
+    key: 'trip',
+    encode: (state) =>
+      state.tripHours !== undefined && state.tripHours !== DEFAULT_TRIP_HOURS ? String(state.tripHours) : null,
+    decode: (raw, out) => {
+      const hours = Number(raw)
+      if ((TRIP_HOURS as readonly number[]).includes(hours)) out.tripHours = hours as TripHours
+    },
+  },
   ...RANKED_FAMILIES.map(aggregateRow),
   // Shape only, no ceiling: a link asking for more rows than this deployment
   // allows gets clamped down by the caller, never discarded. Dropping it here
@@ -819,6 +833,7 @@ export const FIELD_PARAMS = {
   sortBy: ['sort'],
   sortDesc: ['desc'],
   byScore: ['rank'],
+  tripHours: ['trip'],
   rowKeys: ['sort', ...RANKED_FAMILIES.map(aggregateParam)],
   constraints: [
     'minprecip', 'maxprecip', 'mintemp', 'maxtemp', 'minwind', 'maxwind',

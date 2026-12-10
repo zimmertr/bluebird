@@ -16,6 +16,7 @@ import { DestinationResult, SortBy } from '../types'
 import type { AnalyzedView } from '../hooks/analyzeTypes'
 import { Constraints, filterConstraints, rankComparator } from './clientAnalyze'
 import { compareAdded } from './model/modelCompare'
+import { byScore } from './score/windowScore'
 import { geoKey } from './points'
 import { isPointSample } from './forecastWindow'
 import type { SelectionKind } from './calendar/calendarSelection'
@@ -39,10 +40,16 @@ export interface PresentationKnobs {
   constraints: Constraints
   /**
    * Whether the score ranks the field, best first, in place of `sortBy`
-   * (record 0359). The rows must carry their score (`scoreRows`) for it to
+   * (record 0361). The rows must carry their score (`scoreRows`) for it to
    * rank them; one with none sorts last. Absent reads as a metric ranking.
    */
   byScore?: boolean
+  /**
+   * The trip length the rows were scored at, in hours (record 0361). Read by
+   * `usePresentedReport`, which scores the field before this module ranks it;
+   * nothing here reads it. Absent reads as the default.
+   */
+  tripHours?: number
 }
 
 /**
@@ -330,7 +337,7 @@ export function presentResults(
 
   const matching = filterConstraints(universe, knobs.constraints)
   const rows = kept(matching)
-  rows.sort(knobs.byScore ? rankComparator('score', true) : rankComparator(knobs.sortBy, knobs.sortDesc))
+  rows.sort(knobs.byScore ? byScore : rankComparator(knobs.sortBy, knobs.sortDesc))
   return {
     rows: rows.slice(0, knobs.limit),
     eligible: matching.length,

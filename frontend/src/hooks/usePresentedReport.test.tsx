@@ -92,6 +92,19 @@ describe('usePresentedReport', () => {
       expect(names(result.current.results)).toEqual(['Calm', 'Windy'])
     })
 
+    // The trip length is a knob like the ranking (record 0361): the best
+    // stretch is as long as the knobs say, and eight hours with none.
+    it('scores the best stretch at the trip length the knobs carry', () => {
+      const stretch = (knobs: typeof KNOBS & { tripHours?: number }) => {
+        const { result } = renderHook(() => usePresentedReport(scoredInputs({ liveKnobs: knobs })))
+        const [row] = result.current.results
+        return (row.best_end_ms! - row.best_start_ms!) / H
+      }
+      expect(stretch(KNOBS)).toBe(8)
+      expect(stretch({ ...KNOBS, tripHours: 4 })).toBe(4)
+      expect(stretch({ ...KNOBS, tripHours: 12 })).toBe(12)
+    })
+
     // A row that arrives mid-run has no air quality and no cloud yet, so its
     // score waits for the run to finish.
     it('leaves a run\'s arriving rows unscored', () => {

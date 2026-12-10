@@ -1,6 +1,6 @@
 # 0359. One score ranks a report by default, beside every metric
 
-- Status: Accepted for the score, its name, its place and its colours; the curves and weights are accepted "to start with"
+- Status: Superseded in part by [0361](0361-the-bluebird-score-as-points-lost.md) (the formula, the name `Score` and the colours); where the score shows stands
 - Date: 2026-12-08
 - Decider: the maintainer (TJ), 2026-12-08: one score and no named lenses, called `Score`, listed first in the Metrics table and the ranking a new visit opens on, a column in the results, a breakdown on the marker's card, the sky's part called `Visibility`, the colours "Green to Maroon", and the criteria "fine to start with". The curves, the weights and the best-four-hours rule were Claude's proposal in PR #965, shown to the maintainer in that PR and in PR #1048's mockups
 - Issues and PRs: #825, PR #965 (where the score was first built, with five lenses), PR #1048

@@ -3,6 +3,7 @@ import { DEFAULT_FAMILY_KEY, type MetricFamily, familyOf } from '../metrics'
 import type { SortBy } from '../types'
 import { type Constraints, NO_CONSTRAINTS } from '../utils/clientAnalyze'
 import type { PresentationKnobs } from '../utils/present'
+import { DEFAULT_TRIP_HOURS, type TripHours } from '../utils/score/windowScore'
 import { DEFAULT_LIMIT, DEFAULT_SORT, type ShareableState, clampLimit } from '../utils/urlState'
 
 /**
@@ -23,6 +24,10 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
   // `desc` alone, reads as that ranking (`decodeLink`).
   const [byScore, setByScore] = useState(() => restored?.byScore ?? true)
   const rankByScore = useCallback(() => setByScore(true), [])
+  // How long a stretch of daylight the score reads (record 0361). A
+  // presentation knob like the rest here: the hours are held, so a new length
+  // re-scores and re-ranks them and fetches nothing.
+  const [tripHours, setTripHours] = useState<TripHours>(() => restored?.tripHours ?? DEFAULT_TRIP_HOURS)
   // A metric or a direction picked in the Metrics table is a ranking by that
   // metric, so it lets go of the score; the table is the only caller of
   // either setter.
@@ -75,8 +80,8 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
   // The knobs the displayed report is rendered under: markers, legend, results
   // header, and table column order all read from here.
   const liveKnobs: PresentationKnobs = useMemo(
-    () => ({ sortBy, sortDesc, limit, constraints, byScore }),
-    [sortBy, sortDesc, limit, constraints, byScore],
+    () => ({ sortBy, sortDesc, limit, constraints, byScore, tripHours }),
+    [sortBy, sortDesc, limit, constraints, byScore, tripHours],
   )
 
   return {
@@ -86,6 +91,8 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
     setSortDesc,
     byScore,
     rankByScore,
+    tripHours,
+    setTripHours,
     rowKeys,
     constraints,
     setConstraints,

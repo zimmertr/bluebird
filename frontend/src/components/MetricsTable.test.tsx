@@ -63,7 +63,7 @@ describe('MetricsTable', () => {
     // The score's radio leads them (record 0359).
     const radios = screen.getAllByRole('radio')
     expect(radios).toHaveLength(RANKED_FAMILIES.length + 1)
-    expect(radios[0]).toBe(screen.getByRole('radio', { name: 'Score' }))
+    expect(radios[0]).toBe(screen.getByRole('radio', { name: 'Bluebird score' }))
     RANKED_FAMILIES.forEach((f, i) => expect(radios[i + 1]).toBe(screen.getByRole('radio', { name: NOUN[f] })))
   })
 
@@ -73,13 +73,13 @@ describe('MetricsTable', () => {
   it('checks the score alone while it ranks, and asks for it on a press', () => {
     const onRankByScore = vi.fn()
     const { rerender } = render(<MetricsTable {...props({ byScore: true, onRankByScore })} />)
-    expect((screen.getByRole('radio', { name: 'Score' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: 'Bluebird score' }) as HTMLInputElement).checked).toBe(true)
     expect(screen.getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked)).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Lowest' }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByRole('button', { name: 'Highest' }).getAttribute('aria-pressed')).toBe('false')
     rerender(<MetricsTable {...props({ byScore: false, onRankByScore })} />)
-    expect((screen.getByRole('radio', { name: 'Score' }) as HTMLInputElement).checked).toBe(false)
-    fireEvent.click(screen.getByRole('radio', { name: 'Score' }))
+    expect((screen.getByRole('radio', { name: 'Bluebird score' }) as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(screen.getByRole('radio', { name: 'Bluebird score' }))
     expect(onRankByScore).toHaveBeenCalledTimes(1)
   })
 

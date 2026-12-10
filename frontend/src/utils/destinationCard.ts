@@ -41,7 +41,7 @@ import type { DestinationResult, SortBy } from '../types'
 import { NOUN, SCORE_NOUN } from '../metrics'
 import { SCORE_SCALE, colorOnScale } from './colors'
 import { SCORE_PARTS } from './score/windowScore'
-import { NO_VALUE_MARK } from './unavailableCell'
+import { UNAVAILABLE } from './unavailableCell'
 import { type BasemapPoi, FEET_PER_METER, poiToPlace } from './basemapPoi'
 import { caltopoUrl } from './caltopoUrl'
 import type { PendingDestination } from './customList'
@@ -319,23 +319,26 @@ export const SCORE_SECTION = 'score'
 
 /** What a card calls each of the score's factors, in the order it lists them. */
 export const SCORE_PART_LABEL: Record<(typeof SCORE_PARTS)[number], string> = {
-  sky: 'Visibility',
+  visibility: 'Visibility',
   wind: NOUN.wind,
-  comfort: NOUN.temp,
-  dry: NOUN.precip,
+  temperature: NOUN.temp,
+  precipitation: NOUN.precip,
   air: NOUN.aqi,
 }
 
 /**
- * A ranked row's score and what stands behind it, over its forecast (record
- * 0359): `Score: 84` on the heading, then a line per factor, so a reader who
- * asks why this place ranks where it does finds the answer on the card they
- * opened. Open after an analysis, as the forecast is. Nothing on a row with
- * no score, as on the tutorial's.
+ * A ranked row's score and where its points went, over its forecast (record
+ * 0361): the score on the heading, then a line per factor with what it took,
+ * and the lines add up to 100 minus the score, so a reader who asks why this
+ * place ranks where it does can do the sum on the card they opened. Open
+ * after an analysis, as the forecast is. Nothing on a row with no score.
+ *
+ * A bar is as long as its loss out of 100 and wears the colour of the score
+ * that factor would leave on its own, so a loss of 35 is the colour of a 65.
  */
 function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
-  const { score, score_parts: parts } = s.row
-  if (score == null || !parts) return null
+  const { score, score_lost: lost } = s.row
+  if (score == null || !lost) return null
   return cardSection({
     key: SCORE_SECTION,
     layer: SCORE_NOUN,
@@ -343,12 +346,12 @@ function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardVie
     open: sectionOpen(SCORE_SECTION, view.folds, view.analyzedAtMs != null),
     body: scoreBars(
       SCORE_PARTS.map((name) => {
-        const share = parts[name]
+        const loss = lost[name]
         return {
           label: SCORE_PART_LABEL[name],
-          value: share === null ? NO_VALUE_MARK : String(share),
-          share,
-          color: share === null ? null : colorOnScale(share, SCORE_SCALE),
+          value: loss === null ? UNAVAILABLE : loss === 0 ? '0' : `-${loss}`,
+          share: loss,
+          color: loss === null ? null : colorOnScale(100 - loss, SCORE_SCALE),
         }
       }),
     ),

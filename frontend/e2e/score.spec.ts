@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { test, expect, captureMap, expectRanked, openControls, resultRows, typeCell, DESTINATION_NAMES } from './fixtures'
 
-// The score (record 0359): a new report ranks on it, its column stands in the
-// table and its parts on a marker's card, and a metric's radio takes the
+// The Bluebird score (record 0361): a new report ranks on it, its column stands
+// in the table and where its points went on a marker's card, and a metric's radio takes the
 // ranking and gives it back, with the link saying which.
 
 const LINK = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
@@ -12,11 +12,11 @@ const LINK = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
 const title = (page: Page, text: string | RegExp) =>
   page.getByText(text, { exact: true }).and(page.locator(':not([role="status"])'))
 
-/** The numbers down the table's Score column, top to bottom. */
+/** The numbers down the table's score column, top to bottom. */
 async function scores(page: Page): Promise<number[]> {
   return page.locator('[data-results-table]').evaluate((table) => {
     const heads = [...table.querySelectorAll('thead th')]
-    const at = heads.findIndex((th) => th.textContent?.includes('Score'))
+    const at = heads.findIndex((th) => th.textContent?.includes('Bluebird score'))
     return [...table.querySelectorAll('tbody tr')].map((tr) => Number(tr.querySelectorAll('td')[at]?.textContent))
   })
 }
@@ -28,35 +28,35 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   await expectRanked(page)
 
   const count = DESTINATION_NAMES.length
-  await expect(title(page, `Highest Score (${count} of ${count})`)).toBeVisible()
+  await expect(title(page, `Highest Bluebird score (${count} of ${count})`)).toBeVisible()
   const ranked = await scores(page)
   expect(ranked).toHaveLength(count)
   for (const score of ranked) expect(score).toBeGreaterThanOrEqual(0)
   for (const score of ranked) expect(score).toBeLessThanOrEqual(100)
   expect(ranked).toEqual([...ranked].sort((a, b) => b - a))
 
-  // The card of the first row says what stands behind its score.
+  // The card of the first row says where its points went.
   await (await typeCell(page, resultRows(page).first())).click()
   const popup = page.locator('.maplibregl-popup')
   await expect(popup).toHaveCount(1)
-  await expect(popup.getByText(`Score: ${ranked[0]}`, { exact: true })).toBeVisible()
+  await expect(popup.getByText(`Bluebird score: ${ranked[0]}`, { exact: true })).toBeVisible()
   for (const part of ['Visibility', 'Wind', 'Temperature', 'Precipitation', 'AQI']) {
     await expect(popup.getByText(part, { exact: true }).first()).toBeVisible()
   }
 
   // A metric's radio takes the ranking; the column stays, and the link says so.
   await openControls(page)
-  await expect(page.getByRole('radio', { name: 'Score', exact: true })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Bluebird score', exact: true })).toBeChecked()
   await page.getByRole('radio', { name: 'AQI', exact: true }).check()
   await expect(title(page, `Lowest AQI (${count} of ${count})`)).toBeVisible()
-  await expect(title(page, /^Highest Score/)).toHaveCount(0)
-  await expect(page.getByRole('radio', { name: 'Score', exact: true })).not.toBeChecked()
+  await expect(title(page, /^Highest Bluebird score/)).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Bluebird score', exact: true })).not.toBeChecked()
   expect(await scores(page)).toHaveLength(count)
   await expect.poll(() => new URL(page.url()).searchParams.get('rank')).toBe('metric')
 
   // And gives it back.
-  await page.getByRole('radio', { name: 'Score', exact: true }).check()
-  await expect(title(page, `Highest Score (${count} of ${count})`)).toBeVisible()
+  await page.getByRole('radio', { name: 'Bluebird score', exact: true }).check()
+  await expect(title(page, `Highest Bluebird score (${count} of ${count})`)).toBeVisible()
   await expect.poll(() => new URL(page.url()).searchParams.get('rank')).not.toBe('metric')
 })
 
