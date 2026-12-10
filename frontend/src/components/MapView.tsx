@@ -40,10 +40,6 @@ import { type BaseOpacity, opacityOf } from '../utils/baseMapOpacity'
 import type { GridCell, GridSpec, GridStyle } from '../utils/forecastGrid/forecastGrid'
 import type { FailingLayer } from '../utils/layerFailures'
 
-// The grid's cells under a score ranking: none, and one array for good, so the
-// grid's effect sees no change while the score ranks.
-const NO_CELLS: GridCell[] = []
-
 /** Where the map stands, enough to put it back (#536). */
 /** A rectangle in viewport pixels, the shape `getBoundingClientRect` answers. */
 interface ViewportRect {
@@ -902,13 +898,13 @@ const MapView = forwardRef<MapViewHandle, Props>(
       if (!mapReady) return
       featuresRef.current?.grid.update({
         spec: gridSpec,
-        // The grid is a field of one metric, and the score is none: a cell
-        // has no cloud deck to score, so under the score it paints nothing
-        // (record 0359) and the switch keeps its state for a metric ranking.
-        cells: byScore ? NO_CELLS : gridCells,
+        // Under the score the cells arrive scored at the ground's height
+        // (`useGridLayer`, record 0370), and each wears its score.
+        cells: gridCells,
         style: gridStyle,
         sortBy,
         playbackIndex,
+        byScore,
       })
     }, [gridSpec, gridCells, gridStyle, sortBy, playbackIndex, byScore, mapReady])
 

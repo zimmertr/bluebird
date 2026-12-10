@@ -464,6 +464,15 @@ the server keeps snow depth only at the places it knows, and a square is not
 one. The switch stays on, and the field comes back with any
 other ranking.
 
+Under the Bluebird score each square is scored the way a destination is, from
+its own forecast, and painted on the score's colors. A square names no summit, so
+its sky is judged at the height of the ground under it, where a marker's is judged
+at its destination's height. Over a summit the two can differ, as the wind and the
+temperature already do. With the player on, the squares and the markers both show
+the score of the hour under the playhead. Switching to the score or away from it
+recolors the squares you have and fetches nothing. The wind arrows stay with a wind
+ranking.
+
 After a large analysis the squares between your destinations can take a minute or
 more to start filling in, because they share a per-minute allowance with the analysis
 you just ran and have to wait their turn. The legend says so while that is happening,

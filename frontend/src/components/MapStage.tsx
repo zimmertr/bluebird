@@ -66,7 +66,7 @@ export interface MapStageProps {
   /** The server's outlines for the snapshot layers, which the Layers popover greys its rows on. */
   coverage: LayerCoverage
   /** The forecast grid's cells and style, its legend state and its Layers row. */
-  grid: Pick<GridLayer, 'grid' | 'gridStyle'> &
+  grid: Pick<GridLayer, 'grid' | 'gridCells' | 'gridStyle'> &
     LegendInputs['grid'] &
     ComponentProps<typeof LayersPopover>['grid']
   /** The playhead, the axes it can run on, and the radar frame. */
@@ -411,7 +411,7 @@ export default function MapStage({
           showFireActivity={overlays.showFireActivity}
           radarIndex={timeline.radarIndex}
           gridSpec={grid.grid.spec}
-          gridCells={grid.grid.cells}
+          gridCells={grid.gridCells}
           gridStyle={grid.gridStyle}
           playbackIndex={playbackIndex}
           pending={report.pending}

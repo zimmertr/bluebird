@@ -221,9 +221,9 @@ export function legendSections(
     showSlope,
   } = overlays
   // The grid's states mean nothing under a ranking it cannot paint, so the
-  // grid neither keys the metric nor gets a row of its own then.
-  // Nor under the score, which no cell carries (record 0359).
-  const gridShows = !byScore && gridPaints(sortBy)
+  // grid neither keys the metric nor gets a row of its own then. The score
+  // it always can, scoring each cell as a destination is (record 0370).
+  const gridShows = byScore || gridPaints(sortBy)
   const gridPainted = gridShows && grid.gridPainted
   const gridCued = gridShows && grid.gridCued
   const gridFailed = gridShows && grid.gridFailed

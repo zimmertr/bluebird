@@ -356,6 +356,8 @@ export default function App() {
     analyzed,
     universe,
     sortBy,
+    byScore: demo === null && byScore,
+    tripHours,
     forecastModel,
     forecastModels: caps.forecastModels,
     forecastTimes,

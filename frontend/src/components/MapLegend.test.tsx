@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { useId, type ComponentProps } from 'react'
 import MapLegend, { LegendSections, legendSections, type LegendInputs } from './MapLegend'
 import { render } from '../testSupport/render'
-import { rankedScale } from '../utils/colors'
+import { rankedScale, SCORE_SCALE } from '../utils/colors'
 import { SMOKE_DENSITIES } from '../utils/smoke'
 import { legendMaxCss } from '../utils/results/resultsSheet'
 import { readViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
@@ -150,6 +150,16 @@ describe('MapLegend', () => {
     )
     expect(snowfall.container.textContent).toContain('Forecast grid')
     expect(snowfall.container.textContent).toContain('Snowfall (in)')
+  })
+
+  // Under the score the grid paints each cell's score (record 0370), so the
+  // legend keys the score's ramp with the grid's line under it.
+  it('keeps the grid row under the score', () => {
+    const PAINTED = { ...NO_GRID, gridPainted: true, gridLegend: { label: 'Forecast grid', value: '3 km', kind: 'pitch' as const } }
+    const { container } = render(<Legend {...BASE} byScore markerScale={SCORE_SCALE} grid={PAINTED} />)
+    expect(container.textContent).toContain('Bluebird score')
+    expect(container.textContent).toContain('Forecast grid')
+    expect(container.textContent!.indexOf('Bluebird score')).toBeLessThan(container.textContent!.indexOf('Forecast grid'))
   })
 
   // The style's name in the grid's line is a quiet button that switches it.

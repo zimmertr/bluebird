@@ -125,6 +125,7 @@ const TIMELINE = {
 } as unknown as MapStageProps['timeline']
 const GRID = {
   grid: { spec: null, cells: null },
+  gridCells: [],
   gridStyle: 'blocks',
 } as unknown as MapStageProps['grid']
 // The overlays' own setter, which the map's 3D button asks through (#799).
@@ -253,7 +254,7 @@ describe('MapStage', () => {
     expect(got.popupColumns).toBe(TABLE_VIEW.tableColumns)
     expect(got.analyzedAtMs).toBe(ANALYSIS.analyzedAtMs)
     expect(got.gridSpec).toBe(GRID.grid.spec)
-    expect(got.gridCells).toBe(GRID.grid.cells)
+    expect(got.gridCells).toBe(GRID.gridCells)
     expect(got.showWildfires).toBe(true)
     expect(got.showSnow).toBe(true)
     expect(got.showAreaClosures).toBe(false)
