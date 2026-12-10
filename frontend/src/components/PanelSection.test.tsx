@@ -103,4 +103,40 @@ describe('PanelSection', () => {
       expect(screen.getByRole('button', { name: 'Destinations A list with a very long name indeed' })).toBeTruthy()
     })
   })
+
+  // The Metrics section's (i) (record 0366): beside the heading's word, and
+  // in a desk's card a button of its own over the heading's, since a button
+  // cannot hold another.
+  describe('an aside', () => {
+    const aside = (onPress: () => void) => <button onClick={onPress}>About</button>
+
+    it('stands beside the heading where there is no fold', () => {
+      render(
+        <PanelSection data-tour="metrics" heading="Metrics" summary="" aside={aside(() => {})}>
+          <input aria-label="Rows" />
+        </PanelSection>,
+      )
+      const heading = screen.getByRole('heading', { name: 'Metrics' })
+      expect(heading.nextElementSibling?.textContent).toBe('About')
+    })
+
+    it('is pressed without folding the section in a desk card', async () => {
+      const onToggle = vi.fn()
+      const onPress = vi.fn()
+      const { user } = render(
+        <PanelSection data-tour="metrics" heading="Metrics" summary="AQI" fold={{ open: false, onToggle }} aside={aside(onPress)}>
+          <input aria-label="Rows" />
+        </PanelSection>,
+      )
+      const head = screen.getByRole('button', { name: 'Metrics AQI' })
+      const about = screen.getByRole('button', { name: 'About' })
+      expect(head.contains(about)).toBe(false)
+      expect(head.querySelector(`.${CARD_SECTION.asideRoom.split(' ')[0]}`)).toBeTruthy()
+      await user.click(about)
+      expect(onPress).toHaveBeenCalledOnce()
+      expect(onToggle).not.toHaveBeenCalled()
+      await user.click(head)
+      expect(onToggle).toHaveBeenCalledOnce()
+    })
+  })
 })

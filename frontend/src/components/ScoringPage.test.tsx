@@ -31,4 +31,16 @@ describe('ScoringPage', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(SCORE_EXAMPLES.length + 1)
     expect(within(table).getAllByText('Nothing').length).toBeGreaterThan(0)
   })
+
+  // Detailed diagrams (the maintainer, 2026-12-10): one for how an hour is
+  // scored, one per curve, the skies, the day's best stretch and the colours.
+  it('draws a diagram for each part of the rule', () => {
+    render(<ScoringPage />)
+    const names = screen.getAllByRole('img').map((d) => d.getAttribute('aria-label'))
+    expect(names).toContainEqual(expect.stringMatching(/^One hour: \d+ kept of 100$/))
+    expect(names).toContain('Visibility: what each sky costs an hour')
+    expect(names).toContainEqual(expect.stringMatching(/^A day: the best \d+ hours average \d+$/))
+    expect(names).toContain("The score's colours from 0 to 100")
+    expect(names.filter((n) => n?.includes(': points lost by reading, in '))).toHaveLength(Object.keys(LOSS_CURVES).length)
+  })
 })

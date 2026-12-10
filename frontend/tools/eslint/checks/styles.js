@@ -253,7 +253,9 @@ export const STYLES = [
     // existing six times at three sizes and two stroke weights again.
     name: 'style-own-glyphs',
     files: SOURCES,
-    ignores: [...TESTS, 'src/components/icons.tsx'],
+    // The Scoring page's diagrams draw the score's own numbers rather than a
+    // glyph, so they are a drawing with a module of its own (record 0366).
+    ignores: [...TESTS, 'src/components/icons.tsx', 'src/components/ScoreDiagrams.tsx'],
     ban: [
       {
         selector: `JSXOpeningElement[name.name="svg"], ${text('<svg')}`,

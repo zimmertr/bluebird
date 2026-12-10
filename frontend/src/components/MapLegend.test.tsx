@@ -401,4 +401,15 @@ describe('the phone\'s Legend chip', () => {
     rerender(<Legend {...PHONE} overlays={SMOKE_AND_RADAR} />)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  // The score's (i) stands beside its key's name (record 0366), and only
+  // under the score.
+  it("puts the score's (i) beside the key's name under the score alone", () => {
+    const info = <button>About the Bluebird score</button>
+    const { rerender } = render(<Legend {...BASE} hasColoredMarkers byScore scoreInfo={info} />)
+    expect(screen.getByText('Bluebird score')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'About the Bluebird score' })).toBeTruthy()
+    rerender(<Legend {...BASE} hasColoredMarkers scoreInfo={info} />)
+    expect(screen.queryByRole('button', { name: 'About the Bluebird score' })).toBeNull()
+  })
 })

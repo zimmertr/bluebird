@@ -1,5 +1,7 @@
 import PageShell, { Section } from './PageShell'
 import ScoreRule from './ScoreRule'
+import { HourDiagram, LossCurveDiagram, ScoreRampDiagram, StretchDiagram, VisibilityDiagram } from './ScoreDiagrams'
+import { grouped } from '../utils/numbers'
 import { PROSE, SURFACE_DIVIDER, TEXT } from '../styles'
 import {
   type Curve,
@@ -29,30 +31,6 @@ const CURVES: { factor: keyof typeof LOSS_CURVES; heading: string; unit: string 
   { factor: 'air', heading: 'AQI', unit: 'US AQI' },
   { factor: 'temperature', heading: 'Temperature', unit: '°F' },
 ]
-
-const PLOT_W = 300
-const PLOT_H = 120
-const PLOT_PAD = 6
-
-/**
- * One curve drawn: the reading along the bottom and the points lost going up,
- * from 0 to 100. Hidden from a screen reader, which reads the table under it.
- */
-function CurvePlot({ curve }: { curve: Curve }) {
-  const xs = curve.map(([x]) => x)
-  const lo = Math.min(...xs)
-  const hi = Math.max(...xs)
-  const x = (v: number) => PLOT_PAD + ((v - lo) / (hi - lo)) * (PLOT_W - 2 * PLOT_PAD)
-  const y = (loss: number) => PLOT_H - PLOT_PAD - (loss / 100) * (PLOT_H - 2 * PLOT_PAD)
-  const points = curve.map(([v, loss]) => `${x(v)},${y(loss)}`).join(' ')
-  return (
-    <svg viewBox={`0 0 ${PLOT_W} ${PLOT_H}`} className={`w-full max-w-sm ${PROSE.heading}`} aria-hidden="true">
-      <line x1={PLOT_PAD} y1={y(0)} x2={PLOT_W - PLOT_PAD} y2={y(0)} stroke="currentColor" strokeWidth={1} className="opacity-30" />
-      <line x1={PLOT_PAD} y1={y(100)} x2={PLOT_W - PLOT_PAD} y2={y(100)} stroke="currentColor" strokeWidth={1} className="opacity-30" />
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" />
-    </svg>
-  )
-}
 
 /** A curve's points as a two-column table. */
 function CurveTable({ curve, unit }: { curve: Curve; unit: string }) {
@@ -95,42 +73,49 @@ export default function ScoringPage() {
     <PageShell heading="Scoring" subtitle="How the Bluebird score is worked out">
       <ScoreRule />
 
+      <Section id="an-hour" heading="How an hour is scored">
+        <p className={`${PROSE.body} mb-3`}>
+          Every daylight hour starts at 100. Each factor that is a problem in that hour takes points away, and the
+          hour's score is what is left, never below 0. Here one hour loses points to three factors at once.
+        </p>
+        <HourDiagram />
+      </Section>
+
       <Section id="points-lost" heading="Points lost">
         <div className="flex flex-col gap-6">
           <p className={PROSE.body}>
-            Every daylight hour starts at 100. Each factor has a curve: a list of readings and what each one costs.
-            Between two readings the cost runs in a straight line, and past either end it holds. The hour's score is
-            100 minus what its factors cost, and never below 0.
+            Each factor has a curve: a list of readings and what each one costs. Between two readings the cost runs in
+            a straight line, and past either end it holds. Each line is drawn in the colour of the score its cost would
+            leave.
           </p>
           {CURVES.map(({ factor, heading, unit }) => (
             <div key={factor}>
               <h3 className={`${PROSE.heading} mb-2`}>{heading}</h3>
-              <CurvePlot curve={LOSS_CURVES[factor]} />
+              <LossCurveDiagram curve={LOSS_CURVES[factor]} unit={unit} factor={heading} />
               <CurveTable curve={LOSS_CURVES[factor]} unit={unit} />
             </div>
           ))}
           <div>
             <h3 className={`${PROSE.heading} mb-2`}>Visibility</h3>
-            <p className={PROSE.body}>
+            <VisibilityDiagram />
+            <p className={`${PROSE.body} mt-2`}>
               Visibility has no curve. It asks where the destination stands against the cloud. Above the cloud, or
               under a clear sky, it costs nothing. Under a deck just overhead it costs {UNDER_DECK_LOSS}, falling to
-              nothing once the deck is {SKY_CLEARANCE_FT.toLocaleString('en-US')} ft overhead. Inside the cloud it
+              nothing once the deck is {grouped(SKY_CLEARANCE_FT)} ft overhead. Inside the cloud it
               costs {SERIOUS_LOSS}, and never more, so a calm hour in cloud still beats a storm.
             </p>
           </div>
         </div>
       </Section>
 
-      <Section id="daylight" heading="Daylight">
-        <p className={PROSE.body}>
+      <Section id="daylight" heading="Daylight and the best stretch">
+        <p className={`${PROSE.body} mb-3`}>
           Only daylight hours count. An hour counts when the sun is up for at least 30 minutes of it at the
           destination. A window with no daylight at all, such as a single hour at night, is scored on every hour it
           has.
         </p>
-      </Section>
-
-      <Section id="trip-length" heading="Trip length and the best stretch">
-        <p className={PROSE.body}>
+        <StretchDiagram />
+        <p className={`${PROSE.body} mt-3`}>
           The score is the average of the best stretch of daylight in your forecast window, inside one day. The
           stretch is as long as your trip: {DEFAULT_TRIP_HOURS} hours unless you pick{' '}
           {TRIP_HOURS.filter((h) => h !== DEFAULT_TRIP_HOURS).join(', ').replace(/, (\d+)$/, ' or $1')} in the score's
@@ -147,10 +132,18 @@ export default function ScoringPage() {
         </p>
       </Section>
 
+      <Section id="colours" heading="Colours">
+        <p className={`${PROSE.body} mb-3`}>
+          One set of colours shows the score everywhere: the markers, the table, the legend and a marker's card. It
+          blends between the marks drawn here, and is the same in the light and the dark theme.
+        </p>
+        <ScoreRampDiagram />
+      </Section>
+
       <Section id="examples" heading="Worked examples">
         <p className={`${PROSE.body} mb-3`}>
           Each row holds its conditions steady for the whole stretch, at a destination{' '}
-          {EXAMPLE_ELEVATION_FT.toLocaleString('en-US')} ft up.
+          {grouped(EXAMPLE_ELEVATION_FT)} ft up.
         </p>
         <div className="overflow-x-auto">
           <table className={`w-full ${TEXT.caption}`}>

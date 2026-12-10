@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
-import ScoreInfo from './ScoreInfo'
+import ScoreInfo, { ScoreInfoButton } from './ScoreInfo'
 import { SCORING_PATH, SCORE_RULE_TEXT } from './ScoreRule'
 import { render } from '../testSupport/render'
 
@@ -37,9 +37,33 @@ describe('ScoreInfo', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
+  // Its own × (the maintainer, 2026-12-10), which hands the keyboard back
+  // to the (i) that opened it.
+  it('closes on its own × and puts the keyboard back on the (i)', async () => {
+    const onOpenChange = vi.fn()
+    const { user } = render(<Info onOpenChange={onOpenChange} />)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'About the Bluebird score' }))
+  })
+
   it('stands in a sheet headed by the score on a phone', () => {
     render(<Info sheet />)
     expect(screen.getByRole('dialog', { name: 'Bluebird score' })).toBeTruthy()
     expect(screen.getByText(SCORE_RULE_TEXT)).toBeTruthy()
+  })
+})
+
+// The (i) the Metrics heading and the legend's score key carry, which holds
+// its own open state.
+describe('ScoreInfoButton', () => {
+  it('opens the rule and closes it again', async () => {
+    const { user } = render(<ScoreInfoButton />)
+    const info = screen.getByRole('button', { name: 'About the Bluebird score' })
+    expect(screen.queryByText(SCORE_RULE_TEXT)).toBeNull()
+    await user.click(info)
+    expect(screen.getByText(SCORE_RULE_TEXT)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(document.activeElement).toBe(info)
   })
 })

@@ -73,9 +73,12 @@ function legendSection({
   credit,
   swatch,
   ramp,
+  info,
 }: {
   label: string
   credit?: { href: string; name: string }
+  /** A control beside the name: the score key's (i) (record 0366). */
+  info?: ReactNode
   /** What sits at the right of a single-value row. */
   swatch?: ReactNode
   /** The strip and its numbers, for a section keyed on a scale. */
@@ -105,7 +108,14 @@ function legendSection({
   }
   return (
     <div className="flex flex-col gap-1">
-      {name}
+      {info ? (
+        <div className="flex items-center gap-1">
+          {name}
+          {info}
+        </div>
+      ) : (
+        name
+      )}
       {/* The strip IS the grid its numbers sit in, so the whole key is one
           line: a band per column, so a tick lands on the boundary it names
           however wide the box is. `minmax(0,1fr)` rather than `1fr` — the last
@@ -161,6 +171,8 @@ export interface LegendInputs {
   sortBy: SortBy
   /** The score ranks the field in place of `sortBy`, and names the key (record 0359). */
   byScore?: boolean
+  /** The (i) beside the score's key, which opens what the score is (record 0366). */
+  scoreInfo?: ReactNode
   /** The markers' scale: the hourly one during playback, the window's otherwise. */
   markerScale: LabelledScale | null
   /** Whether the report's markers are on the map and coloured. */
@@ -195,7 +207,7 @@ export type LegendSectionSpec = Parameters<typeof legendSection>[0]
  * and, with a suffix of their own, the fire chips'.
  */
 export function legendSections(
-  { sortBy, byScore = false, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }: LegendInputs,
+  { sortBy, byScore = false, scoreInfo, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }: LegendInputs,
   smokeId: string,
 ): LegendSectionSpec[] {
   const {
@@ -277,7 +289,7 @@ export function legendSections(
             ),
             // Under the score the key is the score's, and so is its name
             // (record 0359).
-            ...(byScore ? { label: SCORE_COL.label } : {}),
+            ...(byScore ? { label: SCORE_COL.label, info: scoreInfo } : {}),
             ...(snowKeyed ? { credit: { href: NOHRSC_HREF, name: 'NOHRSC' } } : {}),
             ramp: {
               css: snowKeyed ? snowRampCss() : scaleRampCss(markerScale),

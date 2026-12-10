@@ -87,6 +87,14 @@ describe('MetricsTable', () => {
 
   // A desk picks the aggregate from the one menu's card (record 0201), and a
   // phone from the same menu's sheet (record 0252). Both name the choice alike.
+  // The score's (i) stands by the section's heading (record 0366): the score
+  // row has no room for it beside the score's name.
+  it("opens the score's rule from the (i) by the heading", async () => {
+    const { user } = render(<MetricsTable {...props()} />)
+    await user.click(screen.getByRole('button', { name: 'About the Bluebird score' }))
+    expect(screen.getByRole('link', { name: 'Open the Scoring page' })).toBeTruthy()
+  })
+
   it('ranks by a new aggregate from the menu', async () => {
     const setSortBy = vi.fn()
     const { user } = render(<MetricsTable {...props({ setSortBy })} />)

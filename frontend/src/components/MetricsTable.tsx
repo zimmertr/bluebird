@@ -23,6 +23,7 @@ import {
 } from '../styles'
 import { MenuSelect } from './Menu'
 import PanelSection, { type SectionFold } from './PanelSection'
+import { ScoreInfoButton } from './ScoreInfo'
 import { IconChart } from './icons'
 import { useShiftRange } from '../hooks/useShiftRange'
 import { SCORE_COL } from '../utils/tableColumns'
@@ -370,6 +371,9 @@ export default function MetricsTable({
       heading="Metrics"
       fold={fold}
       summary={rankingTitle(sortBy, sortDesc, pointSample, byScore)}
+      // What the score is, beside the section's name: the score row's label
+      // has no room left for it (record 0366).
+      aside={<ScoreInfoButton sheet={phone} />}
     >
       <div className={METRICS_GRID}>
         {/* The one direction. Pressing a half never changes WHICH metric

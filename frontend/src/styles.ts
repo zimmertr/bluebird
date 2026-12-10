@@ -3097,6 +3097,16 @@ export const CARD_SECTION = {
   more: 'flex-shrink-0 whitespace-pre',
   measure: 'invisible absolute left-0 top-0 whitespace-nowrap',
   fold: 'ml-auto flex-shrink-0 text-ink-soft',
+  /**
+   * A control beside the heading's word (record 0366), which cannot sit
+   * inside the heading's button: a layer over the button in its grid cell,
+   * the head's own row and gap, passing presses through to the button but
+   * for the control itself. `asideRoom` keeps the control's width inside the
+   * button, `CARD_FOLD`'s 24px and 32px under a finger, so the summary
+   * starts after it.
+   */
+  asideLayer: 'pointer-events-none col-start-1 row-start-1 flex h-10 items-center gap-2',
+  asideRoom: 'w-6 flex-none touch:w-8',
 } as const
 
 /**

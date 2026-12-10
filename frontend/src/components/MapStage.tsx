@@ -9,7 +9,7 @@ import MapLegend, { legendSections, type LegendInputs } from './MapLegend'
 import MapDrawBar from './MapDrawBar'
 import MapRows from './MapRows'
 import MapCorner from './MapCorner'
-import ScoreInfo from './ScoreInfo'
+import ScoreInfo, { ScoreInfoButton } from './ScoreInfo'
 import PhoneFoot from './PhoneFoot'
 import type { Analysis } from '../hooks/useAnalyze'
 import type { DestinationInputs } from '../hooks/useDestinationInputs'
@@ -268,7 +268,16 @@ export default function MapStage({
   // the only thing on screen claiming the field was measured.
   const rankedFieldHasValue = byScore ? results.some((r) => r.score != null) : fieldHasValue(results, sortBy)
   // What the legend keys: a desk's card on the map, a phone's Legend sheet.
-  const legendInputs: LegendInputs = { sortBy, byScore, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }
+  const legendInputs: LegendInputs = {
+    sortBy,
+    byScore,
+    scoreInfo: <ScoreInfoButton sheet={!isDesktop} />,
+    markerScale,
+    hasColoredMarkers,
+    rankedFieldHasValue,
+    overlays,
+    grid,
+  }
   const legend = legendSections(legendInputs, smokeId)
 
   // What the info button on a card's score heading opens (record 0366). The

@@ -1,25 +1,28 @@
-import type { RefObject } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { SCORE_NOUN } from '../metrics'
-import { PROSE } from '../styles'
+import { CARD_FOLD, ICON_ACTION, ICON_CLOSE_BUTTON, PROSE } from '../styles'
 import Menu from './Menu'
 import ScoreRule from './ScoreRule'
+import { SCORE_INFO_LABEL } from '../utils/destinationCard'
+import { IconClose, IconInfo } from './icons'
 
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** The info button on the card's score heading, which the card stands under and the keyboard goes back to. */
+  /** The (i) that opened it, which the card stands under and the keyboard goes back to. */
   triggerRef: RefObject<HTMLElement | null>
-  /** A phone (#696): the popup is a bottom sheet headed by the score's name, as Messages is. */
+  /** A phone (#696): the explanation is a bottom sheet headed by the score's name, as Messages is. */
   sheet?: boolean
 }
 
 /**
- * What the info button on a card's score heading opens (record 0366): the
- * score's name, its rule and the way to the Scoring page, on the one menu's
- * card at a desk and in a bottom sheet on a phone. A button the reader
- * presses, never a tooltip, so a phone has it too. Escape or a press outside
- * closes it, as every menu's card does.
+ * What an (i) beside the Bluebird score opens (record 0366): the score's
+ * name, its rule and the way to the Scoring page, on the one menu's card
+ * under the (i) on a computer and in a bottom sheet on a phone. A button the
+ * reader presses, never a tooltip, so a phone has it too. The card has its
+ * own × (TJ, 2026-12-10), and Escape or a press outside closes it too, as
+ * every menu's card does; the sheet closes the way every sheet does.
  */
 export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = false }: Props) {
   // Closed to the popover's hook on a phone, whose sheet places and dismisses
@@ -27,6 +30,10 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
   const { popoverRef, box, closing } = usePopover({ open: open && !sheet, onOpenChange, triggerRef })
   if (!open && !closing) return null
   if (sheet && !open) return null
+  const close = () => {
+    onOpenChange(false)
+    triggerRef.current?.focus()
+  }
   return (
     <Menu
       box={box}
@@ -35,9 +42,41 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
       sheet={sheet ? { heading: SCORE_NOUN, onClose: () => onOpenChange(false) } : undefined}
     >
       <div className={`flex flex-col gap-2 ${sheet ? 'w-full px-2' : 'w-72 max-w-full p-3'}`}>
-        {!sheet && <p className={PROSE.heading}>{SCORE_NOUN}</p>}
+        {!sheet && (
+          <div className="flex items-center justify-between gap-2">
+            <p className={PROSE.heading}>{SCORE_NOUN}</p>
+            <button type="button" aria-label="Close" onClick={close} className={ICON_CLOSE_BUTTON}>
+              <IconClose />
+            </button>
+          </div>
+        )}
         <ScoreRule link />
       </div>
     </Menu>
+  )
+}
+
+/**
+ * An (i) that opens the score's explanation by itself (record 0366): beside
+ * the Metrics section's heading and the map legend's score key, where a reader
+ * meets the score before any card. It holds its own open state; a card's (i)
+ * is markup in a map popup, so `MapStage` holds that one's.
+ */
+export function ScoreInfoButton({ sheet = false }: { sheet?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        aria-label={SCORE_INFO_LABEL}
+        onClick={() => setOpen((o) => !o)}
+        className={`${CARD_FOLD} ${ICON_ACTION}`}
+      >
+        <IconInfo />
+      </button>
+      <ScoreInfo open={open} onOpenChange={setOpen} triggerRef={ref} sheet={sheet} />
+    </>
   )
 }

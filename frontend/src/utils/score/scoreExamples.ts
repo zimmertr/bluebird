@@ -6,6 +6,7 @@
  * say the same thing.
  */
 import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
+import { grouped } from '../numbers'
 import { FACTORS, type Factor, LOSS_CURVES, ramp, visibilityLoss } from './factors'
 import { hourScore } from './hourScore'
 
@@ -60,7 +61,7 @@ export function skyWords(sky: ExampleSky): string {
     case 'above':
       return 'Above the cloud'
     case 'under':
-      return `Cloud base ${sky.overheadFt.toLocaleString('en-US')} ft overhead`
+      return `Cloud base ${grouped(sky.overheadFt)} ft overhead`
   }
 }
 
