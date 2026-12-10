@@ -43,7 +43,7 @@ const DRAW = {
   startArea: NOOP,
   editArea: NOOP,
   removeArea: NOOP,
-  finishDrawing: () => [],
+  doneDrawing: NOOP,
   handleCancelDrawing: NOOP,
 }
 const INPUTS = {

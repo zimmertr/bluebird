@@ -170,7 +170,7 @@ const DRAW: MapStageProps['drawMode'] = {
   handleDrawUpdate: NOOP,
   drawPointCount: 0,
   editing: null,
-  finishDrawing: () => [],
+  doneDrawing: NOOP,
   handleCancelDrawing: NOOP,
 }
 const REMOVALS: MapStageProps['removals'] = { registerPlace: NOOP, removeResult: NOOP }
@@ -332,9 +332,9 @@ describe('MapStage', () => {
   // map (#687). They are the panel's own two presses, the bar stands under the
   // chip row (#696), and the player steps out while it is up.
   it('puts Done and Cancel on the map while a phone draws, and the player away', async () => {
-    const finishDrawing = vi.fn()
+    const doneDrawing = vi.fn()
     const handleCancelDrawing = vi.fn()
-    const drawing = { ...DRAW, drawing: true, drawPointCount: 2, finishDrawing, handleCancelDrawing }
+    const drawing = { ...DRAW, drawing: true, drawPointCount: 2, doneDrawing, handleCancelDrawing }
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     const { user, rerender } = render(<MapStage {...props({ drawMode: drawing, isDesktop: false, sidebarOpen: false, timeline })} />)
     expect(screen.queryByTestId('transport')).toBeNull()
@@ -349,7 +349,7 @@ describe('MapStage', () => {
     // panel keeps it whole beside the area.
     expect(screen.getByText('3 points placed. Press Done or Analyze.').className).not.toContain('whitespace-nowrap')
     await user.click(screen.getByRole('button', { name: 'Done' }))
-    expect(finishDrawing).toHaveBeenCalledOnce()
+    expect(doneDrawing).toHaveBeenCalledOnce()
 
     // Out of the mode the player comes back and the bar goes.
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, timeline })} />)

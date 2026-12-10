@@ -12,6 +12,8 @@ export interface DrawModeInputs {
   isDesktop: boolean
   /** Closes the controls drawer, which on a phone covers the map. */
   closeDrawer: () => void
+  /** Opens it again, once the reader is done with the map (PR 1048, task 11). */
+  openDrawer: () => void
 }
 
 /**
@@ -27,7 +29,7 @@ export interface DrawModeInputs {
  * copy of anything: it empties the editable ring, and the areas are as they
  * were.
  */
-export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer }: DrawModeInputs) {
+export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer, openDrawer }: DrawModeInputs) {
   // The map used to be permanently in draw mode, which is why a pan could move
   // a vertex and why a click could only ever mean "polygon corner". Every
   // session — including one restored from a link with areas in it — starts
@@ -48,6 +50,17 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer }:
   const editingRef = useRef(editing)
   editingRef.current = editing
 
+  // Whether entering the mode shut a phone's Controls sheet, which Done and
+  // Cancel then open again (PR 1048, task 11; record 0371): the reader drew
+  // from the Destinations section, and the new area's chip is what they look
+  // for next. An Analyze that ends the drawing leaves it shut.
+  const reopenRef = useRef(false)
+  const reopen = useCallback(() => {
+    if (!reopenRef.current) return
+    reopenRef.current = false
+    openDrawer()
+  }, [openDrawer])
+
   const handleDrawUpdate = useCallback((count: number) => {
     setDrawPointCount(count)
   }, [])
@@ -60,7 +73,10 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer }:
       // so entering draw mode behind it leaves nothing to draw on. On
       // desktop it is docked beside the map and closing it would be
       // taking away the Done button you are about to need.
-      if (!isDesktop) closeDrawer()
+      if (!isDesktop) {
+        closeDrawer()
+        reopenRef.current = true
+      }
     },
     [closeDrawer, isDesktop],
   )
@@ -105,11 +121,19 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer }:
     return next
   }, [drawing, mapRef, setAreas])
 
+  // Done, the reader's own: the ring is finished as an Analyze would finish
+  // it, and a phone's Controls sheet comes back.
+  const doneDrawing = useCallback(() => {
+    finishDrawing()
+    reopen()
+  }, [finishDrawing, reopen])
+
   const handleCancelDrawing = useCallback(() => {
     mapRef.current?.restoreRing(null)
     setEditing(null)
     setDrawing(false)
-  }, [mapRef])
+    reopen()
+  }, [mapRef, reopen])
 
   // An area's ×. Removing the one being edited leaves the mode too.
   const removeArea = useCallback(
@@ -134,11 +158,11 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer }:
       const el = document.activeElement
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return
       if (e.key === 'Escape') handleCancelDrawing()
-      else if (drawPointCount >= 3) finishDrawing()
+      else if (drawPointCount >= 3) doneDrawing()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [drawing, drawPointCount, finishDrawing, handleCancelDrawing])
+  }, [drawing, drawPointCount, doneDrawing, handleCancelDrawing])
 
   return {
     drawing,
@@ -149,6 +173,7 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer }:
     editArea,
     removeArea,
     finishDrawing,
+    doneDrawing,
     handleCancelDrawing,
   }
 }

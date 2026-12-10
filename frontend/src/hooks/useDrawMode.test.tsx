@@ -26,13 +26,14 @@ function mapStub(ring: GeoPolygon | null = RING) {
 // test reads what Done and × leave behind.
 function mount(over: Partial<Omit<DrawModeInputs, 'areas' | 'setAreas'>> = {}, initial: GeoPolygon[] = []) {
   const closeDrawer = vi.fn()
+  const openDrawer = vi.fn()
   const fallback = mapStub().ref
   const hook = renderHook(() => {
     const [areas, setAreas] = useState<GeoPolygon[]>(initial)
-    const mode = useDrawMode({ mapRef: fallback, isDesktop: true, closeDrawer, ...over, areas, setAreas })
+    const mode = useDrawMode({ mapRef: fallback, isDesktop: true, closeDrawer, openDrawer, ...over, areas, setAreas })
     return { areas, mode }
   })
-  return { ...hook, closeDrawer }
+  return { ...hook, closeDrawer, openDrawer }
 }
 
 const press = (key: string) => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })))
@@ -59,6 +60,30 @@ describe('useDrawMode', () => {
     const phone = mount({ mapRef: ref, isDesktop: false })
     act(() => phone.result.current.mode.startArea())
     expect(phone.closeDrawer).toHaveBeenCalledTimes(1)
+  })
+
+  // Search by area shuts a phone's Controls sheet so points can be placed,
+  // and Done or Cancel opens it again (PR 1048, task 11; record 0371), with
+  // the new area's chip in Destinations. An Analyze that ends the drawing
+  // leaves it shut, and a desk never had it shut.
+  it("opens a phone's Controls again at Done or Cancel, and not at an Analyze", () => {
+    const { ref } = mapStub()
+    const phone = mount({ mapRef: ref, isDesktop: false })
+    act(() => phone.result.current.mode.startArea())
+    act(() => phone.result.current.mode.doneDrawing())
+    expect(phone.openDrawer).toHaveBeenCalledTimes(1)
+    expect(phone.result.current.areas).toHaveLength(1)
+    act(() => phone.result.current.mode.startArea())
+    act(() => phone.result.current.mode.handleCancelDrawing())
+    expect(phone.openDrawer).toHaveBeenCalledTimes(2)
+    act(() => phone.result.current.mode.startArea())
+    act(() => void phone.result.current.mode.finishDrawing())
+    expect(phone.openDrawer).toHaveBeenCalledTimes(2)
+
+    const desk = mount({ mapRef: ref })
+    act(() => desk.result.current.mode.startArea())
+    act(() => desk.result.current.mode.doneDrawing())
+    expect(desk.openDrawer).not.toHaveBeenCalled()
   })
 
   it('adds the ring as a new area at Done, and leaves the mode', () => {

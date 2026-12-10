@@ -300,6 +300,30 @@ describe('useResultsLayout', () => {
     const capPx = VIEWPORT - draggedMapFloorPx(1)
     const fullPx = VIEWPORT - fullScreenMapFloorPx(1)
 
+    // Two stacked charts need more than a half sheet before the table gets a
+    // row (PR 1048, task 11; record 0371), so Both lifts the sheet to full
+    // screen, and a drag back down returns to the height and the panel the
+    // reader had. One chart or none, and Both behaves as it did.
+    it('lifts Both to full screen with two charts, and a drag down returns to the table', () => {
+      const { result } = phone({ chartPanels: 2 })
+      expect(result.current.resultsMode).toBe('table')
+      const resting = result.current.tablePanelPx
+      act(() => result.current.chooseResultsMode('both'))
+      expect(result.current.resultsMode).toBe('both')
+      expect(result.current.overMapRows).toBe(true)
+      drag(result, 'chartGrip', -200)
+      expect(result.current.resultsMode).toBe('table')
+      expect(result.current.tablePanelPx).toBe(resting)
+      expect(result.current.overMapRows).toBe(false)
+    })
+
+    it('leaves Both where it stands with one chart', () => {
+      const { result } = phone({ chartPanels: 1 })
+      act(() => result.current.chooseResultsMode('both'))
+      expect(result.current.resultsMode).toBe('both')
+      expect(result.current.overMapRows).toBe(false)
+    })
+
     it('opens at rest, and goes full when let go near the top', () => {
       const { result } = phone()
       const resting = result.current.tablePanelPx

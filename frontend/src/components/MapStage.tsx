@@ -53,7 +53,7 @@ export interface MapStageProps {
    */
   drawMode: Pick<
     DrawMode,
-    'drawing' | 'editing' | 'handleDrawUpdate' | 'drawPointCount' | 'finishDrawing' | 'handleCancelDrawing'
+    'drawing' | 'editing' | 'handleDrawUpdate' | 'drawPointCount' | 'doneDrawing' | 'handleCancelDrawing'
   >
   /** A desk keeps Done and Cancel in the docked panel; a phone gets them on the map. */
   isDesktop: boolean
@@ -476,7 +476,7 @@ export default function MapStage({
       {drawBarShown && (
         <MapDrawBar
           drawPointCount={drawMode.drawPointCount}
-          onDone={drawMode.finishDrawing}
+          onDone={drawMode.doneDrawing}
           onCancel={drawMode.handleCancelDrawing}
         />
       )}

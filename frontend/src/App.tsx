@@ -236,6 +236,7 @@ export default function App() {
     setAreas: destinationInputs.setAreas,
     isDesktop,
     closeDrawer,
+    openDrawer,
   })
   const {
     drawing,

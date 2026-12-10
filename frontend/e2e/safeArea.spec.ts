@@ -47,7 +47,8 @@ async function foot(page: Page) {
     .first()
     .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
   await sheet.getByRole('button', { name: 'Done' }).tap()
-  await expect(sheet).toBeHidden()
+  // Kept mounted and inert once shut, which takes it out of the tree.
+  await expect(sheet).toHaveCount(0)
   return { fabGap, chipTop, resultsPad, controlsPad }
 }
 
