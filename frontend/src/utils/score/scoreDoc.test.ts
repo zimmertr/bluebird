@@ -1,5 +1,8 @@
+// @ts-expect-error node builtin, untyped in this project
 import { readFileSync } from 'fs'
+// @ts-expect-error node builtin, untyped in this project
 import { dirname, join } from 'path'
+// @ts-expect-error node builtin, untyped in this project
 import { fileURLToPath } from 'url'
 import { describe, expect, it } from 'vitest'
 import { resultRow, series } from '../../testSupport/fixtures'
@@ -14,13 +17,13 @@ import { DEFAULT_TRIP_HOURS, TRIP_HOURS, scoreRow } from './windowScore'
 // out at the score and the points the page says (record 0361).
 
 const here = dirname(fileURLToPath(import.meta.url))
-const doc = readFileSync(join(here, '..', '..', '..', '..', 'docs', 'BLUEBIRD_SCORE.md'), 'utf-8')
+const doc: string = readFileSync(join(here, '..', '..', '..', '..', 'docs', 'BLUEBIRD_SCORE.md'), 'utf-8')
 
 /** The body rows of the first table under a heading, as trimmed cells. */
 function table(heading: string): string[][] {
   const at = doc.indexOf(`\n${heading}\n`)
   expect(at, `${heading} is on the page`).toBeGreaterThan(-1)
-  const lines = doc.slice(at + heading.length + 2).split('\n')
+  const lines: string[] = doc.slice(at + heading.length + 2).split('\n')
   const first = lines.findIndex((line) => line.startsWith('|'))
   const rows: string[][] = []
   for (let i = first; i < lines.length && lines[i].startsWith('|'); i++) {
