@@ -1,15 +1,15 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
-import { type ComponentProps, type ReactNode, createRef } from 'react'
+import { type ComponentProps, createRef } from 'react'
 import AppDrawer from './AppDrawer'
 import type { MapViewHandle } from './MapView'
 import { render } from '../testSupport/render'
-import { capabilities, chartMetricsOf, panelMessages, place } from '../testSupport/fixtures'
+import { capabilities, chartMetricsOf, panelMessages } from '../testSupport/fixtures'
 import { DEFAULT_SELECTION } from '../utils/calendar/calendar'
 import { NO_CONSTRAINTS } from '../utils/constraints'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import type { PanelMessages } from '../hooks/usePanelMessages'
-import { DESK_CARD, MAP_ROWS, PANEL_HEADER } from '../styles'
+import { DESK_CARD, PANEL_HEADER } from '../styles'
 
 vi.mock('./ControlPanel', () => ({
   default: (props: {
@@ -17,19 +17,20 @@ vi.mock('./ControlPanel', () => ({
     messages: PanelMessages
     phone?: boolean
     destinations: { onSearchSelect?: unknown }
-    pickedCount?: number
-    card?: { open: boolean; search: ReactNode; section: string | null; onSection: (id: string) => void }
+    card?: { open: boolean; isOpen: (id: string) => boolean; onSection: (id: string) => void }
   }) => (
     <div
       data-testid="panel"
       data-phone={String(props.phone)}
       data-messages={String(props.messages.count)}
       data-search={String(props.destinations.onSearchSelect !== undefined)}
-      data-card={props.card ? `${props.card.open ? 'open' : 'shut'}:${props.card.section}` : 'none'}
-      data-picked={String(props.pickedCount)}
+      data-card={
+        props.card
+          ? `${props.card.open ? 'open' : 'shut'}:${['destinations', 'forecast', 'metrics'].filter(props.card.isOpen).join(',')}`
+          : 'none'
+      }
     >
       {props.pointSample ? 'point' : 'window'}
-      {props.card?.search}
       {props.card && <button onClick={() => props.card?.onSection('metrics')}>open metrics</button>}
     </div>
   ),
@@ -156,7 +157,7 @@ describe('AppDrawer', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  // A desk's controls are a card (record 0305) with nothing drawn behind it.
+  // A desk's controls are a card (record 0363) with nothing drawn behind it.
   it('stands as a card at a desk with no backdrop and no sheet', () => {
     const { container } = render(drawer(true))
     expect(container.querySelector('aside')?.previousElementSibling).toBeNull()
@@ -167,12 +168,12 @@ describe('AppDrawer', () => {
     expect(screen.getByTestId('panel').dataset.phone).toBe('false')
   })
 
-  // Shut, the card is the search pill's row, and the panel stays mounted so
-  // its state and a link's run on open outlive a close.
-  it('is the search row alone when closed and stays mounted', () => {
+  // Shut, the card is hidden, and the panel stays mounted so its state and a
+  // link's run on open outlive a close.
+  it('is hidden when closed and stays mounted', () => {
     const { container, rerender } = render(drawer(true))
     rerender(drawer(false))
-    expect(container.querySelector('aside')?.className).toBe(MAP_ROWS.row)
+    expect(container.querySelector('aside')?.className).toBe('hidden')
     expect(screen.getByTestId('panel')).toBeTruthy()
   })
 
@@ -190,32 +191,23 @@ describe('AppDrawer', () => {
     expect(actions()?.hasAttribute('inert')).toBe(true)
   })
 
-  // The card hands the panel the search field it holds, whether it is open,
-  // the section that is, and the press that opens another (record 0305).
-  it('hands a desk\'s panel its card: the search field, the open section and the press', () => {
+  // The card hands the panel whether it is open, which sections are, and
+  // the press that opens or collapses one (record 0363).
+  it("hands a desk's panel its card: whether it is open, its open sections and the press", () => {
     const onSection = vi.fn()
-    const { rerender } = render(
-      drawer(true, NOOP, { onSection, section: 'forecast', search: <input aria-label="Search" /> }),
-    )
+    const isSectionOpen = (id: string) => id === 'forecast'
+    const { rerender } = render(drawer(true, NOOP, { onSection, isSectionOpen }))
     expect(screen.getByTestId('panel').dataset.card).toBe('open:forecast')
-    expect(screen.getByRole('textbox', { name: 'Search' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'open metrics' }))
     expect(onSection).toHaveBeenCalledExactlyOnceWith('metrics')
-    rerender(drawer(false, NOOP, { onSection, section: null }))
-    expect(screen.getByTestId('panel').dataset.card).toBe('shut:null')
+    rerender(drawer(false, NOOP, { onSection, isSectionOpen }))
+    expect(screen.getByTestId('panel').dataset.card).toBe('shut:forecast')
   })
 
   // A phone's sheet shows every section whole, so its panel gets no card.
   it('hands a phone\'s panel no card', () => {
-    render(drawer(true, NOOP, { isDesktop: false, onSection: NOOP }))
+    render(drawer(true, NOOP, { isDesktop: false, onSection: NOOP, isSectionOpen: () => true }))
     expect(screen.getByTestId('panel').dataset.card).toBe('none')
-  })
-
-  // The places picked on the map or by name, which the Destinations
-  // section's summary counts.
-  it('counts the picked places for the panel', () => {
-    render(drawer(true, NOOP, { destinationInputs: { ...INPUTS, places: [place(), place()] } }))
-    expect(screen.getByTestId('panel').dataset.picked).toBe('2')
   })
 
   // The map's Controls button unmounts as the drawer opens, so the drawer's

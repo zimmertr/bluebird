@@ -25,9 +25,9 @@ interface AppDrawerProps {
   open: boolean
   /** A desk, where the panel is a card over the map's top left; a phone raises it as a sheet. */
   isDesktop: boolean
-  /** The section a desk's card shows open, or null while every one is collapsed (`useCardSections`). */
-  section?: PanelSectionId | null
-  /** Opens a section of a desk's card, or collapses the open one. */
+  /** Whether a section of a desk's card is open (`useCardSections`). */
+  isSectionOpen?: (id: PanelSectionId) => boolean
+  /** Opens a section of a desk's card, or collapses it, leaving the others. */
   onSection?: (id: PanelSectionId) => void
   /** Where a drag left the Controls sheet on a phone, or null for its own share (`sheetRestPx`). */
   sheetHeld: SheetHeight | null
@@ -125,7 +125,7 @@ interface AppDrawerProps {
 
 /**
  * The controls panel around `ControlPanel` (#409 cut it out of `App.tsx`):
- * a card over the map's top left at a desk (#825; record 0305), which
+ * a card over the map's top left at a desk (#825; record 0363), which
  * `MapRows` stands in the map's own stack, and on a phone the Controls sheet (#696;
  * record 0141), which the summary chip raises from the map's foot as a modal
  * sheet over the dimmed map, the way Layers and Legend rise (record 0207).
@@ -136,7 +136,7 @@ interface AppDrawerProps {
 export default function AppDrawer({
   open,
   isDesktop,
-  section = null,
+  isSectionOpen,
   onSection,
   sheetHeld,
   sheetRestPx,
@@ -262,8 +262,7 @@ export default function AppDrawer({
       tutorialWaits={tutorialWaits}
       charted={chartMetrics.metrics}
       onChart={chartMetrics.chart}
-      pickedCount={destinationInputs.places.length}
-      card={isDesktop && onSection ? { open, section, onSection } : undefined}
+      card={isDesktop && onSection && isSectionOpen ? { open, isOpen: isSectionOpen, onSection } : undefined}
     />
   )
 
@@ -291,7 +290,7 @@ export default function AppDrawer({
     )
   }
   return (
-    // The desk's card (record 0305), in the map's stack. Shut, it is hidden
+    // The desk's card (record 0363), in the map's stack. Shut, it is hidden
     // and stays mounted, so the panel's state, and a link's run on open,
     // outlive a close. A hidden card takes no Tab stop (#576) and is read by
     // no screen reader. A popup keeps clear of it as it does of the map's

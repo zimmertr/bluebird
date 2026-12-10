@@ -6,7 +6,7 @@ import type { ResultsMode } from '../utils/viewPrefs'
 /**
  * Whether a desk's layout is moving: a results pane opening or closing on a
  * press or the collapse chevron. Null while nothing moves. The controls are a
- * card over the map (record 0305), so opening or closing them moves no edge.
+ * card over the map (record 0363), so opening or closing them moves no edge.
  */
 export type LayoutMotion = 'panes' | null
 

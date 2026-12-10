@@ -1,7 +1,7 @@
 import { test, expect, expectRanked, resultRows, DESTINATION_NAMES } from './fixtures'
 import type { Page } from '@playwright/test'
 
-// A desk's controls are a card over the map (#825; record 0305), so opening
+// A desk's controls are a card over the map (#825; record 0363), so opening
 // or closing them moves no edge: the map keeps the window's width and is
 // never resized. A press on Table, Chart or Both opens and closes the results
 // panes over the panel speed's 300ms (#714; record 0202).
@@ -9,7 +9,6 @@ import type { Page } from '@playwright/test'
 
 const CARD_PX = 361
 const MAP_INSET_PX = 12
-const PILL_PX = 320
 
 // Every frame for `ms` after a press, read in the frame: the panel's right
 // edge, the map column's left edge and width, the results' top, and the
@@ -65,30 +64,22 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const card = page.locator('aside')
 
   // Open: the card stands one inset in from the map's top left, 361px wide,
-  // with the search field in it and the chip row under it, in its column,
-  // on a map this tall.
+  // with the search in its Destinations field.
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
   const open = (await card.boundingBox())!
   expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX })
   await expect(card.getByRole('combobox')).toBeVisible()
-  const chips = (await page.getByRole('button', { name: 'Layers' }).boundingBox())!
-  expect(chips.x).toBeLessThan(open.x + open.width)
-  expect(chips.y).toBe(open.y + open.height + 12)
 
-  // Shut: the search pill alone, and the chips under it with the way back.
+  // Shut: the card is gone and the chip that opens it again stands first in
+  // the map's top left, and the map never moved.
   const closing = await framesAfter(page, 'button[aria-label="Close controls"]', 400)
   for (const f of closing) expect({ left: f.mapLeft, width: f.mapWidth }).toEqual({ left: 0, width })
   expect(canvasSizes(closing)).toBe(1)
-  await expect(card).toHaveJSProperty('offsetHeight', 32)
-  await expect(card.getByRole('combobox')).toBeVisible()
-  await expect(card.getByRole('heading', { name: 'Bluebird Forecast' })).toBeHidden()
-  await expect(card.getByRole('button', { name: /^Analyze/ })).toBeHidden()
-  const pill = (await card.getByRole('combobox').boundingBox())!
-  expect(pill.x + pill.width).toBeLessThanOrEqual(MAP_INSET_PX + PILL_PX)
-  const under = (await page.getByRole('button', { name: 'Layers' }).boundingBox())!
-  expect(under.y).toBeGreaterThanOrEqual(MAP_INSET_PX + 32 + 12)
+  await expect(card).toBeHidden()
+  const chip = (await page.getByRole('button', { name: /^Open controls/ }).boundingBox())!
+  expect({ x: chip.x, y: chip.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX })
 
-  const opening = await framesAfter(page, 'button[aria-label="Open controls"]', 400)
+  const opening = await framesAfter(page, 'button[aria-label^="Open controls"]', 400)
   for (const f of opening) expect({ left: f.mapLeft, width: f.mapWidth }).toEqual({ left: 0, width })
   expect(canvasSizes(opening)).toBe(1)
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
@@ -105,28 +96,38 @@ test('the search field is the same field when the card closes and opens', async 
   await field.evaluate((el) => ((el as HTMLElement & { kept?: boolean }).kept = true))
   await page.getByRole('button', { name: 'Close controls' }).click()
   expect(await kept()).toBe(true)
-  await page.getByRole('button', { name: 'Open controls' }).click()
+  await page.getByRole('button', { name: /^Open controls/ }).click()
   expect(await kept()).toBe(true)
 })
 
-// One section is open at a time, and the others say what they are set to.
-test('the card opens one section at a time, and the others say what they are set to', async ({ page }) => {
+// Destinations and Forecast open on arrival and Metrics waits collapsed; each
+// opens and collapses on its own (the maintainer, 2026-12-09), and a collapsed
+// one says what it is set to.
+test('the card opens each section on its own, and a collapsed one says what it is set to', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const head = (name: string) => page.locator('aside h2').getByRole('button', { name: new RegExp(`^${name}`) })
   await expect(head('Destinations')).toHaveAttribute('aria-expanded', 'true')
-  await expect(head('Destinations')).toHaveText('Destinations')
-  await expect(head('Forecast')).toHaveText('Forecast Current · NOAA GFS')
-  await expect(head('Metrics')).toHaveText(/^Metrics AQI · Lowest · \d+$/)
-  await expect(page.locator('aside').getByRole('button', { name: 'Draw polygon' })).toBeVisible()
-
-  await head('Forecast').click()
   await expect(head('Forecast')).toHaveAttribute('aria-expanded', 'true')
-  await expect(head('Destinations')).toHaveAttribute('aria-expanded', 'false')
-  await expect(head('Destinations')).toHaveText('Destinations None yet')
-  await expect(page.locator('aside').getByRole('button', { name: 'Draw polygon' })).toBeHidden()
+  await expect(head('Metrics')).toHaveAttribute('aria-expanded', 'false')
+  await expect(head('Metrics')).toHaveText('Metrics Highest Bluebird score')
 
-  // The card is never taller than the map less an inset over and under it.
+  // Opening Metrics leaves the other two open.
+  await head('Metrics').click()
+  await expect(head('Metrics')).toHaveAttribute('aria-expanded', 'true')
+  await expect(head('Destinations')).toHaveAttribute('aria-expanded', 'true')
+  await expect(head('Forecast')).toHaveAttribute('aria-expanded', 'true')
+
+  await head('Destinations').click()
+  await head('Forecast').click()
+  await expect(head('Destinations')).toHaveText('Destinations None yet')
+  await expect(head('Forecast')).toHaveText('Forecast Current, NOAA GFS')
+  await expect(page.locator('aside').getByRole('button', { name: /^Search by area/ })).toBeHidden()
+
+  // With all three open the card scrolls inside itself, never taller than the
+  // map less an inset over and under it.
+  await head('Destinations').click()
+  await head('Forecast').click()
   const card = (await page.locator('aside').boundingBox())!
   const map = (await page.locator('main > div').first().boundingBox())!
   expect(card.y + card.height).toBeLessThanOrEqual(map.y + map.height - MAP_INSET_PX)
@@ -148,14 +149,15 @@ test('the chips stand under the card where the legend has room, and beside it wh
     return l.x > c.x + c.width ? 'beside' : l.y >= c.y + c.height ? 'under' : 'over'
   }
 
-  // Metrics is the tallest section: open, the card leaves the legend nothing
-  // under it in a 760px window, so the chips are the map's first row beside it.
-  await head('Metrics').click()
+  // Destinations and Forecast open on arrival: the card leaves the legend
+  // nothing under it in a 760px window, so the chips are the map's first row
+  // beside it.
   await expect.poll(where).toBe('beside')
   expect((await layers.boundingBox())!.y).toBe(MAP_INSET_PX)
 
   // Collapsed, the card is at its shortest and the chips stand under it.
-  await head('Metrics').click()
+  await head('Destinations').click()
+  await head('Forecast').click()
   await expect.poll(where).toBe('under')
   const shut = (await card.boundingBox())!
   expect((await layers.boundingBox())!.y).toBe(shut.y + shut.height + 12)

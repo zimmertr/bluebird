@@ -1,16 +1,16 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import PanelSection from './PanelSection'
 import { render } from '../testSupport/render'
 import { CARD_SECTION, TEXT } from '../styles'
 
-// One of the controls' three sections under its heading (#825; record 0305):
+// One of the controls' three sections under its heading (#825; record 0363):
 // plain on a phone, and in a desk's card a button that opens the section and
 // collapses it to a line saying what it is set to.
 describe('PanelSection', () => {
   it('is a heading over its controls where it is handed no fold', () => {
     render(
-      <PanelSection data-tour="forecast" heading="Forecast" summary="Current · NOAA GFS">
+      <PanelSection data-tour="forecast" heading="Forecast" summary="Current, NOAA GFS">
         <input aria-label="Model" />
       </PanelSection>,
     )
@@ -18,18 +18,18 @@ describe('PanelSection', () => {
     expect(heading.className).toBe(`${TEXT.section} mb-2.5`)
     expect(heading.closest('section')?.getAttribute('data-tour')).toBe('forecast')
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.queryByText('Current · NOAA GFS')).toBeNull()
+    expect(screen.queryByText('Current, NOAA GFS')).toBeNull()
     expect(screen.getByRole('textbox', { name: 'Model' })).toBeTruthy()
   })
 
   it('collapses to its summary line under a heading that opens it', async () => {
     const onToggle = vi.fn()
     const { user } = render(
-      <PanelSection data-tour="forecast" heading="Forecast" summary="Current · NOAA GFS" fold={{ open: false, onToggle }}>
+      <PanelSection data-tour="forecast" heading="Forecast" summary="Current, NOAA GFS" fold={{ open: false, onToggle }}>
         <input aria-label="Model" />
       </PanelSection>,
     )
-    const head = screen.getByRole('button', { name: 'Forecast Current · NOAA GFS' })
+    const head = screen.getByRole('button', { name: 'Forecast Current, NOAA GFS' })
     expect(head.getAttribute('aria-expanded')).toBe('false')
     expect(head.className).toBe(CARD_SECTION.head)
     expect(head.parentElement?.tagName).toBe('H2')
@@ -57,5 +57,49 @@ describe('PanelSection', () => {
     expect(screen.queryByText('AQI · Lowest · 200')).toBeNull()
     expect(document.getElementById(head.getAttribute('aria-controls')!)?.className).toBe(CARD_SECTION.body)
     expect(screen.getByRole('textbox', { name: 'Rows' })).toBeTruthy()
+  })
+
+  // Names fit or shorten (the maintainer, 2026-12-09). jsdom lays nothing
+  // out, so the two widths the check compares are stood in for.
+  describe('a summary of names', () => {
+    afterEach(() => vi.restoreAllMocks())
+    const shut = (names: readonly string[]) =>
+      render(
+        <PanelSection data-tour="destinations" heading="Destinations" summary={names} fold={{ open: false, onToggle: () => {} }}>
+          <input aria-label="Search" />
+        </PanelSection>,
+      )
+    const widths = (whole: number, room: number) => {
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(whole)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(room)
+    }
+
+    it('reads None yet while nothing is added', () => {
+      shut([])
+      expect(screen.getByRole('button', { name: 'Destinations None yet' })).toBeTruthy()
+    })
+
+    it('joins the names with commas while they fit', () => {
+      widths(200, 240)
+      shut(['The Bulger List', 'Area 1', 'Mount Baker'])
+      expect(screen.getByRole('button', { name: 'Destinations The Bulger List, Area 1, Mount Baker' })).toBeTruthy()
+    })
+
+    it('says the first name and how many more once they do not', () => {
+      widths(300, 240)
+      shut(['The Bulger List', 'Area 1', 'Mount Baker'])
+      const head = screen.getByRole('button', { name: 'Destinations The Bulger List and 2 more' })
+      // The first name may be cut; the count is kept whole beside it.
+      const first = screen.getByText('The Bulger List', { selector: 'span:not([aria-hidden])' })
+      expect(first.className).toBe(CARD_SECTION.first)
+      expect(first.nextElementSibling?.className).toBe(CARD_SECTION.more)
+      expect(head.contains(first)).toBe(true)
+    })
+
+    it('keeps one name whole however long, cut by its row', () => {
+      widths(300, 240)
+      shut(['A list with a very long name indeed'])
+      expect(screen.getByRole('button', { name: 'Destinations A list with a very long name indeed' })).toBeTruthy()
+    })
   })
 })

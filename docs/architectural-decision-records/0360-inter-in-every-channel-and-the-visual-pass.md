@@ -1,6 +1,6 @@
 # 0360. Inter in every channel, a warm Analyze button, section headings without rules, and rows without rules
 
-- Status: Accepted for the four items and the typeface; the exact sizes, gaps and weights are Claude's, shown to the maintainer in PR #1048's screenshots
+- Status: Accepted for the four items and the typeface; the exact sizes, gaps and weights are Claude's, shown to the maintainer in PR #1048's screenshots; amended by [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the desk's card draws one rule between its sections)
 - Date: 2026-12-08
 - Decider: the maintainer (TJ), 2026-12-08, who said `main` "looks like an old school UI. A spreadsheet", picked `Results rows`, `Panel headings` and `Warm Analyze button` for a visual pass, chose Inter over Archivo ("Lets keep Inter and make sure it is used comprehensively throughout the entire app"), and picked the three places that were not Inter: `Popup numbers`, `Coordinates box` and `Labels drawn on the map`
 - Issues and PRs: #825, PR #965 (where the warm fill was first measured), PR #1048

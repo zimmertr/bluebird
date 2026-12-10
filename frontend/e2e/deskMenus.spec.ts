@@ -182,7 +182,7 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
 
 // A three-digit Removed count wrapped the bar's button group at a desk,
 // beside the docked panel at 1024, where the bar had 640px. The controls are
-// a card over the map since #825 (record 0305), so the bar is the window's
+// a card over the map since #825 (record 0363), so the bar is the window's
 // width and holds the count on its one line, the group at the line's right
 // end, with the results right under the bar.
 test.describe('a long Removed count at 1024', () => {
@@ -290,7 +290,7 @@ test('every trigger lights the one way while open and rests as it was after', as
   const lifted = new Set<string>()
   for (const [name, trigger, close] of triggers) {
     // A panel field stands in its section of the card, which a report
-    // collapsed (record 0305).
+    // collapsed (record 0363).
     if (name === 'model picker' || name === 'calendar') await openSection(page, 'Forecast')
     if (name === 'aggregate') await openSection(page, 'Metrics')
     // The legend's card stands open on a desk until it is shut.

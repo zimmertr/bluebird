@@ -1,10 +1,10 @@
-import { createRef, type ReactNode } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
-import { DESK_CARD, MAP_ROWS } from '../styles'
+import { DESK_CARD, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_ROWS } from '../styles'
 import type { CardChips } from '../utils/results/resultsSheet'
 
 // Where the chip row stands around an open card is measured off the built
@@ -38,7 +38,7 @@ function rows(over: Partial<Parameters<typeof MapRows>[0]> = {}) {
       sidebarOpen={false}
       onOpenControls={() => {}}
       onCloseControls={() => {}}
-      controlsSummary="Current · NOAA GFS"
+      controlsSummary={{ window: 'Current', model: 'NOAA GFS' }}
       layers={<button>Layers</button>}
       legend={<button>Legend</button>}
       {...over}
@@ -52,8 +52,11 @@ describe('MapRows', () => {
   it('opens the panel from the summary chip, which carries the summary', () => {
     const onOpenControls = vi.fn()
     render(rows({ onOpenControls }))
-    const chip = screen.getByRole('button', { name: 'Open controls: Current · NOAA GFS' })
-    expect(chip.textContent).toBe('Current · NOAA GFS')
+    const chip = screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })
+    // The window, then the model in quieter ink (PR 1048).
+    expect(screen.getByText('Current').className).toBe(MAP_CHIP_SUMMARY_TEXT)
+    expect(screen.getByText('NOAA GFS').className).toBe(MAP_CHIP_SUMMARY_MODEL.rest)
+    expect(screen.getByText('NOAA GFS').previousElementSibling).toBe(screen.getByText('Current'))
     fireEvent.click(chip)
     expect(onOpenControls).toHaveBeenCalledOnce()
   })
@@ -73,7 +76,7 @@ describe('MapRows', () => {
   it('stands the Legend and Layers chips it is handed after the summary', () => {
     render(rows())
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    expect(names.slice(-3)).toEqual(['Open controls: Current · NOAA GFS', 'Legend', 'Layers'])
+    expect(names.slice(-3)).toEqual(['Open controls: Current NOAA GFS', 'Legend', 'Layers'])
   })
 
   // Analyze is the panel's at a desk and the floating button's on a phone
@@ -179,26 +182,21 @@ describe('MapRows at a desk', () => {
     expect(onOpenControls).toHaveBeenCalledOnce()
   })
 
-  // A desk's controls card stands in the rows around the search field
-  // (record 0305): open, the chip row stays while the field has the
-  // keyboard, since the field's list hangs over the card; shut, the rows are
-  // the pill over the chips, which step aside as they always did. Here the
+  // A desk's controls card stands first in the rows (record 0363), where a
+  // phone's search pill does; a desk's search is the card's own. Here the
   // chips stand beside the card, where the legend has no room under it.
-  it('stands a desk\'s card around the search field, with the chips beside it where they have no room under it', () => {
-    const card = (search: ReactNode) => <aside data-testid="card">{search}</aside>
+  it("stands a desk's card first in the rows, with the chips beside it where they have no room under it", () => {
+    const card = () => <aside data-testid="card" />
     const { container, rerender } = render(rows({ desk: true, sidebarOpen: true, card }))
     const stack = container.firstElementChild as HTMLElement
-    expect(screen.getByTestId('card').contains(screen.getByRole('button', { name: 'Search' }))).toBe(true)
     expect(stack.firstElementChild).toBe(screen.getByTestId('card'))
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
     expect(stack.className).toContain(DESK_CARD.stackOpen)
     // The rows publish where they end for the legend's card: the chip row
     // alone, and the wider map it clears the player on.
     expect(stack.style.getPropertyValue('--legend-rows')).toBe('44px')
     expect(stack.style.getPropertyValue('--legend-line')).toBe('1610px')
-    const pill = screen.getByRole('button', { name: 'Search' }).parentElement as HTMLElement
-    expect(pill.className).toBe(DESK_CARD.pill)
     const chips = screen.getByRole('button', { name: 'Legend' }).parentElement!
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(chips.className).toBe(MAP_ROWS.chips)
     // The card and the chip row are each a surface a popup keeps clear of,
     // and the stack around them is none: the corner under the chips is the
@@ -206,16 +204,12 @@ describe('MapRows at a desk', () => {
     expect(stack.hasAttribute('data-map-overlay')).toBe(false)
     expect(chips.hasAttribute('data-map-overlay')).toBe(true)
 
+    // Shut, the card hides itself (`AppDrawer`), and the chip that opens it
+    // again stands first in the chip row.
     rerender(rows({ desk: true, sidebarOpen: false, card }))
     expect(stack.className).not.toContain(DESK_CARD.stackOpen)
     expect(stack.style.getPropertyValue('--legend-rows')).toBe('')
-    expect(pill.className).toBe(MAP_ROWS.pillWide)
-    expect(chips.className).toBe('hidden')
-    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
-    expect(pill.className).toBe(MAP_ROWS.pill)
-    expect(chips.className).toBe(MAP_ROWS.chips)
-    // The same field through an open and a close, so what was typed stays.
-    expect(screen.getByRole('button', { name: 'Search' }).parentElement).toBe(pill)
+    expect(chips.firstElementChild).toBe(screen.getByRole('button', { name: /^Open controls/ }))
   })
 
   // Where the legend has room under the card, the chip row is the stack's
@@ -224,7 +218,7 @@ describe('MapRows at a desk', () => {
   it('stands the chips under an open card where the legend has room there', () => {
     side.chips = { side: 'under', cardPx: 335, menuPx: 420 }
     try {
-      const card = (search: ReactNode) => <aside data-testid="card">{search}</aside>
+      const card = () => <aside data-testid="card" />
       const { container } = render(rows({ desk: true, sidebarOpen: true, card }))
       const stack = container.firstElementChild as HTMLElement
       expect(stack.className).not.toContain(DESK_CARD.stackOpen)

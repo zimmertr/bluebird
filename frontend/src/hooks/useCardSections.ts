@@ -1,24 +1,31 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { PanelSectionId } from '../utils/controlsSummary'
 
+/** Destinations and Forecast open on arrival, where every analysis starts; Metrics waits collapsed. */
+const OPEN_ON_ARRIVAL: ReadonlySet<PanelSectionId> = new Set(['destinations', 'forecast'])
+
 /**
- * Which section of a desk's controls card is open (#825; record 0305). One at
- * a time: opening a section collapses the one that was open, and a press on
- * the open one's heading collapses it. Destinations is open on arrival, where
- * every analysis starts. A committed report collapses every section to its
- * summary line (the maintainer, 2026-11-16), so the card is at its shortest
- * over the map the reader now wants; keyed on `analysisSeq`, which moves only
- * when a report commits, so a refusal or a failure leaves the section the
- * reader was in open.
+ * Which sections of a desk's controls card are open (#825; record 0363). Each
+ * opens and collapses on its own heading, and opening one never collapses
+ * another (the maintainer, 2026-12-09). With two open the card is about 620
+ * px tall and fits a laptop; with all three it scrolls inside itself. A run
+ * that finishes shuts the whole card (record 0356) and leaves the sections
+ * as they were, so the card reopens as the reader left it.
  *
  * `held` is the section the tutorial's step lights, which shows open for the
- * length of that step and gives the reader's own back after it.
+ * length of that step whatever the reader had, and gives theirs back after.
  */
-export function useCardSections({ analysisSeq, held }: { analysisSeq: number; held: PanelSectionId | null }) {
-  const [own, setOwn] = useState<PanelSectionId | null>('destinations')
-  useEffect(() => {
-    if (analysisSeq > 0) setOwn(null)
-  }, [analysisSeq])
-  const toggle = useCallback((id: PanelSectionId) => setOwn((was) => (was === id ? null : id)), [])
-  return { section: held ?? own, toggle }
+export function useCardSections({ held }: { held: PanelSectionId | null }) {
+  const [own, setOwn] = useState<ReadonlySet<PanelSectionId>>(OPEN_ON_ARRIVAL)
+  const toggle = useCallback(
+    (id: PanelSectionId) =>
+      setOwn((was) => {
+        const next = new Set(was)
+        if (!next.delete(id)) next.add(id)
+        return next
+      }),
+    [],
+  )
+  const isOpen = useCallback((id: PanelSectionId) => id === held || own.has(id), [held, own])
+  return { isOpen, toggle }
 }

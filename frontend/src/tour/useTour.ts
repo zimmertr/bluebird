@@ -296,7 +296,7 @@ export function useTour({ isDesktop, sidebarOpen, setSidebarOpen, mapRef, tourLa
     end,
     next,
     prev,
-    /** The section of a desk's controls card held open for its step, or null (record 0305). */
+    /** The section of a desk's controls card held open for its step, or null (record 0363). */
     panelSection: step ? stepSection(step) : null,
     /** The Layers menu is held open for its step. */
     layersOpen: step?.reveal === 'layers',

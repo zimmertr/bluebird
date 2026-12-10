@@ -5,7 +5,7 @@ import type { Browser, Page } from '@playwright/test'
 // Chart to Both "really laggy and slow"): the results panes changing on
 // Table, Chart and Both, over a 200-row report with every line charted, in
 // both themes. The controls are no part of it since #825: they are a card
-// over the map, and opening or closing it moves no edge (record 0305).
+// over the map, and opening or closing it moves no edge (record 0363).
 // Each move is read frame by frame from the press: how long
 // until the moving edge first moves (`startMs`), until it last moves
 // (`endMs`), how many places it stood in between (`steps`), the longest wait

@@ -4,7 +4,8 @@ import { IconMenu } from './icons'
 import { MenuButton } from './Menu'
 import { useCardChips } from '../hooks/useCardChips'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_TEXT, MAP_ROWS, MAP_SLOT } from '../styles'
+import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_ROWS, MAP_SLOT } from '../styles'
+import type { ControlsSummary } from '../utils/controlsSummary'
 import type { Place } from '../utils/geocode'
 import { legendRowVars } from '../utils/results/resultsSheet'
 
@@ -24,7 +25,7 @@ interface MapRowsProps {
   /** Whether the controls are open: the card at a desk, the Controls sheet on a phone. */
   sidebarOpen: boolean
   /**
-   * A desk's controls card (record 0305; `AppDrawer`), which stands where a
+   * A desk's controls card (record 0363; `AppDrawer`), which stands where a
    * phone's first row does. Absent on a phone.
    */
   card?: () => ReactNode
@@ -32,8 +33,8 @@ interface MapRowsProps {
   onOpenControls: () => void
   /** Lowers a phone's Controls sheet, from the chip that raised it. */
   onCloseControls: () => void
-  /** The summary chip's words: the When arm and the model (`controlsSummary`). */
-  controlsSummary: string
+  /** The summary chip's words: the window and the model (`controlsSummary`). */
+  controlsSummary: ControlsSummary
   /** The Layers chip and its menu (`LayersPopover`). */
   layers: ReactNode
   /** The Legend chip and its key (`MapLegend`). */
@@ -57,7 +58,7 @@ interface MapRowsProps {
  *
  * The summary chip opens the controls. A phone's raises the Controls sheet
  * and lowers it again, lit while it is up. A desk's controls are a card in
- * these rows (#825; record 0305): open, it holds the search field under its
+ * these rows (#825; record 0363): open, it holds the search field under its
  * header, and the chip row stands beside it, because under it the legend and
  * the Layers menu would have no room to open. The card has its own close
  * button, so the chip stands only while the card is shut, as the one way
@@ -147,12 +148,13 @@ export default function MapRows({
             // screen reader hears holds the text a sighted reader sees (WCAG
             // 2.5.3), which an audit of a desk with the panel shut asks for
             // now that a finished run shuts it (record 0356).
-            aria-label={`Open controls: ${controlsSummary}`}
+            aria-label={`Open controls: ${controlsSummary.window} ${controlsSummary.model}`}
             className="min-w-0"
           >
             <IconMenu className="flex-shrink-0" />
-            <span className={MAP_CHIP_SUMMARY_TEXT}>
-              {controlsSummary}
+            <span className={MAP_CHIP_SUMMARY_TEXT}>{controlsSummary.window}</span>
+            <span className={sidebarOpen ? MAP_CHIP_SUMMARY_MODEL.open : MAP_CHIP_SUMMARY_MODEL.rest}>
+              {controlsSummary.model}
             </span>
           </MenuButton>
         )}

@@ -104,6 +104,7 @@ import {
   MENU_CHEVRON,
   MENU_TRIGGER,
   MAP_CHIP_MENU,
+  MAP_CHIP_SUMMARY_MODEL,
   MAP_CHIP_SUMMARY_TEXT,
   MAP_FAB,
   MAP_FAB_SLOT,
@@ -4622,7 +4623,7 @@ describe('the results bar buttons', () => {
     expect(fits).toBe(Math.ceil(MEASURED.switch + MEASURED.group + MEASURED.gap + MEASURED.digits))
     // A desk's bar at 1024 wide has 1000px, the window's width less its
     // padding, since the controls are a card over the map (#825; record
-    // 0305), and keeps them; the widest phone measured, 430, has 406.
+    // 0363), and keeps them; the widest phone measured, 430, has 406.
     const DESK_BAR = 1024 - 24
     expect(DESK_BAR).toBeGreaterThanOrEqual(fits)
     expect(406).toBeLessThan(fits)
@@ -4962,7 +4963,7 @@ describe('the panel frame', () => {
     expect(MOTION.menu).toMatch(/(^|\s)transition-\[opacity,translate\](\s|$)/)
   })
 
-  // The controls at a desk are a card over the map (record 0305), where
+  // The controls at a desk are a card over the map (record 0363), where
   // they were a column that pushed it. 361px: the 360px panel and the left
   // edge a docked panel never drew, so the content is the same 359px and
   // every control keeps its measured width.
@@ -4983,7 +4984,6 @@ describe('the panel frame', () => {
     expect(card.some((w) => w.startsWith('overflow'))).toBe(false)
     // Open, the chip row stands beside the card rather than under it.
     expect(DESK_CARD.stackOpen).toBe('lg:flex-row lg:items-start')
-    expect(DESK_CARD.search).toContain(`border-b ${PANEL_EDGE}`)
   })
 
   // A section's heading in the card is a 40px row with one rule between
@@ -5002,6 +5002,13 @@ describe('the panel frame', () => {
     // The ring inside the row, where the scrolling body cannot clip it.
     expect(CARD_SECTION.head).toContain(FOCUS_RING_INSET)
     expect(CARD_SECTION.summary).toContain(TEXT.caption)
+    // A summary of names (PR 1048): the caption's line, cut where it ends, with
+    // the measuring copy inside it, invisible, so it adds nothing to overflow.
+    expect(CARD_SECTION.names).toContain(TEXT.caption)
+    expect(words(CARD_SECTION.names)).toEqual(expect.arrayContaining(['relative', 'min-w-0', 'flex-1', 'overflow-hidden']))
+    expect(words(CARD_SECTION.first)).toEqual(['min-w-0', 'truncate'])
+    expect(words(CARD_SECTION.more)).toContain('flex-shrink-0')
+    expect(words(CARD_SECTION.measure)).toEqual(expect.arrayContaining(['invisible', 'absolute']))
     expect(words(CARD_SECTION.summary)).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'truncate']))
     expect(panelSectionSource).toContain('aria-expanded={fold.open}')
     // The card's body is the panel's with no padding of its own.
@@ -5307,6 +5314,17 @@ describe('the light theme', () => {
     expect(ratio(hex(MAP_CHIP, 'text'), hex(ACCENT.fill, 'bg'))).toBe(3.75)
     // The summary's words take the chip's ink, lit or not.
     expect(MAP_CHIP_SUMMARY_TEXT).not.toMatch(/(^|[\s:])text-(?!left|right|center)/)
+  })
+
+  // The model's name after the window on the summary chip (PR 1048) is the
+  // caption's quieter ink at rest, which clears 4.5:1 on the floating ground
+  // the chip stands on (the every-surface test below), and the chip's own ink
+  // while lit, where the soft ink would sit on the accent fill.
+  it("sets the summary chip's model in the caption's ink at rest and the chip's ink lit", () => {
+    expect(hex(MAP_CHIP_SUMMARY_MODEL.rest, 'text')).toBe(hex(TEXT.caption, 'text'))
+    expect(contrast(hex(MAP_CHIP_SUMMARY_MODEL.rest, 'text'), FLOATING)).toBeGreaterThanOrEqual(4.5)
+    expect(MAP_CHIP_SUMMARY_MODEL.open).not.toMatch(/(^|[\s:])text-(?!left|right|center)/)
+    expect(words(MAP_CHIP_SUMMARY_MODEL.rest)).toContain('flex-shrink-0')
   })
 
   // Every text role on every surface it lands on, past 4.5:1.

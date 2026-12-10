@@ -14,7 +14,7 @@ const ended = (propertyName: string) => ({ propertyName }) as TransitionEvent<HT
 
 // While a desk's results panes move, the map holds one size, from the render
 // that starts the move until it ends (#714; record 0202). The controls are a
-// card over the map (record 0305), so opening or closing them is no move.
+// card over the map (record 0363), so opening or closing them is no move.
 describe('useLayoutMotion', () => {
   beforeEach(() => {
     vi.useFakeTimers()

@@ -188,7 +188,7 @@ export default function App() {
   const [showWelcome, setShowWelcome] = useState(() => !hasWelcomed() && !openedAtTutorial.current)
   const isDesktop = useIsDesktop()
   const { choice: themeChoice, setChoice: setThemeChoice } = useTheme()
-  // The controls are a card over a desk's map (record 0305) and the Controls
+  // The controls are a card over a desk's map (record 0363) and the Controls
   // sheet on phones (record 0141). They start open on a desktop and closed on
   // a phone (`useDrawer`, #696); the card's close button leaves the search
   // field and the chip that opens it again.
@@ -779,12 +779,19 @@ export default function App() {
     startTour()
   }, [startTour, tourWaits])
 
-  // Which section of a desk's card is open: one at a time, every one
-  // collapsed by a committed report, and the tutorial's own for its step.
-  const cardSections = useCardSections({ analysisSeq, held: tour.panelSection })
+  // The chip that opens shut controls says what they ask about: the window,
+  // then the model in quieter ink (PR 1048).
+  const chipSummary = useMemo(
+    () => controlsSummary(selection, caps.forecastModels, forecastModel),
+    [selection, caps.forecastModels, forecastModel],
+  )
+
+  // Which sections of a desk's card are open, each on its own, and the
+  // tutorial's own for its step (`useCardSections`).
+  const cardSections = useCardSections({ held: tour.panelSection })
 
   // The controls: on a phone the Controls sheet, drawn here over the whole
-  // column; at a desk a card in the map's own rows (#825; record 0305), which
+  // column; at a desk a card in the map's own rows (#825; record 0363), which
   // `MapStage` hands the search field it stands around. A function built in
   // this render, which is sound here and nowhere else on `MapStage`: the
   // rows call it and it never reaches the memoized `MapView`.
@@ -818,7 +825,7 @@ export default function App() {
       actionWord={word}
       onTutorial={tour.start}
       tutorialWaits={tourWaits}
-      section={cardSections.section}
+      isSectionOpen={cardSections.isOpen}
       onSection={cardSections.toggle}
     />
   )
@@ -887,7 +894,7 @@ export default function App() {
           legendInitiallyOpen={storedView.legendOpen ?? true}
           onOpenControls={openDrawer}
           onCloseControls={closeDrawer}
-          controlsSummary={controlsSummary(selection.kind, caps.forecastModels, forecastModel)}
+          controlsSummary={chipSummary}
           messages={shownMessages}
           actionWord={word}
           onAnalyze={handleAnalyze}

@@ -23,7 +23,6 @@ import {
 } from '../styles'
 import { MenuSelect } from './Menu'
 import PanelSection, { type SectionFold } from './PanelSection'
-import { metricsSummary } from '../utils/controlsSummary'
 import { IconChart } from './icons'
 import { useShiftRange } from '../hooks/useShiftRange'
 import { SCORE_COL } from '../utils/tableColumns'
@@ -37,6 +36,7 @@ import {
   RANKED_FAMILIES,
   UNIT,
   familyOf,
+  rankingTitle,
   windowAggregate,
 } from '../metrics'
 import { Constraints, hasConstraints } from '../utils/clientAnalyze'
@@ -191,7 +191,7 @@ const AGGREGATE_OPTIONS = Object.fromEntries(
 ) as Record<MetricFamily, { value: SortBy; label: string }[]>
 
 // The ranking's two directions, by the word each half of the segment shows,
-// which the section's summary line repeats (record 0305).
+// which the section's summary line repeats (record 0363).
 const DIRECTIONS = [
   { desc: false, label: 'Lowest' },
   { desc: true, label: 'Highest' },
@@ -239,7 +239,7 @@ interface Props {
   // the press that draws metrics as panels or takes them away (record 0290).
   charted: ChartMetrics
   onChart: (keys: readonly ChartMetric[], on: boolean) => void
-  // A desk's card opens and collapses the section under its heading (record 0305).
+  // A desk's card opens and collapses the section under its heading (record 0363).
   fold?: SectionFold
 }
 
@@ -326,7 +326,7 @@ export default function MetricsTable({
       data-tour="metrics"
       heading="Metrics"
       fold={fold}
-      summary={metricsSummary(sortBy, DIRECTIONS.find((d) => d.desc === sortDesc)!.label, limit)}
+      summary={rankingTitle(sortBy, sortDesc, pointSample, byScore)}
     >
       <div className={METRICS_GRID}>
         {/* The one direction. Pressing a half never changes WHICH metric

@@ -5,7 +5,7 @@ import { CONTROL_W, TEXT } from '../styles'
 import type { ForecastSelection } from '../utils/calendar/calendar'
 import { modelForecastHours, type ForecastModelOption } from '../hooks/useCapabilities'
 import PanelSection, { type SectionFold } from './PanelSection'
-import { controlsSummary } from '../utils/controlsSummary'
+import { controlsSummary, forecastSummary } from '../utils/controlsSummary'
 
 interface Props {
   // Which weather model answers, and the set this deployment offers, from
@@ -33,7 +33,7 @@ interface Props {
   // A phone, where the model list and the calendar open as bottom sheets
   // (record 0136) rather than as cards under their fields.
   phone?: boolean
-  // A desk's card opens and collapses the section under its heading (record 0305).
+  // A desk's card opens and collapses the section under its heading (record 0363).
   fold?: SectionFold
 }
 
@@ -72,7 +72,7 @@ export default function ForecastSection({
       data-tour="forecast"
       heading="Forecast"
       fold={fold}
-      summary={controlsSummary(selection.kind, forecastModels, forecastModel)}
+      summary={forecastSummary(controlsSummary(selection, forecastModels, forecastModel))}
     >
 
       {/* Above the calendar rather than in Options, because it bounds the

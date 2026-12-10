@@ -113,7 +113,7 @@ test('the desk legend card scrolls when its sections outgrow the map', async ({ 
 
 // With the player on, the card stops above its band only where the centred
 // bar reaches under it (record 0261). The controls card is open at both
-// widths with Metrics open in it (record 0305), too tall for the legend to
+// widths with Metrics open in it (record 0363), too tall for the legend to
 // stand under, so the legend stands beside it, in the map's first row, and
 // the bar reaches under it on a map narrower than 1610px.
 for (const [width, side] of [

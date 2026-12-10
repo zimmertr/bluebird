@@ -84,7 +84,7 @@ describe('framePadding', () => {
     expect(framePadding(INSET, 220)).toEqual({ top: 60, right: 60, bottom: 280, left: 60 })
   })
 
-  // A desk's open controls card stands on the map's left edge (record 0305),
+  // A desk's open controls card stands on the map's left edge (record 0363),
   // so its reach is added to that edge alone and a fitted list has no row
   // under it.
   it('adds the controls card\'s reach to the left edge alone', () => {

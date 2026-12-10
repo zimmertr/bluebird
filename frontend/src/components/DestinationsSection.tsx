@@ -29,7 +29,6 @@ import DrawReadout from './DrawReadout'
 import { grouped } from '../utils/numbers'
 import { IconArea, IconClose, IconList, IconPin } from './icons'
 import PanelSection, { type SectionFold } from './PanelSection'
-import { destinationsSummary } from '../utils/controlsSummary'
 
 // Above this drawn area, an informational note warns that dense regions can
 // exceed the destination limit and searches slow down. Advisory only: the hard
@@ -143,7 +142,7 @@ export interface DestinationsSectionProps {
   onSearchSelect?: (place: Place) => void
   // A phone, where the lists menu opens the one menu's sheet (record 0252).
   phone?: boolean
-  // A desk's card opens and collapses the section under its heading (record 0305).
+  // A desk's card opens and collapses the section under its heading (record 0363).
   fold?: SectionFold
 }
 
@@ -298,12 +297,14 @@ export default function DestinationsSection({
       data-tour="destinations"
       heading="Destinations"
       fold={fold}
-      summary={destinationsSummary({
-        areas: areas.length,
-        kinds: DESTINATION_TYPES.filter((t) => destinationTypes.includes(t.value)).map((t) => t.label),
-        listNames: presetLists.ids.map((id) => presetListById(id)?.name ?? id),
-        pointDestinations: parsedCount + places.length,
-      })}
+      // The names of what is added, in the chips' order: each list, the
+      // reader's own coordinates, each area and each place (PR 1048).
+      summary={[
+        ...presetLists.ids.map((id) => presetListById(id)?.name ?? id),
+        ...(boxShown ? [CUSTOM_LABEL] : []),
+        ...areas.map((_, i) => `Area ${i + 1}`),
+        ...places.map((place) => place.label),
+      ]}
       onHover={onPointAtMapPois}
     >
 

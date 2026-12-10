@@ -15,6 +15,7 @@ import {
   formatPrecipTotal,
   metricLabel,
   rankedNoun,
+  rankingTitle,
   resultsHeading,
   windowAggregate,
 } from './metrics'
@@ -269,6 +270,14 @@ describe('resultsHeading', () => {
 
   it('counts zero over the destinations waiting before any report', () => {
     expect(resultsHeading('temp_avg_f', false, false, null, 2)).toBe('Lowest Avg Temperature (0 of 2)')
+  })
+})
+
+// The collapsed Metrics heading says the bar's title without its count (PR 1048).
+describe('rankingTitle', () => {
+  it('is the results title without the count', () => {
+    expect(rankingTitle('precip_total_in', false, false)).toBe('Lowest Total Precipitation')
+    expect(rankingTitle('wind_max_mph', false, false, true)).toBe('Highest Bluebird score')
   })
 })
 

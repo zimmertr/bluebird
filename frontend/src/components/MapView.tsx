@@ -236,7 +236,7 @@ interface Props {
   // RESTING lift, so a drag never re-frames the camera under the reader's hand.
   cameraPadBottomPx: number
   // How far a desk's open controls card reaches in from the map's left edge,
-  // which a framing move leaves empty too (record 0305); 0 while the card is
+  // which a framing move leaves empty too (record 0363); 0 while the card is
   // shut and on a phone.
   cameraPadLeftPx: number
   // The camera a `?view=` link opened on, or null. Read once, when the map is

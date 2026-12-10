@@ -204,7 +204,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 ]
 
-// What a desk's controls card holds (record 0305): its three sections and
+// What a desk's controls card holds (record 0363): its three sections and
 // its footer, where Analyze and its badge stand at a desk.
 const DESK_CARD_ANCHORS: ReadonlySet<string> = new Set([...PANEL_SECTIONS, 'analyze', 'messages'])
 
@@ -222,7 +222,7 @@ export function stepLayout(step: TourStep, isDesktop: boolean): { drawerOpen: bo
 
 /**
  * The section of a desk's controls card a step lights, which the card shows
- * open for the step (record 0305), or null for a step that lights none.
+ * open for the step (record 0363), or null for a step that lights none.
  */
 export function stepSection(step: TourStep): PanelSectionId | null {
   return PANEL_SECTIONS.find((id) => id === step.anchor) ?? null

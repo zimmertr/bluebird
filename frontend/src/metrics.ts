@@ -359,6 +359,22 @@ export function rankedNoun(sortBy: SortBy, pointSample: boolean): string {
 }
 
 /**
+ * What ranks the field, in the words the results bar's title opens with:
+ * "Highest Bluebird score", "Lowest Total Precipitation". The collapsed
+ * Metrics heading says the same words, so the two cannot drift (PR 1048).
+ */
+export function rankingTitle(
+  sortBy: SortBy,
+  sortDesc: boolean,
+  pointSample: boolean,
+  // The score ranks the field, best first (record 0359).
+  byScore = false,
+): string {
+  if (byScore) return `Highest ${SCORE_NOUN}`
+  return `${sortDesc ? 'Highest' : 'Lowest'} ${rankedNoun(sortBy, pointSample)}`
+}
+
+/**
  * The results bar's title: the direction, the ranked metric and the count,
  * "Lowest Total Precipitation (5 of 5)". Before any report the count is a zero
  * over the destinations waiting, so the bar reads the same before and after.
@@ -373,12 +389,10 @@ export function resultsHeading(
   pointSample: boolean,
   rowCount: string | null,
   pendingCount: number,
-  // The score ranks the field, best first (record 0359): "Highest Bluebird score (5 of 5)".
   byScore = false,
 ): string {
   const count = rowCount ?? `0 of ${pendingCount}`
-  if (byScore) return `Highest ${SCORE_NOUN} (${count})`
-  return `${sortDesc ? 'Highest' : 'Lowest'} ${rankedNoun(sortBy, pointSample)} (${count})`
+  return `${rankingTitle(sortBy, sortDesc, pointSample, byScore)} (${count})`
 }
 
 /**

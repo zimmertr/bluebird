@@ -148,7 +148,7 @@ describe('the map chrome anchors', () => {
     expect(reserve(737)).toBe(TRANSPORT_BAND_PX)
   })
 
-  // Around a desk's open controls card (record 0305) the rows end where the
+  // Around a desk's open controls card (record 0363) the rows end where the
   // chip row stands. Beside the card it is the map's first row, 44px higher,
   // and the legend's card stands the controls card's reach further right, so
   // the line it clears the player under moves out by twice that: 1610px.

@@ -55,7 +55,7 @@ for (const [width, height, panel] of [
     await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
     if (panel === 'shut') {
       // The report shut the card (record 0356), which stands over the map
-      // (record 0305), so the map has the whole row with it open or shut.
+      // (record 0363), so the map has the whole row with it open or shut.
       await expect
         .poll(() => page.locator('.maplibregl-map').evaluate((el) => el.getBoundingClientRect().left))
         .toBe(0)

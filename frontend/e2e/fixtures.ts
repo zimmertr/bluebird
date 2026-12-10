@@ -338,9 +338,10 @@ async function placeVertices(page: Page, vertices: readonly [number, number][]) 
   await page.getByRole('button', { name: 'Done' }).click()
 }
 
-// A desk's controls card shows one section open at a time, and a committed
-// report collapses them all (record 0305), so a spec opens the section whose
-// control it presses. Nothing to open on a phone, whose sheet shows them whole.
+// A desk's controls card opens Destinations and Forecast on arrival and keeps
+// Metrics collapsed, each section opening on its own (record 0363), so a spec
+// opens the section whose control it presses. Nothing to open on a phone,
+// whose sheet shows them whole.
 export async function openSection(page: Page, name: 'Destinations' | 'Forecast' | 'Metrics') {
   const head = page.locator('aside h2').getByRole('button', { name: new RegExp(`^${name}`) })
   if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'false') await head.click()

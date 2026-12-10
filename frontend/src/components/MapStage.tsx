@@ -34,6 +34,7 @@ import {
   DESK_CARD_REACH_PX,
 } from '../utils/results/resultsSheet'
 import type { PanelMessages } from '../hooks/usePanelMessages'
+import type { ControlsSummary } from '../utils/controlsSummary'
 import type { Place } from '../utils/geocode'
 import { fieldHasValue } from '../utils/present'
 import type { CameraView } from '../utils/mapView'
@@ -111,7 +112,7 @@ export interface MapStageProps {
   showResults: boolean
   /** Whether the controls are open: a desk's card, a phone's sheet. */
   sidebarOpen: boolean
-  /** A desk's controls card around the search field, which the map's rows stand at their head (record 0305). */
+  /** A desk's controls card around the search field, which the map's rows stand at their head (record 0363). */
   controlsCard?: () => ReactNode
   /** Which edge of a desk's layout is moving, which the map's box holds still for (record 0202). */
   layoutMotion?: LayoutMotion
@@ -121,8 +122,8 @@ export interface MapStageProps {
   onOpenControls: () => void
   /** Lowers a phone's Controls sheet from the chip that raised it. */
   onCloseControls: () => void
-  /** The summary chip's words: the When arm and the model (`controlsSummary`). */
-  controlsSummary: string
+  /** The summary chip's words: the window and the model (`controlsSummary`). */
+  controlsSummary: ControlsSummary
   /** The panel's messages and Analyze gate (`usePanelMessages`), which the phone's Analyze button and its badge read (record 0208). */
   messages: PanelMessages
   /** What the panel's Analyze reads (#736, `actionWord`), which the phone's button reads too. */
@@ -291,7 +292,7 @@ export default function MapStage({
     />
   )
   // A desk's controls card is open: a framing move leaves its width clear on
-  // the left (record 0305).
+  // the left (record 0363).
   const cardOpen = isDesktop && sidebarOpen && controlsCard !== undefined
   const cameraPadLeftPx = cardOpen ? DESK_CARD_REACH_PX : 0
   const legendChip = (

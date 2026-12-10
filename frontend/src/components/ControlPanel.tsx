@@ -30,15 +30,15 @@ import type { ChartMetric, ChartMetrics } from '../utils/chart/chartData'
 // props, beside the code that reads it.
 
 /**
- * A desk's card around the panel (#825; record 0305): whether it is open, and
- * which of the three sections is. Shut, everything is hidden rather than
+ * A desk's card around the panel (#825; record 0363): whether it is open, and
+ * which of the three sections are. Shut, everything is hidden rather than
  * unmounted, so the panel's state and a link's run on open outlive a close.
  */
 export interface PanelCard {
   open: boolean
-  /** The section that is open, or null while every one is collapsed. */
-  section: PanelSectionId | null
-  /** Opens a section, collapsing the one that was open, or collapses it if it is the open one. */
+  /** Whether a section is open; each opens and collapses on its own (`useCardSections`). */
+  isOpen: (id: PanelSectionId) => boolean
+  /** Opens a section, or collapses it if it is open, leaving the others as they are. */
   onSection: (id: PanelSectionId) => void
 }
 interface Props {
@@ -113,12 +113,9 @@ interface Props {
   // or takes away (record 0290; `useChartMetrics`).
   charted: ChartMetrics
   onChart: (keys: readonly ChartMetric[], on: boolean) => void
-  // A desk's card (record 0305). Absent on a phone, and where the panel is
+  // A desk's card (record 0363). Absent on a phone, and where the panel is
   // drawn whole with no card around it.
   card?: PanelCard
-  // How many places the reader picked on the map or by name, for the
-  // Destinations section's summary line.
-  pickedCount?: number
 }
 
 export default function ControlPanel({
@@ -160,7 +157,6 @@ export default function ControlPanel({
   charted,
   onChart,
   card,
-  pickedCount,
 }: Props) {
   // A line pasted twice is one destination, and the count says so (#579).
   // Parsed once per change for the count; the gate reads App's parse.
@@ -213,7 +209,7 @@ export default function ControlPanel({
   // moves the focus off a hidden element only at its next frame.
   const shut = card !== undefined && !card.open
   const fold = (id: PanelSectionId): SectionFold | undefined =>
-    card && { open: card.section === id, onToggle: () => card.onSection(id) }
+    card && { open: card.isOpen(id), onToggle: () => card.onSection(id) }
 
   return (
     // The panel a menu opened in it stays inside (`usePopover`, record 0201):
@@ -259,7 +255,6 @@ export default function ControlPanel({
           areaTooLarge={areaTooLarge}
           maxAreaKm2={maxAreaKm2}
           parsedCount={customCount}
-          pickedCount={pickedCount}
           phone={phone}
           fold={fold('destinations')}
         />

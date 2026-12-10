@@ -1,15 +1,15 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
-import ControlPanel from './ControlPanel'
+import ControlPanel, { type PanelCard } from './ControlPanel'
 import type { DestinationsInputs } from './DestinationsSection'
 import { type PanelMessageState, usePanelMessages } from '../hooks/usePanelMessages'
-import { DEFAULT_FAMILY_KEY } from '../metrics'
+import { DEFAULT_FAMILY_KEY, rankingTitle } from '../metrics'
 import { NO_CONSTRAINTS } from '../utils/clientAnalyze'
 import { NO_FAILING_LAYERS } from '../utils/layerFailures'
 import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { DEFAULT_LIMIT } from '../utils/urlState'
-import { forecastModel, refusalPanel } from '../testSupport/fixtures'
+import { forecastModel, place, refusalPanel } from '../testSupport/fixtures'
 import { render } from '../testSupport/render'
 import { CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_BADGE, PANEL_BODY, PANEL_SECTIONS } from '../styles'
 
@@ -114,7 +114,7 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
 }
 
 // The members of an override that are the section's rather than the panel's.
-const DESTINATION_KEYS = ['drawing', 'drawPointCount', 'areaCount', 'destinationTypes', 'customCsv'] as const
+const DESTINATION_KEYS = ['drawing', 'drawPointCount', 'areaCount', 'destinationTypes', 'customCsv', 'places'] as const
 function pick<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Partial<Pick<T, K>> {
   return Object.fromEntries(keys.filter((k) => k in from).map((k) => [k, from[k]])) as Partial<Pick<T, K>>
 }
@@ -443,77 +443,68 @@ describe('the body on a phone', () => {
   })
 })
 
-// At a desk the panel stands in a card over the map (#825; record 0305): the
-// search field under the header, then the three sections, one open at a time
-// and the others a line saying what they are set to.
+// At a desk the panel stands in a card over the map (#825; record 0363): the
+// three sections under the header, each open or collapsed on its own to a
+// line saying what it is set to.
 describe('in a desk\'s card', () => {
-  const search = <input aria-label="Search" />
   const head = (id: string) => document.querySelector<HTMLButtonElement>(`section[data-tour="${id}"] h2 button`)!
   const bodyOf = (id: string) => document.getElementById(head(id).getAttribute('aria-controls')!)!
+  const card = (open: readonly string[], over: Partial<PanelCard> = {}): PanelCard => ({
+    open: true,
+    isOpen: (id) => open.includes(id),
+    onSection: () => {},
+    ...over,
+  })
 
-  it('shows one section open and the others as their summary line', () => {
-    render(
-      <Panel
-        card={{ open: true, search, section: 'destinations', onSection: () => {} }}
-        drawPointCount={6}
-        pickedCount={2}
-      />,
-    )
+  it('shows the open sections and the others as their summary line', () => {
+    render(<Panel card={card(['destinations', 'forecast'])} />)
     expect(head('destinations').getAttribute('aria-expanded')).toBe('true')
     expect(head('destinations').textContent).toBe('Destinations')
+    expect(head('forecast').getAttribute('aria-expanded')).toBe('true')
     expect(bodyOf('destinations').className).toBe(CARD_SECTION.body)
     // The card's own body and rule: a collapsed section is one 40px row.
     expect(bodyOf('destinations').closest('section')?.parentElement?.className).toBe(
       `${DESK_CARD.body} ${CARD_SECTION.rule}`,
     )
-    expect(head('forecast').getAttribute('aria-expanded')).toBe('false')
-    expect(head('forecast').textContent).toBe('Forecast Current · NOAA GFS')
-    expect(head('metrics').textContent).toBe(`Metrics Precipitation · Lowest · ${DEFAULT_LIMIT}`)
+    // The results title's words without the count (PR 1048).
+    expect(head('metrics').getAttribute('aria-expanded')).toBe('false')
+    expect(head('metrics').textContent).toBe(`Metrics ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, false)}`)
     // Collapsed, a section's controls stay mounted, so a field keeps its text.
-    expect(bodyOf('forecast').className).toBe('hidden')
+    expect(bodyOf('metrics').className).toBe('hidden')
+  })
+
+  it('says the window and the model while Forecast is collapsed', () => {
+    render(<Panel card={card([])} />)
+    expect(head('forecast').textContent).toBe('Forecast Current, NOAA GFS')
     expect(within(bodyOf('forecast')).getByText('Model')).toBeTruthy()
   })
 
-  it('says what the Destinations section holds while it is collapsed', () => {
-    render(
-      <Panel card={{ open: true, search, section: null, onSection: () => {} }} drawPointCount={6} pickedCount={2} />,
-    )
-    expect(head('destinations').textContent).toBe('Destinations 6 points · Peaks · 2 destinations')
+  it('names what was added while Destinations is collapsed', () => {
+    const { unmount } = render(<Panel card={card([])} />)
+    expect(head('destinations').textContent).toBe('Destinations None yet')
+    unmount()
+    render(<Panel card={card([])} places={[place({ label: 'Mount Baker' }), place({ label: 'Mount Shuksan', lat: 48.83 })]} />)
+    expect(head('destinations').textContent).toBe('Destinations Mount Baker, Mount Shuksan')
   })
 
-  it('opens the section whose heading is pressed', async () => {
+  it('opens or collapses the section whose heading is pressed', async () => {
     const onSection = vi.fn()
-    const { user } = render(<Panel card={{ open: true, search, section: 'destinations', onSection }} />)
+    const { user } = render(<Panel card={card(['destinations'], { onSection })} />)
     await user.click(head('metrics'))
     expect(onSection).toHaveBeenCalledExactlyOnceWith('metrics')
   })
 
-  it('holds the search field between its header and its sections', () => {
-    render(<Panel card={{ open: true, search, section: null, onSection: () => {} }} />)
-    const field = screen.getByRole('textbox', { name: 'Search' }).parentElement!
-    expect(field.className).toBe(DESK_CARD.search)
-    expect(field.previousElementSibling?.contains(screen.getByRole('heading', { name: 'Bluebird Forecast' }))).toBe(true)
-    expect(field.nextElementSibling?.contains(head('destinations'))).toBe(true)
-  })
-
-  // Shut, the card is the search field alone: everything else is hidden, and
-  // stays mounted, so a link's run on open is still decided.
-  it('is the search field alone while shut, with the rest hidden and mounted', () => {
+  // Shut, the card hides everything and keeps it mounted, so a link's run on
+  // open is still decided.
+  it('hides every part while shut, mounted and inert', () => {
     const onAutoAnalyze = vi.fn()
     render(
-      <Panel
-        card={{ open: false, search, section: 'destinations', onSection: () => {} }}
-        hasPins
-        autoAnalyze
-        capabilitiesSettled
-        onAutoAnalyze={onAutoAnalyze}
-      />,
+      <Panel card={card(['destinations'], { open: false })} hasPins autoAnalyze capabilitiesSettled onAutoAnalyze={onAutoAnalyze} />,
     )
-    const field = screen.getByRole('textbox', { name: 'Search' }).parentElement!
-    expect(field.className).toBe('')
-    for (const sibling of [...field.parentElement!.children].filter((el) => el !== field)) {
-      expect(sibling.className).toBe('hidden')
-      expect(sibling.hasAttribute('inert')).toBe(true)
+    const root = head('destinations').closest('[data-menu-bound]')!
+    for (const part of root.children) {
+      expect(part.className).toBe('hidden')
+      expect(part.hasAttribute('inert')).toBe(true)
     }
     expect(onAutoAnalyze).toHaveBeenCalledExactlyOnceWith('run')
   })

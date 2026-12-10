@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, captureMap, expectRanked, openControls, resultRows, typeCell, DESTINATION_NAMES } from './fixtures'
+import { test, expect, captureMap, expectRanked, openControls, openSection, resultRows, typeCell, DESTINATION_NAMES } from './fixtures'
 
 // The Bluebird score (record 0361): a new report ranks on it, its column stands
 // in the table and where its points went on a marker's card, and a metric's radio takes the
@@ -46,6 +46,7 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
 
   // A metric's radio takes the ranking; the column stays, and the link says so.
   await openControls(page)
+  await openSection(page, 'Metrics')
   await expect(page.getByRole('radio', { name: 'Bluebird score', exact: true })).toBeChecked()
   await page.getByRole('radio', { name: 'AQI', exact: true }).check()
   await expect(title(page, `Lowest AQI (${count} of ${count})`)).toBeVisible()

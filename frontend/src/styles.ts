@@ -2056,7 +2056,7 @@ const CHIP_FACE =
 export const MAP_CHIP_MENU = 'absolute left-0 top-full mt-1 px-2.5 py-2'
 
 /**
- * The summary chip's words, `☰ Current · NOAA GFS`: the chip that opens the
+ * The summary chip's words, `☰ Dec 9 to 13 NOAA GFS`: the chip that opens the
  * drawer is a `MenuButton` chip like Layers and Legend, the one member of the
  * row allowed to shrink (`min-w-0` at its call site), so a phone too narrow
  * for the row cuts its words with an ellipsis rather than pushing a chip off
@@ -2067,6 +2067,14 @@ export const MAP_CHIP_MENU = 'absolute left-0 top-full mt-1 px-2.5 py-2'
  * so did not answer the pointer as the ☰ beside them did (record 0251).
  */
 export const MAP_CHIP_SUMMARY_TEXT = 'min-w-0 truncate'
+
+/**
+ * The model's name after the window on that chip, `Dec 9 to 13 NOAA GFS`, in
+ * the caption's quieter ink (PR 1048) while the card is shut, which is the
+ * only time a desk shows the chip. Lit with the chip's own ink while a
+ * phone's sheet is up, where the soft ink would sit on the accent fill.
+ */
+export const MAP_CHIP_SUMMARY_MODEL = { rest: 'flex-shrink-0 text-ink-soft', open: 'flex-shrink-0' } as const
 
 /**
  * The button's pressed state, Material's for a floating button (TJ,
@@ -2420,7 +2428,7 @@ export const ACTION_ITEM =
  * At a desk the three menu buttons carry chevrons, which a phone's never do
  * (record 0201), and the labelled group is 437.8px, measured 2026-10-20. A
  * desk's bar is the window's width since #825, the controls being a card
- * over the map (record 0305): 1000px of content at 1024 wide, where it had
+ * over the map (record 0363): 1000px of content at 1024 wide, where it had
  * 640 beside the docked panel, so it keeps its words and holds the line
  * with a three-digit Removed count (644px), which used to wrap the group
  * onto a line of its own there.
@@ -2999,21 +3007,21 @@ export const MOTION = {
 export const PANEL_MS = 300
 
 /**
- * The controls at a desk (#825; record 0305): a card over the map's top
+ * The controls at a desk (#825; record 0363): a card over the map's top
  * left, with the map running on under it and the results docked across the
  * whole window. It was a column beside the map (record 0202), 360px with one
  * edge on its right; the card is 361px, that panel and the left edge a
  * docked one never drew, so its content is the same 359px and every control
  * keeps the width it was measured at (327px inside the body's padding).
  *
- * The card stands in the map's own stack (`MAP_ROWS.stack`) and holds the
- * search field, so the stack is the card with the chip row under it, in
- * the card's own column, wherever the legend's card then has room on the
- * map (`cardChips`), so the map to the card's right stays clear. Where it
- * has not, a short map after a run or a tall section open, the stack turns
- * to a row and the chips stand beside the card (`stackOpen`), since under
- * it they would hang off the map's foot. Shut, the card is the search pill
- * alone (`MAP_ROWS.row`) and the chips stand under it, as they did.
+ * The card stands first in the map's own stack (`MAP_ROWS.stack`), with the
+ * chip row under it, in the card's own column, wherever the legend's card
+ * then has room on the map (`cardChips`), so the map to the card's right
+ * stays clear. Where it has not, a short map after a run or a tall section
+ * open, the stack turns to a row and the chips stand beside the card
+ * (`stackOpen`), since under it they would hang off the map's foot. Shut,
+ * the card is hidden and the chip row, with the chip that opens it again,
+ * is the stack's first row.
  *
  * Never taller than the map less one inset over and under it: the map's
  * wrapper is a size container (`MAP_EDGE.publish`), and past that the card's
@@ -3021,27 +3029,23 @@ export const PANEL_MS = 300
  * holds, with the edge, corners and shadow of a box floating on the map
  * (`SURFACE_FLOATING`). `relative` because the header's buttons stand
  * absolutely in its top right (`PANEL_HEADER.actions`). No clip, because the
- * search field's list hangs past a short card's foot.
+ * Destinations field's search list hangs past a short card's foot.
  */
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
     `relative pointer-events-auto flex w-[361px] flex-shrink-0 flex-col max-h-[calc(100cqh-1.5rem)] ` +
     `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised}`,
-  /** The search field's row inside the card, between the header and the sections. */
-  search: `flex-shrink-0 border-b ${PANEL_EDGE} px-3 py-2.5`,
   /**
    * The card's scrolling body: the panel's, with no padding over or under
    * it, because each section's 40px heading row carries its own
    * (`CARD_SECTION`).
    */
   body: panelBody('py-0'),
-  /** The pill across its row, raised so its list paints over the sections. */
-  pill: 'absolute inset-0 z-10',
 } as const
 
 /**
- * A section in a desk's card (record 0305). Its heading is a 40px button
+ * A section in a desk's card (record 0363). Its heading is a 40px button
  * across the card that opens the section and collapses it again, with one
  * rule between sections and no other space (`rule`), so three collapsed
  * sections are 122px and the whole card 335, which is what lets it stand
@@ -3062,6 +3066,16 @@ export const CARD_SECTION = {
   head: `flex h-10 w-full items-center gap-2 text-left ${FOCUS_RING_INSET}`,
   body: 'pb-4',
   summary: `${CAPTION} min-w-0 flex-1 truncate`,
+  /**
+   * A summary that lists names (Destinations, PR 1048): the names joined while
+   * they fit, then the first name cut with an ellipsis and `and N more` kept
+   * whole. `relative` so the measuring copy (`measure`) stands inside it and
+   * adds nothing to the card's overflow.
+   */
+  names: `${CAPTION} relative flex min-w-0 flex-1 overflow-hidden whitespace-nowrap`,
+  first: 'min-w-0 truncate',
+  more: 'flex-shrink-0 whitespace-pre',
+  measure: 'invisible absolute left-0 top-0 whitespace-nowrap',
   fold: 'ml-auto flex-shrink-0 text-ink-soft',
 } as const
 
@@ -3116,7 +3130,7 @@ export const CHART_LEGEND = {
  * resize, so the map draws the way it would at every height in between and
  * is resized only where the box changes. `rest` is the box the rest of the
  * time. The controls move no edge: they are a card over the map (record
- * 0305), where they were a panel that pushed it and held the map, the table
+ * 0363), where they were a panel that pushed it and held the map, the table
  * and the chart to one width meanwhile (record 0216).
  */
 export const LAYOUT_HOLD = {

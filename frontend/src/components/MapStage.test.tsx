@@ -69,7 +69,7 @@ vi.mock('./MapRows', () => ({
     onLocateSlot: (slot: HTMLDivElement | null) => void
     onCompassSlot: (slot: HTMLDivElement | null) => void
     onTerrainSlot: (slot: HTMLDivElement | null) => void
-    controlsSummary: string
+    controlsSummary: { window: string; model: string }
     layers: ReactNode
     legend: ReactNode
     covered: boolean
@@ -79,7 +79,7 @@ vi.mock('./MapRows', () => ({
       data-testid="rows"
       data-desk={String(props.desk)}
       data-card={String(props.card !== undefined)}
-      data-summary={props.controlsSummary}
+      data-summary={`${props.controlsSummary.window} ${props.controlsSummary.model}`}
       data-covered={String(props.covered)}
     >
       <button onClick={props.onOpenControls}>Controls</button>
@@ -210,7 +210,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     maxPolygonPoints: MAX_POLYGON_POINTS,
     lowerSheetFirst: LOWER_SHEET_FIRST,
     onOpenControls: NOOP,
-    controlsSummary: 'Current · NOAA GFS',
+    controlsSummary: { window: 'Current', model: 'NOAA GFS' },
     messages: MESSAGES,
     actionWord: 'Analyze',
     onAnalyze: NOOP,
@@ -284,7 +284,7 @@ describe('MapStage', () => {
     expect(column().className).toContain(LAYOUT_HOLD.clip)
   })
 
-  // A desk's controls card stands in the rows (record 0305). While it is
+  // A desk's controls card stands in the rows (record 0363). While it is
   // open a framing move leaves its reach clear on the map's left and the
   // legend's chip stands beside it; shut, or on a phone, neither.
   it('hands a desk\'s rows the controls card, and the map where it stands', () => {
@@ -387,10 +387,10 @@ describe('MapStage', () => {
   // as a joined menu at a desk.
   it('hands the rows the summary, and Layers as a sheet on a phone only', () => {
     const { rerender } = render(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
-    expect(screen.getByTestId('rows').dataset.summary).toBe('Current · NOAA GFS')
+    expect(screen.getByTestId('rows').dataset.summary).toBe('Current NOAA GFS')
     expect(screen.getByTestId('layers').dataset.sheet).toBe('true')
     rerender(<MapStage {...props()} />)
-    expect(screen.getByTestId('rows').dataset.summary).toBe('Current · NOAA GFS')
+    expect(screen.getByTestId('rows').dataset.summary).toBe('Current NOAA GFS')
     expect(screen.getByTestId('layers').dataset.sheet).toBe('false')
   })
 
