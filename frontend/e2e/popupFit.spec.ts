@@ -130,10 +130,11 @@ test.describe('on a desktop', () => {
     const cells = page.locator('[data-popup-body] td span[style*="font-weight:600"]')
     await expect(cells).toHaveCount(0)
     await page.evaluate(() => {
-      const row = [...document.querySelectorAll('.maplibregl-popup [data-popup-body] tr')].find(
-        (tr) => tr.querySelector('th[scope="row"]') && tr.querySelectorAll('td').length === 4,
-      )
-      const span = row?.querySelectorAll('td')[3].querySelector('span')
+      // The first row with a total: a metric with none leaves that cell empty.
+      const span = [...document.querySelectorAll('.maplibregl-popup [data-popup-body] tr')]
+        .filter((tr) => tr.querySelector('th[scope="row"]') && tr.querySelectorAll('td').length === 4)
+        .map((tr) => tr.querySelectorAll('td')[3].querySelector('span'))
+        .find((s) => s !== null)
       // Spelled as the card spells it, which the locator above reads.
       if (span) span.setAttribute('style', `${span.getAttribute('style') ?? ''};font-weight:600`)
     })
