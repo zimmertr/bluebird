@@ -534,9 +534,9 @@ describe('encodeState', () => {
 
   it('omits every forecast bound when unset', () => {
     // Read off the codec table, so a bound added there is covered on arrival:
-    // two ends on each of the eight families.
+    // two ends on each of the eight families and on the score.
     const bounds = URL_PARAMS.map((r) => r.key).filter((k) => /^(min|max)/.test(k))
-    expect(bounds).toHaveLength(16)
+    expect(bounds).toHaveLength(18)
     const params = new URLSearchParams(encodeState(base, DEFAULT_MODEL))
     for (const k of bounds) expect(params.has(k), k).toBe(false)
   })

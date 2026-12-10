@@ -18,6 +18,8 @@ const decodeState = (search: string) =>
 // written (#292). #864 moved it once, by the maintainer's word that no old
 // link need open: three habits left the link for the browser's storage,
 // three keys took their neighbours' spelling, and the camera took its angle.
+// PR 1048 moved it again: the score's two bounds, which no old link carries,
+// read as null (record 0365).
 import golden from './urlParams.golden.json'
 import { MAX_POLYGON_POINTS } from './drawGeometry'
 
@@ -79,8 +81,8 @@ const full: ShareableState = {
     maxAqi: 50,
     minCloudDeckFt: 3000,
     maxCloudDeckFt: 15000,
-    minScore: null,
-    maxScore: null,
+    minScore: 55,
+    maxScore: 98,
   },
   limit: 50,
   customCsv: 'Name,Lat,Lon\nA peak,46.85,-121.76\n',
@@ -141,7 +143,8 @@ const nowOnly: ShareableState = {
   pins: [],
   removed: [],
   tableSort: null,
-  chart: ['aqi'],
+  // The default chart, so the link writes none (record 0365).
+  chart: ['score'],
   view: null,
 }
 
@@ -166,7 +169,7 @@ describe('the codec table against the links it wrote before', () => {
         '&mode=days&d1=2026-07-04&d2=2026-07-07&h1=06:00&h2=18:30' +
         '&minprecip=0&maxprecip=0.25&mintemp=-10&maxtemp=85.5&minwind=1&maxwind=30' +
         '&minfreeze=4000&maxfreeze=12000&minsnowfall=2&maxsnowfall=80&minsnow=12&maxsnow=120&minaqi=0&maxaqi=50' +
-        '&minclouddeck=3000&maxclouddeck=15000' +
+        '&minclouddeck=3000&maxclouddeck=15000&minscore=55&maxscore=98' +
         '&poly=-121.76041,46.85289;-121.49094,46.20241;-121.11391,48.11223' +
         '&customz=HIQwtgpgNAMiAusD2A7AUAQQAQAcIgGsoAWANgDoAOAVigFoBGAJgfIHZS0g' +
         '&wildfires=1&closedareas=1&closedtrails=1&radar=1&smoke=1&snowdepth=1' +
@@ -329,6 +332,8 @@ describe('the codec table', () => {
       'maxaqi',
       'minclouddeck',
       'maxclouddeck',
+      'minscore',
+      'maxscore',
       'poly',
       'customz',
       'list',

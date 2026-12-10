@@ -47,7 +47,9 @@
       "minCloudDeckFt": 3000,
       "maxCloudDeckFt": 15000,
       "minSnowDepthIn": 12,
-      "maxSnowDepthIn": 120
+      "maxSnowDepthIn": 120,
+      "minScore": 55,
+      "maxScore": 98
     },
     "areas": [
       {
@@ -151,7 +153,9 @@
       "minCloudDeckFt": null,
       "maxCloudDeckFt": 9000,
       "minSnowDepthIn": null,
-      "maxSnowDepthIn": null
+      "maxSnowDepthIn": null,
+      "minScore": null,
+      "maxScore": null
     }
   },
   "dateless": {
@@ -232,7 +236,9 @@
           "minCloudDeckFt": null,
           "maxCloudDeckFt": null,
           "minSnowDepthIn": null,
-          "maxSnowDepthIn": null
+          "maxSnowDepthIn": null,
+          "minScore": null,
+          "maxScore": null
         }
       }
     },
@@ -446,7 +452,9 @@
           "minCloudDeckFt": null,
           "maxCloudDeckFt": null,
           "minSnowDepthIn": null,
-          "maxSnowDepthIn": null
+          "maxSnowDepthIn": null,
+          "minScore": null,
+          "maxScore": null
         }
       }
     },

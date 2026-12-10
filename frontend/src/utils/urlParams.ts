@@ -848,7 +848,7 @@ export const FIELD_PARAMS = {
   constraints: [
     'minprecip', 'maxprecip', 'mintemp', 'maxtemp', 'minwind', 'maxwind',
     'minfreeze', 'maxfreeze', 'minsnowfall', 'maxsnowfall', 'minsnow', 'maxsnow', 'minaqi', 'maxaqi',
-    'minclouddeck', 'maxclouddeck',
+    'minclouddeck', 'maxclouddeck', 'minscore', 'maxscore',
   ],
   limit: ['limit'],
   customCsv: ['customz'],
