@@ -1,7 +1,7 @@
 import { DestinationResult, SortBy } from '../../types'
 import { AGGREGATE, FAMILY_KEYS, MetricFamily, aggregateToken, familyOf, metricLabel, windowAggregate } from '../../metrics'
 import { cellTint } from '../results/resultsCells'
-import { CLOSURE_KEY, ColDef, ELEVATION_COL, LEAD_KEYS, MODEL_KEY, SCORE_KEY, WILDFIRE_KEY } from '../tableColumns'
+import { BEST_WINDOW_KEY, CLOSURE_KEY, ColDef, ELEVATION_COL, LEAD_KEYS, MODEL_KEY, SCORE_KEY, WILDFIRE_KEY } from '../tableColumns'
 import { ModelRow } from '../model/modelCompare'
 import { extremeHourMs, windyUrl } from '../windy'
 import { NO_VALUE_MARK, isUnavailableKey, unavailableCellText } from '../unavailableCell'
@@ -181,9 +181,11 @@ export function popupGroups(
       key === WILDFIRE_KEY ||
       key === CLOSURE_KEY ||
       key === MODEL_KEY ||
-      // The score belongs to no metric family (record 0359), and the card's
-      // grid is the families.
-      key === SCORE_KEY
+      // The score and its best window belong to no metric family (records
+      // 0359 and 0367), and the card's grid is the families; the card's own
+      // score section says both.
+      key === SCORE_KEY ||
+      key === BEST_WINDOW_KEY
     )
       continue
     const bucket = LEAD_KEYS.has(key) ? key : familyOf(key)

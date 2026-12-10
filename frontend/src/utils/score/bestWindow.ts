@@ -1,3 +1,5 @@
+import { DAY_MS } from '../forecastWindow'
+
 /**
  * The best stretch a score was made from, in words (record 0366): the day and
  * its hours, `Sat, Dec 12, 8 AM to 4 PM`, in the reader's own zone and
@@ -14,7 +16,7 @@ export function bestWindowLabel(startMs: number, endMs: number): string {
 /** The best stretch's name, on the card and over the table's column (record 0366). */
 export const BEST_WINDOW = 'Best window'
 
-const WEEK_MS = 7 * 24 * 3_600_000
+const WEEK_MS = 7 * DAY_MS
 
 /**
  * Whether a window's hours reach past a week, where a weekday no longer

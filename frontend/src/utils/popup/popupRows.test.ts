@@ -7,6 +7,7 @@ import {
   CLOSURE_COL,
   displayedColumns,
   visibleColumns,
+  withScoreColumn,
 } from '../tableColumns'
 import { AGGREGATE, FAMILY_KEYS, NOUN, RANKED_FAMILIES, UNIT } from '../../metrics'
 import type { DestinationResult } from '../../types'
@@ -41,6 +42,13 @@ const labelsOf = (cols: readonly { label: string }[]) => cols.map((c) => c.label
 
 describe('popupGroups over a date range', () => {
   const cols = displayedColumns(false, 'precip_total_in')
+
+  // The score and its best window stand in the table beside the name, and in
+  // the card's own score section, never in its grid of families (record 0367).
+  it('leaves the score and its best window out of the grid', () => {
+    const groups = popupGroups(row, withScoreColumn(cols, true))
+    expect(groups.map((g) => g.label)).toEqual(popupGroups(row, cols).map((g) => g.label))
+  })
 
   it('groups a family under one heading with its shared unit', () => {
     const groups = popupGroups(row, cols)
