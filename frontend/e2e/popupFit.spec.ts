@@ -134,7 +134,8 @@ test.describe('on a desktop', () => {
         (tr) => tr.querySelector('th[scope="row"]') && tr.querySelectorAll('td').length === 4,
       )
       const span = row?.querySelectorAll('td')[3].querySelector('span')
-      if (span) span.style.fontWeight = '600'
+      // Spelled as the card spells it, which the locator above reads.
+      if (span) span.setAttribute('style', `${span.getAttribute('style') ?? ''};font-weight:600`)
     })
     await expect(cells).toHaveCount(1)
     await widenToMac(page, '123.456')
