@@ -73,6 +73,14 @@ describe('the file a spreadsheet opens', () => {
     expect(header).toContain('Elevation (ft)')
   })
 
+  // A file's heading is one phrase, with no second line to part the metric
+  // from its aggregate, so it drops the screen's separator (PR 1048, task 8).
+  it('names a metric column in one phrase, its aggregate in lower case', () => {
+    const header = cells(lines(buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES))[0])
+    expect(header).toEqual(expect.arrayContaining(['Cloud deck min (ft)', 'Precipitation total (in)', 'Precipitation avg (in/hr)', 'AQI max']))
+    expect(header.some((h) => h.includes(SEP))).toBe(false)
+  })
+
   // A header row beginning with "#" is silently swallowed by every reader that
   // defaults to "#" as a comment character, taking the column names with it.
   it('never begins a line with a comment character', () => {
@@ -231,7 +239,7 @@ describe('values a spreadsheet can compute over', () => {
     )
     const header = cells(lines(none)[0])
     const data = cells(lines(none)[1])
-    const at = header.indexOf(`Snowfall ${SEP} Total (in)`)
+    const at = header.indexOf('Snowfall total (in)')
     expect(at).toBeGreaterThan(0)
     expect(data.slice(at, at + 4)).toEqual(['', '', '', ''])
   })

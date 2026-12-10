@@ -9,7 +9,10 @@ import {
   HEIGHT_FAMILIES,
   HOURLY_UNIT,
   metricLabel,
+  type MetricFamily,
   SCORE_NOUN,
+  SEP,
+  windowAggregate,
 } from '../metrics'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 import { cloudDeckMark } from './cloudDeckMark'
@@ -546,4 +549,123 @@ export function stepColumn(
   const to = at + delta
   if (to < 0 || to >= order.length) return order
   return moveColumn(order, key, order[to])
+}
+
+/**
+ * The metric family a column belongs to, or null for a column that stands
+ * alone: the name, the type, the elevation, the score, the model and the two
+ * flags. Read off the family table rather than through `familyOf`, which
+ * throws on a key outside it.
+ */
+export function columnFamily(key: string): MetricFamily | null {
+  for (const family of Object.keys(FAMILY_KEYS) as MetricFamily[]) {
+    if ((FAMILY_KEYS[family] as readonly string[]).includes(key)) return family
+  }
+  return null
+}
+
+/**
+ * A run of the header (PR 1048, task 8): one column that stands alone, or a
+ * metric's columns side by side under one heading that names the metric and,
+ * when its columns share one, the unit (`Cloud deck (ft)`), with `Avg`, `Min`
+ * and `Max` under it. Precipitation and snowfall report a total in inches and
+ * rates in inches per hour, so their heading is the noun alone and each column
+ * under it carries its own unit.
+ *
+ * Runs, not families: a reader's stored order from before the grouping can
+ * part a family's columns, and each part then gets a heading of its own until
+ * a move joins them (`moveGroup`). A family with one column on screen (a
+ * single hour, or the rest hidden) stands alone under its full label.
+ */
+export interface HeaderGroup {
+  family: MetricFamily | null
+  cols: ColDef[]
+  /** The heading over the run; the column's own label for one that stands alone. */
+  label: string
+  /** Whether the run's columns share a unit, which the heading then carries. */
+  sharedUnit: boolean
+}
+
+export function headerGroups(cols: readonly ColDef[]): HeaderGroup[] {
+  const groups: HeaderGroup[] = []
+  for (const col of cols) {
+    const family = columnFamily(col.key as string)
+    const last = groups[groups.length - 1]
+    if (family !== null && last?.family === family) last.cols.push(col)
+    else groups.push({ family, cols: [col], label: col.label, sharedUnit: true })
+  }
+  for (const group of groups) {
+    if (group.family === null || group.cols.length === 1) continue
+    const units = new Set(group.cols.map((c) => c.unit))
+    group.sharedUnit = units.size === 1
+    group.label = metricLabel(group.family, null, group.sharedUnit ? [...units][0] : '')
+  }
+  return groups
+}
+
+/**
+ * A grouped column's heading under its metric's: the aggregate alone, or the
+ * aggregate and the column's unit where the run's units differ (`Total (in)`
+ * beside `Avg (in/hr)`). Its accessible name stays the full label, so a
+ * screen reader still hears which metric a sorted column is.
+ */
+export function subHeaderCol(col: ColDef, group: HeaderGroup): ColDef {
+  const aggregate = windowAggregate(col.key as SortBy)
+  return group.sharedUnit || !col.unit
+    ? { ...col, label: aggregate, unit: undefined }
+    : { ...col, label: `${aggregate} (${col.unit})` }
+}
+
+/**
+ * A column's heading in the downloaded file: the label without the separator
+ * the screen parts a metric from its aggregate with, the aggregate in lower
+ * case (`Cloud deck min (ft)`), because a file's heading is one phrase and
+ * has no second line to stand the two apart.
+ */
+export function csvLabel(col: ColDef): string {
+  return col.label.replace(` ${SEP} `, ' ').replace(
+    new RegExp(`(${Object.values(AGGREGATE).join('|')})(?= \\(|$)`),
+    (word) => word.toLowerCase(),
+  )
+}
+
+/** The keys a move carries along with `key`: its family's, wherever they stand, or the key alone. */
+function blockOf(order: readonly string[], key: string): string[] {
+  const family = columnFamily(key)
+  return family === null ? [key] : order.filter((k) => columnFamily(k) === family)
+}
+
+/**
+ * A column moved to where another sits, carrying the rest of its metric with
+ * it (PR 1048, task 8): a metric's columns move together, and land together
+ * before the target's block when moved left and after it when moved right.
+ * The order inside a block is kept. A move onto its own block is not a move,
+ * and the same list comes back, as `moveColumn`'s does.
+ */
+export function moveGroup(order: readonly string[], fromKey: string, toKey: string): readonly string[] {
+  if (!order.includes(fromKey) || !order.includes(toKey)) return order
+  const moving = blockOf(order, fromKey)
+  const target = blockOf(order, toKey)
+  if (moving.includes(toKey)) return order
+  const rightward = order.indexOf(fromKey) < order.indexOf(toKey)
+  const rest = order.filter((k) => !moving.includes(k))
+  const at = rightward ? rest.indexOf(target[target.length - 1]) + 1 : rest.indexOf(target[0])
+  const next = [...rest.slice(0, at), ...moving, ...rest.slice(at)]
+  return next.every((k, i) => k === order[i]) ? order : next
+}
+
+/**
+ * The same move by one block, which is what a keyboard sends: past the next
+ * column or metric in that direction, or nowhere at either end.
+ */
+export function stepGroup(order: readonly string[], key: string, delta: -1 | 1): readonly string[] {
+  const neighbour = stepTarget(order, key, delta)
+  return neighbour === null ? order : moveGroup(order, key, neighbour)
+}
+
+/** The column a one-block step lands on, which is what a surface names to `moveGroup`, or null at either end. */
+export function stepTarget(order: readonly string[], key: string, delta: -1 | 1): string | null {
+  const at = blockOf(order, key).map((k) => order.indexOf(k))
+  if (at.includes(-1)) return null
+  return order[(delta === 1 ? Math.max(...at) : Math.min(...at)) + delta] ?? null
 }

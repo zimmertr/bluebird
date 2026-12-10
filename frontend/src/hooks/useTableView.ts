@@ -32,6 +32,7 @@ import {
   applyColumnOrder,
   displayedColumns,
   moveColumn,
+  moveGroup,
   visibleColumns,
   withModelColumn,
   withScoreColumn,
@@ -381,13 +382,14 @@ export function useTableView({
     [csvColumns, columnOrder, rankedFirst, pointSample, sortBy],
   )
 
-  // Both surfaces move a column by naming the column and the one it lands on.
+  // Both surfaces move a column by naming the column and the one it lands on,
+  // and a metric's columns move as one (`moveGroup`, PR 1048 task 8).
   // The key list is what is stored, so the move is made on that rather than on
   // a pair of indices each surface would have to derive the same way.
   const handleColumnMove = useCallback(
     (fromKey: string, toKey: string) => {
       const base = allColumns.map((c) => c.key as string)
-      setColumnOrder((prev) => moveColumn(prev ?? base, fromKey, toKey))
+      setColumnOrder((prev) => moveGroup(prev ?? base, fromKey, toKey))
     },
     [allColumns],
   )

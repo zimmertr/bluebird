@@ -17,6 +17,7 @@ import {
   CLOSURE_COL,
   CLOSURE_KEY,
   ColDef,
+  csvLabel,
   MODEL_KEY,
   TERRAIN_HEIGHT_MARK,
   TERRAIN_HEIGHT_NOTE,
@@ -402,7 +403,7 @@ export function buildResultsCsv(
     modelEnds = [],
     timeZone,
   } = options
-  const header = [RANK_HEADER, ...columns.map((c) => c.label)]
+  const header = [RANK_HEADER, ...columns.map(csvLabel)]
   header.push(FIRE_HEADER, CLOSURE_HEADER)
   // The window as two label/value rows behind their own blank row, or nothing
   // at all. Nothing is what a file with no committed analysis writes: every

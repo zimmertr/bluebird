@@ -393,3 +393,54 @@ describe('the chart-all box', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 })
+
+// A metric's columns under one heading (PR 1048, task 8): the heading names
+// the metric and its unit and carries the metric in a drag, and each column
+// under it sorts as any header does, named in full for a screen reader.
+describe('a metric heading', () => {
+  const GROUPED = displayedColumns(false, 'wind_avg_mph').filter((c) =>
+    ['name', 'elevation_ft', 'wind_min_mph', 'wind_max_mph', 'wind_avg_mph'].includes(c.key as string),
+  )
+
+  it('spans its columns, which stand under it in a second row', () => {
+    renderHeader(props({ columns: GROUPED }))
+    const heading = screen.getByRole('columnheader', { name: 'Wind (mph)' })
+    expect(heading.getAttribute('scope')).toBe('colgroup')
+    expect(heading.getAttribute('colspan')).toBe('3')
+    expect(heading.className).toContain(TABLE.headGroup)
+    const max = screen.getByRole('columnheader', { name: /^Wind · Max \(mph\)/ })
+    expect(max.textContent).toMatch(/^Max/)
+    expect(max.parentElement).not.toBe(heading.parentElement)
+    // A column that stands alone spans both rows.
+    expect(header(/^Name/).getAttribute('rowspan')).toBe('2')
+  })
+
+  it('says where each column\'s cells stand in a body row', () => {
+    renderHeader(props({ columns: GROUPED, showChartCol: true }))
+    // The chart's box, then the rank, then the columns in order.
+    expect(header(/^Name/).getAttribute('data-at')).toBe('2')
+    expect(header(/^Wind · Avg/).getAttribute('data-at')).toBe(String(2 + GROUPED.findIndex((c) => c.key === 'wind_avg_mph')))
+  })
+
+  it('sorts from a column under it', async () => {
+    const onDetailSort = vi.fn()
+    const { user } = renderHeader(props({ columns: GROUPED, onDetailSort }))
+    await user.click(header(/^Wind · Max/))
+    expect(onDetailSort).toHaveBeenCalledWith('wind_max_mph', 'asc')
+  })
+
+  it('carries every column under it in a drag, and is the only header in its metric that moves', () => {
+    const onColumnMove = vi.fn()
+    renderHeader(props({ columns: GROUPED, onColumnMove }))
+    const heading = screen.getByRole('columnheader', { name: 'Wind (mph)' })
+    expect(header(/^Wind · Max/).hasAttribute('data-col')).toBe(false)
+    placeAt(header(/^Name/), { left: 0, top: 0, width: 100, height: 48 })
+    placeAt(header(/^Elevation/), { left: 100, top: 0, width: 100, height: 48 })
+    placeAt(heading, { left: 200, top: 0, width: 300, height: 24 })
+    fireEvent.pointerDown(heading, { clientX: 300, clientY: 12, pointerType: 'mouse' })
+    fireEvent.pointerMove(document, { clientX: 20, clientY: 12, pointerType: 'mouse' })
+    expect(screen.getAllByText('Wind (mph)').length).toBeGreaterThan(1)
+    fireEvent.pointerUp(document)
+    expect(onColumnMove).toHaveBeenCalledWith(heading.getAttribute('data-col'), 'name')
+  })
+})

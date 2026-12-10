@@ -2436,6 +2436,14 @@ describe('the refreshed look', () => {
     expect(STYLES.TABLE.headUnit.split(' ')).toEqual(['block', ...TEXT.micro.split(' '), 'font-normal'])
   })
 
+  // A metric's heading spans its columns, centred, with a rule as wide as
+  // the run under it (PR 1048, task 8).
+  it('centres a metric heading over its columns with a rule under it', () => {
+    expect(STYLES.TABLE.headGroup.split(' ')).toEqual(
+      expect.arrayContaining([...TEXT.subheading.split(' '), 'text-center', 'border-b', 'border-rule']),
+    )
+  })
+
   // On a phone a long name takes a second line before it truncates, which is
   // what lets the Name column stand narrower; at a desk it stays one line.
   it('wraps a phone\'s name to two lines and keeps a desk\'s to one', () => {

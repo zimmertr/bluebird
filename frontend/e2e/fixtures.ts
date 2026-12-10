@@ -153,11 +153,9 @@ export const resultRows = (page: Page) => page.locator('[data-results-table] tbo
 // button. Found by its header rather than by a count, because the ranked
 // group stands between it and Name and is as wide as the ranking (#586).
 export async function typeCell(page: Page, row: Locator): Promise<Locator> {
-  const at = await page
-    .locator('[data-results-table] thead tr')
-    .first()
-    .locator('th')
-    .evaluateAll((ths) => ths.findIndex((th) => th.getAttribute('data-col') === 'type'))
+  // Each column's header says where its cells stand in a body row, since a
+  // metric's heading spans its columns and moves every index after it.
+  const at = Number(await page.locator('[data-results-table] thead th[data-col="type"]').getAttribute('data-at'))
   return row.locator('td').nth(at)
 }
 

@@ -4187,6 +4187,13 @@ export const TABLE = {
    * the unit reads as the name's qualifier rather than a second heading.
    */
   headUnit: `block ${TEXT.micro} font-normal`,
+  /**
+   * A metric's heading over its columns (PR 1048, task 8): `Cloud deck (ft)`
+   * across `Avg`, `Min` and `Max`. Centred over the run, with a rule under it
+   * as wide as the run, so the eye reads which columns it names; the columns'
+   * own headers under it keep `headNumber`'s end alignment.
+   */
+  headGroup: `${TEXT.subheading} px-2 pt-1 pb-0.5 text-center align-bottom leading-[1.2] border-b border-rule`,
   number: 'text-right',
   /**
    * One data row: the rule above it and what it does under the pointer.

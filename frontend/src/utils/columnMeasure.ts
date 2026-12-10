@@ -55,8 +55,11 @@ export function insertLine(row: Element | null, edge: DropEdge | null): InsertLi
 export function fitContents(table: HTMLTableElement, th: HTMLTableCellElement): number[] {
   const body = table.tBodies[0]
   const cells: HTMLElement[] = [th]
+  // A header under a metric's heading is not at its body cells' index in its
+  // own row, so each header says where its cells stand (`data-at`).
+  const at = th.dataset.at === undefined ? th.cellIndex : Number(th.dataset.at)
   for (const row of body ? Array.from(body.rows) : []) {
-    const cell = row.cells[th.cellIndex]
+    const cell = row.cells[at]
     if (cell) cells.push(cell)
   }
   const inners = cells.map((c) => c.querySelector<HTMLElement>('[data-col-inner]'))

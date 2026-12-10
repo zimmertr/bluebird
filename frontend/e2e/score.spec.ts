@@ -15,8 +15,8 @@ const title = (page: Page, text: string | RegExp) =>
 /** The numbers down the table's score column, top to bottom. */
 async function scores(page: Page): Promise<number[]> {
   return page.locator('[data-results-table]').evaluate((table) => {
-    const heads = [...table.querySelectorAll('thead th')]
-    const at = heads.findIndex((th) => th.textContent?.includes('Bluebird score'))
+    const head = [...table.querySelectorAll<HTMLElement>('thead th')].find((th) => th.textContent?.includes('Bluebird score'))
+    const at = Number(head?.dataset.at)
     return [...table.querySelectorAll('tbody tr')].map((tr) => Number(tr.querySelectorAll('td')[at]?.textContent))
   })
 }

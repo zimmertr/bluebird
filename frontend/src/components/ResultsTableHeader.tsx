@@ -2,7 +2,16 @@ import { memo, useId } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { DestinationResult } from '../types'
-import { RANK_KEY, headerLines, isNumberColumn, type SortDir, type SortKey, type ColDef } from '../utils/tableColumns'
+import {
+  RANK_KEY,
+  headerGroups,
+  headerLines,
+  isNumberColumn,
+  subHeaderCol,
+  type SortDir,
+  type SortKey,
+  type ColDef,
+} from '../utils/tableColumns'
 import { GHOST_MAX_PX, ghostLeft } from '../utils/columnDrag'
 import { useColumnDrag, type Carry } from '../hooks/useColumnDrag'
 import { useColumnResize } from '../hooks/useColumnResize'
@@ -59,13 +68,15 @@ function SelectAllCell({
   rows,
   headState,
   onChartRange,
+  rowSpan,
 }: {
   rows: DestinationResult[]
   headState: Props['headState']
   onChartRange?: Props['onChartRange']
+  rowSpan?: number
 }) {
   return (
-    <th className={`${TABLE.head} w-6`}>
+    <th rowSpan={rowSpan} className={`${TABLE.head} w-6`}>
       {onChartRange && rows.length > 0 && (
         <input
           type="checkbox"
@@ -169,17 +180,26 @@ function ResultsTableHeader({
     label: ReactNode,
     cellClass: string,
     column?: {
-      onPointerDown: (e: PointerEvent<HTMLTableCellElement>) => void
+      /** Absent on a column under a metric's heading, which moves with its metric. */
+      onPointerDown?: (e: PointerEvent<HTMLTableCellElement>) => void
       grip: ReactNode
       number: boolean
+      /** Where the column's cells stand in a body row, which auto-fit reads. */
+      at: number
+      /** The full label, where the header shows less of it than its name should say. */
+      name?: string
     },
+    rowSpan?: number,
   ) {
     const sorted = detailSortKey === key
     return (
       <th
         key={key}
         scope="col"
-        data-col={column ? key : undefined}
+        rowSpan={rowSpan}
+        aria-label={column?.name}
+        data-col={column?.onPointerDown ? key : undefined}
+        data-at={column?.at}
         aria-sort={sorted ? (detailSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
         onPointerDown={column?.onPointerDown}
         onClick={() => handleSort(key)}
@@ -209,39 +229,72 @@ function ResultsTableHeader({
     )
   }
 
+  // A metric's columns stand under one heading that names it (PR 1048, task
+  // 8), so the header is two rows wherever a metric shows more than one
+  // column, and every column that stands alone spans both.
+  const groups = headerGroups(orderedColumns)
+  const span = groups.some((g) => g.cols.length > 1) ? 2 : undefined
+  // Where the first column's cells stand in a body row: after the chart's box
+  // and the rank.
+  const lead = (showChartCol ? 1 : 0) + 1
+  const atOf = new Map(orderedColumns.map((c, i) => [c.key as string, lead + i]))
+  const carried = (key: string) => (drag.carry?.key === key ? `${DRAG.carried} ${DRAG.gripActive}` : '')
+  // The drag handle owns the header's right edge; its clicks stop here so a
+  // resize or an auto-fit never doubles as a sort. Its line is the visible
+  // affordance.
+  const grip = (key: string) =>
+    onColumnWidthsChange && (
+      <span
+        onPointerDown={(e) => resize.begin(e, key)}
+        onDoubleClick={(e) => resize.fit(e, key)}
+        onClick={(e) => e.stopPropagation()}
+        className={COLUMN_GRIP}
+        aria-hidden="true"
+      />
+    )
+
   return (
     <>
       <thead className={`sticky top-0 bg-raised z-10 ${SCROLL_SHADOW.head}`}>
         <tr>
-          {showChartCol && <SelectAllCell rows={chartableRows} headState={headState} onChartRange={onChartRange} />}
-          {sortHeader(RANK_KEY, '#', 'w-6')}
-          {orderedColumns.map((col) =>
-            sortHeader(
-              col.key,
-              sized(widths, col.key as string, <HeaderLabel col={col} />, 'inline'),
-              // The Name header stands with its column (record 0142); sticky
-              // is positioned, so the resize grip still hangs off its edge.
-              `${col.key === 'name' ? TABLE.stickyNameHead : 'relative'} ${onColumnMove ? 'touch-none' : ''} ${
-                drag.carry?.key === col.key ? `${DRAG.carried} ${DRAG.gripActive}` : ''
-              }`,
-              {
-                onPointerDown: (e) => drag.begin(e, col.key as string),
-                number: isNumberColumn(col),
-                // The drag handle owns the header's right edge; its clicks
-                // stop here so a resize or an auto-fit never doubles as a
-                // sort. Its line is the visible affordance.
-                grip: onColumnWidthsChange && (
-                  <span
-                    onPointerDown={(e) => resize.begin(e, col.key as string)}
-                    onDoubleClick={(e) => resize.fit(e, col.key as string)}
-                    onClick={(e) => e.stopPropagation()}
-                    className={COLUMN_GRIP}
-                    aria-hidden="true"
-                  />
-                ),
-              },
-            ),
+          {showChartCol && (
+            <SelectAllCell rows={chartableRows} headState={headState} onChartRange={onChartRange} rowSpan={span} />
           )}
+          {sortHeader(RANK_KEY, '#', 'w-6', undefined, span)}
+          {groups.map((group) => {
+            const first = group.cols[0]
+            const key = first.key as string
+            if (group.cols.length === 1)
+              return sortHeader(
+                first.key,
+                sized(widths, key, <HeaderLabel col={first} />, 'inline'),
+                // The Name header stands with its column (record 0142); sticky
+                // is positioned, so the resize grip still hangs off its edge.
+                `${key === 'name' ? TABLE.stickyNameHead : 'relative'} ${onColumnMove ? 'touch-none' : ''} ${carried(key)}`,
+                {
+                  onPointerDown: (e) => drag.begin(e, key, first.label),
+                  number: isNumberColumn(first),
+                  grip: grip(key),
+                  at: atOf.get(key)!,
+                },
+                span,
+              )
+            // The metric's heading is what a drag takes hold of, and it carries
+            // every column under it (`moveGroup`). It sorts nothing: each
+            // column under it does.
+            return (
+              <th
+                key={`group-${key}`}
+                scope="colgroup"
+                colSpan={group.cols.length}
+                data-col={key}
+                onPointerDown={(e) => drag.begin(e, key, group.label)}
+                className={`${TABLE.headGroup} relative whitespace-nowrap select-none ${onColumnMove ? 'touch-none cursor-grab' : ''} ${carried(key)}`}
+              >
+                <HeaderLabel col={{ key: first.key, label: group.label, unit: group.sharedUnit ? first.unit : undefined }} />
+              </th>
+            )
+          })}
           {/* The filler column soaks up min-w-full's spare width. Without
               it auto layout deals that space to every column, so a fitted
               or dragged column renders wider than the width it was given
@@ -251,12 +304,33 @@ function ResultsTableHeader({
               span beside the thead is not valid table markup. A reference
               resolves through aria-hidden, so the hint still reaches the
               headers while the filler stays out of the tree. */}
-          <th aria-hidden="true" className="w-full p-0">
+          <th aria-hidden="true" rowSpan={span} className="w-full p-0">
             <span id={sortHintId} className={SR_ONLY}>
               Press Enter or Space to sort.
             </span>
           </th>
         </tr>
+        {span && (
+          <tr>
+            {groups
+              .filter((g) => g.cols.length > 1)
+              .flatMap((group) =>
+                group.cols.map((col) =>
+                  sortHeader(
+                    col.key,
+                    sized(widths, col.key as string, <HeaderLabel col={subHeaderCol(col, group)} />, 'inline'),
+                    'relative',
+                    {
+                      number: isNumberColumn(col),
+                      grip: grip(col.key as string),
+                      at: atOf.get(col.key as string)!,
+                      name: col.label,
+                    },
+                  ),
+                ),
+              )}
+          </tr>
+        )}
       </thead>
       {drag.carry && <DragOverlay carry={drag.carry} insert={drag.insert} />}
     </>
