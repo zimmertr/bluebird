@@ -149,7 +149,7 @@ describe('spendVeto', () => {
     })
 
   it("holds a field whose forecast host's calls are past the hourly budget", () => {
-    expect(veto()).toEqual({ needed: 5200, limit: 5000 })
+    expect(veto({ known: 2100 })).toEqual({ needed: 5250, limit: 5000 })
   })
 
   it('passes a field inside it on every host', () => {

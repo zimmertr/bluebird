@@ -1465,8 +1465,9 @@ describe('runClientAnalysis with a lookup still in flight (#673)', () => {
       resolving: lookup.promise,
       onTail: (m) => labels.push(m),
     })
-    // The weather, the air quality and the cloud column, one batch each.
-    expect(openMeteoCalls()).toBe(3)
+    // The forecast, weather and cloud in one request (record 0362), and the
+    // air quality: one batch each.
+    expect(openMeteoCalls()).toBe(2)
     expect(labels).toEqual([])
     expect(out.universe.map((r) => [r.name, r.elevation_ft, r.osm_id, r.wind_avg_mph])).toEqual([
       ['Dry', null, null, 6.0],

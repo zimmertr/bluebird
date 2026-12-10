@@ -175,8 +175,8 @@ const rankColumn = (page: Page) =>
 // ranking settled: a test that picks a row by its position, or presses one,
 // waits here first, because the row at an index changes when the ranking
 // lands and a pending row opens no card.
-export async function expectRanked(page: Page, count = DESTINATION_NAMES.length) {
-  await expect.poll(() => rankColumn(page)).toEqual(Array.from({ length: count }, (_, i) => String(i + 1)))
+export async function expectRanked(page: Page, count = DESTINATION_NAMES.length, timeout?: number) {
+  await expect.poll(() => rankColumn(page), { timeout }).toEqual(Array.from({ length: count }, (_, i) => String(i + 1)))
 }
 
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
