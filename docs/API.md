@@ -311,9 +311,18 @@ fetch cannot set. That policy also forbids autocomplete, so call it on an
 explicit search action, never per keystroke. The deployment paces its calls to
 Nominatim's rate, in one queue for every pod while its database is up; when
 that queue is full the route answers `503` with `error.code` `busy`. A repeat
-of the same `q` and `limit` within about ten minutes is answered from the
-cache, which every pod shares while the database is up, and never joins that
-queue.
+of the same `q`, `limit` and `bbox` within about ten minutes is answered from
+the cache, which every pod shares while the database is up, and never joins
+that queue.
+
+`bbox` is optional and takes the map's view as `west,south,east,north`, the
+same shape every other box in the API takes. It is forwarded to Nominatim as a
+`viewbox` that prefers the places inside it without leaving out the rest. For
+example - `GET /api/geocode?q=Sugarloaf%20Mountain&bbox=-109.06,36.99,-102.04,41.01`
+lists Colorado's Sugarloafs before New York's. The pod rounds the box outward
+to a tenth of a degree, so a small pan reuses the cached answer, and a box it
+cannot read is a `422` with `error.code` `validation`. Without it the search is
+the name alone.
 
 ### Which build is running
 

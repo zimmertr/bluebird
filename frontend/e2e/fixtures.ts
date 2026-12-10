@@ -353,8 +353,8 @@ export async function foldSection(page: Page, name: 'Destinations' | 'Forecast' 
   if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'true') await head.click()
 }
 
-// The chip a finished area stands as, `Area 1 · ~453 km²` (record 0355).
-export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} · `) })
+// The chip a finished area stands as, `Area 1` then `~453 km²` (record 0355, PR 1048).
+export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} ~`) })
 
 export async function drawRing(page: Page) {
   await openSection(page, 'Destinations')

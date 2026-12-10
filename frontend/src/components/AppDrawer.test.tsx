@@ -16,14 +16,14 @@ vi.mock('./ControlPanel', () => ({
     pointSample: boolean
     messages: PanelMessages
     phone?: boolean
-    destinations: { onSearchSelect?: unknown }
+    destinations: object
     card?: { open: boolean; isOpen: (id: string) => boolean; onSection: (id: string) => void }
   }) => (
     <div
       data-testid="panel"
       data-phone={String(props.phone)}
       data-messages={String(props.messages.count)}
-      data-search={String(props.destinations.onSearchSelect !== undefined)}
+      data-search={String('onSearchSelect' in props.destinations)}
       data-card={
         props.card
           ? `${props.card.open ? 'open' : 'shut'}:${['destinations', 'forecast', 'metrics'].filter(props.card.isOpen).join(',')}`
@@ -108,7 +108,6 @@ function drawer(open: boolean, onClose = NOOP, over: Partial<ComponentProps<type
       mapRef={MAP}
       onPointAtMapPois={NOOP}
       areaCount={0}
-      onSearchSelect={NOOP}
       onFramePlace={NOOP}
       messages={MESSAGES}
       onAnalyze={NOOP}
@@ -122,11 +121,11 @@ function drawer(open: boolean, onClose = NOOP, over: Partial<ComponentProps<type
 }
 
 describe('AppDrawer', () => {
-  // A desk's search stands in the Destinations field (record 0355); a
-  // phone's is the map's pill, so its Controls sheet holds none.
-  it('puts the search in a desk\'s panel and not in a phone\'s', () => {
+  // The search is the map's bar at every width (PR 1048), so neither
+  // panel holds one.
+  it('puts no search in the panel at either width', () => {
     const { rerender } = render(drawer(true))
-    expect(screen.getByTestId('panel').dataset.search).toBe('true')
+    expect(screen.getByTestId('panel').dataset.search).toBe('false')
     rerender(drawer(true, NOOP, { isDesktop: false }))
     expect(screen.getByTestId('panel').dataset.search).toBe('false')
   })

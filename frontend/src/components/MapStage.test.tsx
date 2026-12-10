@@ -105,6 +105,7 @@ const INPUTS: MapStageProps['destinationInputs'] = {
   restoredPoints: [],
   places: [],
   removePlace: NOOP,
+  presetLists: { ids: [], add: NOOP, remove: NOOP, rows: [], arriving: false },
 }
 const TIMELINE = {
   forecastTimes: [1, 2],

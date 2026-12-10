@@ -14,7 +14,8 @@ maplibregl.setWorkerUrl(maplibreWorkerUrl)
 import '../map.css'
 import { GeoPolygon, DestinationResult, SortBy } from '../types'
 import { ColDef } from '../utils/tableColumns'
-import { Place, boundsAround, boundsForPoints } from '../utils/geocode'
+import { Place, type SearchView, boundsAround, boundsForPoints, searchView } from '../utils/geocode'
+import { viewBoxOf } from '../utils/viewBox'
 import { anyPointInView, framePadding, pointsWithinView } from '../utils/mapFraming'
 import { type CameraView, MAX_PITCH, initialCamera } from '../utils/mapView'
 import type { ViewBounds } from '../utils/layerCoverage'
@@ -71,6 +72,8 @@ export interface MapViewHandle {
   watchBounds: (onBounds: (bounds: ViewBounds) => void) => () => void
   /** Put the camera back where `getCamera` found it, with no animation. */
   setCamera: (camera: MapCamera) => void
+  /** The view a place search prefers (PR 1048), lying flat, or null where there is none to send (`searchView`). */
+  getSearchView: () => SearchView | null
   framePolygon: () => void
   finishDrawing: () => GeoPolygon | null
   // Replace the editable ring outright: null empties it (Cancel, Done, a new
@@ -632,6 +635,10 @@ const MapView = forwardRef<MapViewHandle, Props>(
         if (!map) return null
         const c = map.getCenter()
         return { lng: c.lng, lat: c.lat, zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }
+      },
+      getSearchView() {
+        const map = mapRef.current
+        return map ? searchView(viewBoxOf(map)) : null
       },
       setCamera(camera: MapCamera) {
         mapRef.current?.jumpTo({

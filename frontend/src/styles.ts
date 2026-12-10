@@ -896,6 +896,12 @@ export const CHIP = {
   remove:
     `flex h-6 w-5 flex-shrink-0 cursor-pointer items-center justify-center ` +
     `touch:-mx-0.5 touch:w-6 ${FOCUS_RING}`,
+  /**
+   * A list's count or an area's size after its name in a Destinations chip
+   * (PR 1048), in the lifted caption's ink, measured on the raised fill a
+   * chip wears, where a middle dot used to stand between the two.
+   */
+  count: 'text-ink-mid',
 } as const
 
 /**
@@ -1818,17 +1824,30 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  */
 export const MAP_ROWS = {
   stack: `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none`,
-  row: `relative h-8 ${YIELD_EMPTY}`,
+  /**
+   * The search row and, at a desk while it is open, the controls card under
+   * it (PR 1048): one column, so the chip row can stand beside the two or
+   * under them as one box (`useCardChips` measures it).
+   */
+  lead: 'flex flex-col gap-3',
+  /**
+   * The search row, raised over everything after it in the stack, the card
+   * and the chip row included, so its list hangs over them whole: a
+   * positioned box inside the card (a section's sticky heading, the model
+   * picker) is in the same stacking context, and at the same `z-10` a later
+   * box paints over an earlier one (PR 1048, where the list sat under them).
+   */
+  row: `relative z-20 h-8 ${YIELD_EMPTY}`,
   /**
    * Where the pill stands: on a phone across the row less the 3D and locate
    * buttons and the 12px before each (`right-22`, 2 × (32 + 12)) at rest, and
    * across the whole row while the field has the keyboard or its list is
-   * open, over the buttons. At a desk 320px either way (`lg:w-80`), with no
-   * button beside it. Raised so its results list paints over the chip row and
-   * the map.
+   * open, over the buttons. At a desk the controls card's 361px either way
+   * (`DESK_CARD`), with no button beside it, so the bar and the card under
+   * it are one column. Raised over the 3D and locate buttons it widens over.
    */
-  pill: 'absolute inset-y-0 left-0 right-22 lg:right-auto lg:w-80 z-10',
-  pillWide: 'absolute inset-y-0 left-0 right-0 lg:right-auto lg:w-80 z-10',
+  pill: 'absolute inset-y-0 left-0 right-22 lg:right-auto lg:w-[361px] z-10',
+  pillWide: 'absolute inset-y-0 left-0 right-0 lg:right-auto lg:w-[361px] z-10',
   /**
    * The second row: one line of chips, 6px apart, never wrapping. The rows
    * stand 12px apart, and 3D 12px left of locate (`MAP_SLOT`), because a
@@ -3014,27 +3033,28 @@ export const PANEL_MS = 300
  * docked one never drew, so its content is the same 359px and every control
  * keeps the width it was measured at (327px inside the body's padding).
  *
- * The card stands first in the map's own stack (`MAP_ROWS.stack`), with the
- * chip row under it, in the card's own column, wherever the legend's card
- * then has room on the map (`cardChips`), so the map to the card's right
- * stays clear. Where it has not, a short map after a run or a tall section
- * open, the stack turns to a row and the chips stand beside the card
- * (`stackOpen`), since under it they would hang off the map's foot. Shut,
- * the card is hidden and the chip row, with the chip that opens it again,
- * is the stack's first row.
+ * The card stands under the map's search bar (`MAP_ROWS.lead`, PR 1048),
+ * the two one column at the card's width, with the chip row under them
+ * wherever the legend's card then has room on the map (`cardChips`), so the
+ * map to the card's right stays clear. Where it has not, a short map after a
+ * run or a tall section open, the stack turns to a row and the chips stand
+ * beside the column (`stackOpen`), since under it they would hang off the
+ * map's foot. Shut, the card is hidden and the chip row, with the chip that
+ * opens it again, stands under the search bar.
  *
- * Never taller than the map less one inset over and under it: the map's
- * wrapper is a size container (`MAP_EDGE.publish`), and past that the card's
- * body scrolls. The panel's own fill, so every ratio measured on the panel
- * holds, with the edge, corners and shadow of a box floating on the map
+ * Never taller than the map less one inset over and under it and the search
+ * row with its gap (12 + 12 + 32 + 12 = 68px): the map's wrapper is a size
+ * container (`MAP_EDGE.publish`), and past that the card's body scrolls. The
+ * panel's own fill, so every ratio measured on the panel holds, with the
+ * edge, corners and shadow of a box floating on the map
  * (`SURFACE_FLOATING`). `relative` because the header's buttons stand
- * absolutely in its top right (`PANEL_HEADER.actions`). No clip, because the
- * Destinations field's search list hangs past a short card's foot.
+ * absolutely in its top right (`PANEL_HEADER.actions`). No clip, because a
+ * menu opened in it may hang past a short card's foot.
  */
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[361px] flex-shrink-0 flex-col max-h-[calc(100cqh-1.5rem)] ` +
+    `relative pointer-events-auto flex w-[361px] flex-shrink-0 flex-col max-h-[calc(100cqh-4.25rem)] ` +
     `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised}`,
   /**
    * The card's scrolling body: the panel's, with no padding over or under
@@ -3360,24 +3380,19 @@ export const COORD_BOX = {
 } as const
 
 /**
- * The Destinations section's field (record 0355): every list, area and place
- * the reader added, each a `CHIP.rest` with its ×, and under them the search
- * by name, in one box with the field's look, so what the analysis covers and
- * the way to add more read as one control.
+ * The Destinations section's box of chips (record 0355): every list, area and
+ * place the reader added, each a `CHIP.rest` with its ×, in one recessed box
+ * with the field's look, so what the analysis covers reads as one thing. It
+ * stands only once there is a chip (TJ, 2026-12-09); the search by name it
+ * held moved to the map's bar (PR 1048), so it lights no edge of its own.
  *
- * - `frame`: the field's fill, edge and radius, and its focus edge on
- *   `focus-within` as `COORD_BOX` takes it, since the input inside has no
- *   edge of its own. A column: the chips wrap above, the search keeps its own
- *   line under them, so its results list spans the field's whole width.
+ * - `frame`: the field's fill, edge and radius.
  * - `chips`: the wrapping row; 6px between chips, the gap the frame's inset is.
- * - `search`: the search's line inside the field, the magnifier and the input,
- *   at the field's tap height and the input's own inset.
  * - `glyph`: a chip's kind, before its label, in the chip's ink.
  */
 export const DESTINATION_FIELD = {
-  frame: `${FIELD_LOOK} flex flex-col gap-1.5 p-1.5 focus-within:border-mark`,
+  frame: `${FIELD_LOOK} p-1.5`,
   chips: 'flex flex-wrap gap-1.5',
-  search: `flex items-center gap-2 px-1.5 ${TAP.height}`,
   glyph: 'mr-1.5 inline-block flex-shrink-0 align-[-1px]',
   /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
   text: 'min-w-0 truncate py-1 pl-2',
@@ -3389,26 +3404,19 @@ export const DESTINATION_FIELD = {
  * which starts an area: two halves of one row, wearing one look, so the pair
  * reads as two ways to do one thing.
  *
- * With nothing added each carries a line under its name saying what it does
- * (TJ's words, 2026-11-17), and once anything is added the lines go and each
- * is its name alone, the tile at its control height. The face is
- * `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states rather
+ * Each is the app's ordinary secondary button, `BUTTON_SECONDARY`'s fill,
+ * inset, type and control height, its glyph and its name centred, the same
+ * before anything is added and after (PR 1048): the line under each name
+ * that said what it did, and the taller tile it made, went, so nothing in
+ * the section moves when the first chip arrives. A trigger's states rather
  * than a button's hover fill, because one of the two is a menu trigger and a
  * pair that lit two different ways would not read as a pair; the other never
  * wears `aria-expanded`, so its open state never shows.
- *
- * - `title`: the name, with its glyph, in the face's ink, which the hover and
- *   the open state move.
- * - `line`: the lifted caption, the one measured on the raised fill (6.97:1
- *   dark), and the label-on-fill ink while the menu is out, since the accent
- *   fill under it would sink the caption's.
  */
-const DESTINATION_ADD_FACE = `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised group`
+const DESTINATION_ADD_FACE = `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised`
 export const DESTINATION_ADD = {
   row: 'grid grid-cols-2 gap-2',
-  tile: `${DESTINATION_ADD_FACE} flex flex-col items-start gap-0.5 text-left ${TRIGGER_STATE}`,
-  title: 'flex items-center gap-1.5 font-semibold',
-  line: `${CAPTION_LIFTED} group-aria-expanded:text-on-fill`,
+  tile: `${DESTINATION_ADD_FACE} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
 } as const
 
 /**

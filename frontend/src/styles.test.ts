@@ -902,18 +902,20 @@ describe('the destinations field', () => {
     expect(DESTINATION_FIELD.text).not.toContain(FOCUS_RING)
   })
 
-  // The field is a field: its edge and fill are FIELD's, and it lights its
-  // edge while the search inside it has the keyboard.
-  it('frames the chips and the search as one field', () => {
-    expect(DESTINATION_FIELD.frame).toContain('focus-within:border-mark')
-    expect(DESTINATION_FIELD.search).toContain(TAP.height)
+  // The box holds chips alone now the search is the map's bar (PR 1048), so
+  // it lights no edge of its own, and a chip's count is in the ink the
+  // lifted caption is measured on the raised fill in.
+  it('frames the chips in a box with the field\'s look, and quiets a chip\'s count', () => {
+    expect(DESTINATION_FIELD.frame).not.toContain('focus-within')
+    expect(words(CAPTION_LIFTED)).toContain(CHIP.count)
   })
 
-  // The pair reads as one: both tiles wear one face, and the line under each
-  // name is the caption measured on the raised fill.
-  it('gives both add buttons one face and the lifted caption', () => {
-    expect(DESTINATION_ADD.tile).toContain('bg-raised')
-    expect(DESTINATION_ADD.line).toContain(CAPTION_LIFTED)
+  // The pair reads as one, and each is the ordinary secondary button: its
+  // fill, type and control height (PR 1048).
+  it('gives both add buttons the secondary button\'s face', () => {
+    for (const word of ['bg-raised', TEXT.control, TAP.action, 'px-3', 'py-1.5']) {
+      expect(words(DESTINATION_ADD.tile)).toEqual(expect.arrayContaining(words(word)))
+    }
     expect(DESTINATION_ADD.row).toContain('grid-cols-2')
   })
 })
@@ -2719,16 +2721,19 @@ describe('the map rows', () => {
     expect(step(MAP_PILL, 'h')).toBe(ROW)
     expect(step(MAP_ROWS.pill, 'right')).toBe(2 * (ROW + GAP))
     expect(MAP_ROWS.pillWide).toMatch(/(^|\s)right-0(\s|$)/)
+    // A desk's bar is the controls card's width, so the two are one column
+    // (PR 1048), and the search row stands over the card and the chips.
     for (const pill of [MAP_ROWS.pill, MAP_ROWS.pillWide]) {
-      expect(tokens(pill)).toEqual(expect.arrayContaining(['lg:right-auto', 'lg:w-80']))
+      expect(tokens(pill)).toEqual(expect.arrayContaining(['lg:right-auto', `lg:w-[${DESK_CARD_W_PX}px]`]))
     }
+    expect(tokens(MAP_ROWS.row)).toContain('z-20')
     for (const recipe of [MAP_PILL, MAP_ROUND_BUTTON]) expect(tokens(recipe)).toContain(RADIUS.pill)
     // The class map.css keys the vendor group's margin on.
     for (const slot of Object.values(MAP_SLOT)) expect(tokens(slot)).toContain('map-slot')
     expect(mapCss).toContain('.map-slot .maplibregl-ctrl-group')
-    // A desk's map has no pill row at all (record 0355), so the slots stand
-    // inside the phone's.
-    expect(mapRowsSource).toContain('const search = !desk && (')
+    // The bar stands at every width (PR 1048); the slots stand in a phone's
+    // row alone.
+    expect(mapRowsSource).toContain('{!desk && <div ref={onLocateSlot}')
     expect(mapRowsSource).toContain('<div ref={onLocateSlot} className={MAP_SLOT.locate} />')
     expect(mapRowsSource).toContain('<div ref={onTerrainSlot} className={MAP_SLOT.terrain} />')
     // A phone's compass, the chip row's last member (record 0147): no size of
@@ -4978,9 +4983,10 @@ describe('the panel frame', () => {
     expect(card).toEqual(
       expect.arrayContaining(['relative', 'pointer-events-auto', 'bg-panel', 'border', RADIUS.surface, ELEVATION.raised]),
     )
-    // Never taller than the map less one inset over and under it.
-    expect(card).toContain(`max-h-[calc(100cqh-${(2 * MAP_EDGE_INSET_PX) / 16}rem)]`)
-    // No clip: the search field's list hangs past a short card's foot.
+    // Never taller than the map less one inset over and under it and the
+    // search row over it with its gap (PR 1048).
+    expect(card).toContain(`max-h-[calc(100cqh-${(2 * MAP_EDGE_INSET_PX + 32 + 12) / 16}rem)]`)
+    // No clip: a menu opened in it hangs past a short card's foot.
     expect(card.some((w) => w.startsWith('overflow'))).toBe(false)
     // Open, the chip row stands beside the card rather than under it.
     expect(DESK_CARD.stackOpen).toBe('lg:flex-row lg:items-start')

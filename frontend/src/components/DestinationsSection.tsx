@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CustomDestination, DiscoveryType, GeoPolygon } from '../types'
 import {
   BUTTON_ACCENT,
@@ -23,7 +23,6 @@ import { MAX_AREAS } from '../utils/drawGeometry'
 import type { Place } from '../utils/geocode'
 import { MenuBrowse, type BrowseGroup, type BrowseItem } from './Menu'
 import CoordinateBox from './CoordinateBox'
-import SearchBox from './SearchBox'
 import { ringUsable } from '../utils/analyzeGate'
 import DrawReadout from './DrawReadout'
 import { grouped } from '../utils/numbers'
@@ -47,7 +46,7 @@ const COORDINATES_PLACEHOLDER = '# Lat,Lon or Lat,Lon,Name\n46.8529,-121.7604,Mo
 // The lists menu's last row, which opens the box for the reader's own rows.
 // Its value is a word no list's id can be: an id holds no colon.
 const CUSTOM_COORDINATES = ':custom'
-const CUSTOM_LABEL = 'Your own coordinates'
+const CUSTOM_LABEL = 'Custom coordinates'
 
 // The lists as the menu reads them (#848): each under its region, with its
 // peak count and the description its info button opens, and the regions A to
@@ -109,8 +108,9 @@ export interface DestinationsSectionProps {
   /** The size of the area being drawn, or null outside draw mode. */
   draftAreaKm2: number | null
   maxAreaKm2: number
-  // Hovering the section glows the map's clickable peaks and lakes: the map
-  // is a way in that has no control here, so the cue shows where it is.
+  // Hovering the hint line, and nothing else in the section, glows the map's
+  // clickable places: the map is a way in that has no control here, so the
+  // cue shows where it is (PR 1048, where the whole section set it off).
   onPointAtMapPois: (on: boolean) => void
   // A set: the areas can look for several kinds at once, and none checked
   // means they discover nothing.
@@ -135,11 +135,6 @@ export interface DestinationsSectionProps {
   onRemovePlace: (latitude: number, longitude: number) => void
   /** A place's chip: the camera goes to it. */
   onFramePlace: (place: Place) => void
-  /**
-   * A place picked in the field's search. Given at a desk, where the search
-   * stands in the field; a phone's search is the map's pill (record 0355).
-   */
-  onSearchSelect?: (place: Place) => void
   // A phone, where the lists menu opens the one menu's sheet (record 0252).
   phone?: boolean
   // A desk's card opens and collapses the section under its heading (record 0363).
@@ -154,13 +149,14 @@ export type DestinationsInputs = Omit<
 
 
 /**
- * The panel's first section (record 0355): every way to name destinations as
- * chips in one field, and the ways to add more. The search by name is the
- * field's own line at a desk, a place pressed on the map adds its chip too,
- * and only a list and an area need a button: `Search by list` and `Search by
- * area`, each with a line saying what it does until anything is added. Every
- * chip has its ×; an area's chip opens it for editing and a place's goes to
- * it. The kinds the areas look for stand under them once there is an area.
+ * The panel's first section (record 0355): the two ways to add destinations
+ * that need a button, `Search by list` and `Search by area`, then everything
+ * added as chips in one box, in the order added. The search by name is the
+ * map's bar (PR 1048), and a place pressed on the map adds its chip too, so
+ * while nothing is added one line says both, and hovering it glows the map's
+ * places. Every chip has its ×; an area's chip opens it for editing and a
+ * place's goes to it. The kinds the areas look for stand under them once
+ * there is an area.
  */
 export default function DestinationsSection({
   areas,
@@ -189,7 +185,6 @@ export default function DestinationsSection({
   places,
   onRemovePlace,
   onFramePlace,
-  onSearchSelect,
   phone = false,
   fold,
 }: DestinationsSectionProps) {
@@ -224,6 +219,11 @@ export default function DestinationsSection({
 
   const chipCount = areas.length + presetLists.ids.length + places.length + (boxShown ? 1 : 0)
   const nothingAdded = chipCount === 0
+  // The hint line goes with the first chip, perhaps under the pointer, which
+  // would leave the map's places glowing with nothing hovered.
+  useEffect(() => {
+    if (!nothingAdded) onPointAtMapPois(false)
+  }, [nothingAdded, onPointAtMapPois])
   // A chip's × removes the chip it stands in, which would park the keyboard
   // on the body; the first control left in the add row takes it (#576).
   useLayoutEffect(() => {
@@ -239,37 +239,58 @@ export default function DestinationsSection({
   const typesLive = ringUsable(areaCount, areaTooLarge)
   const kindsShown = areas.length > 0 || drawing
 
-  const chip = (key: string, glyph: React.ReactNode, label: string, onPress: (() => void) | null, onRemove: () => void) => (
-    <span key={key} className={CHIP.rest}>
-      {onPress ? (
-        <button type="button" onClick={onPress} className={CHIP.label}>
-          {glyph}
-          {label}
+  // A chip is its glyph, its name, and for a list or an area its count or
+  // size in the quieter ink (`CHIP.count`), with no mark between them (PR
+  // 1048). The space is the words', so the press's name holds both.
+  const chip = (
+    key: string,
+    glyph: React.ReactNode,
+    label: string,
+    quiet: string | null,
+    onPress: (() => void) | null,
+    onRemove: () => void,
+  ) => {
+    const face = (
+      <>
+        {glyph}
+        {label}
+        {quiet !== null && (
+          <>
+            {' '}
+            <span className={CHIP.count}>{quiet}</span>
+          </>
+        )}
+      </>
+    )
+    return (
+      <span key={key} className={CHIP.rest}>
+        {onPress ? (
+          <button type="button" onClick={onPress} className={CHIP.label}>
+            {face}
+          </button>
+        ) : (
+          <span className={DESTINATION_FIELD.text}>{face}</span>
+        )}
+        <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className={CHIP.remove}>
+          <IconClose size="chip" />
         </button>
-      ) : (
-        <span className={DESTINATION_FIELD.text}>
-          {glyph}
-          {label}
-        </span>
-      )}
-      <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className={CHIP.remove}>
-        <IconClose size="chip" />
-      </button>
-    </span>
-  )
+      </span>
+    )
+  }
   const glyph = (Icon: typeof IconList) => <Icon size="chip" className={DESTINATION_FIELD.glyph} />
 
   const chips = [
     ...presetLists.ids.map((id) => {
       const list = presetListById(id)
-      const label = list ? `${list.name} · ${list.peaks}` : id
-      return chip(`list:${id}`, glyph(IconList), label, null, () => presetLists.remove(id))
+      return chip(`list:${id}`, glyph(IconList), list?.name ?? id, list ? String(list.peaks) : null, null, () =>
+        presetLists.remove(id),
+      )
     }),
     ...(boxShown
       ? [
           // The box stands under the field while this chip does, so the chip
           // has nothing to open; its × empties the box and shuts it.
-          chip('custom', glyph(IconList), CUSTOM_LABEL, null, () => {
+          chip('custom', glyph(IconList), CUSTOM_LABEL, null, null, () => {
             setCustomCsv('')
             setCustomOpen(false)
           }),
@@ -279,18 +300,18 @@ export default function DestinationsSection({
       chip(
         `area:${i}`,
         glyph(IconArea),
-        `Area ${i + 1} · ~${grouped(Math.round(areaKm2s[i] ?? 0))} km²`,
+        `Area ${i + 1}`,
+        `~${grouped(Math.round(areaKm2s[i] ?? 0))} km²`,
         drawing ? null : () => onEditArea(i),
         () => onRemoveArea(i),
       ),
     ),
     ...places.map((place) =>
-      chip(`place:${place.lat},${place.lon}`, glyph(IconPin), place.label, () => onFramePlace(place), () =>
+      chip(`place:${place.lat},${place.lon}`, glyph(IconPin), place.label, null, () => onFramePlace(place), () =>
         onRemovePlace(place.lat, place.lon),
       ),
     ),
   ]
-  const fieldShown = onSearchSelect !== undefined || chips.length > 0
 
   return (
     <PanelSection
@@ -305,117 +326,126 @@ export default function DestinationsSection({
         ...areas.map((_, i) => `Area ${i + 1}`),
         ...places.map((place) => place.label),
       ]}
-      onHover={onPointAtMapPois}
     >
-
-      {fieldShown && (
-        <div className={`${DESTINATION_FIELD.frame} mb-2`}>
-          {chips.length > 0 && <div className={DESTINATION_FIELD.chips}>{chips}</div>}
-          {onSearchSelect && <SearchBox inField onSelect={onSearchSelect} />}
-        </div>
-      )}
-
-      {boxShown && (
-        <div className="mb-2">
-          <CoordinateBox
-            ref={csvBoxRef}
-            aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
-            value={customCsv}
-            onKeyDown={() => (csvPasteRef.current = false)}
-            onPaste={() => (csvPasteRef.current = true)}
-            onChange={(e) => {
-              const wasPaste = csvPasteRef.current
-              csvPasteRef.current = false
-              setCustomOpen(true)
-              setCustomCsv(e.target.value)
-              if (wasPaste) {
-                const points = parseCustomCsv(e.target.value)
-                if (points.length > 0) onCsvPasted(points)
-              }
-            }}
-            placeholder={COORDINATES_PLACEHOLDER}
-            rows={2}
-          />
-          {!csvBlank && (
-            <p className={`${TEXT.helper} mt-1`}>
-              {parsedCount} destination{parsedCount !== 1 ? 's' : ''} parsed{unreadTail(unread)}
-            </p>
-          )}
-        </div>
-      )}
-
-      {drawing ? (
-        <div>
-          {/* The ring's count and, once it closes, its area, on one line
-              where both fit (#687), and the area note under them. */}
-          <div className={`${TEXT.caption} space-y-0.5 mb-2`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-              <DrawReadout drawPointCount={drawPointCount} whole />
-              {draftAreaKm2 !== null && (
-                <p className={`${areaTooLarge ? STATUS.error : TEXT.caption} whitespace-nowrap`}>
-                  ~{grouped(Math.round(draftAreaKm2))} km²
-                  {areaTooLarge && ` (max ${grouped(maxAreaKm2)} km²)`}
-                </p>
+      <div className="flex flex-col gap-2">
+        {drawing ? (
+          <div>
+            {/* The ring's count and, once it closes, its area, on one line
+                where both fit (#687), and the area note under them. */}
+            <div className={`${TEXT.caption} space-y-0.5 mb-2`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <DrawReadout drawPointCount={drawPointCount} whole />
+                {draftAreaKm2 !== null && (
+                  <p className={`${areaTooLarge ? STATUS.error : TEXT.caption} whitespace-nowrap`}>
+                    ~{grouped(Math.round(draftAreaKm2))} km²
+                    {areaTooLarge && ` (max ${grouped(maxAreaKm2)} km²)`}
+                  </p>
+                )}
+              </div>
+              {draftAreaKm2 !== null && draftAreaKm2 > AREA_NOTE_KM2 && !areaTooLarge && (
+                <p className={STATUS.warn}>Large polygon areas may be slow and hit limits.</p>
               )}
             </div>
-            {draftAreaKm2 !== null && draftAreaKm2 > AREA_NOTE_KM2 && !areaTooLarge && (
-              <p className={STATUS.warn}>Large polygon areas may be slow and hit limits.</p>
-            )}
+            <div className={DESTINATION_ADD.row}>
+              <button
+                onClick={onFinishDrawing}
+                disabled={drawPointCount < 3}
+                className={`${BUTTON_ACCENT} ${DISABLED}`}
+              >
+                Done
+              </button>
+              {/* Mounts in Search by area's place, so it takes the keyboard
+                  that button's press left behind. */}
+              <button ref={takeOrphanedFocus} onClick={onCancelDrawing} className={BUTTON_SECONDARY}>
+                Cancel
+              </button>
+            </div>
           </div>
-          <div className={DESTINATION_ADD.row}>
-            <button
-              onClick={onFinishDrawing}
-              disabled={drawPointCount < 3}
-              className={`${BUTTON_ACCENT} ${DISABLED}`}
-            >
-              Done
-            </button>
-            {/* Mounts in Search by area's place, so it takes the keyboard
-                that button's press left behind. */}
-            <button ref={takeOrphanedFocus} onClick={onCancelDrawing} className={BUTTON_SECONDARY}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div ref={addRowRef} className={DESTINATION_ADD.row}>
-          <MenuBrowse
-            label="Search by list"
-            placeholder="Search by list"
-            value=""
-            items={LIST_ITEMS}
-            groups={LIST_GROUPS}
-            other={{ value: CUSTOM_COORDINATES, label: CUSTOM_LABEL }}
-            onChange={pickList}
-            starred={starred}
-            onToggleStar={toggleStar}
-            widthRef={addRowRef}
-            sheet={phone}
-            className=""
-            face={
-              <>
-                <span className={DESTINATION_ADD.title}>
+        ) : (
+          <div ref={addRowRef} className={DESTINATION_ADD.row}>
+            <MenuBrowse
+              label="Search by list"
+              placeholder="Search by list"
+              value=""
+              items={LIST_ITEMS}
+              groups={LIST_GROUPS}
+              other={{ value: CUSTOM_COORDINATES, label: CUSTOM_LABEL }}
+              onChange={pickList}
+              starred={starred}
+              onToggleStar={toggleStar}
+              widthRef={addRowRef}
+              sheet={phone}
+              className=""
+              face={
+                <>
                   <IconList />
                   Search by list
-                </span>
-                {nothingAdded && <span className={DESTINATION_ADD.line}>Choose a peak list or provide coordinates</span>}
-              </>
-            }
-          />
-          <button
-            type="button"
-            onClick={onStartArea}
-            disabled={areas.length >= MAX_AREAS}
-            className={DESTINATION_ADD.tile}
-          >
-            <span className={DESTINATION_ADD.title}>
+                </>
+              }
+            />
+            <button
+              type="button"
+              onClick={onStartArea}
+              disabled={areas.length >= MAX_AREAS}
+              className={DESTINATION_ADD.tile}
+            >
               <IconArea />
               Search by area
-            </span>
-            {nothingAdded && <span className={DESTINATION_ADD.line}>Draw a shape and search within it</span>}
-          </button>
-        </div>
-      )}
+            </button>
+          </div>
+        )}
+
+        {/* Production's line (PR 1048), standing in the chips' place until
+            there is one: the search is the map's bar and a place is pressed
+            on the map, neither of which has a control here. Hovering it, and
+            only it, glows the places the map can add. */}
+        {nothingAdded && (
+          <p
+            className={TEXT.helper}
+            onMouseEnter={() => onPointAtMapPois(true)}
+            onMouseLeave={() => onPointAtMapPois(false)}
+          >
+            Search by name, or select a destination from the map.
+          </p>
+        )}
+
+        {/* Everything added, in the order added, in the embedded box, which
+            stands only once there is a chip (TJ, 2026-12-09). */}
+        {chips.length > 0 && (
+          <div className={DESTINATION_FIELD.frame}>
+            <div className={DESTINATION_FIELD.chips}>{chips}</div>
+          </div>
+        )}
+
+        {boxShown && (
+          <div>
+            <CoordinateBox
+              ref={csvBoxRef}
+              aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
+              value={customCsv}
+              onKeyDown={() => (csvPasteRef.current = false)}
+              onPaste={() => (csvPasteRef.current = true)}
+              onChange={(e) => {
+                const wasPaste = csvPasteRef.current
+                csvPasteRef.current = false
+                setCustomOpen(true)
+                setCustomCsv(e.target.value)
+                if (wasPaste) {
+                  const points = parseCustomCsv(e.target.value)
+                  if (points.length > 0) onCsvPasted(points)
+                }
+              }}
+              placeholder={COORDINATES_PLACEHOLDER}
+              rows={2}
+            />
+            {!csvBlank && (
+              <p className={`${TEXT.helper} mt-1`}>
+                {parsedCount} destination{parsedCount !== 1 ? 's' : ''} parsed{unreadTail(unread)}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       {kindsShown && (
         <div className="mt-3">

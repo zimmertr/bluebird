@@ -22,8 +22,6 @@ interface PanelSectionProps {
    * they no longer fit (`SummaryNames`).
    */
   summary: string | readonly string[]
-  /** The pointer is over the section, or has left it: Destinations lights the map's features (record 0355). */
-  onHover?: (on: boolean) => void
   children: ReactNode
 }
 
@@ -85,7 +83,6 @@ export default function PanelSection({
   heading,
   fold,
   summary,
-  onHover,
   children,
 }: PanelSectionProps) {
   const bodyId = useId()
@@ -93,7 +90,6 @@ export default function PanelSection({
   const section = {
     'data-tour': anchor,
     'aria-labelledby': headingId,
-    ...(onHover ? { onMouseEnter: () => onHover(true), onMouseLeave: () => onHover(false) } : {}),
   }
   if (fold === undefined) {
     return (

@@ -9,6 +9,8 @@ import type { Page } from '@playwright/test'
 
 const CARD_PX = 361
 const MAP_INSET_PX = 12
+// The search row over the card and the gap under it (PR 1048).
+const SEARCH_ROW_PX = 32 + 12
 
 // Every frame for `ms` after a press, read in the frame: the panel's right
 // edge, the map column's left edge and width, the results' top, and the
@@ -63,21 +65,22 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const width = page.viewportSize()!.width
   const card = page.locator('aside')
 
-  // Open: the card stands one inset in from the map's top left, 361px wide,
-  // with the search in its Destinations field.
+  // Open: the search bar stands one inset in from the map's top left at the
+  // card's 361px, and the card under it one row and one gap down (PR 1048).
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
+  const bar = (await page.getByRole('combobox', { name: 'Search for a place' }).locator('..').boundingBox())!
+  expect({ x: bar.x, y: bar.y, width: bar.width }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX, width: CARD_PX })
   const open = (await card.boundingBox())!
-  expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX })
-  await expect(card.getByRole('combobox')).toBeVisible()
+  expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX + SEARCH_ROW_PX })
 
-  // Shut: the card is gone and the chip that opens it again stands first in
-  // the map's top left, and the map never moved.
+  // Shut: the card is gone and the chip that opens it again stands under the
+  // search bar, and the map never moved.
   const closing = await framesAfter(page, 'button[aria-label="Close controls"]', 400)
   for (const f of closing) expect({ left: f.mapLeft, width: f.mapWidth }).toEqual({ left: 0, width })
   expect(canvasSizes(closing)).toBe(1)
   await expect(card).toBeHidden()
   const chip = (await page.getByRole('button', { name: /^Open controls/ }).boundingBox())!
-  expect({ x: chip.x, y: chip.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX })
+  expect({ x: chip.x, y: chip.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX + SEARCH_ROW_PX })
 
   const opening = await framesAfter(page, 'button[aria-label^="Open controls"]', 400)
   for (const f of opening) expect({ left: f.mapLeft, width: f.mapWidth }).toEqual({ left: 0, width })
@@ -85,13 +88,14 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
 })
 
-// The search field is one field through an open and a close, never a second
-// one mounted in its place, so what the reader typed is still in it. Shut,
-// the card is hidden, so the field is found among hidden elements too.
+// The search bar stands over the card at a desk (PR 1048) and is one field
+// through the card's open and close, never a second one mounted in its
+// place, so what the reader typed is still in it.
 test('the search field is the same field when the card closes and opens', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  const field = page.locator('aside').getByRole('combobox', { name: 'Search for a place', includeHidden: true })
+  const field = page.getByRole('combobox', { name: 'Search for a place' })
+  await expect(page.locator('aside').getByRole('combobox', { name: 'Search for a place', includeHidden: true })).toHaveCount(0)
   const kept = () => field.evaluate((el) => (el as HTMLElement & { kept?: boolean }).kept === true)
   await field.evaluate((el) => ((el as HTMLElement & { kept?: boolean }).kept = true))
   await page.getByRole('button', { name: 'Close controls' }).click()

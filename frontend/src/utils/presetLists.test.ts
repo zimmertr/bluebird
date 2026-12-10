@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Ajv2020 from 'ajv/dist/2020'
-import { PRESET_LISTS, PRESET_REGIONS, presetListById, fetchPresetList, forgetPresetLists } from './presetLists'
+import {
+  LIST_SEARCH_MAX,
+  PRESET_LISTS,
+  PRESET_REGIONS,
+  findLists,
+  presetListById,
+  fetchPresetList,
+  forgetPresetLists,
+} from './presetLists'
 import { parseCustomCsv } from './customDestinations'
 import { MAX_ANALYZE_DESTINATIONS } from './clientAnalyze'
 import { fakeResponse } from '../testSupport/fixtures'
@@ -209,5 +217,29 @@ describe('fetchPresetList', () => {
     expect(await fetchPresetList(PRESET_LISTS[0])).toBeNull()
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
     expect(await fetchPresetList(PRESET_LISTS[0])).toBeNull()
+  })
+})
+
+// The map's search finds the lists as the reader types (PR 1048).
+describe('findLists', () => {
+  const names = (query: string, added?: string[]) => findLists(query, added).map((list) => list.name)
+
+  it('finds a list by its name, whatever the case', () => {
+    expect(names('bulger')).toEqual(['The Bulger List'])
+  })
+
+  it('finds a list by its region, as the menu does', () => {
+    expect(names('colorado 14')).toContain('Colorado 14ers')
+  })
+
+  it('puts the lists whose name starts with the search first', () => {
+    const found = names('colorado')
+    expect(found[0].toLowerCase().startsWith('colorado')).toBe(true)
+  })
+
+  it('needs two letters, shows five at most and leaves out what is added', () => {
+    expect(findLists('b')).toEqual([])
+    expect(findLists('united').length).toBe(LIST_SEARCH_MAX)
+    expect(names('bulger', ['wa-bulger-list'])).toEqual([])
   })
 })

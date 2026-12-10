@@ -753,15 +753,11 @@ export default function App() {
     collapsed: layout.resultsCollapsed,
   })
 
-  // A place searched in the panel, or a place's chip pressed: the camera goes
-  // to it, framed for the sheet the report opens on a phone (#696). A search
-  // also adds it.
+  // A place's chip pressed: the camera goes to it, framed for the sheet the
+  // report opens on a phone (#696). A search on the map frames and adds its
+  // place in `MapStage`.
   function framePlace(place: Place) {
     mapRef.current?.flyToPlace(place, layout.sheetPadBottomPx)
-  }
-  function handleSearchSelect(place: Place) {
-    framePlace(place)
-    removals.registerPlace(place)
   }
 
   // The tour waits while a polygon is being drawn or a run is in flight: its
@@ -815,7 +811,6 @@ export default function App() {
       mapRef={mapRef}
       onPointAtMapPois={setPoisPointed}
       areaCount={areaCount}
-      onSearchSelect={handleSearchSelect}
       onFramePlace={framePlace}
       messages={shownMessages}
       onAnalyze={handleAnalyze}

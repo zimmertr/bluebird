@@ -16,11 +16,14 @@ vi.mock('../hooks/useCardChips', () => ({
 }))
 
 // The search has a suite of its own; what this one needs from it is the
-// report that the field has the keyboard, which steps the chip row aside.
+// report that the field has the keyboard, which steps the chip row aside, and
+// whether it is told to keep the keyboard after a pick.
 vi.mock('./SearchBox', () => ({
-  default: (props: { onExpandedChange: (expanded: boolean) => void }) => (
+  default: (props: { onExpandedChange: (expanded: boolean) => void; keepFocus?: boolean }) => (
     <>
-      <button onClick={() => props.onExpandedChange(true)}>Search</button>
+      <button data-keep={String(props.keepFocus === true)} onClick={() => props.onExpandedChange(true)}>
+        Search
+      </button>
       <button onClick={() => props.onExpandedChange(false)}>Leave</button>
     </>
   ),
@@ -31,6 +34,8 @@ function rows(over: Partial<Parameters<typeof MapRows>[0]> = {}) {
     <MapRows
       searchBoxRef={createRef<SearchBoxHandle>()}
       onSearchSelect={() => {}}
+      searchLists={{ added: [], onAdd: () => {} }}
+      searchView={() => null}
       onLocateSlot={() => {}}
       onTerrainSlot={() => {}}
       onCompassSlot={() => {}}
@@ -97,13 +102,13 @@ describe('MapRows', () => {
     expect(chips.className).not.toBe('hidden')
   })
 
-  // A desk's search stands in the panel's Destinations field (record 0355),
-  // so its map carries no pill.
-  it('carries the search on a phone and not at a desk', () => {
+  // The search is the map's bar at every width (PR 1048), and a desk's
+  // keeps the keyboard after a pick.
+  it('carries the search at both widths, keeping the keyboard at a desk', () => {
     const { rerender } = render(rows())
-    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Search' }).dataset.keep).toBe('false')
     rerender(rows({ desk: true }))
-    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Search' }).dataset.keep).toBe('true')
   })
 
   it('hands up the slot the map stands its locate button in', () => {
@@ -182,15 +187,20 @@ describe('MapRows at a desk', () => {
     expect(onOpenControls).toHaveBeenCalledOnce()
   })
 
-  // A desk's controls card stands first in the rows (record 0363), where a
-  // phone's search pill does; a desk's search is the card's own. Here the
-  // chips stand beside the card, where the legend has no room under it.
-  it("stands a desk's card first in the rows, with the chips beside it where they have no room under it", () => {
+  // A desk's controls card stands under the search bar (record 0363, PR
+  // 1048), the two one column at the head of the rows, the search row raised
+  // over the card so its list is never painted over. Here the chips stand
+  // beside the column, where the legend has no room under it.
+  it("stands a desk's card under the search bar, with the chips beside them where they have no room under it", () => {
     const card = () => <aside data-testid="card" />
     const { container, rerender } = render(rows({ desk: true, sidebarOpen: true, card }))
     const stack = container.firstElementChild as HTMLElement
-    expect(stack.firstElementChild).toBe(screen.getByTestId('card'))
-    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
+    const lead = stack.firstElementChild as HTMLElement
+    expect(lead.className).toBe(MAP_ROWS.lead)
+    const searchRow = screen.getByRole('button', { name: 'Search' }).closest(`[class="${MAP_ROWS.row}"]`)
+    expect(lead.firstElementChild).toBe(searchRow)
+    expect(searchRow!.nextElementSibling).toBe(screen.getByTestId('card'))
+    expect(searchRow!.hasAttribute('data-map-overlay')).toBe(true)
     expect(stack.className).toContain(DESK_CARD.stackOpen)
     // The rows publish where they end for the legend's card: the chip row
     // alone, and the wider map it clears the player on.
@@ -226,7 +236,9 @@ describe('MapRows at a desk', () => {
       expect(stack.style.getPropertyValue('--legend-rows')).toBe('391px')
       expect(stack.style.getPropertyValue('--legend-line')).toBe('864px')
       expect(stack.style.getPropertyValue('--chip-menu-max')).toBe('420px')
-      expect(screen.getByTestId('card').nextElementSibling).toBe(screen.getByRole('button', { name: 'Legend' }).parentElement)
+      expect(screen.getByTestId('card').parentElement!.nextElementSibling).toBe(
+        screen.getByRole('button', { name: 'Legend' }).parentElement,
+      )
     } finally {
       side.chips = { side: 'beside' }
     }

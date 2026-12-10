@@ -97,12 +97,11 @@ interface AppDrawerProps {
   caps: LiveCapabilities
   /** The map, which a pasted list of coordinates fits to. */
   mapRef: RefObject<MapViewHandle | null>
-  /** The Destinations section is hovered: the map's clickable features wear a cue. */
+  /** The Destinations hint line is hovered: the map's clickable features wear a cue. */
   onPointAtMapPois: (on: boolean) => void
   /** How many areas a run would search (`AnalyzeGateInputs.areaCount`). */
   areaCount: number
   /** A place picked in the panel's search, which stands there at a desk alone (record 0355). */
-  onSearchSelect: (place: Place) => void
   /** A place's chip: the camera goes to it. */
   onFramePlace: (place: Place) => void
   /** Every message the panel has to say, with the Analyze gate and the blockers by field (`usePanelMessages`). */
@@ -152,7 +151,6 @@ export default function AppDrawer({
   mapRef,
   onPointAtMapPois,
   areaCount,
-  onSearchSelect,
   onFramePlace,
   messages,
   onAnalyze,
@@ -224,8 +222,6 @@ export default function AppDrawer({
         places: destinationInputs.places,
         onRemovePlace: destinationInputs.removePlace,
         onFramePlace,
-        // A phone's search is the map's pill, so its panel holds none.
-        ...(isDesktop ? { onSearchSelect } : {}),
       }}
       selection={selection}
       setSelection={changeSelection}

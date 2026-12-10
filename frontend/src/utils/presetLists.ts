@@ -1,4 +1,5 @@
 import { apiFetch } from './apiFetch'
+import { matchesSearch } from './listbox'
 import manifest from '../coordinate-lists/lists.json'
 
 // The ready-made lists Search by list puts in
@@ -96,6 +97,40 @@ export const PRESET_LISTS: readonly PresetList[] = manifest.lists.map((list) => 
 /** The list a share link names by its id (`list=`, #864), or undefined for an id this build does not ship. */
 export function presetListById(id: string): PresetList | undefined {
   return PRESET_LISTS.find((list) => list.id === id)
+}
+
+// Each list's words for the map's search: its name, its region's and every
+// region's above it with the places each also answers to, as the lists' menu
+// reads them, so `colorado 14` finds the Colorado 14ers there too.
+const regionByName = new Map(PRESET_REGIONS.map((region) => [region.name, region]))
+function regionWords(name: string | null): string {
+  const region = name === null ? undefined : regionByName.get(name)
+  return region ? `${region.name} ${region.places.join(' ')} ${regionWords(region.parent)}` : ''
+}
+const LIST_WORDS = PRESET_LISTS.map((list) => ({ list, words: `${list.name} ${regionWords(list.region)}` }))
+
+/** The fewest letters the map's search finds a list with: one letter is in nearly every name. */
+export const LIST_SEARCH_MIN = 2
+
+/** The most lists the map's search shows above its places, which would otherwise push the places out of its box. */
+export const LIST_SEARCH_MAX = 5
+
+/**
+ * The lists the map's search shows as the reader types (PR 1048), in the
+ * manifest's order with the ones whose name starts with the search first,
+ * leaving out those already added. The lists ship with the app, so this
+ * asks nothing of the network, which Nominatim's rule against searching as
+ * the reader types is about.
+ */
+export function findLists(query: string, added: readonly string[] = []): PresetList[] {
+  const q = query.trim()
+  if (q.length < LIST_SEARCH_MIN) return []
+  const found = LIST_WORDS.filter(({ list, words }) => !added.includes(list.id) && matchesSearch(words, q)).map(
+    ({ list }) => list,
+  )
+  const lead = q.toLowerCase()
+  const starts = found.filter((list) => list.name.toLowerCase().startsWith(lead))
+  return [...starts, ...found.filter((list) => !starts.includes(list))].slice(0, LIST_SEARCH_MAX)
 }
 
 // Every list that has arrived this session, by URL, so adding one again, or

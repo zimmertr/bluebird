@@ -1,9 +1,9 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
-import { Place, SEARCH_LIMIT, parseCoordinates, searchPlaces } from '../utils/geocode'
+import { Place, SEARCH_LIMIT, type SearchView, parseCoordinates, searchPlaces } from '../utils/geocode'
+import { type PresetList, findLists } from '../utils/presetLists'
 import {
   CAPTION_LIFTED,
   CONTROL_SIZE,
-  DESTINATION_FIELD,
   ICON_ACTION,
   ICON_CLOSE_BUTTON,
   MAP_PILL,
@@ -17,7 +17,7 @@ import {
   TAP,
   TEXT,
 } from '../styles'
-import { IconClose, IconSearch } from './icons'
+import { IconClose, IconList, IconSearch } from './icons'
 import { coordinateLabel } from '../utils/points'
 import { TYPE_COL } from '../utils/tableColumns'
 
@@ -46,9 +46,20 @@ const DROPDOWN = `${SURFACE_CHIP_CARD.menu} absolute left-0 top-full mt-1 w-full
 
 interface Props {
   onSelect: (place: Place) => void
-  // The search's line inside the Destinations section's field at a desk
-  // (record 0355), where the field draws the edge, rather than the map's pill.
-  inField?: boolean
+  /**
+   * The ready-made lists the field finds as the reader types (PR 1048): the
+   * ids already added, which it leaves out, and what a pick does, the same
+   * add `Search by list` makes.
+   */
+  lists?: { added: readonly string[]; onAdd: (id: string) => void }
+  /** The map's view as it stands, which a place search prefers (`searchPlaces`). */
+  view?: () => SearchView | null
+  /**
+   * Whether the field keeps the keyboard after a pick, so a second search is
+   * typed straight in: a desk's. A phone's lets it go, because its keyboard
+   * covers the map the pick just moved.
+   */
+  keepFocus?: boolean
   // Whether the field has the keyboard or its list or its notice is open,
   // each time that changes. The map's row widens the pill over the locate
   // button and steps the chip row aside for as long as it is true.
@@ -59,17 +70,30 @@ export interface SearchBoxHandle {
   focus: () => void
 }
 
-// Floating place search for the map, the pill in the map's first row (#696):
-// as wide and as tall as the slot it stands in, fully round. Fires on Enter rather than as-you-type —
-// Nominatim's usage policy forbids autocomplete — and coordinate pairs are
-// handled locally without ever reaching the geocoder. The × only clears the
-// text: searched places persist as pins, removed via their 📍 in the table.
-const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSelect, inField = false, onExpandedChange }, ref) {
+/** One row of the list: a ready-made list found as the reader typed, or a place a search answered. */
+type Option = { kind: 'list'; list: PresetList } | { kind: 'place'; place: Place }
+
+// Floating place search for the map, the pill at the map's top left at every
+// width (#696; PR 1048): as wide and as tall as the slot it stands in, fully
+// round. Places are searched on Enter rather than as-you-type, because
+// Nominatim's usage policy forbids autocomplete; the ready-made lists ship
+// with the app, so those are found as the reader types and stand above the
+// places. Coordinate pairs are handled locally without ever reaching the
+// geocoder. A pick empties the field, so the next search needs no clearing;
+// a searched place persists as a chip and a pin, removed by either's ×.
+const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
+  { onSelect, lists, view, keepFocus = false, onExpandedChange },
+  ref,
+) {
   const [query, setQuery] = useState('')
   const [places, setPlaces] = useState<Place[] | null>(null)
-  const [highlight, setHighlight] = useState(0)
+  // -1 is no row: while only lists stand under the field, Enter searches
+  // places rather than taking a list the reader never pointed at.
+  const [highlight, setHighlight] = useState(-1)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Escape or a press elsewhere puts the lists away until the next keystroke.
+  const [listsShut, setListsShut] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const searchRef = useRef<AbortController | null>(null)
@@ -82,17 +106,25 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
 
   useEffect(() => () => searchRef.current?.abort(), [])
 
-  // The list scrolls once it holds more places than its height (#696), so the
+  const foundLists = lists && !listsShut ? findLists(query, lists.added) : []
+  const options: Option[] = [
+    ...foundLists.map((list) => ({ kind: 'list' as const, list })),
+    ...(places ?? []).map((place) => ({ kind: 'place' as const, place })),
+  ]
+  const listOpen = options.length > 0
+  const active = highlight >= 0 && highlight < options.length ? highlight : -1
+
+  // The list scrolls once it holds more rows than its height (#696), so the
   // highlight the arrow keys move must stay in view, or the keyboard walks it
   // off the bottom of the box. `nearest` moves the list only when the option
   // is out of view, so a pointer's hover, which moves the highlight too, never
   // scrolls it. Optional because jsdom implements no `scrollIntoView`.
   useEffect(() => {
-    if (!places) return
-    document.getElementById(`${listId}-${highlight}`)?.scrollIntoView?.({ block: 'nearest' })
-  }, [highlight, places, listId])
+    if (active < 0) return
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [active, listId])
 
-  const open = places !== null || error !== null
+  const open = listOpen || error !== null
 
   // Focus alone would let go the moment a press on a result began, which on a
   // phone narrowed the pill and its list under the finger before the press
@@ -109,10 +141,11 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
   useEffect(() => {
     if (!open) return
     function onDown(e: MouseEvent | TouchEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) {
-        setPlaces(null)
-        setError(null)
-      }
+      if (rootRef.current?.contains(e.target as Node)) return
+      setPlaces(null)
+      setError(null)
+      setListsShut(true)
+      setHighlight(-1)
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('touchstart', onDown)
@@ -122,12 +155,15 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
     }
   }, [open])
 
-  function pick(place: Place) {
+  function choose(option: Option) {
+    setQuery('')
     setPlaces(null)
     setError(null)
-    setQuery(place.label)
-    onSelect(place)
-    inputRef.current?.blur() // drops the mobile keyboard so the map is visible
+    setHighlight(-1)
+    if (option.kind === 'list') lists?.onAdd(option.list.id)
+    else onSelect(option.place)
+    if (keepFocus) inputRef.current?.focus()
+    else inputRef.current?.blur() // drops the mobile keyboard so the map is visible
   }
 
   async function submit() {
@@ -137,11 +173,9 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
 
     const coords = parseCoordinates(q)
     if (coords) {
-      pick({
-        label: coordinateLabel(coords.lat, coords.lon),
-        description: '',
-        kind: 'coordinates',
-        ...coords,
+      choose({
+        kind: 'place',
+        place: { label: coordinateLabel(coords.lat, coords.lon), description: '', kind: 'coordinates', ...coords },
       })
       return
     }
@@ -153,12 +187,14 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
     const controller = new AbortController()
     searchRef.current = controller
     try {
-      const found = await searchPlaces(q, controller.signal, SEARCH_LIMIT)
+      const found = await searchPlaces(q, controller.signal, SEARCH_LIMIT, view?.() ?? null)
       if (found.length === 0) setError('No places found.')
-      else if (found.length === 1) pick(found[0])
+      else if (found.length === 1 && foundLists.length === 0) choose({ kind: 'place', place: found[0] })
       else {
         setPlaces(found)
-        setHighlight(0)
+        // The first place, since Enter asked for places; the lists above it
+        // stay a press or an arrow away.
+        setHighlight(foundLists.length)
       }
     } catch {
       setError('Search failed. Try again later.')
@@ -171,43 +207,48 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
     setQuery('')
     setPlaces(null)
     setError(null)
+    setHighlight(-1)
     inputRef.current?.focus()
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter') {
-      if (places && places.length > 0) pick(places[Math.min(highlight, places.length - 1)])
+      if (active >= 0) choose(options[active])
       else submit()
-    } else if (e.key === 'ArrowDown' && places) {
+    } else if (e.key === 'ArrowDown' && listOpen) {
       e.preventDefault()
-      setHighlight((h) => Math.min(h + 1, places.length - 1))
-    } else if (e.key === 'ArrowUp' && places) {
+      setHighlight(Math.min(active + 1, options.length - 1))
+    } else if (e.key === 'ArrowUp' && listOpen) {
       e.preventDefault()
-      setHighlight((h) => Math.max(h - 1, 0))
+      setHighlight(Math.max(active - 1, 0))
     } else if (e.key === 'Escape') {
       setPlaces(null)
       setError(null)
+      setListsShut(true)
+      setHighlight(-1)
     }
   }
 
   // The wrapper's box is exactly the field's (the dropdown below it is
   // absolute), so the results hang from the field's foot at its width.
   return (
-    <div ref={rootRef} className={`relative w-full ${inField ? '' : `h-full ${RADIUS.pill}`}`}>
-      {/* The pill takes the height, not the input inside it: the row is 40px
+    <div ref={rootRef} className={`relative h-full w-full ${RADIUS.pill}`}>
+      {/* The pill takes the height, not the input inside it: the row is 32px
           (`MAP_ROWS`), and sizing the input instead grew the box by its own
-          padding and overshot. In the Destinations field the field is the
-          edge, and the line takes the field's tap height. */}
-      <div className={inField ? DESTINATION_FIELD.search : MAP_PILL}>
+          padding and overshot. */}
+      <div className={MAP_PILL}>
         <IconSearch className={`flex-shrink-0 ${ICON_ACTION}`} />
         <input
           ref={inputRef}
           value={query}
           onChange={(e) => {
-            // Typing invalidates any previous results — Enter re-searches
+            // Typing invalidates any previous results: the lists follow the
+            // words, and Enter searches the places again.
             setQuery(e.target.value)
             setPlaces(null)
             setError(null)
+            setListsShut(false)
+            setHighlight(-1)
           }}
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
@@ -215,19 +256,17 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
           // The WAI-ARIA combobox (#576), the attributes the model picker's
           // trigger wears: the field keeps the keyboard, the arrow keys move a
           // highlight through the list, and `aria-activedescendant` is what
-          // tells a screen reader which place that highlight is on.
+          // tells a screen reader which row that highlight is on.
           role="combobox"
-          aria-expanded={places !== null}
-          aria-controls={places ? listId : undefined}
+          aria-expanded={listOpen}
+          aria-controls={listOpen ? listId : undefined}
           aria-autocomplete="list"
-          aria-activedescendant={places && places.length > 0 ? optionId(Math.min(highlight, places.length - 1)) : undefined}
+          aria-activedescendant={active >= 0 ? optionId(active) : undefined}
           // Says what the box is for and stops there. There is no `title`
           // spelling out that it takes a name or a coordinate pair: a search
           // box taking a name is the least surprising thing on the page, and a
           // hover tooltip is invisible on touch anyway.
-          // In the Destinations field it names the way in beside Search by
-          // list and Search by area (record 0355); the pill keeps its own.
-          placeholder={inField ? 'Search by name' : 'Search for a destination'}
+          placeholder="Search for a destination"
           aria-label="Search for a place"
           autoComplete="off"
           spellCheck={false}
@@ -268,22 +307,22 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
         )}
       </div>
 
-      {places && (
+      {listOpen && (
         <ul
           id={listId}
           role="listbox"
           aria-label="Search results"
           // `DROPDOWN` (above) is the surface and the width. This is a list the
-          // reader acts in, hanging over the chips and the legend below, on
-          // the card and the heavier shadow every menu wears, the same
-          // separation the Layers menu takes against the same legend.
+          // reader acts in, hanging over the card, the chips and the legend
+          // below, on the card and the heavier shadow every menu wears, the
+          // same separation the Layers menu takes against the same legend.
           // A result reads "Mount Baker, Whatcom County, Washington", and the
           // half that tells it from the other three Mount Bakers is the half
           // a narrow list clips (TJ, 2026-09-14), which is why a desk's pill
-          // is the 320px the list was before it (`MAP_ROWS`).
+          // is the card's width (`MAP_ROWS`).
           className={`${DROPDOWN} ${SEARCH_LIST} divide-y divide-frame`}
         >
-          {places.map((p, i) => (
+          {options.map((option, i) => (
             // The option is what a press picks, with no button inside it: an
             // option's children are presentational, so a button there was a
             // second, unnamed control in every row and a Tab stop the
@@ -297,25 +336,43 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox({ onSele
             // `CAPTION_LIFTED` below still clears AA on the result (5.89:1).
             // Measured 2026-09-14.
             <li
-              key={`${p.lat},${p.lon},${i}`}
+              key={option.kind === 'list' ? `list:${option.list.id}` : `${option.place.lat},${option.place.lon},${i}`}
               id={optionId(i)}
               role="option"
-              aria-selected={i === highlight}
-              onClick={() => pick(p)}
+              aria-selected={i === active}
+              onClick={() => choose(option)}
               onMouseEnter={() => setHighlight(i)}
               className={`${TAP.height} w-full cursor-pointer px-2.5 py-2 text-left transition-colors ${
-                i === highlight ? 'bg-highlight' : ''
+                i === active ? 'bg-highlight' : ''
               }`}
             >
-              <span className={`${TEXT.control} block truncate`}>
-                {p.label}
-                {/* The kind as the Type column spells it, in the caption
-                    ink at the heading weight, rather than in capitals
-                    (record 0222). */}
-                {p.kind && <span className={`${SEARCH_KIND} ml-2`}>{TYPE_COL.format!(p.kind)}</span>}
-              </span>
-              {p.description && (
-                <span className={`${CAPTION_LIFTED} block truncate`}>{p.description}</span>
+              {option.kind === 'list' ? (
+                <>
+                  {/* A list reads as its chip will (`Search by list`'s): the
+                      glyph, the name and its count in the quieter ink, and
+                      the region it stands under on the line beneath. */}
+                  <span className={`${TEXT.control} flex items-center gap-1.5`}>
+                    <IconList size="chip" className="flex-shrink-0" />
+                    <span className="min-w-0 truncate">{option.list.name}</span>{' '}
+                    <span className={SEARCH_KIND}>{option.list.peaks}</span>
+                  </span>
+                  <span className={`${CAPTION_LIFTED} block truncate`}>{option.list.region}</span>
+                </>
+              ) : (
+                <>
+                  <span className={`${TEXT.control} block truncate`}>
+                    {option.place.label}
+                    {/* The kind as the Type column spells it, in the caption
+                        ink at the heading weight, rather than in capitals
+                        (record 0222). */}
+                    {option.place.kind && (
+                      <span className={`${SEARCH_KIND} ml-2`}>{TYPE_COL.format!(option.place.kind)}</span>
+                    )}
+                  </span>
+                  {option.place.description && (
+                    <span className={`${CAPTION_LIFTED} block truncate`}>{option.place.description}</span>
+                  )}
+                </>
               )}
             </li>
           ))}

@@ -6,14 +6,18 @@ import { useCardChips } from '../hooks/useCardChips'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_ROWS, MAP_SLOT } from '../styles'
 import type { ControlsSummary } from '../utils/controlsSummary'
-import type { Place } from '../utils/geocode'
+import type { Place, SearchView } from '../utils/geocode'
 import { legendRowVars } from '../utils/results/resultsSheet'
 
 interface MapRowsProps {
   /** The search field's handle, which `MapStage` holds. */
   searchBoxRef: RefObject<SearchBoxHandle | null>
-  /** A place picked in a phone's search pill. */
+  /** A place picked in the search bar. */
   onSearchSelect: (place: Place) => void
+  /** The ready-made lists the search bar finds as the reader types: those added, and the add (`SearchBox`). */
+  searchLists: { added: readonly string[]; onAdd: (id: string) => void }
+  /** The map's view, which a place search prefers. */
+  searchView: () => SearchView | null
   /** Receives a phone's locate button slot, which the map stands its own button in; null at a desk. */
   onLocateSlot: (slot: HTMLDivElement | null) => void
   /** Receives a phone's 3D button slot, left of the locate button (#799); null at a desk. */
@@ -44,34 +48,33 @@ interface MapRowsProps {
 }
 
 /**
- * The map's rows across its top (#696; record 0135): on a phone the search
- * pill, and at both widths (#714, record 0174) the chip row, the controls
- * summary, Legend and Layers. A desk's search stands in the panel's
- * Destinations field instead (record 0355), beside every other way of adding
- * a destination, so a desk's map has the chip row alone. The row keeps that one shape from arrival to
- * results: Legend greys until it has a key to show rather than coming and
- * going. On a phone the locate button stands at the pill's right, the 3D
- * button beside it (#799), and the compass, while the map is turned or
+ * The map's rows across its top (#696; record 0135): the search bar at every
+ * width (PR 1048), and under it (#714, record 0174) the chip row, the
+ * controls summary, Legend and Layers. The row keeps that one shape from
+ * arrival to results: Legend greys until it has a key to show rather than
+ * coming and going. On a phone the locate button stands at the pill's right,
+ * the 3D button beside it (#799), and the compass, while the map is turned or
  * tilted, at the chip row's end under them. A desk's map buttons stand in the
  * map's bottom-right corner instead (`MapCorner`), so a desk's rows have no
  * slots (record 0174).
  *
  * The summary chip opens the controls. A phone's raises the Controls sheet
  * and lowers it again, lit while it is up. A desk's controls are a card in
- * these rows (#825; record 0363): open, it holds the search field under its
- * header, and the chip row stands beside it, because under it the legend and
- * the Layers menu would have no room to open. The card has its own close
- * button, so the chip stands only while the card is shut, as the one way
- * back to it; shut, the card is the search pill and the rows are the two
- * they always were.
+ * these rows (#825; record 0363), under the search bar at its width, and the
+ * chip row stands under the two or beside them, because under them the legend
+ * and the Layers menu may have no room to open (`useCardChips`). The card has
+ * its own close button, so the chip stands only while the card is shut, as
+ * the one way back to it.
  *
  * While the field has the keyboard or its list is open, a phone's pill takes
  * the whole first row, over the two buttons, and the chip row steps aside
- * at both widths, so the list hangs over the map rather than over the chips.
+ * under it, so the list hangs over the map rather than over the chips.
  */
 export default function MapRows({
   searchBoxRef,
   onSearchSelect,
+  searchLists,
+  searchView,
   onLocateSlot,
   onTerrainSlot,
   onCompassSlot,
@@ -98,18 +101,27 @@ export default function MapRows({
   const controlsRef = useRef<HTMLButtonElement>(null)
   useTakeOrphanedFocus(controlsRef, !sidebarOpen)
 
-  // A phone's search is the map's pill, with the 3D and locate buttons beside
-  // it; a desk's stands in the card's Destinations field (record 0355).
-  const search = !desk && (
-    <div className={MAP_ROWS.row}>
+  // The search bar, at the map's top left at every width (PR 1048). A
+  // phone's stands with the 3D and locate buttons beside it; a desk's is the
+  // card's width over it. A desk keeps the keyboard in it after a pick, so a
+  // second search is typed straight in.
+  const search = (
+    <div data-map-overlay={card ? '' : undefined} className={MAP_ROWS.row}>
       <div className={searching ? MAP_ROWS.pillWide : MAP_ROWS.pill}>
-        <SearchBox ref={searchBoxRef} onSelect={onSearchSelect} onExpandedChange={setSearching} />
+        <SearchBox
+          ref={searchBoxRef}
+          onSelect={onSearchSelect}
+          lists={searchLists}
+          view={searchView}
+          keepFocus={desk}
+          onExpandedChange={setSearching}
+        />
       </div>
       {/* Empty here: the map stands its own 3D and locate buttons in them,
           so each keeps its states and the locate button its permission
           prompt. */}
-      <div ref={onTerrainSlot} className={MAP_SLOT.terrain} />
-      <div ref={onLocateSlot} className={MAP_SLOT.locate} />
+      {!desk && <div ref={onTerrainSlot} className={MAP_SLOT.terrain} />}
+      {!desk && <div ref={onLocateSlot} className={MAP_SLOT.locate} />}
     </div>
   )
 
@@ -128,10 +140,15 @@ export default function MapRows({
       style={chips ? (legendRowVars(chips) as CSSProperties) : undefined}
       inert={covered}
     >
-      {card ? card() : search}
+      {/* The bar and a desk's card are one column, which the chip row
+          stands under or beside (`useCardChips` measures it). */}
+      <div className={MAP_ROWS.lead}>
+        {search}
+        {card?.()}
+      </div>
       {/* Hidden rather than unmounted while the pill is wide, so an open
           menu's chip and the panel's focus hand-off keep their state. Beside
-          an open card the field's list hangs over the card, not the chips. */}
+          an open card the bar's list hangs over the card, not the chips. */}
       <div data-map-overlay={card ? '' : undefined} className={searching && !cardOpen ? 'hidden' : MAP_ROWS.chips}>
         {summaryShown && (
           // A chip like Layers and Legend beside it, so it answers the

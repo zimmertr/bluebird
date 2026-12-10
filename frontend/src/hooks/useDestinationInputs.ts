@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { type SetStateAction, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchedPlaces } from './useSearchedPlaces'
 import { type PresetListsInputs, usePresetLists } from './usePresetLists'
 import type { DiscoveryType, GeoPolygon } from '../types'
@@ -37,7 +37,7 @@ export function useDestinationInputs(
 
   // Every finished area, in the order drawn. One changes only at Done, never
   // mid-draw, so a count, a cue or the link never reads a half-drawn shape.
-  const [areas, setAreas] = useState<GeoPolygon[]>(() => restored?.areas ?? [])
+  const [areas, setAreasState] = useState<GeoPolygon[]>(() => restored?.areas ?? [])
   // The ring on the map while an area is drawn or edited, as the map reports
   // each edit, or null outside draw mode. Its own state rather than an area,
   // so Cancel leaves `areas` as it was.
@@ -58,6 +58,20 @@ export function useDestinationInputs(
   // asks for none of it until the user says so.
   const [destinationTypes, setDestinationTypes] = useState<DiscoveryType[]>(
     () => restored?.destinationTypes ?? [],
+  )
+  // The first area drawn with no kind ticked ticks Peaks (PR 1048): an area
+  // that looks for nothing is a step every reader had to take by hand, and
+  // peaks are what most of them draw one for. Only the first area does, so a
+  // reader who unticks Peaks over an area keeps it unticked. Here rather than
+  // in an effect, so the tick lands in the render the area does.
+  const setAreas = useCallback(
+    (next: SetStateAction<GeoPolygon[]>) => {
+      if (typeof next !== 'function' && areas.length === 0 && next.length > 0) {
+        setDestinationTypes((now) => (now.length === 0 ? ['peak'] : now))
+      }
+      setAreasState(next)
+    },
+    [areas.length],
   )
   // Summits OSM knows only by their height. Off by default: measured over one
   // 8x10 km box in the Alpine Lakes, 7 peaks are named and 13 are not, so

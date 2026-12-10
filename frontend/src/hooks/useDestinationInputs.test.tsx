@@ -55,6 +55,23 @@ describe('useDestinationInputs', () => {
     expect(without.result.current.draftAreaKm2).toBe(large)
   })
 
+  it('ticks Peaks for the first area drawn with no kind ticked, and leaves an untick alone', () => {
+    const { result } = renderHook(() => useDestinationInputs(null, LIST_EVENTS))
+    expect(result.current.destinationTypes).toEqual([])
+    act(() => result.current.setAreas([RING]))
+    expect(result.current.destinationTypes).toEqual(['peak'])
+    act(() => result.current.setDestinationTypes([]))
+    act(() => result.current.setAreas([RING, RING]))
+    expect(result.current.destinationTypes).toEqual([])
+  })
+
+  it('keeps the kinds a reader ticked before the first area', () => {
+    const { result } = renderHook(() => useDestinationInputs(null, LIST_EVENTS))
+    act(() => result.current.setDestinationTypes(['lake']))
+    act(() => result.current.setAreas([RING]))
+    expect(result.current.destinationTypes).toEqual(['lake'])
+  })
+
   it('names a destination on the first row that parses, and not before', () => {
     const { result } = renderHook(() => useDestinationInputs(null, LIST_EVENTS))
     expect(result.current.destinationNamed).toBe(false)

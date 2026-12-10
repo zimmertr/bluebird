@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { useCallback, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import MapView, { type MapViewHandle } from './MapView'
 import type { SearchBoxHandle } from './SearchBox'
 import type { FailingLayer } from '../utils/layerFailures'
@@ -57,7 +57,7 @@ export interface MapStageProps {
   /** A desk keeps Done and Cancel in the docked panel; a phone gets them on the map. */
   isDesktop: boolean
   /** The areas, the link's restored points and the searched places, with the setters the map calls. */
-  destinationInputs: Pick<DestinationInputs, 'areas' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace'>
+  destinationInputs: Pick<DestinationInputs, 'areas' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace' | 'presetLists'>
   /** Registers a place picked in the search field or clicked on the map, and removes a ranked row from its card. */
   removals: Pick<Removals, 'registerPlace' | 'removeResult'>
   /** Which overlays are on, and their setters for the Layers popover. */
@@ -225,6 +225,12 @@ export default function MapStage({
     mapRef.current?.flyToPlace(place, layout.sheetPadBottomPx)
     registerPlace(place)
   }
+
+  // The view a place search prefers, read when Enter is pressed rather than
+  // held on state, so a pan renders nothing here (PR 1048).
+  const searchView = useCallback(() => mapRef.current?.getSearchView() ?? null, [mapRef])
+  const { ids: addedLists, add: addList } = destinationInputs.presetLists
+  const searchLists = useMemo(() => ({ added: addedLists, onAdd: addList }), [addedLists, addList])
 
   // A clicked basemap feature registers without a camera move: you are already
   // looking straight at it, and flying to it would answer a question nobody
@@ -411,6 +417,8 @@ export default function MapStage({
       <MapRows
         searchBoxRef={searchBoxRef}
         onSearchSelect={handleSearchSelect}
+        searchLists={searchLists}
+        searchView={searchView}
         onLocateSlot={setLocateSlot}
         onCompassSlot={setCompassSlot}
         onTerrainSlot={setTerrainSlot}

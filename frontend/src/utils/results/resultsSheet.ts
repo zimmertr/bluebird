@@ -485,7 +485,7 @@ export const LEGEND_UNDER_CARD_MIN_PX = 120
 
 /**
  * Where the chip row stands around a desk's open controls card (record
- * 0305): under it, in the card's own column, or beside it, as the map's
+ * 0363): under it, in the card's own column, or beside it, as the map's
  * first row. `cardPx` is the card's height as it stands, and `menuPx` the
  * most a chip's menu may stand under the row there, down to one inset over
  * the window's foot: the Layers menu is taller than the map left under the

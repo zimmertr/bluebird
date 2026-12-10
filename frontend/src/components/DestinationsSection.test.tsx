@@ -9,11 +9,11 @@ import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
-// The section's own behavior (record 0355): the chips that name every
-// destination added, the search beside them at a desk, Search by list and
-// Search by area with their lines, the draw readout while an area is drawn,
-// the kinds the areas look for, and the coordinates box, which frames a paste
-// but never a keystroke.
+// The section's own behavior (record 0355): Search by list and Search by
+// area, the hint line while nothing is added, the chips that name every
+// destination added, the draw readout while an area is drawn, the kinds the
+// areas look for, and the coordinates box, which frames a paste but never a
+// keystroke.
 
 type Props = ComponentProps<typeof DestinationsSection>
 
@@ -58,10 +58,10 @@ const coordinates = () => screen.getByRole('textbox', { name: /^Custom destinati
 const noBox = () => screen.queryByRole('textbox', { name: /^Custom destination coordinates/ }) === null
 const byList = () => screen.getByRole('button', { name: /^Search by list/ })
 const byArea = () => screen.getByRole('button', { name: /^Search by area/ }) as HTMLButtonElement
-// The box stands once Your own coordinates is picked.
+// The box stands once Custom coordinates is picked.
 async function openBox(user: ReturnType<typeof render>['user']) {
   await user.click(byList())
-  await user.click(screen.getByRole('button', { name: 'Your own coordinates' }))
+  await user.click(screen.getByRole('button', { name: 'Custom coordinates' }))
 }
 // A list's row in the menu, named by its name and its peak count, and its
 // region's heading, which opens the rows (#848). A heading stands under the
@@ -85,15 +85,31 @@ async function openRegion(user: ReturnType<typeof render>['user'], region: strin
 
 describe('DestinationsSection', () => {
   describe('the two ways to add', () => {
-    // Each says what it does while nothing is added (TJ, 2026-11-17), and
-    // the lines go once anything is, so the pair shrinks to its names.
-    it('offers Search by list and Search by area, each with its line until anything is added', () => {
+    // Each is its name alone, before anything is added and after (PR 1048),
+    // and the hint line stands under them until something is.
+    it('offers Search by list and Search by area by name, with the hint line until anything is added', () => {
+      const hint = 'Search by name, or select a destination from the map.'
       const { rerender } = render(<DestinationsSection {...props()} />)
-      expect(byList().textContent).toBe('Search by listChoose a peak list or provide coordinates')
-      expect(byArea().textContent).toBe('Search by areaDraw a shape and search within it')
+      expect(byList().textContent).toBe('Search by list')
+      expect(byArea().textContent).toBe('Search by area')
+      expect(screen.getByText(hint)).toBeTruthy()
       rerender(<DestinationsSection {...props(ONE_AREA)} />)
       expect(byList().textContent).toBe('Search by list')
       expect(byArea().textContent).toBe('Search by area')
+      expect(screen.queryByText(hint)).toBeNull()
+    })
+
+    // The hint line alone glows the map's places (PR 1048, where the whole
+    // section did), and the glow goes with the line.
+    it('glows the map\'s places while the hint line is hovered, and only then', async () => {
+      const onPointAtMapPois = vi.fn()
+      const { user, rerender } = render(<DestinationsSection {...props({ onPointAtMapPois })} />)
+      await user.hover(byList())
+      expect(onPointAtMapPois).not.toHaveBeenCalledWith(true)
+      await user.hover(screen.getByText('Search by name, or select a destination from the map.'))
+      expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
+      rerender(<DestinationsSection {...props({ onPointAtMapPois, places: [place()] })} />)
+      expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
     })
 
     it('starts an area, and offers no new one at the cap', async () => {
@@ -119,9 +135,9 @@ describe('DestinationsSection', () => {
     })
 
     // The menu opens on the headings no heading stands over, A to Z, and a
-    // heading with no list under it is not drawn; Your own coordinates
+    // heading with no list under it is not drawn; Custom coordinates
     // stands apart at its foot.
-    it('offers every list under its region, then Your own coordinates apart', async () => {
+    it('offers every list under its region, then Custom coordinates apart', async () => {
       const { user } = render(<DestinationsSection {...props()} />)
       await user.click(byList())
       const under = (parent: string | null) =>
@@ -136,7 +152,7 @@ describe('DestinationsSection', () => {
       expect(rows.map((b) => b.textContent)).toEqual(
         PRESET_LISTS.filter((list) => list.region === region).map((list) => `${list.name} ${peaks(list.peaks)}`),
       )
-      expect(screen.getByRole('button', { name: 'Your own coordinates' }).previousElementSibling!.getAttribute('aria-hidden')).toBe(
+      expect(screen.getByRole('button', { name: 'Custom coordinates' }).previousElementSibling!.getAttribute('aria-hidden')).toBe(
         'true',
       )
     })
@@ -179,7 +195,12 @@ describe('DestinationsSection', () => {
           })}
         />,
       )
-      expect(chipNames()).toEqual([`${list.name} · ${list.peaks}`, 'Your own coordinates', 'Area 1 · ~453 km²', 'Mount Baker'])
+      expect(chipNames()).toEqual([list.name, 'Custom coordinates', 'Area 1', 'Mount Baker'])
+      // The count or size follows the name with no mark between (PR 1048),
+      // in the box that stands only with a chip in it.
+      expect(screen.getByText(String(list.peaks)).previousSibling?.textContent).toBe(' ')
+      expect(screen.getByRole('button', { name: 'Area 1 ~453 km²' })).toBeTruthy()
+      expect(document.body.textContent).not.toContain('·')
     })
 
     it('removes each from its own ×', async () => {
@@ -204,13 +225,13 @@ describe('DestinationsSection', () => {
           })}
         />,
       )
-      await user.click(screen.getByRole('button', { name: `Remove ${list.name} · ${list.peaks}` }))
+      await user.click(screen.getByRole('button', { name: `Remove ${list.name}` }))
       expect(remove).toHaveBeenCalledExactlyOnceWith(list.id)
-      await user.click(screen.getByRole('button', { name: 'Remove Area 2 · ~20 km²' }))
+      await user.click(screen.getByRole('button', { name: 'Remove Area 2' }))
       expect(onRemoveArea).toHaveBeenCalledExactlyOnceWith(1)
       await user.click(screen.getByRole('button', { name: 'Remove Mount Baker' }))
       expect(onRemovePlace).toHaveBeenCalledExactlyOnceWith(baker.lat, baker.lon)
-      await user.click(screen.getByRole('button', { name: 'Remove Your own coordinates' }))
+      await user.click(screen.getByRole('button', { name: 'Remove Custom coordinates' }))
       expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
     })
 
@@ -223,12 +244,12 @@ describe('DestinationsSection', () => {
       const { user, rerender } = render(
         <DestinationsSection {...props({ ...ONE_AREA, places: [baker], onEditArea, onFramePlace })} />,
       )
-      await user.click(screen.getByRole('button', { name: 'Area 1 · ~453 km²' }))
+      await user.click(screen.getByRole('button', { name: 'Area 1 ~453 km²' }))
       expect(onEditArea).toHaveBeenCalledExactlyOnceWith(0)
       await user.click(screen.getByRole('button', { name: 'Mount Baker' }))
       expect(onFramePlace).toHaveBeenCalledExactlyOnceWith(baker)
       rerender(<DestinationsSection {...props({ ...ONE_AREA, drawing: true, onEditArea })} />)
-      expect(screen.queryByRole('button', { name: 'Area 1 · ~453 km²' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Area 1 ~453 km²' })).toBeNull()
     })
 
     // A ×'s chip goes with the press, so the keyboard lands on the first add
@@ -240,15 +261,13 @@ describe('DestinationsSection', () => {
       expect(document.activeElement).toBe(byList())
     })
 
-    // A desk's search stands in the field; a phone's is the map's pill, so
-    // its field stands only once there is a chip to hold.
-    it('holds the search at a desk, and shows a phone\'s field only with a chip in it', () => {
-      const { rerender } = render(<DestinationsSection {...props({ onSearchSelect: vi.fn() })} />)
-      expect(screen.getByPlaceholderText('Search by name')).toBeTruthy()
-      rerender(<DestinationsSection {...props({ phone: true })} />)
-      expect(screen.queryByPlaceholderText('Search by name')).toBeNull()
-      expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull()
-      rerender(<DestinationsSection {...props({ phone: true, places: [place()] })} />)
+    // The search is the map's bar at every width (PR 1048), so the section
+    // holds no field, and the chips' box stands only once there is a chip.
+    it('holds no search, and draws the chips\' box only with a chip in it', () => {
+      const { container, rerender } = render(<DestinationsSection {...props()} />)
+      expect(screen.queryByRole('combobox')).toBeNull()
+      expect(container.querySelector('[class*="flex-wrap"]')).toBeNull()
+      rerender(<DestinationsSection {...props({ places: [place()] })} />)
       expect(screen.getByRole('button', { name: 'Remove Mount Baker' })).toBeTruthy()
     })
   })
@@ -404,13 +423,13 @@ describe('DestinationsSection', () => {
   describe('the coordinates box', () => {
     afterEach(() => vi.restoreAllMocks())
 
-    it('opens an empty box on Your own coordinates, with its chip, and hands it the keyboard', async () => {
+    it('opens an empty box on Custom coordinates, with its chip, and hands it the keyboard', async () => {
       const setCustomCsv = vi.fn()
       const { user } = render(<DestinationsSection {...props({ setCustomCsv })} />)
       expect(noBox()).toBe(true)
       await openBox(user)
       expect(document.activeElement).toBe(coordinates())
-      expect(screen.getByRole('button', { name: 'Remove Your own coordinates' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Remove Custom coordinates' })).toBeTruthy()
       expect(setCustomCsv).not.toHaveBeenCalled()
       expect(screen.queryByText(/parsed/)).toBeNull()
     })
@@ -477,7 +496,7 @@ describe('DestinationsSection', () => {
       const setCustomCsv = vi.fn()
       const { user } = render(<DestinationsSection {...props({ setCustomCsv })} />)
       await openBox(user)
-      await user.click(screen.getByRole('button', { name: 'Remove Your own coordinates' }))
+      await user.click(screen.getByRole('button', { name: 'Remove Custom coordinates' }))
       expect(setCustomCsv).toHaveBeenCalledWith('')
       expect(noBox()).toBe(true)
     })
