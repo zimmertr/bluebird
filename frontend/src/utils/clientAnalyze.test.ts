@@ -534,7 +534,7 @@ describe('runClientAnalysis', () => {
       endMs,
       { nowMs: startMs, onPartial: (rows) => rounds.push(rows.length) },
     )
-    expect(rounds.at(-1)).toBe(60)
+    expect(rounds[rounds.length - 1]).toBe(60)
   })
 
   it('fetches air quality for every candidate, not just the rows it returns', async () => {
@@ -1131,7 +1131,7 @@ describe('runClientAnalysis and the cloud column', () => {
       endMs,
       { nowMs: startMs, onPartial: (rows) => rounds.push(rows) },
     )
-    expect(rounds.at(-1)).toHaveLength(3)
+    expect(rounds[rounds.length - 1]).toHaveLength(3)
     expect(rounds.flat().every((r) => r.cloud_deck_min_ft != null)).toBe(true)
   })
 
@@ -1206,7 +1206,7 @@ describe('runClientAnalysis draws each row once, complete', () => {
       aqiWaitMs: 20,
       onPartial: (rows) => rounds.push(rows),
     })
-    expect(rounds.at(-1)).toHaveLength(3)
+    expect(rounds[rounds.length - 1]).toHaveLength(3)
     // Drawn without it, and committed without it, though it answers after.
     gate.open()
     expect(rounds.flat().every((r) => r.aqi_avg === null)).toBe(true)
