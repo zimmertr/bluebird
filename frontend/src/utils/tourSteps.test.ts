@@ -14,6 +14,7 @@ import messageBadgeSource from '../components/MessageBadge.tsx?raw'
 import messageListSource from '../components/MessageList.tsx?raw'
 import layersPopoverSource from '../components/LayersPopover.tsx?raw'
 import resultsSheetSource from '../components/ResultsSheet.tsx?raw'
+import tableHeaderSource from '../components/ResultsTableHeader.tsx?raw'
 import timeSeriesChartSource from '../components/TimeSeriesChart.tsx?raw'
 import chartLayoutButtonSource from '../components/ChartLayoutButton.tsx?raw'
 import destinationCardsSource from '../map/destinationCards.ts?raw'
@@ -33,6 +34,7 @@ const SOURCES: Record<string, string> = {
   'MessageList.tsx': messageListSource,
   'LayersPopover.tsx': layersPopoverSource,
   'ResultsSheet.tsx': resultsSheetSource,
+  'ResultsTableHeader.tsx': tableHeaderSource,
   'TimeSeriesChart.tsx': timeSeriesChartSource,
   'ChartLayoutButton.tsx': chartLayoutButtonSource,
   // The marker step frames a ranked card, which this module opens (#832).
@@ -48,8 +50,8 @@ const occurrences = (anchor: string): string[] =>
   })
 
 describe('the tutorial steps', () => {
-  it('has twelve steps, each with a distinct anchor', () => {
-    expect(TOUR_STEPS).toHaveLength(12)
+  it('has thirteen steps, each with a distinct anchor', () => {
+    expect(TOUR_STEPS).toHaveLength(13)
     expect(new Set(TOUR_STEPS.map((s) => s.anchor)).size).toBe(TOUR_STEPS.length)
   })
 
@@ -60,6 +62,12 @@ describe('the tutorial steps', () => {
       if (step.anchor === 'analyze') {
         expect(occurrences('analyze')).toEqual(['PhoneFoot.tsx'])
         expect(panelFooterSource).toContain(`${TOUR_ATTR}={phone ? undefined : 'analyze'}`)
+        continue
+      }
+      // The score's heading is one cell of the table's sort header, the
+      // one whose key is the score's (PR 1048).
+      if (step.anchor === 'score') {
+        expect(tableHeaderSource).toContain(`${TOUR_ATTR}={key === SCORE_KEY ? 'score' : undefined}`)
         continue
       }
       expect(occurrences(step.anchor), step.anchor).toHaveLength(1)
@@ -124,6 +132,7 @@ describe('the tutorial steps', () => {
       'messages',
       'layers',
       'results',
+      'score',
       'chart',
       'chart-panels',
       'chart-layout',
@@ -143,6 +152,7 @@ describe('the tutorial steps', () => {
       messages: 'control',
       layers: 'control',
       results: 'box',
+      score: 'control',
       chart: 'box',
       'chart-panels': 'control',
       'chart-layout': 'control',
@@ -151,7 +161,7 @@ describe('the tutorial steps', () => {
     })
   })
 
-  it('names the eight steps that bring their own target on screen', () => {
+  it('names the nine steps that bring their own target on screen', () => {
     const reveals = Object.fromEntries(TOUR_STEPS.map((s) => [s.anchor, s.reveal]))
     expect(reveals).toEqual({
       destinations: undefined,
@@ -161,6 +171,7 @@ describe('the tutorial steps', () => {
       messages: 'messages',
       layers: 'layers',
       results: 'results',
+      score: 'results',
       chart: 'chart',
       'chart-panels': 'panels',
       'chart-layout': 'layout',
@@ -202,6 +213,24 @@ describe('the tutorial steps', () => {
     ])
     expect(TOUR_STEPS[i + 4].anchor).toBe('marker')
     for (const step of TOUR_STEPS.slice(i + 1, i + 4)) expect(step.place).toBe('map')
+  })
+
+  // The Metrics card's new words and the Bluebird score card, approved by
+  // the maintainer 2026-12-09 (PR 1048): the score card between Results and
+  // Chart, on the demonstration's table.
+  it('carries the Metrics card and the Bluebird score card as approved', () => {
+    const metrics = TOUR_STEPS.find((s) => s.anchor === 'metrics')!
+    expect(metrics.text).toBe(
+      'Destinations rank by their Bluebird score unless you pick a metric. Set a lowest or highest value to hide destinations outside it.',
+    )
+    const i = TOUR_STEPS.findIndex((s) => s.anchor === 'score')
+    expect(TOUR_STEPS[i - 1].anchor).toBe('results')
+    expect(TOUR_STEPS[i + 1].anchor).toBe('chart')
+    expect(TOUR_STEPS[i].title).toBe('Bluebird score')
+    expect(TOUR_STEPS[i].text).toBe(
+      'Every destination starts at 100 and loses points for cloud, wind, precipitation, poor air and cold or heat during its best stretch of daylight. Select a marker to see where its points went.',
+    )
+    expect(TOUR_STEPS[i].place).toBe('map')
   })
 
   it('names a selector from the anchor attribute', () => {

@@ -40,12 +40,12 @@ const NO_CHART_TOUR: ChartTour = { metrics: null, layoutOpen: false, pins: null 
  * 2026-11-04: "Can we use temperature instead of AQI for this tutorial? And
  * then when multiple other charts are shown, they could shown freezing level,
  * snow depth, and precipitation."; snow depth is snowfall since #678). The
- * Results, Chart and Markers cards draw the temperature the demonstration is
- * ranked by, and the Panels card and the two after it add the three that move
- * with it, whatever the reader's chart holds.
+ * Results, Chart and Markers cards draw the score the demonstration is ranked
+ * by (PR 1048), as a reader's chart opens on it, and the Panels card and the
+ * two after it add those three, whatever the reader's chart holds.
  */
-export const TOUR_ONE_PANEL: ChartMetrics = ['temp']
-export const TOUR_FOUR_PANELS: ChartMetrics = ['temp', 'freeze', 'snowfall', 'precip']
+export const TOUR_ONE_PANEL: ChartMetrics = ['score']
+export const TOUR_FOUR_PANELS: ChartMetrics = ['score', 'freeze', 'snowfall', 'precip']
 const NO_PINS: readonly number[] = []
 
 /** The nearest ancestor that scrolls: the panel's column, for the sections inside it. */

@@ -4,6 +4,7 @@ import { analyzedSnapshot, resultRow, series } from '../testSupport/fixtures'
 import type { AnalyzeResponse, DestinationResult } from '../types'
 import { HOUR_MS } from '../utils/forecastWindow'
 import { clamp } from '../utils/numbers'
+import { byScore, scoreRows } from '../utils/score/windowScore'
 import { SNOW_DEPTH_CEILING_IN } from '../utils/snowCeiling'
 
 /**
@@ -140,10 +141,11 @@ interface Summit {
 // chart's twenty line colours (record 0228), so no two lines share one. The
 // coordinates are their rows in `src/coordinate-lists/`. Their days are the
 // shapes below rather than straight ramps (the maintainer, 2026-11-04: "This
-// chart is too boring. Lets use data with more fluctuation."), ranked by the
-// highest average temperature ("Not quite interesting enough. Can we use
-// temperature instead of AQI for this tutorial?"), which `demoReport` sorts
-// them by once the series are built. The three east of the crest stand dry
+// chart is too boring. Lets use data with more fluctuation."), and since PR
+// 1048 ranked by the score `demoReport` works out once the series are built,
+// as a reader's report is; the temperature that ranked them before ("Not
+// quite interesting enough. Can we use temperature instead of AQI for this
+// tutorial?") stays the metric under it. The three east of the crest stand dry
 // under the walk's ceiling, every summit colder than freezing reads a
 // freezing level under its top, and the cold wet ones carry snowfall.
 const SUMMITS: Summit[] = [
@@ -378,9 +380,12 @@ export function demoReport(now = Date.now()): DemoReport {
       series: series(hourly),
     })
   })
-  // In the order the demonstration ranks them, the warmest average first,
-  // since the marker card flies to the first row.
-  const universe = rows.sort((a, b) => b.temp_avg_f - a.temp_avg_f)
+  // Scored by the app's own scoring over the made-up hours, at the default
+  // trip length, so the score column, the markers' colours and the marker
+  // card read as they do over a real report (PR 1048). In the order the
+  // score ranks them, best first, since the marker card flies to the first
+  // row.
+  const universe = scoreRows(rows, times).sort(byScore)
 
   return {
     universe,
@@ -391,6 +396,9 @@ export function demoReport(now = Date.now()): DemoReport {
       times,
     },
     analyzed: analyzedSnapshot({
+      // Ranked by the score, as a reader's report is until they pick a
+      // metric; the temperature stays the metric under it.
+      byScore: true,
       sortBy: 'temp_avg_f',
       sortDesc: true,
       window: { startMs, endMs },

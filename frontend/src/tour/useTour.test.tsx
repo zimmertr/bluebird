@@ -106,6 +106,7 @@ describe('the tour opens the results for their steps', () => {
     }
     expect(seen.filter(([, view]) => view !== null).map(([a, view]) => [a, view])).toEqual([
       ['results', 'table'],
+      ['score', 'table'],
       ['chart', 'chart'],
       ['chart-panels', 'chart'],
       ['chart-layout', 'chart'],
@@ -183,10 +184,10 @@ describe('the chart cards under the tour', () => {
   // each across the cards that draw it, so the memoized chart keeps one.
   it('draws temperature, then temperature, freezing level, snowfall and precipitation on the three cards', async () => {
     const { seen } = await walk()
-    for (const a of ['results', 'chart', 'marker']) expect(seen.get(a)!.chartTour.metrics, a).toBe(TOUR_ONE_PANEL)
+    for (const a of ['results', 'score', 'chart', 'marker']) expect(seen.get(a)!.chartTour.metrics, a).toBe(TOUR_ONE_PANEL)
     for (const a of ['chart-panels', 'chart-layout', 'chart-pins']) expect(seen.get(a)!.chartTour.metrics, a).toBe(TOUR_FOUR_PANELS)
-    expect(TOUR_ONE_PANEL).toEqual(['temp'])
-    expect(TOUR_FOUR_PANELS).toEqual(['temp', 'freeze', 'snowfall', 'precip'])
+    expect(TOUR_ONE_PANEL).toEqual(['score'])
+    expect(TOUR_FOUR_PANELS).toEqual(['score', 'freeze', 'snowfall', 'precip'])
   })
 
   // One room from the Results card through Pinned hours (#850), and none on
@@ -194,7 +195,7 @@ describe('the chart cards under the tour', () => {
   it('holds the results tall from the Results card through Pinned hours', async () => {
     const { seen } = await walk()
     const tall = [...seen].filter(([, s]) => s.resultsTall).map(([a]) => a)
-    expect(tall).toEqual(['results', 'chart', 'chart-panels', 'chart-layout', 'chart-pins'])
+    expect(tall).toEqual(['results', 'score', 'chart', 'chart-panels', 'chart-layout', 'chart-pins'])
   })
 
   it('holds the layout menu open for its card alone', async () => {

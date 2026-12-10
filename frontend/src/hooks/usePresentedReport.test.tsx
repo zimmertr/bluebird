@@ -123,11 +123,17 @@ describe('usePresentedReport', () => {
       expect(after.get('More')?.score).toEqual(expect.any(Number))
     })
 
-    // The tutorial's demonstration teaches a ranking on one metric, and its
-    // marker card is sized to stand whole over the sheet.
-    it('leaves the tutorial\'s demonstration unscored', () => {
-      const { result } = renderHook(() => usePresentedReport(scoredInputs({ demoKnobs: KNOBS })))
-      for (const row of result.current.results) expect(row.score).toBeUndefined()
+    // The tutorial's demonstration arrives scored by `demoReport` (PR 1048),
+    // so the hook passes its rows as they are, ranks them by its score and
+    // shows the score's arrow on the header.
+    it('passes the tutorial\'s demonstration as it arrives and ranks it by its score', () => {
+      const field = [resultRow({ name: 'Low', latitude: 46.1, score: 20 }), resultRow({ name: 'High', latitude: 46.3, score: 80 })]
+      const { result } = renderHook(() =>
+        usePresentedReport(scoredInputs({ universe: field, demoKnobs: { ...KNOBS, byScore: true } })),
+      )
+      expect(names(result.current.results)).toEqual(['High', 'Low'])
+      expect(result.current.results.find((r) => r.name === 'High')?.score_hours).toBeUndefined()
+      expect(result.current.detailSort).toEqual({ key: 'score', dir: 'desc' })
     })
   })
 

@@ -5,7 +5,8 @@
  * the component sources as text and fails an anchor that appears nowhere, or
  * twice. The copy is TJ's, verbatim (2026-09-29; the Chart card 2026-10-14;
  * the Messages card 2026-10-21; the Panels, Panel layout and Pinned hours
- * cards 2026-11-03).
+ * cards 2026-11-03; the Metrics card's new text and the Bluebird score card
+ * 2026-12-09, PR 1048).
  *
  * One card per panel section rather than one per control. A card per control
  * was built and cut the same day: numbered cards read as steps to take in
@@ -36,7 +37,8 @@ type TourPlace = 'panel' | 'map'
  * What a step has to bring on screen before it can point at it. `layers`
  * opens the Layers menu, so the card frames the choices rather than a button.
  * `results` shows the results sheet over a demonstration report, because a
- * first-visit tour runs before any analysis and the sheet is otherwise empty.
+ * first-visit tour runs before any analysis and the sheet is otherwise empty;
+ * the Bluebird score card keeps it, to point at the score's heading.
  * `chart` turns that sheet to its chart with the readout standing on the
  * window's middle hour, as a resting finger shows it (#696).
  * `marker` flies to one of that report's markers and opens its popup.
@@ -116,7 +118,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     anchor: 'metrics',
     spot: 'section',
     title: 'Metrics',
-    text: 'Pick the metric to rank by. Set a lowest or highest value to hide destinations outside it.',
+    text: 'Destinations rank by their Bluebird score unless you pick a metric. Set a lowest or highest value to hide destinations outside it.',
     place: 'panel',
   },
   {
@@ -151,6 +153,17 @@ export const TOUR_STEPS: readonly TourStep[] = [
     anchor: 'results',
     title: 'Results',
     text: 'After analysis, the selected destinations are ranked by your chosen metric and constraints.',
+    place: 'map',
+    reveal: 'results',
+  },
+  {
+    // The score's heading in the demonstration's table, which is scored like
+    // a real report (PR 1048), so the card is read beside the numbers it
+    // explains.
+    anchor: 'score',
+    spot: 'control',
+    title: 'Bluebird score',
+    text: 'Every destination starts at 100 and loses points for cloud, wind, precipitation, poor air and cold or heat during its best stretch of daylight. Select a marker to see where its points went.',
     place: 'map',
     reveal: 'results',
   },

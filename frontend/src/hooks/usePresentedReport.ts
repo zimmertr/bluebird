@@ -136,8 +136,9 @@ export function usePresentedReport({
   // markers and the cards read one scored field (record 0359). Keyed on the
   // field alone: a sort, cap or bound change re-presents the same scores.
   const times = response?.times
-  // The tutorial's demonstration is not scored: its cards teach a ranking on
-  // one metric, and its marker card is sized to stand whole over the sheet.
+  // The tutorial's demonstration arrives scored (`demoReport` scores its own
+  // rows at the default trip length, PR 1048), so it passes as it is and the
+  // held cache keeps the reader's field for the tour's end.
   // A run's rows are scored as they arrive (record 0362): a row is drawn only
   // once everything its score reads has landed or finally failed, so the
   // number it lands with is the one it keeps.
@@ -337,7 +338,12 @@ export function usePresentedReport({
   // The table over the demonstration reads in the demonstration's ranking,
   // and the reader's header sort waits under it for the tour's end (#850).
   const shownDetailSort = useMemo<{ key: SortKey; dir: SortDir }>(
-    () => (demoKnobs ? { key: demoKnobs.sortBy, dir: demoKnobs.sortDesc ? 'desc' : 'asc' } : detailSort),
+    () =>
+      demoKnobs
+        ? demoKnobs.byScore
+          ? { key: SCORE_KEY, dir: 'desc' }
+          : { key: demoKnobs.sortBy, dir: demoKnobs.sortDesc ? 'desc' : 'asc' }
+        : detailSort,
     [demoKnobs, detailSort],
   )
 

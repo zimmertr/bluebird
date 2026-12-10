@@ -335,6 +335,10 @@ export default function App() {
   const shownResponse = demo?.response ?? response
   const shownAnalyzed = demo?.analyzed ?? analyzed
   const shownUniverse = demo?.universe ?? universe
+  // The demonstration is ranked by its score (PR 1048), so the markers, the
+  // results' heading and the table read the score over it whatever the
+  // reader's own ranking.
+  const shownByScore = demo ? demo.analyzed.byScore === true : byScore
   // No forecast player over the demonstration: its bar stands along the
   // map's bottom edge, where the marker step's popup ends on a short window.
   const timeline = useTimeline({
@@ -882,7 +886,7 @@ export default function App() {
           layout={layout}
           analysis={analysis}
           sortBy={view.sortBy}
-          byScore={demo === null && byScore}
+          byScore={shownByScore}
           pointSample={pointSample}
           modelId={analyzed?.forecastModel ?? forecastModel}
           showResults={showResults}
@@ -917,7 +921,7 @@ export default function App() {
           analysisSeq={analysisSeq}
           sortBy={view.sortBy}
           sortDesc={view.sortDesc}
-          byScore={demo === null && byScore}
+          byScore={shownByScore}
           pointSample={pointSample}
           forecastTimes={forecastTimes}
           playbackIndex={playbackIndex}

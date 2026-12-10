@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { DestinationResult } from '../types'
 import {
   RANK_KEY,
+  SCORE_KEY,
   headerGroups,
   headerLines,
   isNumberColumn,
@@ -200,6 +201,8 @@ function ResultsTableHeader({
         aria-label={column?.name}
         data-col={column?.onPointerDown ? key : undefined}
         data-at={column?.at}
+        // The tutorial's Bluebird score card points at this heading (PR 1048).
+        data-tour={key === SCORE_KEY ? 'score' : undefined}
         aria-sort={sorted ? (detailSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
         onPointerDown={column?.onPointerDown}
         onClick={() => handleSort(key)}
