@@ -17,6 +17,7 @@ import {
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 import { cloudDeckMark } from './cloudDeckMark'
 import { grouped } from './numbers'
+import { BEST_WINDOW } from './score/bestWindow'
 
 /**
  * One column of the results table.
@@ -98,12 +99,20 @@ export const SCORE_COL: ColDef = {
   csv: (v) => String(Math.round(Number(v))),
 }
 
-/** The columns with the score after the name, on a report whose rows carry one. */
+/**
+ * When the score's hours fall (PR 1048, task 8): `Sat 8 AM to 4 PM`, beside
+ * the score it was made from. Keyed on the stretch's first hour, so a header
+ * sort runs earliest first; the cell reads the last hour from the same row.
+ */
+export const BEST_WINDOW_KEY = 'best_start_ms'
+export const BEST_WINDOW_COL: ColDef = { key: BEST_WINDOW_KEY, label: BEST_WINDOW }
+
+/** The columns with the score and its best window after the name, on a report whose rows carry one. */
 export function withScoreColumn(cols: readonly ColDef[], scored: boolean): ColDef[] {
   if (!scored) return [...cols]
   const at = cols.findIndex((c) => c.key === 'name')
   const cut = at === -1 ? 0 : at + 1
-  return [...cols.slice(0, cut), SCORE_COL, ...cols.slice(cut)]
+  return [...cols.slice(0, cut), SCORE_COL, BEST_WINDOW_COL, ...cols.slice(cut)]
 }
 
 /** The two safety-flag columns, in the order they close the table. */
@@ -161,7 +170,7 @@ export function heightDependentKey(key: string): boolean {
   if (key === 'elevation_ft') return true
   // The score reads the wind, the temperature and the cloud at the
   // destination's height, so it waits for the lookup too (record 0362).
-  if (key === SCORE_KEY) return true
+  if (key === SCORE_KEY || key === BEST_WINDOW_KEY) return true
   return HEIGHT_FAMILIES.some((family) => (FAMILY_KEYS[family] as readonly string[]).includes(key))
 }
 

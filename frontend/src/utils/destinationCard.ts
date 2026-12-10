@@ -40,8 +40,8 @@
 import type { DestinationResult, SortBy } from '../types'
 import { NOUN, SCORE_NOUN } from '../metrics'
 import { SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
-import { bestWindowLabel } from './score/bestWindow'
-import { solarDay } from './score/daylight'
+import { BEST_WINDOW, bestWindowLabel } from './score/bestWindow'
+import { stripDays } from './score/scoreStrip'
 import { SCORE_PARTS } from './score/windowScore'
 import { UNAVAILABLE } from './unavailableCell'
 import { type BasemapPoi, FEET_PER_METER, poiToPlace } from './basemapPoi'
@@ -55,7 +55,6 @@ import type { PointSection } from './pointReadout'
 import { coordinateLabel } from './points'
 import { type GroundState, SLOPE_FACT_CH, slopeFact } from './popup/groundFact'
 import {
-  type StripHour,
   bodyLines,
   cardButton,
   cardFooter,
@@ -339,9 +338,6 @@ export const SCORE_INFO_ATTR = 'data-score-info'
 /** The info button's accessible name. */
 export const SCORE_INFO_LABEL = 'About the Bluebird score'
 
-/** What the score section calls the stretch its number was made from. */
-const BEST_WINDOW = 'Best window'
-
 /** What the score section calls the sum of its lines. */
 const POINTS_LOST = 'Points lost'
 
@@ -350,34 +346,6 @@ function lossText(loss: number | null): string {
   return loss === null ? UNAVAILABLE : loss === 0 ? '0' : `-${loss}`
 }
 
-/**
- * Every daylight hour of the row's window that has a score, grouped by the
- * destination's own solar day, each marked in or out of the best stretch.
- */
-function stripDays(row: DestinationResult, times: readonly number[]): StripHour[][] {
-  const hours = row.score_hours
-  const lit = row.score_lit
-  if (!hours || !lit) return []
-  const start = row.best_start_ms ?? null
-  const end = row.best_end_ms ?? null
-  const days: StripHour[][] = []
-  let dayOf: number | null = null
-  hours.forEach((score, i) => {
-    const t = times[i]
-    if (score == null || !lit[i] || t === undefined) return
-    const day = solarDay(t, row.longitude)
-    if (day !== dayOf) {
-      days.push([])
-      dayOf = day
-    }
-    days[days.length - 1].push({
-      score,
-      color: colorOnScale(score, SCORE_SCALE),
-      best: start !== null && end !== null && t >= start && t < end,
-    })
-  })
-  return days
-}
 
 /**
  * A ranked row's score and where its points went, over its forecast (records
@@ -407,7 +375,7 @@ function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardVie
     open: sectionOpen(SCORE_SECTION, view.folds, view.analyzedAtMs != null),
     body:
       scoreHead(badge, BEST_WINDOW, when) +
-      hourStrip(stripDays(s.row, times)) +
+      hourStrip(stripDays(s.row, times).map((day) => day.map((h) => ({ ...h, color: colorOnScale(h.score, SCORE_SCALE) })))) +
       scoreLosses(
         SCORE_PARTS.map((name) => {
           const loss = lost[name]

@@ -986,6 +986,16 @@ has no hover to show a link by (record [0212](architectural-decision-records/021
 vertical pan (`CHART_PLOT_TOUCH`), so a sideways drag reads it.
 Record: [0142](architectural-decision-records/0142-sticky-name-column.md) Record: [0144](architectural-decision-records/0144-chart-reads-a-finger.md)
 
+Every other results row is banded on the `stripe` token, a step from the
+panel toward the well, so the hover's lift toward `raised` still shows on a
+banded row; the sticky Name cell follows the band (`group-even:bg-stripe`).
+Every ink a row carries clears 4.5:1 on a plain, a banded and a hovered row
+in both themes. A metric's heading spans its columns (`TABLE.headGroup`),
+centred with a rule under it. The score cell is the card's badge
+(`TABLE.scoreBadge`) and a strip of 2px bars (`TABLE.strip` and its parts),
+each bar's colour the score's own, laid inline.
+Record: [0367](architectural-decision-records/0367-the-results-table-groups-its-headings-bands-its-rows-and-names-the-best-window.md)
+
 ### Motion
 
 Two speeds, each the same both ways (#714). A menu or a card fades and slides

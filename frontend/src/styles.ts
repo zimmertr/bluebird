@@ -4161,6 +4161,22 @@ export const TABLE = {
   name: 'font-semibold text-ink-strong',
   score: 'font-semibold',
   /**
+   * The score cell (PR 1048, task 8): the card's badge, then the strip of the
+   * window's daylight hours. The badge's fill and ink are the score's own
+   * (`colorOnScale`, `scoreBadgeInk`), laid inline as every ranked cell's
+   * colour is, so this sets the shape alone.
+   */
+  scoreCell: 'inline-flex items-center gap-2 align-middle',
+  scoreBadge: `inline-flex h-5 min-w-7 items-center justify-center px-1 ${RADIUS.control} font-semibold`,
+  /** The strip: a day a group 2px apart, an hour a 2px bar 1px apart, 20px tall with its mark. */
+  strip: 'flex h-5 gap-0.5',
+  stripDay: 'flex gap-px',
+  stripHour: 'flex w-0.5 flex-col justify-end',
+  stripBar: 'w-full',
+  /** The mark under an hour of the best stretch, in the ink, as the card underlines it; and its empty twin. */
+  stripBest: 'mt-px h-px w-full bg-ink',
+  stripRest: 'mt-px h-px w-full',
+  /**
    * A header cell stands at the row's top edge (#825; record 0304): a
    * metric's header is two lines, its name over its unit (`headUnit`), and a
    * one-line header beside it (Name, Type, AQI) shares the first line with
@@ -4208,8 +4224,15 @@ export const TABLE = {
    * part the rows instead. `group` is load-bearing rather than decorative:
    * the rank cell's remove × appears on `group-hover`, so a row that forgets
    * it is a row that cannot be removed with a pointer.
+   *
+   * Every other row is banded a step from the panel toward the well
+   * (`stripe`, PR 1048 task 8), so a long row of numbers is followed by eye
+   * without a rule. Toward the well rather than toward `raised`, because the
+   * hover lifts a row toward `raised`, and a band the same way would leave a
+   * hovered banded row barely different from its neighbours. The marker
+   * card's table and the chart's card of readings keep their thin lines.
    */
-  row: 'group hover:bg-raised/30 transition-colors',
+  row: 'group even:bg-stripe hover:bg-raised/30 transition-colors',
   /**
    * A ranked row a press opens the marker popup from (#696; record 0143):
    * the pointer says the whole row answers, where it said so over the name
@@ -4233,7 +4256,7 @@ export const TABLE = {
    * body cell as it does now.
    */
   stickyNameCell:
-    'sticky left-0 z-[1] bg-panel bg-linear-to-r ' +
+    'sticky left-0 z-[1] bg-panel group-even:bg-stripe bg-linear-to-r ' +
     'group-hover:from-raised/30 group-hover:to-raised/30',
   /** The same column's header cell, on the header's fill. */
   stickyNameHead: 'sticky left-0 z-[1] bg-raised',
@@ -4261,7 +4284,7 @@ export const TABLE = {
    * of as `Bears Brea…`. A name that needs a third line ends in an ellipsis
    * on the second, and the popup a row tap opens shows it whole.
    */
-  nameText: 'min-w-0 text-left truncate max-lg:whitespace-normal max-lg:line-clamp-2',
+  nameText: 'min-w-0 flex-1 text-left truncate max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:leading-tight',
   /**
    * The rank cell's two faces, the number and the remove ×, laid in ONE grid
    * cell so the column is as wide as the wider face at all times and a hover

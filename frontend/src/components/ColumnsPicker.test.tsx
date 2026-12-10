@@ -188,7 +188,7 @@ describe('reordering', () => {
     grip(COLUMNS[0].label as string).focus()
     await user.keyboard('{ArrowUp}')
     // The last row is a metric's heading, whose grip carries its columns.
-    grip(headerGroups(COLUMNS).at(-1)!.label).focus()
+    grip(headerGroups(COLUMNS).slice(-1)[0].label).focus()
     await user.keyboard('{ArrowDown}')
     expect(onColumnMove).not.toHaveBeenCalled()
   })

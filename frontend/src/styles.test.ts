@@ -3456,6 +3456,40 @@ describe('the sticky Name column', () => {
   })
 })
 
+// Every other results row is banded (PR 1048, task 8), a step from the
+// panel toward the well, and every ink a row carries clears AA on a plain
+// row, a banded one and a hovered one, in both themes. Hovered is the hover's
+// tint over the panel, since the hover replaces the band.
+describe('the score cell', () => {
+  // The card's badge at the table's 20px row, then the strip of the window's
+  // hours in 2px bars, the best stretch marked in the ink (PR 1048, task 8);
+  // the name fills its cell, so the link out stands at the cell's edge.
+  it("draws the badge and the strip at the row's height", () => {
+    expect(words(STYLES.TABLE.scoreBadge)).toEqual(expect.arrayContaining(['h-5', RADIUS.control, 'font-semibold']))
+    expect(words(STYLES.TABLE.strip)).toContain('h-5')
+    expect(words(STYLES.TABLE.stripHour)).toContain('w-0.5')
+    expect(words(STYLES.TABLE.stripBest)).toContain('bg-ink')
+    expect(words(STYLES.TABLE.stripRest)).not.toContain('bg-ink')
+    expect(words(STYLES.TABLE.nameText)).toEqual(expect.arrayContaining(['flex-1', 'max-lg:leading-tight']))
+  })
+})
+
+describe('banded rows', () => {
+  it('bands every other row and keeps every ink in a row above AA, hovered or not', () => {
+    expect(words(STYLES.TABLE.row)).toContain('even:bg-stripe')
+    expect(words(STYLES.TABLE.stickyNameCell)).toContain('group-even:bg-stripe')
+    const alpha = alphaOf(STYLES.TABLE.row, 'hover:bg')
+    for (const paint of [(name: string) => dark(name), light]) {
+      const panel = paint('panel')
+      const grounds = [panel, paint('stripe'), over(paint(token(STYLES.TABLE.row, 'hover:bg')), alpha, panel)]
+      expect(paint('stripe')).not.toBe(panel)
+      for (const ink of ['ink-strong', 'ink', 'ink-soft']) {
+        for (const ground of grounds) expect(ratio(paint(ink), ground), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})
+
 // A finger reads the chart sideways and scrolls the sheet up and down
 // (#336; record 0144).
 describe('the chart under a finger', () => {

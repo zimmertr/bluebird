@@ -10,6 +10,7 @@ import { geoKey } from '../utils/points'
 import { pendingChartRow, rankText, rowKeys } from '../utils/results/resultsCells'
 import { useChartBox } from '../hooks/useChartBox'
 import { TEXT } from '../styles'
+import { longerThanAWeek, sharedBestWindow } from '../utils/score/bestWindow'
 import ResultsTableHeader from './ResultsTableHeader'
 import ResultsTableRow, { FireClock, NoteTargetsContext, type NoteTargets, PendingRow } from './ResultsTableRow'
 
@@ -215,6 +216,13 @@ function ResultsTable({
     return notes
   }, [orderedColumns, partialNote, terrainShown, noteTargets])
 
+  // The best window most of the rows share, named over the table (PR 1048,
+  // task 8). None for a single hour, which every row shares.
+  const sharedWindow = useMemo(
+    () => (pointSample ? null : sharedBestWindow(results, longerThanAWeek(results[0]?.series_times ?? times ?? []))),
+    [results, pointSample, times],
+  )
+
   // Every data cell is sized by the same widths the header resizes.
   const widths = columnWidths ?? NO_WIDTHS
   const tableRef = useRef<HTMLTableElement>(null)
@@ -227,6 +235,7 @@ function ResultsTable({
     // No overflow here — the panel's scroll container in ResultsPanels.tsx owns both
     // axes so the horizontal scrollbar stays pinned to the visible bottom.
     <div>
+      {sharedWindow && <p className={`${TEXT.control} px-2 pt-2 pb-1`}>Best windows mostly {sharedWindow}</p>}
       {/* The table's base type is set once here so every cell inherits it and
           only the ranked columns' inline colors override. */}
       {/* The browser suite finds the results by this rather than as the page's

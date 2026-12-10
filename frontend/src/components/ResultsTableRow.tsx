@@ -12,7 +12,10 @@ import {
   readAtTerrainHeight,
   type ColDef,
   SCORE_KEY,
+  BEST_WINDOW_KEY,
 } from '../utils/tableColumns'
+import { bestWindowShort, longerThanAWeek } from '../utils/score/bestWindow'
+import ScoreCell from './ScoreCell'
 import {
   checkRunning,
   fireLoadingFrame,
@@ -204,7 +207,9 @@ function NameTd({ cellClass, widths, label, name, onCenter, link }: NameTdProps)
       {sized(
         widths,
         'name',
-        <span className={`flex min-w-0 items-center gap-1.5 ${widths.name === undefined ? TABLE.nameCap : ''}`}>
+        // As wide as the cell, so the link out stands at its right edge and
+        // the links form a column down the table at every width.
+        <span className={`flex w-full min-w-0 items-center gap-1.5 ${widths.name === undefined ? TABLE.nameCap : ''}`}>
           <button
             onClick={onCenter}
             // Where the keyboard lands when a restore brings the row back (`ResultsSheet`).
@@ -452,6 +457,19 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   const face =
     key === 'name' ? TABLE.name : key === 'type' ? '' : key === SCORE_KEY ? `${FIGURES} ${TABLE.score}` : FIGURES
   const cellClass = `${TABLE.cell}${align} whitespace-nowrap ${face}`.trimEnd()
+  // The score as the card's badge with the strip of its hours, and the
+  // stretch it was made from beside it (PR 1048, task 8).
+  const rowTimes = row.series_times ?? ctx.times ?? []
+  if (key === SCORE_KEY) {
+    return <td className={cellClass}>{sized(ctx.widths, key, <ScoreCell row={row} times={rowTimes} />)}</td>
+  }
+  if (key === BEST_WINDOW_KEY && row.best_end_ms != null) {
+    return (
+      <td className={cellClass}>
+        {sized(ctx.widths, key, bestWindowShort(Number(raw), row.best_end_ms, longerThanAWeek(rowTimes)))}
+      </td>
+    )
+  }
   if (key === 'name') {
     return <NameTd cellClass={cellClass} widths={ctx.widths} label={display} name={row.name} onCenter={ctx.onCenter} link={row} />
   }

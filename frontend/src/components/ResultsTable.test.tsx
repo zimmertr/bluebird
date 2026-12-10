@@ -417,3 +417,24 @@ describe('a footnote mark', () => {
     expect(window.location.hash).toBe(hash)
   })
 })
+
+// The best window most rows share, named over the table (PR 1048, task 8).
+describe('the shared best window', () => {
+  const at = (hour: number) => new Date(2026, 11, 12, hour).getTime()
+  const best = (from: number, to: number) => ({ best_start_ms: at(from), best_end_ms: at(to) })
+  const place = (n: number, from: number, to: number) => resultRow({ name: `Peak ${n}`, latitude: 46 + n, ...best(from, to) })
+
+  it('names the stretch most rows share', () => {
+    render(<ResultsTable {...props({ results: [place(1, 8, 16), place(2, 8, 16)] })} />)
+    expect(screen.getByText('Best windows mostly Sat, 8 AM to 4 PM')).toBeTruthy()
+  })
+
+  it('names none where the rows share none, or for a single hour', () => {
+    const { rerender } = render(
+      <ResultsTable {...props({ results: [place(1, 8, 16), place(2, 9, 17), place(3, 10, 18)] })} />,
+    )
+    expect(screen.queryByText(/^Best windows mostly/)).toBeNull()
+    rerender(<ResultsTable {...props({ pointSample: true, results: [place(1, 8, 16), place(2, 8, 16)] })} />)
+    expect(screen.queryByText(/^Best windows mostly/)).toBeNull()
+  })
+})
