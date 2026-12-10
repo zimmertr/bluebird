@@ -62,6 +62,9 @@ function SummaryNames({ names }: { names: readonly string[] }) {
       ) : (
         <>
           <span className={CARD_SECTION.first}>{names[0]}</span>
+          {/* The space between the two is the name's, which drops one that
+              opens an element; the span's own draws it, a flex row drawing
+              none between items. */}{' '}
           <span className={CARD_SECTION.more}>{` and ${names.length - 1} more`}</span>
         </>
       )}

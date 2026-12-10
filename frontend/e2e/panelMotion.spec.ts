@@ -110,7 +110,9 @@ test('the card opens each section on its own, and a collapsed one says what it i
   await expect(head('Destinations')).toHaveAttribute('aria-expanded', 'true')
   await expect(head('Forecast')).toHaveAttribute('aria-expanded', 'true')
   await expect(head('Metrics')).toHaveAttribute('aria-expanded', 'false')
-  await expect(head('Metrics')).toHaveText('Metrics Highest Bluebird score')
+  // By the name a reader hears: a folded line keeps a hidden copy of itself
+  // to measure whether it fits.
+  await expect(head('Metrics')).toHaveAccessibleName('Metrics Highest Bluebird score')
 
   // Opening Metrics leaves the other two open.
   await head('Metrics').click()
@@ -120,8 +122,8 @@ test('the card opens each section on its own, and a collapsed one says what it i
 
   await head('Destinations').click()
   await head('Forecast').click()
-  await expect(head('Destinations')).toHaveText('Destinations None yet')
-  await expect(head('Forecast')).toHaveText('Forecast Current, NOAA GFS')
+  await expect(head('Destinations')).toHaveAccessibleName('Destinations None yet')
+  await expect(head('Forecast')).toHaveAccessibleName('Forecast Current, NOAA GFS')
   await expect(page.locator('aside').getByRole('button', { name: /^Search by area/ })).toBeHidden()
 
   // With all three open the card scrolls inside itself, never taller than the
@@ -149,15 +151,15 @@ test('the chips stand under the card where the legend has room, and beside it wh
     return l.x > c.x + c.width ? 'beside' : l.y >= c.y + c.height ? 'under' : 'over'
   }
 
-  // Destinations and Forecast open on arrival: the card leaves the legend
-  // nothing under it in a 760px window, so the chips are the map's first row
-  // beside it.
+  // Every section open: the card leaves the legend nothing under it in a
+  // 760px window, so the chips are the map's first row beside it.
+  await head('Metrics').click()
   await expect.poll(where).toBe('beside')
   expect((await layers.boundingBox())!.y).toBe(MAP_INSET_PX)
 
-  // Collapsed, the card is at its shortest and the chips stand under it.
-  await head('Destinations').click()
-  await head('Forecast').click()
+  // Every section folded, the card is at its shortest and the chips stand
+  // under it.
+  for (const name of ['Destinations', 'Forecast', 'Metrics']) await head(name).click()
   await expect.poll(where).toBe('under')
   const shut = (await card.boundingBox())!
   expect((await layers.boundingBox())!.y).toBe(shut.y + shut.height + 12)
