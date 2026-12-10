@@ -225,18 +225,40 @@ export function scoreRow(
 }
 
 /**
+ * The scored copy of each row a run has already drawn, so a row that arrives
+ * is scored once rather than at every batch after it (record 0362). Good for
+ * one grid of hours and one trip length: `scoreCache` hands out a new one
+ * whenever either changes.
+ */
+export interface ScoreCache {
+  times: readonly number[]
+  tripHours: number
+  rows: WeakMap<DestinationResult, DestinationResult>
+}
+
+/** `held` if it still fits the grid and the trip, or a fresh cache that does. */
+export function scoreCache(held: ScoreCache | null, times: readonly number[], tripHours: number): ScoreCache {
+  if (held && held.times === times && held.tripHours === tripHours) return held
+  return { times, tripHours, rows: new WeakMap() }
+}
+
+/**
  * The field with each row's score, best stretch and hours laid on it, for
  * `presentResults` to rank by. A new array of new rows, since a row is shared
- * with the held field.
+ * with the held field. With a cache, a row already scored on the same grid
+ * and trip length comes back as the same scored object.
  */
 export function scoreRows(
   rows: readonly DestinationResult[],
   times: readonly number[],
   tripHours: number = DEFAULT_TRIP_HOURS,
+  cache?: ScoreCache,
 ): DestinationResult[] {
   return rows.map((row) => {
+    const hit = cache?.rows.get(row)
+    if (hit) return hit
     const s = scoreRow(row, times, tripHours)
-    return {
+    const scored: DestinationResult = {
       ...row,
       score: s.score,
       score_exact: s.exact,
@@ -247,6 +269,8 @@ export function scoreRows(
       score_lit: s.lit,
       score_lost: s.lost,
     }
+    cache?.rows.set(row, scored)
+    return scored
   })
 }
 

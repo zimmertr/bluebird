@@ -138,7 +138,7 @@ Where no day in the window has as much daylight as the trip, the stretch is the 
 A factor the forecast has no answer for costs nothing, and its line on a result's card reads `N/A`. Two cases come up:
 
 - **Air Quality** - its forecast reaches about five days, so the hours past that are scored without it.
-- **Cloud** - a window from the archive has no cloud deck, and neither does an analysis whose cloud request failed.
+- **Cloud** - a window from the archive has no cloud deck, because the archive keeps no humidity above the ground.
 
 An hour with no answer for any of the five has no score, and a destination with no such hour is ranked last.
 

@@ -105,11 +105,22 @@ describe('usePresentedReport', () => {
       expect(stretch({ ...KNOBS, tripHours: 12 })).toBe(12)
     })
 
-    // A row that arrives mid-run has no air quality and no cloud yet, so its
-    // score waits for the run to finish.
-    it('leaves a run\'s arriving rows unscored', () => {
-      const { result } = renderHook(() => usePresentedReport(scoredInputs({ arriving: true })))
-      for (const row of result.current.results) expect(row.score).toBeUndefined()
+    // A row arrives with everything its score reads (record 0362), so it is
+    // scored as it lands, and once: the next batch hands back the same
+    // scored row rather than working it out again.
+    it('scores a run\'s arriving rows, each once', () => {
+      const { result, rerender } = renderHook((p: PresentedReportInputs) => usePresentedReport(p), {
+        initialProps: scoredInputs({ arriving: true }),
+      })
+      for (const row of result.current.results) expect(row.score).toEqual(expect.any(Number))
+      const before = new Map(result.current.results.map((r) => [r.name, r]))
+      // The next batch: the same drawn rows and one more.
+      const more = resultRow({ name: 'More', latitude: 47, longitude: -121.9, series: hourly(10) })
+      rerender(scoredInputs({ arriving: true, universe: [windy, calm, more] }))
+      const after = new Map(result.current.results.map((r) => [r.name, r]))
+      expect(after.get('Calm')).toBe(before.get('Calm'))
+      expect(after.get('Windy')).toBe(before.get('Windy'))
+      expect(after.get('More')?.score).toEqual(expect.any(Number))
     })
 
     // The tutorial's demonstration teaches a ranking on one metric, and its

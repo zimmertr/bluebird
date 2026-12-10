@@ -496,44 +496,26 @@ describe('what the reader sees', () => {
     expect(result.current).toMatchObject({ error: null, refusal: null, response: null, universe: null, analyzed: null, failedView: null })
   })
 
-  // Record 0359: a score reads the air quality and the cloud column, which
-  // land when the run finishes, so under a score ranking the rows that arrive
-  // early are held back, and the report lands whole.
-  it('shows no arriving rows while the score ranks, and commits the report whole', async () => {
-    // A run that announces its rows, then waits to be let go.
-    const held = () => {
-      const gate = { release: () => {} }
-      ranked.mockImplementationOnce(async (_r, _c, _s, _e, cb) => {
-        cb!.onPartial!(ROWS, [1])
-        await new Promise<void>((r) => (gate.release = r))
-        return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), late: null, lateSnow: null }
-      })
-      return gate
-    }
+  // Record 0362: a row arrives with everything its score reads, so the rows
+  // show as they land under every ranking, the score's included.
+  it('shows the rows as they land, and commits the report whole', async () => {
+    const gate = { release: () => {} }
+    ranked.mockImplementationOnce(async (_r, _c, _s, _e, cb) => {
+      cb!.onPartial!(ROWS, [1])
+      await new Promise<void>((r) => (gate.release = r))
+      return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), late: null, lateSnow: null }
+    })
     const { result } = renderHook(() => useAnalyze())
-    const scored = held()
     let run!: Promise<boolean>
     act(() => {
-      run = result.current.analyze(REQUEST, 'days', { byScore: true })
-    })
-    await vi.waitFor(() => expect(ranked).toHaveBeenCalledTimes(1))
-    expect(result.current).toMatchObject({ arriving: false, universe: null, response: null })
-    await act(async () => {
-      scored.release()
-      await run
-    })
-    expect(result.current).toMatchObject({ arriving: false, universe: ROWS, response: DATA, analysisSeq: 1 })
-    // A metric ranking shows them as they land.
-    const ranking = held()
-    act(() => {
-      run = result.current.analyze({ ...REQUEST, forecast_model: 'ecmwf_ifs025' }, 'days', { byScore: false })
+      run = result.current.analyze(REQUEST, 'days')
     })
     await vi.waitFor(() => expect(result.current.arriving).toBe(true))
     await act(async () => {
-      ranking.release()
+      gate.release()
       await run
     })
-    expect(result.current.arriving).toBe(false)
+    expect(result.current).toMatchObject({ arriving: false, universe: ROWS, response: DATA, analysisSeq: 1 })
   })
 
   // #560: a run that does not finish changes nothing. Its rows go with it,

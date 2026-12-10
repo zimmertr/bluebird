@@ -123,15 +123,6 @@ export interface AnalyzeOptions {
    */
   knownTypes?: Readonly<Record<string, string>>
   /**
-   * Whether the score ranks the report (record 0359). Its rows then wait for
-   * the run to finish rather than arriving batch by batch: a score reads the
-   * air quality and the cloud column, which land at the end, so a field
-   * ranked on it early would be ranked on numbers that then change. The
-   * rule an air-quality ranking already follows (`onPartial` in
-   * clientAnalyze.ts).
-   */
-  byScore?: boolean
-  /**
    * The elevations the browser looked up ahead of the click (#673): what it
    * knows now, when it will know more, and where this run's own answer goes.
    */

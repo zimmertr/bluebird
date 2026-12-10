@@ -156,6 +156,9 @@ export const LEAD_KEYS: ReadonlySet<string> = new Set(['name', 'type', 'elevatio
  */
 export function heightDependentKey(key: string): boolean {
   if (key === 'elevation_ft') return true
+  // The score reads the wind, the temperature and the cloud at the
+  // destination's height, so it waits for the lookup too (record 0362).
+  if (key === SCORE_KEY) return true
   return HEIGHT_FAMILIES.some((family) => (FAMILY_KEYS[family] as readonly string[]).includes(key))
 }
 

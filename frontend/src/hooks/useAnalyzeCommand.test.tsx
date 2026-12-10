@@ -51,7 +51,6 @@ function recorder(over: Partial<AnalyzeCommandInputs> = {}) {
     comparedModels: [],
     limit: 200,
     sortBy: 'precip_total_in',
-    byScore: false,
     sortDesc: false,
     constraints: NO_CONSTRAINTS,
     universe: FIELD,

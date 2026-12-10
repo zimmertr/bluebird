@@ -9,7 +9,7 @@ import { geoKey } from '../utils/points'
 import { type PresentationKnobs, presentResults } from '../utils/present'
 import { isRankingOrder } from '../utils/sortResults'
 import { SCORE_KEY, type SortDir, type SortKey } from '../utils/tableColumns'
-import { scoreRows } from '../utils/score/windowScore'
+import { DEFAULT_TRIP_HOURS, type ScoreCache, scoreCache, scoreRows } from '../utils/score/windowScore'
 import { grouped } from '../utils/numbers'
 
 // Stands in for the analysis snapshot's covered set before the first analysis.
@@ -138,18 +138,22 @@ export function usePresentedReport({
   const times = response?.times
   // The tutorial's demonstration is not scored: its cards teach a ranking on
   // one metric, and its marker card is sized to stand whole over the sheet.
-  // Nor are a run's rows while they arrive: they carry no air quality and no
-  // cloud until the run commits, so a score then would be a number that
-  // changes at the end, and the whole field would be scored again at every
-  // batch (58 ms for 946 rows over four days, measured 2026-12-08).
-  const scorable = demoKnobs === null && !arriving
+  // A run's rows are scored as they arrive (record 0362): a row is drawn only
+  // once everything its score reads has landed or finally failed, so the
+  // number it lands with is the one it keeps.
+  const scorable = demoKnobs === null
   // Its own value so a sort, cap or bound change, which rebuilds the knobs,
   // re-presents the same scores, and a new trip length re-scores them.
-  const tripHours = knobs.tripHours
-  const scored = useMemo(
-    () => (scorable && universe !== null && times ? scoreRows(universe, times, tripHours) : universe),
-    [scorable, universe, times, tripHours],
-  )
+  const tripHours = knobs.tripHours ?? DEFAULT_TRIP_HOURS
+  // The rows a run has drawn keep their identity from batch to batch, so each
+  // is scored once rather than the whole field at every batch (58 ms for 946
+  // rows over four days, measured 2026-12-08).
+  const scoreCacheRef = useRef<ScoreCache | null>(null)
+  const scored = useMemo(() => {
+    if (!scorable || universe === null || !times) return universe
+    scoreCacheRef.current = scoreCache(scoreCacheRef.current, times, tripHours)
+    return scoreRows(universe, times, tripHours, scoreCacheRef.current)
+  }, [scorable, universe, times, tripHours])
   const presented = useMemo(
     () => presentResults(scored, knobs, removedKeys),
     [scored, knobs, removedKeys],

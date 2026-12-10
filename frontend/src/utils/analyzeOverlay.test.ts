@@ -1,14 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
   AQI_TAIL_MESSAGE,
-  CLOUD_TAIL_MESSAGE,
-  cloudTailMessage,
   composeOverlay,
   ELEVATION_MESSAGE,
   OverlayInputs,
   RETRIEVING_MESSAGE,
   SEARCHING_MESSAGE,
-  tailMessage,
 } from './analyzeOverlay'
 
 const idle: OverlayInputs = {
@@ -141,45 +138,18 @@ describe('composeOverlay', () => {
   })
 })
 
-// What the run still waits on once the weather has answered (#579): air
-// quality first, then the cloud column, one label at a time.
+// What the run still waits on once the forecasts have answered (#579): air
+// quality, the one fetch a row can be held back by (record 0362).
 describe('the tail label', () => {
-  it('names air quality while it is the one still out', () => {
-    expect(tailMessage({ aqi: true, cloud: false })).toBe('Retrieving air quality…')
-  })
-
-  it('names the cloud data while it is the one still out', () => {
-    expect(tailMessage({ aqi: false, cloud: true })).toBe('Retrieving cloud data…')
-  })
-
-  it('names air quality first while both are out', () => {
-    expect(tailMessage({ aqi: true, cloud: true })).toBe(AQI_TAIL_MESSAGE)
-  })
-
-  it('names nothing once neither is out', () => {
-    expect(tailMessage({ aqi: false, cloud: false })).toBeNull()
-  })
-
-  it('carries the cloud column\'s count in the approved words (#849)', () => {
-    expect(cloudTailMessage(50, 100, 'peak')).toBe('Retrieving cloud data: 50 of 100 peaks…')
-    const view = composeOverlay({
-      ...idle,
-      analyzeLoading: true,
-      statusMessage: cloudTailMessage(50, 100, 'peak'),
-      rankedProgress: { processed: 100, total: 100 },
-    })
-    expect(view).toMatchObject({ message: 'Retrieving cloud data: 50 of 100 peaks…' })
-  })
-
   it('replaces the forecast count and keeps the full bar', () => {
     const view = composeOverlay({
       ...idle,
       analyzeLoading: true,
-      statusMessage: CLOUD_TAIL_MESSAGE,
+      statusMessage: AQI_TAIL_MESSAGE,
       rankedProgress: { processed: 40, total: 40 },
     })
     expect(view).toMatchObject({
-      message: 'Retrieving cloud data…',
+      message: 'Retrieving air quality…',
       progress: { processed: 40, total: 40, percent: 100 },
     })
   })

@@ -417,8 +417,9 @@ afterEach(() => {
 
 describe('runClientAnalysis', () => {
   // #803, D2: the backstop for a field no count priced before Analyze. Three
-  // destinations over one day cost 3 x (1.6 weather + 1 cloud) = 7.8 weighted
-  // calls on the forecast host and 3 on the air-quality host, and a compared
+  // destinations over one day cost 3 x 2.5 = 7.5 weighted calls on the
+  // forecast host, the weather's 16 variables and the cloud's 9 in one
+  // request (record 0362), and 3 on the air-quality host, and a compared
   // model adds the shown rows' weather to the forecast host.
   it('refuses a field past the hourly budget on any host before it fetches anything', async () => {
     stubOpenMeteo(THREE_PRECIPS)
@@ -433,7 +434,7 @@ describe('runClientAnalysis', () => {
     // REQUEST shows two rows: one compared model adds 2 x 1.6.
     await expect(run(10, 1)).rejects.toThrow(spendDetail(11, 10))
     expect(fetch).not.toHaveBeenCalled()
-    // The hosts are not summed: 7.8 and 3 each fit under 8.
+    // The hosts are not summed: 7.5 and 3 each fit under 8.
     const out = await run(8)
     expect(out.universe).toHaveLength(3)
   })
@@ -494,8 +495,7 @@ describe('runClientAnalysis', () => {
   it('announces batches for a point sample too, not only a date range (#337)', async () => {
     // A "Current" window is one hour, so `assemble` returns a single stamp and
     // the collapsed columns. Nothing about the partial path keys on the window
-    // shape, and this pins that: the only thing that suppresses an announcement
-    // is an air-quality ranking, in the test below.
+    // shape, and this pins that.
     const many = Array.from({ length: 60 }, (_, i) => ({
       name: `P${i}`,
       latitude: i + 1,
@@ -515,9 +515,9 @@ describe('runClientAnalysis', () => {
     expect(out.response.times).toHaveLength(1)
   })
 
-  it('announces nothing while ranking by air quality (#337)', async () => {
-    // Air quality resolves after the weather fetch, so a partial field ranked
-    // by it would be ranked on nulls.
+  // Record 0362: a row is drawn with its air quality in, so a partial field
+  // ranked by it is ranked on the numbers the report will commit.
+  it('announces the field as it lands under an air-quality ranking too', async () => {
     const many = Array.from({ length: 60 }, (_, i) => ({
       name: `P${i}`,
       latitude: i + 1,
@@ -534,7 +534,7 @@ describe('runClientAnalysis', () => {
       endMs,
       { nowMs: startMs, onPartial: (rows) => rounds.push(rows.length) },
     )
-    expect(rounds).toEqual([])
+    expect(rounds.at(-1)).toBe(60)
   })
 
   it('fetches air quality for every candidate, not just the rows it returns', async () => {
@@ -646,15 +646,12 @@ describe('runClientAnalysis', () => {
       'fetch',
       vi.fn(async (url: string) => {
         const count = new URL(url).searchParams.get('latitude')!.split(',').length
-        const isWeather = new URL(url).hostname === 'api.open-meteo.com'
-        const isCloud = isCloudRequest(url)
-        if (isWeather && !isCloud) asked.push(count)
+        const isForecast = new URL(url).hostname === 'api.open-meteo.com'
+        if (isForecast) asked.push(count)
         return fakeResponse(
-          isCloud
-            ? cloudBody(new Array(count).fill(50))
-            : isWeather
-              ? weatherBody([0.05])
-              : Array.from({ length: count }, () => ({ hourly: { time: [], us_aqi: [] } })),
+          isForecast
+            ? merged(weatherBody([0.05]), asksCloud(url) ? cloudBody(new Array(count).fill(50)) : null)
+            : Array.from({ length: count }, () => ({ hourly: { time: [], us_aqi: [] } })),
         )
       }),
     )
@@ -666,9 +663,10 @@ describe('runClientAnalysis', () => {
       endMs,
       { nowMs: startMs, reuse: { rows: first.universe, times: first.response.times ?? [] } },
     )
+    // One request for the one new place, carrying its cloud column too: the
+    // held rows keep the column they carry, like their weather.
     expect(asked).toEqual([1])
-    // The held rows keep the cloud column they carry, like their weather.
-    expect(vi.mocked(fetch).mock.calls.filter(([url]) => isCloudRequest(url as string))).toHaveLength(1)
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => asksCloud(url as string))).toHaveLength(1)
     expect(out.response.total_queried).toBe(4)
     // 'New' at 0.05 doubled is 0.1, so it ranks ahead of Dry's 0.2.
     expect(out.universe.map((r) => r.name)).toEqual(['New', 'Dry', 'Mid', 'Wet'])
@@ -762,7 +760,6 @@ describe('runClientAnalysis', () => {
       late: null,
       lateSnow: null,
       aqiFailed: new Set(),
-      cloudFailed: false,
     })
   })
 
@@ -864,12 +861,28 @@ function cloudBody(rh925s: number[]) {
   }))
 }
 
-// The cloud request goes to the weather host too, so it is told apart by what
-// it asks for rather than where it goes.
-function isCloudRequest(url: string) {
+// What a forecast request asks for: an analysis asks the weather and the
+// cloud column in one request (record 0362), so a fake answers each part the
+// request names, merged item by item.
+function asks(url: string, variable: string) {
   // The pod's snow depth answer is a relative path and no forecast (#849).
   if (url.startsWith('/api/')) return false
-  return (new URL(url).searchParams.get('hourly') ?? '').includes('relative_humidity_2m')
+  return (new URL(url).searchParams.get('hourly') ?? '').split(',').includes(variable)
+}
+const asksCloud = (url: string) => asks(url, 'relative_humidity_2m')
+const asksWeather = (url: string) => asks(url, 'precipitation')
+
+type Item = { hourly?: Record<string, unknown>; hourly_units?: Record<string, string>; elevation?: number }
+function merged(...parts: (Item[] | null)[]): Item[] {
+  const lists = parts.filter((p): p is Item[] => p !== null)
+  return lists[0].map((_, i) => {
+    const items = lists.map((l) => l[i])
+    return {
+      ...Object.assign({}, ...items),
+      hourly: Object.assign({}, ...items.map((it) => it.hourly)),
+      hourly_units: Object.assign({}, ...items.map((it) => it.hourly_units ?? {})),
+    }
+  })
 }
 
 // The deck each 925 hPa humidity puts between 762 m and 1457 m, in whole feet:
@@ -885,11 +898,12 @@ function stubWithCloud(precips: number[], rh925s: number[], cloudCounts: number[
       let body: unknown
       if (host !== 'api.open-meteo.com') {
         body = Array.from({ length: count }, () => ({ hourly: { time: [], us_aqi: [] } }))
-      } else if (isCloudRequest(url)) {
-        cloudCounts.push(count)
-        body = cloudBody(rh925s.slice(0, count))
       } else {
-        body = weatherBody(precips.slice(0, count))
+        if (asksCloud(url)) cloudCounts.push(count)
+        body = merged(
+          asksWeather(url) ? weatherBody(precips.slice(0, count)) : null,
+          asksCloud(url) ? cloudBody(rh925s.slice(0, count)) : null,
+        )
       }
       return fakeResponse(body)
     }),
@@ -908,21 +922,23 @@ function stubTerrain() {
       let body: unknown
       if (host !== 'api.open-meteo.com') {
         body = Array.from({ length: count }, () => ({ hourly: { time: [], us_aqi: [] } }))
-      } else if (isCloudRequest(url)) {
-        body = cloudBody(new Array(count).fill(50)).map((item) => ({ ...item, elevation: 2438.4 }))
       } else {
-        body = weatherBody(new Array(count).fill(0)).map((item) => ({
-          ...item,
-          elevation: 2438.4,
-          hourly: {
-            ...item.hourly,
-            wind_speed_925hPa: [7, 7],
-            wind_speed_850hPa: [10, 10],
-            wind_speed_700hPa: [30, 30],
-            wind_speed_600hPa: [40, 40],
-            wind_speed_500hPa: [50, 50],
-          },
-        }))
+        body = merged(
+          asksWeather(url)
+            ? weatherBody(new Array(count).fill(0)).map((item) => ({
+                ...item,
+                hourly: {
+                  ...item.hourly,
+                  wind_speed_925hPa: [7, 7],
+                  wind_speed_850hPa: [10, 10],
+                  wind_speed_700hPa: [30, 30],
+                  wind_speed_600hPa: [40, 40],
+                  wind_speed_500hPa: [50, 50],
+                },
+              }))
+            : null,
+          asksCloud(url) ? cloudBody(new Array(count).fill(50)) : null,
+        ).map((item) => ({ ...item, elevation: 2438.4 }))
       }
       return fakeResponse(body)
     }),
@@ -1050,28 +1066,21 @@ describe('runClientAnalysis and the cloud column', () => {
     expect(out.universe.every((r) => r.series && Array.isArray(r.series.cloud_deck_ft))).toBe(true)
   })
 
-  // Record 0203: the forecast host allows four open requests, and the weather
-  // goes out first so the progress line moves from the first round. Two
-  // hundred places are four batches of each, so the first four requests the
-  // host sees are the weather's and the cloud's queue behind them.
-  it('sends the weather batches before the cloud batches on the forecast host', async () => {
-    const order: string[] = []
+  // Record 0362: one request a batch carries the weather and the cloud
+  // column, so two hundred places are four forecast requests, not eight, and
+  // a row's two columns land together.
+  it('asks for the weather and the cloud column in one request a batch', async () => {
+    const asked: { weather: boolean; cloud: boolean }[] = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         const host = new URL(url).hostname
         const count = new URL(url).searchParams.get('latitude')!.split(',').length
-        let body: unknown
         if (host !== 'api.open-meteo.com') {
-          body = Array.from({ length: count }, () => ({ hourly: { time: [], us_aqi: [] } }))
-        } else if (isCloudRequest(url)) {
-          order.push('cloud')
-          body = cloudBody(new Array(count).fill(50))
-        } else {
-          order.push('weather')
-          body = weatherBody(new Array(count).fill(0))
+          return fakeResponse(Array.from({ length: count }, () => ({ hourly: { time: [], us_aqi: [] } })))
         }
-        return fakeResponse(body)
+        asked.push({ weather: asksWeather(url), cloud: asksCloud(url) })
+        return fakeResponse(merged(weatherBody(new Array(count).fill(0)), cloudBody(new Array(count).fill(50))))
       }),
     )
     const many = Array.from({ length: 200 }, (_, i) => ({
@@ -1081,9 +1090,9 @@ describe('runClientAnalysis and the cloud column', () => {
     }))
     const dests = customRows(many).map((d) => ({ ...d, elevation_ft: 328 }))
     const out = await runClientAnalysis({ ...REQUEST, limit: 200 }, dests, startMs, endMs, { nowMs: startMs })
-    expect(order.slice(0, 4)).toEqual(['weather', 'weather', 'weather', 'weather'])
-    expect(order.filter((k) => k === 'cloud')).toHaveLength(4)
+    expect(asked).toEqual(new Array(4).fill({ weather: true, cloud: true }))
     expect(out.universe).toHaveLength(200)
+    expect(out.universe.every((r) => r.cloud_deck_min_ft === DECK_AT_RH_925[50])).toBe(true)
   })
 
   it('ranks on it when the ranking names it', async () => {
@@ -1110,17 +1119,20 @@ describe('runClientAnalysis and the cloud column', () => {
     expect(out.universe[0].series?.cloud_deck_ft).toEqual([3640, 3640])
   })
 
-  it('announces no partial field under a cloud ranking', async () => {
+  // Record 0362: every announced row carries its cloud column already.
+  it('announces the field under a cloud ranking, each row with its deck', async () => {
     stubWithCloud(THREE_PRECIPS, [90, 60, 80])
-    const rounds: number[] = []
+    const rounds: DestinationResult[][] = []
+    const dests = customRows(THREE).map((d) => ({ ...d, elevation_ft: 328 }))
     await runClientAnalysis(
       { ...REQUEST, sort_by: 'cloud_deck_min_ft' },
-      customRows(THREE),
+      dests,
       startMs,
       endMs,
-      { nowMs: startMs, onPartial: (rows) => rounds.push(rows.length) },
+      { nowMs: startMs, onPartial: (rows) => rounds.push(rows) },
     )
-    expect(rounds).toEqual([])
+    expect(rounds.at(-1)).toHaveLength(3)
+    expect(rounds.flat().every((r) => r.cloud_deck_min_ft != null)).toBe(true)
   })
 
   // A held row carries the column already, like its weather, so a re-rank on
@@ -1143,42 +1155,90 @@ describe('runClientAnalysis and the cloud column', () => {
     expect(vi.mocked(fetch)).not.toHaveBeenCalled()
     expect(out.universe.map((r) => r.cloud_deck_avg_ft)).toEqual([3640, 4210, 4495])
   })
+})
 
-  // Record 0350, superseding 0121: a cloud column that fails leaves the rest
-  // of the table standing, with no cloud deck, rather than failing the run.
-  it('lands the table with no cloud deck when the cloud column fails', async () => {
+// ── Rows drawn once, complete (record 0362) ─────────────────────────────────
+
+describe('runClientAnalysis draws each row once, complete', () => {
+  const startMs = Date.parse('2026-07-21T00:00:00Z')
+  const endMs = Date.parse('2026-07-21T02:00:00Z')
+  const hours = [startMs / 1000, startMs / 1000 + 3600]
+
+  // The forecast answers at once; air quality answers when the test says.
+  function gatedAir() {
+    const gate = { open: () => {} }
+    const opened = new Promise<void>((r) => (gate.open = r))
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         const count = new URL(url).searchParams.get('latitude')!.split(',').length
-        // A 403 rather than a 5xx, which is asked again through the run's
-        // outage window (record 0345) and would hold this test for 30 s.
-        if (isCloudRequest(url)) return fakeResponse({ reason: 'x' }, 403)
-        const host = new URL(url).hostname
-        return fakeResponse(
-          host === 'api.open-meteo.com'
-            ? weatherBody(THREE_PRECIPS.slice(0, count))
-            : Array.from({ length: count }, () => ({ hourly: { time: [], us_aqi: [] } })),
-        )
+        if (new URL(url).hostname === 'api.open-meteo.com') {
+          return fakeResponse(merged(weatherBody(THREE_PRECIPS.slice(0, count)), cloudBody(new Array(count).fill(50))))
+        }
+        await opened
+        return fakeResponse(Array.from({ length: count }, () => ({ hourly: { time: hours, us_aqi: [40, 60] } })))
       }),
     )
-    const out = await runClientAnalysis(
-      { ...REQUEST, sort_by: 'cloud_deck_min_ft', limit: 10 },
-      customRows(THREE),
-      startMs,
-      endMs,
-      { nowMs: startMs },
-    )
-    expect(out.cloudFailed).toBe(true)
-    expect(out.universe).toHaveLength(THREE.length)
-    expect(out.universe.every((r) => r.cloud_deck_min_ft == null)).toBe(true)
-    expect(out.universe.every((r) => r.precip_total_in != null)).toBe(true)
+    return gate
+  }
+
+  it('holds a row back until its air quality is in, then draws it with it', async () => {
+    const gate = gatedAir()
+    const rounds: DestinationResult[][] = []
+    const pending = runClientAnalysis({ ...REQUEST, limit: 10 }, customRows(THREE), startMs, endMs, {
+      nowMs: startMs,
+      onPartial: (rows) => rounds.push(rows),
+    })
+    await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThanOrEqual(2))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(rounds).toEqual([])
+    gate.open()
+    const out = await pending
+    expect(rounds.flat().every((r) => r.aqi_avg === 50)).toBe(true)
+    expect(out.aqiFailed.size).toBe(0)
   })
 
-  it('reports the cloud column as answered when it answered', async () => {
-    stubWithCloud(THREE_PRECIPS, [90, 60, 80])
-    const out = await runClientAnalysis(REQUEST, customRows(THREE), startMs, endMs, { nowMs: startMs })
-    expect(out.cloudFailed).toBe(false)
+  it('draws a row without air quality once the wait runs out, and flags it to ask again', async () => {
+    const gate = gatedAir()
+    const rounds: DestinationResult[][] = []
+    const out = await runClientAnalysis({ ...REQUEST, limit: 10 }, customRows(THREE), startMs, endMs, {
+      nowMs: startMs,
+      aqiWaitMs: 20,
+      onPartial: (rows) => rounds.push(rows),
+    })
+    expect(rounds.at(-1)).toHaveLength(3)
+    // Drawn without it, and committed without it, though it answers after.
+    gate.open()
+    expect(rounds.flat().every((r) => r.aqi_avg === null)).toBe(true)
+    expect(out.universe.every((r) => r.aqi_avg === null)).toBe(true)
+    expect(out.aqiFailed).toEqual(new Set(THREE.map((d) => geoKey(d.latitude, d.longitude))))
+  })
+
+  it('commits exactly the rows it announced', async () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ name: `P${i}`, latitude: i + 1, longitude: i + 1 }))
+    stubWithCloud(
+      Array.from({ length: 60 }, (_, i) => (60 - i) / 100),
+      Array.from({ length: 60 }, (_, i) => 50 + (i % 40)),
+    )
+    const drawn = new Map<string, DestinationResult>()
+    const out = await runClientAnalysis({ ...REQUEST, limit: 60 }, customRows(many), startMs, endMs, {
+      nowMs: startMs,
+      onPartial: (rows) => {
+        for (const r of rows) {
+          // A row once drawn is never drawn differently.
+          const before = drawn.get(r.name)
+          if (before) expect(r).toBe(before)
+          drawn.set(r.name, r)
+        }
+      },
+    })
+    expect(drawn.size).toBe(60)
+    // The committed row adds only the snow depth to what was drawn.
+    const strip = ({ snow_depth_avg_in: _a, snow_depth_min_in: _b, snow_depth_max_in: _c, series, ...rest }: DestinationResult) => ({
+      ...rest,
+      series: series && { ...series, snow_depth_in: undefined },
+    })
+    for (const r of out.universe) expect(strip(r)).toEqual(strip(drawn.get(r.name)!))
   })
 })
 
@@ -1689,7 +1749,7 @@ describe('following the tail', () => {
   it('names air quality while it is still out', async () => {
     const aqi = deferred()
     const labels: string[] = []
-    const done = followTail(aqi.promise, null, (m) => labels.push(m))
+    const done = followTail(aqi.promise, (m) => labels.push(m))
     await settle()
     expect(labels).toEqual(['Retrieving air quality…'])
     aqi.resolve()
@@ -1697,62 +1757,17 @@ describe('following the tail', () => {
     expect(labels).toEqual(['Retrieving air quality…'])
   })
 
-  it('names the cloud data while it is still out', async () => {
-    const cloud = deferred()
+  it('names nothing when nothing is out', async () => {
     const labels: string[] = []
-    const done = followTail(Promise.resolve(), cloud.promise, (m) => labels.push(m))
-    await settle()
-    expect(labels).toEqual(['Retrieving cloud data…'])
-    cloud.resolve()
-    await done
-  })
-
-  it('names air quality, then the cloud data once air quality answers, and never goes back', async () => {
-    const aqi = deferred()
-    const cloud = deferred()
-    const labels: string[] = []
-    const done = followTail(aqi.promise, cloud.promise, (m) => labels.push(m))
-    await settle()
-    expect(labels).toEqual(['Retrieving air quality…'])
-    aqi.resolve()
-    await settle()
-    expect(labels).toEqual(['Retrieving air quality…', 'Retrieving cloud data…'])
-    cloud.resolve()
-    await done
-    expect(labels).toEqual(['Retrieving air quality…', 'Retrieving cloud data…'])
-  })
-
-  // #849: the cloud label carries its count once the caller can give one.
-  it('words the cloud label with its count when the caller counts it', async () => {
-    const cloud = deferred()
-    const labels: string[] = []
-    const done = followTail(Promise.resolve(), cloud.promise, (m) => labels.push(m), () => 'Retrieving cloud data: 50 of 100 peaks…')
-    await settle()
-    expect(labels).toEqual(['Retrieving cloud data: 50 of 100 peaks…'])
-    cloud.resolve()
-    await done
-  })
-
-  it('names the cloud data alone when air quality answers first', async () => {
-    const cloud = deferred()
-    const labels: string[] = []
-    const done = followTail(Promise.resolve(), cloud.promise, (m) => labels.push(m))
-    cloud.resolve()
-    await done
+    await followTail(Promise.resolve(), (m) => labels.push(m))
+    await followTail(null, (m) => labels.push(m))
     expect(labels).toEqual([])
   })
 
-  it('names nothing when neither is out', async () => {
-    const labels: string[] = []
-    await followTail(Promise.resolve(), Promise.resolve(), (m) => labels.push(m))
-    await followTail(null, null, (m) => labels.push(m))
-    expect(labels).toEqual([])
-  })
-
-  it('names nothing when the tail answers in the same tick as the weather', async () => {
+  it('names nothing when air quality answers in the same tick as the forecasts', async () => {
     const aqi = deferred()
     const labels: string[] = []
-    const done = followTail(aqi.promise, null, (m) => labels.push(m))
+    const done = followTail(aqi.promise, (m) => labels.push(m))
     aqi.resolve()
     await done
     expect(labels).toEqual([])

@@ -52,10 +52,11 @@ const WEATHER_UNITS: Record<string, string> = {
   ...units(vectors.weather, 'wind_and_temperature_levels_together'),
   ...units(vectors.weather, 'freezing_level_in_feet_is_not_converted'),
 }
-// The cloud request asks for humidity alone, which carries no unit to check.
-const CLOUD_UNITS: Record<string, string> = {}
-const isCloud = (r: Route) =>
-  (new URL(r.request().url()).searchParams.get('hourly') ?? '').includes('relative_humidity_2m')
+// Humidity carries no unit to check, so a request for the cloud column alone
+// (the forecast grid's) declares none. An analysis asks the weather and the
+// cloud in one request (record 0362), which declares the weather's.
+const asksWeather = (r: Route) =>
+  (new URL(r.request().url()).searchParams.get('hourly') ?? '').split(',').includes('precipitation')
 const AQI_INPUTS = vector(vectors.aqi, 'simple_aggregation')
 
 function hourStamps(start: string, end: string): string[] {
@@ -93,7 +94,7 @@ function hourlyBodies(url: URL, inputs: Record<string, unknown[]>, units: Record
 // Open-Meteo's forecast and air-quality answers, for a spec that serves them
 // from a host of its own, the way a deployment's mirror would (record 0345).
 export const answerWeather = (r: Route) =>
-  r.fulfill(json(hourlyBodies(new URL(r.request().url()), WEATHER_INPUTS, isCloud(r) ? CLOUD_UNITS : WEATHER_UNITS)))
+  r.fulfill(json(hourlyBodies(new URL(r.request().url()), WEATHER_INPUTS, asksWeather(r) ? WEATHER_UNITS : {})))
 export const answerAirQuality = (r: Route) => r.fulfill(json(hourlyBodies(new URL(r.request().url()), AQI_INPUTS, {})))
 
 // The instant every page's clock starts at. `page.clock.install` starts the

@@ -6,6 +6,7 @@ import {
   callWeight,
   fetchAqi,
   fetchCloud,
+  fetchForecast,
   fetchSpans,
   fetchWeather,
   resetOpenMeteoState,
@@ -789,33 +790,75 @@ describe('fetchWeather', () => {
     expect(seen[1][0]).toBe(60)
   })
 
-  it('hands back each batch as it lands, with the holes marked (#337)', async () => {
-    const dests = Array.from({ length: 60 }, (_, i) => ({ latitude: i, longitude: i }))
+})
+
+// An analysis's forecast (record 0362): the weather and the cloud column in
+// one request a batch, so a row's two columns land together.
+describe('fetchForecast', () => {
+  const both = () => ({
+    ...hourlyPayload(),
+    hourly: { ...hourlyPayload().hourly, ...cloudAnswer(['2026-07-21T00:00', '2026-07-21T01:00']).hourly },
+  })
+
+  it('asks for the weather and the cloud in one request, priced on both lists', async () => {
+    const urls: URL[] = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        const count = new URL(url).searchParams.get('latitude')!.split(',').length
-        return fakeResponse(Array.from({ length: count }, () => hourlyPayload()))
+        urls.push(new URL(url))
+        return fakeResponse([both(), both()])
       }),
     )
-    const rounds: Array<{ answers: number; settled: number }> = []
-    const final = await fetchWeather(dests, WINDOW.startMs, WINDOW.endMs, {
-      ...OPTS,
-      onPartial: (results, settled) =>
-        rounds.push({
-          answers: results.filter((r) => r !== null).length,
-          settled: settled.filter(Boolean).length,
-        }),
-    })
+    const coords = [
+      { latitude: 1, longitude: 1, elevation_ft: 328 },
+      { latitude: 2, longitude: 2, elevation_ft: 328 },
+    ]
+    const out = await fetchForecast(coords, WINDOW.startMs, WINDOW.endMs, OPTS)
+    expect(urls).toHaveLength(1)
+    expect(urls[0].searchParams.get('hourly')).toBe([...HOURLY_VARIABLES, ...CLOUD_VARIABLES].join(','))
+    expect(urls[0].searchParams.get('temperature_unit')).toBe('fahrenheit')
+    expect(out.weather.map((w) => w?.precip_total_in)).toEqual([0.3, 0.3])
+    expect(out.cloud.every((c) => c?.cloud_deck_min_ft === CLOUD_DECK_CEILING_FT)).toBe(true)
+    // 25 variables: 2.5 weighted calls a place, where two requests were 2.6.
+    expect(callWeight(1, WINDOW.startMs, WINDOW.endMs, HOURLY_VARIABLES.length + CLOUD_VARIABLES.length)).toBe(2.5)
+  })
 
-    // Two chunks, 50 then 10, each announced once.
-    expect(rounds).toHaveLength(2)
-    expect(rounds.map((r) => r.settled)).toEqual([50, 60])
-    // The settled flags are the point: a `null` result is "no forecast for
-    // this location" and a hole is "not fetched yet", and a caller that read
-    // one as the other would rank a location it has no answer for.
-    expect(rounds.map((r) => r.answers)).toEqual([50, 60])
-    expect(final.filter((r) => r !== null)).toHaveLength(60)
+  it('announces each batch once as it lands, and the cache hits at once', async () => {
+    const dests = Array.from({ length: 60 }, (_, i) => ({ latitude: i, longitude: i, elevation_ft: 328 }))
+    const spy = vi.fn(async (url: string) => {
+      const count = new URL(url).searchParams.get('latitude')!.split(',').length
+      return fakeResponse(Array.from({ length: count }, () => both()))
+    })
+    vi.stubGlobal('fetch', spy)
+    const rounds: number[][] = []
+    await fetchForecast(dests, WINDOW.startMs, WINDOW.endMs, { ...OPTS, onBatch: (at) => rounds.push([...at]) })
+    expect(rounds.map((r) => r.length).sort((a, b) => a - b)).toEqual([10, 50])
+    expect(rounds.flat().sort((a, b) => a - b)).toEqual(dests.map((_, i) => i))
+
+    const again: number[][] = []
+    const out = await fetchForecast(dests, WINDOW.startMs, WINDOW.endMs, { ...OPTS, onBatch: (at) => again.push([...at]) })
+    expect(spy).toHaveBeenCalledTimes(2)
+    expect(again).toEqual([dests.map((_, i) => i)])
+    expect(out.weather.every((w) => w !== null)).toBe(true)
+  })
+
+  it('asks a window wholly in the archive for the weather alone', async () => {
+    const urls: URL[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        urls.push(new URL(url))
+        return fakeResponse(hourlyPayload())
+      }),
+    )
+    const out = await fetchForecast([{ latitude: 1, longitude: 1 }], WINDOW.startMs, WINDOW.endMs, {
+      ...OPTS,
+      nowMs: WINDOW.startMs + 200 * 86_400_000,
+    })
+    expect(urls).toHaveLength(1)
+    expect(urls[0].searchParams.get('hourly')).toBe(HOURLY_VARIABLES.join(','))
+    expect(out.cloud).toEqual([null])
+    expect(out.weather[0]?.precip_total_in).toBe(0.3)
   })
 })
 
