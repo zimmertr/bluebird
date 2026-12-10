@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-// Two projects, run as two invocations by `npm test`, because Playwright has no
+// Three projects, run as three invocations by `npm test`, because Playwright has no
 // worker count per project. Three files in MOTION count frames and read
 // layout mid-move, and under a second worker's CPU load they failed in 2 of 10
 // runs at two workers and 7 to 8 of 10 at four, while every other file passed
@@ -39,5 +39,9 @@ export default defineConfig({
   projects: [
     { name: 'chromium', testIgnore: [PERF, ...MOTION], use: { browserName: 'chromium' } },
     { name: 'motion', testMatch: MOTION, use: { browserName: 'chromium' } },
+    // Safari's engine on the phone tests that need no DevTools (record 0371),
+    // marked @webkit in their titles. It is not an iPhone: Safari's moving
+    // toolbar and its real insets can only be checked on a device.
+    { name: 'webkit', testMatch: ['**/safeArea.spec.ts'], grep: /@webkit/, use: { browserName: 'webkit' } },
   ],
 })
