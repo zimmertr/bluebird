@@ -41,7 +41,7 @@ import {
 } from './popup/popupChrome'
 import { cellTint } from './results/resultsCells'
 import type { ModelRow } from './model/modelCompare'
-import { FAMILY_KEYS, NOUN, SEP } from '../metrics'
+import { FAMILY_KEYS, NOUN } from '../metrics'
 import {
   GRID_COMPACT_INSET_PX,
   GRID_INSET_PX,
@@ -222,7 +222,7 @@ describe('a ranked card: mirrors the table', () => {
     // The table drops the aggregate word because every aggregate is the same
     // hour, and the popup follows it. (The facts line under the title joins
     // its parts with the same dot, so the labels alone are read.)
-    for (const label of html.match(/<th scope="row"[^>]*>[^<]*</g) ?? []) expect(label).not.toContain(SEP)
+    for (const label of html.match(/<th scope="row"[^>]*>[^<]*</g) ?? []) expect(label).not.toContain('·')
     expect(html).toContain(`${NOUN.temp} (°F)`)
     // One line per family, each a label and its value, and no aggregate
     // columns to head, because every family is one number.

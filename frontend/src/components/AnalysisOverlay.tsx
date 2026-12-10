@@ -67,7 +67,10 @@ export default function AnalysisOverlay({
 
   // What the live region below says: the status line and its detail while a
   // run is up, nothing otherwise.
-  const spoken = overlay.visible ? [overlay.message, overlay.detail].filter(Boolean).join(' ') : ''
+  const percent = overlay.visible && overlay.progress?.shown ? `${overlay.progress.percent}%` : null
+  const spoken = overlay.visible
+    ? [percent ? `${overlay.message}, ${percent}` : overlay.message, overlay.detail].filter(Boolean).join(' ')
+    : ''
 
   return (
     <>
@@ -109,7 +112,16 @@ function OverlayCard({
         {/* Drawn for the eye; the live region above is what a screen
             reader hears, so the words are in the tree once. */}
         <div aria-hidden="true">
-          <p className={`${PROSE.heading} leading-snug`}>{overlay.message}</p>
+          {/* The count at the left and the percentage at the right, apart
+              on space alone (PR 1048, task 9). */}
+          {percent ? (
+            <div className="flex items-baseline justify-between gap-3 text-left">
+              <p className={`${PROSE.heading} leading-snug`}>{overlay.message}</p>
+              <p className={`${PROSE.heading} leading-snug ${FIGURES}`}>{percent}</p>
+            </div>
+          ) : (
+            <p className={`${PROSE.heading} leading-snug`}>{overlay.message}</p>
+          )}
           {overlay.detail && (
             <p className={`${TEXT.caption} mt-1 leading-snug`}>{overlay.detail}</p>
           )}

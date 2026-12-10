@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GridLayer } from '../hooks/useGridLayer'
 import type { MapOverlays } from '../hooks/useMapOverlays'
 import { useExit } from '../hooks/useExit'
-import { SEP, familyOf, metricLabel } from '../metrics'
+import { familyOf, metricLabel } from '../metrics'
 import type { SortBy } from '../types'
 import {
   ACCENT,
@@ -506,8 +506,8 @@ export function legendSections(
                 {gridLegend.value}
                 {gridLegend.styleName !== undefined && (
                   <>
-                    {` ${SEP} `}
-                    {/* The style's name is the button that switches it, the
+                    {/* Apart from the spacing on space alone (PR 1048, task 9).
+                        The style's name is the button that switches it, the
                         one control in the legend (the maintainer, 2026-10-30). */}
                     <button
                       type="button"

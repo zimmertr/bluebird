@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { resultRow } from '../testSupport/fixtures'
 import {
   columnFamily,
-  csvLabel,
   headerGroups,
   moveGroup,
   stepGroup,
@@ -34,7 +33,7 @@ import {
   MODEL_COL,
   TYPE_COL,
 } from './tableColumns'
-import { FAMILY_KEYS, RANKED_FAMILIES, familyOf, NOUN, SEP } from '../metrics'
+import { FAMILY_KEYS, RANKED_FAMILIES, familyOf, NOUN } from '../metrics'
 import { UNAVAILABLE } from './unavailableCell'
 import { SortBy } from '../types'
 
@@ -95,8 +94,8 @@ describe('COLUMNS', () => {
   // for a column with no unit.
   it('splits a header into its name and its unit', () => {
     const col = (key: string) => COLUMNS.find((c) => c.key === key)!
-    expect(headerLines(col('freeze_min_ft'))).toEqual({ name: `${NOUN.freeze} ${SEP} Min`, unit: 'ft' })
-    expect(headerLines(col('precip_avg_in_hr'))).toEqual({ name: `${NOUN.precip} ${SEP} Avg`, unit: 'in/hr' })
+    expect(headerLines(col('freeze_min_ft'))).toEqual({ name: `${NOUN.freeze} min`, unit: 'ft' })
+    expect(headerLines(col('precip_avg_in_hr'))).toEqual({ name: `${NOUN.precip} avg`, unit: 'in/hr' })
     expect(headerLines(ELEVATION_COL)).toEqual({ name: 'Elevation', unit: 'ft' })
     expect(headerLines(WILDFIRE_COL)).toEqual({ name: 'Wildfire', unit: 'mi' })
     expect(headerLines(TYPE_COL)).toEqual({ name: 'Type', unit: null })
@@ -149,10 +148,10 @@ describe('COLUMNS', () => {
 describe('the snowfall headers', () => {
   it('reads a total in inches and three rates in inches per hour', () => {
     const labels = new Map(COLUMNS.map((c) => [c.key, c.label]))
-    expect(labels.get('snowfall_total_in')).toBe(`Snowfall ${SEP} Total (in)`)
-    expect(labels.get('snowfall_avg_in_hr')).toBe(`Snowfall ${SEP} Avg (in/hr)`)
-    expect(labels.get('snowfall_min_in_hr')).toBe(`Snowfall ${SEP} Min (in/hr)`)
-    expect(labels.get('snowfall_max_in_hr')).toBe(`Snowfall ${SEP} Max (in/hr)`)
+    expect(labels.get('snowfall_total_in')).toBe('Snowfall total (in)')
+    expect(labels.get('snowfall_avg_in_hr')).toBe('Snowfall avg (in/hr)')
+    expect(labels.get('snowfall_min_in_hr')).toBe('Snowfall min (in/hr)')
+    expect(labels.get('snowfall_max_in_hr')).toBe('Snowfall max (in/hr)')
   })
 })
 
@@ -318,7 +317,7 @@ describe('pointModeColumns', () => {
     expect(labels.get('aqi_avg')).toBe('AQI')
     expect(labels.get('cloud_deck_avg_ft')).toBe('Cloud deck (ft)')
     // No aggregate means no separator to hang one off.
-    for (const label of labels.values()) expect(label).not.toContain(SEP)
+    for (const label of labels.values()) expect(label).not.toContain('·')
     // Identity columns keep their labels untouched.
     expect(labels.get('name')).toBe('Name')
   })
@@ -736,17 +735,6 @@ describe('header groups', () => {
     expect(columnFamily('name')).toBeNull()
     expect(columnFamily('score')).toBeNull()
     expect(columnFamily('aqi_max')).toBe('aqi')
-  })
-})
-
-describe('csvLabel', () => {
-  it('writes a metric column as one phrase', () => {
-    const label = (key: string) => csvLabel(COLUMNS.find((c) => c.key === key)!)
-    expect(label('cloud_deck_min_ft')).toBe('Cloud deck min (ft)')
-    expect(label('precip_avg_in_hr')).toBe('Precipitation avg (in/hr)')
-    expect(label('aqi_max')).toBe('AQI max')
-    expect(label('name')).toBe('Name')
-    expect(label('elevation_ft')).toBe('Elevation (ft)')
   })
 })
 

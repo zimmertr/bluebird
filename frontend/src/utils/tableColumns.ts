@@ -11,7 +11,6 @@ import {
   metricLabel,
   type MetricFamily,
   SCORE_NOUN,
-  SEP,
   windowAggregate,
 } from '../metrics'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
@@ -623,19 +622,6 @@ export function subHeaderCol(col: ColDef, group: HeaderGroup): ColDef {
   return group.sharedUnit || !col.unit
     ? { ...col, label: aggregate, unit: undefined }
     : { ...col, label: `${aggregate} (${col.unit})` }
-}
-
-/**
- * A column's heading in the downloaded file: the label without the separator
- * the screen parts a metric from its aggregate with, the aggregate in lower
- * case (`Cloud deck min (ft)`), because a file's heading is one phrase and
- * has no second line to stand the two apart.
- */
-export function csvLabel(col: ColDef): string {
-  return col.label.replace(` ${SEP} `, ' ').replace(
-    new RegExp(`(${Object.values(AGGREGATE).join('|')})(?= \\(|$)`),
-    (word) => word.toLowerCase(),
-  )
 }
 
 /** The keys a move carries along with `key`: its family's, wherever they stand, or the key alone. */

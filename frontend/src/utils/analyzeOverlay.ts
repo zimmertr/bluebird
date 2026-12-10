@@ -5,8 +5,8 @@ import { type PaceReason, paceWaitLine } from './pacing'
 // destinations). Two destination-type-agnostic phases:
 //   1. "Searching for destinations…"  — the pod's discovery (backend status).
 //      A run with no polygon has no such phase and opens on the next one
-//   2. "Retrieving {N} forecasts · {P}%" — the weather fetch (a lone forecast
-//        reads "Retrieving forecast · {P}%")
+//   2. "Retrieving {N} forecasts", "{P}%" at the line's other end — the
+//        weather fetch (a lone forecast reads "Retrieving forecast")
 //   3. "Retrieving elevation…" — a run with no polygon, only when the pod's
 //      elevation lookup of its listed destinations is still out after the
 //      weather has answered
@@ -16,14 +16,18 @@ import { type PaceReason, paceWaitLine } from './pacing'
 // The message carries the TOTAL and the percentage of it that has landed, not
 // a live "x of y" fraction; the filling progress BAR draws the same percentage
 // underneath it and nothing is printed under the bar. The percentage joined the
-// heading on 2026-10-21 (record 0205), when the maintainer chose this layout
-// over a second line: the longest heading the cap allows, "Retrieving 1500
-// forecasts · 100%", is 224px at 14px in the card's 230px (measured on a Mac).
+// heading's line on 2026-10-21 (record 0205), when the maintainer chose this
+// layout over a second line, and stands at its other end with no glyph between
+// since PR 1048 (task 9): the longest pair the cap allows, "Retrieving 1500
+// forecasts" and "100%", measured 224px at 14px with the dot that joined them,
+// in the card's 230px (on a Mac), and the gap is no wider than the dot was.
 //
 // Under the message, one secondary `detail` line can appear: during
 // retrieval, the live quota countdown while the pacer sleeps; during a long
 // search, a timer-staged reassurance.
-type OverlayProgress = { processed: number; total: number; percent: number }
+// `shown` is whether the percentage is printed beside the heading: not under a
+// tail label, which stands over a full bar.
+type OverlayProgress = { processed: number; total: number; percent: number; shown: boolean }
 
 export type OverlayView =
   | { visible: false }
@@ -79,10 +83,11 @@ const TAIL_MESSAGES: readonly string[] = [ELEVATION_MESSAGE, AQI_TAIL_MESSAGE]
 const STILL_SEARCHING_AFTER_S = 20
 const STILL_SEARCHING = 'Large areas can take a while.'
 
-// "Retrieving forecast · {P}%" for exactly one, "Retrieving {N} forecasts · {P}%"
-// otherwise. The dot is the legend's and the pace line's (pacing.ts).
-function retrievingLabel(total: number, percent: number): string {
-  return total === 1 ? `Retrieving forecast · ${percent}%` : `Retrieving ${total} forecasts · ${percent}%`
+// "Retrieving forecast" for exactly one, "Retrieving {N} forecasts" otherwise.
+// The percentage stands apart, at the row's other end, with no glyph between
+// (PR 1048, task 9).
+function retrievingLabel(total: number): string {
+  return total === 1 ? 'Retrieving forecast' : `Retrieving ${total} forecasts`
 }
 
 export function composeOverlay(i: OverlayInputs): OverlayView {
@@ -111,8 +116,8 @@ export function composeOverlay(i: OverlayInputs): OverlayView {
   const tail = i.statusMessage !== null && TAIL_MESSAGES.includes(i.statusMessage) ? i.statusMessage : null
   return {
     visible: true,
-    message: tail ?? retrievingLabel(total, percent),
+    message: tail ?? retrievingLabel(total),
     detail,
-    progress: { processed, total, percent },
+    progress: { processed, total, percent, shown: tail === null },
   }
 }

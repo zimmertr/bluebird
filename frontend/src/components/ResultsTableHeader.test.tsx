@@ -408,7 +408,7 @@ describe('a metric heading', () => {
     expect(heading.getAttribute('scope')).toBe('colgroup')
     expect(heading.getAttribute('colspan')).toBe('3')
     expect(heading.className).toContain(TABLE.headGroup)
-    const max = screen.getByRole('columnheader', { name: /^Wind · Max \(mph\)/ })
+    const max = screen.getByRole('columnheader', { name: /^Wind max \(mph\)/ })
     expect(max.textContent).toMatch(/^Max/)
     expect(max.parentElement).not.toBe(heading.parentElement)
     // A column that stands alone spans both rows.
@@ -419,13 +419,13 @@ describe('a metric heading', () => {
     renderHeader(props({ columns: GROUPED, showChartCol: true }))
     // The chart's box, then the rank, then the columns in order.
     expect(header(/^Name/).getAttribute('data-at')).toBe('2')
-    expect(header(/^Wind · Avg/).getAttribute('data-at')).toBe(String(2 + GROUPED.findIndex((c) => c.key === 'wind_avg_mph')))
+    expect(header(/^Wind avg/).getAttribute('data-at')).toBe(String(2 + GROUPED.findIndex((c) => c.key === 'wind_avg_mph')))
   })
 
   it('sorts from a column under it', async () => {
     const onDetailSort = vi.fn()
     const { user } = renderHeader(props({ columns: GROUPED, onDetailSort }))
-    await user.click(header(/^Wind · Max/))
+    await user.click(header(/^Wind max/))
     expect(onDetailSort).toHaveBeenCalledWith('wind_max_mph', 'asc')
   })
 
@@ -433,7 +433,7 @@ describe('a metric heading', () => {
     const onColumnMove = vi.fn()
     renderHeader(props({ columns: GROUPED, onColumnMove }))
     const heading = screen.getByRole('columnheader', { name: 'Wind (mph)' })
-    expect(header(/^Wind · Max/).hasAttribute('data-col')).toBe(false)
+    expect(header(/^Wind max/).hasAttribute('data-col')).toBe(false)
     placeAt(header(/^Name/), { left: 0, top: 0, width: 100, height: 48 })
     placeAt(header(/^Elevation/), { left: 100, top: 0, width: 100, height: 48 })
     placeAt(heading, { left: 200, top: 0, width: 300, height: 24 })

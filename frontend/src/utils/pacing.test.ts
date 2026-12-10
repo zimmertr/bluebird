@@ -61,11 +61,11 @@ describe('the seconds left on a wait', () => {
 
 describe('the wait line', () => {
   it('is the one line the analysis overlay and the comparison show', () => {
-    expect(paceWaitLine(34)).toBe('Open-Meteo quota · resuming in 34s')
+    expect(paceWaitLine(34)).toBe('Open-Meteo quota, resuming in 34s')
   })
 
   it('names an outage rather than the quota while a stuck host is waited out (#849)', () => {
-    expect(paceWaitLine(20, 'outage')).toBe('Open-Meteo is unavailable · retrying in 20s')
+    expect(paceWaitLine(20, 'outage')).toBe('Open-Meteo is unavailable, retrying in 20s')
   })
 
   it('says nothing when nothing is waiting', () => {

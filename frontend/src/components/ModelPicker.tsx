@@ -501,7 +501,10 @@ export default function ModelPicker({
             className={`${TEXT.overline} flex items-baseline justify-between gap-2 border-b ${SURFACE_DIVIDER} px-2.5 py-1.5`}
           >
             <span>Model</span>
-            <span>Resolution · Range</span>
+            <span className={MODEL_ROW.figures}>
+              <span>Resolution</span>
+              <span className={MODEL_ROW.reach}>Range</span>
+            </span>
           </div>
           <div
             ref={listRef}
@@ -582,10 +585,9 @@ export default function ModelPicker({
                       rather than prose, which is what keeps the reach honest:
                       it is `forecast_hours` rendered, so it cannot drift from
                       what the calendar will actually offer. */}
-                  <span className={`${TEXT.micro} flex-shrink-0 tabular-nums`}>
-                    {gridLabel(model.finestGridKm)}
-                    {model.finestGridKm > 0 && model.forecastHours > 0 && ' · '}
-                    {reachLabel(model.forecastHours)}
+                  <span className={`${TEXT.micro} ${MODEL_ROW.figures}`}>
+                    <span>{gridLabel(model.finestGridKm)}</span>
+                    <span className={MODEL_ROW.reach}>{reachLabel(model.forecastHours)}</span>
                   </span>
                 </div>
                 {model.summary !== '' && (

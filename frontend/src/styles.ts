@@ -1684,7 +1684,8 @@ export const CHART_CARD = {
  * One fixed width, because the card gains and loses sections as layers switch
  * and a card that changed width with them would jump under the reader's eye.
  * Measured in Chrome on macOS 2026-09-14 at the app's own type sizes: the
- * grid legend's wait line, "Forecast grid" against "Waiting · 99s", is
+ * grid legend's wait line, "Forecast grid" against "Waiting · 99s" (now
+ * `Waiting 99s`, a dot narrower), was
  * 74.7 + 8 + 74.1 = 156.8px of content, so 176.8px with the 20px of side
  * padding a card carries. The countdown switches to minutes past 99s, so that
  * row's widest case is bounded. 184 left 7.2px; at 176 (`w-44`) the wait line
@@ -3805,6 +3806,16 @@ export const MODEL_ROW = {
   keys: 'group-focus-visible/list:bg-raised',
   name: TEXT.subheading,
   description: MENU.description,
+  /**
+   * A model's grid and reach as two right-aligned columns, headed `Resolution`
+   * and `Range` (PR 1048, task 9), where a middle dot used to join them. The
+   * range column is as wide as its widest value, `16 days`, so its edge and
+   * the resolution column's both line up down the list; the resolution
+   * column sizes to its value, which keeps the card's widest first line,
+   * `NOAA GFS` beside its badge and its figures, inside 317px.
+   */
+  figures: 'flex flex-shrink-0 gap-1.5 tabular-nums',
+  reach: 'w-[7ch] text-right',
 } as const
 
 /**

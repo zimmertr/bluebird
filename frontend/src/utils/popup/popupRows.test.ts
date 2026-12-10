@@ -171,7 +171,7 @@ describe('popupGroups follows the table', () => {
     const groups = popupGroups(row, visibleColumns(false, 'precip_total_in', visible))
     const temp = groups.find((g) => g.label.startsWith(NOUN.temp))!
     expect(temp.single).toBe(true)
-    expect(temp.label).toBe(`${NOUN.temp} ${'·'} ${AGGREGATE.maximum} (${UNIT.temp})`)
+    expect(temp.label).toBe(`${NOUN.temp} ${AGGREGATE.maximum.toLowerCase()} (${UNIT.temp})`)
   })
 
   // #457: the heading is the bare noun and the shared unit, with nothing else

@@ -7,7 +7,6 @@ import { FireWarning } from '../fireProximity'
 import { geoKey } from '../points'
 import { DestinationResult } from '../../types'
 import { closureWarning, resultRow } from '../../testSupport/fixtures'
-import { SEP } from '../../metrics'
 import { normalizeWindow } from '../forecastWindow'
 import { SNOW_DEPTH_CEILING_IN, isSnowDepthKey } from '../snowCeiling'
 
@@ -73,12 +72,12 @@ describe('the file a spreadsheet opens', () => {
     expect(header).toContain('Elevation (ft)')
   })
 
-  // A file's heading is one phrase, with no second line to part the metric
-  // from its aggregate, so it drops the screen's separator (PR 1048, task 8).
+  // A file's heading is one phrase, the aggregate in lower case after the
+  // metric (PR 1048, tasks 8 and 9).
   it('names a metric column in one phrase, its aggregate in lower case', () => {
     const header = cells(lines(buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES))[0])
     expect(header).toEqual(expect.arrayContaining(['Cloud deck min (ft)', 'Precipitation total (in)', 'Precipitation avg (in/hr)', 'AQI max']))
-    expect(header.some((h) => h.includes(SEP))).toBe(false)
+    expect(header.some((h) => h.includes('·'))).toBe(false)
   })
 
   // A header row beginning with "#" is silently swallowed by every reader that

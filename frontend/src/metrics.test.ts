@@ -7,7 +7,6 @@ import {
   NOUN,
   RANKED_FAMILIES,
   RANKING_KEYS,
-  SEP,
   UNIT,
   aggregateToken,
   familyOf,
@@ -298,25 +297,24 @@ describe('rankedNoun', () => {
 })
 
 describe('metricLabel', () => {
-  it('separates the metric from its aggregate and appends the unit', () => {
-    expect(metricLabel('precip', AGGREGATE.total)).toBe(`Precipitation ${SEP} Total (in)`)
-    expect(metricLabel('temp', AGGREGATE.minimum)).toBe(`Temperature ${SEP} Min (°F)`)
-    expect(metricLabel('wind', AGGREGATE.average)).toBe(`Wind ${SEP} Avg (mph)`)
+  it('names the metric, then its aggregate in lower case, then the unit', () => {
+    expect(metricLabel('precip', AGGREGATE.total)).toBe('Precipitation total (in)')
+    expect(metricLabel('temp', AGGREGATE.minimum)).toBe('Temperature min (°F)')
+    expect(metricLabel('wind', AGGREGATE.average)).toBe('Wind avg (mph)')
   })
 
   it('omits the parentheses for a metric with no unit', () => {
-    expect(metricLabel('aqi', AGGREGATE.average)).toBe(`AQI ${SEP} Avg`)
+    expect(metricLabel('aqi', AGGREGATE.average)).toBe('AQI avg')
     expect(metricLabel('aqi')).toBe('AQI')
   })
 
-  it('drops the separator when there is no aggregate to separate', () => {
+  it('is the noun and the unit where there is no aggregate', () => {
     expect(metricLabel('temp')).toBe('Temperature (°F)')
-    expect(metricLabel('temp')).not.toContain(SEP)
   })
 
   it('takes an overriding unit for the columns reporting a rate', () => {
     expect(metricLabel('precip', AGGREGATE.average, 'in/hr')).toBe(
-      `Precipitation ${SEP} Avg (in/hr)`,
+      'Precipitation avg (in/hr)',
     )
     expect(metricLabel('precip', undefined, 'in/hr')).toBe('Precipitation (in/hr)')
   })

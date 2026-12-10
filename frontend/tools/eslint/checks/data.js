@@ -619,6 +619,21 @@ export const DATA = [
     ],
   },
   {
+    // Items stand apart on space, a quieter ink or a comma, never a glyph
+    // between them (PR 1048, task 9). The Fire column's ticking dots are a
+    // loading sign rather than a separator, and are fireProximity.ts's own.
+    name: 'no-separator-glyph',
+    files: APP_CODE,
+    ignores: [...TESTS, 'src/utils/fireProximity.ts'],
+    probe: 'src/components/ModelPicker.tsx',
+    ban: [
+      {
+        selector: 'Literal[value=/·| \\| /], TemplateElement[value.raw=/·| \\| /], JSXText[value=/·| \\| /]',
+        message: 'Set items apart with space, a quieter ink or a comma, never a separator glyph.',
+      },
+    ],
+  },
+  {
     // One parser of the header, strict to RFC 9110's delta-seconds; Open-Meteo
     // composes it with its own floor.
     name: 'retry-after-one-home',

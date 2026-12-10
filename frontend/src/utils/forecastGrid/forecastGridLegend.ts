@@ -1,7 +1,6 @@
 // The forecast grid's legend row: the pitch the field was drawn at, or the
 // state that stands in for it while the samples are still arriving.
 
-import { SEP } from '../../metrics'
 import { roundTo } from '../numbers'
 import type { GridStyle } from './forecastGridRaster'
 
@@ -57,7 +56,7 @@ export function pitchLabel(pitchKm: number): string {
  * pitch is the answer even through a later pace — a whole field is a whole
  * field.
  *
- * `Waiting` carries its countdown — `Waiting · 42s` — so the word explains
+ * `Waiting` carries its countdown — `Waiting 42s` — so the word explains
  * itself and visibly is not frozen (TJ, 2026-08-21). And the caller colors
  * the value by `kind`: the transient states wear the app's warning amber so
  * a stall catches the eye, `Unavailable` wears the error red because it is
@@ -87,7 +86,7 @@ export function gridLegendLine(
     paceRemainingS !== null && paceRemainingS > 99
       ? `${Math.round(paceRemainingS / 60)}m`
       : `${paceRemainingS}s`
-  const waiting = { label, value: `Waiting ${SEP} ${wait}`, kind: 'status' as const }
+  const waiting = { label, value: `Waiting ${wait}`, kind: 'status' as const }
   // Failed before painted (#803, D3): a field that stopped part way is not the
   // field its pitch describes, and the cells that did land stay on the map.
   if (failed) return { label, value: 'Unavailable', kind: 'error' }

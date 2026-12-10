@@ -180,10 +180,10 @@ Once you have set your destinations and forecast window, one table shapes the re
 
 Pick any metric's radio, or press Lowest or Highest, and the report ranks on that metric instead. Pick **Bluebird score** again to go back. Either way nothing is fetched: the score and every metric come from the same forecasts.
 
-Sort destinations by any metric, and by any of that metric's aggregates. Each row pairs a metric with a dropdown naming how it is reduced over your window (Avg, Max, and Min for every metric, plus Total for precipitation and snowfall) so "calmest peak wind" (`Wind · Max`, Lowest) is as askable as "calmest average wind". The defaults are the totals of precipitation and snowfall, the averages of the other weather metrics, and the minimum for the freezing level, which is the one that answers the overnight refreeze. Changing a dropdown, a radio, or Lowest/Highest re-ranks every destination in your analyzed area, not just the ones on screen, so the winners really are the extremes of the area; the markers and the map legend follow the chosen aggregate. For a single-hour window the dropdowns disappear: one hour has no minimum, average, or maximum to choose between. Clicking a column header in the table reorders the rows on screen only, and clicking `#` puts them back in ranked order: the Metrics table is what re-ranks the whole field.
+Sort destinations by any metric, and by any of that metric's aggregates. Each row pairs a metric with a dropdown naming how it is reduced over your window (Avg, Max, and Min for every metric, plus Total for precipitation and snowfall) so "calmest peak wind" (`Wind max`, Lowest) is as askable as "calmest average wind". The defaults are the totals of precipitation and snowfall, the averages of the other weather metrics, and the minimum for the freezing level, which is the one that answers the overnight refreeze. Changing a dropdown, a radio, or Lowest/Highest re-ranks every destination in your analyzed area, not just the ones on screen, so the winners really are the extremes of the area; the markers and the map legend follow the chosen aggregate. For a single-hour window the dropdowns disappear: one hour has no minimum, average, or maximum to choose between. Clicking a column header in the table reorders the rows on screen only, and clicking `#` puts them back in ranked order: the Metrics table is what re-ranks the whole field.
 
 Ranking by a freezing level reads naturally in either direction: Highest
-`Freezing level · Min` finds the destinations whose coldest hour still froze high
+`Freezing level min` finds the destinations whose coldest hour still froze high
 up, and Lowest finds the ones that froze deepest. A destination the model
 publishes no freezing level for ranks last either way, as every missing value
 does.
@@ -191,7 +191,7 @@ does.
 **Snowfall is the new snow each forecast expects over your window**, in inches,
 not the snow already on the ground. It reads like precipitation: a total over
 the window, and the average, least and most in any one hour in inches per hour,
-so Highest `Snowfall · Total` finds the destinations expecting the most fresh
+so Highest `Snowfall total` finds the destinations expecting the most fresh
 snow and Lowest finds the ones expecting none. How far to trust the number is
 in [DATA.md](DATA.md#open-meteo).
 
@@ -215,7 +215,7 @@ of cloud below you, and a view above it. A column with no cloud in it reads
 the deck's ceiling, the standard height of the 300 hPa level (30,066 ft), so a
 clear sky ranks as the highest deck rather than as a blank, and prints as `≥30,000`. A deck at the bottom of the column, the 1000 hPa level's height, prints as `≤364`, because the cloud is there or lower. The row defaults
 to its minimum, the lowest the deck came in the window, and ranking by Highest
-`Cloud deck · Min` puts the clearest windows on top. How the deck is worked
+`Cloud deck min` puts the clearest windows on top. How the deck is worked
 out, and how far to trust it, are in [DATA.md](DATA.md#cloud-deck).
 
 Wind and temperature are both reported at each destination's own elevation, not at the standard 10 meters and 2 meters above the model's terrain: on a summit the near-ground values are the wrong air. The 10-meter wind understates what you would feel, often by a factor of two, and the 2-meter temperature carries the surface layer of a valley floor that cools by radiation on a clear night (Open-Meteo lapses it to the summit's own height, and the cold comes with it), which is why the temperature columns used to show a peak below freezing while its own freezing level sat thousands of feet higher. How both numbers are derived, and their limits, are in [DATA.md](DATA.md#open-meteo). A peak or pasted point with no known elevation is read at the ground height Open-Meteo's terrain model gives its coordinate; a lake, trailhead or crag with none shows the plain near-ground values, which are the real conditions where it sits.
@@ -488,7 +488,7 @@ stays ticked, and the layer draws as soon as a report can carry it. Rank by
 something with numbers and it comes back without fetching anything again.
 
 The grid's line in the legend names how it is drawn, beside the spacing
-(`13 km · Smooth ⇄`), and pressing that name switches to the other. Both readings are true:
+(`13 km` then `Smooth ⇄`), and pressing that name switches to the other. Both readings are true:
 
 - **Smooth** (the default) draws the space between the points, which is how every
   other forecast map reads and is the honest shape of something the model already
@@ -633,7 +633,7 @@ Destinations you name yourself are candidates like any other. A searched place a
 
 Click **Analyze**. Results appear in a sortable table below the map and as color-coded markers on the map itself. At a desk the panel closes as they arrive, so the table gets the window's full width; the chip at the top left of the map opens it again. If none of the rows is on the map you are looking at, the map moves to show them; if at least one is, the map stays where you left it.
 
-While it runs, a line over the map says what it is waiting on. With a polygon it reads `Searching for destinations…` while the server finds what is inside it. Then it reads `Retrieving forecasts…`, and once the count is known `Retrieving 635 forecasts · 31%`, the percentage being the share of them that has landed. When the fetch has to wait for Open-Meteo's per-minute allowance, a line under it reads `Open-Meteo quota · resuming in 35s` and counts down. With only pasted, searched or clicked destinations there is nothing to search for, so it opens on the forecasts. Each destination's elevation was looked up when the list was pasted, and the analysis never waits for that lookup: the rows whose elevation is still out show ticking dots in the cells that depend on it until it answers. The one time the line reads `Retrieving elevation…` is a list over the analysis cap that keeps its highest destinations, since those cannot be chosen until every elevation is known. Cloud data comes in the same request as each forecast. If air quality is still on its way after that, it reads `Retrieving air quality…` until it arrives. A window wholly in the archive asks for no cloud data, because the archive has none.
+While it runs, a line over the map says what it is waiting on. With a polygon it reads `Searching for destinations…` while the server finds what is inside it. Then it reads `Retrieving forecasts…`, and once the count is known `Retrieving 635 forecasts` with `31%` at the line's other end, the percentage being the share of them that has landed. When the fetch has to wait for Open-Meteo's per-minute allowance, a line under it reads `Open-Meteo quota, resuming in 35s` and counts down. With only pasted, searched or clicked destinations there is nothing to search for, so it opens on the forecasts. Each destination's elevation was looked up when the list was pasted, and the analysis never waits for that lookup: the rows whose elevation is still out show ticking dots in the cells that depend on it until it answers. The one time the line reads `Retrieving elevation…` is a list over the analysis cap that keeps its highest destinations, since those cannot be chosen until every elevation is known. Cloud data comes in the same request as each forecast. If air quality is still on its way after that, it reads `Retrieving air quality…` until it arrives. A window wholly in the archive asks for no cloud data, because the archive has none.
 
 A large area arrives in pieces. Forecasts are fetched in batches, and each batch that lands is ranked and shown at once rather than held back until the last one returns, so the first rows are up in about a second where the whole run can take a minute or more. While that is happening the results bar marks its count **so far** (`946 of 946 so far`), because both numbers are a floor and the order still moves as the rest arrive. The words go when the analysis finishes. A row shows up only once its forecast, its cloud data and its air quality are all in, so its **Bluebird score** is there from the start and never changes. If air quality is slow, a row waits up to ten seconds for it and then shows without it, with **AQI** reading N/A until the next run.
 
@@ -707,17 +707,17 @@ Hovering a row reveals a × at its end (shown to the keyboard when Tab reaches i
 | Bluebird score | The destination's score over the window, 0 to 100, on a badge in its colour, the same one its popup opens on. Beside it a strip has a bar for every daylight hour of the window, grouped by day, each as tall as its score and in its colour, with the best stretch underlined; past a week each day is one bar, at its best hour. Always shown, whatever ranks the report; see [Ranking](#ranking) |
 | Best window | The stretch the score was made from, such as `Sat 8 AM to 4 PM`, or with the date in place of the weekday in a window longer than a week. Sorting by it puts the earliest first |
 | Elevation (ft) | Elevation in feet, from the OSM `ele` tag. Where OSM records none, the terrain height the row was read at, with a dagger and one note under the table |
-| Precipitation · Total (in) | Sum of hourly precipitation over the window, in inches |
-| Precipitation · Avg (in/hr) | Average hourly precipitation rate |
-| Precipitation · Max (in/hr) | Peak single-hour precipitation rate |
-| Temperature · Min/Max/Avg (°F) | Temperature range and average over the window, read at the destination's own elevation. The near-ground value over an archive window |
-| Wind · Min/Max/Avg (mph) | Wind speed range and average over the window |
-| Freezing level · Min/Max/Avg (ft) | Height of the freezing level over the window, in feet above sea level. `N/A` on the five models that do not publish it |
-| Snowfall · Total (in) | New snow over the window, in inches of snow rather than of water |
-| Snowfall · Avg/Min/Max (in/hr) | Average, lightest and heaviest single-hour snowfall rate |
-| Snow depth · Min/Max/Avg (in) | Shallowest, deepest and average snow on the ground over the window's days, from the NOHRSC snow analysis. A day after today counts as the newest depth. `≥1,290` marks the source file's own ceiling. `N/A` outside the analysis area |
-| AQI · Avg/Max | US AQI over the window, blank past the air quality horizon |
-| Cloud deck · Min/Max/Avg (ft) | The lowest height in the air column over the destination where the model's air is close to saturated, in feet above sea level, below the destination as readily as above it. 30,066 when nothing in the column is saturated. `N/A` over an archive window, and when the cloud forecast could not be fetched, which the messages under Analyze say |
+| Precipitation total (in) | Sum of hourly precipitation over the window, in inches |
+| Precipitation avg (in/hr) | Average hourly precipitation rate |
+| Precipitation max (in/hr) | Peak single-hour precipitation rate |
+| Temperature min, max and avg (°F) | Temperature range and average over the window, read at the destination's own elevation. The near-ground value over an archive window |
+| Wind min, max and avg (mph) | Wind speed range and average over the window |
+| Freezing level min, max and avg (ft) | Height of the freezing level over the window, in feet above sea level. `N/A` on the five models that do not publish it |
+| Snowfall total (in) | New snow over the window, in inches of snow rather than of water |
+| Snowfall avg, min and max (in/hr) | Average, lightest and heaviest single-hour snowfall rate |
+| Snow depth min, max and avg (in) | Shallowest, deepest and average snow on the ground over the window's days, from the NOHRSC snow analysis. A day after today counts as the newest depth. `≥1,290` marks the source file's own ceiling. `N/A` outside the analysis area |
+| AQI avg and max | US AQI over the window, blank past the air quality horizon |
+| Cloud deck min, max and avg (ft) | The lowest height in the air column over the destination where the model's air is close to saturated, in feet above sea level, below the destination as readily as above it. 30,066 when nothing in the column is saturated. `N/A` over an archive window, and when the cloud forecast could not be fetched, which the messages under Analyze say |
 
 The last two columns are the table's safety flags, **Wildfire (mi)** and
 **Closure**. Both are on by default and can be hidden in the **Columns** picker

@@ -69,9 +69,9 @@ describe('composeOverlay', () => {
     })
     expect(view).toEqual({
       visible: true,
-      message: 'Retrieving 200 forecasts · 25%',
+      message: 'Retrieving 200 forecasts',
       detail: null,
-      progress: { processed: 50, total: 200, percent: 25 },
+      progress: { processed: 50, total: 200, percent: 25, shown: true },
     })
   })
 
@@ -81,7 +81,7 @@ describe('composeOverlay', () => {
       analyzeLoading: true,
       rankedProgress: { processed: 0, total: 1 },
     })
-    expect(view.visible && view.message).toBe('Retrieving forecast · 0%')
+    expect(view.visible && view.message).toBe('Retrieving forecast')
   })
 
   it('shows reassurance once a search runs long', () => {
@@ -116,7 +116,7 @@ describe('composeOverlay', () => {
       rankedProgress: { processed: 550, total: 908 },
       paceRemainingS: 34,
     })
-    expect(view.visible && view.detail).toBe('Open-Meteo quota · resuming in 34s')
+    expect(view.visible && view.detail).toBe('Open-Meteo quota, resuming in 34s')
     const done = composeOverlay({
       ...idle,
       analyzeLoading: true,
@@ -134,7 +134,7 @@ describe('composeOverlay', () => {
       paceRemainingS: 20,
       paceReason: 'outage',
     })
-    expect(view.visible && view.detail).toBe('Open-Meteo is unavailable · retrying in 20s')
+    expect(view.visible && view.detail).toBe('Open-Meteo is unavailable, retrying in 20s')
   })
 })
 
@@ -150,7 +150,7 @@ describe('the tail label', () => {
     })
     expect(view).toMatchObject({
       message: 'Retrieving air quality…',
-      progress: { processed: 40, total: 40, percent: 100 },
+      progress: { processed: 40, total: 40, percent: 100, shown: false },
     })
   })
 
@@ -165,7 +165,7 @@ describe('the tail label', () => {
     })
     expect(view).toMatchObject({
       message: 'Retrieving elevation…',
-      progress: { processed: 100, total: 100, percent: 100 },
+      progress: { processed: 100, total: 100, percent: 100, shown: false },
     })
   })
 
@@ -176,6 +176,6 @@ describe('the tail label', () => {
       statusMessage: 'Retrieving forecasts: 40 of 40 peaks…',
       rankedProgress: { processed: 40, total: 40 },
     })
-    expect(view).toMatchObject({ message: 'Retrieving 40 forecasts · 100%' })
+    expect(view).toMatchObject({ message: 'Retrieving 40 forecasts', progress: { percent: 100, shown: true } })
   })
 })

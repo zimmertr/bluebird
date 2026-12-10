@@ -277,16 +277,6 @@ export const AGGREGATE = {
 } as const
 
 /**
- * Separates a metric from its aggregate in a table header.
- *
- * A header is two facts — which metric, and how it was reduced — and left as
- * "Precipitation Total (in)" the eye has to find the seam itself. The popup
- * already spends this character separating two stats on one line, so it writes
- * its labels as prose instead of borrowing this form.
- */
-export const SEP = '·'
-
-/**
  * The metric behind a ranking key or a result field: `temp_min_f` is
  * temperature, `precip_avg_in_hr` is precipitation, `snowfall_total_in` is
  * snowfall.
@@ -397,7 +387,11 @@ export function resultsHeading(
 
 /**
  * A metric named alongside its unit, for the surfaces that tabulate rather
- * than rank: "Precipitation · Total (in)", "AQI · Avg", "Wind (mph)".
+ * than rank: "Precipitation total (in)", "AQI avg", "Wind (mph)". One phrase,
+ * the aggregate in lower case after the noun, with no separator glyph (PR
+ * 1048, task 9): the table's two-row header shows the aggregate on a line of
+ * its own, and everywhere else, a file's heading, a lone column, the Columns
+ * menu, the phrase reads as words.
  *
  * The aggregate is optional because two callers have none. A point-sample
  * analysis collapses its avg/min/max triplets to one column — they would be
@@ -422,6 +416,6 @@ export function metricLabel(
   unit: string = UNIT[family],
 ): string {
   const noun = NOUN[family]
-  const named = aggregate ? `${noun} ${SEP} ${aggregate}` : noun
+  const named = aggregate ? `${noun} ${aggregate.toLowerCase()}` : noun
   return unit ? `${named} (${unit})` : named
 }
