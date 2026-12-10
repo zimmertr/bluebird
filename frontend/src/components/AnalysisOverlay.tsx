@@ -84,7 +84,7 @@ export default function AnalysisOverlay({
       <div role="status" aria-live="polite" className={SR_ONLY}>
         {spoken}
       </div>
-      {overlay.visible && <OverlayCard overlay={overlay} elapsed={elapsed} onCancel={onCancel} />}
+      {overlay.visible && <OverlayCard overlay={overlay} percent={percent} elapsed={elapsed} onCancel={onCancel} />}
     </>
   )
 }
@@ -92,10 +92,12 @@ export default function AnalysisOverlay({
 /** The card itself, drawn only while a run is up. */
 function OverlayCard({
   overlay,
+  percent,
   elapsed,
   onCancel,
 }: {
   overlay: Extract<OverlayView, { visible: true }>
+  percent: string | null
   elapsed: number
   onCancel: () => void
 }) {

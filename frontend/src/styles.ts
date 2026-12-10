@@ -737,35 +737,12 @@ export const BUTTON_PRIMARY =
   `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING}`
 
 /**
- * Alpenglow (record 0360): the warm light on a summit at first light, worn by
- * the one control that spends a forecast and by nothing else, so the eye
- * finds the press that costs upstream calls on a panel where everything else
- * that acts is the sky accent. The label is a dark ink rather than white,
- * because a warm fill light enough to stand out on a dark panel cannot carry
- * a white label at 4.5:1.
- *
- * Dark: the label reads 7.37:1 on the fill and 8.88:1 on its hover, and the
- * fill stands 6.05:1 on the panel. Light: the label 4.71:1, the fill 3.37:1
- * on the panel and 3.6:1 on the page; the light hover lightens, gaining label
- * contrast (5.33:1) and standing 2.98:1 on the panel, the one state under
- * 3:1, kept for the reason the accent's dark hover is: the state read while
- * the pointer is off it passes. `styles.test.ts` pins every number.
+ * The panel's Analyze button: `BUTTON_PRIMARY` itself, the accent fill under a
+ * white label (PR 1048, task 9; record 0368, which retires record 0360's
+ * alpenglow). Named apart because the panel's footer and the linter find the
+ * Analyze button by it, and because it is the one primary button that spends.
  */
-// Not exported: the two Analyze buttons below are its only wearers, and a
-// warm fill at a call site would be a second thing that looks like Analyze.
-const ACT = {
-  fill: 'bg-act text-on-act',
-  fillHover: 'hover:bg-act-hover',
-} as const
-
-/**
- * The panel's Analyze button: `BUTTON_PRIMARY`'s box in the alpenglow fill
- * (`ACT`, record 0360). The welcome dialog's button and the error page's keep
- * the accent, since neither spends anything.
- */
-export const BUTTON_ANALYZE =
-  `${TEXT.cta} ${TAP.action} w-full py-2.5 ${RADIUS.surface} transition-colors ` +
-  `${ACT.fill} ${ACT.fillHover} ${FOCUS_RING}`
+export const BUTTON_ANALYZE = BUTTON_PRIMARY
 
 /**
  * The secondary action standing next to something else: Clear under the
@@ -2099,7 +2076,7 @@ export const MAP_CHIP_SUMMARY_MODEL = { rest: 'flex-shrink-0 text-ink-soft', ope
 /**
  * The button's pressed state, Material's for a floating button (TJ,
  * 2026-10-14): a state layer of the label's own ink at 12% over the whole
- * button (white until record 0360 gave the button a dark label), and the shadow dropping from `ELEVATION.overlay` to
+ * button (white, the accent fill's label), and the shadow dropping from `ELEVATION.overlay` to
  * `ELEVATION.raised` while a finger or a mouse holds it down. A run that
  * reuses every forecast it holds finishes in a frame, so a press had nothing
  * on screen to show it landed; the press itself now does, and the button is
@@ -2109,7 +2086,7 @@ export const MAP_CHIP_SUMMARY_MODEL = { rest: 'flex-shrink-0 text-ink-soft', ope
  * disabled button from answering a press it will not act on.
  */
 const MAP_FAB_PRESSED =
-  'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-on-act ' +
+  'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-on-fill ' +
   'after:opacity-0 after:transition-opacity enabled:active:after:opacity-[0.12] enabled:active:shadow-lg'
 
 /**
@@ -2117,9 +2094,8 @@ const MAP_FAB_PRESSED =
  * button in Material's sense, the form for a screen's one primary action. 56px
  * tall (`FAB_PX` in `resultsSheet.ts`, which places it), a 16px corner rather
  * than the capsule the chips wear, and the label in the call to action's 14px
- * semibold. The fill is the panel's Analyze button's, alpenglow under a dark
- * label (`ACT`, record 0360), where it was the accent's until then; the
- * call site adds `DISABLED` and `BLOCKED`, the panel's grey, because the gate
+ * semibold. The fill is the panel's Analyze button's, the accent under a white
+ * label (record 0368); the call site adds `DISABLED` and `BLOCKED`, the panel's grey, because the gate
  * is the panel's. The deepest shadow, since it stands over the map and over
  * the sheet's edge alike.
  *
@@ -2137,7 +2113,7 @@ const MAP_FAB_PRESSED =
 export const MAP_FAB_SLOT = `absolute right-4 ${LAYER.mapControls}`
 export const MAP_FAB =
   `relative h-14 rounded-2xl px-5 ${ELEVATION.overlay} ` +
-  `${TEXT.cta} transition-[color,background-color,box-shadow] ${ACT.fill} ${ACT.fillHover} ${FOCUS_RING} ` +
+  `${TEXT.cta} transition-[color,background-color,box-shadow] ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING} ` +
   MAP_FAB_PRESSED
 
 

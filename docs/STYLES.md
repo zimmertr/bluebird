@@ -54,7 +54,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | Role | Purpose |
 |---|---|
 | `BUTTON_PRIMARY` | Full-width main action in the accent: the welcome dialog's button and the error page's |
-| `BUTTON_ANALYZE` | The Analyze button, which reads `Try again` after a failed run (record 0169): `BUTTON_PRIMARY`'s box in the alpenglow fill under a dark label (record 0360), the one press that spends a forecast |
+| `BUTTON_ANALYZE` | The Analyze button, which reads `Try again` after a failed run (record 0169): `BUTTON_PRIMARY` itself, the accent under a white label (record 0368) |
 | `BUTTON_SECONDARY` | Secondary action beside something else |
 | `BUTTON_ACCENT` | Leading action in a pair: Done button in draw mode |
 | `DESTINATION_ADD` | The Destinations section's two add buttons, `Search by list` and `Search by area`: one row of two tiles in one face, `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states, each its name over a line saying what it does while nothing is added, the line in the lifted caption (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
@@ -293,8 +293,6 @@ utilities and ride the same block as plain variables: the accent ring's glow
 | `mark` | sky-500 | sky-650 | `ACCENT.input`, `ACCENT.mark` |
 | `range` / `range-hover` | sky-950 / sky-900 | `#cfe5ff` / `#bcdafc` | `DAY.range` |
 | `on-fill` | white | `#ffffff` | the label on any accent fill |
-| `act` / `act-hover` | `#e8925a` / `#f2a673` | `#cf6530` / `#d96f38` | `BUTTON_ANALYZE`, `MAP_FAB` |
-| `on-act` | `#24140a` | `#24140a` | the label on the alpenglow fill |
 | `ok`, `warn`, `danger`, `info` | green-400, amber-300, red-400, sky-300 | `#1d6b33`, `#973c00`, `#93000a`, `#0b4a73` | `STATUS`, the `NOTICE` inks |
 | `*-tint` / `*-line` | the hue's 950 at 40% / 800 at 60% | `#fbe7c4`, `#ffdad6`, `#d6e7fb` / the ink at 38% over its tint | the `NOTICE` boxes |
 | `lift`, `thumb`, `scrim` | white, white, black | `#181c21`, `#181c21`, black | a hovered row's tint, a range thumb, the dim under a modal |
@@ -554,31 +552,14 @@ The accent fill answers four measured constraints at once and must pass WCAG AA 
 
 **Re-measure condition:** if `DAY.range` ever changes, re-derive this shade. The binding edge is `DAY.range` at 3.04:1, so the selected day must still be findable against the range band beside it.
 
-### The alpenglow fill
+### The Analyze fill
 
-The Analyze button, in the panel and on a phone's map, is the one fill that is
-not the accent: the warm light on a summit at first light, on the one press
-that spends a forecast (record
-[0360](architectural-decision-records/0360-inter-in-every-channel-and-the-visual-pass.md)).
-Its label is a dark ink, because a warm fill light enough to stand out on the
-dark panel cannot carry a white label at 4.5:1. The tokens are `act`,
-`act-hover` and `on-act` in `frontend/src/index.css`, and only `styles.ts`
-may name them: the linter's hue ban covers all three.
-
-| | Dark | Light |
-|---|---|---|
-| Fill | `#e8925a` | `#cf6530` |
-| Hover | `#f2a673` | `#d96f38` |
-| Label | `#24140a` | `#24140a` |
-| Label on the fill | **7.37:1** | **4.71:1** |
-| Label on the hover | **8.88:1** | **5.33:1** |
-| Fill on the panel | **6.05:1** | **3.37:1** |
-| Hover on the panel | | **2.98:1** |
-
-The light hover is the one state under 3:1, and it is deliberate, for the
-accent's reason in reverse: with a dark label lightening is the direction that
-gains label contrast, and the state you read while not touching the button
-passes. `styles.test.ts` pins every number.
+The Analyze button, in the panel and on a phone's map, wears the accent fill
+under its white label, the same blue in both themes, as every other primary
+button does (record
+[0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)).
+Record 0360's warm fill, the alpenglow, and its three tokens are gone. The
+measurements are the accent fill's, above.
 
 ### The light theme
 

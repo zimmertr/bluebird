@@ -3153,7 +3153,7 @@ describe('the Analyze button on a phone', () => {
     expect(t.some((c) => c.startsWith('disabled:') || c === 'active:after:opacity-[0.12]')).toBe(false)
   })
 
-  // The panel's Analyze fill, alpenglow under its dark label (record 0360);
+  // The panel's Analyze fill, the accent under its white label (record 0368);
   // the call to action's type; the panel's grey from the call site.
   it('wears the panel\'s Analyze fill and the call to action\'s type', () => {
     for (const utility of ['bg', 'text', 'hover:bg']) expect(token(MAP_FAB, utility)).toBe(token(BUTTON_ANALYZE, utility))
@@ -3371,39 +3371,19 @@ describe('the safe area', () => {
   })
 })
 
-// Alpenglow (record 0360): the Analyze button's fill and its dark label, on
-// the panel and on a phone's map. Both themes measured here, the label
-// against the fill (1.4.3) and the fill against the surfaces it stands on
-// (1.4.11); the light hover is the one state under 3:1 on the panel and is
-// pinned so a change to it is a re-measurement.
-describe('the alpenglow fill', () => {
-  it('is the panel\'s Analyze button on the primary button\'s box', () => {
-    const box = (recipe: string) => words(recipe).filter((w) => !/^(hover:)?(bg|text)-(accent|act|on-)/.test(w))
-    expect(box(BUTTON_ANALYZE)).toEqual(box(BUTTON_PRIMARY))
-    expect(token(BUTTON_ANALYZE, 'bg')).toBe('act')
-    expect(token(BUTTON_ANALYZE, 'text')).toBe('on-act')
-    expect(token(BUTTON_ANALYZE, 'hover:bg')).toBe('act-hover')
-    // The accent stays every other fill's: the two primary buttons that spend
-    // nothing keep it.
-    expect(token(BUTTON_PRIMARY, 'bg')).toBe('accent')
-  })
-
-  it('reads the label at AA on the fill and its hover in both themes', () => {
-    expect(ratio(dark('on-act'), dark('act'))).toBe(7.37)
-    expect(ratio(dark('on-act'), dark('act-hover'))).toBe(8.88)
-    expect(ratio(light('on-act'), light('act'))).toBe(4.71)
-    expect(ratio(light('on-act'), light('act-hover'))).toBe(5.33)
-  })
-
-  it('stands the fill 3:1 on the surfaces it sits on', () => {
-    expect(ratio(dark('act'), dark('panel'))).toBe(6.05)
-    for (const ground of [dark('panel'), dark('raised'), dark('page')]) {
-      expect(contrast(dark('act'), ground)).toBeGreaterThanOrEqual(3)
+// Analyze wears the accent fill (record 0368, retiring record 0360's
+// alpenglow): the primary button itself in the panel, and the same fill and
+// label on a phone's floating button, whose measurements are the accent
+// fill's, pinned with the accent above.
+describe('the Analyze buttons', () => {
+  it('wear the accent fill under its white label', () => {
+    expect(BUTTON_ANALYZE).toBe(BUTTON_PRIMARY)
+    for (const recipe of [BUTTON_ANALYZE, STYLES.MAP_FAB]) {
+      expect(token(recipe, 'bg')).toBe('accent')
+      expect(token(recipe, 'text')).toBe('on-fill')
+      expect(token(recipe, 'hover:bg')).toBe('accent-hover')
     }
-    expect(ratio(light('act'), light('panel'))).toBe(3.37)
-    expect(ratio(light('act'), light('page'))).toBe(3.6)
-    // The light hover lightens to gain label contrast, and pays for it here.
-    expect(ratio(light('act-hover'), light('panel'))).toBe(2.98)
+    expect(TOKENS).not.toContain('act')
   })
 })
 
