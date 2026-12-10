@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { SCORE_NOUN } from '../metrics'
-import { CARD_FOLD, ICON_ACTION, ICON_CLOSE_BUTTON, PROSE } from '../styles'
+import { CARD_FOLD, ICON_ACTION, ICON_FRAMED, PROSE } from '../styles'
 import Menu from './Menu'
 import ScoreRule from './ScoreRule'
 import { SCORE_INFO_LABEL } from '../utils/destinationCard'
@@ -45,8 +45,8 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
         {!sheet && (
           <div className="flex items-center justify-between gap-2">
             <p className={PROSE.heading}>{SCORE_NOUN}</p>
-            <button type="button" aria-label="Close" onClick={close} className={ICON_CLOSE_BUTTON}>
-              <IconClose />
+            <button type="button" aria-label="Close" onClick={close} className={ICON_FRAMED.button}>
+              <IconClose size={ICON_FRAMED.glyph} />
             </button>
           </div>
         )}

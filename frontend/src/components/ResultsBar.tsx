@@ -24,7 +24,7 @@ import {
   CAPTION_LIFTED,
   CONTROL_SIZE,
   DISABLED,
-  ICON_BUTTON,
+  ICON_FRAMED,
   PANEL_EDGE,
   SEGMENT_DIVIDER,
   SEGMENT_IDLE,
@@ -258,7 +258,7 @@ export default function ResultsBar({
           <button
             onClick={toggleCollapsed}
             aria-label={resultsCollapsed ? 'Expand results' : 'Collapse results'}
-            className={`${ICON_BUTTON} ml-auto @4xl:hidden`}
+            className={`${ICON_FRAMED.button} ml-auto @4xl:hidden`}
           >
             <IconChevron up={resultsCollapsed} />
           </button>
@@ -344,7 +344,7 @@ export default function ResultsBar({
             <button
               onClick={toggleCollapsed}
               aria-label={resultsCollapsed ? 'Expand results' : 'Collapse results'}
-              className={`${ICON_BUTTON} hidden @4xl:flex`}
+              className={`${ICON_FRAMED.button} hidden @4xl:flex`}
             >
               <IconChevron up={resultsCollapsed} />
             </button>

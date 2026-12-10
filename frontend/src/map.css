@@ -507,7 +507,7 @@
 /* The popup's close button, for the same reason as the controls above:
    maplibre injects it, so there is no call site to style.
 
-   `SQUARE_BUTTON` in styles.ts: a raised square with a frame, as every icon
+   `ICON_FRAMED` in styles.ts: a raised square with a frame, as every icon
    button inside a surface is (TJ 2026-10-30), the soft ink at rest and the
    accent under a pointer (record 0251). The vendor's own glyph is a bare character
    pressed into the corner with no hit area, which is why the box is drawn

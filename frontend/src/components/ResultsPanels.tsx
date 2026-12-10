@@ -16,7 +16,7 @@ import { IconClose } from './icons'
 import {
   FOCUS_RING,
   CHART_LEGEND,
-  ICON_ACTION,
+  ICON_DISMISS,
   MOTION,
   MUTED,
   RADIUS,
@@ -267,9 +267,9 @@ export default function ResultsPanels({
                 <button
                   onClick={() => removeResult(row)}
                   aria-label={`Remove ${row.name}`}
-                  className={`${ICON_ACTION} ${FOCUS_RING} cursor-pointer py-1 pl-1 pr-2 leading-none`}
+                  className={`${ICON_DISMISS.button} py-1 pl-1 pr-2`}
                 >
-                  <IconClose size="chip" />
+                  <IconClose size={ICON_DISMISS.glyph} />
                 </button>
               </span>
             )

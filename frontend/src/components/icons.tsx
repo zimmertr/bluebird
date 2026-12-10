@@ -41,8 +41,9 @@ const join = (size: string, className?: string): string =>
   className ? `${size} ${className}` : size
 
 /**
- * The close cross, at three steps: a control (16), a chip (12), and the
- * notice's dismiss disc (10).
+ * The close cross, at the step its button's role names (record 0369): 16px
+ * in a framed button (`ICON_FRAMED.glyph`), 12 as a dismiss
+ * (`ICON_DISMISS.glyph`), and 16 on the table row's hover ×.
  *
  * Two lines rather than the `×` character. That glyph is centred on the font's
  * own maths and not on the button's, so it sits visibly high in a round target

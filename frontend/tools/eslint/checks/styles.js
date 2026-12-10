@@ -264,6 +264,24 @@ export const STYLES = [
     ],
   },
   {
+    // An icon button is one of two roles, framed or dismiss (PR 1048, task 9;
+    // record 0369), where the × alone had been drawn in eleven looks. A button
+    // around a close, plus or chevron glyph names one of them in its class
+    // list. The table row's ×, shown on hover only, is the named exception.
+    name: 'icon-button-role',
+    files: [...SOURCES, 'src/tour/*.tsx'],
+    ignores: [...TESTS, 'src/components/ResultsTableRow.tsx'],
+    ban: [
+      {
+        selector:
+          'JSXElement[openingElement.name.name="button"]' +
+          ':has(> JSXElement[openingElement.name.name=/^Icon(Close|Plus|Chevron)$/])' +
+          ':not(:has(> JSXOpeningElement Identifier[name=/^ICON_(FRAMED|DISMISS)$/]))',
+        message: 'An icon button wears ICON_FRAMED or ICON_DISMISS from styles.ts.',
+      },
+    ],
+  },
+  {
     // The glyph ban above exempts this module, and is vacuous if it stops
     // being where the glyphs are.
     name: 'style-icon-module',

@@ -15,7 +15,7 @@ import type { PanelMessages } from '../hooks/usePanelMessages'
 import type { RankingKnobs } from '../hooks/useRankingKnobs'
 import type { ChartMetricsState } from '../hooks/useChartMetrics'
 import type { ActionWord } from '../utils/analyzeGate'
-import { DESK_CARD, HEADER_BUTTON, PANEL_HEADER } from '../styles'
+import { DESK_CARD, ICON_FRAMED, PANEL_HEADER } from '../styles'
 import type { PanelSectionId } from '../utils/controlsSummary'
 import type { ThemeChoice } from '../utils/viewPrefs'
 import type { Place } from '../utils/geocode'
@@ -308,9 +308,9 @@ export default function AppDrawer({
           aria-label="Close controls"
           // Flex centres the drawn cross in the square; why the cross is
           // drawn rather than typed is `IconClose`'s own comment.
-          className={HEADER_BUTTON}
+          className={ICON_FRAMED.header}
         >
-          <IconClose />
+          <IconClose size={ICON_FRAMED.glyph} />
         </button>
       </div>
       {panel}

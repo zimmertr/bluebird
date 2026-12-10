@@ -43,7 +43,8 @@ import {
   METRIC_CHART,
   METRIC_HEAD_GAP,
   ICON_ACTION,
-  ICON_BUTTON,
+  ICON_DISMISS,
+  ICON_FRAMED,
   CARD_ACTION,
   CARD_BODY_END,
   CARD_FOLD,
@@ -66,7 +67,6 @@ import {
   STATUS,
   TRANSPORT_AXIS_ITEM,
   TRANSPORT_PLAY,
-  HEADER_BUTTON,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
   METRIC_LABEL_PITCH,
@@ -87,7 +87,6 @@ import {
   CONTROLS_SHEET,
   SAFE_AREA,
   CHART_PLOT_TOUCH,
-  CHART_PANEL_BUTTON,
   CHART_PICKER,
   CHART_PANEL_TITLE,
   CHART_CARD,
@@ -223,6 +222,7 @@ import forecastCalendarSource from './components/ForecastCalendar.tsx?raw'
 import { PHONE_PICKER_INSET_PX } from './utils/chart/chartPointer'
 import { TITLE_HEIGHT_PX } from './utils/chart/panelTitle'
 import resultsBarSource from './components/ResultsBar.tsx?raw'
+import timeSeriesChartSource from './components/TimeSeriesChart.tsx?raw'
 import welcomeSource from './components/WelcomeModal.tsx?raw'
 // The one stylesheet with a decision in it: the vendor's own controls have no
 // call site to hand a role to, so what they take is written there. Read off
@@ -1479,11 +1479,12 @@ describe('shared recipes', () => {
     ['BUTTON_ACCENT', BUTTON_ACCENT],
     ['BUTTON_FLOATING', BUTTON_FLOATING],
     ['SEGMENT_ITEM', SEGMENT_ITEM],
-    ['ICON_BUTTON', ICON_BUTTON],
+    ['ICON_FRAMED.button', ICON_FRAMED.button],
+    ['ICON_FRAMED.header', ICON_FRAMED.header],
+    ['ICON_DISMISS.button', ICON_DISMISS.button],
     ['CARD_FOLD', CARD_FOLD],
     ['CARD_ACTION', CARD_ACTION],
     ['CHIP.label', CHIP.label],
-    ['CHIP.remove', CHIP.remove],
   ])('%s composes the keyboard focus ring', (_name, recipe) => {
     expect(recipe).toContain(FOCUS_RING)
   })
@@ -1842,10 +1843,10 @@ describe('tap targets', () => {
   // A round or square button draws its own box, so `TAP.action`'s 44px width
   // would stretch it into a capsule or a bar: it stays as wide as it is tall.
   it('keeps a round or square button as wide as it is tall', () => {
-    expect(HEADER_BUTTON).not.toContain(TAP.action)
-    expect(HEADER_BUTTON).not.toContain('touch:')
-    expect(px(HEADER_BUTTON, 'h')).toBe(32)
-    expect(px(HEADER_BUTTON, 'w')).toBe(32)
+    expect(ICON_FRAMED.header).not.toContain(TAP.action)
+    expect(ICON_FRAMED.header).not.toContain('touch:')
+    expect(px(ICON_FRAMED.header, 'h')).toBe(32)
+    expect(px(ICON_FRAMED.header, 'w')).toBe(32)
     // The theme menu's trigger stands beside the close button in the same
     // box (#843), so the pair stays even.
     expect(MENU_TRIGGER.header).not.toContain(TAP.action)
@@ -1865,14 +1866,37 @@ describe('tap targets', () => {
     expect(px(TAP.height, 'w')).toBeNull()
   })
 
-  // The results panel is read, not operated: its rows, its two header bars and
-  // the search field all keep their density, because every pixel a control
-  // takes there is a pixel of ranking or of map a phone stops showing. The
-  // exception is the point, so it is asserted rather than left to the absence
-  // of a class somewhere.
-  it('leaves the icon button out of the rule on purpose', () => {
-    expect(ICON_BUTTON).not.toContain('touch:')
-    expect(ICON_BUTTON).not.toMatch(/\bmin-[hw]-/)
+  // The two icon-button roles (PR 1048, task 9; record 0369): a press area of
+  // at least 24px on a mouse and 32 under a finger, through an invisible
+  // square centred on the glyph, whatever box the button draws, so neither
+  // role grows the row it stands in.
+  it('gives both icon-button roles a 24px press, 32 under a finger', () => {
+    for (const recipe of [ICON_FRAMED.button, ICON_DISMISS.button, ICON_DISMISS.segment]) {
+      const w = words(recipe)
+      expect(w).toEqual(expect.arrayContaining(['relative', 'before:absolute', 'before:size-6', 'touch:before:size-8']))
+      expect(w).toEqual(expect.arrayContaining(['before:left-1/2', 'before:top-1/2', 'before:-translate-x-1/2', 'before:-translate-y-1/2']))
+    }
+    expect(MENU_TRIGGER.square).toContain('before:size-6')
+  })
+
+  // A framed button stands by itself in a raised square with a frame; a
+  // dismiss is a bare glyph inside what it removes. The glyph is 16px in the
+  // first and 12 in the second, and each is drawn by `IconClose` at the
+  // role's step, never a size of its own.
+  it('draws the framed role as a raised square and the dismiss role bare', () => {
+    for (const recipe of [ICON_FRAMED.button, ICON_FRAMED.header, MENU_TRIGGER.square, MENU_TRIGGER.header]) {
+      expect(words(recipe)).toEqual(expect.arrayContaining(['border', 'border-frame', 'bg-raised', RADIUS.control]))
+    }
+    expect(words(ICON_FRAMED.button)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
+    for (const recipe of [ICON_DISMISS.button, ICON_DISMISS.segment]) {
+      expect(recipe).not.toMatch(/(^|\s)(bg-|border|rounded)/)
+      expect(words(recipe)).toContain('text-ink-soft')
+    }
+    expect(ICON_DISMISS.button).toContain(FOCUS_RING)
+    expect(ICON_DISMISS.segment).toContain(FOCUS_RING_INSET)
+    expect(ICON[ICON_FRAMED.glyph]).toBe(ICON.control)
+    expect(stepPx(ICON[ICON_FRAMED.glyph], 'h')).toBe(16)
+    expect(stepPx(ICON[ICON_DISMISS.glyph], 'h')).toBe(12)
   })
 
   // The fold on a card's sections (#832): a 24px box, 32 under a finger, with
@@ -2287,7 +2311,7 @@ describe('status and notices', () => {
   // and bare (record 0222), so one recipe sits on all three tints.
   it('earns its touch target by growing the box, not by overhanging it', () => {
     expect(NOTICE_DISMISS.button).toContain(TAP.action)
-    expect(NOTICE_DISMISS.button).toContain(FOCUS_RING)
+    expect(ICON_DISMISS.button).toContain(FOCUS_RING)
     expect(NOTICE_DISMISS.button).not.toContain('absolute')
     expect(NOTICE_DISMISS.pill).not.toContain(RADIUS.pill)
     expect(NOTICE_DISMISS.pill).not.toMatch(/(^|\s)bg-/)
@@ -3480,18 +3504,16 @@ describe('the chart under a finger', () => {
 
 // The chart's picker row (#499): the same at a desk and on a phone.
 describe('the chart picker row', () => {
-  // The chart's panel controls (#499): the + in the field's look, the ×
-  // quiet, both squares as tall as what they stand beside (TJ, 2026-10-29).
+  // The chart's panel controls (#499): the + a framed button, the ×
+  // a dismiss, both as tall as what they stand beside (TJ, 2026-10-29).
   it('draws the + and the × as squares the height of the picker', () => {
-    expect(words(CHART_PANEL_BUTTON.add)).toEqual(
-      expect.arrayContaining([RECESSED_FILL, ...words(RECESSED_EDGE), RADIUS.control, ...words(ICON_ACTION), ...words(DISABLED)]),
-    )
+    expect(timeSeriesChartSource).toContain('className={`${ICON_FRAMED.button} ${DISABLED}`}')
     // A desk picker: a 16px line of `TEXT.control`, `py-0.5` (2px) above and
     // below, and a 1px edge each side, is 22px: `size-5.5`. Under a finger
     // the picker's `touch:min-h-8` is 32px: `touch:size-8`.
     expect(words(TEXT.control)).toContain('text-xs')
     expect(16 + 2 * 2 + 2 * 1).toBe(5.5 * 4)
-    expect(words(CHART_PANEL_BUTTON.square)).toEqual(['size-5.5', 'touch:size-8'])
+    expect(words(ICON_FRAMED.button)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
     expect(words(FIELD)).toContain('touch:min-h-8')
   })
 
@@ -3501,7 +3523,8 @@ describe('the chart picker row', () => {
   it('draws a removable picker and its × as one field in two segments', () => {
     expect(words(CHART_PICKER.group)).toEqual(expect.arrayContaining([RECESSED_FILL, ...words(RECESSED_EDGE), RADIUS.control]))
     expect(MENU_TRIGGER.segment).not.toMatch(/(^|\s)(bg-|border|rounded)/)
-    expect(words(CHART_PICKER.remove)).toEqual(expect.arrayContaining([...words(ICON_ACTION), ...words(FOCUS_RING_INSET), 'border-l', 'border-edge']))
+    expect(words(CHART_PICKER.remove)).toEqual(['border-l', 'border-edge'])
+    expect(timeSeriesChartSource).toContain('${ICON_DISMISS.segment} ${CHART_PICKER.remove}')
     // 22px beside a desk's picker, the height `square` measures above.
     expect(words(CHART_PICKER.x)).toEqual(['w-5.5', 'touch:w-8'])
     expect(MENU_CHEVRON.segment).toBe(MENU_CHEVRON.field)
@@ -4908,7 +4931,7 @@ describe('the panel frame', () => {
   // where at 8px the buttons' centre was 24.
   it('centres the header buttons on the logo', () => {
     const logo = stepPx(PANEL_HEADER.logo, 'h') + 2 * stepPx(PANEL_HEADER.logo, 'm')
-    expect(stepPx(PANEL_HEADER.actions, 'top') + stepPx(HEADER_BUTTON, 'h') / 2).toBe(logo / 2)
+    expect(stepPx(PANEL_HEADER.actions, 'top') + stepPx(ICON_FRAMED.header, 'h') / 2).toBe(logo / 2)
     expect(PANEL_HEADER.title).toContain('justify-center')
   })
 
@@ -5250,7 +5273,8 @@ describe('the chart card', () => {
   it('keeps a pinned card at the hover card\'s size', () => {
     // The 22px square against the 13px title's 17.3px line, and the 32px
     // touch square: each margin leaves 16px, under the line.
-    expect(cls(CHART_CARD.unpin)).toEqual(expect.arrayContaining(['size-5.5', '-my-[3px]', 'touch:size-8', 'touch:-my-2']))
+    expect(cls(CHART_CARD.unpin)).toEqual(expect.arrayContaining(['-my-[3px]', 'touch:-my-2']))
+    expect(cls(ICON_FRAMED.button)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
     expect(22 - 2 * 3).toBeLessThanOrEqual(13 * (4 / 3))
     expect(32 - 2 * 8).toBeLessThanOrEqual(13 * (4 / 3))
     expect(cls(CHART_CARD.sortArrow)).toEqual(expect.arrayContaining(['absolute', 'right-full']))

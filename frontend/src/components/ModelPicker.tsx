@@ -19,6 +19,7 @@ import {
   CONTROL_SIZE,
   DISABLED,
   FOCUS_RING,
+  ICON_DISMISS,
   LINK_ACTION,
   MODEL_ROW,
   SURFACE_DIVIDER,
@@ -386,9 +387,9 @@ export default function ModelPicker({
           aria-hidden={canDrop ? undefined : 'true'}
           aria-label={`Remove ${label}`}
           onClick={() => removeChip(id, at)}
-          className={`${CHIP.remove} ${canDrop ? '' : 'invisible'}`}
+          className={`${ICON_DISMISS.button} ${CHIP.remove} ${canDrop ? '' : 'invisible'}`}
         >
-          <IconClose size="chip" />
+          <IconClose size={ICON_DISMISS.glyph} />
         </button>
       </span>
     )

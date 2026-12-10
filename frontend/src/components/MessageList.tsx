@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import Menu from './Menu'
 import { IconClose } from './icons'
-import { MESSAGE_LIST, NOTICE, NOTICE_DISMISS, NOTICE_DIVIDER, STATUS } from '../styles'
+import { ICON_DISMISS, MESSAGE_LIST, NOTICE, NOTICE_DISMISS, NOTICE_DIVIDER, STATUS } from '../styles'
 import type { PopoverBox } from '../utils/listbox'
 import { type FooterMessage, type NoticeSeverity, blockerOf, noticeBoxes } from '../utils/notices'
 
@@ -20,9 +20,9 @@ function MessageRow({ message, onDismiss }: { message: FooterMessage; onDismiss:
     <div className={NOTICE_DISMISS.row}>
       <span className="flex-1">{message.text}</span>
       {blockerOf(message.key) === null && (
-        <button type="button" onClick={onDismiss} aria-label="Dismiss notice" className={NOTICE_DISMISS.button}>
+        <button type="button" onClick={onDismiss} aria-label="Dismiss notice" className={`${ICON_DISMISS.button} ${NOTICE_DISMISS.button}`}>
           <span className={NOTICE_DISMISS.pill}>
-            <IconClose size="micro" />
+            <IconClose size={ICON_DISMISS.glyph} />
           </span>
         </button>
       )}

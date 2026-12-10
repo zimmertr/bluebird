@@ -5,7 +5,7 @@ import {
   CAPTION_LIFTED,
   CONTROL_SIZE,
   ICON_ACTION,
-  ICON_CLOSE_BUTTON,
+  ICON_DISMISS,
   MAP_PILL,
   MAP_PILL_FIELD,
   RADIUS,
@@ -288,9 +288,9 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
           <button
             onClick={clear}
             aria-label="Clear search"
-            className={`${ICON_CLOSE_BUTTON} flex-shrink-0`}
+            className={ICON_DISMISS.button}
           >
-            <IconClose />
+            <IconClose size={ICON_DISMISS.glyph} />
           </button>
         ) : null}
       </div>

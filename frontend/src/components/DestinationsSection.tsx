@@ -9,6 +9,7 @@ import {
   DESTINATION_ADD,
   DESTINATION_FIELD,
   DISABLED,
+  ICON_DISMISS,
   STATUS,
   TEXT,
 } from '../styles'
@@ -271,8 +272,8 @@ export default function DestinationsSection({
         ) : (
           <span className={DESTINATION_FIELD.text}>{face}</span>
         )}
-        <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className={CHIP.remove}>
-          <IconClose size="chip" />
+        <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className={`${ICON_DISMISS.button} ${CHIP.remove}`}>
+          <IconClose size={ICON_DISMISS.glyph} />
         </button>
       </span>
     )

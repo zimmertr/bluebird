@@ -307,7 +307,7 @@ export const RADIUS = {
  * draws, because nothing above or below it is a target. A button that draws
  * no box of its own, a glyph or a word, takes 44px of width, which a row has
  * to give; a round or square button draws its own box and is no wider
- * (`HEADER_BUTTON`, `TRANSPORT_PLAY`).
+ * (`ICON_FRAMED`, `TRANSPORT_PLAY`).
  *
  * It does **not** reach into the results panel — not the table's rows, not the
  * two header bars, not the search field. Those are surfaces you read rather
@@ -327,7 +327,7 @@ export const RADIUS = {
  * The lesson of #159 was not "no touch sizing" — it was "not one control at a
  * time". A coarse-pointer padding on the ranking rows and nothing else is what
  * broke the panel's rhythm. So these compose into the shared recipes (BUTTON_*,
- * FIELD, CHOICE_ROW, SEGMENT_ITEM, ICON_BUTTON, DAY.cell) and a component
+ * FIELD, CHOICE_ROW, SEGMENT_ITEM, ICON_FRAMED, ICON_DISMISS, DAY.cell) and a component
  * never writes one: the linter (`tools/eslint/eslint.config.js`) fails any
  * source that spells a `touch:` utility of its own.
  *
@@ -860,19 +860,18 @@ export const CHIP = {
    */
   label: `min-w-0 cursor-pointer truncate py-1 pl-2 ${FOCUS_RING}`,
   /**
-   * The × that deselects it: a 20x24 box, drawn on every chip whether or not
-   * it can act, so the row cannot resize when the highlight moves.
+   * The box of the × that deselects it, which wears the dismiss role
+   * (`ICON_DISMISS.button`, record 0369): 20x24, drawn on every chip whether
+   * or not it can act, so the row cannot resize when the highlight moves.
    *
    * 20 is narrower than the 24x24 WCAG 2.5.8 asks of a target, and the height
    * is what keeps the chip a chip — a 24px-wide box put ~16px of nothing
-   * between the last letter and the glyph. So the BOX stays 20 and the TARGET
-   * grows on a coarse pointer instead: `touch:w-6` takes it to 24 and the
-   * negative margin takes the four pixels back out of the layout, which is the
-   * one way to buy a target without moving anything around it.
+   * between the last letter and the glyph. So the BOX stays 20 and the role's
+   * invisible square makes the target 24. Under a finger `touch:w-6` takes the
+   * box to 24 too and the negative margin takes the four pixels back out of
+   * the layout.
    */
-  remove:
-    `flex h-6 w-5 flex-shrink-0 cursor-pointer items-center justify-center ` +
-    `touch:-mx-0.5 touch:w-6 ${FOCUS_RING}`,
+  remove: 'h-6 w-5 touch:-mx-0.5 touch:w-6',
   /**
    * A list's count or an area's size after its name in a Destinations chip
    * (PR 1048), in the lifted caption's ink, measured on the raised fill a
@@ -1056,31 +1055,71 @@ export const SWATCH_EDGE = 'var(--ui-swatch-edge)'
 export const ICON_ACTION = `text-ink-faint ${ACCENT.hoverText}`
 
 /**
- * An icon button inside a surface: a raised square with a frame (TJ
- * 2026-10-30). A button's shape says where it stands: a circle floats on the
- * map with nothing behind it (`MAP_ROUND_BUTTON`, the Legend and Layers
- * chips), and every control inside the panel, a sheet, a card or a popup is a
- * rounded rectangle, an icon-only one a square. The pinned chart card's ✕,
- * the panel header's buttons and, in `map.css`, the marker popup's ✕ wear it.
+ * The framed button's face: a raised square with a frame, the glyph centred
+ * in it (TJ 2026-10-30). A button's shape says where it stands: a circle
+ * floats on the map with nothing behind it (`MAP_ROUND_BUTTON`, the Legend
+ * and Layers chips), and every icon button that stands by itself inside the
+ * panel, a sheet, a card or a popup is a square. `map.css` draws the marker
+ * popup's × in the same face, since MapLibre injects that button.
  */
-const SQUARE_BUTTON =
-  `flex items-center justify-center ${RADIUS.control} border border-frame bg-raised text-ink-soft ` +
-  `transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`
+const FRAMED_FACE =
+  `flex flex-shrink-0 items-center justify-center ${RADIUS.control} border border-frame bg-raised text-ink-soft`
 
 /**
- * A bare icon button: the glyph alone, no surface. The results' collapse
- * chevrons wear it, and so does every × inside a card or a field (record
- * 0222): the tutorial card's, the search's clear (`ICON_CLOSE_BUTTON`), and
- * in their own markup a popup's (`map.css`) and a message's
- * (`NOTICE_DISMISS`). A round button is for a header's close alone.
+ * A press area of at least 24px whatever the box (WCAG 2.5.8), and 32px under
+ * a finger (record 0223): an invisible square centred on the glyph. A
+ * pseudo-element rather than a bigger box, so a 22px square still lines up
+ * with the 22px field beside it and a chip's × keeps the chip's width.
  */
-export const ICON_BUTTON = `px-1 text-ink-soft ${ACCENT.hoverText} transition-colors ${FOCUS_RING}`
+const PRESS_24 =
+  "relative before:absolute before:left-1/2 before:top-1/2 before:size-6 before:-translate-x-1/2 " +
+  "before:-translate-y-1/2 before:content-[''] touch:before:size-8"
+
+/**
+ * The two icon-button roles (PR 1048, task 9; record 0369). Where the × alone
+ * was drawn at 10, 12 and 16px in eleven looks, an icon button is now one of
+ * two things, and the linter's `icon-button-role` check fails a button
+ * around a close, plus or chevron glyph that names neither:
+ *
+ * - **Framed**: a button that stands by itself. A card's close, the chart's
+ *   add button and its pinned card's close, the results' collapse chevron,
+ *   and the card header's close; the chart's layout trigger and the header's
+ *   theme trigger wear the face as menu triggers (`MENU_TRIGGER`). The glyph
+ *   is 16px. `button` is 22px, a field's height, so it stands level with the
+ *   picker beside it; `header` is 32px, the card header's, where it lines up
+ *   with the logo.
+ * - **Dismiss**: a bare × inside the thing it removes: a chip, a chart
+ *   panel's metric, the search's text, a message, the tutorial's card. The
+ *   glyph is 12px, in the soft ink, the accent under a pointer. The call site
+ *   adds the box its host needs (`CHIP.remove`, `CHART_PICKER.x`,
+ *   `NOTICE_DISMISS.button`); `segment` is the × that is a segment of a
+ *   field, whose focus ring is drawn inside it.
+ *
+ * Three buttons stay out on purpose: the × on a table row, shown on hover
+ * only (`TABLE.removeFace`), the map's round buttons, which are their own
+ * family, and the player's round play button (`TRANSPORT_PLAY`).
+ */
+export const ICON_FRAMED = {
+  button: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
+  header: `${FRAMED_FACE} h-8 w-8 ${TEXT.control} transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
+  glyph: 'control',
+} as const
+
+const DISMISS_FACE =
+  `${PRESS_24} flex flex-shrink-0 cursor-pointer items-center justify-center leading-none text-ink-soft ` +
+  `transition-[color,opacity] ${ACCENT.hoverText}`
+
+export const ICON_DISMISS = {
+  button: `${DISMISS_FACE} ${FOCUS_RING}`,
+  segment: `${DISMISS_FACE} ${FOCUS_RING_INSET}`,
+  glyph: 'chip',
+} as const
 
 /**
  * The fold on each section of a card on the map (#832): a chevron in a 24px
  * box at the section's right edge, 32 under a finger, with the card's own
  * corner radius for its focus ring. Its ink is the card's glyph ink rather
- * than `ICON_BUTTON`'s, set in the markup (`cardSection` in
+ * than a role's, set in the markup (`cardSection` in
  * `utils/popup/popupChrome.ts`), because a card is a string handed to
  * MapLibre and its glyphs light under a pointer through `map.css`'s
  * `data-popup-glyph`, the way the band's link-out does; so this role gives
@@ -1153,18 +1192,6 @@ export const CARD_TITLE_ROW = 'min-h-5.5 touch:min-h-8'
 export const CARD_ACTION =
   `flex h-5.5 w-16 shrink-0 items-center justify-center whitespace-nowrap border border-accent-ink px-2 text-xs ` +
   `${RADIUS.control} transition-colors ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING} touch:h-8`
-
-/**
- * A bare × with free room around it, the tutorial card's and the search
- * field's, and a 44px press on a coarse pointer: an invisible box 10px
- * either side of the 24 by 16 button and 14px above and below it, the way
- * the chips take theirs (`CHIP_HIT`). The results' chevron keeps
- * `ICON_BUTTON` alone, because the phone's bar stands 5px under it and a
- * box that reached it would take the bar's presses.
- */
-export const ICON_CLOSE_BUTTON =
-  `${ICON_BUTTON} relative touch:before:absolute touch:before:-inset-x-2.5 touch:before:-inset-y-3.5 ` +
-  "touch:before:content-['']"
 
 /**
  * A glyph drawn inside a field rather than beside it: the chevron a field
@@ -1240,14 +1267,9 @@ export const ICON = {
   chip: 'h-3 w-3',
   /**
    * 10x10. What fits inside a DRAWN shape smaller than a control, where the
-   * fill around the glyph is the shape: the notice's 20px dismiss disc and the
-   * timeline's 28px play button.
-   *
-   * The disc sets it. At 10 its fill rings the cross by 5px and at 12 by 4,
-   * and that ring is all there is of the disc — `NOTICE_DISMISS.pill` is
-   * `white/5` at rest, deliberately the faintest fill in the app. The play
-   * button has the room either way (9px against 8) and takes the disc's step
-   * rather than standing alone at a fifth number.
+   * fill around the glyph is the shape: the timeline's 28px play button. The
+   * notice's dismiss set it, and wears the dismiss role's 12 since record
+   * 0369.
    */
   micro: 'h-2.5 w-2.5',
 }
@@ -1612,10 +1634,11 @@ export const CHART_CARD = {
   // in the same foot. Its body clips rather than scrolls; the corner grip is
   // how it shows more.
   clip: 'min-h-0 overflow-hidden',
-  // The ✕ in the band, pulled into the title's line by its margins, so the
-  // band stands no taller than the hover card's: the 22px square, 32px on a
-  // touch screen, against a 13px title's 17.3px line (the card's 4/3 leading).
-  unpin: `${SQUARE_BUTTON} ml-auto size-5.5 -my-[3px] flex-shrink-0 font-normal touch:size-8 touch:-my-2`,
+  // Where the ✕ (`ICON_FRAMED.button`) stands in the band, pulled into the
+  // title's line by its margins, so the band stands no taller than the hover
+  // card's: the 22px square, 32px on a touch screen, against a 13px title's
+  // 17.3px line (the card's 4/3 leading).
+  unpin: 'ml-auto -my-[3px] font-normal touch:-my-2',
   // A pinned card moves by its band and sizes by its corner (TJ 2026-10-30);
   // its heads sort it, an arrow in the accent on the one that does, as the
   // results table's heads do.
@@ -1855,9 +1878,8 @@ export const MAP_PILL =
  * The pill's field on a coarse pointer: 32px seen, 44 pressed. The input is
  * transparent, so it stretches to the height inside the pill's 1px border
  * (30) and reaches 7px past that at each edge, 6px past the pill, which is a
- * target the reader cannot see. The clear button is
- * `ICON_BUTTON` with `TAP.action`: 44 wide and a finger's 32 tall, a glyph
- * with no box of its own, as tall as the pill.
+ * target the reader cannot see. The clear button is the dismiss role
+ * (`ICON_DISMISS`), a glyph with a 24px press, 32 under a finger.
  */
 export const MAP_PILL_FIELD = 'self-stretch touch:-my-[7px]'
 
@@ -2631,10 +2653,11 @@ export const NOTICE_DISMISS = {
    * margins hold the row at the glyph's height on either pointer: 2px of a
    * fine pointer's 20px box, 8px of a finger's 32 (`TAP.action`).
    */
+  // The dismiss role (`ICON_DISMISS.button`, record 0369) gives the ink, the
+  // fade and the ring; this is where the × stands in its row and when it shows.
   button:
-    `group ${TAP.action} -my-0.5 touch:-my-2 touch:-ml-6 opacity-0 transition-[color,opacity] ` +
-    `group-hover/notice:opacity-100 focus-visible:opacity-100 touch:opacity-100 ` +
-    `${ACCENT.hoverText} ${FOCUS_RING}`,
+    `group ${TAP.action} -my-0.5 touch:-my-2 touch:-ml-6 opacity-0 ` +
+    'group-hover/notice:opacity-100 focus-visible:opacity-100 touch:opacity-100',
   pill: 'flex h-5 w-5 items-center justify-center',
 } as const
 
@@ -2949,21 +2972,15 @@ export const PANEL_HEADER = {
 } as const
 
 /**
- * A button in a panel's header: the desk panel's close button and the theme
- * menu's trigger beside it, and the trigger again in a phone's Controls sheet
- * beside Done (#706, #843). A 32px square on either pointer, a finger's
- * height (`TAP`, record 0223), and no wider: `TAP.action`'s 44px width would
- * draw it as a bar. `SQUARE_BUTTON`'s shape without its frame.
- *
- * `HEADER_FACE` is the shape alone, which the close button wears with a
- * plain button's hover and focus and the theme menu's trigger wears as
- * `MENU_TRIGGER.header`, with the one trigger's states.
+ * The face of a button in a panel's header: the desk panel's close button
+ * (`ICON_FRAMED.header`) and the theme menu's trigger beside it, and the
+ * trigger again in a phone's Controls sheet beside Done (#706, #843). A 32px
+ * square on either pointer, a finger's height (`TAP`, record 0223), and no
+ * wider: `TAP.action`'s 44px width would draw it as a bar. Framed since PR
+ * 1048 (task 9; record 0369), the framed role's face, where TJ had taken the
+ * frame off on 2026-10-30.
  */
-// No frame (TJ 2026-10-30): the header's two stand in chrome rather than among
-// the panel's fields, and the frame drew them as form controls; the square
-// keeps the shape rule, the raised fill at 80% the quiet they had as circles.
-const HEADER_FACE = `flex h-8 w-8 items-center justify-center ${TEXT.control} ${RADIUS.control} bg-raised/80`
-export const HEADER_BUTTON = `${HEADER_FACE} transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`
+const HEADER_FACE = `${FRAMED_FACE} h-8 w-8 ${TEXT.control}`
 
 /**
  * Movement that answers a reader's action, at two speeds, and stops where
@@ -3487,14 +3504,12 @@ export const MENU_TRIGGER = {
   segment: `${TEXT.control} appearance-none pr-6 group relative ${TRIGGER_STATE}`,
   bar: ACTION_ITEM,
   /**
-   * The chart's Panel layout button (#499): the + square's look, the field's
-   * fill, edge and radius around the quiet icon ink, 22px at a desk, and the
-   * one trigger's states. It wears no chevron; the miniature of the layout
+   * The chart's Panel layout button (#499): the + square's look, the framed
+   * role's face (`ICON_FRAMED`, record 0369), 22px at a desk, and the one
+   * trigger's states. It wears no chevron; the miniature of the layout
    * inside it is the glyph.
    */
-  square:
-    `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} text-ink-faint ` +
-    `flex size-5.5 flex-shrink-0 items-center justify-center touch:size-8 ${TRIGGER_STATE}`,
+  square: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 ${TRIGGER_STATE}`,
   /**
    * The theme menu's trigger (#843): the header's round button
    * (`HEADER_FACE`) beside the close button, wearing the chosen theme's
@@ -4363,32 +4378,20 @@ export const TOUR = {
 }
 
 /**
- * The chart's panel controls (#499; TJ 2026-10-29).
- *
- * `add` is the + after the last picker, in
- * the field's fill, edge and radius so the row reads as one set of controls,
- * with the bare icon's ink and its accent on hover, greyed at the ceiling.
- * The × is a segment of its picker (`CHART_PICKER`). The + is a square as
- * tall as what it stands beside (TJ's review, 2026-10-29: the + read as a
- * sliver): `square` beside a desk's picker, 22px, which is the picker's own
- * height (`TEXT.control`'s 16px line, `py-0.5`'s 4px and a 1px edge top and
- * bottom), and 32px under a finger, the picker's `touch:min-h-8`.
- */
-/**
  * A removable chart picker (#499; TJ's review 2026-10-29, option A): one
  * field in two segments, the picker on the left (`MENU_TRIGGER.segment`) and the × on the right, under one outline.
  * The group wears the field's fill, edge and radius, and takes the accent
  * edge while the picker is hovered or open and the focus edge while it has
  * the keyboard, which the field's own edge did before. The × is a segment
- * behind a 1px `edge` divider, its glyph the quiet `ICON_ACTION` ink with the
- * accent on hover and its focus ring drawn inside it (`FOCUS_RING_INSET`).
+ * behind a 1px `edge` divider (`remove`), the dismiss role's segment
+ * (`ICON_DISMISS.segment`, record 0369), its focus ring drawn inside it.
  * `x` is 22px, the picker's height (32px under a finger), so
  * the picker keeps `CHART_METRIC_W` and the group is that plus the segment.
  */
 export const CHART_PICKER = {
   group:
     `${FIELD_LOOK} flex flex-shrink-0 items-stretch touch:min-h-8`,
-  remove: `${ICON_ACTION} ${FOCUS_RING_INSET} flex flex-shrink-0 items-center justify-center border-l border-edge leading-none`,
+  remove: 'border-l border-edge',
   x: 'w-5.5 touch:w-8',
   // The grip that moves a panel (#499; TJ 2026-10-30): the left segment of
   // every picker but the first, the ×'s twin across the field, so the field
@@ -4448,7 +4451,7 @@ export const CHART_PANEL_TITLE = {
 
 /**
  * The Panel layout button's shape and its menu (#499; TJ 2026-10-30): the
- * button is `CHART_PANEL_BUTTON`'s square wearing a 16 by 12 miniature of the
+ * button is `MENU_TRIGGER.square` wearing a 16 by 12 miniature of the
  * current layout (`thumb`, twelve tracks so every row's blocks share its
  * width), and the menu is one row of 34 by 26 squares, each a layout, the
  * current one in the accent edge (`current`). The blocks are the icon ink at
@@ -4463,11 +4466,6 @@ export const CHART_LAYOUT = {
   option: `${RECESSED_FILL} ${RADIUS.control} ${FOCUS_RING} flex h-6.5 w-8.5 items-center justify-center`,
   idle: `${RECESSED_EDGE} ${ICON_ACTION}`,
   current: 'border border-accent-ink text-accent-ink',
-} as const
-
-export const CHART_PANEL_BUTTON = {
-  add: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} ${ICON_ACTION} ${FOCUS_RING} ${DISABLED} flex flex-shrink-0 items-center justify-center`,
-  square: 'size-5.5 touch:size-8',
 } as const
 
 /**

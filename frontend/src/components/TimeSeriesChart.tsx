@@ -12,7 +12,7 @@ import {
 } from 'recharts'
 import { DestinationResult, SortBy } from '../types'
 import { createPortal } from 'react-dom'
-import { ACCENT, CHART_CARD, DRAG, CHART_METRIC_W, CHART_PANEL_BUTTON, CHART_PANEL_TITLE, CHART_PICKER, CHART_PLOT_TOUCH, RADIUS, TEXT } from '../styles'
+import { ACCENT, CHART_CARD, DRAG, CHART_METRIC_W, CHART_PANEL_TITLE, CHART_PICKER, CHART_PLOT_TOUCH, DISABLED, ICON_DISMISS, ICON_FRAMED, RADIUS, TEXT } from '../styles'
 import { IconClose, IconGrip, IconPlus, IconResizeCorner } from './icons'
 import { MenuSelect } from './Menu'
 import ResizeGrip, { GridGutter } from './ResizeGrip'
@@ -951,7 +951,7 @@ function TimeSeriesChart({
                 CHART_PICKER.bar,
                 <>
                   {picker(pickers[i])}
-                  <AddButton disabled={atCeiling} onAdd={onAdd} square={CHART_PANEL_BUTTON.square} />
+                  <AddButton disabled={atCeiling} onAdd={onAdd} />
                 </>,
               )
             ) : (
@@ -1024,7 +1024,7 @@ function TimeSeriesChart({
           PICKER_ROW,
           <>
             {pickers.map(picker)}
-            <AddButton disabled={atCeiling} onAdd={onAdd} square={CHART_PANEL_BUTTON.square} />
+            <AddButton disabled={atCeiling} onAdd={onAdd} />
             {count > 1 && onLayout && (
               <ChartLayoutButton layout={shape} count={count} onLayout={onLayout} forcedOpen={layoutMenuOpen} />
             )}
@@ -1433,18 +1433,18 @@ function RemoveButton({
       type="button"
       onClick={() => onRemove(index)}
       aria-label={removePanelLabel(metricLabel)}
-      className={`${CHART_PICKER.remove} ${width}`}
+      className={`${ICON_DISMISS.segment} ${CHART_PICKER.remove} ${width}`}
     >
-      <IconClose size="chip" />
+      <IconClose size={ICON_DISMISS.glyph} />
     </button>
   )
 }
 
 /** The + that adds a panel (#499), greyed at the ceiling. */
-function AddButton({ disabled, onAdd, square }: { disabled: boolean; onAdd: () => void; square: string }) {
+function AddButton({ disabled, onAdd }: { disabled: boolean; onAdd: () => void }) {
   return (
-    <button type="button" onClick={onAdd} disabled={disabled} aria-label={ADD_PANEL_LABEL} className={`${CHART_PANEL_BUTTON.add} ${square}`}>
-      <IconPlus size="chip" />
+    <button type="button" onClick={onAdd} disabled={disabled} aria-label={ADD_PANEL_LABEL} className={`${ICON_FRAMED.button} ${DISABLED}`}>
+      <IconPlus size={ICON_FRAMED.glyph} />
     </button>
   )
 }
@@ -2393,8 +2393,8 @@ function PinnedCard({
     >
       <div onPointerDown={onMove} className={`${CHART_CARD.head} ${CHART_CARD.grab} flex items-center gap-2`}>
         {hour}
-        <button type="button" aria-label={unpinLabel(hour)} onClick={() => onUnpin(pin.t)} className={CHART_CARD.unpin}>
-          <IconClose size="chip" />
+        <button type="button" aria-label={unpinLabel(hour)} onClick={() => onUnpin(pin.t)} className={`${ICON_FRAMED.button} ${CHART_CARD.unpin}`}>
+          <IconClose size={ICON_FRAMED.glyph} />
         </button>
       </div>
       <div ref={bodyRef} className={`${CHART_CARD.body} ${CHART_CARD.clip} flex-1`}>
