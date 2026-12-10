@@ -1,0 +1,63 @@
+import { LINK_ACTION, PROSE, SURFACE_DIVIDER, TEXT } from '../styles'
+import { DANGEROUS_LOSS, SERIOUS_LOSS } from '../utils/score/factors'
+import { scoreMarks } from '../utils/score/scoreMarks'
+
+/** Where the Scoring page is served, which the popup links to. */
+export const SCORING_PATH = '/scoring'
+
+/** What a score of 100 means and what costs it points, in the maintainer's words (2026-12-09). */
+export const SCORE_RULE_TEXT =
+  'A score of 100 is a Bluebird day: clear, calm, dry, mild, and with clean air. If your destination is cloudy, windy, rainy, snowy, smoky, too cold or too hot, points are taken away. The score averages the best stretch of daylight in your forecast window.'
+
+/** The three columns of the table, from what costs nothing to what costs everything. */
+const HEADS = ['Fine', 'Serious', 'Dangerous'] as const
+
+/**
+ * The Bluebird score explained (record 0366): the rule in the maintainer's
+ * words, what a serious and a dangerous problem cost, and where each factor
+ * turns fine, serious and dangerous. One component for the card's info popup
+ * and the Scoring page, and every number in it read from the scoring code
+ * (`scoreMarks`, `SERIOUS_LOSS`, `DANGEROUS_LOSS`), so neither can state a
+ * number the score does not use. Free of the app's tree, since the page is an
+ * entry of its own. `link` adds the way to the page, which the page itself
+ * leaves off.
+ */
+export default function ScoreRule({ link = false }: { link?: boolean }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className={PROSE.body}>{SCORE_RULE_TEXT}</p>
+      <p className={PROSE.body}>
+        A serious problem takes {SERIOUS_LOSS} points from an hour. A dangerous one takes all {DANGEROUS_LOSS}.
+      </p>
+      <table className={`w-full ${TEXT.caption}`}>
+        <thead>
+          <tr className={`border-b ${SURFACE_DIVIDER}`}>
+            <td />
+            {HEADS.map((head) => (
+              <th key={head} scope="col" className="px-1 py-1 text-left font-semibold">
+                {head}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {scoreMarks().map((mark) => (
+            <tr key={mark.label} className={`border-b ${SURFACE_DIVIDER} last:border-b-0`}>
+              <th scope="row" className="py-1 pr-2 text-left font-semibold">
+                {mark.label}
+              </th>
+              <td className="px-1 py-1 tabular-nums">{mark.fine}</td>
+              <td className="px-1 py-1 tabular-nums">{mark.serious}</td>
+              <td className="px-1 py-1 tabular-nums">{mark.dangerous}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {link && (
+        <a href={SCORING_PATH} className={`${TEXT.control} ${LINK_ACTION}`}>
+          Open the Scoring page
+        </a>
+      )}
+    </div>
+  )
+}

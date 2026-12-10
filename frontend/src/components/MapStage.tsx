@@ -9,6 +9,7 @@ import MapLegend, { legendSections, type LegendInputs } from './MapLegend'
 import MapDrawBar from './MapDrawBar'
 import MapRows from './MapRows'
 import MapCorner from './MapCorner'
+import ScoreInfo from './ScoreInfo'
 import PhoneFoot from './PhoneFoot'
 import type { Analysis } from '../hooks/useAnalyze'
 import type { DestinationInputs } from '../hooks/useDestinationInputs'
@@ -270,6 +271,16 @@ export default function MapStage({
   const legendInputs: LegendInputs = { sortBy, byScore, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }
   const legend = legendSections(legendInputs, smokeId)
 
+  // What the info button on a card's score heading opens (record 0366). The
+  // button is the card's own markup, so the popup stands under the one the
+  // reader pressed and hands the keyboard back to it.
+  const [scoreInfoOpen, setScoreInfoOpen] = useState(false)
+  const scoreInfoTrigger = useRef<HTMLElement | null>(null)
+  const openScoreInfo = useCallback((button: HTMLElement) => {
+    scoreInfoTrigger.current = button
+    setScoreInfoOpen(true)
+  }, [])
+
   // The phone's draw bar stands under the chip row while a ring is drawn
   // (#687, #696), and the player steps out meanwhile: playback is no use
   // while points are being placed.
@@ -400,6 +411,7 @@ export default function MapStage({
           onRemovePoi={handleRemovePoi}
           onRemoveResult={removeResult}
           onMoveAggregate={tableView.handleAggregateMove}
+          onScoreInfo={openScoreInfo}
           cameraPadBottomPx={layout.cameraPadBottomPx}
           cameraPadLeftPx={cameraPadLeftPx}
           restoredView={restoredView}
@@ -475,6 +487,7 @@ export default function MapStage({
           liftPx={isDesktop ? layout.sheetLiftPx : transportStandPx(fabBottom)}
         />
       )}
+      <ScoreInfo open={scoreInfoOpen} onOpenChange={setScoreInfoOpen} triggerRef={scoreInfoTrigger} sheet={!isDesktop} />
     </div>
   )
 }

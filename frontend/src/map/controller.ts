@@ -42,6 +42,9 @@ export interface MapInputs {
   onRemoveResult: (row: DestinationResult) => void
   // A result card's aggregate head carried to another (TJ 2026-10-30).
   onMoveAggregate: (from: string, to: string) => void
+  // A result card's score info button, pressed (record 0366): the button,
+  // which the popup it opens stands under and hands the keyboard back to.
+  onScoreInfo: (button: HTMLElement) => void
   cameraPadBottomPx: number
   // A desk's open controls card's reach from the map's left edge (record 0363).
   cameraPadLeftPx: number

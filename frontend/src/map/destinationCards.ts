@@ -65,6 +65,7 @@ import { samePoi } from '../utils/basemapPoi'
 import { pendingAsResult } from '../utils/customList'
 import {
   CARD_ACTION_ATTR,
+  SCORE_INFO_ATTR,
   type CardSubject,
   type CardView,
   destinationPopupHtml,
@@ -293,6 +294,10 @@ export function mountDestinationCards(
     const el = card.popup.getElement()
     // Optional: a test's stub popup has no DOM.
     el?.querySelector?.<HTMLButtonElement>(`[${CARD_ACTION_ATTR}]`)?.addEventListener('click', () => act(card))
+    // The score's info button opens a popup the app draws (record 0366). Only
+    // a scored card's markup carries one.
+    const info = card.html.includes(SCORE_INFO_ATTR) ? el?.querySelector?.<HTMLButtonElement>(`[${SCORE_INFO_ATTR}]`) : null
+    info?.addEventListener('click', () => controller.inputs.onScoreInfo(info))
     el?.querySelectorAll?.<HTMLButtonElement>(`[${CARD_FOLD_ATTR}]`).forEach((button) => {
       button.addEventListener('click', () => fold(card, button.getAttribute(CARD_FOLD_ATTR)!))
     })

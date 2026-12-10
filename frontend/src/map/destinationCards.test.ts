@@ -18,6 +18,8 @@ const { popups, outlines, look } = vi.hoisted(() => ({
     removed: boolean
     attrs: Record<string, string>
     press: () => void
+    // The score's info button, when the markup last set has one (record 0366).
+    info?: { press: () => void }
     // Each section's chevron in the markup last set, rebuilt by every
     // setHTML as MapLibre's are.
     folds: FoldButton[]
@@ -136,6 +138,12 @@ vi.mock('maplibre-gl', () => ({
                   setPointerCapture: (id: number) => handle.captured.push(id),
                 }
               : null
+          }
+          if (selector.includes('data-score-info')) {
+            if (!this.state.html.includes('data-score-info')) return null
+            const info = { press: () => {}, addEventListener: (_type: string, fn: () => void) => (info.press = fn) }
+            this.state.info = info
+            return info
           }
           // One chevron, by the key in its selector, for the focus a fold keeps.
           if (selector.includes('data-card-fold')) {
@@ -268,6 +276,21 @@ describe('mountDestinationCards', () => {
     popups[0].press()
     expect(inputs.onRemoveResult).toHaveBeenCalledWith(RAINIER)
     expect(popups[0].removed).toBe(true)
+  })
+
+  // The score heading's (i) asks the app for its popup, handing it the button
+  // it stands under (record 0366), and leaves the remove alone.
+  it("answers a scored card's info button with the button", () => {
+    const { cards, inputs, controller } = setup()
+    const onScoreInfo = vi.fn()
+    controller.update({ ...controller.inputs, onScoreInfo })
+    const scored = { ...RAINIER, score: 46, score_lost: { visibility: 28, wind: 21, temperature: 5, precipitation: 0, air: null } }
+    cards.open({ kind: 'ranked', row: scored, rank: 1 }, [RAINIER.longitude, RAINIER.latitude])
+    popups[0].info!.press()
+    expect(onScoreInfo).toHaveBeenCalledWith(popups[0].info)
+    expect(inputs.onRemoveResult).not.toHaveBeenCalled()
+    popups[0].press()
+    expect(inputs.onRemoveResult).toHaveBeenCalledWith(scored)
   })
 
   // The pending row's ×, whatever named the destination (TJ, 2026-11-03).

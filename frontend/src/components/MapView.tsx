@@ -231,6 +231,8 @@ interface Props {
   // A result card's aggregate head carried to another: the table's columns
   // move with it, every family's alike (TJ 2026-10-30).
   onMoveAggregate: (from: string, to: string) => void
+  // A result card's score info button, pressed (record 0366).
+  onScoreInfo: (button: HTMLElement) => void
   // How much of the container's bottom edge the results sheet stands on, which
   // every framing move below has to leave empty (#249). On a phone the map
   // keeps the whole column and the sheet is over it, so a fit measured into the
@@ -338,6 +340,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       onRemovePoi,
       onRemoveResult,
       onMoveAggregate,
+      onScoreInfo,
       cameraPadBottomPx,
       cameraPadLeftPx,
       restoredView,
@@ -415,6 +418,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       onRemovePoi,
       onRemoveResult,
       onMoveAggregate,
+      onScoreInfo,
       cameraPadBottomPx,
       cameraPadLeftPx,
       onCameraMove,
