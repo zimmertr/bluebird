@@ -1028,8 +1028,9 @@ describe('TimeSeriesChart with more than one metric', () => {
     expect(screen.getAllByRole('button', { name: /^Unpin / }).map((b) => b.getAttribute('aria-label'))).toEqual([second])
   })
 
-  // The pinned card on screen, found by its unpin.
-  const pinnedCard = () => screen.getByRole('button', { name: /^Unpin / }).closest<HTMLElement>('[class*="absolute"]')!
+  // The pinned card on screen, found by its unpin. Not the unpin itself,
+  // whose press area is an absolute pseudo-element (record 0369).
+  const pinnedCard = () => screen.getByRole('button', { name: /^Unpin / }).closest<HTMLElement>('[class*="absolute"]:not(button)')!
 
   it('sorts a pinned card by the head pressed, again to turn it round', () => {
     const { container } = render(<TimeSeriesChart {...props({ ...TWO, onPlayheadChange: () => {} })} />)

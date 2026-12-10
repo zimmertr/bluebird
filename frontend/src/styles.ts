@@ -1101,7 +1101,12 @@ const PRESS_24 =
  */
 export const ICON_FRAMED = {
   button: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
-  header: `${FRAMED_FACE} h-8 w-8 ${TEXT.control} transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
+  header: `${FRAMED_FACE} h-8 w-8 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
+  // A framed button standing in a line of text, pulled into the line by its
+  // margins so the row stands no taller than the glyph's 16px did: the 22px
+  // square less 3px each way, the 32px touch square less 8. The results'
+  // collapse chevron and the pinned chart card's × (`CHART_CARD.unpin`).
+  inLine: '-my-[3px] touch:-my-2',
   glyph: 'control',
 } as const
 
@@ -2980,7 +2985,7 @@ export const PANEL_HEADER = {
  * 1048 (task 9; record 0369), the framed role's face, where TJ had taken the
  * frame off on 2026-10-30.
  */
-const HEADER_FACE = `${FRAMED_FACE} h-8 w-8 ${TEXT.control}`
+const HEADER_FACE = `${FRAMED_FACE} h-8 w-8`
 
 /**
  * Movement that answers a reader's action, at two speeds, and stops where
