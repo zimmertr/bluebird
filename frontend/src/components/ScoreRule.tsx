@@ -54,7 +54,9 @@ export default function ScoreRule({ link = false }: { link?: boolean }) {
         </tbody>
       </table>
       {link && (
-        <a href={SCORING_PATH} className={`${TEXT.control} ${LINK_ACTION}`}>
+        // A new tab, as the footer's pages open, so reading it never costs
+        // the reader their report.
+        <a href={SCORING_PATH} target="_blank" rel="noreferrer" className={`${TEXT.control} ${LINK_ACTION}`}>
           Open the Scoring page
         </a>
       )}

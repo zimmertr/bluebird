@@ -593,6 +593,9 @@ app.add_middleware(cache_headers.CacheHeadersMiddleware)
 # can point them at a tmp_path and exercise both the present and absent cases.
 _privacy_page = static_dir / "privacy" / "index.html"
 _terms_page = static_dir / "terms" / "index.html"
+# How the Bluebird score is worked out (record 0366), linked from the card's
+# info popup and the panel's footer, and built the way the two above are.
+_scoring_page = static_dir / "scoring" / "index.html"
 
 
 def _document_response(page: Path) -> FileResponse:
@@ -609,6 +612,11 @@ async def privacy_page() -> FileResponse:
 @app.api_route("/terms", methods=["GET", "HEAD"], include_in_schema=False)
 async def terms_page() -> FileResponse:
     return _document_response(_terms_page)
+
+
+@app.api_route("/scoring", methods=["GET", "HEAD"], include_in_schema=False)
+async def scoring_page() -> FileResponse:
+    return _document_response(_scoring_page)
 
 
 # The app itself at a second path: a link to /tutorial opens it with the

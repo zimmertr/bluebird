@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { resultRow, series } from '../../testSupport/fixtures'
 import { SCORE_SCALE } from '../colors'
 import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
-import { type Factor, LOSS_CURVES, SERIOUS_LOSS, SKY_CLEARANCE_FT, UNDER_DECK_LOSS } from './factors'
+import { FACTORS, type Factor, LOSS_CURVES, SERIOUS_LOSS, SKY_CLEARANCE_FT, UNDER_DECK_LOSS } from './factors'
 import { DEFAULT_TRIP_HOURS, TRIP_HOURS, scoreRow } from './windowScore'
+import { SCORE_EXAMPLES, exampleScore, skyWords } from './scoreExamples'
 
 // `docs/BLUEBIRD_SCORE.md` is the rule as a reader checks it by hand, and this
 // suite is what keeps it true: every curve the page prints is the curve the
@@ -137,5 +138,34 @@ describe('the worked examples the page prints', () => {
       // The lines of a card add up to what its badge lost.
       expect(Object.values(points(lost)).reduce((a, b) => a + b, 0)).toBe(100 - Number(score))
     })
+  })
+})
+
+// The Scoring page draws its worked examples from `scoreExamples.ts` (record
+// 0366); this holds that list to the page's table here, row for row, so the
+// page in the app and this doc cannot disagree.
+describe("the Scoring page's worked examples", () => {
+  const WORD: Record<Factor, string> = {
+    visibility: 'Visibility',
+    wind: 'Wind',
+    temperature: 'Temperature',
+    precipitation: 'Precipitation',
+    air: 'AQI',
+  }
+  it("are the doc's, scored the same", () => {
+    const rows = SCORE_EXAMPLES.map((e) => {
+      const { score, lost } = exampleScore(e)
+      const parts = FACTORS.filter((f) => lost[f] > 0).map((f) => `${WORD[f]} ${lost[f]}`)
+      return [
+        skyWords(e.sky),
+        String(e.windMph),
+        String(e.tempF),
+        String(e.precipInHr),
+        String(e.aqi),
+        String(score),
+        parts.length ? parts.join(', ') : 'Nothing',
+      ]
+    })
+    expect(rows).toEqual(table('## Worked Examples'))
   })
 })

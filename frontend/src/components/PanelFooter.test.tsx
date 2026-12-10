@@ -205,9 +205,18 @@ describe('PanelFooter', () => {
     expect(onTutorial).not.toHaveBeenCalled()
   })
 
-  it('links the two document pages in a new tab', () => {
+  // Four links apart on space alone (record 0366).
+  it('reads Tutorial, Scoring, Privacy, Terms with no dot between them', () => {
+    render(<PanelFooter {...props()} />)
+    const row = screen.getByRole('link', { name: 'Tutorial' }).parentElement!
+    expect([...row.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Tutorial', 'Scoring', 'Privacy', 'Terms'])
+    expect(row.textContent).not.toContain('·')
+  })
+
+  it('links the three document pages in a new tab', () => {
     render(<PanelFooter {...props()} />)
     for (const [name, href] of [
+      ['Scoring', '/scoring'],
       ['Privacy', '/privacy'],
       ['Terms', '/terms'],
     ]) {

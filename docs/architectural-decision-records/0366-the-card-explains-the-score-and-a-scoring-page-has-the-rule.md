@@ -1,0 +1,38 @@
+# 0366. The card shows the score's arithmetic, an info button explains it, and a Scoring page has the rule
+
+- Status: Accepted
+- Date: 2026-12-10
+- Decider: the maintainer (TJ), in the PR #1048 review on 2026-12-09: the score as a badge, the best window named with a strip of the hours, losses that add up to the badge, `Analyzed` as the card's footer, a facts row with no dots, an info button in place of a link to GitHub ("Users don't care about GitHub"), a popup in his own words, and a Scoring page beside Tutorial, Privacy and Terms. Claude chose the details below the line marked as such
+- Issues and PRs: PR #1048
+- Cited in code as: record 0366
+- Guide: [`frontend/src/utils/CLAUDE.md`](../../frontend/src/utils/CLAUDE.md), `destinationCard.ts`; [`frontend/src/utils/popup/CLAUDE.md`](../../frontend/src/utils/popup/CLAUDE.md), `popupChrome.ts`; [`frontend/src/utils/score/CLAUDE.md`](../../frontend/src/utils/score/CLAUDE.md), `bestWindow.ts`, `scoreMarks.ts`, `scoreExamples.ts`; [`frontend/src/components/CLAUDE.md`](../../frontend/src/components/CLAUDE.md), `ScoreRule.tsx`, `ScoreInfo.tsx`, `ScoringPage.tsx`, `PanelFooter.tsx`, `MapStage.tsx`; [`backend/CLAUDE.md`](../../backend/CLAUDE.md), `app/main.py`; [`docs/USAGE.md`](../USAGE.md)
+
+## Context
+
+On PR #1048 a marker's card said `Score` and the number as text, then five bars TJ could not add up to it (his image 19), and `Analyzed` sat inside the Forecast section, so folding the forecast took it away. The card linked to the score's rule on GitHub, which a reader of the app does not want.
+
+## Decision
+
+**The score section shows its arithmetic.** Its heading is `Bluebird score` with an (i) button beside the name. Its body opens on the score as a badge in its own colour beside `Best window` and the stretch's day and hours (`Sat, Dec 12, 8 AM to 4 PM`). Under that, a strip has a bar for every daylight hour in the window, grouped by day, each as tall as its score and in its colour, with the best stretch underlined. Then come the five factors, each a bar and the points it took, and a ruled `Points lost` line with the total. 100 minus the total is the badge. A factor with no answer reads `N/A`.
+
+**`Analyzed` is the card's footer**, under both sections, so it stays when either is folded. **The facts row has no dots**: the type, the height and the slope stand apart on space alone.
+
+**The info button opens a popup**, not a tooltip, so a phone has it too: the one menu's card at a desk, a bottom sheet headed `Bluebird score` on a phone. It holds TJ's paragraph, the line `A serious problem takes 70 points from an hour. A dangerous one takes all 100.`, a table of where each factor turns `Fine`, `Serious` and `Dangerous`, and the link `Open the Scoring page`.
+
+**The Scoring page**, at `/scoring`, has the rule at full length: each curve drawn with its points, daylight, the trip length, what a factor with no answer costs, worked examples, and what the score does not know. It is built the way Privacy and Terms are, a Vite entry of its own served by a GET and HEAD route, and the footer reads `Tutorial` `Scoring` `Privacy` `Terms`, apart on space alone.
+
+**One source.** The popup and the page draw one component, `ScoreRule`, and every number on either is read from the scoring code: the table from the loss curves (`scoreMarks`), the curves themselves, and the examples scored by the same functions the app ranks with (`scoreExamples`), which `scoreDoc.test.ts` holds to `docs/BLUEBIRD_SCORE.md`.
+
+### Claude's choices
+
+- The strip is hidden from a screen reader, which hears the best window named in words above it.
+- The badge's number is 16px bold, a step over the card's title, so it is the first thing the section says.
+- The popup and the footer open the Scoring page in a new tab, as Privacy and Terms always have, so reading it never costs the reader their report.
+- The desk popup heads itself with the score's name, as the phone's sheet does, and closes on Escape or a press outside like every menu card. It has no close button of its own; task 9 of the PR's checklist decides the close button's look.
+- The page's text is drafted from `docs/BLUEBIRD_SCORE.md`. TJ approves it in the PR body before it ships.
+
+## Consequences
+
+- A change to a curve changes the popup's table, the page's curves and the page's examples at once, and fails `scoreDoc.test.ts` until the doc follows.
+- The card is taller by the badge row and the strip.
+- The app links to GitHub for nothing about the score.

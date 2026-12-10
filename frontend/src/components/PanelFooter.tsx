@@ -8,6 +8,7 @@ import type { PanelMessages } from '../hooks/usePanelMessages'
 import type { ActionWord } from '../utils/analyzeGate'
 import MessageBadge, { MessageRegion } from './MessageBadge'
 import MessageList from './MessageList'
+import { SCORING_PATH } from './ScoreRule'
 
 // The list shut, open from a press or a failed run, or open from a check or
 // the basemap failing with the keyboard left where it was (#834).
@@ -151,12 +152,13 @@ export default function PanelFooter({
         />
       )}
 
-      {/* Two labels, two pages, and each label goes where it says. The
-          privacy copy used to open a dialog here, which meant it had no URL
-          and the Terms link next to it pointed at the privacy page anyway.
-          Both open in a new tab so reading either never costs you a drawn
-          polygon and its results. */}
-      <p className={`${TEXT.caption} text-center`}>
+      {/* Each label goes to its own page. The privacy copy used to open a
+          dialog here, which meant it had no URL and the Terms link next to it
+          pointed at the privacy page anyway. The pages open in a new tab so
+          reading one never costs you a drawn polygon and its results.
+          Scoring joined them with the score (record 0366), and since then the
+          four stand apart on space alone, with no dot between them. */}
+      <p className={`${TEXT.caption} flex flex-wrap justify-center gap-x-4`}>
         {/* A real link to the tour's path, so it can be copied or opened in
             a new tab like the two beside it; a plain click starts the tour
             over this page instead of reloading it, and the tour writes the
@@ -169,11 +171,12 @@ export default function PanelFooter({
         >
           Tutorial
         </a>
-        {' · '}
+        <a href={SCORING_PATH} target="_blank" rel="noreferrer" className={LINK}>
+          Scoring
+        </a>
         <a href="/privacy" target="_blank" rel="noreferrer" className={LINK}>
           Privacy
         </a>
-        {' · '}
         <a href="/terms" target="_blank" rel="noreferrer" className={LINK}>
           Terms
         </a>
