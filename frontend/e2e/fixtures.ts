@@ -347,6 +347,12 @@ export async function openSection(page: Page, name: 'Destinations' | 'Forecast' 
   if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'false') await head.click()
 }
 
+// The other way: a section folded, where a spec needs the card short.
+export async function foldSection(page: Page, name: 'Destinations' | 'Forecast' | 'Metrics') {
+  const head = page.locator('aside h2').getByRole('button', { name: new RegExp(`^${name}`) })
+  if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'true') await head.click()
+}
+
 // The chip a finished area stands as, `Area 1 · ~453 km²` (record 0355).
 export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} · `) })
 

@@ -153,6 +153,8 @@ export default function MapRows({
           >
             <IconMenu className="flex-shrink-0" />
             <span className={MAP_CHIP_SUMMARY_TEXT}>{controlsSummary.window}</span>
+            {/* The space is the words', so the name a screen reader hears
+                holds the text on screen (WCAG 2.5.3); the gap draws it. */}{' '}
             <span className={sidebarOpen ? MAP_CHIP_SUMMARY_MODEL.open : MAP_CHIP_SUMMARY_MODEL.rest}>
               {controlsSummary.model}
             </span>

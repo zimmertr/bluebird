@@ -34,13 +34,15 @@ const look = (el: Locator) =>
   }, LOOK as unknown as string[])
 
 // The same class list on a button outside every popup: the panel's button.
+// Stood on the page rather than in the card, which a finished run has shut,
+// and a hidden card lays nothing out to measure (record 0356).
 const panelLook = (page: Page, className: string) =>
   page.evaluate(
     ({ className, props }) => {
       const probe = document.createElement('button')
       probe.className = className
       probe.textContent = 'Go'
-      document.querySelector('aside')!.append(probe)
+      document.body.append(probe)
       const style = getComputedStyle(probe)
       const out = Object.fromEntries(props.map((p) => [p, style[p as keyof CSSStyleDeclaration]]))
       probe.remove()
@@ -78,7 +80,16 @@ for (const theme of ['dark', 'light'] as const) {
     // The card's surface and ink are the panel's. Polled, because the map
     // pans to fit a popup it has just opened and a read can land on the card
     // that pan replaces.
-    const panel = await page.locator('aside').evaluate((el) => getComputedStyle(el).backgroundColor)
+    // Read off a probe in the panel's token: the report shut the card, and a
+    // hidden card paints nothing to read (record 0356).
+    const panel = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.backgroundColor = 'var(--ui-panel)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return color
+    })
     const content = popup.locator('.maplibregl-popup-content')
     await expect.poll(() => content.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(panel)
     const ink = await paint(page, 'var(--ui-ink)')

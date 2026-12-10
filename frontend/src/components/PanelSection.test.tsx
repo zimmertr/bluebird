@@ -71,7 +71,8 @@ describe('PanelSection', () => {
       )
     const widths = (whole: number, room: number) => {
       vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(whole)
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(room)
+      // `clientWidth` is Element's own, where `offsetWidth` is HTMLElement's.
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(room)
     }
 
     it('reads None yet while nothing is added', () => {

@@ -2728,7 +2728,7 @@ describe('the map rows', () => {
     expect(mapCss).toContain('.map-slot .maplibregl-ctrl-group')
     // A desk's map has no pill row at all (record 0355), so the slots stand
     // inside the phone's.
-    expect(mapRowsSource).toContain('{!desk && (')
+    expect(mapRowsSource).toContain('const search = !desk && (')
     expect(mapRowsSource).toContain('<div ref={onLocateSlot} className={MAP_SLOT.locate} />')
     expect(mapRowsSource).toContain('<div ref={onTerrainSlot} className={MAP_SLOT.terrain} />')
     // A phone's compass, the chip row's last member (record 0147): no size of
