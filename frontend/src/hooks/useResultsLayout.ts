@@ -434,14 +434,13 @@ export function useResultsLayout({
     mapMinPx: isDesktop ? undefined : draggedMapFloorPx(2, playerOn),
   })
   // With nothing charted the table stands alone, and the reader's mode is
-  // kept for when a chart is turned on again (PR 1048).
-  const resultsMode = chartless
-    ? 'table'
-    : heldResultsMode(resolveResultsMode(modePref, lastPanelRef.current, bothHasRoom), {
-        pendingOnly: response === null,
-        pressed: pressedRef.current,
-        isDesktop,
-      })
+  // kept for when a chart is turned on again (record 0365).
+  const resultsMode = heldResultsMode(resolveResultsMode(modePref, lastPanelRef.current, bothHasRoom), {
+    pendingOnly: response === null,
+    pressed: pressedRef.current,
+    isDesktop,
+    chartless,
+  })
   // Which panels are visible: the mode and the collapse chevron alone decide.
   // Deliberately NOT gated on having data — a mode with nothing to draw shows
   // its empty panel (the chart with no analysis renders bare axes), because a

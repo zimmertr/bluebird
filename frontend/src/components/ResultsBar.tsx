@@ -58,7 +58,7 @@ interface ResultsBarProps {
   resultsMode: ResultsMode
   chooseResultsMode: (mode: ResultsMode) => void
   bothHasRoom: boolean
-  /** Nothing is charted (PR 1048): Chart and Both grey, as Both does without the room. */
+  /** Nothing is charted (record 0365): Chart greys, and the sheet hands Both no room. */
   chartless?: boolean
   /** Whether the results area shows, which is when Columns and Models stand. */
   showTable: boolean
@@ -305,7 +305,7 @@ export default function ResultsBar({
                   again, which is the same call Clear filters made. */}
               <button
                 onClick={() => chooseResultsMode('both')}
-                disabled={!bothHasRoom || chartless}
+                disabled={!bothHasRoom}
                 className={`${SEGMENT_ITEM} ${BAR_PRESS} ${DISABLED} ${resultsMode === 'both' ? ACCENT.fill : SEGMENT_IDLE}`}
                 aria-pressed={resultsMode === 'both'}
                 // Holds the word the button shows, for a reader using voice

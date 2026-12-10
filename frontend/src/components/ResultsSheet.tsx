@@ -242,7 +242,9 @@ export default function ResultsSheet({
             showResults={showResults}
             resultsMode={resultsMode}
             chooseResultsMode={chooseResultsMode}
-            bothHasRoom={bothHasRoom}
+            // Both is on offer only with room for two panels and a chart to
+            // draw in one of them (record 0365).
+            bothHasRoom={bothHasRoom && !chartless}
             chartless={chartless}
             showTable={showTable}
             sheet={sheet}

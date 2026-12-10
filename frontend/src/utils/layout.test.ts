@@ -210,6 +210,13 @@ describe('heldResultsMode', () => {
   it('never holds a desktop', () => {
     expect(heldResultsMode('both', { ...PHONE, isDesktop: true })).toBe('both')
   })
+
+  // With no metric charted there is no panel to draw (record 0365).
+  it('holds the table at every width while nothing is charted', () => {
+    const report = { pendingOnly: false, pressed: true, chartless: true }
+    expect(heldResultsMode('both', { ...report, isDesktop: true })).toBe('table')
+    expect(heldResultsMode('chart', { ...report, isDesktop: false })).toBe('table')
+  })
 })
 
 describe('panelOf', () => {
