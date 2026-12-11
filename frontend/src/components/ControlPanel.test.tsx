@@ -385,7 +385,7 @@ describe('the messages', () => {
     expect(note).toMatch(/shortened the window/)
     const split = analyze().parentElement!
     expect(split.contains(list())).toBe(false)
-    expect([...split.children].map((el) => el.getAttribute('role') ?? el.tagName)).toEqual(['BUTTON', 'SPAN', 'BUTTON', 'status'])
+    expect([...split.children].map((el) => el.getAttribute('role') ?? el.tagName)).toEqual(['BUTTON', 'BUTTON', 'status'])
   })
 
   // After a failed run the Analyze button is the one retry (#736): it reads

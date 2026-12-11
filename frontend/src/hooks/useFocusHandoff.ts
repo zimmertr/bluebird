@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 
 /**
  * Where the keyboard goes when the control holding it goes away (#576).
@@ -57,9 +57,17 @@ export function takeOrphanedFocus(el: HTMLElement | null): void {
  * when `when` turns true: the Analyze button as a run ends, a drawer's close
  * button as it opens, a popover's trigger as it closes. Layout rather than
  * passive, so the focus has landed before the browser paints the frame.
+ *
+ * Only on the turn, never at mount: a control that mounts already in that
+ * state replaced nothing. The legend's score (i) is a popover trigger that
+ * mounts shut as a report lands, and it took the keyboard a finished run had
+ * orphaned from the button the run disabled (PR 1048).
  */
 export function useTakeOrphanedFocus(ref: RefObject<HTMLElement | null>, when: boolean): void {
+  const was = useRef(when)
   useLayoutEffect(() => {
-    if (when) takeOrphanedFocus(ref.current)
+    const turned = when && !was.current
+    was.current = when
+    if (turned) takeOrphanedFocus(ref.current)
   }, [when, ref])
 }
