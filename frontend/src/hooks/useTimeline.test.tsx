@@ -64,6 +64,7 @@ describe('useTimeline', () => {
     expect(result.current.frameIndex).toBe(1)
     act(() => result.current.cycleSpeed())
     act(() => result.current.cycleSpeed())
+    act(() => result.current.cycleSpeed())
     expect(result.current.speed).toBe(1)
     expect(readViewPrefs().playbackSpeed).toBeNull()
   })

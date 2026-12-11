@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
-- Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: a speed control on the forecast player with the speeds 0.5x, 1x, 2x and 4x, one button right of play that steps through them, kept in this browser, and its strings (`0.5×`, `1×`, `2×`, `4×`, and `Playback speed 2×` as its name with the current speed)
+- Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: a speed control on the forecast player with the speeds 0.5x, 1x, 2x and 4x, and 8x added the same day, one button right of play that steps through them, kept in this browser, and its strings (`0.5×`, `1×`, `2×`, `4×`, and `Playback speed 2×` as its name with the current speed)
 - Issues and PRs: PR #1048, #121
 - Cited in code as: TJ, 2026-12-11
 - Guide: [`frontend/src/components/CLAUDE.md`](../../frontend/src/components/CLAUDE.md), `TimelineTransport.tsx`; [`frontend/src/utils/CLAUDE.md`](../../frontend/src/utils/CLAUDE.md), `timeline.ts`
@@ -13,8 +13,8 @@ The forecast player holds each hour for half a second (`FRAME_MS`). A two-day wi
 
 ## Decision
 
-- **Four speeds.** 0.5×, 1×, 2× and 4×. No 0×, which is the pause the play button already is.
-- **One button right of play.** Each press steps from 1× to 2×, 4×, 0.5× and back to 1×. Its face is the speed and its name is `Playback speed` with the speed.
+- **Five speeds.** 0.5×, 1×, 2×, 4× and 8×, the last added by TJ the same day. No 0×, which is the pause the play button already is.
+- **One button right of play.** Each press steps from 1× to 2×, 4×, 8×, 0.5× and back to 1×. Its face is the speed and its name is `Playback speed` with the speed.
 - **The last frame keeps its beat.** Every frame's hold divides by the speed, except the 1.5 seconds the last frame rests, which is there to read the end by at any pace.
 - **Kept in this browser.** The speed is stored with the player's own switch and goes in no link (record 0285). 1× is stored as nothing.
 
@@ -25,7 +25,7 @@ The forecast player holds each hour for half a second (`FRAME_MS`). A two-day wi
 
 ## Evidence
 
-- `FRAME_MS` is 500 ms and `LAST_FRAME_DWELL_MS` is 1,500 ms (`utils/timeline.ts`): 384 hourly frames at 1× take 193.5 s, and at 4× 49.5 s.
+- `FRAME_MS` is 500 ms and `LAST_FRAME_DWELL_MS` is 1,500 ms (`utils/timeline.ts`): 384 hourly frames at 1× take 193.5 s, at 4× 49.5 s and at 8× 25.5 s.
 
 ## Consequences
 

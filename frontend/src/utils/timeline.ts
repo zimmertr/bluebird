@@ -61,10 +61,11 @@ export const LAST_FRAME_DWELL_MS = 1_500
 /**
  * The player's speeds, in the order its button steps through them from the
  * one it opens on (TJ, 2026-12-11): 1x shows an hour for half a second, so a
- * 16-day window took over three minutes and the need was mostly faster. No 0x,
+ * 16-day window took over three minutes and the need was mostly faster; 8x
+ * plays one in under 30 seconds (TJ added it, 2026-12-11). No 0x,
  * which is the pause the play button already is.
  */
-export const PLAYBACK_SPEEDS = [1, 2, 4, 0.5] as const
+export const PLAYBACK_SPEEDS = [1, 2, 4, 8, 0.5] as const
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number]
 export const DEFAULT_SPEED: PlaybackSpeed = 1
 
