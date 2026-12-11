@@ -83,6 +83,8 @@ export interface MapStageProps {
     | 'setFrameIndex'
     | 'playing'
     | 'setPlaying'
+    | 'speed'
+    | 'cycleSpeed'
     | 'playbackIndex'
     | 'timelineReadout'
     | 'timelineScale'
@@ -490,6 +492,8 @@ export default function MapStage({
           onIndexChange={timeline.setFrameIndex}
           playing={timeline.playing}
           onPlayingChange={timeline.setPlaying}
+          speed={timeline.speed}
+          onSpeedChange={timeline.cycleSpeed}
           readout={timeline.timelineReadout}
           scale={timeline.timelineScale}
           // The score ranks with the last metric picked still in `sortBy`,

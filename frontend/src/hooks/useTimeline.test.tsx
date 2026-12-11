@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { type TimelineInputs, useTimeline } from './useTimeline'
 import { FRAME_MS } from '../utils/timeline'
+import { readViewPrefs } from '../utils/viewPrefs'
 
 const HOUR = 3_600_000
 // Hoisted: the hook keys its memo on the array's identity, the way App hands
@@ -47,6 +48,24 @@ describe('useTimeline', () => {
     act(() => result.current.setFrameIndex(3))
     act(() => result.current.setChosenAxis('forecast'))
     expect(result.current.playbackIndex).toBeNull()
+  })
+
+  // The speed button (TJ, 2026-12-11): it steps from where this browser left
+  // it, keeps the new speed, and plays at it.
+  it('plays at the speed the button steps to, and keeps it in this browser', () => {
+    localStorage.clear()
+    const { result } = render({ ...REPORT, storedSpeed: 2 })
+    expect(result.current.speed).toBe(2)
+    act(() => result.current.cycleSpeed())
+    expect(result.current.speed).toBe(4)
+    expect(readViewPrefs().playbackSpeed).toBe(4)
+    act(() => result.current.setPlaying(true))
+    act(() => void vi.advanceTimersByTime(FRAME_MS / 4))
+    expect(result.current.frameIndex).toBe(1)
+    act(() => result.current.cycleSpeed())
+    act(() => result.current.cycleSpeed())
+    expect(result.current.speed).toBe(1)
+    expect(readViewPrefs().playbackSpeed).toBeNull()
   })
 
   it('advances while playing, and stops when the bar goes away', () => {

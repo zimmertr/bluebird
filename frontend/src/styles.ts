@@ -4142,6 +4142,18 @@ export const TRANSPORT_AXIS_ITEM = `${segmentHalf('flex-none')} px-3 whitespace-
 export const TRANSPORT_PLAY = 'flex h-7 w-7 touch:h-8 touch:w-8 flex-shrink-0 items-center justify-center'
 
 /**
+ * The player's speed button, beside play (TJ, 2026-12-11): the secondary
+ * button's fill and ink, in tabular figures, as tall as play on every key,
+ * and held at one width so the bar does not shift as it steps from `1×` to
+ * `0.5×` (about 26px of figures and its 24px of inset). Composed rather than
+ * `BUTTON_SECONDARY` itself, whose `TAP.action` sets a second minimum width
+ * under a finger that would compete with this one by stylesheet order.
+ */
+export const TRANSPORT_SPEED =
+  `${TEXT.control} ${FIGURES} flex h-7 touch:h-8 min-w-[52px] flex-shrink-0 items-center justify-center px-3 ` +
+  `${RADIUS.control} transition-colors bg-raised hover:bg-raised-hover ${FOCUS_RING}`
+
+/**
  * The results grid's two cell insets, which had been spelled out ten times
  * across one file.
  *

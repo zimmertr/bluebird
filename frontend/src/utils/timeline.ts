@@ -58,9 +58,38 @@ export type TimelineAxis = 'radar' | 'forecast'
 export const FRAME_MS = 500
 export const LAST_FRAME_DWELL_MS = 1_500
 
-/** How long the playhead rests on `index` of `count` frames. */
-export function frameHoldMs(index: number, count: number): number {
-  return index >= count - 1 ? FRAME_MS + LAST_FRAME_DWELL_MS : FRAME_MS
+/**
+ * The player's speeds, in the order its button steps through them from the
+ * one it opens on (TJ, 2026-12-11): 1x shows an hour for half a second, so a
+ * 16-day window took over three minutes and the need was mostly faster. No 0x,
+ * which is the pause the play button already is.
+ */
+export const PLAYBACK_SPEEDS = [1, 2, 4, 0.5] as const
+export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number]
+export const DEFAULT_SPEED: PlaybackSpeed = 1
+
+export function isPlaybackSpeed(value: unknown): value is PlaybackSpeed {
+  return PLAYBACK_SPEEDS.includes(value as PlaybackSpeed)
+}
+
+/** The speed the button steps to from `speed`, wrapping to the first. */
+export function nextSpeed(speed: PlaybackSpeed): PlaybackSpeed {
+  return PLAYBACK_SPEEDS[(PLAYBACK_SPEEDS.indexOf(speed) + 1) % PLAYBACK_SPEEDS.length]
+}
+
+/** The button's face: `0.5×`, `1×`, `2×`, `4×`. */
+export function speedLabel(speed: PlaybackSpeed): string {
+  return `${speed}\u00d7`
+}
+
+/**
+ * How long the playhead rests on `index` of `count` frames, at `speed`. The
+ * last frame's beat is not scaled: it is there to read the end by, whatever
+ * pace the loop ran at.
+ */
+export function frameHoldMs(index: number, count: number, speed: PlaybackSpeed = DEFAULT_SPEED): number {
+  const frame = FRAME_MS / speed
+  return index >= count - 1 ? frame + LAST_FRAME_DWELL_MS : frame
 }
 
 /** The next frame, wrapping to the start. A one-frame axis stays put. */

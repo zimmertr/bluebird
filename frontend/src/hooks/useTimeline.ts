@@ -11,9 +11,13 @@ import {
   initialIndex,
   nearestIndex,
   nextFrame,
+  nextSpeed,
+  type PlaybackSpeed,
+  DEFAULT_SPEED,
   playerAvailable,
   resolveAxis,
 } from '../utils/timeline'
+import { writeViewPrefs } from '../utils/viewPrefs'
 
 // The forecast axis before any report. Hoisted so the empty grid is one
 // identity, which the memoized map and chart receive as `forecastTimes`:
@@ -45,6 +49,8 @@ export interface TimelineInputs {
   playerShown: boolean
   /** Whether rain radar is on, which contributes the past axis. */
   showRadar: boolean
+  /** The speed this browser last played at (`viewPrefs.ts`), or null for 1x. */
+  storedSpeed?: PlaybackSpeed | null
 }
 
 /**
@@ -58,7 +64,7 @@ export interface TimelineInputs {
  * show, how they rank and what the table says stay where the analysis left
  * them.
  */
-export function useTimeline({ times, analysisSeq, playerShown, showRadar }: TimelineInputs) {
+export function useTimeline({ times, analysisSeq, playerShown, showRadar, storedSpeed = null }: TimelineInputs) {
   const [chosenAxis, setChosenAxis] = useState<TimelineAxis | null>(null)
   const [radarIndex, setRadarIndex] = useState(() => initialIndex('radar', RADAR_FRAME_COUNT))
   const [forecastIndex, setForecastIndex] = useState(0)
@@ -70,6 +76,16 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
   // of midnight, so a peak the table scored 88 wore a midnight hour's yellow
   // on the map (TJ, 2026-12-11).
   const [hourChosen, setHourChosen] = useState(false)
+  // How fast it plays (TJ, 2026-12-11), kept in this browser and in no link,
+  // like the player's own switch (record 0285).
+  const [speed, setSpeed] = useState<PlaybackSpeed>(storedSpeed ?? DEFAULT_SPEED)
+  const cycleSpeed = useCallback(() => {
+    setSpeed((s) => {
+      const next = nextSpeed(s)
+      writeViewPrefs({ playbackSpeed: next === DEFAULT_SPEED ? null : next })
+      return next
+    })
+  }, [])
 
   // The report's own hourly grid, which is what the forecast axis plays.
   // Memoized for its IDENTITY rather than its cost: an empty fallback made
@@ -124,10 +140,10 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
     if (!playing || timelineAxis === null || frameCount < 2) return
     const id = setTimeout(
       () => setFrameIndex((i) => nextFrame(clampIndex(i, frameCount), frameCount)),
-      frameHoldMs(frameIndex, frameCount),
+      frameHoldMs(frameIndex, frameCount, speed),
     )
     return () => clearTimeout(id)
-  }, [playing, timelineAxis, frameCount, frameIndex, setFrameIndex])
+  }, [playing, timelineAxis, frameCount, frameIndex, setFrameIndex, speed])
 
   // The hour the markers are colored for, or null to color them by the window
   // aggregate the ranking used.
@@ -187,6 +203,8 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
     setFrameIndex: chooseFrame,
     playing,
     setPlaying: choosePlaying,
+    speed,
+    cycleSpeed,
     playbackIndex,
     timelineReadout,
     timelineScale,

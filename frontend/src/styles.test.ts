@@ -67,6 +67,7 @@ import {
   STATUS,
   TRANSPORT_AXIS_ITEM,
   TRANSPORT_PLAY,
+  TRANSPORT_SPEED,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
   METRIC_LABEL_PITCH,
@@ -1855,6 +1856,10 @@ describe('tap targets', () => {
     expect(px(MENU_TRIGGER.header, 'w')).toBe(32)
     expect(TRANSPORT_PLAY).not.toContain('min-w')
     expect(TRANSPORT_PLAY.split(' ')).toEqual(expect.arrayContaining(['h-7', 'w-7', 'touch:h-8', 'touch:w-8']))
+    // The speed beside it stands as tall on every key, at one width that holds
+    // its widest face, and sets no second minimum width under a finger.
+    expect(TRANSPORT_SPEED.split(' ')).toEqual(expect.arrayContaining(['h-7', 'touch:h-8', 'min-w-[52px]', 'bg-raised', 'tabular-nums']))
+    expect(TRANSPORT_SPEED).not.toContain('touch:min-w')
   })
 
   // Height on every key, width only where the control has none of its own. A

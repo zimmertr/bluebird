@@ -21,6 +21,7 @@ import { FAMILY_KEYS } from '../metrics'
 import { BASE_LAYERS, type BaseLayer, type BaseOpacity, DEFAULT_BASE_OPACITY, clampOpacity } from './baseMapOpacity'
 import { type ChartLayout, isChartLayout } from './chart/chartLayout'
 import { isFiniteNumber } from './numbers'
+import { type PlaybackSpeed, isPlaybackSpeed } from './timeline'
 import { CLOSURE_KEY, WILDFIRE_KEY } from './tableColumns'
 
 // Exported for the privacy page's test, which holds the page's account of what
@@ -90,6 +91,7 @@ interface StoredView {
   chartLayout?: string
   showPlayer?: boolean
   baseOpacity?: Partial<Record<string, number>>
+  playbackSpeed?: number
 }
 
 export interface ViewPrefs {
@@ -109,6 +111,8 @@ export interface ViewPrefs {
   showPlayer: boolean | null
   /** The four base-map layers' opacity levels, or null while every slider is where it starts (#864). */
   baseOpacity: BaseOpacity | null
+  /** The forecast player's speed as the reader left it, or null for 1x (TJ, 2026-12-11). */
+  playbackSpeed: PlaybackSpeed | null
 }
 
 function readStored(): StoredView {
@@ -212,6 +216,7 @@ export function readViewPrefs(): ViewPrefs {
     chartLayout: typeof stored.chartLayout === 'string' && isChartLayout(stored.chartLayout) ? stored.chartLayout : null,
     showPlayer: typeof stored.showPlayer === 'boolean' ? stored.showPlayer : null,
     baseOpacity: storedOpacity(stored),
+    playbackSpeed: isPlaybackSpeed(stored.playbackSpeed) ? stored.playbackSpeed : null,
   }
 }
 
@@ -233,6 +238,7 @@ export function writeViewPrefs(patch: Partial<ViewPrefs>): void {
     if ('legendOpen' in patch) stored.legendOpen = patch.legendOpen ?? undefined
     if ('chartLayout' in patch) stored.chartLayout = patch.chartLayout ?? undefined
     if ('showPlayer' in patch) stored.showPlayer = patch.showPlayer ?? undefined
+    if ('playbackSpeed' in patch) stored.playbackSpeed = patch.playbackSpeed ?? undefined
     if ('baseOpacity' in patch) stored.baseOpacity = patch.baseOpacity ? { ...patch.baseOpacity } : undefined
     if ('columnOrder' in patch) {
       stored.columnOrder = patch.columnOrder ? [...patch.columnOrder] : undefined

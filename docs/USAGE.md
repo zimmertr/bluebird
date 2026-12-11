@@ -551,6 +551,11 @@ scrubber or click the chart, the markers keep the window colors the table ranks
 them on, and a new analysis puts them back there. With it switched off they
 always do.
 
+The button beside play sets how fast it runs. Each press steps from 1× to 2×,
+4× and 0.5×, then back to 1×. At 1× each hour shows for half a second, so a
+16-day window takes over three minutes, and 4× brings that under one. The bar
+remembers the speed in this browser, never in a link.
+
 It has up to two axes, and a switch to pick between them when both exist:
 
 - **Radar** plays the last 50 minutes of observed rain, in six frames ten

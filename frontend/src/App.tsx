@@ -346,6 +346,7 @@ export default function App() {
     analysisSeq,
     playerShown: playerShown && demo === null,
     showRadar,
+    storedSpeed: storedView.playbackSpeed,
   })
   const {
     forecastTimes,

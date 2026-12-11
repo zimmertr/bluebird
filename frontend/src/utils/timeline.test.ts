@@ -11,6 +11,11 @@ import {
   markPlacement,
   forecastStampLabel,
   frameHoldMs,
+  DEFAULT_SPEED,
+  PLAYBACK_SPEEDS,
+  isPlaybackSpeed,
+  nextSpeed,
+  speedLabel,
   initialIndex,
   nearestIndex,
   nextFrame,
@@ -116,6 +121,10 @@ describe('the playhead', () => {
     expect(frameHoldMs(0, 12)).toBe(FRAME_MS)
     expect(frameHoldMs(10, 12)).toBe(FRAME_MS)
     expect(frameHoldMs(11, 12)).toBe(FRAME_MS + LAST_FRAME_DWELL_MS)
+    // A speed scales every frame but the last one's beat (TJ, 2026-12-11).
+    expect(frameHoldMs(0, 12, 4)).toBe(FRAME_MS / 4)
+    expect(frameHoldMs(0, 12, 0.5)).toBe(FRAME_MS * 2)
+    expect(frameHoldMs(11, 12, 2)).toBe(FRAME_MS / 2 + LAST_FRAME_DWELL_MS)
   })
 
   it('holds an index inside an axis that changed length under it', () => {
@@ -227,3 +236,20 @@ describe('scale mark placement', () => {
     })
   })
 })
+
+describe('playback speed', () => {
+  // The button steps 1x, 2x, 4x, 0.5x and back, as approved (TJ, 2026-12-11).
+  it('steps through every speed from 1x and wraps', () => {
+    expect(DEFAULT_SPEED).toBe(1)
+    const seen = [DEFAULT_SPEED]
+    for (let i = 0; i < PLAYBACK_SPEEDS.length; i++) seen.push(nextSpeed(seen[seen.length - 1]))
+    expect(seen).toEqual([1, 2, 4, 0.5, 1])
+    expect(PLAYBACK_SPEEDS.map(speedLabel)).toEqual(['1×', '2×', '4×', '0.5×'])
+  })
+
+  it('takes only a speed it offers', () => {
+    expect([0.5, 1, 2, 4].every(isPlaybackSpeed)).toBe(true)
+    expect([0, 3, '2', null, undefined].some(isPlaybackSpeed)).toBe(false)
+  })
+})
+
