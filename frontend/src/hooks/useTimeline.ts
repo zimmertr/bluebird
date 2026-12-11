@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { type SetStateAction, useCallback, useEffect, useMemo, useState } from 'react'
 import { RADAR_FRAME_COUNT, radarOffsetLabel, radarOffsets, radarScaleEnds } from '../utils/radar'
 import {
   type TimelineAxis,
@@ -63,6 +63,13 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
   const [radarIndex, setRadarIndex] = useState(() => initialIndex('radar', RADAR_FRAME_COUNT))
   const [forecastIndex, setForecastIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
+  // Whether the reader has picked a forecast hour since the report landed:
+  // scrubbed, stepped, pressed play or Space, or clicked the chart. Until then
+  // the markers, the legend, the grid and the chart wear the window, as the
+  // table does. The playhead stood at the window's first hour, often the dark
+  // of midnight, so a peak the table scored 88 wore a midnight hour's yellow
+  // on the map (TJ, 2026-12-11).
+  const [hourChosen, setHourChosen] = useState(false)
 
   // The report's own hourly grid, which is what the forecast axis plays.
   // Memoized for its IDENTITY rather than its cost: an empty fallback made
@@ -86,6 +93,7 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
   // playhead under a reader who only re-sorted.
   useEffect(() => {
     setForecastIndex(initialIndex('forecast', 0))
+    setHourChosen(false)
   }, [analysisSeq])
 
   // Playback stops when the bar goes away, so switching an overlay off cannot
@@ -105,6 +113,7 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
       if (spaceIsTaken(e.target)) return
       e.preventDefault()
+      if (timelineAxis === 'forecast') setHourChosen(true)
       setPlaying((p) => !p)
     }
     window.addEventListener('keydown', onKeyDown)
@@ -122,7 +131,24 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
 
   // The hour the markers are colored for, or null to color them by the window
   // aggregate the ranking used.
-  const playbackIndex = timelineAxis === 'forecast' ? clampIndex(forecastIndex, frameCount) : null
+  const playbackIndex = timelineAxis === 'forecast' && hourChosen ? clampIndex(forecastIndex, frameCount) : null
+
+  // The bar's own controls, which pick an hour when the bar is on the
+  // forecast. Radar's playhead picks none: it has no hour of the report.
+  const chooseFrame = useCallback(
+    (next: SetStateAction<number>) => {
+      if (timelineAxis === 'forecast') setHourChosen(true)
+      setFrameIndex(next)
+    },
+    [timelineAxis, setFrameIndex],
+  )
+  const choosePlaying = useCallback(
+    (next: SetStateAction<boolean>) => {
+      if (timelineAxis === 'forecast') setHourChosen(true)
+      setPlaying(next)
+    },
+    [timelineAxis],
+  )
 
   // What the transport reads out, composed by whichever axis owns the
   // vocabulary: relative minutes for radar, a weekday and hour for the
@@ -144,6 +170,7 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
       if (nearest === null) return
       setForecastIndex(nearest)
       setChosenAxis('forecast')
+      setHourChosen(true)
     },
     [forecastTimes],
   )
@@ -157,9 +184,9 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar }: Time
     radarIndex,
     frameIndex,
     frameCount,
-    setFrameIndex,
+    setFrameIndex: chooseFrame,
     playing,
-    setPlaying,
+    setPlaying: choosePlaying,
     playbackIndex,
     timelineReadout,
     timelineScale,

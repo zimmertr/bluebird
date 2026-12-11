@@ -36,7 +36,7 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0013](0013-accept-edge-not-data-edge.md) | The calendar offers the dates that return data, not every date the API accepts | 2026-08-01 | Accepted | Root: Key constraints |
 | [0014](0014-editorial-model-order.md) | Forecast models are listed in an editorial order, and gfs_seamless is the default | 2026-08-01 | Accepted | Root: Key constraints |
 | [0015](0015-layer-stacking-order.md) | Stacking order is one named table, LAYER | 2026-08-02 | Accepted | Frontend: `styles.ts` |
-| [0016](0016-overlays-not-knobs.md) | A map overlay is never a knob | 2026-08-04 | Accepted; amended by 0237 and 0285 | Root: A map overlay is never a knob |
+| [0016](0016-overlays-not-knobs.md) | A map overlay is never a knob | 2026-08-04 | Accepted; amended by 0237, 0285 and 0373 | Root: A map overlay is never a knob |
 | [0017](0017-hms-smoke-feed.md) | Smoke comes from NOAA's own daily KML, dated in Eastern time | 2026-08-04 | Accepted | Backend: `hms.py` |
 | [0018](0018-wind-direction-browser-only.md) | Only the browser fetches the wind direction | 2026-08-04 | Accepted | Root: Key constraints |
 | [0019](0019-layers-on-the-map.md) | The overlay switches live in a Layers popover on the map | 2026-08-04 | Accepted; amended by 0135, 0136, 0174 and 0249 | Frontend: `forecastGrid.ts`; "The popover hangs off a button" |
@@ -351,3 +351,4 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0370](0370-the-forecast-grid-paints-the-score.md) | The forecast grid paints the score | 2026-12-10 | Accepted; supersedes the grid in 0359 | `utils/forecastGrid/` guide: `forecastGridScore.ts`, `forecastGridRaster.ts`; `hooks/` guide: `useGridLayer.ts`; `USAGE.md` |
 | [0371](0371-the-safe-area-through-one-property.md) | The safe area through one property, and a phone's sheets that make room | 2026-12-10 | Accepted; extends 0262 | `src/` guide: `public/viewport.js`; `hooks/` guide: `useResultsLayout.ts`, `useKeyboardRoom.ts`, `useDrawMode.ts`; `utils/` guide: `keyboardInset.ts`; `DEVELOPMENT.md` |
 | [0372](0372-the-tour-demonstration-is-scored.md) | The tour's demonstration is scored, and a card explains the score | 2026-12-10 | Accepted; amends 0267 | `src/` guide: `src/tour/` |
+| [0373](0373-markers-wear-the-window-until-an-hour-is-picked.md) | The markers wear the window until the reader picks an hour | 2026-12-11 | Accepted; amends 0016 | `hooks/` guide: `useTimeline.ts`; `USAGE.md` |

@@ -468,8 +468,8 @@ Under the Bluebird score each square is scored the way a destination is, from
 its own forecast, and painted on the score's colors. A square names no summit, so
 its sky is judged at the height of the ground under it, where a marker's is judged
 at its destination's height. Over a summit the two can differ, as the wind and the
-temperature already do. With the player on, the squares and the markers both show
-the score of the hour under the playhead. Switching to the score or away from it
+temperature already do. Once you pick an hour on the player, the squares and the
+markers both show the score of that hour. Switching to the score or away from it
 recolors the squares you have and fetches nothing. The wind arrows stay with a wind
 ranking.
 
@@ -546,8 +546,10 @@ A bar appears at the bottom of the map whenever something on it spans time, as
 long as **Forecast player** is switched on in the map's Layers list: it is on by
 default in a desktop-sized window and off on a phone. Press play to run it, or
 drag the scrubber to a moment. The spacebar plays and pauses it too, unless you
-are typing in a field or have a button focused. With it switched off the markers keep the window
-colors they are ranked on.
+are typing in a field or have a button focused. Until you play it, drag the
+scrubber or click the chart, the markers keep the window colors the table ranks
+them on, and a new analysis puts them back there. With it switched off they
+always do.
 
 It has up to two axes, and a switch to pick between them when both exist:
 
@@ -567,7 +569,7 @@ It has up to two axes, and a switch to pick between them when both exist:
   the window crosses begins, at most three of them (the first, the middle and
   the last), named by weekday, or by date once they are a week or more apart.
 
-The chart below the map draws the same playhead as a vertical line, and clicking
+Once you pick an hour, the chart below the map draws the same playhead as a vertical line, and clicking
 or tapping the chart moves it. The two are one grid seen twice, so finding the bad
 afternoon on the chart puts it on the map.
 

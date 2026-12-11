@@ -24,6 +24,31 @@ describe('useTimeline', () => {
     expect(render(REPORT).result.current.timelineAxis).toBe('forecast')
   })
 
+  // The markers wear the window, as the table does, until the reader picks an
+  // hour (TJ, 2026-12-11): the playhead's first hour was often midnight.
+  it('picks no hour for the markers until the reader does, and none again on a new report', () => {
+    const { result, rerender } = render(REPORT)
+    expect(result.current.frameIndex).toBe(0)
+    expect(result.current.playbackIndex).toBeNull()
+    act(() => result.current.setFrameIndex(2))
+    expect(result.current.playbackIndex).toBe(2)
+    rerender({ ...REPORT, analysisSeq: 2 })
+    expect(result.current.playbackIndex).toBeNull()
+    act(() => result.current.movePlayheadTo(HOUR))
+    expect(result.current.playbackIndex).toBe(1)
+    rerender({ ...REPORT, analysisSeq: 3 })
+    act(() => result.current.setPlaying(true))
+    expect(result.current.playbackIndex).toBe(0)
+  })
+
+  it('picks no hour of the report from radar\'s playhead', () => {
+    const { result } = render({ ...REPORT, showRadar: true })
+    act(() => result.current.setChosenAxis('radar'))
+    act(() => result.current.setFrameIndex(3))
+    act(() => result.current.setChosenAxis('forecast'))
+    expect(result.current.playbackIndex).toBeNull()
+  })
+
   it('advances while playing, and stops when the bar goes away', () => {
     const { result, rerender } = render(REPORT)
     act(() => result.current.setPlaying(true))
