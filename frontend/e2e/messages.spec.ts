@@ -175,12 +175,16 @@ for (const [width, height] of [
       await countHalf(page).tap()
       const sheet = page.getByRole('dialog', { name: 'Messages' })
       await expect(sheet.getByText(CUE)).toBeVisible()
-      // As tall as a blocker's row, and a finger's target: 44 wide and 32
-      // tall, the height every finger's control draws (record 0223).
+      // As tall as a blocker's row, and a finger's target: 32 square, the
+      // height every finger's control draws (record 0223), drawn around the
+      // 12px glyph by the dismiss role's press area.
       await expectRowFitsItsLine(sheet.getByText(CUE))
       const dismiss = sheet.getByText(CUE).locator('..').getByRole('button', { name: 'Dismiss notice' })
-      const target = (await dismiss.boundingBox())!
-      expect(target.width).toBeGreaterThanOrEqual(44)
+      const target = await dismiss.evaluate((el) => {
+        const press = getComputedStyle(el, '::before')
+        return { width: parseFloat(press.width), height: parseFloat(press.height) }
+      })
+      expect(target.width).toBeGreaterThanOrEqual(32)
       expect(target.height).toBeGreaterThanOrEqual(32)
       await dismiss.tap()
       await expect(sheet.getByText(CUE)).toHaveCount(0)

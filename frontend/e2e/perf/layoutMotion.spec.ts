@@ -130,7 +130,7 @@ for (const theme of ['dark', 'light'] as const) {
     )
     await page.goto(`/?type=peak&limit=${DESTINATIONS}&poly=${RING}`)
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-    await page.locator('aside').getByRole('button', { name: 'Analyze', exact: true }).click()
+    await page.getByRole('button', { name: 'Analyze', exact: true }).click()
     await expect(resultRows(page)).toHaveCount(DESTINATIONS, { timeout: 300_000 })
     await page.locator('button[aria-label="Show both chart and table"]').click()
     await expect(page.locator('[data-tour="chart"] canvas').first()).toBeVisible() // the lines' canvas (record 0256)

@@ -189,6 +189,9 @@ function Panel(over: Over) {
 }
 
 const analyze = () => screen.getByRole('button', { name: /^(Analyze|Analyzing…|Try again)$/ }) as HTMLButtonElement
+// The word the run half shows: the others stand in its cell hidden, keeping
+// its width, so `textContent` would read all three.
+const word = () => analyze().querySelector('span > span:not([aria-hidden])')!.textContent
 const badge = () => screen.getByRole('button', { name: /^\d+ messages?$/ })
 const noBadge = () => expect(screen.queryByRole('button', { name: /messages?$/ })).toBeNull()
 const list = () => screen.getByRole('group', { name: 'Messages' })
@@ -293,7 +296,7 @@ describe('the Analyze button', () => {
   // disabled outright and wears no count.
   it('is busy rather than blocked while an analysis runs', () => {
     render(<Panel hasPins loading actionWord="Analyzing…" />)
-    expect(analyze().textContent).toBe('Analyzing…')
+    expect(word()).toBe('Analyzing…')
     expect(analyze().disabled).toBe(true)
     expect(analyze().getAttribute('aria-disabled')).toBeNull()
     noBadge()
@@ -407,7 +410,7 @@ describe('the messages', () => {
   it('holds the retry to the gate', async () => {
     const onAnalyze = vi.fn()
     const { user } = render(<Panel {...crowded} drawPointCount={0} onAnalyze={onAnalyze} />)
-    expect(analyze().textContent).toBe('Try again')
+    expect(word()).toBe('Try again')
     expect(analyze().getAttribute('aria-disabled')).toBe('true')
     await user.click(analyze())
     expect(onAnalyze).not.toHaveBeenCalled()

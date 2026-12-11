@@ -205,7 +205,7 @@ test('a chart panel title drag at four panels and 200 lines, dark', async ({ bro
     `/?type=peak&limit=${DESTINATIONS}&poly=${RING}&mode=days&d1=${isoDay(0)}&d2=${isoDay(14)}&sort=precip_total_in&chart=precip,temp,wind,freeze`,
   )
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  await page.locator('aside').getByRole('button', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await expect(resultRows(page)).toHaveCount(DESTINATIONS, { timeout: 300_000 })
   await page.locator('button[aria-label="Show chart only"]').click()
   await expect(page.locator('[data-panel-label]')).toHaveCount(4)

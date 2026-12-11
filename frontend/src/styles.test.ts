@@ -928,8 +928,6 @@ describe('shared recipes', () => {
   // module, because the interesting failure is a *new* recipe that forgot one,
   // and a new recipe has to be added here to be covered — which is the prompt.
   it.each([
-    ['ANALYZE_SPLIT.runChip', ANALYZE_SPLIT.runChip],
-    ['ANALYZE_SPLIT.countChip', ANALYZE_SPLIT.countChip],
     ['BUTTON_PRIMARY', BUTTON_PRIMARY],
     ['BUTTON_SECONDARY', BUTTON_SECONDARY],
     ['BUTTON_ACCENT', BUTTON_ACCENT],
@@ -2010,13 +2008,15 @@ describe('tap targets', () => {
 
 describe('every role', () => {
   // Flattened so a role added later is covered without being listed.
-  const recipes: [string, string][] = Object.entries(STYLES).flatMap(([name, value]) =>
+  // A role's members may be groups of their own (`MESSAGE_LIST.row.card`), so
+  // the walk goes down to every string.
+  const walk = (name: string, value: unknown): [string, string][] =>
     typeof value === 'string'
-      ? [[name, value] as [string, string]]
-      : Object.entries(value as Record<string, string>).map(
-          ([k, v]) => [`${name}.${k}`, v] as [string, string],
-        ),
-  )
+      ? [[name, value]]
+      : typeof value === 'object' && value !== null
+        ? Object.entries(value).flatMap(([k, v]) => walk(`${name}.${k}`, v))
+        : []
+  const recipes: [string, string][] = Object.entries(STYLES).flatMap(([name, value]) => walk(name, value))
 
   // The file warns about this in five places and it still nearly shipped: the
   // error box's retry button (`BUTTON_DANGER`, gone with #736) was first built

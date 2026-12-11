@@ -71,7 +71,7 @@ for (const theme of ['dark', 'light'] as const) {
     // Dark is the default and sets no attribute.
     if (theme === 'light') await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     else await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light')
-    await page.locator('aside').getByRole('button', { name: 'Analyze', exact: true }).click()
+    await page.getByRole('button', { name: 'Analyze', exact: true }).click()
     await expectRanked(page)
     await resultRows(page).nth(1).locator('td').nth(3).click()
     const popup = page.locator('.maplibregl-popup')

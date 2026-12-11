@@ -202,10 +202,11 @@ describe('usePanelMessages', () => {
     expect(hook({ drawPointCount: 5 }).result.current.pointsNeeded).toBe(0)
   })
 
-  it('colours the badge by the worst severity present', () => {
-    expect(hook({ commitReasons: ['model-changed'] }).result.current.worst).toBe('warn')
-    // A blocker beside a stale report: the button is held up, and the badge
-    // says so before the list is opened.
+  it('marks the count by the worst kind present', () => {
+    // A change since the last analysis is its own kind (record 0377).
+    expect(hook({ commitReasons: ['model-changed'] }).result.current.worst).toBe('pending')
+    // A blocker beside a stale report: the button is held up, and the count's
+    // mark says so before the list is opened.
     expect(hook({ commitReasons: ['model-changed'], hasPins: false }).result.current.worst).toBe('error')
     expect(hook({ commitReasons: ['model-changed'], error: { message: 'boom', retry: true } }).result.current.worst).toBe('error')
   })

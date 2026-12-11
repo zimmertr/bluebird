@@ -8,7 +8,8 @@ import type { Page } from '@playwright/test'
 async function bottoms(page: Page) {
   return page.evaluate(() => {
     const at = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-    const fab = document.querySelector('[data-tour="analyze"]')!
+    // The split's shell, whose left edge the opened credit line stops short of.
+    const fab = document.querySelector('[data-tour="analyze"]')!.parentElement!
     return {
       fab: fab.getBoundingClientRect().bottom,
       fabLeft: fab.getBoundingClientRect().left,
