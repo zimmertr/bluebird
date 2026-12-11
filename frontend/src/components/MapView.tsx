@@ -706,10 +706,14 @@ const MapView = forwardRef<MapViewHandle, Props>(
         // Null until the map below is made, and for good if making it failed.
         const map = mapRef.current
         if (!map) return
+        // A card standing still keeps the map's centre through the resize,
+        // so it is fitted again for the canvas as it now stands.
+        const fitAgain = featuresRef.current?.results.standingCards()
         map.resize()
         // A row's centring still in the air flies on to a pixel of the old
         // canvas; aim it at the canvas as it now stands (`map/centring.ts`).
         centring.reaim()
+        fitAgain?.()
         // Re-frame a just-issued fit against the size the map actually ended up
         // with. Re-issued with the same easing so it reads as one camera move,
         // not a jump partway through.

@@ -871,6 +871,32 @@ describe('sections', () => {
     expect(fit).not.toHaveBeenCalled()
   })
 
+  // A resize keeps the map's centre, so a card standing still is fitted again
+  // for the map's new size: the resize's own move, which comes between,
+  // does not loosen it. One the reader moved the map under, or closed, is
+  // left alone.
+  it('fits a standing card again after the map changes size, and no card the map moved under', () => {
+    const { cards, board, stub } = setup()
+    const fit = vi.spyOn(board, 'refit')
+    cards.open(SPOT, [SPOT.lon, SPOT.lat])
+    const fitAgain = cards.standing()
+    stub.fire('movestart', undefined, {})
+    stub.fire('moveend')
+    fitAgain()
+    expect(fit).toHaveBeenCalledOnce()
+    expect(fit).toHaveBeenCalledWith(expect.anything(), { body: null, avoid: [] })
+    stub.fire('movestart', undefined, { originalEvent: {} })
+    stub.fire('moveend')
+    cards.standing()()
+    expect(fit).toHaveBeenCalledOnce()
+    cards.open({ kind: 'ranked', row: RAINIER, rank: 1 }, [RAINIER.longitude, RAINIER.latitude])
+    const closed = cards.standing()
+    popups[1].press()
+    expect(popups[1].removed).toBe(true)
+    closed()
+    expect(fit).toHaveBeenCalledOnce()
+  })
+
   // The pan a card's own fit asks for is not a move under it.
   it('still caps a card where it stands after its own fit panned the map', async () => {
     const { cards, board, stub } = setup()

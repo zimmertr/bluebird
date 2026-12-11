@@ -157,6 +157,11 @@ export interface ResultsLayer {
     at: { latitude: number; longitude: number },
     options: { markerAt: ScreenPoint; avoid?: readonly Rect[] },
   ): PopupPlacement | undefined
+  /**
+   * Take the cards that stand where a fit placed them before the map changes
+   * size, and hand back what fits them again after (`destinationCards.ts`).
+   */
+  standingCards(): () => void
 }
 
 /** How far the marker, and its popup with it, should move across the screen. */
@@ -340,6 +345,7 @@ export function mountResultsLayer(
       return { dx, dy }
     },
     placeAgain: (at, options) => cards.place(at, options),
+    standingCards: () => cards.standing(),
     hasOpenCard: (at) => cards.hasOpenRanked(at),
     refreshPopups: () => cards.refresh(),
   }

@@ -145,6 +145,17 @@ export interface DestinationCards {
   place(at: { latitude: number; longitude: number }, options: { markerAt: ScreenPoint; avoid?: readonly Rect[] }):
     | { dx: number; dy: number }
     | undefined
+  /**
+   * Take the cards that stand where a fit placed them, as the map is about to
+   * change size, and hand back what fits them again once it has. A resize
+   * keeps the map's centre, so a card stands on a point that moved by half
+   * the change and can run past the map's edge: the tutorial's Markers card
+   * did, when a preview banner shortened the map after the card was framed.
+   * Taken before the resize because MapLibre's resize starts a move of its
+   * own, which loosens every card. A card the map moved under is the
+   * reader's to place, and one riding a flight is aimed with it.
+   */
+  standing(): () => void
 }
 
 /** One open card, with what redraws it. */
@@ -719,6 +730,12 @@ export function mountDestinationCards(
       // The flight it is about to ride.
       land(card)
       return { dx: fit.dx, dy: fit.dy }
+    },
+    standing() {
+      const held = cards.filter((c) => !c.loose && c.landing !== 'flying')
+      return () => {
+        for (const card of held) if (cards.includes(card)) refit(card)
+      }
     },
   }
 }
