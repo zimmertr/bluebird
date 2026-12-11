@@ -1015,7 +1015,9 @@ export const APP = [
     // effects this hook took from App.tsx. The order is dropped when the
     // ranking changes and never on mount, or a reload discards the order it
     // just read back; the ref and the effect are one mechanism, so they are
-    // checked together.
+    // checked together. The ranking is `rankedBy`, null while the Bluebird
+    // score ranks, since `sortBy` then still holds the last metric picked
+    // (TJ, 2026-12-11).
     name: 'table-view-hook',
     files: ['src/hooks/useTableView.ts'],
     ban: [
@@ -1025,9 +1027,9 @@ export const APP = [
       { selector: EFFECT, count: 3, message: 'useTableView.ts runs its three effects through useEffect.' },
       {
         selector:
-          `${EFFECT}:has(> ArrayExpression[elements.length=1][elements.0.name="sortBy"])` +
+          `${EFFECT}:has(> ArrayExpression[elements.length=1][elements.0.name="rankedBy"])` +
           ':has(IfStatement[test.operator="!"][test.argument.object.name="rankedOnce"][test.argument.property.name="current"])',
-        message: 'Drop the dragged order in an effect keyed on sortBy alone, skipped once by rankedOnce.',
+        message: 'Drop the dragged order in an effect keyed on rankedBy alone, skipped once by rankedOnce.',
       },
       { selector: keyedOnlyOn('pointSample'), message: 'Reset the metric widths in an effect keyed on pointSample alone.' },
       {
