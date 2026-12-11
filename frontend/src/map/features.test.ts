@@ -176,6 +176,7 @@ describe('mountFeatures', () => {
         'grid',
         'imagery',
         'landmarks',
+        'openPlace',
         'pois',
         'radar',
         'results',
