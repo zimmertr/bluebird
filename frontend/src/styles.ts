@@ -3002,7 +3002,19 @@ export const CARD_SECTION = {
   more: 'flex-shrink-0 whitespace-pre',
   measure: 'invisible absolute left-0 top-0 whitespace-nowrap',
   fold: 'ml-auto flex-shrink-0 text-ink-soft',
+  /**
+   * A command on the heading row of an open section, `Clear all` on
+   * Destinations (TJ, 2026-12-11): over the 40px row's right end, centred on
+   * it and 8px left of the 12px fold (`ICON.chip`), so it costs the section no line.
+   * `anchor` is the section it is placed in. Only while the section is open:
+   * folded, what it would act on is out of sight.
+   */
+  anchor: 'relative',
+  action: 'absolute right-5 top-5 -translate-y-1/2',
 } as const
+
+/** The same command on a phone's section heading, at the heading row's right end. */
+export const SECTION_HEAD_ROW = 'flex items-center justify-between gap-2 mb-2.5'
 
 /**
  * A results pane at a desk, the chart or the table with its grip, as a frame
@@ -3302,11 +3314,12 @@ export const DESTINATION_FIELD = {
   /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
   text: 'min-w-0 truncate py-1 pl-2',
   /**
-   * `Clear all`, after the last chip with two or more (TJ, 2026-12-11): the
-   * results bar's text action (`ColumnsPicker`'s `Reset`), pushed to the end
-   * of the last line so it stands at the box's bottom right, a chip's height.
+   * `Clear all`, with two or more chips, on the section's heading row
+   * (`CARD_SECTION.action`, TJ 2026-12-11) rather than in the box, where it
+   * wrapped onto a line of its own whenever the last line of chips was full:
+   * the results bar's text action (`ColumnsPicker`'s `Reset`).
    */
-  clear: `${CONTROL_SIZE} ${LINK_ACTION} ${FOCUS_RING} ml-auto px-1 py-1 cursor-pointer`,
+  clear: `${CONTROL_SIZE} ${LINK_ACTION} ${FOCUS_RING} px-1 py-1 cursor-pointer`,
 } as const
 
 /**

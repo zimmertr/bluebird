@@ -332,6 +332,13 @@ export default function DestinationsSection({
       data-tour="destinations"
       heading="Destinations"
       fold={fold}
+      action={
+        chips.length > 1 ? (
+          <button type="button" onClick={clearAll} className={DESTINATION_FIELD.clear}>
+            Clear all
+          </button>
+        ) : undefined
+      }
       // The names of what is added, in the chips' order: each list, the
       // reader's own coordinates, each area and each place (PR 1048).
       summary={[
@@ -427,14 +434,7 @@ export default function DestinationsSection({
             stands only once there is a chip (TJ, 2026-12-09). */}
         {chips.length > 0 && (
           <div className={DESTINATION_FIELD.frame}>
-            <div className={DESTINATION_FIELD.chips}>
-              {chips}
-              {chips.length > 1 && (
-                <button type="button" onClick={clearAll} className={DESTINATION_FIELD.clear}>
-                  Clear all
-                </button>
-              )}
-            </div>
+            <div className={DESTINATION_FIELD.chips}>{chips}</div>
           </div>
         )}
 

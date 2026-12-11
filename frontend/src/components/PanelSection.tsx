@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IconFold } from './icons'
-import { CARD_SECTION, TEXT } from '../styles'
+import { CARD_SECTION, SECTION_HEAD_ROW, TEXT } from '../styles'
 import { NOTHING_ADDED, type PanelSectionId } from '../utils/controlsSummary'
 
 /** A section in a desk's card: whether it is open, and the press that opens or collapses it. */
@@ -22,6 +22,12 @@ interface PanelSectionProps {
    * they no longer fit (`SummaryNames`).
    */
   summary: string | readonly string[]
+  /**
+   * A command for the whole section on its heading row (`Clear all` on
+   * Destinations), shown while the section is open: folded, what it acts on
+   * is out of sight.
+   */
+  action?: ReactNode
   children: ReactNode
 }
 
@@ -83,6 +89,7 @@ export default function PanelSection({
   heading,
   fold,
   summary,
+  action,
   children,
 }: PanelSectionProps) {
   const bodyId = useId()
@@ -94,15 +101,24 @@ export default function PanelSection({
   if (fold === undefined) {
     return (
       <section {...section}>
-        <h2 id={headingId} className={`${TEXT.section} mb-2.5`}>
-          {heading}
-        </h2>
+        {action ? (
+          <div className={SECTION_HEAD_ROW}>
+            <h2 id={headingId} className={TEXT.section}>
+              {heading}
+            </h2>
+            {action}
+          </div>
+        ) : (
+          <h2 id={headingId} className={`${TEXT.section} mb-2.5`}>
+            {heading}
+          </h2>
+        )}
         {children}
       </section>
     )
   }
   return (
-    <section {...section}>
+    <section {...section} className={action ? CARD_SECTION.anchor : undefined}>
       <h2 id={headingId}>
         <button
           type="button"
@@ -124,6 +140,8 @@ export default function PanelSection({
           <IconFold open={fold.open} className={CARD_SECTION.fold} />
         </button>
       </h2>
+      {/* Over the heading row rather than in it: a button cannot hold one. */}
+      {fold.open && action && <div className={CARD_SECTION.action}>{action}</div>}
       <div id={bodyId} className={fold.open ? CARD_SECTION.body : 'hidden'}>
         {children}
       </div>

@@ -236,8 +236,9 @@ describe('DestinationsSection', () => {
       expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
     })
 
-    // Clear all stands after the last chip once there are two (TJ,
-    // 2026-12-11), and takes every chip's × at once, the areas from the last.
+    // Clear all stands on the section's heading row once there are two chips
+    // (TJ, 2026-12-11), costing the box no line, and takes every chip's × at
+    // once, the areas from the last.
     it('clears every chip at once, offered with two or more', async () => {
       const list = PRESET_LISTS[0]
       const remove = vi.fn()
@@ -264,8 +265,10 @@ describe('DestinationsSection', () => {
       )
       const clear = screen.getByRole('button', { name: 'Clear all' })
       expect(clear.className).toBe(DESTINATION_FIELD.clear)
-      // The last thing in the box.
-      expect(clear.parentElement!.lastElementChild).toBe(clear)
+      // Beside the heading, not in the box.
+      const box = screen.getByText(list.name).closest(`[class="${DESTINATION_FIELD.chips}"]`)!
+      expect(box.contains(clear)).toBe(false)
+      expect(clear.previousElementSibling!.textContent).toBe('Destinations')
       await user.click(clear)
       expect(remove).toHaveBeenCalledExactlyOnceWith(list.id)
       expect(onRemoveArea.mock.calls).toEqual([[1], [0]])

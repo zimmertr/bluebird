@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import PanelSection from './PanelSection'
 import { render } from '../testSupport/render'
-import { CARD_SECTION, TEXT } from '../styles'
+import { CARD_SECTION, SECTION_HEAD_ROW, TEXT } from '../styles'
 
 // One of the controls' three sections under its heading (#825; record 0363):
 // plain on a phone, and in a desk's card a button that opens the section and
@@ -102,5 +102,42 @@ describe('PanelSection', () => {
       shut(['A list with a very long name indeed'])
       expect(screen.getByRole('button', { name: 'Destinations A list with a very long name indeed' })).toBeTruthy()
     })
+  })
+})
+
+// A command for the whole section on its heading row (TJ, 2026-12-11): beside
+// a phone's heading, over a desk's heading row while the section is open, and
+// gone while it is folded, when what it acts on is out of sight.
+describe('PanelSection action', () => {
+  const action = <button type="button">Clear all</button>
+
+  it("stands beside a phone's heading", () => {
+    render(
+      <PanelSection data-tour="destinations" heading="Destinations" summary={[]} action={action}>
+        <p>controls</p>
+      </PanelSection>,
+    )
+    const clear = screen.getByRole('button', { name: 'Clear all' })
+    expect(clear.parentElement!.className).toBe(SECTION_HEAD_ROW)
+    expect(clear.previousElementSibling!.textContent).toBe('Destinations')
+  })
+
+  it("stands over a desk's open heading row, and not while folded", () => {
+    const { rerender } = render(
+      <PanelSection data-tour="destinations" heading="Destinations" summary={[]} action={action} fold={{ open: true, onToggle: () => {} }}>
+        <p>controls</p>
+      </PanelSection>,
+    )
+    const clear = screen.getByRole('button', { name: 'Clear all' })
+    expect(clear.parentElement!.className).toBe(CARD_SECTION.action)
+    expect(clear.closest('section')!.className).toBe(CARD_SECTION.anchor)
+    // Not inside the heading's button, which cannot hold one.
+    expect(clear.closest('h2')).toBeNull()
+    rerender(
+      <PanelSection data-tour="destinations" heading="Destinations" summary={[]} action={action} fold={{ open: false, onToggle: () => {} }}>
+        <p>controls</p>
+      </PanelSection>,
+    )
+    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
   })
 })

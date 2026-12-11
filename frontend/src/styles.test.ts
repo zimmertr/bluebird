@@ -49,6 +49,7 @@ import {
   CARD_FOLD,
   CARD_RESIZE,
   CARD_SECTION,
+  SECTION_HEAD_ROW,
   CARD_TITLE_ROW,
   SCRUBBER,
   CONTROL_SIZE,
@@ -4937,6 +4938,16 @@ describe('the panel frame', () => {
     expect(CARD_SECTION.rule).toBe('[&>*+*]:border-t [&>*+*]:border-rule')
     expect(token(CARD_SECTION.rule, '[&>*+*]:border')).toBe(token(SURFACE_DIVIDER, 'border'))
     expect(CARD_SECTION.body).toBe('pb-4')
+    // A section's command (Clear all, TJ 2026-12-11) centred on the 40px row,
+    // 8px left of the 12px fold at its end, so it costs the section no line.
+    expect(CARD_SECTION.anchor).toBe('relative')
+    expect(CARD_SECTION.action).toBe('absolute right-5 top-5 -translate-y-1/2')
+    expect((5 * 4) - 12).toBe(8)
+    expect(5 * 4 * 2).toBe(rowPx)
+    // On a phone the same command ends the heading's row, with the 10px the
+    // bare heading keeps under it.
+    expect(SECTION_HEAD_ROW).toContain('justify-between')
+    expect(SECTION_HEAD_ROW).toContain('mb-2.5')
     // The ring inside the row, where the scrolling body cannot clip it.
     expect(CARD_SECTION.head).toContain(FOCUS_RING_INSET)
     expect(CARD_SECTION.summary).toContain(TEXT.caption)
