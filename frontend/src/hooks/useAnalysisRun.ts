@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { type AnalysisFailure, analysisFailure } from '../utils/analysisFailure'
+import { type AnalysisFailure, analysisFailure } from '../utils/analysis/analysisFailure'
 import type { EventNoticeKind } from '../utils/notices'
 import type { ForecastModelOption } from './useCapabilities'
 import { usePacedFetch } from './usePacedFetch'

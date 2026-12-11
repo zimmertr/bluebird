@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DiscoveryType, GeoPolygon } from '../types'
 import type { DiscoverySource } from './useCapabilities'
-import type { Discovered } from '../utils/analysisPipeline'
-import { ringUsable } from '../utils/analyzeGate'
+import type { Discovered } from '../utils/analysis/analysisPipeline'
+import { ringUsable } from '../utils/analysis/analyzeGate'
 import { postDestinations } from '../utils/apiFetch'
 import {
   type CountAnswer,

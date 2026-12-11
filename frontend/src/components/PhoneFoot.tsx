@@ -3,7 +3,7 @@ import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { useOpenOnFailure } from '../hooks/useOpenOnFailure'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import { BLOCKED, DISABLED, MAP_FAB, MAP_FAB_SLOT, MAP_FAB_WORDS } from '../styles'
-import { ACTION_WORDS, type ActionWord } from '../utils/analyzeGate'
+import { ACTION_WORDS, type ActionWord } from '../utils/analysis/analyzeGate'
 import MessageBadge, { MessageRegion } from './MessageBadge'
 import MessageList from './MessageList'
 

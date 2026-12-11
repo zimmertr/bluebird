@@ -7,7 +7,7 @@ import {
   panelMessages,
   type PanelMessageInputs,
 } from './panelMessages'
-import type { AnalyzeBlocker } from './analyzeGate'
+import type { AnalyzeBlocker } from './analysis/analyzeGate'
 import type { CommitReason } from './present'
 import { FIRE_UNAVAILABLE_NOTE } from './fireProximity'
 import { CLOSURE_UNAVAILABLE_NOTE } from './closureProximity'

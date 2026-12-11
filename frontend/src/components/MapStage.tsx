@@ -39,7 +39,7 @@ import type { CameraView } from '../utils/mapView'
 import type { UrlSync } from '../hooks/useUrlSync'
 import type { LayerCoverage } from '../utils/layerCoverage'
 import type { CornerSlots } from '../map/controls'
-import type { ActionWord } from '../utils/analyzeGate'
+import type { ActionWord } from '../utils/analysis/analyzeGate'
 
 export interface MapStageProps {
   /** The map's handle; draw mode, the drawer and the table's focus callbacks drive it too. */

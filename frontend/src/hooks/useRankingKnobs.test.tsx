@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useRankingKnobs } from './useRankingKnobs'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
-import { NO_CONSTRAINTS } from '../utils/clientAnalyze'
+import { NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import { DEFAULT_LIMIT, DEFAULT_SORT } from '../utils/urlState'
 
 describe('useRankingKnobs', () => {

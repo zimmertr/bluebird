@@ -36,7 +36,7 @@ import {
   familyOf,
   windowAggregate,
 } from '../metrics'
-import { Constraints, hasConstraints } from '../utils/clientAnalyze'
+import { Constraints, hasConstraints } from '../utils/analysis/clientAnalyze'
 import { FAMILY_BOUNDS, invertedFamilies } from '../utils/constraints'
 import { ALL_ANSWERED, type UnansweredMetrics } from '../utils/metricReach'
 import { DEFAULT_LIMIT, clampLimit } from '../utils/urlState'

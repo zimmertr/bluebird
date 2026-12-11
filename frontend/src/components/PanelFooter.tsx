@@ -5,7 +5,7 @@ import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { useOpenOnFailure } from '../hooks/useOpenOnFailure'
 import { usePopover } from '../hooks/usePopover'
 import type { PanelMessages } from '../hooks/usePanelMessages'
-import type { ActionWord } from '../utils/analyzeGate'
+import type { ActionWord } from '../utils/analysis/analyzeGate'
 import MessageBadge, { MessageRegion } from './MessageBadge'
 import MessageList from './MessageList'
 

@@ -4,7 +4,7 @@ import { destinationUrl } from './destinationUrl'
 import { pendingLinkRow } from './results/resultsCells'
 import { geoKey } from './points'
 import { CustomDestination, DestinationResult } from '../types'
-import { NO_CONSTRAINTS } from './clientAnalyze'
+import { NO_CONSTRAINTS } from './analysis/clientAnalyze'
 import { presentResults } from './present'
 import { discovered, place, resultRow } from '../testSupport/fixtures'
 

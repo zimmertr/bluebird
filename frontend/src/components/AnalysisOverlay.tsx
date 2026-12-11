@@ -4,7 +4,7 @@ import { logoUrl } from '../logo'
 import type { Progress } from '../hooks/useAnalyze'
 import { ACCENT, BUTTON_SECONDARY, FIGURES, LAYER, MOTION, PROSE, RADIUS, SR_ONLY, SURFACE_CARD, TEXT } from '../styles'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { composeOverlay, type OverlayView } from '../utils/analyzeOverlay'
+import { composeOverlay, type OverlayView } from '../utils/analysis/analyzeOverlay'
 
 interface AnalysisOverlayProps {
   /** Whether an analysis is in flight; the card shows exactly while it is. */

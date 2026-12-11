@@ -1,10 +1,10 @@
-import type { AnalyzeRequest } from '../types'
-import type { AnalyzedView } from '../hooks/analyzeTypes'
-import type { SelectionKind } from './calendar/calendar'
+import type { AnalyzeRequest } from '../../types'
+import type { AnalyzedView } from '../../hooks/analyzeTypes'
+import type { SelectionKind } from '../calendar/calendar'
 import { constraintsFromRequest } from './clientAnalyze'
-import { windowSource, type WindowLimits } from './forecastWindow'
-import { geoKey } from './points'
-import type { DiscoveryKeys } from './present'
+import { windowSource, type WindowLimits } from '../forecastWindow'
+import { geoKey } from '../points'
+import type { DiscoveryKeys } from '../present'
 
 // What a committed report records about the question it answered. Pure, and
 // apart from the hook that commits it, so every field of the snapshot the

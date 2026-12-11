@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useAnalysisRun } from './useAnalysisRun'
-import { AnalysisRefusalError } from '../utils/clientAnalyze'
+import { AnalysisRefusalError } from '../utils/analysis/clientAnalyze'
 import { forecastModel } from '../testSupport/fixtures'
 
 const MODELS = [forecastModel()]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DestinationResult } from '../types'
 import { geoKey } from './points'
-import { Constraints, NO_CONSTRAINTS } from './clientAnalyze'
+import { Constraints, NO_CONSTRAINTS } from './analysis/clientAnalyze'
 import {
   AnalyzedSnapshot,
   CommitChanges,

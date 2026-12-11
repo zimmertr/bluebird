@@ -14,7 +14,7 @@
 
 import { DestinationResult, SortBy } from '../types'
 import type { AnalyzedView } from '../hooks/analyzeTypes'
-import { Constraints, filterConstraints, rankComparator } from './clientAnalyze'
+import { Constraints, filterConstraints, rankComparator } from './analysis/clientAnalyze'
 import { compareAdded } from './model/modelCompare'
 import { geoKey } from './points'
 import { isPointSample } from './forecastWindow'

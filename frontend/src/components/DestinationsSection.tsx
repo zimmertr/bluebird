@@ -17,7 +17,7 @@ import { useStarredLists } from '../hooks/useStarredLists'
 import { MenuBrowse, type BrowseGroup, type BrowseItem } from './Menu'
 import CoordinateBox from './CoordinateBox'
 import { drawControls } from '../utils/drawControls'
-import { ringUsable } from '../utils/analyzeGate'
+import { ringUsable } from '../utils/analysis/analyzeGate'
 import DrawReadout from './DrawReadout'
 import { grouped } from '../utils/numbers'
 

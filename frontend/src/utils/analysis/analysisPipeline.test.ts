@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AnalyzeRequest, DestinationResult, GeoPolygon } from '../types'
+import type { AnalyzeRequest, DestinationResult, GeoPolygon } from '../../types'
 import {
   DISCOVERY_UNAVAILABLE_MESSAGE,
   UNDESCRIBED_FAILURE_MESSAGE,
@@ -9,11 +9,11 @@ import {
   type PipelineOptions,
 } from './analysisPipeline'
 import { AnalysisRefusalError, runClientAnalysis } from './clientAnalyze'
-import { API_UNREACHABLE_MESSAGE } from './apiFetch'
-import { FALLBACK_WINDOW_LIMITS, HOUR_MS } from './forecastWindow'
-import { FORECAST_REUSE_MS, type HeldForecasts } from './forecastReuse'
-import { geoKey } from './points'
-import { discovered, fakeResponse, resultRow } from '../testSupport/fixtures'
+import { API_UNREACHABLE_MESSAGE } from '../apiFetch'
+import { FALLBACK_WINDOW_LIMITS, HOUR_MS } from '../forecastWindow'
+import { FORECAST_REUSE_MS, type HeldForecasts } from '../forecastReuse'
+import { geoKey } from '../points'
+import { discovered, fakeResponse, resultRow } from '../../testSupport/fixtures'
 
 // The ranking itself is clientAnalyze.ts's, pinned by its own suite. Here it is
 // a spy, so each test sees exactly what the pipeline hands it and returns.

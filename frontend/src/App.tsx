@@ -74,11 +74,11 @@ import {
 import {
   decodeLink,
 } from './utils/urlState'
-import { removalScopeFor } from './utils/analyzeRequest'
+import { removalScopeFor } from './utils/analysis/analyzeRequest'
 import { controlsSummary } from './utils/controlsSummary'
 import { buildCustomList, customListSize, pendingDestinations } from './utils/customList'
 import { analysisPoints } from './utils/model/modelDomain'
-import { actionWord, retryStands } from './utils/analyzeGate'
+import { actionWord, retryStands } from './utils/analysis/analyzeGate'
 import { usePanelMessages } from './hooks/usePanelMessages'
 import { glacierRowCount } from './utils/snowCeiling'
 import { useDemoMessages } from './tour/demoMessages'
