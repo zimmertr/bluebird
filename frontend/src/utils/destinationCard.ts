@@ -44,7 +44,7 @@ import { BEST_WINDOW, bestWindowLabel } from './score/bestWindow'
 import { stripDays } from './score/scoreStrip'
 import { SCORE_PARTS } from './score/windowScore'
 import { UNAVAILABLE } from './unavailableCell'
-import { type BasemapPoi, FEET_PER_METER, poiToPlace } from './basemapPoi'
+import { type BasemapPoi, FEET_PER_METER, placeToPoi, poiToPlace } from './basemapPoi'
 import { caltopoUrl } from './caltopoUrl'
 import type { PendingDestination } from './customList'
 import { destinationLinkLabel, destinationUrl } from './destinationUrl'
@@ -86,7 +86,9 @@ import type { UsStates } from './usStates'
 export type CardSubject =
   | { kind: 'ranked'; row: DestinationResult; rank: number | string }
   | { kind: 'pending'; pending: PendingDestination }
-  | { kind: 'label'; poi: BasemapPoi }
+  // `place` is a searched place's own, its disambiguation line included,
+  // which Add registers as it stands rather than the label's reading of it.
+  | { kind: 'label'; poi: BasemapPoi; place?: Place }
   | { kind: 'spot'; lat: number; lon: number }
 
 /**
@@ -180,9 +182,19 @@ export function subjectPoint(s: CardSubject): { lat: number; lon: number } {
 
 /** What `Add to analysis` registers for a label or a spot; a ranked or pending row is in already. */
 export function subjectPlace(s: CardSubject): Place | null {
-  if (s.kind === 'label') return poiToPlace(s.poi)
+  if (s.kind === 'label') return s.place ?? poiToPlace(s.poi)
   if (s.kind === 'spot') return spotPlace(s.lat, s.lon)
   return null
+}
+
+/**
+ * What a place picked in the search bar opens (PR 1048): a pasted coordinate
+ * the bare spot's card, as a click on bare map does, and a named place its
+ * label's, carrying the place as the search found it for Add to register.
+ */
+export function placeSubject(place: Place): CardSubject {
+  if (place.kind === SPOT_KIND) return { kind: 'spot', lat: place.lat, lon: place.lon }
+  return { kind: 'label', poi: placeToPoi(place), place }
 }
 
 /** The row type a subject is, or will be once it ranks; a spot has none until it is added. */

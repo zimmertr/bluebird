@@ -17,6 +17,7 @@ import {
   destinationPopupHtml,
   sectionOpen,
   spotPlace,
+  placeSubject,
   subjectPlace,
   subjectPoint,
   subjectType,
@@ -1267,6 +1268,32 @@ describe('what a subject is', () => {
     expect(subjectPlace({ kind: 'label', poi: RAINIER })).toMatchObject({ label: 'Mount Rainier', lat: 46.8529, lon: -121.7604 })
     expect(subjectPlace({ kind: 'pending', pending: pending({}) })).toBeNull()
     expect(subjectPlace({ kind: 'ranked', row: resultRow(), rank: 1 })).toBeNull()
+  })
+
+  // A pick in the search bar opens a card and adds nothing (PR 1048): a named
+  // place its label's card, whose Add registers the place as the search found
+  // it, its disambiguation line included; a pasted coordinate a bare spot's.
+  it("opens a searched place's card, which registers the place as found", () => {
+    const found = {
+      label: 'Mount Si',
+      description: 'Mount Si, King County, Washington, United States',
+      kind: 'peak',
+      lat: 47.488,
+      lon: -121.723,
+      elevationFt: 4167,
+      osmId: 'node/123',
+    }
+    const subject = placeSubject(found)
+    expect(subject).toEqual({
+      kind: 'label',
+      poi: { name: 'Mount Si', kind: 'peak', lat: 47.488, lon: -121.723, elevationFt: 4167, osmId: 'node/123' },
+      place: found,
+    })
+    expect(subjectPlace(subject)).toBe(found)
+    expect(cardAction(subject, {})).toBe('add')
+    const pasted = spotPlace(48.79012, -121.83211)
+    expect(placeSubject(pasted)).toEqual({ kind: 'spot', lat: 48.79012, lon: -121.83211 })
+    expect(subjectPlace(placeSubject(pasted))).toEqual(pasted)
   })
 
   // A row in the analysis offers its way out; a place outside it its way in,

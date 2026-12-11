@@ -72,7 +72,10 @@ test('the drawer leaves the Tab order when it closes, and each way through hands
   await expect(open).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(close).toBeVisible()
-  await expect(close).toBeFocused()
+  // The button is the search pill's left end and stays, so it keeps the
+  // keyboard as a disclosure does, and says the card is open (PR 1048).
+  await expect(open).toBeFocused()
+  await expect(open).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('the first Tab offers the skip link, which shows and lands on the main landmark', async ({ page }) => {

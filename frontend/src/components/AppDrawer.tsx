@@ -190,9 +190,10 @@ export default function AppDrawer({
     setLimit,
     clearFilters,
   } = rankingKnobs
-  // Opened from the map's summary chip, which unmounts as a desk's card
-  // opens, the keyboard lands on the card's own way back out (#576). A
-  // phone's sheet takes the keyboard itself, as a menu sheet does.
+  // Should the keyboard be lost as the card opens, it lands on the card's
+  // own way back out (#576). A desk's card is opened from the search pill's
+  // left end, which stays and keeps the keyboard, as a disclosure does (PR
+  // 1048). A phone's sheet takes the keyboard itself, as a menu sheet does.
   const closeRef = useRef<HTMLButtonElement>(null)
   useTakeOrphanedFocus(closeRef, open)
   // A failure that lands while a desk's card is shut reopens it (App's), and

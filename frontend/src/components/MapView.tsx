@@ -77,8 +77,10 @@ export interface MapViewHandle {
   restoreRing: (ring: GeoPolygon | null) => void
   // `padBottomPx` frames the place for a sheet that is about to open rather
   // than the one on screen (#696); without it the camera pads for what is
-  // there now.
-  flyToPlace: (place: Place, padBottomPx?: number) => void
+  // there now. `card` opens the place's card on it as the camera flies, Add
+  // and all, as a click on its label opens one: a pick in the search bar
+  // shows a place, and the card's Add puts it in the analysis (PR 1048).
+  flyToPlace: (place: Place, padBottomPx?: number, options?: { card?: boolean }) => void
   fitToPoints: (points: { latitude: number; longitude: number }[]) => void
   // The same fit, made only when none of the points is on screen: a committed
   // report whose rows all stand outside the view (#579). A view that shows
@@ -570,9 +572,11 @@ const MapView = forwardRef<MapViewHandle, Props>(
         // map yet and the load handler hydrates it from `restoredPolygonRef`.
         featuresRef.current?.drawRing.redraw()
       },
-      // Frame a searched place. Only the camera move — the place renders
-      // declaratively as a pending dot until the next Analyze ranks it.
-      flyToPlace(place: Place, padBottomPx = cameraPadBottomPx) {
+      // Frame a place, and with `card` open its card on it. A place added
+      // renders declaratively as a pending dot until the next Analyze ranks
+      // it. Before the map loads the frame waits for the opening one, and no
+      // card opens: there is no map to stand it on yet.
+      flyToPlace(place: Place, padBottomPx = cameraPadBottomPx, { card = false } = {}) {
         const map = mapRef.current
         if (!map || !loadedRef.current) {
           pendingSearchRef.current = place
@@ -582,6 +586,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
           padding: framePadding(PLACE_PADDING_PX, padBottomPx, cameraPadLeftPx),
           duration: CAMERA_MS.fit,
         })
+        if (card) featuresRef.current?.openPlace(place)
       },
       // Frame a pasted custom CSV list whole. Deferred like a pre-load search
       // when the map isn't ready — the load handler folds the points into its

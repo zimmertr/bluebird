@@ -683,7 +683,7 @@ export default function App() {
   // The controls close when an analysis SUCCEEDS rather than when the button
   // is pressed, at a desk and on a phone alike (record 0356): the report is
   // what the reader asked for, so it takes the room, the results the full
-  // width at a desk and the map the screen on a phone, and the summary chip
+  // width at a desk and the map the screen on a phone, and the controls summary
   // is the one press back. Closing on press meant a failure was invisible:
   // the panel slid away, the overlay finished, and the reader was left
   // looking at an empty map while the error sat in a panel they had to think

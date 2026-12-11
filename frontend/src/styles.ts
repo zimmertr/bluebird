@@ -1889,6 +1889,37 @@ export const MAP_PILL =
 export const MAP_PILL_FIELD = 'self-stretch touch:-my-[7px]'
 
 /**
+ * A desk's controls button, the search pill's left end (PR 1048, the
+ * maintainer, 2026-12-11): ☰, the window and the model, as the summary chip
+ * read, so the button and the card it drops stand on one left edge, where a
+ * chip after Legend and Layers would have opened a card left of itself. It
+ * reaches the pill's round end through the pill's padding (`-ml-3.5`) and
+ * fills the height inside its 1px border (`self-stretch`), so it lights as a
+ * half pill under the one trigger's states. The words keep the summary
+ * chip's roles (`MAP_CHIP_SUMMARY_TEXT`, `MAP_CHIP_SUMMARY_MODEL`).
+ */
+const PILL_LEAD =
+  `${CONTROL_SIZE} text-ink-strong -ml-3.5 self-stretch flex min-w-0 items-center gap-1.5 ` +
+  `pl-3 pr-2.5 rounded-l-full whitespace-nowrap ${TRIGGER_STATE}`
+
+/**
+ * The pill's two halves at a desk (PR 1048): a rule between the controls
+ * button and the field, the field's edge colour at the height of a glyph,
+ * left out while the button is lit, whose fill is edge enough.
+ */
+export const MAP_PILL_RULE = 'h-4 w-px flex-shrink-0 bg-edge'
+
+/**
+ * The room a desk's field keeps beside the controls button: the whole
+ * placeholder, `Search for a destination`, 134.9px in Inter at 12px
+ * (measured 2026-12-11), so the words never cut and the button's window
+ * gives way first. The search's glyph is left out beside the button, where
+ * its 24px would cut the commonest summary (`Dec 12 to 13 NOAA GFS`,
+ * 133.2px) and the placeholder already says what the field is for.
+ */
+export const MAP_PILL_ROOM = 'min-w-34'
+
+/**
  * A map button: the locate button and the compass, at both widths (TJ,
  * 2026-10-14; record 0147). 32px and round, as the chips are tall (record
  * 0254), in the pill's dark chrome, with
@@ -3494,6 +3525,8 @@ const TRIGGER_FIELD = `${FIELD_LOOK} ${TAP.height} appearance-none pr-6 relative
  */
 export const MENU_TRIGGER = {
   chip: CHIP_FACE,
+  /** A desk's controls button, the left end of the search pill (`PILL_LEAD`). */
+  lead: PILL_LEAD,
   field: TRIGGER_FIELD,
   /**
    * `Search by list` in the Destinations section (record 0355): the add
@@ -3543,6 +3576,7 @@ export const MENU_TRIGGER = {
  */
 export const MENU_CHEVRON = {
   chip: '-mr-1',
+  lead: '',
   tile: '',
   bar: '-mr-0.5',
   field: ICON_ADORNMENT,

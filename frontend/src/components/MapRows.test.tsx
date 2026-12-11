@@ -1,10 +1,10 @@
-import { createRef } from 'react'
+import { createRef, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
-import { DESK_CARD, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_ROWS } from '../styles'
+import { DESK_CARD, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_TRIGGER } from '../styles'
 import type { CardChips } from '../utils/results/resultsSheet'
 
 // Where the chip row stands around an open card is measured off the built
@@ -17,10 +17,12 @@ vi.mock('../hooks/useCardChips', () => ({
 
 // The search has a suite of its own; what this one needs from it is the
 // report that the field has the keyboard, which steps the chip row aside, and
-// whether it is told to keep the keyboard after a pick.
+// whether it is told to keep the keyboard after a pick, and the lead it
+// stands at its left end (a desk's controls button, PR 1048).
 vi.mock('./SearchBox', () => ({
-  default: (props: { onExpandedChange: (expanded: boolean) => void; keepFocus?: boolean }) => (
+  default: (props: { onExpandedChange: (expanded: boolean) => void; keepFocus?: boolean; lead?: ReactNode }) => (
     <>
+      <div data-testid="pill">{props.lead}</div>
       <button data-keep={String(props.keepFocus === true)} onClick={() => props.onExpandedChange(true)}>
         Search
       </button>
@@ -160,9 +162,6 @@ describe('MapRows', () => {
   })
 })
 
-// A desk's rows are the phone's (#714): the panel is docked beside the map
-// with its own Close, so the summary chip stands only while it is shut, as
-// the one way back to it from the map.
 describe('MapRows under a full-screen sheet', () => {
   // A full-screen results sheet stands over the rows (#837): they stay where
   // they are, mounted so the map keeps its slots, and out of reach.
@@ -178,15 +177,50 @@ describe('MapRows under a full-screen sheet', () => {
 })
 
 describe('MapRows at a desk', () => {
-  it('offers the summary chip only while the panel is shut, and it opens the panel', () => {
+  // A desk's controls button is the search pill's left end (PR 1048, the
+  // maintainer, 2026-12-11), so it and the card it drops share one left
+  // edge. It stands whether the card is open or shut, opens and shuts it,
+  // and lights while it is open.
+  it("stands the controls button at the search pill's left end, which opens and shuts the card", () => {
     const onOpenControls = vi.fn()
-    const { rerender } = render(rows({ desk: true, sidebarOpen: true, onOpenControls }))
-    expect(screen.queryByRole('button', { name: /^Open controls/ })).toBeNull()
-    rerender(rows({ desk: true, sidebarOpen: false, onOpenControls }))
-    const chip = screen.getByRole('button', { name: /^Open controls/ })
-    expect(chip.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(chip)
+    const onCloseControls = vi.fn()
+    const { rerender } = render(rows({ desk: true, sidebarOpen: false, onOpenControls, onCloseControls }))
+    const button = screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })
+    expect(button.className).toBe(MENU_TRIGGER.lead)
+    expect(screen.getByTestId('pill').contains(button)).toBe(true)
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    // The rule between the pill's halves stands while the button is not lit.
+    expect(screen.getByTestId('pill').querySelector(`[class="${MAP_PILL_RULE}"]`)).not.toBeNull()
+    fireEvent.click(button)
     expect(onOpenControls).toHaveBeenCalledOnce()
+    rerender(rows({ desk: true, sidebarOpen: true, onOpenControls, onCloseControls }))
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('NOAA GFS').className).toBe(MAP_CHIP_SUMMARY_MODEL.open)
+    expect(screen.getByTestId('pill').querySelector(`[class="${MAP_PILL_RULE}"]`)).toBeNull()
+    fireEvent.click(button)
+    expect(onCloseControls).toHaveBeenCalledOnce()
+    // No chip carries the summary at a desk: Legend leads the chip row.
+    const chips = screen.getByRole('button', { name: 'Legend' }).parentElement!
+    expect(chips.firstElementChild).toBe(screen.getByRole('button', { name: 'Legend' }))
+  })
+
+  // While the field has the keyboard or its list is out, the button folds to
+  // its ☰ and the search takes the room, named Controls (the maintainer,
+  // 2026-12-11); leaving the field brings the words back.
+  it('folds the controls button to its glyph while the search is open', () => {
+    render(rows({ desk: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    const folded = screen.getByRole('button', { name: 'Controls' })
+    expect(folded.textContent).toBe('')
+    expect(screen.queryByText('NOAA GFS')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    expect(screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })).toBe(folded)
+  })
+
+  // A phone's pill carries no lead: its summary is the chip row's first chip.
+  it("leaves a phone's pill to the search", () => {
+    render(rows())
+    expect(screen.getByTestId('pill').childElementCount).toBe(0)
   })
 
   // A desk's controls card stands under the search bar (record 0363, PR
@@ -216,19 +250,14 @@ describe('MapRows at a desk', () => {
     expect(stack.hasAttribute('data-map-overlay')).toBe(false)
     expect(chips.hasAttribute('data-map-overlay')).toBe(true)
 
-    // Shut, the card hides itself (`AppDrawer`), and the chip that opens it
-    // again stands on a row of its own under the search bar, with Legend and
-    // Layers on the row under it, so the legend's card hangs from the map's
-    // left edge (feedback item 17, TJ 2026-12-09). The rows end a row lower.
+    // Shut, the card hides itself (`AppDrawer`), and Legend leads the chip
+    // row under the search bar, the button that opens the card again being
+    // the bar's left end.
     rerender(rows({ desk: true, sidebarOpen: false, card }))
     expect(stack.className).not.toContain(DESK_CARD.stackOpen)
-    expect(stack.style.getPropertyValue('--legend-rows')).toBe('132px')
-    const summaryRow = screen.getByRole('button', { name: /^Open controls/ }).parentElement!
-    expect(summaryRow.className).toBe(MAP_ROWS.chips)
-    expect(summaryRow.parentElement).toBe(lead)
-    expect(summaryRow.previousElementSibling).toBe(searchRow)
-    expect(summaryRow.hasAttribute('data-map-overlay')).toBe(true)
+    expect(stack.style.getPropertyValue('--legend-rows')).toBe('')
     expect(chips.firstElementChild).toBe(screen.getByRole('button', { name: 'Legend' }))
+    expect(searchRow!.contains(screen.getByRole('button', { name: /^Open controls/ }))).toBe(true)
   })
 
   // Where the legend has room under the card, the chip row is the stack's

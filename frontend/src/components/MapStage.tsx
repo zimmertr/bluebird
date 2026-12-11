@@ -220,13 +220,14 @@ export default function MapStage({
   const { results } = report
   const { playbackIndex, timelineAxis } = timeline
 
-  // A searched place is framed for the sheet it is about to open, not the
-  // one on screen (#696): naming a destination opens the results in the next
-  // render, after the camera has started to move, and framed for the map
-  // without a sheet the place landed under the sheet's top edge.
+  // A searched place is framed with its card open on it, Add and all, and is
+  // not added (PR 1048, the maintainer, 2026-12-11): a search for a town or a
+  // trailhead is a look around, and a place it added on its own was one to
+  // undo. A list picked in the same bar is still added whole, since a list
+  // means only its destinations. Nothing is added, so no results sheet opens,
+  // and the camera pads for the map as it stands.
   function handleSearchSelect(place: Place) {
-    mapRef.current?.flyToPlace(place, layout.sheetPadBottomPx)
-    registerPlace(place)
+    mapRef.current?.flyToPlace(place, undefined, { card: true })
   }
 
   // The view a place search prefers, read when Enter is pressed rather than

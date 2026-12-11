@@ -1,6 +1,6 @@
 # 0364. Search stands on the map at every width, finds the ready-made lists and prefers the view
 
-- Status: Accepted; supersedes the desk half of [0355](0355-destinations-are-chips-with-several-areas-and-lists.md) (a desk's search no longer stands in the Destinations field) and amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the card stands under the search bar)
+- Status: Accepted; supersedes the desk half of [0355](0355-destinations-are-chips-with-several-areas-and-lists.md) (a desk's search no longer stands in the Destinations field) and amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the card stands under the search bar); amended by [0376](0376-a-searched-place-opens-its-card-and-adds-nothing.md) (a place pick opens its card and adds nothing)
 - Date: 2026-12-10
 - Decider: the maintainer (TJ), in the PR #1048 review on 2026-12-09: search on the map at every width as the phone and production have it, lists found as the reader types and shown above the places, the field cleared after a pick, the two add buttons plain, the chips' box only once there is a chip, the hint line alone lighting the map, Peaks ticked for the first area. Claude chose the details below the line marked as such
 - Issues and PRs: PR #1048

@@ -384,17 +384,16 @@ describe('MapStage', () => {
     expect(onOpenControls).toHaveBeenCalledOnce()
   })
 
-  // A searched place is framed for the sheet it is about to open, and only
-  // then registered, which is what opens that sheet (#696).
-  it('frames a searched place for the sheet it is about to open', () => {
+  // A searched place is framed with its card open on it and is not added
+  // (PR 1048, the maintainer, 2026-12-11): the card's Add does that.
+  it('shows a searched place with its card, and adds nothing', () => {
     const flyToPlace = vi.fn()
     const registerPlace = vi.fn()
     const mapRef = { current: { flyToPlace } as unknown as MapViewHandle }
     render(<MapStage {...props({ mapRef, removals: { registerPlace, removeResult: NOOP } })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Pick' }))
-    expect(flyToPlace).toHaveBeenCalledWith(PLACE, 300)
-    expect(registerPlace).toHaveBeenCalledWith(PLACE)
-    expect(flyToPlace.mock.invocationCallOrder[0]).toBeLessThan(registerPlace.mock.invocationCallOrder[0])
+    expect(flyToPlace).toHaveBeenCalledWith(PLACE, undefined, { card: true })
+    expect(registerPlace).not.toHaveBeenCalled()
   })
 
   // The rows carry the summary, and Layers opens as a sheet on a phone and

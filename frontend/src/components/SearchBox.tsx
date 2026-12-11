@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
 import { Place, SEARCH_LIMIT, type SearchView, parseCoordinates, searchPlaces } from '../utils/geocode'
 import { type PresetList, findLists } from '../utils/presetLists'
 import {
@@ -8,6 +8,7 @@ import {
   ICON_DISMISS,
   MAP_PILL,
   MAP_PILL_FIELD,
+  MAP_PILL_ROOM,
   RADIUS,
   SEARCH_KIND,
   SEARCH_LIST,
@@ -65,6 +66,13 @@ interface Props {
   // each time that changes. The map's row widens the pill over the locate
   // button and steps the chip row aside for as long as it is true.
   onExpandedChange?: (expanded: boolean) => void
+  /**
+   * What stands at the pill's left end in place of the search glyph: a
+   * desk's controls button (PR 1048). The field then keeps room for its
+   * whole placeholder (`MAP_PILL_ROOM`), and a press on the button puts an
+   * open list away as a press anywhere outside the field does.
+   */
+  lead?: ReactNode
 }
 
 export interface SearchBoxHandle {
@@ -81,9 +89,10 @@ type Option = { kind: 'list'; list: PresetList } | { kind: 'place'; place: Place
 // with the app, so those are found as the reader types and stand above the
 // places. Coordinate pairs are handled locally without ever reaching the
 // geocoder. A pick empties the field, so the next search needs no clearing;
-// a searched place persists as a chip and a pin, removed by either's ×.
+// a place picked opens its card, whose Add makes it a chip and a pin,
+// removed by either's × (record 0376).
 const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
-  { onSelect, lists, view, keepFocus = false, onExpandedChange },
+  { onSelect, lists, view, keepFocus = false, onExpandedChange, lead },
   ref,
 ) {
   const [query, setQuery] = useState('')
@@ -96,6 +105,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
   // Escape or a press elsewhere puts the lists away until the next keystroke.
   const [listsShut, setListsShut] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const leadRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const searchRef = useRef<AbortController | null>(null)
   const listId = useId()
@@ -142,7 +152,10 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
   useEffect(() => {
     if (!open) return
     function onDown(e: MouseEvent | TouchEvent) {
-      if (rootRef.current?.contains(e.target as Node)) return
+      // The lead stands in the pill but is no part of the search: pressing
+      // it opens the controls card, which the list would hang over.
+      const target = e.target as Node
+      if (rootRef.current?.contains(target) && !leadRef.current?.contains(target)) return
       setPlaces(null)
       setError(null)
       setListsShut(true)
@@ -238,7 +251,15 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
           (`MAP_ROWS`), and sizing the input instead grew the box by its own
           padding and overshot. */}
       <div className={MAP_PILL}>
-        <IconSearch className={`flex-shrink-0 ${ICON_ACTION}`} />
+        {lead ? (
+          // `contents`, so the button and its rule stand in the pill's own
+          // row; the box is only there to tell a press on them apart.
+          <div ref={leadRef} className="contents">
+            {lead}
+          </div>
+        ) : (
+          <IconSearch className={`flex-shrink-0 ${ICON_ACTION}`} />
+        )}
         <input
           ref={inputRef}
           value={query}
@@ -274,8 +295,10 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
           enterKeyHint="search"
           // No width of its own: the input takes what the icon and the clear
           // button leave of the pill. `min-w-0` is what lets
-          // it, a flex item's default `min-width:auto` being its content.
-          className={`${TEXT.control} min-w-0 flex-1 bg-transparent placeholder-ink-soft focus:outline-none ${MAP_PILL_FIELD}`}
+          // it, a flex item's default `min-width:auto` being its content;
+          // beside a lead it keeps its placeholder's room instead
+          // (`MAP_PILL_ROOM`), so the lead's words give way first.
+          className={`${TEXT.control} ${lead ? MAP_PILL_ROOM : 'min-w-0'} flex-1 bg-transparent placeholder-ink-soft focus:outline-none ${MAP_PILL_FIELD}`}
         />
         {loading ? (
           // A picture of the wait, named as one: a label on an element with

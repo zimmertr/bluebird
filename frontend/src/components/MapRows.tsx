@@ -4,10 +4,10 @@ import { IconMenu } from './icons'
 import { MenuButton } from './Menu'
 import { useCardChips } from '../hooks/useCardChips'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_ROWS, MAP_SLOT } from '../styles'
+import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MAP_SLOT } from '../styles'
 import type { ControlsSummary } from '../utils/controlsSummary'
 import type { Place, SearchView } from '../utils/geocode'
-import { SHUT_CARD_ROW_VARS, legendRowVars } from '../utils/results/resultsSheet'
+import { legendRowVars } from '../utils/results/resultsSheet'
 
 interface MapRowsProps {
   /** The search field's handle, which `MapStage` holds. */
@@ -24,7 +24,7 @@ interface MapRowsProps {
   onTerrainSlot: (slot: HTMLDivElement | null) => void
   /** Receives a phone's compass slot, under the locate button at the chip row's end (record 0147); null at a desk. */
   onCompassSlot: (slot: HTMLDivElement | null) => void
-  /** A desk's width (#714): the controls are a card in these rows, so the summary chip stands only while it is shut. */
+  /** A desk's width (#714): the controls are a card in these rows, opened from the search pill's left end rather than a chip. */
   desk: boolean
   /** Whether the controls are open: the card at a desk, the Controls sheet on a phone. */
   sidebarOpen: boolean
@@ -58,13 +58,14 @@ interface MapRowsProps {
  * map's bottom-right corner instead (`MapCorner`), so a desk's rows have no
  * slots (record 0174).
  *
- * The summary chip opens the controls. A phone's raises the Controls sheet
- * and lowers it again, lit while it is up. A desk's controls are a card in
- * these rows (#825; record 0363), under the search bar at its width, and the
- * chip row stands under the two or beside them, because under them the legend
- * and the Layers menu may have no room to open (`useCardChips`). The card has
- * its own close button, so the chip stands only while the card is shut, as
- * the one way back to it.
+ * The summary opens the controls. A phone's is the chip row's first chip and
+ * raises the Controls sheet and lowers it again, lit while it is up. A desk's
+ * controls are a card in these rows (#825; record 0363), under the search bar
+ * at its width, and the summary is the bar's left end, which opens and shuts
+ * the card it stands over (PR 1048). The chip row stands under the two or
+ * beside them, because under them the legend and the Layers menu may have no
+ * room to open (`useCardChips`), and with the summary out of it a shut card
+ * leaves the legend's card hanging at the map's left edge.
  *
  * While the field has the keyboard or its list is open, a phone's pill takes
  * the whole first row, over the two buttons. The chip row stays, and the
@@ -89,7 +90,6 @@ export default function MapRows({
   covered = false,
 }: MapRowsProps) {
   const [searching, setSearching] = useState(false)
-  const summaryShown = !desk || !sidebarOpen
   const cardOpen = card !== undefined && sidebarOpen
   // Around an open card the chip row stands under it while the legend has
   // room there, and beside it while it has not (`useCardChips`).
@@ -101,33 +101,47 @@ export default function MapRows({
   const controlsRef = useRef<HTMLButtonElement>(null)
   useTakeOrphanedFocus(controlsRef, !sidebarOpen)
 
-  // The chip that opens the controls. A chip like Layers and Legend beside
-  // it, so it answers the pointer and lights while its sheet is up as they do
-  // (record 0251), with no chevron because the drawer is not a menu. The one
-  // chip that gives way: a narrow row cuts its words.
-  const summaryChip = summaryShown ? (
-    <MenuButton
-      ref={controlsRef}
-      shape="chip"
-      open={sidebarOpen}
-      chevron={false}
-      onClick={sidebarOpen ? onCloseControls : onOpenControls}
-      // Named with the words it shows after its verb, so the name a
-      // screen reader hears holds the text a sighted reader sees (WCAG
-      // 2.5.3), which an audit of a desk with the panel shut asks for
-      // now that a finished run shuts it (record 0356).
-      aria-label={`Open controls: ${controlsSummary.window} ${controlsSummary.model}`}
-      className="min-w-0"
-    >
-      <IconMenu className="flex-shrink-0" />
-      <span className={MAP_CHIP_SUMMARY_TEXT}>{controlsSummary.window}</span>
-      {/* The space is the words', so the name a screen reader hears
-          holds the text on screen (WCAG 2.5.3); the gap draws it. */}{' '}
+  // The words the controls button shows after its ☰: the window, then the
+  // model in quieter ink while the button is not lit (PR 1048). The space is
+  // the words', so the name a screen reader hears holds the text on screen
+  // (WCAG 2.5.3); the gap draws it.
+  const words = (
+    <>
+      <span className={MAP_CHIP_SUMMARY_TEXT}>{controlsSummary.window}</span>{' '}
       <span className={sidebarOpen ? MAP_CHIP_SUMMARY_MODEL.open : MAP_CHIP_SUMMARY_MODEL.rest}>
         {controlsSummary.model}
       </span>
-    </MenuButton>
-  ) : null
+    </>
+  )
+  // Named with the words it shows after its verb, so the name a screen
+  // reader hears holds the text a sighted reader sees (WCAG 2.5.3), which an
+  // audit of a desk with the panel shut asks for now that a finished run
+  // shuts it (record 0356).
+  const summaryName = `Open controls: ${controlsSummary.window} ${controlsSummary.model}`
+  const toggleControls = sidebarOpen ? onCloseControls : onOpenControls
+
+  // A desk's controls button is the search pill's left end (PR 1048, the
+  // maintainer, 2026-12-11), so it and the card it drops share the map's left
+  // edge, and it stands whether the card is open or shut, lit while it is
+  // open. While the field has the keyboard or its list is out, it folds to
+  // its ☰, which leaves the search the pill's width; the rule between the
+  // two halves stands down while the button is lit.
+  const lead = desk ? (
+    <>
+      <MenuButton
+        ref={controlsRef}
+        shape="lead"
+        open={sidebarOpen}
+        chevron={false}
+        onClick={toggleControls}
+        aria-label={searching ? 'Controls' : summaryName}
+      >
+        <IconMenu className="flex-shrink-0" />
+        {!searching && words}
+      </MenuButton>
+      {!sidebarOpen && <span aria-hidden="true" className={MAP_PILL_RULE} />}
+    </>
+  ) : undefined
 
   // The search bar, at the map's top left at every width (PR 1048). A
   // phone's stands with the 3D and locate buttons beside it; a desk's is the
@@ -143,6 +157,7 @@ export default function MapRows({
           view={searchView}
           keepFocus={desk}
           onExpandedChange={setSearching}
+          lead={lead}
         />
       </div>
       {/* Empty here: the map stands its own 3D and locate buttons in them,
@@ -165,24 +180,13 @@ export default function MapRows({
       ref={stackRef}
       data-map-overlay={card ? undefined : ''}
       className={`${MAP_ROWS.stack} ${chips?.side === 'beside' ? DESK_CARD.stackOpen : ''} ${LAYER.mapControls}`}
-      style={
-        (chips ? legendRowVars(chips) : desk && summaryShown ? SHUT_CARD_ROW_VARS : undefined) as CSSProperties | undefined
-      }
+      style={chips ? (legendRowVars(chips) as CSSProperties) : undefined}
       inert={covered}
     >
       {/* The bar and a desk's card are one column, which the chip row
           stands under or beside (`useCardChips` measures it). */}
       <div className={MAP_ROWS.lead}>
         {search}
-        {/* A desk's shut card leaves its chip a row of its own under the
-            search bar, and Legend and Layers the row under that, so the
-            legend's card hangs from the map's left edge (feedback item 17,
-            TJ 2026-12-09). */}
-        {desk && summaryChip && (
-          <div data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
-            {summaryChip}
-          </div>
-        )}
         {card?.()}
       </div>
       {/* Stands whatever the search is doing: the bar's list hangs over
@@ -190,7 +194,26 @@ export default function MapRows({
           leaves Legend and Layers where they were (PR 1048, the maintainer,
           2026-12-10). */}
       <div data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
-        {!desk && summaryChip}
+        {/* A phone's controls chip, first in the row: its sheet rises from
+            the foot, so no card hangs from it. A chip like Layers and Legend
+            beside it, so it answers the pointer and lights while its sheet
+            is up as they do (record 0251), with no chevron because the
+            drawer is not a menu. The one chip that gives way: a narrow row
+            cuts its words. */}
+        {!desk && (
+          <MenuButton
+            ref={controlsRef}
+            shape="chip"
+            open={sidebarOpen}
+            chevron={false}
+            onClick={toggleControls}
+            aria-label={summaryName}
+            className="min-w-0"
+          >
+            <IconMenu className="flex-shrink-0" />
+            {words}
+          </MenuButton>
+        )}
         {/* Legend first, so its card, the one open by default, hangs over
             the map's left edge and covers less of it (TJ, 2026-10-18). */}
         {legend}

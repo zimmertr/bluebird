@@ -120,6 +120,8 @@ import {
   MAP_CREDIT,
   MAP_PILL,
   MAP_PILL_FIELD,
+  MAP_PILL_ROOM,
+  MAP_PILL_RULE,
   CHIP_CARD_W,
   COORD_BOX,
   MAP_ROWS,
@@ -4816,14 +4818,29 @@ describe('the one menu', () => {
   // recorded"): a pill on the map, a field in the panel, a button in the
   // results bar's group. Everything else is the one menu. The segment and the
   // square came with the chart's picker (#499), the header's round button
-  // with the theme menu (#843), and the tile with Search by list (record
-  // 0355), each the look of what it stands beside.
+  // with the theme menu (#843), the tile with Search by list (record 0355),
+  // and the lead with a desk's controls button in the search pill (PR 1048),
+  // each the look of what it stands beside.
   it('keeps the trigger shapes and no more', () => {
-    expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'header', 'segment', 'square', 'tile'])
+    expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'header', 'lead', 'segment', 'square', 'tile'])
     expect(MENU_TRIGGER.tile).toBe(DESTINATION_ADD.tile)
     expect(sizes(MENU_TRIGGER.chip)).toEqual([CONTROL_SIZE])
     expect(MENU_TRIGGER.bar).toBe(ACTION_ITEM)
     expect(Object.keys(MENU_CHEVRON).sort()).toEqual(Object.keys(MENU_TRIGGER).sort())
+  })
+
+  // A desk's controls button is the search pill's left end (PR 1048): it
+  // reaches the pill's round end through the pill's 14px padding and fills
+  // the height inside its border, so it lights as a half pill; and beside it
+  // the field keeps the whole placeholder, 134.9px in Inter at 12px
+  // (measured 2026-12-11), which `min-w-34`'s 136px holds.
+  it("stands a desk's controls button at the pill's round end, and leaves the field its placeholder", () => {
+    expect(MAP_PILL).toContain('px-3.5')
+    expect(words(MENU_TRIGGER.lead)).toEqual(expect.arrayContaining(['-ml-3.5', 'self-stretch', 'rounded-l-full', 'min-w-0', CONTROL_SIZE]))
+    expect(MENU_CHEVRON.lead).toBe('')
+    expect(MAP_PILL_ROOM).toBe('min-w-34')
+    expect(34 * 4).toBeGreaterThanOrEqual(Math.ceil(134.9))
+    expect(words(MAP_PILL_RULE)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
   })
 
   // Every state a trigger has is one string every shape ends in (record
