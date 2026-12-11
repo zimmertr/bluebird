@@ -99,6 +99,38 @@ test.describe('the safe area on a phone', () => {
       .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
     expect(pad).toBe(16)
   })
+  // DIAGNOSTIC for task 15, removed before review.
+  test('DIAG an analysis on Safari engine @webkit', async ({ page }) => {
+    const log: string[] = []
+    page.on('console', (m) => log.push(`console.${m.type()}: ${m.text().slice(0, 400)}`))
+    page.on('pageerror', (e) => log.push(`pageerror: ${e.message} ${(e.stack ?? '').slice(0, 600)}`))
+    page.on('requestfailed', (r) => log.push(`failed: ${r.url().slice(0, 160)} ${r.failure()?.errorText}`))
+    page.on('request', (r) => {
+      const u = r.url()
+      if (!/tiles|mapterhorn|nationalmap|eox|\.png|\.pbf|\.woff/.test(u)) log.push(`req ${r.method()} ${u.slice(0, 200)}`)
+    })
+    page.on('response', (r) => {
+      const u = r.url()
+      if (/open-meteo|\/api\//.test(u)) log.push(`res ${r.status()} ${u.slice(0, 120)}`)
+    })
+    await page.goto(RING)
+    await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+    await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
+    let ranked = false
+    for (let i = 0; i < 25 && !ranked; i++) {
+      await page.waitForTimeout(1000)
+      ranked = (await page.locator('[data-results-table] tbody tr').count()) === DESTINATION_NAMES.length &&
+        (await page.locator('[data-results-table] tbody tr [data-pending]').count()) === 0
+    }
+    const rows = await page.locator('[data-results-table] tbody tr').evaluateAll((trs) =>
+      trs.slice(0, 3).map((tr) => tr.outerHTML.slice(0, 300)),
+    )
+    const count = await page.locator('[data-results-table] tbody tr').count()
+    const main = (await page.getByRole('main').innerText()).slice(0, 1500)
+    const styles = await page.evaluate(() => [...document.querySelectorAll('style')].map((s) => `${s.parentElement?.tagName} ${s.textContent?.slice(0, 200)}`))
+    console.log(['=== DIAG ===', `rows ${count}`, ...rows, '--- main', main, '--- styles', ...styles, '--- log', ...log].join('\n'))
+    expect(count).toBe(DESTINATION_NAMES.length)
+  })
 })
 
 test.describe('the safe area on Firefox for Android', () => {
