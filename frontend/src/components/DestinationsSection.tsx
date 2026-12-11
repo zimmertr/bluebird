@@ -314,6 +314,19 @@ export default function DestinationsSection({
     ),
   ]
 
+  // Every chip's ×, at once. Areas go from the last, so each index still
+  // names the area it did; every removal is a functional update, so the
+  // batch lands whole in one render.
+  const clearAll = () => {
+    presetLists.ids.forEach((id) => presetLists.remove(id))
+    if (boxShown) {
+      setCustomCsv('')
+      setCustomOpen(false)
+    }
+    for (let i = areas.length - 1; i >= 0; i--) onRemoveArea(i)
+    places.forEach((place) => onRemovePlace(place.lat, place.lon))
+  }
+
   return (
     <PanelSection
       data-tour="destinations"
@@ -414,7 +427,14 @@ export default function DestinationsSection({
             stands only once there is a chip (TJ, 2026-12-09). */}
         {chips.length > 0 && (
           <div className={DESTINATION_FIELD.frame}>
-            <div className={DESTINATION_FIELD.chips}>{chips}</div>
+            <div className={DESTINATION_FIELD.chips}>
+              {chips}
+              {chips.length > 1 && (
+                <button type="button" onClick={clearAll} className={DESTINATION_FIELD.clear}>
+                  Clear all
+                </button>
+              )}
+            </div>
           </div>
         )}
 

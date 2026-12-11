@@ -7,6 +7,7 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
+import { DESTINATION_FIELD } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (record 0355): Search by list and Search by
@@ -232,6 +233,43 @@ describe('DestinationsSection', () => {
       await user.click(screen.getByRole('button', { name: 'Remove Mount Baker' }))
       expect(onRemovePlace).toHaveBeenCalledExactlyOnceWith(baker.lat, baker.lon)
       await user.click(screen.getByRole('button', { name: 'Remove Custom coordinates' }))
+      expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
+    })
+
+    // Clear all stands after the last chip once there are two (TJ,
+    // 2026-12-11), and takes every chip's × at once, the areas from the last.
+    it('clears every chip at once, offered with two or more', async () => {
+      const list = PRESET_LISTS[0]
+      const remove = vi.fn()
+      const onRemoveArea = vi.fn()
+      const onRemovePlace = vi.fn()
+      const setCustomCsv = vi.fn()
+      const baker = place()
+      const { user, rerender } = render(<DestinationsSection {...props({ places: [baker] })} />)
+      expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
+      rerender(
+        <DestinationsSection
+          {...props({
+            areas: [AREA, AREA],
+            areaKm2s: [10, 20],
+            areaCount: 2,
+            presetLists: { ids: [list.id], add: vi.fn(), remove },
+            customCsv: '1,2',
+            setCustomCsv,
+            places: [baker],
+            onRemoveArea,
+            onRemovePlace,
+          })}
+        />,
+      )
+      const clear = screen.getByRole('button', { name: 'Clear all' })
+      expect(clear.className).toBe(DESTINATION_FIELD.clear)
+      // The last thing in the box.
+      expect(clear.parentElement!.lastElementChild).toBe(clear)
+      await user.click(clear)
+      expect(remove).toHaveBeenCalledExactlyOnceWith(list.id)
+      expect(onRemoveArea.mock.calls).toEqual([[1], [0]])
+      expect(onRemovePlace).toHaveBeenCalledExactlyOnceWith(baker.lat, baker.lon)
       expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
     })
 

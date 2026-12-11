@@ -3301,6 +3301,12 @@ export const DESTINATION_FIELD = {
   glyph: 'mr-1.5 inline-block flex-shrink-0 align-[-1px]',
   /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
   text: 'min-w-0 truncate py-1 pl-2',
+  /**
+   * `Clear all`, after the last chip with two or more (TJ, 2026-12-11): the
+   * results bar's text action (`ColumnsPicker`'s `Reset`), pushed to the end
+   * of the last line so it stands at the box's bottom right, a chip's height.
+   */
+  clear: `${CONTROL_SIZE} ${LINK_ACTION} ${FOCUS_RING} ml-auto px-1 py-1 cursor-pointer`,
 } as const
 
 /**
