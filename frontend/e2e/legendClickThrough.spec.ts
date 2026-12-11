@@ -128,19 +128,29 @@ for (const [width, side] of [
     await openSection(page, 'Metrics')
     const label = page.getByText('Active wildfires').first()
     await expect(label).toBeVisible()
-    const at = await label.evaluate((el) => {
-      let box = el.parentElement!
-      while (getComputedStyle(box).overflowY !== 'auto') box = box.parentElement!
-      let map = box.parentElement!
-      while (getComputedStyle(map).containerType !== 'size') map = map.parentElement!
-      return { maxHeight: parseFloat(getComputedStyle(box).maxHeight), mapW: map.clientWidth, mapH: map.clientHeight }
-    })
-    test.info().annotations.push({ type: `legend cap ${width} px`, description: JSON.stringify(at) })
+    // Polled, because the chip row takes its side from a resize observer on
+    // the card, which grows when Metrics opens, and the map's height settles
+    // with the player: one read taken at once came out 478px off (PR 1048).
+    const read = () =>
+      label.evaluate((el) => {
+        let box = el.parentElement!
+        while (getComputedStyle(box).overflowY !== 'auto') box = box.parentElement!
+        let map = box.parentElement!
+        while (getComputedStyle(map).containerType !== 'size') map = map.parentElement!
+        return { maxHeight: parseFloat(getComputedStyle(box).maxHeight), mapW: map.clientWidth, mapH: map.clientHeight }
+      })
     // The chip row beside the card (44) and the gap under the chip (4), then
     // the plain gap (32) or the player's band (112).
+    const floor = side === 'wide' ? 32 : 112
+    await expect
+      .poll(async () => {
+        const at = await read()
+        return Math.abs(at.maxHeight - (at.mapH - 44 - 4 - floor))
+      })
+      .toBeLessThanOrEqual(0.5)
+    const at = await read()
+    test.info().annotations.push({ type: `legend cap ${width} px`, description: JSON.stringify(at) })
     if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1610)
     else expect(at.mapW).toBeLessThan(1610)
-    const floor = side === 'wide' ? 32 : 112
-    expect(Math.abs(at.maxHeight - (at.mapH - 44 - 4 - floor))).toBeLessThanOrEqual(0.5)
   })
 }
