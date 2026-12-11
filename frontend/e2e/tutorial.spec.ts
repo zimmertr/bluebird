@@ -387,6 +387,29 @@ test.describe('at a tall desk window', () => {
     await expect(page.locator('[data-tour="marker"]')).toContainText('Bluebird score')
     await expectPopupClear(page)
   })
+
+  // A preview's banner stands over the app and pushes the map down (PR
+  // 1048): the card was framed 14px under it on the PR's own preview.
+  test('the Markers card stands whole in the map under a preview banner', async ({ page }) => {
+    await page.route('**/api/config', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ preview: { enabled: true, pr: '1048', commit: '0123456789' } }),
+      }),
+    )
+    await page.goto('/tutorial')
+    await expect(page.getByText(/^You are viewing a preview release/)).toBeVisible()
+    await expect(heading(page)).toHaveText('Destinations')
+    for (let i = 1; i < STEPS.length; i++) await page.keyboard.press('ArrowRight')
+    await expect(heading(page)).toHaveText('Markers')
+    await expect(async () => {
+      const popup = (await box(page, '[data-tour="marker"]'))!
+      const map = (await box(page, '.maplibregl-map'))!
+      expect(popup.top).toBeGreaterThanOrEqual(map.top)
+    }).toPass({ timeout: 5_000 })
+    await expectPopupClear(page)
+  })
 })
 
 test('the browser\'s Back leaves the tour the way it leaves a page', async ({ page }) => {
