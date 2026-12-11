@@ -614,6 +614,7 @@ export default function App() {
     hasCustom: csvRows.length > 0,
     hasPins: places.length > 0,
     sortBy,
+    byScore,
     loading,
     error,
     refusal,

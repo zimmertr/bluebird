@@ -37,6 +37,7 @@ function state(over: Partial<PanelMessageState> = {}): PanelMessageState {
     hasCustom: false,
     hasPins: true,
     sortBy: DEFAULT_FAMILY_KEY.precip,
+    byScore: false,
     loading: false,
     error: null,
     refusal: null,
@@ -112,6 +113,14 @@ describe('usePanelMessages', () => {
     // #803: a list over the published cap, known before any request.
     ['a list over the cap', { hasCustom: true, customCount: 1501 }, 'blocker:over-cap'],
   ]
+
+  // The score ranks with AQI still in `sortBy` by default, and a comparison
+  // under it was refused as an air-quality one (PR 1048).
+  it('holds nothing up for a comparison while the score ranks', () => {
+    const { result } = hook({ sortBy: DEFAULT_FAMILY_KEY.aqi, comparedModels: ['ecmwf_ifs025'], byScore: true })
+    expect(result.current.blocked).toBe(false)
+    expect(result.current.messages.map((m) => m.key)).not.toContain('blocker:compare-aqi')
+  })
 
   // #803: a refused run is a blocker, said once in its own words, until the
   // panel describes a different request.

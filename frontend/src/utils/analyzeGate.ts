@@ -149,6 +149,14 @@ export interface AnalyzeGateInputs {
   hasCustom: boolean
   hasPins: boolean
   sortBy: SortBy
+  /**
+   * The Bluebird score ranks the field (record 0359). `sortBy` then holds the
+   * metric the reader last picked, AQI by default, which ranks nothing, so no
+   * metric's ranking veto applies: a comparison under the score was refused as
+   * an air-quality comparison (PR 1048). Each model's rows are scored on that
+   * model's own forecast, so the score compares across models.
+   */
+  byScore?: boolean
   forecastModels: readonly (OrderedModel & { label: string; domain?: MultiPolygon | null })[]
   forecastModel: string
   comparedModels: readonly string[]
@@ -212,12 +220,12 @@ export function analyzeGateFor(i: AnalyzeGateInputs): {
       return { id, label: model?.label ?? id, domain: model?.domain ?? null }
     },
   )
-  const rankFamily = familyOf(i.sortBy)
+  const rankFamily = i.byScore ? null : familyOf(i.sortBy)
   // The metrics this window and these models cannot answer, which the Metrics
   // table greys from the same answer (record 0236). A ranking on one blocks,
   // with the line its reason names.
   const unanswered = unansweredMetrics({ source, aqiCoverage: i.aqiCoverage ?? 'full', models: selected })
-  const rankGap = unanswered.get(rankFamily)
+  const rankGap = rankFamily === null ? undefined : unanswered.get(rankFamily)
   // Named rather than counted: the model is a control in the panel, so the
   // reader can act on a name and cannot act on a fraction. Never on an
   // archive window: the archive's own line speaks there, since the model it

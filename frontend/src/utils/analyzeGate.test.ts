@@ -546,6 +546,20 @@ describe('analyzeGateFor', () => {
     expect(analyzeGateFor({ ...PINNED, sortBy: 'freeze_min_ft' }).freezeGaps).toEqual([])
   })
 
+  // The score ranks with the last metric the reader picked still in
+  // `sortBy`, AQI by default: a comparison under the score was refused as an
+  // air-quality one (PR 1048). No metric's ranking veto stands under it.
+  it("vetoes nothing a metric's ranking would while the score ranks", () => {
+    const compared = { comparedModels: ['ukmo_seamless'], byScore: true }
+    expect(gateOf({ ...compared, byScore: false, sortBy: 'snow_depth_max_in' }).compareSnow).toBe(true)
+    expect(gateOf({ ...compared, sortBy: 'aqi_avg' }).compareAqi).toBe(false)
+    expect(gateOf({ ...compared, sortBy: 'snow_depth_max_in' }).compareSnow).toBe(false)
+    const freeze = analyzeGateFor({ ...PINNED, ...compared, sortBy: 'freeze_min_ft' })
+    expect(freeze.freezeGaps).toEqual([])
+    expect(freeze.gate.compareFreeze).toBe(false)
+    expect(canAnalyze(gateOf({ ...compared, sortBy: 'aqi_avg' }))).toBe(true)
+  })
+
   // #803, D4: the list's size is known before any request, so a list over
   // the published cap is held here rather than refused after a press. The
   // noun is `analysisNoun`'s: a list makes it `destination`, ring or none.

@@ -62,6 +62,8 @@ export interface PanelMessageState {
   /** Whether at least one place has been searched by name. */
   hasPins: boolean
   sortBy: SortBy
+  /** The Bluebird score ranks the field, so no metric's ranking veto applies (`AnalyzeGateInputs.byScore`). */
+  byScore: boolean
   loading: boolean
   error: RunError | null
   refusal: Refusal | null
@@ -263,6 +265,7 @@ export function usePanelMessages(s: PanelMessageState): PanelMessages {
     hasCustom: s.hasCustom,
     hasPins: s.hasPins,
     sortBy: s.sortBy,
+    byScore: s.byScore,
     forecastModels: s.forecastModels,
     forecastModel: s.forecastModel,
     comparedModels: s.comparedModels,
