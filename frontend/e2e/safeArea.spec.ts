@@ -74,35 +74,6 @@ test.describe('the safe area on a phone', () => {
     expect(none.resultsPad).toBe(0)
     expect(none.controlsPad).toBe(16)
   })
-
-  // DIAGNOSTIC for task 15, removed before review: the page under its own
-  // service worker on WebKit, for the refused stylesheet.
-  test.describe('DIAG with the worker', () => {
-    test.use({ serviceWorkers: 'allow' })
-    test('DIAG the worker on Safari engine @webkit', async ({ page }) => {
-      const log: string[] = []
-      page.on('console', (m) => log.push(`console.${m.type()}: ${m.text().slice(0, 400)}`))
-      page.on('pageerror', (e) => log.push(`pageerror: ${e.message}`))
-      await page.addInitScript(() =>
-        document.addEventListener('securitypolicyviolation', (e) =>
-          console.log(`CSPV ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}:${e.columnNumber} ${e.sample}`),
-        ),
-      )
-      await page.goto(RING)
-      await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-      const controlled = await page
-        .waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 15_000 })
-        .then(() => true, () => false)
-      log.push(`controlled before reload: ${controlled}`)
-      await page.reload()
-      await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-      log.push(`controlled after reload: ${await page.evaluate(() => navigator.serviceWorker?.controller != null)}`)
-      await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
-      await page.waitForTimeout(8000)
-      log.push(`rows ${await resultRows(page).count()}`)
-      console.log(['=== DIAG2 ===', ...log].join('\n'))
-    })
-  })
 })
 
 test.describe('the safe area on Firefox for Android', () => {

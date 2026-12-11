@@ -332,6 +332,12 @@ WebKit project is Safari's engine on Linux, not Safari. Safari's toolbar, which
 grows and shrinks as the page scrolls, and a real phone's insets can only be
 checked on a device.
 
+The suite blocks the page's service worker (`serviceWorkers: 'block'` in
+`playwright.config.ts`). On WebKit, a page the worker controls sends its
+requests past Playwright's routes, so the image answered them itself: real
+peaks from discovery, and forecasts that never began. No spec needs the
+worker, since every host is answered from fixtures.
+
 The image tag, `PLAYWRIGHT_IMAGE` in the `Makefile`, is read off the
 `@playwright/test` version in `frontend/e2e/package.json`: each Playwright
 release pins its own browser build, and the image carries the build for its
