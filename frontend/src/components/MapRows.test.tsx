@@ -189,14 +189,16 @@ describe('MapRows at a desk', () => {
     expect(button.className).toBe(MENU_TRIGGER.lead)
     expect(screen.getByTestId('pill').contains(button)).toBe(true)
     expect(button.getAttribute('aria-expanded')).toBe('false')
-    // The rule between the pill's halves stands while the button is not lit.
-    expect(screen.getByTestId('pill').querySelector(`[class="${MAP_PILL_RULE}"]`)).not.toBeNull()
+    // The rule between the pill's halves shows while the button is not lit,
+    // and keeps its place while it is, so the field never moves.
+    const rule = screen.getByTestId('pill').querySelector(`[class="${MAP_PILL_RULE.rest}"]`)
+    expect(rule).not.toBeNull()
     fireEvent.click(button)
     expect(onOpenControls).toHaveBeenCalledOnce()
     rerender(rows({ desk: true, sidebarOpen: true, onOpenControls, onCloseControls }))
     expect(button.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('NOAA GFS').className).toBe(MAP_CHIP_SUMMARY_MODEL.open)
-    expect(screen.getByTestId('pill').querySelector(`[class="${MAP_PILL_RULE}"]`)).toBeNull()
+    expect(rule!.className).toBe(MAP_PILL_RULE.lit)
     fireEvent.click(button)
     expect(onCloseControls).toHaveBeenCalledOnce()
     // No chip carries the summary at a desk: Legend leads the chip row.

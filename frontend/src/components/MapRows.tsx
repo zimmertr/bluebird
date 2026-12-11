@@ -125,7 +125,8 @@ export default function MapRows({
   // edge, and it stands whether the card is open or shut, lit while it is
   // open. While the field has the keyboard or its list is out, it folds to
   // its ☰, which leaves the search the pill's width; the rule between the
-  // two halves stands down while the button is lit.
+  // two halves goes unseen while the button is lit, keeping its place so the
+  // field does not move.
   const lead = desk ? (
     <>
       <MenuButton
@@ -139,7 +140,7 @@ export default function MapRows({
         <IconMenu className="flex-shrink-0" />
         {!searching && words}
       </MenuButton>
-      {!sidebarOpen && <span aria-hidden="true" className={MAP_PILL_RULE} />}
+      <span aria-hidden="true" className={sidebarOpen ? MAP_PILL_RULE.lit : MAP_PILL_RULE.rest} />
     </>
   ) : undefined
 

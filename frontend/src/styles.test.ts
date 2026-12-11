@@ -4840,7 +4840,9 @@ describe('the one menu', () => {
     expect(MENU_CHEVRON.lead).toBe('')
     expect(MAP_PILL_ROOM).toBe('min-w-34')
     expect(34 * 4).toBeGreaterThanOrEqual(Math.ceil(134.9))
-    expect(words(MAP_PILL_RULE)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
+    expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
+    // Lit, the rule keeps its box, so the field never moves.
+    expect(words(MAP_PILL_RULE.lit).filter((w) => w !== 'invisible')).toEqual(words(MAP_PILL_RULE.rest).filter((w) => w !== 'bg-edge'))
   })
 
   // Every state a trigger has is one string every shape ends in (record

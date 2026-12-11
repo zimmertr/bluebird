@@ -1904,10 +1904,14 @@ const PILL_LEAD =
 
 /**
  * The pill's two halves at a desk (PR 1048): a rule between the controls
- * button and the field, the field's edge colour at the height of a glyph,
- * left out while the button is lit, whose fill is edge enough.
+ * button and the field, the field's edge colour at the height of a glyph.
+ * While the button is lit its fill is edge enough, so the rule goes
+ * `invisible` and keeps its place: taken out, it and its gap gave the field
+ * 17px, and the field's words slid left each time the card opened (TJ,
+ * 2026-12-11).
  */
-export const MAP_PILL_RULE = 'h-4 w-px flex-shrink-0 bg-edge'
+const RULE = 'h-4 w-px flex-shrink-0'
+export const MAP_PILL_RULE = { rest: `${RULE} bg-edge`, lit: `${RULE} invisible` } as const
 
 /**
  * The room a desk's field keeps beside the controls button: the whole
