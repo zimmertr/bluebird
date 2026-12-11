@@ -241,3 +241,16 @@ export function matchesSearch(words: string, query: string): boolean {
 export function optionDomId(listId: string, optionKey: string): string {
   return `${listId}-option-${optionKey}`
 }
+
+/**
+ * Whether a pointer event moved the pointer, which is when a hovered option
+ * may take the highlight (PR 1048). A list that opens or scrolls under a
+ * still cursor gets a pointer event too, with no movement: Chromium sends one
+ * after a scroll. Taking the highlight then put it on whatever option landed
+ * under the cursor, and the next arrow key stepped from there, so a desk's
+ * aggregate picked one row off in a card scrolled to the field.
+ */
+export function pointerMoved(e: { movementX: number; movementY: number }): boolean {
+  return e.movementX !== 0 || e.movementY !== 0
+}
+

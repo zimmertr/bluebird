@@ -20,6 +20,7 @@ import {
 import { IconClose, IconList, IconSearch } from './icons'
 import { coordinateLabel } from '../utils/points'
 import { TYPE_COL } from '../utils/tableColumns'
+import { pointerMoved } from '../utils/listbox'
 
 // The panel under the field, in both of the states it has: the list of places,
 // and the line that says why there is no list. One recipe, because they are one
@@ -341,7 +342,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
               role="option"
               aria-selected={i === active}
               onClick={() => choose(option)}
-              onMouseEnter={() => setHighlight(i)}
+              onPointerMove={(e) => pointerMoved(e) && setHighlight(i)}
               className={`${TAP.height} w-full cursor-pointer px-2.5 py-2 text-left transition-colors ${
                 i === active ? 'bg-highlight' : ''
               }`}

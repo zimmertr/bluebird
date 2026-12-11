@@ -1,7 +1,7 @@
 import { Fragment, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import type { PopoverBox } from '../utils/listbox'
-import { matchesSearch, nextActiveIndex, optionDomId } from '../utils/listbox'
+import { matchesSearch, nextActiveIndex, optionDomId, pointerMoved } from '../utils/listbox'
 import { usePopover } from '../hooks/usePopover'
 import { MENU, MENU_BROWSE, MENU_CHEVRON, MENU_TRIGGER, SR_ONLY } from '../styles'
 import BottomSheet from './BottomSheet'
@@ -288,7 +288,7 @@ export function MenuSelect<V extends string>({
                 id={optionDomId(listId, option.value)}
                 role="option"
                 aria-selected={option.value === value}
-                onPointerEnter={() => setActive(i)}
+                onPointerMove={(e) => pointerMoved(e) && setActive(i)}
                 onClick={() => pick(i)}
                 className={`${MENU.option} ${option.icon ? MENU.glyphRow : ''} ${i === active ? MENU.active : ''} ${
                   option.value === value ? MENU.current : ''

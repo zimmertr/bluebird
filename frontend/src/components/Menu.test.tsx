@@ -456,12 +456,32 @@ describe('MenuSelect', () => {
     expect(document.activeElement).toBe(list())
   })
 
-  it('fills the row under the pointer', async () => {
+  // A pointer event with its movement set, which jsdom's event init drops.
+  const pointerMove = (el: Element, movementX: number) => {
+    const event = new MouseEvent('pointermove', { bubbles: true })
+    Object.defineProperty(event, 'movementX', { value: movementX })
+    Object.defineProperty(event, 'movementY', { value: 0 })
+    fireEvent(el, event)
+  }
+
+  it('fills the row under the pointer once the pointer moves', async () => {
     const { user } = render(<Select />)
     await user.click(field())
-    fireEvent.pointerEnter(option('Min'))
+    pointerMove(option('Min'), 2)
     expect(option('Min').className).toContain(MENU.active)
     expect(option('Max').className).not.toContain(MENU.active)
+  })
+
+  // A list that opens or scrolls under a still cursor is sent a pointer
+  // event with no movement; the highlight stays where the keyboard put it
+  // (PR 1048).
+  it('keeps the highlight when a row arrives under a still pointer', async () => {
+    const { user } = render(<Select />)
+    await user.click(field())
+    const before = screen.getAllByRole('option').find((o) => o.className.includes(MENU.active))!
+    pointerMove(option('Min'), 0)
+    expect(option('Min').className).not.toContain(MENU.active)
+    expect(before.className).toContain(MENU.active)
   })
 
   it('picks a row on a click, closes and hands the keyboard back', async () => {

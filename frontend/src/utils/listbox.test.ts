@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MENU_FLOOR_PX, matchesSearch, nextActiveIndex, nextToolbarIndex, optionDomId, popoverBox } from './listbox'
+import { MENU_FLOOR_PX, matchesSearch, nextActiveIndex, nextToolbarIndex, optionDomId, pointerMoved, popoverBox } from './listbox'
 
 const VIEWPORT = { width: 1400, height: 900 }
 // Most cases pass a content height and width explicitly; this is the shared
@@ -298,3 +298,14 @@ describe('matchesSearch', () => {
     expect(matchesSearch(ROW, 'wyoming 14ers')).toBe(false)
   })
 })
+
+// A list that opens or scrolls under a still cursor is sent a pointer event
+// with no movement, which must not move the highlight (PR 1048).
+describe('pointerMoved', () => {
+  it('is true only when the pointer moved', () => {
+    expect(pointerMoved({ movementX: 0, movementY: 0 })).toBe(false)
+    expect(pointerMoved({ movementX: 3, movementY: 0 })).toBe(true)
+    expect(pointerMoved({ movementX: 0, movementY: -1 })).toBe(true)
+  })
+})
+
