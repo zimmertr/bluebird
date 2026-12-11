@@ -128,9 +128,9 @@ export default function MapRows({
   // maintainer, 2026-12-11), so it and the card it drops share the map's left
   // edge, and it stands whether the card is open or shut, lit while it is
   // open. While the field has the keyboard or its list is out, it folds to
-  // its ☰, which leaves the search the pill's width; the rule between the
-  // two halves goes unseen while the button is lit, keeping its place so the
-  // field does not move.
+  // its ☰, which leaves the search the pill's width; lit, the button's fill
+  // runs to the rule between the two halves, which goes unseen and keeps its
+  // place so the field does not move.
   const lead = desk ? (
     <>
       <MenuButton

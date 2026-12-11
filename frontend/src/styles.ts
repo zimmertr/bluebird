@@ -1885,24 +1885,28 @@ export const MAP_PILL_FIELD = 'self-stretch touch:-my-[7px]'
  * maintainer, 2026-12-11): ☰, the window and the model, as the summary chip
  * read, so the button and the card it drops stand on one left edge, where a
  * chip after Legend and Layers would have opened a card left of itself. It
- * reaches the pill's round end through the pill's padding (`-ml-3.5`) and
- * fills the height inside its 1px border (`self-stretch`), so it lights as a
- * half pill under the one trigger's states. The words keep the summary
- * chip's roles (`MAP_CHIP_SUMMARY_TEXT`, `MAP_CHIP_SUMMARY_MODEL`).
+ * reaches over the pill's padding and its 1px border to the pill's outer edge
+ * (`-ml-[15px]`, `-my-px`), so lit it is the accent the whole 32px a lit chip
+ * is, rather than 30px inside a grey rim (TJ, 2026-12-11). Its right padding
+ * runs to the rule (`pr-[18px]`, the 10px it had and the pill's 8px gap), so
+ * its fill stops at the rule's place, the one edge between the halves lit or
+ * not. The words keep the summary chip's roles (`MAP_CHIP_SUMMARY_TEXT`,
+ * `MAP_CHIP_SUMMARY_MODEL`).
  */
 const PILL_LEAD =
-  `${CONTROL_SIZE} text-ink-strong -ml-3.5 self-stretch flex min-w-0 items-center gap-1.5 ` +
-  `pl-3 pr-2.5 rounded-l-full whitespace-nowrap ${TRIGGER_STATE}`
+  `${CONTROL_SIZE} text-ink-strong -ml-[15px] -my-px self-stretch flex min-w-0 items-center gap-1.5 ` +
+  `pl-[13px] pr-[18px] rounded-l-full whitespace-nowrap ${TRIGGER_STATE}`
 
 /**
  * The pill's two halves at a desk (PR 1048): a rule between the controls
- * button and the field, the field's edge colour at the height of a glyph.
- * While the button is lit its fill is edge enough, so the rule goes
- * `invisible` and keeps its place: taken out, it and its gap gave the field
- * 17px, and the field's words slid left each time the card opened (TJ,
+ * button and the field, the field's edge colour at the height of a glyph,
+ * standing against the button's right edge (`-ml-2` takes back the pill's
+ * gap, which the button's padding holds instead). While the button is lit
+ * its fill ends exactly there, so the fill's edge is the rule and the rule
+ * goes `invisible`, keeping its place so the field's words never slide (TJ,
  * 2026-12-11).
  */
-const RULE = 'h-4 w-px flex-shrink-0'
+const RULE = 'h-4 w-px flex-shrink-0 -ml-2'
 export const MAP_PILL_RULE = { rest: `${RULE} bg-edge`, lit: `${RULE} invisible` } as const
 
 /**
@@ -2151,22 +2155,31 @@ const MAP_FAB_PRESSED =
  */
 export const MAP_FAB_SLOT = `absolute right-4 ${LAYER.mapControls}`
 
-// The split's shell at either width: one outline around both halves, the
-// chips' floating surface behind the count, and the halves clipped to its
-// corners, so each half lights to the shell's curve and a focus ring is drawn
-// inside it (`FOCUS_RING_INSET`).
-const SPLIT_SHELL = 'relative flex flex-shrink-0 items-stretch overflow-hidden border border-edge bg-floating'
+// The split's shell at either width: the chips' floating surface, the halves
+// clipped to its corners so a focus ring is drawn inside them
+// (`FOCUS_RING_INSET`), and 1px of that surface between them, the hairline
+// that parts the run half from the count half lit or not. Each half draws its
+// own edge: the run half's is its fill, so it is the accent the whole height
+// a lit chip is (TJ, 2026-12-11), and the count half's is a chip's.
+const SPLIT_SHELL = 'relative flex flex-shrink-0 items-stretch gap-px overflow-hidden bg-floating'
+
+// The run half's edge, its own fill's colour, so the accent reaches the
+// outside of the split; alone, with no count beside it, it closes its right
+// end too (`last-of-type`: the live region after it is no button).
+const SPLIT_RUN_EDGE = 'border border-r-0 border-accent last-of-type:border-r'
 
 // The count half's states: a trigger's (`TRIGGER_STATE`, record 0251) with the
-// ring drawn inside the shell's clip, and a named group the mark reads to
-// turn the fill's label colour while the half is lit (`MESSAGE_MARK.count`).
+// ring drawn inside the shell's clip, its edge a chip's with no left side,
+// and a named group the mark reads to turn the fill's label colour while the
+// half is lit (`MESSAGE_MARK.count`).
 const SPLIT_COUNT_STATE =
-  `group/count transition-colors ${ACCENT.hoverText} aria-expanded:bg-accent aria-expanded:text-on-fill ${FOCUS_RING_INSET}`
+  `group/count border border-l-0 border-edge transition-colors ${ACCENT.hoverText} aria-expanded:bg-accent ` +
+  `aria-expanded:text-on-fill aria-expanded:border-accent ${FOCUS_RING_INSET}`
 
 /**
  * Analyze and the message count as one split control (PR 1048, record 0377):
- * the run half in the accent fill and the count half on the chips' surface
- * under one outline, the way the search pill holds the controls button and
+ * the run half in the accent fill and the count half on the chips' surface,
+ * parted by a hairline, the way the search pill holds the controls button and
  * the field. The run half runs, or opens the list while a blocker greys it
  * (`BLOCKED`); the count half wears the worst message's mark and the count,
  * and opens the list as a trigger does, lighting while it is out. With no
@@ -2181,8 +2194,6 @@ const SPLIT_COUNT_STATE =
  *   extended floating action button, the call to action's 14px type and the
  *   deepest shadow, since it stands over the map and the sheet's edge alike.
  *   The run half keeps the button's pressed state (`MAP_FAB_PRESSED`).
- * - `rule`: the hairline between the halves, the search pill's own
- *   (`MAP_PILL_RULE`), unseen while the count half is lit and keeping its place.
  * - `words`, `wordHidden`: the run half's words in one cell, the ones not
  *   showing kept invisible, so the half is always as wide as the widest of
  *   `Analyze`, `Analyzing…` and `Try again` (`ACTION_WORDS`, #736) and never
@@ -2193,14 +2204,15 @@ const SPLIT_COUNT_STATE =
 export const ANALYZE_SPLIT = {
   chip: `${SPLIT_SHELL} h-8 ${RADIUS.pill} ${ELEVATION.raised}`,
   runChip:
-    `${CONTROL_SIZE} font-semibold px-3.5 transition-colors ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET}`,
-  countChip: `${CONTROL_SIZE} flex items-center gap-1.5 pl-2.5 pr-3 font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+    `${CONTROL_SIZE} font-semibold px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} transition-colors ` +
+    `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET}`,
+  countChip:
+    `${CONTROL_SIZE} flex items-center gap-1.5 pl-2.5 pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
   fab: `${SPLIT_SHELL} h-14 rounded-2xl ${ELEVATION.overlay}`,
   runFab:
-    `relative ${TEXT.cta} px-5 transition-[color,background-color] ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ` +
-    MAP_FAB_PRESSED,
-  countFab: `${TEXT.cta} flex items-center gap-2 px-4 tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
-  rule: { rest: `${MAP_PILL_RULE.rest} self-center`, lit: `${MAP_PILL_RULE.lit} self-center` },
+    `relative ${TEXT.cta} px-5 rounded-l-2xl last-of-type:rounded-r-2xl ${SPLIT_RUN_EDGE} transition-[color,background-color] ` +
+    `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ${MAP_FAB_PRESSED}`,
+  countFab: `${TEXT.cta} flex items-center gap-2 px-4 rounded-r-2xl tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
   words: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
   wordHidden: 'invisible',
   chevron: '-mr-1',

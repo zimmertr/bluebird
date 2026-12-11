@@ -3024,11 +3024,11 @@ describe('the phone chrome\'s hit areas', () => {
 describe('the Analyze split', () => {
   const tokens = (recipe: string) => recipe.split(/\s+/).filter(Boolean)
 
-  // One outline around both halves, the halves clipped to its corners, so
+  // One shell on the chips' surface, the halves clipped to its corners, so
   // each lights to the shell's curve and a focus ring is drawn inside it.
-  it('holds both halves in one clipped outline on the chips\' surface', () => {
+  it('holds both halves in one clipped shell on the chips\' surface', () => {
     for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
-      expect(tokens(shell)).toEqual(expect.arrayContaining(['relative', 'flex', 'overflow-hidden', 'border', 'border-edge', 'bg-floating']))
+      expect(tokens(shell)).toEqual(expect.arrayContaining(['relative', 'flex', 'overflow-hidden', 'bg-floating']))
     }
     for (const half of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.runFab, ANALYZE_SPLIT.countFab]) {
       expect(half).toContain(FOCUS_RING_INSET)
@@ -3090,10 +3090,24 @@ describe('the Analyze split', () => {
     expect(MESSAGE_MARK.count).toContain('group-aria-expanded/count:text-on-fill')
   })
 
-  // The hairline between the halves is the search pill's own.
-  it("draws the search pill's rule between the halves", () => {
-    expect(ANALYZE_SPLIT.rule.rest).toBe(`${MAP_PILL_RULE.rest} self-center`)
-    expect(ANALYZE_SPLIT.rule.lit).toBe(`${MAP_PILL_RULE.lit} self-center`)
+  // The run half's edge is its own fill, so it is the accent the whole height
+  // a lit chip is; the count half's is a chip's, accent while lit; and 1px of
+  // the shell's surface parts them, lit or not (TJ, 2026-12-11).
+  it('edges the run half in its fill and the count half as a chip, a hairline apart', () => {
+    for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
+      expect(tokens(shell)).toContain('gap-px')
+      expect(tokens(shell)).not.toContain('border')
+    }
+    for (const run of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.runFab]) {
+      expect(tokens(run)).toEqual(expect.arrayContaining(['border', 'border-r-0', 'border-accent', 'last-of-type:border-r']))
+    }
+    for (const count of [ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.countFab]) {
+      expect(tokens(count)).toEqual(expect.arrayContaining(['border', 'border-l-0', 'border-edge', 'aria-expanded:border-accent']))
+    }
+    expect(tokens(ANALYZE_SPLIT.runChip)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
+    expect(tokens(ANALYZE_SPLIT.countChip)).toContain('rounded-r-full')
+    expect(tokens(ANALYZE_SPLIT.runFab)).toEqual(expect.arrayContaining(['rounded-l-2xl', 'last-of-type:rounded-r-2xl']))
+    expect(tokens(ANALYZE_SPLIT.countFab)).toContain('rounded-r-2xl')
   })
 
   // Every word in one grid cell, so the run half is the widest word's width.
@@ -4661,13 +4675,19 @@ describe('the one menu', () => {
   })
 
   // A desk's controls button is the search pill's left end (PR 1048): it
-  // reaches the pill's round end through the pill's 14px padding and fills
-  // the height inside its border, so it lights as a half pill; and beside it
+  // reaches over the pill's 14px padding and 1px border to its outer edge, so
+  // it lights the whole 32px a lit chip does, and its fill runs to the rule
+  // (its 10px and the pill's 8px gap, which the rule takes back), so lit or
+  // not the halves meet at one place (TJ, 2026-12-11); and beside it
   // the field keeps the whole placeholder, 134.9px in Inter at 12px
   // (measured 2026-12-11), which `min-w-34`'s 136px holds.
   it("stands a desk's controls button at the pill's round end, and leaves the field its placeholder", () => {
     expect(MAP_PILL).toContain('px-3.5')
-    expect(words(MENU_TRIGGER.lead)).toEqual(expect.arrayContaining(['-ml-3.5', 'self-stretch', 'rounded-l-full', 'min-w-0', CONTROL_SIZE]))
+    expect(MAP_PILL).toContain('gap-2')
+    expect(words(MENU_TRIGGER.lead)).toEqual(
+      expect.arrayContaining(['-ml-[15px]', '-my-px', 'self-stretch', 'rounded-l-full', 'min-w-0', 'pl-[13px]', 'pr-[18px]', CONTROL_SIZE]),
+    )
+    expect(words(MAP_PILL_RULE.rest)).toContain('-ml-2')
     expect(MENU_CHEVRON.lead).toBe('')
     expect(MAP_PILL_ROOM).toBe('min-w-34')
     expect(34 * 4).toBeGreaterThanOrEqual(Math.ceil(134.9))

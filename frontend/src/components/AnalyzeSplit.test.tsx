@@ -98,14 +98,12 @@ describe('AnalyzeSplit', () => {
     expect(count().getAttribute('aria-label')).toBe('4 messages')
     expect(count().className).toBe(ANALYZE_SPLIT.countChip)
     expect(count().firstElementChild!.className).toBe(`${MESSAGE_MARK.count} ${MESSAGE_MARK.error}`)
-    // Inside the one outline, after the rule.
+    // In the one shell, straight after the run half.
     expect(count().parentElement).toBe(run().parentElement)
-    expect(count().previousElementSibling!.className).toBe(ANALYZE_SPLIT.rule.rest)
+    expect(count().previousElementSibling).toBe(run())
     expect(screen.queryByRole('group', { name: 'Messages' })).toBeNull()
     await user.click(count())
     expect(count().getAttribute('aria-expanded')).toBe('true')
-    // The rule goes unseen while the count is lit and keeps its place.
-    expect(count().previousElementSibling!.className).toBe(ANALYZE_SPLIT.rule.lit)
     // A desk's count ends in the trigger's chevron, up while the list is out.
     expect(count().querySelector('svg:last-child')).not.toBeNull()
     expect(list()).toBeTruthy()

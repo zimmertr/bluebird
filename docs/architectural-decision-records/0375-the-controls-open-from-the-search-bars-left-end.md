@@ -16,7 +16,7 @@ Putting the chip after Legend and Layers fixed both, but then a button at the ri
 ## Decision
 
 - **At a desk the summary is the search bar's left end**: ☰, the window and the model, then a rule, then the field. The card drops from the same left edge, under the bar, so the button and its card share one edge. Legend leads the chip row under the bar, and its card hangs at the map's left edge whenever the controls are shut.
-- **It stands whether the card is open or shut**, opens and shuts the card, and lights while it is open, as every trigger does (record 0251). The rule between the halves goes unseen while it is lit and keeps its place, so the field never moves; taken out, it slid the field 17px left each time the card opened (TJ, 2026-12-11).
+- **It stands whether the card is open or shut**, opens and shuts the card, and lights while it is open, as every trigger does (record 0251). Lit, its fill reaches the pill's outer edge, the whole 32px a lit chip is, and runs to the rule between the halves, which goes unseen and keeps its place, so the halves meet at one edge lit or not and the field never moves; taken out, the rule slid the field 17px left each time the card opened, and a fill that stopped short of it left the rule's place a gap (TJ, 2026-12-11).
 - **While the field has the keyboard or its list is out, it folds to ☰**, named `Controls`, so the search has the bar's width. Leaving the field brings the words back.
 - **A phone keeps its chip row**: the summary chip first, then Legend and Layers. Its controls rise as a sheet from the foot, so no card hangs from the chip.
 

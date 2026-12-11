@@ -139,7 +139,6 @@ export default function AnalyzeSplit({ size, analyzeEnabled, word, onAnalyze, me
         </button>
         {count > 0 && worst !== null && (
           <>
-            <span aria-hidden="true" className={open ? ANALYZE_SPLIT.rule.lit : ANALYZE_SPLIT.rule.rest} />
             <button
               ref={countRef}
               type="button"
