@@ -31,24 +31,34 @@ describe('takeOrphanedFocus', () => {
   })
 })
 
-// A control takes an orphaned focus when it turns into the right place, and
-// not when it mounts already there (PR 1048): the legend's score (i) mounted
-// shut as a report landed and took the keyboard from the controls button.
+// A control takes an orphaned focus when it mounts in the place of the one
+// that went, or turns into that place. A popover's trigger takes it on the
+// turn alone (PR 1048): the legend's score (i) mounted shut as a report landed
+// and took the keyboard from the controls button.
 describe('useTakeOrphanedFocus', () => {
-  function Probe({ when }: { when: boolean }) {
+  function Probe({ when, onTurnOnly }: { when: boolean; onTurnOnly?: boolean }) {
     const ref = useRef<HTMLButtonElement>(null)
-    useTakeOrphanedFocus(ref, when)
+    useTakeOrphanedFocus(ref, when, onTurnOnly)
     return <button ref={ref}>probe</button>
   }
-
-  it('takes an orphaned focus on the turn and not at mount', () => {
+  const orphan = () => {
     const pressed = document.body.appendChild(document.createElement('button'))
     pressed.focus()
     pressed.remove()
-    const { rerender, getByText } = render(<Probe when />)
+  }
+
+  it('takes an orphaned focus at mount', () => {
+    orphan()
+    const { getByText } = render(<Probe when />)
+    expect(document.activeElement).toBe(getByText('probe'))
+  })
+
+  it('takes it on the turn alone for a popover trigger', () => {
+    orphan()
+    const { rerender, getByText } = render(<Probe when onTurnOnly />)
     expect(document.activeElement).toBe(document.body)
-    rerender(<Probe when={false} />)
-    rerender(<Probe when />)
+    rerender(<Probe when={false} onTurnOnly />)
+    rerender(<Probe when onTurnOnly />)
     expect(document.activeElement).toBe(getByText('probe'))
   })
 })

@@ -232,7 +232,7 @@ export function usePopover({
   // under the keyboard and would otherwise leave it on the body. A press on
   // something else keeps its focus, because then nothing was orphaned.
   const closing = useExit(open, popoverRef, triggerRef)
-  useTakeOrphanedFocus(triggerRef, !open)
+  useTakeOrphanedFocus(triggerRef, !open, true)
 
   useEffect(() => {
     if (!open) return

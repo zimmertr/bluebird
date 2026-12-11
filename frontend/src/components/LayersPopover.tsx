@@ -223,7 +223,7 @@ export default function LayersPopover({
   const buttonRef = useRef<HTMLButtonElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const closing = useExit(open && !sheet, cardRef, buttonRef)
-  useTakeOrphanedFocus(buttonRef, !open)
+  useTakeOrphanedFocus(buttonRef, !open, true)
   // Watched while the card is going too, so its grey rows do not light up as
   // it fades.
   const outOfView = useLayerReach(mapRef, coverage, open || closing)

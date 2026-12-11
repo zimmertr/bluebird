@@ -58,13 +58,19 @@ export function takeOrphanedFocus(el: HTMLElement | null): void {
  * button as it opens, a popover's trigger as it closes. Layout rather than
  * passive, so the focus has landed before the browser paints the frame.
  *
- * Only on the turn, never at mount: a control that mounts already in that
- * state replaced nothing. The legend's score (i) is a popover trigger that
- * mounts shut as a report lands, and it took the keyboard a finished run had
- * orphaned from the button the run disabled (PR 1048).
+ * At mount too, by default: the controls button that mounts as a finished
+ * run shuts the panel, or a field remounted under a new value, stands in the
+ * place of the control that went. `onTurnOnly` is for a control that mounts
+ * already in that state having replaced nothing: a popover's trigger, which
+ * mounts shut. The legend's score (i) is one, and it took the keyboard a
+ * finished run had orphaned from the button the run disabled (PR 1048).
  */
-export function useTakeOrphanedFocus(ref: RefObject<HTMLElement | null>, when: boolean): void {
-  const was = useRef(when)
+export function useTakeOrphanedFocus(
+  ref: RefObject<HTMLElement | null>,
+  when: boolean,
+  onTurnOnly = false,
+): void {
+  const was = useRef(onTurnOnly ? when : false)
   useLayoutEffect(() => {
     const turned = when && !was.current
     was.current = when
