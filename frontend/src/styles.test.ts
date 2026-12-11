@@ -350,8 +350,8 @@ const over = (top: string, alpha: number, under: string) => mixOver(top, under, 
 /**
  * The hex a token paints in the dark theme, measured the way the light theme
  * is: on the 8-bit hex the browser paints. A token that is a step at a
- * fraction (`color-mix(in oklab, var(--color-red-950) 40%, transparent)`, a
- * notice tint) is that step composited over the ground it lands on, which
+ * fraction (`color-mix(in oklab, var(--color-slate-600) 50%, transparent)`,
+ * the highlight) is that step composited over the ground it lands on, which
  * the caller names.
  */
 function dark(name: string, ground?: string): string {

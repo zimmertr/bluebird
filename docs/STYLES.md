@@ -54,7 +54,6 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | Role | Purpose |
 |---|---|
 | `BUTTON_PRIMARY` | Full-width main action in the accent: the welcome dialog's button and the error page's |
-| `BUTTON_ANALYZE` | The Analyze button, which reads `Try again` after a failed run (record 0169): `BUTTON_PRIMARY` itself, the accent under a white label (record 0368) |
 | `BUTTON_SECONDARY` | Secondary action beside something else |
 | `BUTTON_ACCENT` | Leading action in a pair: Done button in draw mode |
 | `DESTINATION_ADD` | The Destinations section's two add buttons, `Search by list` and `Search by area`: one row of two tiles in one face, `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states, each its name over a line saying what it does while nothing is added, the line in the lifted caption (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
@@ -137,11 +136,9 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `STATUS.warn` | Survivable but worth knowing about |
 | `STATUS.error` | Blocking failure |
 | `STATUS.info` | Neutral fact about the data |
-| `NOTICE.warn` | Boxed warning message |
-| `NOTICE.error` | Boxed error message |
-| `NOTICE.info` | Boxed info message |
-| `NOTICE_DISMISS` | The X that dismisses one message in the list the Analyze button opens; hidden until its row is hovered, always visible on touch, and absent from a blocker's row |
-| `NOTICE_DIVIDER` | The rule between two messages in one notice box: the box's own border tint, 6px clear on each side, and no rule at all under a lone message |
+| `MESSAGE_MARK` | A message's mark in its kind's ink, before its words in the list and on the Analyze split's count: `STATUS`'s three inks, and the accent's ink for a change since the last analysis; also the arrival's swell and ring |
+| `MESSAGE_LIST` | The list the Analyze split's count opens, as the Layers menu is built: a 340px card at a desk, a sheet on a phone, a heading per group, a hairline between rows, and each row a mark, the words and the dismiss × (absent from a blocker's row) |
+| `ANALYZE_SPLIT` | Analyze and the message count as one split under one outline: a chip at the end of a desk's chip row, a 56px floating button on a phone; the run half in the accent fill under its white label (record 0368), reading `Try again` after a failed run (record 0169), and the count half lit as a trigger while its list is out |
 
 **Spacing and sizing**
 
@@ -231,7 +228,7 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 |---|---|
 | `ICON` | How big a drawn glyph is, in four steps: `control` 16 (in or beside a control, the search magnifier and a framed button's glyph included), `inline` 14 (a mark inside a line of text), `chip` 12 (a dismiss ×), `micro` 10 (inside the player's round button). Read by `components/icons.tsx`, which draws every icon in the app; every step carries the measurement that chose it |
 | `ICON_FRAMED` | An icon button that stands by itself: a raised square with a frame and a 16px glyph, 22px at a desk (`button`), a field's height, and 32px under a finger. A card's close, the chart's + and its pinned card's close, the results' collapse chevron, and the face of the chart's layout trigger (`MENU_TRIGGER.square`). An invisible square centred on the glyph gives it a 24px press at a desk (record [0369](architectural-decision-records/0369-two-icon-button-roles.md)) |
-| `ICON_DISMISS` | A bare × inside the thing it removes, 12px, in the soft ink with the accent under a pointer: a chip's, a chart panel's metric (`segment`, its focus ring inside), the search's text, a message's, the tutorial card's. The call site adds the box its host needs (`CHIP.remove`, `CHART_PICKER.remove`, `NOTICE_DISMISS.button`); the role's invisible square makes the press 24px at a desk and 32 under a finger. The linter's `icon-button-role` check fails a button around a close, plus or chevron glyph that names neither role; the table row's hover ×, the map's round buttons and the player's play button are the exceptions (record [0369](architectural-decision-records/0369-two-icon-button-roles.md)) |
+| `ICON_DISMISS` | A bare × inside the thing it removes, 12px, in the soft ink with the accent under a pointer: a chip's, a chart panel's metric (`segment`, its focus ring inside), the search's text, a message's, the tutorial card's. The call site adds the box its host needs (`CHIP.remove`, `CHART_PICKER.remove`, `MESSAGE_LIST.dismiss`); the role's invisible square makes the press 24px at a desk and 32 under a finger. The linter's `icon-button-role` check fails a button around a close, plus or chevron glyph that names neither role; the table row's hover ×, the map's round buttons and the player's play button are the exceptions (record [0369](architectural-decision-records/0369-two-icon-button-roles.md)) |
 | `CARD_FOLD` | The chevron that folds each section of a card on the map (#832): a 24px box at the section's right edge, 32px under a finger, with the control radius for its focus ring. It names no colour: its ink is the popup's glyph grey, set in the card's markup, and it takes the accent under the pointer through `data-popup-glyph` in `map.css`, as the band's link-out glyph does (record [0266](architectural-decision-records/0266-every-card-is-a-stack-of-foldable-layer-sections.md)) |
 | `CARD_RESIZE` | The handle in a card's bottom-right corner that a pointer or a finger drags to size the card (#832): a 16px box with the grip 2px in from both edges, 32px under a finger, a phone control's size. No focus ring, since it is pointer-only and never focused. Like `CARD_FOLD` it names no colour: its grip wears the popup's glyph grey and takes the accent under the pointer through `data-popup-glyph`, 5.56:1 and 6.71:1 on the dark card, 8.34:1 and 5.74:1 on the light (record [0270](architectural-decision-records/0270-a-card-body-between-a-quarter-and-three-quarters-and-a-resize-handle.md)) |
 | `CARD_ACTION` | A card's one button, **Add** or **Remove**, in its title row left of the × (2026-11-04): `BUTTON_ACCENT`'s fill, label, type, corners, hover and ring at the ×'s 22px, 32px under a finger. One width, 64px, for both words: `Remove` measures 44.95px at 12px on a Mac, plus 8px a side and the edge, so a press that turns **Add** into **Remove** moves nothing. It stands 8px off the × at a desk and under a finger, the results bar's gap between its groups: `map.css`'s `--popup-action-clear` takes 8px back out of the touch lane's wider air. The accent fill reads 2.72:1 off the dark header band and 3.43:1 off the light one, so it wears a 1px edge in the accent ink, 5.69:1 and 4.85:1 (record [0266](architectural-decision-records/0266-every-card-is-a-stack-of-foldable-layer-sections.md)) |
@@ -293,8 +290,7 @@ utilities and ride the same block as plain variables: the accent ring's glow
 | `mark` | sky-500 | sky-650 | `ACCENT.input`, `ACCENT.mark` |
 | `range` / `range-hover` | sky-950 / sky-900 | `#cfe5ff` / `#bcdafc` | `DAY.range` |
 | `on-fill` | white | `#ffffff` | the label on any accent fill |
-| `ok`, `warn`, `danger`, `info` | green-400, amber-300, red-400, sky-300 | `#1d6b33`, `#973c00`, `#93000a`, `#0b4a73` | `STATUS`, the `NOTICE` inks |
-| `*-tint` / `*-line` | the hue's 950 at 40% / 800 at 60% | `#fbe7c4`, `#ffdad6`, `#d6e7fb` / the ink at 38% over its tint | the `NOTICE` boxes |
+| `ok`, `warn`, `danger`, `info` | green-400, amber-300, red-400, sky-300 | `#1d6b33`, `#973c00`, `#93000a`, `#0b4a73` | `STATUS`, `MESSAGE_MARK` |
 | `lift`, `thumb`, `scrim` | white, white, black | `#181c21`, `#181c21`, black | a hovered row's tint, a range thumb, the dim under a modal |
 
 The light values are the maintainer's palette from #706, the Material light
@@ -438,7 +434,7 @@ button against the panel's in a browser. Record: [0163](architectural-decision-r
 | Every radio/checkbox uses the shared recipe | `styles.test.ts`, `checks/styles.js` | The test checks `CHOICE_INPUT` composition and counts one per `CHOICE_ROW` in each panel file; `style-call-site-classes` bans a size after `ACCENT.input` |
 | Every focus-able control has focus ring | `styles.test.ts` | List per control type |
 | Segmented controls are built one way | `styles.test.ts` | Check `SEGMENT` / `SEGMENT_IDLE` / `SEGMENT_ITEM` composition |
-| One trigger: every control that opens a menu has the same states | `styles.test.ts`, `Menu.test.tsx`, `checks/styles.js` | Every `MENU_TRIGGER` shape's state variants are exactly `TRIGGER_STATE`'s and none has a `focus:` state; every chevron takes its trigger's ink; a button with `aria-expanded` outside `MenuButton` fails (`style-menu-trigger`; a card section's heading in `PanelSection.tsx` is the one exemption, a disclosure that opens no menu, record 0363), and so does a colour, a state or a state role handed to a `MenuButton` or `MenuSelect` or set inside one (`style-trigger-no-look`); a native `<select>` fails anywhere (`style-one-menu`); the message badge alone keeps its severity colour while open (records [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md), [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)) |
+| One trigger: every control that opens a menu has the same states | `styles.test.ts`, `Menu.test.tsx`, `checks/styles.js` | Every `MENU_TRIGGER` shape's state variants are exactly `TRIGGER_STATE`'s and none has a `focus:` state; every chevron takes its trigger's ink; a button with `aria-expanded` outside `MenuButton` fails (`style-menu-trigger`; a card section's heading in `PanelSection.tsx` is the one exemption, a disclosure that opens no menu, record 0363), and so does a colour, a state or a state role handed to a `MenuButton` or `MenuSelect` or set inside one (`style-trigger-no-look`); a native `<select>` fails anywhere (`style-one-menu`); the Analyze split's count half lights as a trigger while open, its mark turning the fill's label colour (records [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md), [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)) |
 | One hover: a control's label or glyph takes the accent, and no edge lights | `checks/styles.js`, `styles.test.ts` | `style-hover-no-edge` bans a `hover:` border, outline or ring in any class string, and `style-hover-accent-only` a `hover:text-` in any colour but the accent ink; the test holds `map.css` to it (only a colour or a glyph's mask changes under the pointer, 3D's solid fill aside), every map glyph under the pointer to its own drawing in the accent, and the compass's to its drawing at rest with the north triangle alone refilled in each theme's accent ink (record [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)) |
 | Metric names are centralized | `eslint.config.js` | Ban the six abbreviations in strings and templates across twelve consumer files |
 | Precipitation precision is centralized | `metrics.test.ts` | Ban a `toFixed` on a precipitation value in the same twelve files, read as text; `formatPrecipTotal` / `formatPrecipRate` decide |
@@ -449,14 +445,14 @@ button against the panel's in a browser. Record: [0163](architectural-decision-r
 | No unsafe error message patterns | `checks/data.js` | `open-meteo-copy` bans `failed: ${...}` and the retired phrases; `open-meteo-throw-tail` holds every thrown Open-Meteo message to the standing tail |
 | Every full page stands on one ground | `checks/styles.js` | No component or `App.tsx` spells the bare page fill, and `App.tsx`, `PageShell.tsx` and `ErrorBoundary.tsx` each wear `SURFACE_PAGE` |
 | Every radius is on the scale | `styles.test.ts` | Any `rounded*` in a component source must be a `RADIUS` value |
-| Every message is in the one list the Analyze button opens | `checks/styles.js` | A notice is a `NOTICE` role, only `MessageList`'s `MessageBox` wears one and the list stands on the one menu (`style-message-list`, `style-notice-once`); the one live region is `MessageRegion` beside the badge (`style-live-region`, `style-panel-no-status`); both Analyze buttons wear the badge, the region and the list, and a blocker greys the button with `aria-disabled` rather than `disabled` (`style-analyze-badge`); the polygon block is the one bare `STATUS` use outside the list, pinned by count: two in `DestinationsSection.tsx` and the point count's four in `DrawReadout.tsx` (`style-draw-counter`, `style-draw-readout`), which the panel and the phone's draw bar both render; the coordinates box's gutter flags a dropped line through `COORD_BOX.flagged`, once, with no bare `STATUS`, box or live region in `CoordinateBox.tsx` (`style-coord-gutter`) |
+| Every message is in the one list the Analyze button opens | `checks/styles.js` | Only `MessageList` builds a row (`MessageRow`) and only it and `AnalyzeSplit` wear a `MESSAGE_MARK`, and the list stands on the one menu (`style-message-list`, `style-notice-once`); the one live region is `MessageRegion` inside the split (`style-live-region`, `style-panel-no-status`); the split renders the region once and the list at both widths, and a blocker greys the run half with `aria-disabled` rather than `disabled` (`style-analyze-split`); the polygon block is the one bare `STATUS` use outside the list, pinned by count: two in `DestinationsSection.tsx` and the point count's four in `DrawReadout.tsx` (`style-draw-counter`, `style-draw-readout`), which the panel and the phone's draw bar both render; the coordinates box's gutter flags a dropped line through `COORD_BOX.flagged`, once, with no bare `STATUS`, box or live region in `CoordinateBox.tsx` (`style-coord-gutter`) |
 | A disabled control's reason has a hidden twin | `checks/accessibility.js` | Every `aria-describedby` in `LayersPopover.tsx`, `ResultsTableHeader.tsx`, `ResultsTableRow.tsx`, `ForecastCalendar.tsx`, `MapLegend.tsx` and `ColumnsPicker.tsx` matches a `SR_ONLY` element |
 | A metric cell link is named by its value | `checks/accessibility.js` | `new-tab-anchors-named` fails an `aria-label` on the anchor built from `windyCellUrl`, and requires its `aria-describedby` and the Windy sentence |
 | The Layers rows stand in three groups | `styles.test.ts` | The headings read Base map, Hazards and Forecast, the thirteen row labels stand in the order the maintainer chose, one Shift order runs across the groups, and `MENU.heading` is the caption step in semibold at its measured ratios |
 | The legend is one box, in the Layers menu's order | `styles.test.ts` | One `SURFACE_CHIP_CARD.key` in the block, every section built by `legendSection`, and the sections written in the menu's order with the metric key first and no sort |
 | A tick on a strip clears AA | `styles.test.ts` | `RAMP_INK` pins three measurements: white and slate-900 straight onto the ramps, which both fail, and slate-200 on the scrim, which is the one that passes |
 | The chip cards hang one way, the legend at its width and the Layers menu at its content's | `styles.test.ts`, `checks/styles.js` | `MAP_CHIP_MENU` and `CHIP_CARD_W.key` worn once by the legend card, `MAP_CHIP_MENU` and `CHIP_CARD_W.menu` once by the Layers menu; `style-map-chrome` fails a width, offset or chip height spelled beside the roles |
-| The map's rows, a phone's sheets and its Analyze button are built from one sum, and every target is 32 on a finger, 44 around the chips | `styles.test.ts` | `MAP_ROWS`' 92px and every anchor under it, the chips', pill's and locate button's hit areas, `MAP_FAB`'s 56px and reserved width, `BOTTOM_SHEET`'s 32px rows, the chips at the control size, the message badge's 20px disc and its 44px to a finger, `SAFE_AREA` under every sheet, `CONTROLS_SHEET` and the sticky Name column |
+| The map's rows, a phone's sheets and its Analyze button are built from one sum, and every target is 32 on a finger, 44 around the chips | `styles.test.ts` | `MAP_ROWS`' 92px and every anchor under it, the chips', pill's and locate button's hit areas, `ANALYZE_SPLIT`'s 56px on a phone and 32px chip at a desk, its reserved width, `BOTTOM_SHEET`'s 32px rows, the chips at the control size, `SAFE_AREA` under every sheet, `CONTROLS_SHEET` and the sticky Name column |
 | The control column is derived, not chosen | `styles.test.ts` | `CONTROL_W` equals two `METRIC_BOX_W` plus the grid gap; the picker, chart-select, metric-label and segment-half budgets are summed from measured words |
 | No bottom offset is spelled in a component | `checks/app.js` | Ban `bottom-*` in `App.tsx`, `MapLegend.tsx` and `TimelineTransport.tsx`, and `justify-end` / auto margins on the legend card |
 | The accent ratios are pinned | `styles.test.ts` | 4.56, 3.20, 3.04, 3.91 and the 4.02 hover are literals a change must re-measure, and in light 4.56, 4.06, 3.54, 3.17, 4.56 and the 6.45 hover |
@@ -605,17 +601,12 @@ The rest of the theme, role by role, each pinned as a literal:
 - **Lines meant to be quiet.** The rule 1.50:1 on the panel (dark's is 1.41)
   and the outline 2.35, which is exactly halfway between the rule and the
   edge in RGB, the derivation the palette asked for.
-- **Notices.** Each ink on its own tint and on the panel: warn 5.85 and 6.31,
-  error 7.24 and 8.33, info 7.44 and 8.35. Each box's rule is its ink at 38%
-  over its tint. The warning ink is amber-800 (`#973c00`) rather than the
+- **Status inks.** Each on the panel: warn 6.31, error 8.33, info 8.35, and
+  each mark at 3:1 or better on the count's and the menu's surfaces. The warning ink is amber-800 (`#973c00`) rather than the
   palette's `#6b4600`, a brown that did not read as a warning beside dark's
   amber (PR #733); it reads 5.66:1 or better on every surface a warning stands
   on, and its dismiss glyph 5.33 on the pill. `STATUS.ok` reads 5.84 on the panel, and the danger button's
   label 7.72 on its fill and 6.59 on the hover.
-- **The message badge.** Its digit is the panel's colour on the worst
-  message's ink, so each pair above read the other way round: in light the
-  error fill 8.33, warn 6.31, info 8.35; in dark error 5.06, warn 10.1, info
-  8.77. `styles.test.ts` pins all six.
 - **Fades.** `MUTED` at 65%: 5.07, 5.34 and 5.10 on the three places a muted
   label stands (60% left 4.31, 4.50 and 4.38).
 - **Decoration.** `DAY.unservable` reads 2.45:1 on the well, as the dark
@@ -727,31 +718,25 @@ one block. A phone's Controls sheet keeps the room and no rule. Record:
 
 The panel is 360px on desktop (100vw − 2rem capped at 360 on phones).
 
-- Boxed status messages: ~47 characters per line (floor of 360px minus padding and margins)
+- Messages in the list: ~47 characters per line (a row's words column, about 278px)
 - Assumption: English; other languages will be tighter
 
-**Binding condition:** a 360px phone with English copy. If copy reaches ~47 chars without wrapping, it fits one line. Nothing pins the ~47 in a test; the number that is pinned is the 281px column against the 267.3px cue below.
+**Binding condition:** a 360px phone with English copy. If copy reaches ~47 chars without wrapping, it fits one line. Nothing pins the ~47 in a test.
 
-**No indent:** the messages in the list the Analyze button opens are stacked rows
-separated by a 1px rule (`NOTICE_DIVIDER`), never a bulleted list. The
-budget above is measured with the whole text column, and a list indent
-plus its marker take 16px of it: enough to wrap a line that fit on its
-own before a second message joined it.
+**No indent:** the messages in the list the Analyze split opens are rows
+separated by a 1px rule, never a bulleted list. Each row's mark (14px) and
+its × (12px, with its 24px press drawn around it and taking no room) stand
+in the row beside the words, with 8px between each. On a desk's 340px card
+that leaves the words about 278px by the roles' own sums: the card's 4px
+inset and the row's 6px each side, the mark, the ×, and the two gaps.
 
-**The dismiss X costs the column 20px, not 44:** on a coarse pointer the
-target is 44px wide and the glyph's box is 20, and the difference reaches back over
-the tail of the text (`touch:-ml-6` on `NOTICE_DISMISS.button`) rather
-than out of the column. Nothing moves on screen. Measured at 402px with
-the panel at 360: the column is 281px, where the longest commit cue
-("A new destination type requires a new analysis.") needs 267.3px.
-It costs the row no height either: negative block margins hand back
-everything past the 16px line (`-my-0.5` round the glyph on a mouse,
-`touch:-my-2` round the 32px target on touch), so a box with an X stands as
-tall as a blocker's box without one, and the target overhangs its row
-instead (the maintainer, 2026-10-21 on PR #789).
+**The × costs the row no height:** its press is drawn by the dismiss role's
+invisible square (`PRESS_24`, 32 under a finger), which overhangs the row,
+so a row with an × stands as tall as a blocker's row without one (the
+maintainer, 2026-10-21 on PR #789).
 
 **Line allowance:** messages in the panel body hold to one line. The list
-the Analyze button opens (blockers, commit cues, refusals, provider
+the Analyze split opens (blockers, commit cues, refusals, provider
 errors, and the warnings that qualify a report) may run to two lines,
 because that is where the app explains why it will not or could not act
 and a truncated reason is worse than a second line.
@@ -768,7 +753,7 @@ The mode switch wears `SEGMENT_FLUID`, not `SEGMENT`: the panel's segment role b
 
 The map carries two rows across its top at both widths, and a phone's map one
 button at its foot as well
-(`MAP_ROWS`, `MAP_PILL`, `MAP_ROUND_BUTTON`, `MAP_CHIP`, `MAP_FAB` in `styles.ts`).
+(`MAP_ROWS`, `MAP_PILL`, `MAP_ROUND_BUTTON`, `MAP_CHIP`, `ANALYZE_SPLIT` in `styles.ts`).
 The rows are four numbers, the map's 12px inset, the 32px first row, 12px
 between and the 32px chip row, so they end 88px down; the draw bar, the
 compass, the bottom sheet's card and the results sheet's highest stop are all
@@ -818,7 +803,8 @@ call site.
 
 Analyze is Material's extended floating action button: 56px tall, 16px off
 the right edge and off whatever it stands on, a 16px corner, the call to
-action's type on `BUTTON_ANALYZE`'s fill. Its three words (`Analyze`,
+action's type on the accent fill (`ANALYZE_SPLIT.fab`, `runFab`), with the
+message count as its second half when there is one. Its three words (`Analyze`,
 `Analyzing…`, `Try again`; record 0169) stand in one grid cell, so it is as
 wide as the widest. Measured 2026-10-14 in the Playwright
 image's Chromium at 360, 390 and 430 wide: the summary chip 169.4px, Layers
@@ -901,27 +887,25 @@ to 120px so `1000 km` stays inside its narrowest bar (`e2e/scaleBar.spec.ts`,
 record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md); 110 until Inter, record [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md)).
 Record: [0162](architectural-decision-records/0162-scale-bar-on-the-theme-ground.md)
 
-The Analyze button counts the panel's messages in a badge at its corner
-(`MESSAGE_BADGE`): a 20px disc in the worst message's ink with the digit in
-the panel's colour, edged in the panel so the button is the 24px a target
-owes, 44px to a finger through an inset
-nothing draws. A press on it, or on the button itself while a blocker greys
-it (`BLOCKED`), opens the messages as a sheet headed Messages
-(`MESSAGE_LIST.sheet`); at a desk the same badge on the panel's button opens
-them as a card on the one menu (`MESSAGE_LIST.card`). The button stands 16px
-over the results sheet's edge, and the scale and the (i) on its row, each
-with its bottom on the button's bottom edge, the opened credit line growing
-up from that edge. The band that held the whole block on the sheet's edge
-(record 0140) is gone, since on a finger it showed one message and no sign of
-the rest.
+Analyze is a split (`ANALYZE_SPLIT`, record 0377): beside the run half, under
+the same outline, a count half carries the worst message's mark
+(`MESSAGE_MARK`) and the count, and is not drawn while there is nothing to
+count. A press on it, or on the run half while a blocker greys it
+(`BLOCKED`), opens the messages as a sheet headed Messages
+(`MESSAGE_LIST.sheet`); at a desk the same split, a chip at the end of the
+Legend and Layers row, opens them as a card under itself
+(`MESSAGE_LIST.card`). The split stands 16px over the results sheet's edge,
+and the scale and the (i) on its row, each with its bottom on the split's
+bottom edge, the opened credit line growing up from that edge.
 Record: [0208](architectural-decision-records/0208-analyze-button-counts-the-messages.md)
+Record: [0377](architectural-decision-records/0377-analyze-is-a-split-on-the-map-and-the-messages-a-menu.md)
 
-A new message moves the badge once (`MESSAGE_BADGE.arrivalOdd`/`arrivalEven`): the disc swells
+A new message moves the count's mark once (`MESSAGE_MARK.arrivalOdd`/`arrivalEven`): the mark swells
 and settles over 320ms while a ring in its own colour spreads from it and
-fades over 700ms. The ring is the badge's `after:` box, filled with whatever
-the disc is, so it follows the severity with no colour of its own. Two names
+fades over 700ms. The ring is the mark's `after:` box, filled with the mark's
+own ink, so it follows the kind with no colour of its own. Two names
 of the one animation take turns, because a new name is what restarts a CSS
-animation, and the badge never remounts under a keyboard. Under a
+animation, and the split never remounts under a keyboard. Under a
 reduced-motion setting it does not move.
 Record: [0260](architectural-decision-records/0260-messages-draw-the-eye-and-failures-open-the-list.md)
 
@@ -997,7 +981,7 @@ whole screen is laid out against. Each recipe names the one property it
 moves, so nothing a grip drags is ever animated, and each stops under a
 reduced-motion setting. `PANEL_MS` is the slower speed in numbers, and
 `styles.test.ts` holds each class to its speed. The one movement nobody's
-press started is the message badge's, once per arrival, in `MESSAGE_BADGE`
+press started is the message mark's, once per arrival, in `MESSAGE_MARK`
 rather than here.
 
 A desk's controls are a card over the map (`DESK_CARD`), so opening or closing
@@ -1176,13 +1160,17 @@ Remedies only work where they work. A generic "try again" for a network error do
 
 The over-cap refusal states the problem only ("This search covers N peaks. The analysis limit is M destinations."). Its machine-readable remedies live in the API's structured fields, never in the prose (TJ, 2026-08-22).
 
-### Every message is a box
+### Every message is a row in the list
 
-There is no unboxed message. Every line in the list the Analyze button's badge
-opens is one of the three `NOTICE` boxes, and severity is the only thing that
-varies. A `CUE` role once held a centred, borderless
-variant for the commit cues, and the footer showed a cue in amber text directly
-above a blocker in an amber box, saying the same kind of thing in two shapes.
+Every line the Analyze split's count opens is a row of the one list
+(`MessageList`): a mark, the words and, for anything but a blocker, an ×. The
+rows group under Before you analyze, Did not load, Changed since the last
+analysis and Notes, the way the Layers menu groups its rows, and the kind is
+told by the mark's shape and ink. A change lists under its short label, its
+sentence kept for the live region. The boxes the list used to stack, one
+tinted box per severity, are gone, since every other menu on the map is a
+card of plain rows.
+Record: [0377](architectural-decision-records/0377-analyze-is-a-split-on-the-map-and-the-messages-a-menu.md)
 The one bare `STATUS` text left in the panel is the polygon's draw counter,
 which is a field's own readout beside the field rather than a message about the
 analysis; the linter's `style-draw-counter` check pins it by count. Since #687
