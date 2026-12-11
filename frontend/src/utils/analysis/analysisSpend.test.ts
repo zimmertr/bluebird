@@ -9,9 +9,9 @@ import {
   totalCalls,
   type SpendWindow,
 } from './analysisSpend'
-import { FALLBACK_WINDOW_LIMITS } from './forecastWindow'
-import { callWeight } from './openMeteo'
-import { CLOUD_VARIABLES, HOURLY_VARIABLES } from './openMeteoAggregate'
+import { FALLBACK_WINDOW_LIMITS } from '../forecastWindow'
+import { callWeight } from '../openMeteo'
+import { CLOUD_VARIABLES, HOURLY_VARIABLES } from '../openMeteoAggregate'
 
 const DAY = 86_400_000
 const NOW = Date.parse('2026-10-22T12:00:00Z')

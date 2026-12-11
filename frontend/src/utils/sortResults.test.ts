@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rankComparator } from './clientAnalyze'
+import { rankComparator } from './analysis/clientAnalyze'
 import { compareValues } from './sortResults'
 import { resultRow } from '../testSupport/fixtures'
 

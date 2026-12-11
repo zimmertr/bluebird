@@ -41,7 +41,7 @@ import { cloudAnswer, fakeResponse, WEATHER_UNITS } from '../testSupport/fixture
 // `styles.test.ts` and `metrics.test.ts` use. Both surfaces that say the
 // model-coverage sentence compose it inside a React hook, which a node-env
 // test cannot run, and the text is the whole of what is shared.
-import analysisFailureSource from './analysisFailure.ts?raw'
+import analysisFailureSource from './analysis/analysisFailure.ts?raw'
 import useModelCompareSource from '../hooks/useModelCompare.ts?raw'
 // The text of the three modules that throw or spell an Open-Meteo failure, for
 // the same reason: the unreadable-reply sentence below is compared against the

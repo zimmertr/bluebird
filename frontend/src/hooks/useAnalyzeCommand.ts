@@ -2,9 +2,9 @@ import { useRef } from 'react'
 import type { AnalyzeRequest, GeoPolygon } from '../types'
 import type { AnalyzeOptions } from './analyzeTypes'
 import type { CountedField } from './useDestinationCount'
-import { type AnalyzeInputs, planAnalysis } from '../utils/analyzeRequest'
+import { type AnalyzeInputs, planAnalysis } from '../utils/analysis/analyzeRequest'
 import { type ForecastSelection, type SelectionKind, selectionLocalWindow } from '../utils/calendar/calendarSelection'
-import type { DiscoveryRecord } from '../utils/clientAnalyze'
+import type { DiscoveryRecord } from '../utils/analysis/clientAnalyze'
 
 export type AnalyzeCommandInputs = Omit<AnalyzeInputs, 'kind' | 'window' | 'areas' | 'previous'> & {
   selection: ForecastSelection

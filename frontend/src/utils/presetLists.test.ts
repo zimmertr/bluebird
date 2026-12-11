@@ -10,7 +10,7 @@ import {
   forgetPresetLists,
 } from './presetLists'
 import { parseCustomCsv } from './customDestinations'
-import { MAX_ANALYZE_DESTINATIONS } from './clientAnalyze'
+import { MAX_ANALYZE_DESTINATIONS } from './analysis/clientAnalyze'
 import { fakeResponse } from '../testSupport/fixtures'
 import manifest from '../coordinate-lists/lists.json'
 import schema from '../coordinate-lists/lists.schema.json'

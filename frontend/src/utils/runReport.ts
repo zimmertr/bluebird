@@ -1,6 +1,6 @@
 import type { RunReport, RunReportStage } from '../types'
 import { isAbort } from './abort'
-import { AnalysisRefusalError } from './clientAnalyze'
+import { AnalysisRefusalError } from './analysis/clientAnalyze'
 import { ApiUnreachable } from './apiFetch'
 import {
   OpenMeteoBadBody,

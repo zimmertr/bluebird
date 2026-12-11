@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CustomDestination, DiscoveredDestination } from '../types'
 import type { Place } from '../utils/geocode'
-import { resolveCustomOnly } from '../utils/clientAnalyze'
+import { resolveCustomOnly } from '../utils/analysis/clientAnalyze'
 import {
   type IdentityMap,
   LOOKUP_DEBOUNCE_MS,

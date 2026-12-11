@@ -8,7 +8,7 @@ import {
   fetchCloud,
   fetchWeather,
 } from '../utils/openMeteo'
-import { canonicalTimes } from '../utils/clientAnalyze'
+import { canonicalTimes } from '../utils/analysis/clientAnalyze'
 import { normalizeWindow, type WindowLimits } from '../utils/forecastWindow'
 import {
   GridCell,

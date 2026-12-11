@@ -1,6 +1,6 @@
 """The analysis helpers the browser ports, in one module.
 
-The SPA ranks a field without the server (`frontend/src/utils/clientAnalyze.ts`
+The SPA ranks a field without the server (`frontend/src/utils/analysis/clientAnalyze.ts`
 and `constraints.ts`), so every decision here is written twice, once per
 language: which field each forecast bound compares, which requests need a
 fetch for every candidate, how rows are assembled and aligned onto the weather

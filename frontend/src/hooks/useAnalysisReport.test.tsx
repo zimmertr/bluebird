@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useAnalysisReport } from './useAnalysisReport'
-import { analyzedView } from '../utils/analysisSnapshot'
+import { analyzedView } from '../utils/analysis/analysisSnapshot'
 import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { discoveryKeys } from '../utils/present'
 import { resultRow } from '../testSupport/fixtures'

@@ -225,7 +225,7 @@ export const DATA = [
     // and each carries `terrainFallback` from its row to the coordinate: the
     // analysis, and the model comparison through the points it is handed.
     name: 'terrain-elevation-fallback',
-    files: ['src/utils/clientAnalyze.ts', 'src/hooks/useModelCompare.ts', 'src/hooks/useChartCompare.ts'],
+    files: ['src/utils/analysis/clientAnalyze.ts', 'src/hooks/useModelCompare.ts', 'src/hooks/useChartCompare.ts'],
     ban: [
       {
         selector: 'Property[key.name="terrainElevation"]',
@@ -514,7 +514,7 @@ export const DATA = [
     // Every date call here passes arguments, so a bare call is a number.
     name: 'number-format-one-home',
     files: APP_CODE,
-    ignores: [...TESTS, 'src/utils/numbers.ts', 'src/utils/clientAnalyze.ts'],
+    ignores: [...TESTS, 'src/utils/numbers.ts', 'src/utils/analysis/clientAnalyze.ts'],
     probe: 'src/utils/panelMessages.ts',
     ban: [
       {
@@ -658,7 +658,7 @@ export const DATA = [
     name: 'abort-test-one-home',
     files: [...APP_CODE, 'e2e/**/*.ts'],
     ignores: ['src/utils/abort.ts'],
-    probe: 'src/utils/analysisFailure.ts',
+    probe: 'src/utils/analysis/analysisFailure.ts',
     ban: [
       {
         selector: 'BinaryExpression[operator=/^[!=]==?$/]:matches([right.value="AbortError"], [left.value="AbortError"])',

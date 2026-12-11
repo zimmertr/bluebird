@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { AnalyzeRequest } from '../types'
+import type { AnalyzeRequest } from '../../types'
 import { analyzedView, type RecordedFacts } from './analysisSnapshot'
 import { constraintsFromRequest } from './clientAnalyze'
-import { FALLBACK_WINDOW_LIMITS } from './forecastWindow'
-import { discoveryKeys } from './present'
-import { geoKey } from './points'
+import { FALLBACK_WINDOW_LIMITS } from '../forecastWindow'
+import { discoveryKeys } from '../present'
+import { geoKey } from '../points'
 
 const REQUEST: AnalyzeRequest = {
   polygon: { type: 'Polygon', coordinates: [[[-121.9, 47.4], [-121.7, 47.4], [-121.7, 47.55], [-121.9, 47.4]]] },

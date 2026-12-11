@@ -5,7 +5,7 @@ import { FIELD_PARAMS, MAX_CUSTOMZ_CHARS, URL_PARAMS, customCsvTooLong } from '.
 import { PRESET_LISTS } from './presetLists'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { NO_CONSTRAINTS } from './constraints'
-import { MAX_ANALYZE_DESTINATIONS } from './clientAnalyze'
+import { MAX_ANALYZE_DESTINATIONS } from './analysis/clientAnalyze'
 import { place } from '../testSupport/fixtures'
 
 // The candidate cap as the app hands it over at mount.

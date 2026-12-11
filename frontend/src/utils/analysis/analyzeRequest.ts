@@ -5,9 +5,9 @@ import type {
   DiscoveryType,
   GeoPolygon,
   SortBy,
-} from '../types'
-import type { AnalyzeOptions } from '../hooks/analyzeTypes'
-import type { SelectionKind } from './calendar/calendarSelection'
+} from '../../types'
+import type { AnalyzeOptions } from '../../hooks/analyzeTypes'
+import type { SelectionKind } from '../calendar/calendarSelection'
 import {
   type DiscoveryRecord,
   discoveryBase,
@@ -15,12 +15,12 @@ import {
   knownTypes,
   refreshEchoRows,
 } from './clientAnalyze'
-import { type Constraints, constraintFields } from './constraints'
-import { buildCustomList } from './customList'
-import type { ElevationLookup } from '../hooks/useElevationLookup'
-import type { Place } from './geocode'
-import { geoKey } from './points'
-import { discoveryKeys, unnamedApplies } from './present'
+import { type Constraints, constraintFields } from '../constraints'
+import { buildCustomList } from '../customList'
+import type { ElevationLookup } from '../../hooks/useElevationLookup'
+import type { Place } from '../geocode'
+import { geoKey } from '../points'
+import { discoveryKeys, unnamedApplies } from '../present'
 
 // What one Analyze click asks for, decided without doing any of it. The hook
 // that runs the plan (useAnalyzeCommand) owns the order of the side effects;

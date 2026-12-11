@@ -20,7 +20,7 @@ import type { PanelMessages } from '../hooks/usePanelMessages'
 import type { ChartMetricsState } from '../hooks/useChartMetrics'
 import type { ChartMetrics } from '../utils/chart/chartData'
 import { worstSeverity } from '../utils/notices'
-import type { RefusalPanel } from '../utils/analyzeGate'
+import type { RefusalPanel } from '../utils/analysis/analyzeGate'
 import { ALL_ANSWERED } from '../utils/metricReach'
 
 // The one place a fake result row, hourly series or forecast answer is spelled

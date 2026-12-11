@@ -1,5 +1,5 @@
 import type { DestinationResult } from '../types'
-import type { HeldColumns } from './clientAnalyze'
+import type { HeldColumns } from './analysis/clientAnalyze'
 
 // Whether a field the browser already holds may stand in for a fresh fetch,
 // and what to hold once a run finishes. Pure so the one rule that spends or

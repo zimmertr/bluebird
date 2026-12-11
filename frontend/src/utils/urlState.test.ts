@@ -21,7 +21,7 @@ import {
 } from './calendar/calendar'
 import { GeoPolygon } from '../types'
 import { DEFAULT_FAMILY_KEY, RANKED_FAMILIES, RANKING_KEYS } from '../metrics'
-import { MAX_ANALYZE_DESTINATIONS, NO_CONSTRAINTS } from './clientAnalyze'
+import { MAX_ANALYZE_DESTINATIONS, NO_CONSTRAINTS } from './analysis/clientAnalyze'
 import { urlNeedsSync } from './urlSync'
 import { MAX_CUSTOMZ_CHARS, URL_PARAMS, escapeQueryText, unescapeQueryText } from './urlParams'
 import { compressToEncodedURIComponent } from 'lz-string'

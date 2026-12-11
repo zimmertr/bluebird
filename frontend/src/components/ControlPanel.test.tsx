@@ -5,7 +5,7 @@ import ControlPanel, { type PanelCard } from './ControlPanel'
 import type { DestinationsInputs } from './DestinationsSection'
 import { type PanelMessageState, usePanelMessages } from '../hooks/usePanelMessages'
 import { DEFAULT_FAMILY_KEY, rankingTitle } from '../metrics'
-import { NO_CONSTRAINTS } from '../utils/clientAnalyze'
+import { NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import { NO_FAILING_LAYERS } from '../utils/layerFailures'
 import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { DEFAULT_LIMIT } from '../utils/urlState'
@@ -14,7 +14,7 @@ import { render } from '../testSupport/render'
 import { CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_BADGE, PANEL_BODY, PANEL_SECTIONS } from '../styles'
 
 // The panel's contract with its reader (record 0208): the Analyze button is
-// held up for each reason the gate in `utils/analyzeGate.ts` names, and
+// held up for each reason the gate in `utils/analysis/analyzeGate.ts` names, and
 // every message, each of those reasons included, is in the list the
 // button's badge opens and nowhere else in the panel. The gate's own suite pins which reason wins
 // and `usePanelMessages`'s what the list holds; this one pins that the panel

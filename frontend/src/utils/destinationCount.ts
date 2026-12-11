@@ -1,6 +1,6 @@
 import type { DestinationsRequest, DestinationsResponse, GeoPolygon } from '../types'
 import type { DiscoverySource } from '../hooks/useCapabilities'
-import { type Discovered, mergeDiscovered } from './analysisPipeline'
+import { type Discovered, mergeDiscovered } from './analysis/analysisPipeline'
 import { geoKey } from './points'
 import { discoveryKeys, unnamedApplies } from './present'
 

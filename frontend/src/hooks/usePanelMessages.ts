@@ -9,7 +9,7 @@ import {
   canAnalyze,
   ringAddsNothing,
   ringUsable,
-} from '../utils/analyzeGate'
+} from '../utils/analysis/analyzeGate'
 import { type ForecastSelection, selectionLocalWindow } from '../utils/calendar/calendar'
 import { type WindowLimits, windowSource } from '../utils/forecastWindow'
 import {
@@ -24,7 +24,7 @@ import {
 } from '../utils/notices'
 import { panelMessages } from '../utils/panelMessages'
 import { useMessageArrivals } from './useMessageArrivals'
-import { spendVeto } from '../utils/analysisSpend'
+import { spendVeto } from '../utils/analysis/analysisSpend'
 import { knownCount } from '../utils/destinationCount'
 import { comparedInPlay, selectedIds } from '../utils/model/modelSelection'
 import type { CommitReason } from '../utils/present'
