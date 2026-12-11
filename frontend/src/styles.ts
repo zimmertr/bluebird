@@ -711,7 +711,7 @@ const TRIGGER_STATE =
   `aria-expanded:border-accent ${DISABLED} ${FOCUS_RING}`
 
 /**
- * The full-width primary action: Analyze, and the modals' dismiss buttons.
+ * The full-width primary action: the modals' dismiss buttons.
  *
  * It had been written out three times and had drifted into two radii, with the
  * coarse-pointer padding on only one of the three. Call sites append their own
@@ -735,14 +735,6 @@ const TRIGGER_STATE =
 export const BUTTON_PRIMARY =
   `${TEXT.cta} ${TAP.action} w-full py-2.5 ${RADIUS.surface} transition-colors ` +
   `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING}`
-
-/**
- * The panel's Analyze button: `BUTTON_PRIMARY` itself, the accent fill under a
- * white label (PR 1048, task 9; record 0368, which retires record 0360's
- * alpenglow). Named apart because the panel's footer and the linter find the
- * Analyze button by it, and because it is the one primary button that spends.
- */
-export const BUTTON_ANALYZE = BUTTON_PRIMARY
 
 /**
  * The secondary action standing next to something else: Clear under the
@@ -1092,7 +1084,7 @@ const PRESS_24 =
  *   panel's metric, the search's text, a message, the tutorial's card. The
  *   glyph is 12px, in the soft ink, the accent under a pointer. The call site
  *   adds the box its host needs (`CHIP.remove`, `CHART_PICKER.x`,
- *   `NOTICE_DISMISS.button`); `segment` is the × that is a segment of a
+ *   `MESSAGE_LIST.dismiss`); `segment` is the × that is a segment of a
  *   field, whose focus ring is drawn inside it.
  *
  * Three buttons stay out on purpose: the × on a table row, shown on hover
@@ -2152,95 +2144,98 @@ const MAP_FAB_PRESSED =
   'after:opacity-0 after:transition-opacity enabled:active:after:opacity-[0.12] enabled:active:shadow-lg'
 
 /**
- * The phone's Analyze (#696; record 0135): an extended floating action
- * button in Material's sense, the form for a screen's one primary action. 56px
- * tall (`FAB_PX` in `resultsSheet.ts`, which places it), a 16px corner rather
- * than the capsule the chips wear, and the label in the call to action's 14px
- * semibold. The fill is the panel's Analyze button's, the accent under a white
- * label (record 0368); the call site adds `DISABLED` and `BLOCKED`, the panel's grey, because the gate
- * is the panel's. The deepest shadow, since it stands over the map and over
- * the sheet's edge alike.
- *
- * It stands in `MAP_FAB_SLOT`, which is what is placed: 16px off the map's
- * right edge on the map chrome's layer, with the button's bottom set in
- * pixels by `fabBottomPx`. The slot rather than the button, so the count
- * badge the button wears (`MESSAGE_BADGE`, record 0208) can stand at its
- * corner as a sibling, outside the button's own grey when it is blocked. The
- * button is `relative` for its pressed state's layer.
- *
- * No icon: none of `icons.tsx` says "run this" without also meaning
- * something else on the same screen (the player's triangle plays the
- * timeline), so the button is its label.
+ * Where a phone's Analyze stands (#696; record 0135): 16px off the map's
+ * right edge on the map chrome's layer, with its bottom set in pixels by
+ * `fabBottomPx`. The slot is what is placed, so the split inside it
+ * (`ANALYZE_SPLIT.fab`) keeps its own shape.
  */
 export const MAP_FAB_SLOT = `absolute right-4 ${LAYER.mapControls}`
-export const MAP_FAB =
-  `relative h-14 rounded-2xl px-5 ${ELEVATION.overlay} ` +
-  `${TEXT.cta} transition-[color,background-color,box-shadow] ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING} ` +
-  MAP_FAB_PRESSED
 
+// The split's shell at either width: one outline around both halves, the
+// chips' floating surface behind the count, and the halves clipped to its
+// corners, so each half lights to the shell's curve and a focus ring is drawn
+// inside it (`FOCUS_RING_INSET`).
+const SPLIT_SHELL = 'relative flex flex-shrink-0 items-stretch overflow-hidden border border-edge bg-floating'
+
+// The count half's states: a trigger's (`TRIGGER_STATE`, record 0251) with the
+// ring drawn inside the shell's clip, and a named group the mark reads to
+// turn the fill's label colour while the half is lit (`MESSAGE_MARK.count`).
+const SPLIT_COUNT_STATE =
+  `group/count transition-colors ${ACCENT.hoverText} aria-expanded:bg-accent aria-expanded:text-on-fill ${FOCUS_RING_INSET}`
 
 /**
- * The button's words in one cell, the ones not showing kept invisible, so the
- * button is always as wide as the widest of `Analyze`, `Analyzing…` and `Try
- * again` (`ACTION_WORDS`, #736) and never resizes as a run starts, ends or
- * fails. A grid rather than a measured width: the cell is the words' own, in
- * whatever face the reader's system draws.
+ * Analyze and the message count as one split control (PR 1048, record 0377):
+ * the run half in the accent fill and the count half on the chips' surface
+ * under one outline, the way the search pill holds the controls button and
+ * the field. The run half runs, or opens the list while a blocker greys it
+ * (`BLOCKED`); the count half wears the worst message's mark and the count,
+ * and opens the list as a trigger does, lighting while it is out. With no
+ * message the count half is not drawn and Analyze stands alone.
+ *
+ * - `chip`, `runChip`, `countChip`: a desk's, the last member of the map's
+ *   chip row (`MapRows`), a chip's 32px capsule at the chips' resting shadow
+ *   and the control type. The run half is semibold, the call to action.
+ * - `fab`, `runFab`, `countFab`: a phone's, at the bottom right where the
+ *   floating action button stood (record 0135): 56px tall (`FAB_PX` in
+ *   `resultsSheet.ts`, which places it), the 16px corner Material gives an
+ *   extended floating action button, the call to action's 14px type and the
+ *   deepest shadow, since it stands over the map and the sheet's edge alike.
+ *   The run half keeps the button's pressed state (`MAP_FAB_PRESSED`).
+ * - `rule`: the hairline between the halves, the search pill's own
+ *   (`MAP_PILL_RULE`), unseen while the count half is lit and keeping its place.
+ * - `words`, `wordHidden`: the run half's words in one cell, the ones not
+ *   showing kept invisible, so the half is always as wide as the widest of
+ *   `Analyze`, `Analyzing…` and `Try again` (`ACTION_WORDS`, #736) and never
+ *   resizes as a run starts, ends or fails.
+ * - `chevron`: a desk's count half ends in a trigger's chevron
+ *   (`MENU_CHEVRON.chip`); a phone's has none, its sheet rising from below.
  */
-export const MAP_FAB_WORDS = {
-  cell: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
-  hidden: 'invisible',
+export const ANALYZE_SPLIT = {
+  chip: `${SPLIT_SHELL} h-8 ${RADIUS.pill} ${ELEVATION.raised}`,
+  runChip:
+    `${CONTROL_SIZE} font-semibold px-3.5 transition-colors ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET}`,
+  countChip: `${CONTROL_SIZE} flex items-center gap-1.5 pl-2.5 pr-3 font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+  fab: `${SPLIT_SHELL} h-14 rounded-2xl ${ELEVATION.overlay}`,
+  runFab:
+    `relative ${TEXT.cta} px-5 transition-[color,background-color] ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ` +
+    MAP_FAB_PRESSED,
+  countFab: `${TEXT.cta} flex items-center gap-2 px-4 tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+  rule: { rest: `${MAP_PILL_RULE.rest} self-center`, lit: `${MAP_PILL_RULE.lit} self-center` },
+  words: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
+  wordHidden: 'invisible',
+  chevron: '-mr-1',
 } as const
 
 /**
- * The count the Analyze button wears while the panel has something to say
- * (#786; record 0208): a disc at the button's top-right corner, saying how
- * many messages are current in the colour of the worst of them, which opens
- * the list that holds them all. The same disc on the panel's button at a
- * desk and on the map's button on a phone, in a `relative` slot each, as a
- * sibling after the button rather than a child, so a blocked button's grey
- * (`BLOCKED`) does not fade the count.
+ * The mark a message wears, before its words in the list and on the Analyze
+ * button's count for the worst one current (PR 1048, record 0377): a 14px
+ * glyph (`ICON.inline`, `IconMessageMark`) in its kind's ink, so a kind is
+ * told by shape as well as colour (WCAG 1.4.1). An error, a warning and a
+ * note wear `STATUS`'s inks, spelled here because that role is declared
+ * further down and `styles.test.ts` holds the two equal, and a change the accent's
+ * ink, the colour the map's pending dots wear, since a change is a reason to
+ * run rather than a fault. On the count half lit while its list is out, the
+ * mark turns the fill's label colour with the count beside it (`lit`).
  *
- * The fill is the severity's ink (`STATUS`), with the panel's own colour as
- * the digit: the ink is the one colour of each severity that is solid, and
- * the tints and lines the boxes wear are translucent, which over the button's
- * accent fill would be a fourth colour nobody chose. Measured in `styles.test.ts`:
- * the panel on the danger ink is the tightest pair, and clears 4.5:1 in both
- * themes. A 2px edge in the panel colour parts the disc from the button it
- * overhangs, the way a badge is cut out of what it sits on.
- *
- * A 20px disc, the dismiss pill's size, and the floor's 11px type: a count a
- * reader presses. The edge is a border rather than a ring outside the box, so
- * the button is the 24px the disc and its edge draw, the least a target owes
- * (WCAG 2.5.8); as a 20px box with a ring it failed Lighthouse's target-size
- * audit on the cold load. On touch that is still no target, so it takes a
- * 44px hit area through an invisible box drawn 10px past its edge on every
- * side (the `before:` box, as `TAP` would size it), without growing the disc.
- * The box overhangs the button's corner, where the label is not.
- *
- * A message arriving moves it once (#834; the maintainer, 2026-10-30): the
- * disc swells and settles while a ring of its own colour spreads from it and
- * fades, because a digit that changed and nothing else was easy to miss. The
- * ring is the `after:` box, filled with whatever the disc is (`bg-inherit`)
- * and stacked under the digit (`isolate`, `-z-10`), so it follows the
- * severity with no colour of its own. `arrivalOdd` and `arrivalEven` are two
- * spellings of the one animation under two names: the badge wears one per
- * arrival, alternating,
- * because a change of name is what restarts a CSS animation, so the next
- * arrival plays again on the same element without remounting it or the
- * keyboard on it. Under reduced motion it does not move at all.
+ * A message arriving moves the mark once (#834): it swells and settles while
+ * a ring of its own ink spreads from it and fades, because a digit that
+ * changed and nothing else was easy to miss. The ring is the `after:` box,
+ * filled with the mark's own ink (`bg-current`) under the glyph (`isolate`,
+ * `-z-10`). `arrivalOdd` and `arrivalEven` are one animation under two
+ * names, worn in turn, because a change of name is what restarts a CSS
+ * animation. Under reduced motion it does not move at all.
  */
-export const MESSAGE_BADGE = {
-  /** The box the button and its badge share, which the badge's corner is placed in. */
-  slot: 'relative',
-  base:
-    `absolute -right-2.5 -top-2.5 flex h-6 min-w-6 items-center justify-center border-2 border-panel px-1 ${RADIUS.pill} ` +
-    `${MICRO_SIZE} font-bold leading-none tabular-nums transition-colors ` +
-    `touch:before:absolute touch:before:-inset-2.5 touch:before:content-[''] ${FOCUS_RING} ` +
-    `isolate after:pointer-events-none after:absolute after:-inset-0.5 after:-z-10 after:rounded-full ` +
-    `after:bg-inherit after:opacity-0 after:content-['']`,
-  error: 'bg-danger text-panel',
-  warn: 'bg-warn text-panel',
-  info: 'bg-info text-panel',
+export const MESSAGE_MARK = {
+  error: 'text-danger',
+  warn: 'text-warn',
+  pending: ACCENT.text,
+  info: 'text-info',
+  /** The mark's box in the list: on the first 16px line of its words. */
+  row: 'mt-px flex-shrink-0',
+  /** The mark's box on the count, which carries the arrival's ring. */
+  count:
+    "relative isolate inline-flex flex-shrink-0 group-aria-expanded/count:text-on-fill after:pointer-events-none after:absolute after:inset-0 after:-z-10 " +
+    "after:rounded-full after:bg-current after:opacity-0 after:content-['']",
   arrivalOdd: 'motion-safe:animate-badge-bump-a motion-safe:after:animate-badge-ripple-a',
   arrivalEven: 'motion-safe:animate-badge-bump-b motion-safe:after:animate-badge-ripple-b',
 } as const
@@ -2546,12 +2541,13 @@ export const CHOICE_INPUT = `${ACCENT.input} flex-shrink-0 cursor-pointer align-
  * amber-300, amber-400 and amber-300/90 in one file, and the two the panel
  * shows next to each other were two different ambers.
  *
- * Every step here clears 4.5:1 on the slate-800 panel (8.3 to 10.5) and on the
- * tinted `NOTICE` fills below, so a status line is legible wherever it lands.
+ * Every step here clears 4.5:1 on the slate-800 panel (8.3 to 10.5), so a
+ * status line is legible wherever it lands. The message list's marks wear
+ * the same inks (`MESSAGE_MARK`).
  *
- * These set a color and no size, and `NOTICE` sets a size and no color, so the
- * two compose without the collision the file keeps warning about: two color
- * utilities in one class list resolve by stylesheet order, not by intent.
+ * These set a color and no size, so they compose with a size role without the
+ * collision the file keeps warning about: two color utilities in one class
+ * list resolve by stylesheet order, not by intent.
  */
 export const STATUS = {
   /** The polygon is closed, the thing you were building is ready. */
@@ -2562,143 +2558,6 @@ export const STATUS = {
   error: 'text-danger',
   /** Neither good nor bad, just a fact about the data you are about to get. */
   info: 'text-info',
-} as const
-
-/**
- * The box a status line sits in when it is a block rather than a sentence: the
- * forecast-window warning, the AQI-coverage note, the refusal, the run error,
- * and the failed wildfire check.
- *
- * There is no unboxed alternative in the list. A `CUE` role used to hold the
- * centred, borderless variant, and the panel's footer showed both: a commit cue
- * as centred amber text directly above a blocker in an amber box, saying the
- * same kind of thing in two shapes for no reason a reader could act on. Every
- * message in the list is one of these three now, and severity is the only
- * thing that varies (`MessageBox` in `MessageList.tsx`, record 0208).
- *
- * Four boxes, and before this they were four recipes. Three had settled on a
- * `-950/40` fill with a `-800/60` border and the fourth — the error, the one
- * that matters most — ran a `/50` fill behind a fully opaque border, so the app
- * shouted in a slightly different shape than it warned in. These are that
- * majority spelling, and the error box joins it.
- *
- * The borders are ~1.5:1 on the panel and deliberately stay there. Unlike
- * `SURFACE_GROUP`, which needs 3:1 because its border is the *only* thing
- * grouping what it holds, here the tinted fill and the colored text already
- * carry the meaning; the border is trim on a box that is not hard to find.
- *
- * Carries the size but no text color, so it composes with `STATUS` above. A box
- * whose children color themselves individually wears this alone.
- */
-export const NOTICE = {
-  warn: `text-xs bg-warn-tint border border-warn-line ${RADIUS.control} p-2`,
-  error: `text-xs bg-danger-tint border border-danger-line ${RADIUS.control} p-2`,
-  info: `text-xs bg-info-tint border border-info-line ${RADIUS.control} p-2`,
-} as const
-
-/**
- * The stack of messages inside one notice box, and the rule between them.
- *
- * A box holding more than one message has to say where one ends and the next
- * begins. A bulleted list did that and cost the text column 16px of indent and
- * marker, which is more than the app's one-line message budget can spare: a
- * line written to fit a 360px phone wrapped as soon as a second message joined
- * it. A 1px rule separates them at no cost to the column.
- *
- * The rule is the box's OWN border tint, so the divider reads as part of the
- * box rather than as a second decision — which is why this is keyed by severity
- * beside `NOTICE` above, and why `styles.test.ts` fails a tint that stops
- * matching its border.
- *
- * The rule sits 6px clear on both sides. That space is padding on each row
- * (`NOTICE_DISMISS.row`) rather than a gap on this container: the rule is a
- * border on a row's own edge, so a margin between rows would put the whole gap
- * on one side of it. The negative margin here cancels the padding the first and
- * last rows would otherwise add to the box, so a box holding one message is
- * exactly as tall as it was.
- */
-export const NOTICE_DIVIDER = {
-  warn: '-my-1.5 divide-y divide-warn-line',
-  error: '-my-1.5 divide-y divide-danger-line',
-  info: '-my-1.5 divide-y divide-info-line',
-} as const
-
-/**
- * The X that dismisses one message in the list (#253). Every message but a
- * blocker carries its own — a box dismisses line by line, not whole (TJ,
- * 2026-08-22); which dismissal it triggers, and when that dismissal
- * expires, is `utils/notices.ts`'s business, not this recipe's.
- *
- * Three parts, because the touch target and the visible control must be
- * different sizes. The `row` is the message the X belongs to and the hover
- * surface that reveals it. The `button` carries `TAP.action`, 44 wide and 32
- * tall on touch. The `pill` inside it is the glyph's 20px box and nothing more:
- * the bare × every card and field wears (record 0222).
- *
- * A box with an X stands exactly as tall as one without (the maintainer,
- * 2026-10-21 on PR #789, where a phone's dismissable box stood nearly twice
- * the height of a blocker's beside it): the button's negative block margins
- * hand back everything past the 16px line of text, 2px each side of the
- * glyph's box on a mouse and 8px each side of the target on touch, so the row
- * is the line, its padding and nothing else. The target overhangs the line
- * into the row's padding instead, and a lone message's stays inside its box.
- * In a box of several dismissable messages two neighbouring targets overlap
- * by 3px, which leaves each 29px no other target covers, past the 24px WCAG
- * 2.5.8 asks, and the lower one takes a press in the overlap.
- *
- * The row centres its two members against each other, so the × sits level
- * with the text. Every message is written to fit one line, so there is no
- * first line for the X to align to.
- *
- * The glyph inherits its box's `STATUS` voice (a slate X would read as chrome
- * that escaped into a status message) and stands on the box's own tint.
- * Measured there over the panel, every voice clears the 3:1 a UI glyph owes;
- * the figures are pinned in styles.test.ts so a tint or `STATUS` change
- * forces a re-measurement.
- */
-export const NOTICE_DISMISS = {
-  /**
-   * One message inside a notice box, whether it is the box's only line or one
-   * of several. The named group (`group/notice`) is what reveals the X: the
-   * button's own `group` is already taken by the pill's hover, and an unnamed
-   * group here would hand the pill every row hover in the box.
-   *
-   * The lift (`white/[0.04]`) exists to bind the X to its row: in a stack of
-   * messages the X alone does not say which one it belongs to. Arbitrary
-   * rather than `white/5` so the row reads one step quieter than the pill
-   * resting on it.
-   *
-   * The padding is the 6px each side of the rule `NOTICE_DIVIDER` draws
-   * between two rows; the container cancels it at the box's own edges.
-   */
-  row: `group/notice flex items-center gap-2 py-1.5 ${RADIUS.control} hover:bg-lift/[0.04]`,
-  /**
-   * Hidden until asked for: the X appears when the pointer rests on its row,
-   * on keyboard focus, and is always on where hover does not exist (`touch:`)
-   * — a hover-only control on a phone is a control that does not exist (the
-   * tooltip rule, applied to a button). Opacity rather than `hidden`, so the
-   * reveal can fade and the row never reflows.
-   *
-   * On a coarse pointer the target is 44px wide and the glyph's box inside it
-   * is 20, and the difference used to come out of the message beside it: the
-   * text column was 257px on a 360px panel, where the longest commit cue needs
-   * 267. The negative left margin hands those 24px back. Nothing moves on
-   * screen — the button's box still ends at the row's right edge, so the
-   * centred × sits exactly where it did — and the target simply reaches further left, over
-   * the tail of the text. That costs nothing, because the text is not a target
-   * and a press on it has never done anything; what it buys is the one-line
-   * budget every message in this app is written to, which is measured against
-   * the column rather than against the box. `gap-2` on the row stays the
-   * visible distance from the × to the last word. The negative vertical
-   * margins hold the row at the glyph's height on either pointer: 2px of a
-   * fine pointer's 20px box, 8px of a finger's 32 (`TAP.action`).
-   */
-  // The dismiss role (`ICON_DISMISS.button`, record 0369) gives the ink, the
-  // fade and the ring; this is where the × stands in its row and when it shows.
-  button:
-    `group ${TAP.action} -my-0.5 touch:-my-2 touch:-ml-6 opacity-0 ` +
-    'group-hover/notice:opacity-100 focus-visible:opacity-100 touch:opacity-100',
-  pill: 'flex h-5 w-5 items-center justify-center',
 } as const
 
 /**
@@ -3853,16 +3712,41 @@ export const MODEL_ROW = {
 } as const
 
 /**
- * The message list the Analyze button's badge opens (record 0208): the
- * severity boxes in a column, 8px apart, on the one menu's card at a desk,
- * where they stand in `MENU.list`'s inset and scroll in it when the card is
- * capped, and in a bottom sheet headed Messages on a phone, where the
- * sheet's body carries the side inset and the column takes 8px top and
- * bottom.
+ * The message list the Analyze button's count opens (PR 1048, record 0377),
+ * drawn the way the Layers menu draws its rows: a soft heading over each
+ * group (`MENU_GROUP`), a hairline between the rows under it, and each row a
+ * mark (`MESSAGE_MARK`), the words in the control type and the ordinary ink,
+ * and a dismiss × at its end unless the row stops a run. No box, tint or
+ * border of a kind's own: the mark carries the kind, and the heading the
+ * group.
+ *
+ * - `card`: at a desk, the menu's list at 340px, a long sentence wrapping
+ *   inside it rather than running the card across the map, and never wider
+ *   than the room the card is given.
+ * - `sheet`: on a phone, in a bottom sheet headed Messages, whose body carries
+ *   the side inset and is the one scroller, so the list adds no scroll box of
+ *   its own.
+ * - `group`, `heading`: a group set off from the one over it, and its heading,
+ *   the Layers menu's at either width, at a row's inset at a desk.
+ * - `rows`: the hairline between a group's rows.
+ * - `row`: the mark, the words and the ×, the words wrapping under
+ *   themselves; at a row's 10px inset from the card's edge at a desk, and 10px
+ *   over and under its words under a finger, the 36px a phone's two-line
+ *   menu row stands at.
+ * - `words`: the control type in the ordinary ink, taking the room left.
+ * - `dismiss`: the dismiss role's 12px ×, set 2px down so it centres on the
+ *   first 16px line; its 24px press (32 under a finger) is drawn around it
+ *   and takes no room, so a row with an × stands as tall as a row without.
  */
 export const MESSAGE_LIST = {
-  card: `${MENU.list} space-y-2`,
-  sheet: 'space-y-2 py-2',
+  card: `${MENU.list} w-85 max-w-full`,
+  sheet: 'py-1',
+  group: { card: MENU_GROUP.card, sheet: '' },
+  heading: { card: `${MENU_GROUP.cardHeading} px-1.5`, sheet: MENU_GROUP.sheetHeading },
+  rows: SHEET_RULES,
+  row: { card: 'flex items-start gap-2 px-1.5 py-1.5', sheet: 'flex items-start gap-2 py-2.5' },
+  words: `${TEXT.control} min-w-0 flex-1`,
+  dismiss: `${ICON_DISMISS.button} mt-0.5`,
 } as const
 
 /**

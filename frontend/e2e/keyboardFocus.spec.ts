@@ -19,7 +19,7 @@ async function tabUntil(page: Page, name: string) {
 async function analyzeFromTheKeyboard(page: Page) {
   await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  const analyze = page.getByRole('button', { name: 'Analyze' })
+  const analyze = page.getByRole('button', { name: 'Analyze', exact: true })
   await analyze.focus()
   await page.keyboard.press('Enter')
   // The tests read a row's links and Tab through its controls, so not
@@ -28,12 +28,12 @@ async function analyzeFromTheKeyboard(page: Page) {
   return analyze
 }
 
-test('the keyboard goes to the controls chip when a run closes the panel', async ({ page }) => {
+test('the keyboard comes back to Analyze when a run ends', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
-  await analyzeFromTheKeyboard(page)
-  // The report closes the panel (record 0356), Analyze goes inert with it,
-  // and the chip that opens the panel again takes the keyboard.
-  await expect(page.getByRole('button', { name: /^Open controls/ })).toBeFocused()
+  const analyze = await analyzeFromTheKeyboard(page)
+  // The report closes the panel (record 0356), but Analyze stands on the map
+  // (record 0377), so the button the run disabled takes the keyboard back.
+  await expect(analyze).toBeFocused()
 })
 
 test('a value link is named by its value and described', async ({ page }) => {
@@ -67,7 +67,6 @@ test('the drawer leaves the Tab order when it closes, and each way through hands
   // Shut, the card hides everything, so none of it is a Tab stop (record
   // 0363).
   await expect(close).toBeHidden()
-  await expect(page.locator('aside').getByRole('button', { name: /^Analyze/ })).toBeHidden()
   const open = page.getByRole('button', { name: /^Open controls/ })
   await expect(open).toBeFocused()
   await page.keyboard.press('Enter')

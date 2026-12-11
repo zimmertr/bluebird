@@ -1,10 +1,11 @@
 import { test, expect } from './fixtures'
 import type { Page, Route } from '@playwright/test'
 
-// #803: a run that fails opens the message list itself (M1), at a desk and on
-// a phone, and a desk's panel the reader closed while the run was up opens
-// again around it (M2). A refused run is a blocker: Analyze greys, and a
-// second press opens the list rather than asking the pod the same question.
+// #803: a run that fails opens the message list itself, at a desk and on a
+// phone. The list hangs from Analyze on the map (record 0377), so a desk's
+// panel the reader closed while the run was up stays shut. A refused run is a
+// blocker: Analyze greys, and a second press opens the list rather than
+// asking the pod the same question.
 
 const RING = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
 const OVER_CAP = 'This search covers 2,613 destinations. The analysis limit is 1,500 destinations.'
@@ -62,7 +63,7 @@ test.describe('at a desk', () => {
     await expect(analyze).not.toHaveAttribute('aria-disabled')
   })
 
-  test('a panel closed while the run is up opens again, with the list open in it', async ({ page }) => {
+  test('a panel closed while the run is up stays shut, and the list opens under Analyze on the map', async ({ page }) => {
     let answer!: () => void
     await refuseDiscovery(page, new Promise<void>((resolve) => (answer = resolve)))
     await page.goto(RING)
@@ -73,18 +74,13 @@ test.describe('at a desk', () => {
     await expect(page.getByRole('button', { name: 'Close controls' })).not.toBeInViewport()
     answer()
 
-    await expect(page.getByRole('button', { name: 'Close controls' })).toBeInViewport()
     await expect(list(page).getByText(OVER_CAP)).toBeVisible()
-    // The list stands over the button it opened from, on the screen. Polled,
-    // because the controls open and the list opens in one render after
-    // another, and a box read between the two has no place yet.
-    await expect
-      .poll(async () => {
-        const card = (await list(page).locator('..').boundingBox())!
-        const button = (await page.getByRole('button', { name: 'Analyze', exact: true }).boundingBox())!
-        return card.x >= 0 && Math.abs(card.x - button.x) < button.width
-      })
-      .toBe(true)
+    await expect(page.getByRole('button', { name: 'Close controls' })).not.toBeInViewport()
+    // The list stands under the split it opened from, from its left edge.
+    const card = (await list(page).locator('..').boundingBox())!
+    const split = (await page.getByRole('button', { name: 'Analyze', exact: true }).locator('..').boundingBox())!
+    expect(Math.abs(card.x - split.x)).toBeLessThan(1)
+    expect(card.y).toBeGreaterThan(split.y + split.height - 0.5)
   })
 })
 

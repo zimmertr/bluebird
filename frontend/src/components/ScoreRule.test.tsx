@@ -19,6 +19,6 @@ describe('ScoreRule', () => {
     expect(screen.queryByRole('link')).toBeNull()
     unmount()
     render(<ScoreRule link />)
-    expect(screen.getByRole('link', { name: 'Open the Scoring page' }).getAttribute('href')).toBe(SCORING_PATH)
+    expect(screen.getByRole('link', { name: 'Scoring page' }).getAttribute('href')).toBe(SCORING_PATH)
   })
 })

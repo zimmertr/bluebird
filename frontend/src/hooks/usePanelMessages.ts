@@ -118,16 +118,15 @@ export interface PanelMessageState {
 }
 
 /**
- * What the panel, the Analyze button and the phone's map read of the
- * messages (record 0208): the list as the reader sees it, its count and its
- * worst severity for the badge, and the gate's own answers, which the
- * panel's sections draw.
+ * What the panel and Analyze on the map read of the messages (record 0377):
+ * the list as the reader sees it, its count and its worst kind for the
+ * count's mark, and the gate's own answers, which the panel's sections draw.
  */
 export interface PanelMessages {
   /** Every message current and not dismissed, in `panelMessages`'s order. */
   messages: readonly FooterMessage[]
   count: number
-  /** The worst severity current, which colours the badge; null with none. */
+  /** The worst kind current, which marks the count; null with none. */
   worst: NoticeSeverity | null
   /**
    * Dismisses one message by its key: an event's clears its state, a derived
@@ -135,7 +134,7 @@ export interface PanelMessages {
    * is the field's state until the reader supplies what it asks.
    */
   dismiss: (key: string) => void
-  /** The gate's answer, which the panel's button and the phone's share. */
+  /** The gate's answer, which Analyze reads at either width. */
   analyzeEnabled: boolean
   /** Shut for a reason the reader can act on, as against busy: a press opens the list. */
   blocked: boolean
@@ -152,20 +151,20 @@ export interface PanelMessages {
    */
   unanswered: UnansweredMetrics
   /**
-   * The list stands open whatever the badge says: the tutorial's Messages
+   * The list stands open whatever the count says: the tutorial's Messages
    * card holds it over its demonstration (`tour/demoMessages.ts`, #786).
    * Never true from this hook.
    */
   held: boolean
   /**
    * Moves once per run that ends in an error or a refusal, which opens the
-   * list (`useOpenOnFailure`, #803): a failure that showed only as a count
-   * on the badge read as no failure at all.
+   * list (`useOpenOnFailure`, #803): a failure shown only as a count reads
+   * as no failure at all.
    */
   failureSeq: number
   /**
    * Moves once per render that shows a message the last one did not, which
-   * the badge moves on (`useMessageArrivals`, #834): a digit that changed and
+   * the count's mark moves on (`useMessageArrivals`, #834): a digit that changed and
    * nothing else was easy to miss.
    */
   arrivalSeq: number

@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest'
 import {
   BLOCKER_SEVERITY,
   FooterMessage,
+  GROUP_HEADING,
+  GROUP_ORDER,
   SEVERITY_ORDER,
   blockerKey,
   blockerOf,
   eventKindOf,
   listPhrase,
   isDismissed,
-  noticeBoxes,
+  messageGroup,
+  messageGroups,
   noticeKey,
   pruneDismissals,
   worstSeverity,
@@ -83,7 +86,7 @@ describe('the dismissal lifecycle', () => {
     const cueKey = 'cue:window-changed'
     let dismissed: readonly string[] = []
 
-    dismissed = [...dismissed, cueKey] // dismiss one box
+    dismissed = [...dismissed, cueKey] // dismiss one line
     expect(isDismissed(cueKey, dismissed)).toBe(true)
     expect(isDismissed(errorKey, dismissed)).toBe(false) // the other stays
 
@@ -95,7 +98,7 @@ describe('the dismissal lifecycle', () => {
 describe('derived warnings keyed by condition', () => {
   it('dismissing every shown message leaves a later, different condition visible', () => {
     // Each message dismisses under its own key; a new blocker later is not
-    // among them and reopens its box alone.
+    // among them and reopens its line alone.
     let dismissed: readonly string[] = ['blocker:destinations', 'cue:window-changed']
     dismissed = pruneDismissals(dismissed, [
       'blocker:destinations',
@@ -112,7 +115,7 @@ describe('blocker severities', () => {
   // Every blocker is an error (record 0210, the maintainer, 2026-10-21): it
   // holds the Analyze button up, and the badge on the button wears the worst
   // severity current, so a greyed button never sits under a blue badge.
-  it('pins every blocker to the error box', () => {
+  it('pins every blocker to the error kind', () => {
     expect(BLOCKER_SEVERITY).toEqual({
       area: 'error',
       window: 'error',
@@ -135,46 +138,56 @@ describe('blocker severities', () => {
   })
 })
 
-describe('noticeBoxes', () => {
+// The list's four groups (record 0377), by what a reader can do about each.
+describe('messageGroups', () => {
   const msg = (key: string, severity: FooterMessage['severity']): FooterMessage => ({
     key,
     text: key,
     severity,
   })
 
-  it('renders one box per severity, in error, warning, info order', () => {
-    // Caller order is info-first here; the boxes must not follow it.
-    const boxes = noticeBoxes([
-      msg('blocker:dates', 'info'),
-      msg('cue:window-changed', 'warn'),
+  it('reads a group off each key and kind', () => {
+    expect(messageGroup(msg('blocker:dates', 'error'))).toBe('block')
+    expect(messageGroup(msg('cue:window-changed', 'pending'))).toBe('change')
+    expect(messageGroup(msg(noticeKey('error', 'Run failed.'), 'error'))).toBe('fail')
+    expect(messageGroup(msg('fire:unavailable', 'error'))).toBe('fail')
+    expect(messageGroup(msg('map:style', 'error'))).toBe('fail')
+    // A failing map layer is a warning that did not load.
+    expect(messageGroup(msg('layer:closures', 'warn'))).toBe('fail')
+    expect(messageGroup(msg('aqi:partial', 'warn'))).toBe('note')
+    expect(messageGroup(msg('ring:types', 'info'))).toBe('note')
+    expect(messageGroup(msg('window:spanning', 'info'))).toBe('note')
+  })
+
+  it('stands the groups in block, fail, change, note order, each under its heading', () => {
+    expect(GROUP_ORDER).toEqual(['block', 'fail', 'change', 'note'])
+    expect(GROUP_HEADING).toEqual({
+      block: 'Before you analyze',
+      fail: 'Did not load',
+      change: 'Changed since the last analysis',
+      note: 'Notes',
+    })
+    // Caller order is note-first here; the groups must not follow it.
+    const groups = messageGroups([
+      msg('window:spanning', 'info'),
+      msg('cue:window-changed', 'pending'),
       msg('fire:unavailable', 'error'),
+      msg('blocker:dates', 'error'),
     ])
-    expect(boxes.map((b) => b.severity)).toEqual(['error', 'warn', 'info'])
+    expect(groups.map((g) => g.group)).toEqual(['block', 'fail', 'change', 'note'])
   })
 
-  it('drops a box with nothing to say', () => {
-    const boxes = noticeBoxes([msg('blocker:dates', 'info')])
-    expect(boxes.map((b) => b.severity)).toEqual(['info'])
+  it('drops a group with nothing to say, and returns none for no messages', () => {
+    expect(messageGroups([msg('window:spanning', 'info')]).map((g) => g.group)).toEqual(['note'])
+    expect(messageGroups([])).toEqual([])
   })
 
-  it('returns no boxes for no messages', () => {
-    expect(noticeBoxes([])).toEqual([])
-  })
-
-  it('keeps the caller order inside one box', () => {
+  it('keeps the caller order inside one group', () => {
     // The caller lists messages by what the reader can act on; grouping must
     // not re-sort them.
-    const boxes = noticeBoxes([
-      msg('error:run', 'error'),
-      msg('blocker:area', 'error'),
-      msg('fire:unavailable', 'error'),
-    ])
-    expect(boxes).toHaveLength(1)
-    expect(boxes[0].messages.map((m) => m.key)).toEqual([
-      'error:run',
-      'blocker:area',
-      'fire:unavailable',
-    ])
+    const groups = messageGroups([msg('error:run', 'error'), msg('map:style', 'error'), msg('fire:unavailable', 'error')])
+    expect(groups).toHaveLength(1)
+    expect(groups[0].messages.map((m) => m.key)).toEqual(['error:run', 'map:style', 'fire:unavailable'])
   })
 
   // Which dismissals clear an event and which join the ledger (#736).
@@ -190,13 +203,12 @@ describe('noticeBoxes', () => {
   })
 })
 
-// The badge's colour (record 0208): the worst severity among the messages,
-// in the order the boxes stand in.
+// The count's mark (record 0377): the worst kind among the messages.
 describe('worstSeverity', () => {
   const msg = (key: string, severity: FooterMessage['severity']): FooterMessage => ({ key, text: key, severity })
 
-  it('runs error, warn, info, the order the boxes stand in', () => {
-    expect(SEVERITY_ORDER).toEqual(['error', 'warn', 'info'])
+  it('runs error, warn, pending, info', () => {
+    expect(SEVERITY_ORDER).toEqual(['error', 'warn', 'pending', 'info'])
   })
 
   it('names the worst severity present, or none', () => {
@@ -204,6 +216,8 @@ describe('worstSeverity', () => {
     expect(worstSeverity([msg('a', 'info')])).toBe('info')
     expect(worstSeverity([msg('a', 'info'), msg('b', 'warn')])).toBe('warn')
     expect(worstSeverity([msg('a', 'warn'), msg('b', 'error'), msg('c', 'info')])).toBe('error')
+    // A change outranks a note: it is what makes a run worth having.
+    expect(worstSeverity([msg('a', 'info'), msg('b', 'pending')])).toBe('pending')
   })
 })
 

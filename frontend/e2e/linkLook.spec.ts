@@ -9,8 +9,7 @@ import type { Locator, Page } from '@playwright/test'
 async function analyze(page: Page, phone: boolean) {
   await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  const where = phone ? page.getByRole('main') : page.locator('aside')
-  await where.getByRole('button', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await expectRanked(page)
 }
 

@@ -1,4 +1,4 @@
-import { LINK_ACTION, PROSE, SURFACE_DIVIDER, TEXT } from '../styles'
+import { LINK, PROSE, SURFACE_DIVIDER, TEXT } from '../styles'
 import { DANGEROUS_LOSS, SERIOUS_LOSS } from '../utils/score/factors'
 import { scoreMarks } from '../utils/score/scoreMarks'
 
@@ -54,11 +54,17 @@ export default function ScoreRule({ link = false }: { link?: boolean }) {
         </tbody>
       </table>
       {link && (
-        // A new tab, as the footer's pages open, so reading it never costs
-        // the reader their report.
-        <a href={SCORING_PATH} target="_blank" rel="noreferrer" className={`${TEXT.control} ${LINK_ACTION}`}>
-          Open the Scoring page
-        </a>
+        // A sentence with its link inside it, the maintainer's words
+        // (2026-12-11), so the link wears the in-sentence role, underlined at
+        // rest. A new tab, as the footer's pages open, so reading it never
+        // costs the reader their report.
+        <p className={TEXT.control}>
+          More on the{' '}
+          <a href={SCORING_PATH} target="_blank" rel="noreferrer" className={LINK}>
+            Scoring page
+          </a>
+          .
+        </p>
       )}
     </div>
   )

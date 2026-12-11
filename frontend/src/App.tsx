@@ -63,7 +63,6 @@ import { useIsDesktop } from './hooks/useIsDesktop'
 import { useTheme } from './hooks/useTheme'
 import { useDrawer } from './hooks/useDrawer'
 import { useCardSections } from './hooks/useCardSections'
-import { useOpenOnFailure } from './hooks/useOpenOnFailure'
 import { useSafeAreaBottom } from './hooks/useSafeAreaBottom'
 import { controlsSheetPx } from './utils/results/resultsSheet'
 import { useHeldSheetPx } from './hooks/useHeldSheetPx'
@@ -597,8 +596,8 @@ export default function App() {
     modelLost: forecastSelection.modelLost,
   })
   // The panel's messages and the Analyze gate, derived once for both widths
-  // (record 0208): the panel's Analyze and the phone's read one gate from
-  // one set of inputs, and the badge on either counts the same list.
+  // (record 0377): Analyze on the map reads one gate from one set of inputs,
+  // and its count counts the same list at either width.
   const messages = usePanelMessages({
     selection,
     windowWarning: forecastSelection.windowWarning,
@@ -672,14 +671,6 @@ export default function App() {
     analyze: handleAnalyze,
   })
 
-  // A failure at a desk reopens a card the reader closed while the run was
-  // up (#803): the list that says what went wrong is the card's, and a shut
-  // card hides its badge and its live region with it.
-  useOpenOnFailure(failureSeq, openDrawer, isDesktop)
-  // A check or the basemap failing does the same (#834): its line opens the
-  // list, and the list is the panel's.
-  useOpenOnFailure(messages.openingSeq, openDrawer, isDesktop)
-
   // The controls close when an analysis SUCCEEDS rather than when the button
   // is pressed, at a desk and on a phone alike (record 0356): the report is
   // what the reader asked for, so it takes the room, the results the full
@@ -688,9 +679,9 @@ export default function App() {
   // the panel slid away, the overlay finished, and the reader was left
   // looking at an empty map while the error sat in a panel they had to think
   // to reopen. Keyed on `analysisSeq`, which only moves when a report
-  // commits, so a refusal or an upstream error leaves the panel where it is,
-  // or opens it (`useOpenOnFailure`), and a live knob, which commits nothing,
-  // never shuts the panel it stands in.
+  // commits, so a refusal or an upstream error leaves the panel where it is
+  // and opens the message list under Analyze (`useOpenOnFailure`), and a live
+  // knob, which commits nothing, never shuts the panel it stands in.
   useEffect(() => {
     if (analysisSeq > 0) setSidebarOpen(false)
     // Kept: the commit is the one thing that closes it, and the setter is a
@@ -823,11 +814,9 @@ export default function App() {
       areaCount={areaCount}
       onFramePlace={framePlace}
       messages={shownMessages}
-      onAnalyze={handleAnalyze}
       autoAnalyze={autoAnalyze}
       capabilitiesSettled={capsApplied}
       onAutoAnalyze={runAutoAnalyze}
-      actionWord={word}
       onTutorial={tour.start}
       tutorialWaits={tourWaits}
       isSectionOpen={cardSections.isOpen}

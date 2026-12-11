@@ -86,9 +86,9 @@ describe('MapRows', () => {
     expect(names.slice(-3)).toEqual(['Open controls: Current NOAA GFS', 'Legend', 'Layers'])
   })
 
-  // Analyze is the panel's at a desk and the floating button's on a phone
-  // (record 0135), never a chip.
-  it('carries no Analyze', () => {
+  // A phone's Analyze is the floating button at the map's foot (record
+  // 0135), so its rows carry none.
+  it("carries no Analyze on a phone", () => {
     render(rows())
     expect(screen.queryByRole('button', { name: /^Analyz/ })).toBeNull()
   })
@@ -289,6 +289,20 @@ describe('MapRows at a desk', () => {
     const { container } = render(rows())
     expect((container.firstElementChild as HTMLElement).hasAttribute('data-map-overlay')).toBe(true)
     expect(screen.getByRole('button', { name: 'Legend' }).parentElement!.hasAttribute('data-map-overlay')).toBe(false)
+  })
+
+  // A desk's Analyze stands at the chip row's end, after Layers, whether the
+  // card is open or shut (record 0377).
+  it('stands the Analyze it is handed after Layers, the card open or shut', () => {
+    for (const sidebarOpen of [false, true]) {
+      const { unmount } = render(rows({ desk: true, sidebarOpen, analyze: <button>Analyze</button> }))
+      const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
+      expect(names.slice(-3)).toEqual(['Legend', 'Layers', 'Analyze'])
+      expect(screen.getByRole('button', { name: 'Analyze' }).parentElement).toBe(
+        screen.getByRole('button', { name: 'Layers' }).parentElement,
+      )
+      unmount()
+    }
   })
 
   it('keeps Legend and Layers while the panel is open', () => {

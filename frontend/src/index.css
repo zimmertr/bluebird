@@ -344,10 +344,10 @@ body {
   animation: indeterminate-slide 1.2s ease-in-out infinite;
 }
 
-/* The message badge's arrival (#834, `MESSAGE_BADGE.arrivalOdd`/`arrivalEven`): the disc swells
-   and settles over 320ms while a ring of its colour spreads and fades over
-   700ms. Each is spelled twice under two names, because the badge alternates
-   them per arrival and a new animation name is what restarts one. */
+/* A message's arrival on Analyze's count (#834, `MESSAGE_MARK.arrivalOdd`/`arrivalEven`): the
+   mark swells and settles over 320ms while a ring of its colour spreads and
+   fades over 700ms. Each is spelled twice under two names, because the mark
+   alternates them per arrival and a new animation name is what restarts one. */
 @theme {
   --animate-badge-bump-a: badge-bump-a 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-badge-bump-b: badge-bump-b 320ms cubic-bezier(0.34, 1.56, 0.64, 1);

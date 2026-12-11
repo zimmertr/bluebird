@@ -35,7 +35,7 @@ const LIST_ID = 'model'
 // Why the control is faded is NOT said here (TJ, 2026-09-14). It was a `title`
 // plus hidden `aria-describedby` text, which put one of the panel's messages
 // somewhere no phone could reach and no other message lives. It is now an info
-// line in the list the Analyze button's badge opens, where every other message about
+// line in the list the Analyze button's count opens, where every other message about
 // the window already is — so the panel has one place that explains itself, and
 // this control is free to be nothing but disabled.
 

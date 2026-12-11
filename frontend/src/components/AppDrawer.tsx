@@ -6,7 +6,6 @@ import type { MapViewHandle } from './MapView'
 import { IconClose } from './icons'
 import ThemeMenu from './ThemeMenu'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { useHeldFailure } from '../hooks/useOpenOnFailure'
 import type { LiveCapabilities } from '../hooks/useCapabilities'
 import type { DestinationInputs } from '../hooks/useDestinationInputs'
 import type { DrawMode } from '../hooks/useDrawMode'
@@ -14,7 +13,6 @@ import type { ForecastSelectionState } from '../hooks/useForecastSelection'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import type { RankingKnobs } from '../hooks/useRankingKnobs'
 import type { ChartMetricsState } from '../hooks/useChartMetrics'
-import type { ActionWord } from '../utils/analysis/analyzeGate'
 import { DESK_CARD, ICON_FRAMED, PANEL_HEADER } from '../styles'
 import type { PanelSectionId } from '../utils/controlsSummary'
 import type { ThemeChoice } from '../utils/viewPrefs'
@@ -108,13 +106,10 @@ interface AppDrawerProps {
   onFramePlace: (place: Place) => void
   /** Every message the panel has to say, with the Analyze gate and the blockers by field (`usePanelMessages`). */
   messages: PanelMessages
-  /** Analyze, and the one run a link may ask for on open. */
-  onAnalyze: () => void
+  /** The one run a link may ask for on open. */
   autoAnalyze: boolean
   capabilitiesSettled: boolean
   onAutoAnalyze: (step: 'run' | 'drop') => void
-  /** What the Analyze button reads (#736). */
-  actionWord: ActionWord
   /** Open the guided tutorial from the panel footer (#536). */
   onTutorial: () => void
   /** The tour cannot start now (a draw or a run is under way), so the footer's link is inert. */
@@ -131,8 +126,8 @@ interface AppDrawerProps {
  * record 0141), which the summary chip raises from the map's foot as a modal
  * sheet over the dimmed map, the way Layers and Legend rise (record 0207).
  * Closing on a committed report is App's, because the report is App's, and
- * so are the panel's messages (`usePanelMessages`), which the phone's map
- * reads too: this only draws the panel it is told is open.
+ * so are the panel's messages (`usePanelMessages`), which Analyze on the map
+ * reads too (record 0377): this only draws the panel it is told is open.
  */
 export default function AppDrawer({
   open,
@@ -155,11 +150,9 @@ export default function AppDrawer({
   areaCount,
   onFramePlace,
   messages,
-  onAnalyze,
   autoAnalyze,
   capabilitiesSettled,
   onAutoAnalyze,
-  actionWord,
   onTutorial,
   tutorialWaits,
   themeChoice,
@@ -196,10 +189,6 @@ export default function AppDrawer({
   // 1048). A phone's sheet takes the keyboard itself, as a menu sheet does.
   const closeRef = useRef<HTMLButtonElement>(null)
   useTakeOrphanedFocus(closeRef, open)
-  // A failure that lands while a desk's card is shut reopens it (App's), and
-  // its list opens once the card stands, against a button on the screen
-  // (#803). A phone's panel footer has no list, so nothing waits there.
-  const panelMessages = useHeldFailure(messages, isDesktop && !open)
   const panel = (
     <ControlPanel
       phone={!isDesktop}
@@ -232,7 +221,7 @@ export default function AppDrawer({
       setSelection={changeSelection}
       limit={limit}
       setLimit={setLimit}
-      messages={panelMessages}
+      messages={messages}
       sortBy={sortBy}
       setSortBy={setSortBy}
       sortDesc={sortDesc}
@@ -256,11 +245,9 @@ export default function AppDrawer({
       maxAreaKm2={caps.maxPolygonAreaKm2}
       archiveDays={caps.archiveDays}
       aqiForecastDays={caps.aqiForecastDays}
-      onAnalyze={onAnalyze}
       autoAnalyze={autoAnalyze}
       capabilitiesSettled={capabilitiesSettled}
       onAutoAnalyze={onAutoAnalyze}
-      actionWord={actionWord}
       onTutorial={onTutorial}
       tutorialWaits={tutorialWaits}
       charted={chartMetrics.metrics}

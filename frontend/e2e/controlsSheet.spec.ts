@@ -5,15 +5,16 @@ import type { Page } from '@playwright/test'
 // 2026-10-21; record 0207): a modal sheet over the dimmed map that pushes
 // nothing. The Analyze button, the scale and the (i) stand where they stood,
 // under the dim and out of reach. A cue that arrives while a control changes
-// goes to the badge on the Analyze button (record 0208), which is under the
-// dim too, so it reads once the sheet closes: the band that used to carry it
+// goes to the count beside Analyze (record 0377), which is under the dim too, so it reads once the sheet closes: the band that used to carry it
 // on the sheet's edge is gone. Every sheet leaves the button the same way:
 // mounted where it stands, and kept from a press by the sheet's dim and
 // modality alone.
 
 const RING = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
 
+// The cue's sentence, in the live region, and its label, in the list.
 const CUE = 'A new destination type requires a new analysis.'
+const CUE_LABEL = 'Destination types'
 
 // Where each piece of the foot stands.
 async function geometry(page: Page) {
@@ -37,8 +38,11 @@ async function geometry(page: Page) {
     // What stands over the button's middle: a sheet's card, or the dim.
     const over = topAt(fab)
     const fabUnder = !over || fab?.contains(over) ? null : over.closest('[role="dialog"]') ? 'card' : 'dim'
+    // The split stands at the right edge, and grows to the left when its
+    // count half arrives, so it is placed by its right, top and bottom.
+    const shell = box(fab?.parentElement ?? null)
     return {
-      fab: box(fab),
+      fab: shell && { top: shell.top, bottom: shell.bottom, right: shell.right },
       scale: box(document.querySelector('.maplibregl-ctrl-scale')),
       info: box(document.querySelector('.maplibregl-ctrl-attrib-button')),
       fabTakesPress: hit(fab),
@@ -54,7 +58,7 @@ for (const [width, height] of [
   test.describe(`at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
-    test('the Controls sheet opens over the dim, moves nothing under it, and leaves the cue to the badge', async ({ page }) => {
+    test('the Controls sheet opens over the dim, moves nothing under it, and leaves the cue to the count', async ({ page }) => {
       await page.goto(RING)
       await expect(page.locator('.maplibregl-canvas')).toBeVisible()
       await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
@@ -62,8 +66,8 @@ for (const [width, height] of [
       const fab = page.locator('[data-tour="analyze"]')
       await expect(fab).toBeVisible()
       const shut = await geometry(page)
-      const badge = page.getByRole('button', { name: /^\d+ messages?$/ })
-      const before = (await badge.count()) === 0 ? 0 : Number((await badge.getAttribute('aria-label'))!.split(' ')[0])
+      const countHalf = page.getByRole('button', { name: /^\d+ messages?$/ })
+      const before = (await countHalf.count()) === 0 ? 0 : Number((await countHalf.getAttribute('aria-label'))!.split(' ')[0])
 
       await page.getByRole('button', { name: /^Open controls/ }).tap()
       // Hidden ones included, so the same locator finds it shut and inert.
@@ -74,11 +78,11 @@ for (const [width, height] of [
       await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(256)
 
       // A cue arriving while a control changes joins the live region at once
-      // and the badge's count, with no list open and nothing on the sheet.
+      // and the count, with no list open and nothing on the sheet.
       await sheet.getByRole('checkbox', { name: 'Lakes', exact: true }).check()
       await expect(page.locator('[role="status"]', { hasText: CUE })).toHaveCount(1)
       await expect(page.getByRole('dialog', { name: 'Messages' })).toHaveCount(0)
-      await expect(badge).toHaveAttribute('aria-label', `${before + 1} message${before + 1 === 1 ? '' : 's'}`)
+      await expect(countHalf).toHaveAttribute('aria-label', `${before + 1} message${before + 1 === 1 ? '' : 's'}`)
       const open = await geometry(page)
       console.log(`controls sheet ${width}x${height}: ${JSON.stringify({ shut, open, before })}`)
 
@@ -93,17 +97,17 @@ for (const [width, height] of [
       await expect(fab).toBeEnabled()
 
       // A press on the dim closes it, as Done does, and the button is back
-      // in reach with the badge at its corner; a tap on the badge opens the
-      // messages as a sheet holding the cue.
+      // in reach with the count beside it; a tap on the count opens the
+      // messages as a sheet holding the cue under its label.
       await page.touchscreen.tap(width / 2, 30)
       await expect(sheet).toHaveAttribute('inert', '')
       await expect.poll(async () => (await geometry(page)).fabTakesPress).toBe(true)
       const back = await geometry(page)
       expect(back.fab).toEqual(shut.fab)
-      await badge.tap()
+      await countHalf.tap()
       const messages = page.getByRole('dialog', { name: 'Messages' })
       await expect(messages).toBeVisible()
-      await expect(messages.getByText(CUE)).toBeVisible()
+      await expect(messages.getByText(CUE_LABEL)).toBeVisible()
       await messages.getByRole('button', { name: 'Done' }).tap()
       await expect(messages).toHaveCount(0)
     })

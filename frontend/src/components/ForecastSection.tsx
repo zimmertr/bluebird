@@ -40,7 +40,7 @@ interface Props {
 /**
  * The panel's second section: which model answers, and over which hours. It
  * says nothing of its own; every message about the window is a line in the
- * list the Analyze button's badge opens.
+ * list the Analyze button's count opens.
  */
 export default function ForecastSection({
   forecastModel,
@@ -122,7 +122,7 @@ export default function ForecastSection({
       </div>
       {/* Nothing stands between the model and the calendar or under it:
           every message this section has to make is a line in the list the
-          Analyze button's badge opens (`utils/panelMessages.ts`). */}
+          Analyze button's count opens (`utils/panelMessages.ts`). */}
       <ForecastCalendar selection={selection} onChange={setSelection} band={band} sheet={phone} />
     </PanelSection>
   )

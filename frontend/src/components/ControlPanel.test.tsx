@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import ControlPanel, { type PanelCard } from './ControlPanel'
+import AnalyzeSplit from './AnalyzeSplit'
 import type { DestinationsInputs } from './DestinationsSection'
 import { type PanelMessageState, usePanelMessages } from '../hooks/usePanelMessages'
 import { DEFAULT_FAMILY_KEY, rankingTitle } from '../metrics'
@@ -11,12 +12,13 @@ import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { DEFAULT_LIMIT } from '../utils/urlState'
 import { forecastModel, place, refusalPanel } from '../testSupport/fixtures'
 import { render } from '../testSupport/render'
-import { CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_BADGE, PANEL_BODY, PANEL_SECTIONS } from '../styles'
+import { CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_MARK, PANEL_BODY, PANEL_SECTIONS } from '../styles'
+import type { ActionWord } from '../utils/analysis/analyzeGate'
 
-// The panel's contract with its reader (record 0208): the Analyze button is
-// held up for each reason the gate in `utils/analysis/analyzeGate.ts` names, and
-// every message, each of those reasons included, is in the list the
-// button's badge opens and nowhere else in the panel. The gate's own suite pins which reason wins
+// The panel's contract with its reader (record 0377): Analyze, which stands
+// on the map beside the panel, is held up for each reason the gate in
+// `utils/analysis/analyzeGate.ts` names, and every message, each of those
+// reasons included, is in the list its count opens and nowhere in the panel. The gate's own suite pins which reason wins
 // and `usePanelMessages`'s what the list holds; this one pins that the panel
 // draws what they decided, where the rule says it goes.
 
@@ -30,7 +32,9 @@ type State = PanelMessageState
 // One override reaches the panel's props, the Destinations section's and the
 // messages' state, so a point count or a type set is spelled once, as App
 // spells it once.
-type Over = Partial<Omit<Props, 'destinations'>> & Partial<State> & Partial<DestinationsInputs>
+type Over = Partial<Omit<Props, 'destinations'>> &
+  Partial<State> &
+  Partial<DestinationsInputs> & { onAnalyze?: () => void; actionWord?: ActionWord }
 
 // A panel with nothing to analyze yet: no polygon, no CSV, no pin, and every
 // knob at the value a first visit lands on. Each test overrides the few
@@ -150,11 +154,9 @@ function props(over: Over = {}): Props {
     comparedModels: [],
     setComparedModels: noop,
     defaultForecastModel: 'gfs_seamless',
-    onAnalyze: noop,
     autoAnalyze: false,
     capabilitiesSettled: false,
     onAutoAnalyze: noop,
-    actionWord: 'Analyze',
     maxLimit: 1500,
     maxAreaKm2: 100_000,
     archiveDays: 365,
@@ -165,18 +167,35 @@ function props(over: Over = {}): Props {
   }
 }
 
-// The panel under the hook that feeds it, wired as App wires the two.
+// The panel under the hook that feeds it, and a desk's Analyze beside it on
+// the map, wired as App and the map's rows wire them. A phone's Analyze is the
+// map's foot, which is not this suite's.
 function Panel(over: Over) {
   const messages = usePanelMessages(state(over))
-  return <ControlPanel {...props(over)} messages={messages} />
+  return (
+    <>
+      <ControlPanel {...props(over)} messages={messages} />
+      {!over.phone && (
+        <AnalyzeSplit
+          size="chip"
+          analyzeEnabled={messages.analyzeEnabled}
+          word={over.actionWord ?? 'Analyze'}
+          onAnalyze={over.onAnalyze ?? (() => {})}
+          messages={messages}
+        />
+      )}
+    </>
+  )
 }
 
 const analyze = () => screen.getByRole('button', { name: /^(Analyze|Analyzing…|Try again)$/ }) as HTMLButtonElement
 const badge = () => screen.getByRole('button', { name: /^\d+ messages?$/ })
 const noBadge = () => expect(screen.queryByRole('button', { name: /messages?$/ })).toBeNull()
 const list = () => screen.getByRole('group', { name: 'Messages' })
-/** The text of every message in the list, box by box. */
-const boxes = () => [...list().children].map((box) => box.textContent ?? '')
+/** The text of every message in the list, group by group. */
+const groups = () => [...list().children].map((group) => group.textContent ?? '')
+const group = (name: string) => within(list()).getByRole('group', { name })
+const mark = () => badge().firstElementChild!.className
 /** The elements saying a line in the panel's body, the live region left out. */
 const inBody = (line: RegExp) => screen.queryAllByText(line).filter((el) => !screen.getByRole('status').contains(el))
 
@@ -207,15 +226,15 @@ describe('the Analyze button', () => {
   ]
 
   // Greyed and live rather than disabled (the maintainer, 2026-10-21): the
-  // count on the button in the error colour (record 0210), the reason in the
-  // list alone, and a press on either the badge or the button opens it.
+  // count beside the button wearing the error mark (record 0210), the reason
+  // in the list alone, and a press on either the count or the button opens it.
   it.each(blocked)('is greyed for %s, counts it in red, and lists it from the button', async (_case, over, line) => {
     const onAnalyze = vi.fn()
     const { user } = render(<Panel {...over} onAnalyze={onAnalyze} />)
     expect(analyze().disabled).toBe(false)
     expect(analyze().getAttribute('aria-disabled')).toBe('true')
     expect(Number(badge().textContent)).toBeGreaterThanOrEqual(1)
-    expect(badge().className).toContain(MESSAGE_BADGE.error)
+    expect(mark()).toContain(MESSAGE_MARK.error)
     expect(inBody(line)).toHaveLength(0)
     await user.click(analyze())
     expect(onAnalyze).not.toHaveBeenCalled()
@@ -239,13 +258,13 @@ describe('the Analyze button', () => {
 
   // A finished ring with no type checked beside a pin: Analyze stays open, and
   // the types line says as information that the ring adds nothing (#579), so
-  // the badge reads blue rather than a blocker's red.
+  // the count wears a note's mark rather than a blocker's.
   it('stays enabled beside a finished ring with no type, and says the ring adds nothing', async () => {
     const { user } = render(<Panel hasPins areaCount={1} destinationTypes={[]} />)
     expect(analyze().disabled).toBe(false)
     expect(analyze().getAttribute('aria-disabled')).toBeNull()
     expect(badge().textContent).toBe('1')
-    expect(badge().className).toContain(MESSAGE_BADGE.info)
+    expect(mark()).toContain(MESSAGE_MARK.info)
     await user.click(badge())
     expect(within(list()).getByText(/destination type/)).toBeTruthy()
   })
@@ -345,25 +364,25 @@ describe('the messages', () => {
     drawPointCount: 1,
   }
 
-  // The badge counts them all in the worst one's colour, and the list opens
-  // from it boxed by severity, error first. Nothing stands under the button:
-  // the list is the one menu's card over it, and a blocker is an error
-  // (record 0210), so it shares the run error's box.
-  it('counts every message on the button and lists them from the badge, error first', async () => {
+  // The count counts them all with the worst one's mark, and the list opens
+  // from it in its four groups, what stops a run first. The list is the one
+  // menu's card under the split, never inside it.
+  it('counts every message beside the button and lists them from the count in their groups', async () => {
     const { user } = render(<Panel {...crowded} />)
     expect(badge().textContent).toBe('5')
-    expect(badge().className).toContain(MESSAGE_BADGE.error)
+    expect(mark()).toContain(MESSAGE_MARK.error)
     expect(screen.queryByRole('group', { name: 'Messages' })).toBeNull()
     await user.click(badge())
-    const [error, warn] = boxes()
-    expect(boxes()).toHaveLength(2)
-    expect(error).toMatch(/Open-Meteo request failed.*2 more points/)
-    // Both stale-report reasons at once, the model's first, then the clamp:
-    // every warning in one box.
-    expect(warn).toMatch(/forecast model.*forecast range.*shortened the window/)
-    const slot = analyze().parentElement!
-    expect(slot.contains(list())).toBe(false)
-    expect([...slot.children].map((el) => el.getAttribute('role') ?? el.tagName)).toEqual(['BUTTON', 'BUTTON', 'status'])
+    const [block, fail, change, note] = groups()
+    expect(groups()).toHaveLength(4)
+    expect(block).toMatch(/2 more points/)
+    expect(fail).toMatch(/Open-Meteo request failed/)
+    // Both stale-report reasons at once, the model's first, in short words.
+    expect(change).toMatch(/Forecast model.*Forecast range/)
+    expect(note).toMatch(/shortened the window/)
+    const split = analyze().parentElement!
+    expect(split.contains(list())).toBe(false)
+    expect([...split.children].map((el) => el.getAttribute('role') ?? el.tagName)).toEqual(['BUTTON', 'SPAN', 'BUTTON', 'status'])
   })
 
   // After a failed run the Analyze button is the one retry (#736): it reads
@@ -401,25 +420,22 @@ describe('the messages', () => {
     const dismissEvent = vi.fn()
     const { user } = render(<Panel {...crowded} dismissEvent={dismissEvent} />)
     await user.click(badge())
-    const [error] = [...list().children] as HTMLElement[]
-    await user.click(within(error).getByRole('button', { name: 'Dismiss notice' }))
+    await user.click(within(group('Did not load')).getByRole('button', { name: 'Dismiss notice' }))
     expect(dismissEvent).toHaveBeenCalledExactlyOnceWith('error')
   })
 
   it('dismisses one message and keeps the rest', async () => {
     const { user } = render(<Panel {...crowded} />)
     await user.click(badge())
-    const before = boxes()[1]
-    const [first] = within([...list().children][1] as HTMLElement).getAllByRole('button', { name: 'Dismiss notice' })
+    const [first] = within(group('Changed since the last analysis')).getAllByRole('button', { name: 'Dismiss notice' })
     await user.click(first)
     expect(badge().textContent).toBe('4')
-    expect(boxes()[1]).not.toMatch(/forecast model/)
-    expect(boxes()[1]).toMatch(/forecast range/)
-    expect(boxes()[1]).not.toBe(before)
+    expect(group('Changed since the last analysis').textContent).not.toMatch(/Forecast model/)
+    expect(group('Changed since the last analysis').textContent).toMatch(/Forecast range/)
   })
 
   // A blocker stands until the reader supplies what it asks: no × on its
-  // row, where the run error beside it in the same box keeps its own.
+  // row, where the run error under it keeps its own.
   it('offers no dismissal for a blocker', async () => {
     const { user } = render(<Panel {...crowded} />)
     await user.click(badge())
@@ -432,8 +448,8 @@ describe('the messages', () => {
 
 // On a phone the body is the Controls sheet's scroller (#696; record 0141),
 // which takes the home indicator band at its end (record 0152): the Terms
-// line is its last content, and the Analyze button with its badge is the
-// map's (record 0135), so the sheet draws neither.
+// line is its last content, and Analyze with its count is the map's (record
+// 0135, record 0377), so the sheet draws neither.
 describe('the body on a phone', () => {
   it('pads its scrolling end for the home indicator, and only on a phone', () => {
     const { unmount } = render(<Panel phone />)

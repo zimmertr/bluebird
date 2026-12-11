@@ -306,8 +306,8 @@ export async function discoveryFromPlaces(page: Page) {
   })
 }
 
-// One of the panel's messages, read from the live region the Analyze button's
-// badge stands beside (record 0208): the one copy that is in the page whether
+// One of the panel's messages, read from the live region inside the Analyze
+// split (record 0377): the one copy that is in the page whether
 // or not the list is open. A message in the opened list has a second copy, so
 // a bare text locator would find two.
 export const message = (page: Page, text: string | RegExp) => page.locator('[role="status"]').getByText(text)

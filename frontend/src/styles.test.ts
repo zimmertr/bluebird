@@ -23,7 +23,6 @@ import {
   ELEVATION,
   SLIDER,
   BANNER_PREVIEW,
-  BUTTON_ANALYZE,
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   CHIP,
@@ -51,9 +50,6 @@ import {
   CARD_RESIZE,
   CARD_SECTION,
   CARD_TITLE_ROW,
-  NOTICE,
-  NOTICE_DISMISS,
-  NOTICE_DIVIDER,
   SCRUBBER,
   CONTROL_SIZE,
   SEGMENT,
@@ -106,11 +102,10 @@ import {
   MAP_CHIP_MENU,
   MAP_CHIP_SUMMARY_MODEL,
   MAP_CHIP_SUMMARY_TEXT,
-  MAP_FAB,
   MAP_FAB_SLOT,
-  MAP_FAB_WORDS,
-  MESSAGE_BADGE,
+  ANALYZE_SPLIT,
   MESSAGE_LIST,
+  MESSAGE_MARK,
   BLOCKED,
   MAP_ROUND_BUTTON,
   MAP_TERRAIN_BUTTON,
@@ -933,7 +928,8 @@ describe('shared recipes', () => {
   // module, because the interesting failure is a *new* recipe that forgot one,
   // and a new recipe has to be added here to be covered — which is the prompt.
   it.each([
-    ['BUTTON_ANALYZE', BUTTON_ANALYZE],
+    ['ANALYZE_SPLIT.runChip', ANALYZE_SPLIT.runChip],
+    ['ANALYZE_SPLIT.countChip', ANALYZE_SPLIT.countChip],
     ['BUTTON_PRIMARY', BUTTON_PRIMARY],
     ['BUTTON_SECONDARY', BUTTON_SECONDARY],
     ['BUTTON_ACCENT', BUTTON_ACCENT],
@@ -1476,7 +1472,6 @@ describe('shared recipes', () => {
   // ring. FOCUS_RING fires on focus-visible, not on pointer focus, so mouse
   // users see no change while keyboard users get a clear outline.
   it.each([
-    ['BUTTON_ANALYZE', BUTTON_ANALYZE],
     ['BUTTON_PRIMARY', BUTTON_PRIMARY],
     ['BUTTON_SECONDARY', BUTTON_SECONDARY],
     ['BUTTON_ACCENT', BUTTON_ACCENT],
@@ -1527,21 +1522,15 @@ describe('shared recipes', () => {
     }
   })
 
-  // Every message under the Analyze button is a NOTICE box wearing a STATUS
-  // colour, so the two records have to offer the same severities. A hue in one
-  // and not the other is a message that either has no box or no colour, which
-  // is exactly the state the footer was in before this: an amber cue with no
-  // box beside an amber box.
-  it('gives every notice severity a matching status colour', () => {
-    for (const severity of Object.keys(NOTICE)) {
-      expect(STATUS, `STATUS has no ${severity}`).toHaveProperty(severity)
-    }
-  })
-
-  // NOTICE sets a size and no colour, STATUS a colour and no size, which is
-  // what lets the two compose rather than race by stylesheet order.
-  it('keeps size and colour on opposite halves of a notice', () => {
-    for (const recipe of Object.values(NOTICE)) expect(sizes(recipe)).toContain('text-xs')
+  // A message's mark wears STATUS's ink for an error, a warning and a note,
+  // spelled in MESSAGE_MARK because that role is declared above STATUS, and
+  // the accent's ink for a change (record 0377). Two spellings of one ink
+  // drift apart unless something holds them equal.
+  it("marks a message in STATUS's inks, and a change in the accent's", () => {
+    expect(MESSAGE_MARK.error).toBe(STATUS.error)
+    expect(MESSAGE_MARK.warn).toBe(STATUS.warn)
+    expect(MESSAGE_MARK.info).toBe(STATUS.info)
+    expect(MESSAGE_MARK.pending).toBe(ACCENT.text)
     for (const recipe of Object.values(STATUS)) expect(sizes(recipe)).toEqual([])
   })
 
@@ -1614,7 +1603,7 @@ describe('shared recipes', () => {
   // legends used to run a darker fill and border, so the map carried two ideas
   // of "floating box" a few hundred pixels apart.
   it('builds both surfaces and both buttons on the radius scale', () => {
-    for (const recipe of [SURFACE_FLOATING, SURFACE_CARD, BUTTON_PRIMARY, BUTTON_ANALYZE]) {
+    for (const recipe of [SURFACE_FLOATING, SURFACE_CARD, BUTTON_PRIMARY]) {
       expect(recipe).toContain(RADIUS.surface)
     }
     expect(FIELD).toContain(RADIUS.control)
@@ -2265,172 +2254,51 @@ describe('the accent', () => {
   })
 })
 
-describe('status and notices', () => {
-  // STATUS colors, NOTICE boxes, and neither does the other's job. Two color
-  // utilities in one class list resolve by stylesheet order rather than by
-  // intent, so a box that set a color would fight the line inside it; a status
-  // that set a size would fight the box holding it.
-  it('splits color and box so the two compose without colliding', () => {
+describe('the message list', () => {
+  // A status ink is one colour and no size, so it composes with any size role
+  // rather than racing it by stylesheet order.
+  it('keeps every status ink to one colour and no size', () => {
     for (const tone of Object.values(STATUS)) {
       expect(sizes(tone)).toHaveLength(0)
       expect(tone.split(' ')).toHaveLength(1)
     }
-    for (const box of Object.values(NOTICE)) {
-      expect(sizes(box)).toHaveLength(1)
-      expect(box).not.toMatch(/(^|\s)text-(?:ink|accent|ok|warn|danger|info|slate|sky|amber|red|green)\b/)
+  })
+
+  // The list is the Layers menu's twin (record 0377): its headings, its
+  // hairline between rows, and no box or tint of a kind's own.
+  it("draws its groups and rows as the Layers menu draws its own", () => {
+    expect(MESSAGE_LIST.group.card).toBe(MENU_GROUP.card)
+    expect(MESSAGE_LIST.heading.card).toBe(`${MENU_GROUP.cardHeading} px-1.5`)
+    expect(MESSAGE_LIST.heading.sheet).toBe(MENU_GROUP.sheetHeading)
+    expect(MESSAGE_LIST.rows).toBe(LAYER_ROW.cardRows)
+    for (const recipe of [MESSAGE_LIST.rows, MESSAGE_LIST.row.card, MESSAGE_LIST.row.sheet, MESSAGE_LIST.words]) {
+      expect(recipe).not.toMatch(/(^|\s)(bg|border)-(warn|danger|info)/)
     }
+    expect(MESSAGE_LIST.words).toContain(TEXT.control)
   })
 
-  // The error box ran a heavier fill behind an opaque border while the other
-  // three shared one spelling, so the app shouted in a different shape than it
-  // warned in. One shape now, tone being the only thing that varies.
-  it('gives every notice tone the same box', () => {
-    const shape = (box: string) => box.replace(/(warn|danger|info)/g, 'TONE')
-
-    expect(new Set(Object.values(NOTICE).map(shape)).size).toBe(1)
-    expect(Object.values(NOTICE)).toHaveLength(3)
-    expect(NOTICE.warn).toContain(RADIUS.control)
+  // A desk's card is 340px, so a sentence wraps inside it rather than
+  // running the card across the map, and never wider than its room.
+  it("stands a desk's list at 340px", () => {
+    expect(MESSAGE_LIST.card).toBe(`${MENU.list} w-85 max-w-full`)
+    expect(stepPx(MESSAGE_LIST.card, 'w')).toBe(340)
   })
 
-  // #253. The dismiss × inherits its box's STATUS color, so neither part of
-  // the recipe may set a resting color of its own — one would override the
-  // voice on every box at once. A bare glyph since record 0222, as every ×
-  // inside a card is, so the ratios are the inherited glyph on the box's own
-  // tint over the panel; literals so a fill or STATUS change fails here and
-  // forces a re-measurement rather than inheriting a stale claim.
-  const DISMISS_MEASURED = { warn: 10.53, error: 5.56, info: 8.68 }
-
-  it('dismisses in the voice of the box it sits in', () => {
-    expect(NOTICE_DISMISS.button).not.toMatch(/(^|\s)text-/)
-    expect(NOTICE_DISMISS.pill).not.toMatch(/(^|\s)(text|bg)-/)
-    const panel = dark('panel')
-    const glyph = (tone: 'warn' | 'error' | 'info') =>
-      ratio(dark(token(STATUS[tone], 'text')), dark(token(NOTICE[tone], 'bg'), panel))
-    expect({ warn: glyph('warn'), error: glyph('error'), info: glyph('info') }).toEqual(DISMISS_MEASURED)
-    for (const [tone, r] of Object.entries(DISMISS_MEASURED)) {
-      expect(r, `${tone} glyph must clear the 3:1 asked of a UI glyph`).toBeGreaterThanOrEqual(3)
-    }
+  // A row's words stand at a menu row's 10px from the card's edge: the list's
+  // 4px and the row's 6px.
+  it("sets a desk's row at a menu row's inset", () => {
+    expect(stepPx(MENU.list, 'px') + stepPx(MESSAGE_LIST.row.card, 'px')).toBe(10)
+    for (const row of [MESSAGE_LIST.row.card, MESSAGE_LIST.row.sheet]) expect(row).toContain('items-start')
   })
 
-  // The Analyze button sits directly above the notices, so the 44px touch
-  // target must grow the box in-flow rather than positioning itself over the
-  // button's bottom edge. The glyph's own box is the separate, smaller part,
-  // and bare (record 0222), so one recipe sits on all three tints.
-  it('earns its touch target by growing the box, not by overhanging it', () => {
-    expect(NOTICE_DISMISS.button).toContain(TAP.action)
-    expect(ICON_DISMISS.button).toContain(FOCUS_RING)
-    expect(NOTICE_DISMISS.button).not.toContain('absolute')
-    expect(NOTICE_DISMISS.pill).not.toContain(RADIUS.pill)
-    expect(NOTICE_DISMISS.pill).not.toMatch(/(^|\s)bg-/)
-  })
-
-  // The X rests hidden and appears when its own message is pointed at, so a
-  // bulleted box does not open with a column of pills. Every reveal path must
-  // exist together: the row hover for a mouse, focus for a keyboard, and
-  // `touch:` unconditionally — where hover does not exist, a hover-only
-  // control is a control that does not exist (the tooltip rule, applied to a
-  // button). The row's group must be NAMED: the button's own `group` feeds
-  // the pill's hover, and an unnamed row group would hand the pill every row
-  // hover in the box.
-  it('hides the X until its message is pointed at, and never on touch', () => {
-    expect(NOTICE_DISMISS.button).toContain('opacity-0')
-    expect(NOTICE_DISMISS.button).toContain('group-hover/notice:opacity-100')
-    expect(NOTICE_DISMISS.button).toContain('focus-visible:opacity-100')
-    expect(NOTICE_DISMISS.button).toContain('touch:opacity-100')
-    expect(NOTICE_DISMISS.row).toContain('group/notice')
-  })
-
-  // The row's lift is the binding between a message and its X — in a stack of
-  // messages the X alone does not say which one it belongs to. Hue-free like
-  // the pill, and one step quieter than it, so the resting pill still reads
-  // as the control on the lifted row.
-  it('binds the X to its message with a hue-free lift', () => {
-    expect(darkStep(token(NOTICE_DISMISS.row, 'hover:bg'))).toBe('white')
-    expect(NOTICE_DISMISS.row).not.toMatch(/(^|\s)text-/)
-    expect(NOTICE_DISMISS.row).toContain(RADIUS.control)
-  })
-
-  // The rule between two messages is the box's own border tint. A divider in
-  // any other shade would read as a second decision inside a box that has
-  // already made one, so the two are keyed alike and pinned to each other.
-  it('rules between messages in the tint the box is bordered in', () => {
-    const tones = Object.keys(NOTICE) as (keyof typeof NOTICE)[]
-    expect(tones).toHaveLength(3)
-    for (const tone of tones) {
-      const border = NOTICE[tone].split(' ').find((c) => /^border-[a-z]+-line$/.test(c))
-      expect(border, `${tone} must state a border to mirror`).toBeDefined()
-      expect(NOTICE_DIVIDER[tone].split(' ')).toContain(
-        (border as string).replace('border-', 'divide-'),
-      )
-    }
-  })
-
-  // The 6px each side of that rule is padding on the rows, because a gap would
-  // only ever fall BETWEEN rows and the rule is drawn at a row's top edge. The
-  // container then cancels what the first and last rows would add to the box,
-  // so a box holding one message is exactly as tall as it was.
-  it('clears the rule on both sides without growing a one-message box', () => {
-    for (const tone of Object.keys(NOTICE_DIVIDER) as (keyof typeof NOTICE)[]) {
-      expect(NOTICE_DIVIDER[tone]).toContain('divide-y')
-      expect(NOTICE_DIVIDER[tone]).toContain('-my-1.5')
-    }
-    expect(NOTICE_DISMISS.row).toContain('py-1.5')
-  })
-
-  // The message and its X are centred against each other, so the text sits
-  // level with the disc; the offset that used to pin the X to a wrapped
-  // message's first line is gone with the wrap it existed for.
-  it('sets the message level with the X it carries', () => {
-    expect(NOTICE_DISMISS.row).toContain('items-center')
-    expect(NOTICE_DISMISS.button).not.toContain('self-start')
-    // No unprefixed sideways margin: the one the button carries is the
-    // coarse-pointer overlay below, and a mouse must not inherit it.
-    expect(NOTICE_DISMISS.button).not.toMatch(/(^|\s)-m[lrx]?-/)
-  })
-
-  // A box with an X stands exactly as tall as one without (the maintainer,
-  // 2026-10-21 on PR #789): the button's negative block margins hand back
-  // everything past the message's line, the disc's overhang on a mouse and the
-  // 44px target's on touch, so the row is the line and its padding. The
-  // browser suite's `messages.spec.ts` measures the boxes themselves.
-  it('stands a box with an X as tall as one without', () => {
-    const rem = (name: string) => {
-      const value = palette.match(new RegExp(String.raw`--${name}:\s*([\d.]+)rem;`))
-      return Number(value![1]) * 16
-    }
-    const ratio = palette.match(/--text-xs--line-height:\s*calc\(1 \/ ([\d.]+)\);/)
-    for (const recipe of Object.values(NOTICE)) expect(recipe.split(' ')).toContain('text-xs')
-    const line = rem('text-xs') / Number(ratio![1])
-    expect(line).toBe(16)
-    const step = (recipe: string, cls: RegExp) => Number(recipe.match(cls)![1]) * 4
-    const disc = step(NOTICE_DISMISS.pill, /(?<![-\w])h-(\d+)(?:\s|$)/)
-    const target = step(TAP.action, /touch:min-h-(\d+)/)
-    const mouse = Number(NOTICE_DISMISS.button.match(/(?:^|\s)-my-([\d.]+)(?:\s|$)/)![1]) * 4
-    const touch = Number(NOTICE_DISMISS.button.match(/(?:^|\s)touch:-my-([\d.]+)(?:\s|$)/)![1]) * 4
-    expect(disc - 2 * mouse).toBe(line)
-    expect(target - 2 * touch).toBe(line)
-  })
-
-  // The 44px target and the 20px disc differ by 24px, and that difference used
-  // to be taken out of the message: a 257px column on a 360px panel, where the
-  // longest commit cue needs 267. The target reaches back over the tail of the
-  // text instead, which costs nothing because the text is not a target, and
-  // the disc does not move — the button's box still ends at the row's right
-  // edge. Only on a coarse pointer, where the target is 44px at all.
-  it('takes the touch target out of the text, not out of the column', () => {
-    const px = (recipe: string, cls: RegExp) => {
-      const step = recipe.match(cls)
-      return step ? Number(step[1]) * 4 : null
-    }
-    const target = px(TAP.action, /touch:min-w-(\d+)/)
-    const disc = px(NOTICE_DISMISS.pill, /(?<![-\w])w-(\d+)/)
-    const overlay = px(NOTICE_DISMISS.button, /touch:-ml-(\d+)/)
-    expect(target).toBe(44)
-    expect(disc).toBe(20)
-    expect(overlay).toBe((target as number) - (disc as number))
-    // The visible distance from the disc to the last word is the row's gap,
-    // which the overlay must not eat.
-    expect(NOTICE_DISMISS.row).toContain('gap-2')
+  // The mark is 14px and the × 12px on a 16px first line, each set down by
+  // half the difference so it centres on that line however many the words
+  // wrap to.
+  it('centres the mark and the × on the first line', () => {
+    expect(ICON.inline).toBe('h-3.5 w-3.5')
+    expect(MESSAGE_MARK.row).toContain('mt-px')
+    expect(ICON[ICON_DISMISS.glyph]).toBe('h-3 w-3')
+    expect(MESSAGE_LIST.dismiss).toBe(`${ICON_DISMISS.button} mt-0.5`)
   })
 })
 
@@ -3146,34 +3014,63 @@ describe('the phone chrome\'s hit areas', () => {
   })
 
   it('leaves the Analyze button at 56, over the floor already', () => {
-    expect(steps(MAP_FAB, /(?:^|\s)h-(\d+)(?:\s|$)/)).toBe(56)
+    expect(steps(ANALYZE_SPLIT.fab, /(?:^|\s)h-(\d+)(?:\s|$)/)).toBe(56)
   })
 })
 
-// The phone's Analyze (#696; record 0135): Material's extended floating
-// action button, on the panel's primary fill and gate.
-describe('the Analyze button on a phone', () => {
+// Analyze and the message count as one split (PR 1048, record 0377): a
+// chip's capsule at the end of a desk's chip row, and Material's extended
+// floating action button on a phone (#696; record 0135).
+describe('the Analyze split', () => {
   const tokens = (recipe: string) => recipe.split(/\s+/).filter(Boolean)
 
-  // The slot places the button and its badge together (record 0208); the
-  // button itself is the slot's box, so the badge's corner is its corner.
-  it('is 56px tall with a 16px corner, in a slot 16px off the right edge', () => {
-    expect(tokens(MAP_FAB)).toEqual(expect.arrayContaining(['relative', 'h-14', 'rounded-2xl']))
-    expect(tokens(MAP_FAB_SLOT)).toEqual(['absolute', 'right-4', LAYER.mapControls])
-    expect(MAP_FAB).not.toMatch(/(^|\s)(absolute|right-|z-)/)
-    expect(MAP_FAB).toContain(ELEVATION.overlay)
+  // One outline around both halves, the halves clipped to its corners, so
+  // each lights to the shell's curve and a focus ring is drawn inside it.
+  it('holds both halves in one clipped outline on the chips\' surface', () => {
+    for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
+      expect(tokens(shell)).toEqual(expect.arrayContaining(['relative', 'flex', 'overflow-hidden', 'border', 'border-edge', 'bg-floating']))
+    }
+    for (const half of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.runFab, ANALYZE_SPLIT.countFab]) {
+      expect(half).toContain(FOCUS_RING_INSET)
+    }
   })
 
-  // A press shows on the button itself (TJ, 2026-10-14), Material's way: a
-  // state layer of the label's ink at 12% and the shadow dropping a step, on a mouse and a
-  // finger alike, and never on a disabled button.
-  it('shows a press with a state layer and a lower shadow', () => {
-    const t = tokens(MAP_FAB)
+  // A desk's is a chip: 32px, a pill, the chips' resting shadow.
+  it("stands a desk's split as a chip", () => {
+    expect(tokens(ANALYZE_SPLIT.chip)).toEqual(expect.arrayContaining(['h-8', RADIUS.pill, ELEVATION.raised]))
+    for (const half of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.countChip]) expect(half).toContain(CONTROL_SIZE)
+  })
+
+  // A phone's is 56px with a 16px corner, in a slot 16px off the right edge,
+  // at the deepest shadow; the slot places it, so the split keeps its shape.
+  it("stands a phone's split 56px tall with a 16px corner, in a slot 16px off the right edge", () => {
+    expect(tokens(ANALYZE_SPLIT.fab)).toEqual(expect.arrayContaining(['h-14', 'rounded-2xl', ELEVATION.overlay]))
+    expect(tokens(MAP_FAB_SLOT)).toEqual(['absolute', 'right-4', LAYER.mapControls])
+    expect(ANALYZE_SPLIT.fab).not.toMatch(/(^|\s)(absolute|right-|z-)/)
+    for (const half of [ANALYZE_SPLIT.runFab, ANALYZE_SPLIT.countFab]) expect(half).toContain(TEXT.cta)
+  })
+
+  // The run half wears the accent fill under its white label at either width
+  // (record 0368), whose measurements are the accent fill's, pinned above.
+  it('fills the run half in the accent under its white label', () => {
+    for (const recipe of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.runFab]) {
+      expect(token(recipe, 'bg')).toBe('accent')
+      expect(token(recipe, 'text')).toBe('on-fill')
+      expect(token(recipe, 'hover:bg')).toBe('accent-hover')
+    }
+    expect(TOKENS).not.toContain('act')
+  })
+
+  // A press shows on a phone's run half itself (TJ, 2026-10-14), Material's
+  // way: a state layer of the label's ink at 12% and the shadow dropping a
+  // step, and never on a disabled button.
+  it("shows a press on a phone's run half with a state layer and a lower shadow", () => {
+    const t = tokens(ANALYZE_SPLIT.runFab)
     expect(t).toEqual(
       expect.arrayContaining([
         'after:absolute',
         'after:inset-0',
-        `after:bg-${token(MAP_FAB, 'text')}`,
+        `after:bg-${token(ANALYZE_SPLIT.runFab, 'text')}`,
         'after:opacity-0',
         'enabled:active:after:opacity-[0.12]',
         'after:pointer-events-none',
@@ -3184,19 +3081,25 @@ describe('the Analyze button on a phone', () => {
     expect(t.some((c) => c.startsWith('disabled:') || c === 'active:after:opacity-[0.12]')).toBe(false)
   })
 
-  // The panel's Analyze fill, the accent under its white label (record 0368);
-  // the call to action's type; the panel's grey from the call site.
-  it('wears the panel\'s Analyze fill and the call to action\'s type', () => {
-    for (const utility of ['bg', 'text', 'hover:bg']) expect(token(MAP_FAB, utility)).toBe(token(BUTTON_ANALYZE, utility))
-    for (const part of [FOCUS_RING, TEXT.cta]) expect(MAP_FAB).toContain(part)
-    expect(phoneFootSource).toContain('${MAP_FAB} ${DISABLED} ${BLOCKED}')
+  // The count half lights as a trigger does while its list is out, and the
+  // mark on it turns the fill's label colour with it.
+  it('lights the count half as a trigger lights', () => {
+    for (const half of [ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.countFab]) {
+      expect(tokens(half)).toEqual(expect.arrayContaining(['group/count', 'aria-expanded:bg-accent', 'aria-expanded:text-on-fill', 'tabular-nums']))
+    }
+    expect(MESSAGE_MARK.count).toContain('group-aria-expanded/count:text-on-fill')
   })
 
-  // Both words in one grid cell, so the width is the wider word's.
-  it('reserves the wider word\'s width by stacking both', () => {
-    expect(tokens(MAP_FAB_WORDS.cell)).toEqual(['grid', 'place-items-center', '[&>*]:col-start-1', '[&>*]:row-start-1'])
-    expect(MAP_FAB_WORDS.hidden).toBe('invisible')
-    expect(phoneFootSource).toContain('aria-hidden="true" className={MAP_FAB_WORDS.hidden}')
+  // The hairline between the halves is the search pill's own.
+  it("draws the search pill's rule between the halves", () => {
+    expect(ANALYZE_SPLIT.rule.rest).toBe(`${MAP_PILL_RULE.rest} self-center`)
+    expect(ANALYZE_SPLIT.rule.lit).toBe(`${MAP_PILL_RULE.lit} self-center`)
+  })
+
+  // Every word in one grid cell, so the run half is the widest word's width.
+  it('reserves the widest word\'s width by stacking them', () => {
+    expect(tokens(ANALYZE_SPLIT.words)).toEqual(['grid', 'place-items-center', '[&>*]:col-start-1', '[&>*]:row-start-1'])
+    expect(ANALYZE_SPLIT.wordHidden).toBe('invisible')
   })
 })
 
@@ -3247,56 +3150,33 @@ describe('the bottom sheet', () => {
 // A recipe's classes, for the phone chrome checks below.
 const words = (recipe: string) => recipe.split(/\s+/).filter(Boolean)
 
-// The count on the Analyze button (#786; record 0208): a 20px disc at the
-// button's corner, filled in the worst message's ink with the digit in the
-// panel's colour, so the fill is the colour a notice's text would be and the
-// digit stands out on it in either theme. The same badge on the panel's
-// button at a desk and on the map's on a phone.
-describe('the message badge', () => {
-  // The digit on each fill, in each theme, measured on the hex the browser
-  // paints; literals so a token change fails here and forces a re-measurement
-  // rather than inheriting a stale claim.
-  const MEASURED = {
-    dark: { error: 5.06, warn: 10.1, info: 8.77 },
-    light: { error: 8.33, warn: 6.31, info: 8.35 },
-  }
-
-  // A 20px disc inside a 2px edge, which is a border so the button is the 24px
-  // a target owes (WCAG 2.5.8, Lighthouse's target-size audit), standing
-  // where the disc and a ring outside it stood.
-  it('is a 20px pill edged in the panel, a 24px button at the button\'s corner, 44px to a finger', () => {
-    const t = words(MESSAGE_BADGE.base)
-    expect(t).toEqual(
-      expect.arrayContaining([
-        'absolute',
-        '-right-2.5',
-        '-top-2.5',
-        'h-6',
-        'min-w-6',
-        RADIUS.pill,
-        'border-2',
-        'border-panel',
-        'font-bold',
-        'tabular-nums',
-        ...words(MICRO_SIZE),
-        ...words(FOCUS_RING),
-      ]),
-    )
-    expect(t).not.toContain('ring-2')
-    // 24px plus 10px each side on touch: the 44px a finger needs, drawn by
-    // nothing (`touch:before:-inset-2.5`), so the disc stays a disc.
-    expect(t).toEqual(expect.arrayContaining(['touch:before:absolute', 'touch:before:-inset-2.5', "touch:before:content-['']"]))
-    expect(MESSAGE_BADGE.slot).toBe('relative')
-    // The phone's slot is the positioned box, so the badge's corner is the
-    // button's there too.
-    expect(words(MAP_FAB_SLOT)).toContain('absolute')
+// The mark a message wears (PR 1048, record 0377): a kind's ink, told by
+// shape as well, before its words in the list and on the split's count.
+describe('the message mark', () => {
+  // An error, a warning and a note wear the status inks; a change wears the
+  // accent's ink, the map's pending dots' colour.
+  it("wears the status inks, and a change the accent's", () => {
+    for (const tone of ['error', 'warn', 'info'] as const) expect(MESSAGE_MARK[tone]).toBe(STATUS[tone])
+    expect(MESSAGE_MARK.pending).toBe(ACCENT.text)
   })
 
-  // #834: a message arriving swells the disc and spreads a ring of its own
+  // A mark is a graphic, so it owes 3:1 (WCAG 1.4.11) on the count's surface
+  // and on the menu's, in both themes.
+  it('clears 3:1 on the count and the list in both themes', () => {
+    for (const tone of ['error', 'warn', 'pending', 'info'] as const) {
+      const ink = token(MESSAGE_MARK[tone], 'text')
+      for (const ground of ['floating', 'raised']) {
+        expect(ratio(dark(ground), dark(ink)), `${tone} on ${ground}, dark`).toBeGreaterThanOrEqual(3)
+        expect(ratio(light(ground), light(ink)), `${tone} on ${ground}, light`).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  // #834: a message arriving swells the mark and spreads a ring of its own
   // colour, under reduced motion not at all. Two spellings of one animation,
-  // which the badge alternates, since a new name is what restarts one.
+  // which the count alternates, since a new name is what restarts one.
   it('moves once on arrival, in two names of one animation, and only when motion is welcome', () => {
-    const { arrivalOdd: a, arrivalEven: b } = MESSAGE_BADGE
+    const { arrivalOdd: a, arrivalEven: b } = MESSAGE_MARK
     expect(words(a)).toEqual(['motion-safe:animate-badge-bump-a', 'motion-safe:after:animate-badge-ripple-a'])
     expect(b).toBe(a.replace(/-a\b/g, '-b'))
     // Each name is a theme animation with its keyframes, and the pair match:
@@ -3317,53 +3197,20 @@ describe('the message badge', () => {
       expect(frames(`badge-${motion}-a`)).toBeTruthy()
       expect(frames(`badge-${motion}-a`)!.replace('-a', '-b')).toBe(frames(`badge-${motion}-b`))
     }
-    // The ring is the disc's own fill, under the digit, and invisible at rest.
-    expect(words(MESSAGE_BADGE.base)).toEqual(
-      expect.arrayContaining(['isolate', 'after:absolute', 'after:-z-10', 'after:bg-inherit', 'after:opacity-0', 'after:pointer-events-none']),
+    // The ring is the mark's own ink, under the glyph, and invisible at rest.
+    expect(words(MESSAGE_MARK.count)).toEqual(
+      expect.arrayContaining(['isolate', 'after:absolute', 'after:-z-10', 'after:bg-current', 'after:opacity-0', 'after:pointer-events-none']),
     )
-  })
-
-  it('fills in the severity\'s ink with the panel\'s digit, clearing AA in both themes', () => {
-    const measured = { dark: {} as Record<string, number>, light: {} as Record<string, number> }
-    for (const tone of ['error', 'warn', 'info'] as const) {
-      const fill = token(MESSAGE_BADGE[tone], 'bg')
-      expect(MESSAGE_BADGE[tone]).toBe(`bg-${fill} text-panel`)
-      // The fill is the ink a notice of that severity writes in.
-      expect(fill).toBe(token(STATUS[tone], 'text'))
-      measured.dark[tone] = ratio(dark('panel'), dark(fill))
-      measured.light[tone] = ratio(light('panel'), light(fill))
-    }
-    expect(measured).toEqual(MEASURED)
-    for (const theme of Object.values(MEASURED)) {
-      for (const [tone, r] of Object.entries(theme)) {
-        expect(r, `the ${tone} digit must clear the 4.5:1 asked of text`).toBeGreaterThanOrEqual(4.5)
-      }
-    }
   })
 })
 
-// A blocked Analyze and the line under its field (record 0208).
-describe('a blocked Analyze and the message list', () => {
+// A blocked Analyze (record 0208).
+describe('a blocked Analyze', () => {
   // Greyed the way a disabled button is, under aria-disabled rather than
   // disabled, so it stays a button a press can open the list from.
   it('greys a blocked button as a disabled one is greyed', () => {
     expect(BLOCKED).toBe('aria-disabled:opacity-40')
     expect(DISABLED).toContain('disabled:opacity-40')
-  })
-
-  it('stacks the list\'s boxes on the menu\'s list inset at a desk', () => {
-    expect(MESSAGE_LIST.card).toBe(`${MENU.list} space-y-2`)
-    expect(MESSAGE_LIST.sheet).toBe('space-y-2 py-2')
-  })
-
-  // The message list takes the width of the slot the button and its badge
-  // share (#803, record 0233), which is the controls card less its two edges
-  // and the footer's gutters, so the 82-character over-cap sentence wraps
-  // inside it rather than running the list past the card's right edge.
-  it("stands the message list at the Analyze slot's width, 327px in the controls card", () => {
-    expect(panelFooterSource).toMatch(/anchorRef: slotRef,\s*widthRef: slotRef,/)
-    const gutterPx = Number(panelFooterSource.match(/`px-(\d+) py-4 border-t \$\{PANEL_EDGE\}/)![1]) * 4
-    expect(DESK_CARD_W_PX - 2 - 2 * gutterPx).toBe(327)
   })
 })
 
@@ -3411,22 +3258,6 @@ describe('the safe area', () => {
   // for the band tells the shade, which then still meets the bottom edge.
   it('drops the end shade by the band a scroller names', () => {
     expect(indexCss).toMatch(/bottom: calc\(-1 \* var\(--scroll-shadow-bleed, 0px\) - var\(--scroll-shadow-end-inset, 0px\)\)/)
-  })
-})
-
-// Analyze wears the accent fill (record 0368, retiring record 0360's
-// alpenglow): the primary button itself in the panel, and the same fill and
-// label on a phone's floating button, whose measurements are the accent
-// fill's, pinned with the accent above.
-describe('the Analyze buttons', () => {
-  it('wear the accent fill under its white label', () => {
-    expect(BUTTON_ANALYZE).toBe(BUTTON_PRIMARY)
-    for (const recipe of [BUTTON_ANALYZE, STYLES.MAP_FAB]) {
-      expect(token(recipe, 'bg')).toBe('accent')
-      expect(token(recipe, 'text')).toBe('on-fill')
-      expect(token(recipe, 'hover:bg')).toBe('accent-hover')
-    }
-    expect(TOKENS).not.toContain('act')
   })
 })
 
@@ -5486,27 +5317,20 @@ describe('the light theme', () => {
     expect(ratio(hex(PANEL_EDGE, 'border'), FLOATING)).toBe(4.24)
   })
 
-  // Notices: each ink on its own tint and on the panel, which the dismiss
-  // glyph stands on too.
-  it('keeps every notice ink at 4.5:1 or better on its tint and the panel', () => {
-    const tones = { warn: [5.85, 6.31], error: [7.24, 8.33], info: [7.44, 8.35] }
-    for (const [tone, [onTint, onPanel]] of Object.entries(tones)) {
+  // The status inks on the panel and on the menu's raised card, where the
+  // message list's marks stand.
+  it('keeps every status ink at 4.5:1 or better on the panel', () => {
+    const tones = { warn: 6.31, error: 8.33, info: 8.35 }
+    for (const [tone, onPanel] of Object.entries(tones)) {
       const ink = hex(STATUS[tone as keyof typeof STATUS], 'text')
-      const tint = hex(NOTICE[tone as keyof typeof NOTICE], 'bg')
-      expect(ratio(ink, tint), tone).toBe(onTint)
       expect(ratio(ink, PANEL), tone).toBe(onPanel)
-      // The rule is the ink at 38% over the tint, the theme lab's derivation.
-      expect(hex(NOTICE[tone as keyof typeof NOTICE], 'border')).toBe(over(ink, 0.38, tint))
     }
-    // The warning ink also stands bare, off any tint: the grid's waiting line
+    // The warning ink also stands bare elsewhere: the grid's waiting line
     // on the floating legend, the comparison's notes on the raised results
     // bar, the search notice on the well. Amber-800 since PR #733.
     const warn = hex(STATUS.warn, 'text')
     expect([FLOATING, RAISED, WELL].map((g) => ratio(warn, g))).toEqual([6.75, 5.66, 7.09])
     expect(ratio(hex(STATUS.ok, 'text'), PANEL)).toBe(5.84)
-    // The dismiss ×, bare since record 0222, is its box's ink on the tint:
-    // the first ratio of each pair above.
-    expect(NOTICE_DISMISS.pill).not.toMatch(/(^|\s)bg-/)
   })
 
   // `MUTED` fades a working control, whose text still owes 4.5:1. The light

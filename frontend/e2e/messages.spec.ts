@@ -1,20 +1,21 @@
 import { test, expect, drawRing, expectRanked, message, resultRows, DESTINATION_NAMES, openControls, openSection } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
-// The Analyze button counts the panel's messages in a badge at its corner and
-// opens the one list that holds them (#786; record 0208): a card over the
-// button at a desk, a sheet headed Messages on a phone. A blocker greys the
-// button and leaves it live, so a press anywhere on it opens the list, and the
-// badge reads red (record 0210). Measured on the live page, since jsdom lays
-// nothing out.
+// Analyze and the message count are one split on the map (record 0377): the
+// count half wears the worst message's mark and opens the one list that holds
+// them, a card under the split at a desk and a sheet headed Messages on a
+// phone. A blocker greys the run half and leaves it live, so a press on it
+// opens the list, and the mark reads red (record 0210). A change since the
+// last analysis lists under its short label, its sentence kept for the live
+// region. Measured on the live page, since jsdom lays nothing out.
 
 const RING = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
-const CUE = 'A new destination type requires a new analysis.'
+const CUE = 'Destination types'
 const NO_DESTINATION = 'Provide at least one destination to analyze.'
 
-const badge = (page: Page) => page.getByRole('button', { name: /^\d+ messages?$/ })
+const countHalf = (page: Page) => page.getByRole('button', { name: /^\d+ messages?$/ })
 const count = async (page: Page) =>
-  (await badge(page).count()) === 0 ? 0 : Number((await badge(page).getAttribute('aria-label'))!.split(' ')[0])
+  (await countHalf(page).count()) === 0 ? 0 : Number((await countHalf(page).getAttribute('aria-label'))!.split(' ')[0])
 const list = (page: Page) => page.getByRole('group', { name: 'Messages' })
 
 // A message's row is its line of text and its padding, × or not, so a box
@@ -37,12 +38,12 @@ async function expectRowFitsItsLine(text: Locator) {
 test.describe('at a desk', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('a blocker greys Analyze, reads red on the badge, and opens the list from the button or the badge', async ({ page }) => {
+  test('a blocker greys Analyze, reads red on the count, and opens the list from either half', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     const analyze = page.getByRole('button', { name: 'Analyze', exact: true })
     // Nothing to analyze: greyed, not disabled, with the reason in the
-    // badge's count and nowhere in the panel but the live region's copy.
+    // count and nowhere in the panel but the live region's copy.
     // Playwright reads `aria-disabled` as disabled, so the press below is
     // forced, which is what a reader's finger does.
     await expect(analyze).toHaveAttribute('aria-disabled', 'true')
@@ -60,10 +61,11 @@ test.describe('at a desk', () => {
       probe.remove()
       return ink
     })
-    expect(await badge(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(danger)
+    expect(await countHalf(page).locator('svg').first().evaluate((el) => getComputedStyle(el).color)).toBe(danger)
     await expect(list(page)).toHaveCount(0)
 
-    // A press on the greyed button opens the list over it, at least its width.
+    // A press on the greyed button opens the list under the split, at least
+    // the split's width.
     await analyze.click({ force: true })
     await expect(list(page)).toBeVisible()
     await expect(list(page).getByText(NO_DESTINATION)).toBeVisible()
@@ -72,17 +74,18 @@ test.describe('at a desk', () => {
     await expect(row.getByRole('button', { name: 'Dismiss notice' })).toHaveCount(0)
     await expectRowFitsItsLine(list(page).getByText(NO_DESTINATION))
     const card = (await list(page).locator('..').boundingBox())!
-    const button = (await analyze.boundingBox())!
+    const button = (await analyze.locator('..').boundingBox())!
     expect(card.width).toBeGreaterThanOrEqual(button.width - 0.5)
+    expect(card.y).toBeGreaterThan(button.y + button.height - 0.5)
     console.log(`desk list: ${JSON.stringify({ card, button })}`)
-    // Escape closes it and the badge says so.
+    // Escape closes it and the count half says so.
     await page.keyboard.press('Escape')
     await expect(list(page)).toHaveCount(0)
-    await expect(badge(page)).toHaveAttribute('aria-expanded', 'false')
-    await badge(page).click()
+    await expect(countHalf(page)).toHaveAttribute('aria-expanded', 'false')
+    await countHalf(page).click()
     await expect(list(page)).toBeVisible()
-    await expect(badge(page)).toHaveAttribute('aria-expanded', 'true')
-    await badge(page).click()
+    await expect(countHalf(page)).toHaveAttribute('aria-expanded', 'true')
+    await countHalf(page).click()
     await expect(list(page)).toHaveCount(0)
 
     // A ring and a type clear the blocker: the button is live and the line
@@ -93,7 +96,7 @@ test.describe('at a desk', () => {
     await expect(page.getByText(NO_DESTINATION)).toHaveCount(0)
   })
 
-  test('a cue after a report joins the badge, opens boxed, and its × takes it away', async ({ page }) => {
+  test('a change after a report joins the count, lists under its label, and its × takes it away', async ({ page }) => {
     await page.goto(RING)
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     const analyze = page.getByRole('button', { name: 'Analyze', exact: true })
@@ -104,8 +107,8 @@ test.describe('at a desk', () => {
     const before = await count(page)
     await openSection(page, 'Destinations')
     await page.getByRole('checkbox', { name: 'Lakes', exact: true }).check()
-    await expect(badge(page)).toHaveAttribute('aria-label', `${before + 1} message${before + 1 === 1 ? '' : 's'}`)
-    await badge(page).click()
+    await expect(countHalf(page)).toHaveAttribute('aria-label', `${before + 1} message${before + 1 === 1 ? '' : 's'}`)
+    await countHalf(page).click()
     await expect(list(page).getByText(CUE)).toBeVisible()
     await expectRowFitsItsLine(list(page).getByText(CUE))
     await list(page).getByText(CUE).locator('..').getByRole('button', { name: 'Dismiss notice' }).click()
@@ -113,9 +116,9 @@ test.describe('at a desk', () => {
     if (before === 0) {
       // The list goes with its last message.
       await expect(list(page)).toHaveCount(0)
-      await expect(badge(page)).toHaveCount(0)
+      await expect(countHalf(page)).toHaveCount(0)
     } else {
-      await expect(badge(page)).toHaveAttribute('aria-label', `${before} message${before === 1 ? '' : 's'}`)
+      await expect(countHalf(page)).toHaveAttribute('aria-label', `${before} message${before === 1 ? '' : 's'}`)
     }
   })
 })
@@ -127,17 +130,18 @@ for (const [width, height] of [
   test.describe(`on a phone at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
-    test('the badge rides the map\'s Analyze button and opens the messages as a sheet', async ({ page }) => {
+    test('the count rides the map\'s Analyze and opens the messages as a sheet', async ({ page }) => {
       await page.goto('/')
       await expect(page.locator('.maplibregl-canvas')).toBeVisible()
       const fab = page.locator('[data-tour="analyze"]')
       await expect(fab).toHaveAttribute('aria-disabled', 'true')
-      // The badge stands at the button's corner, inside the same slot.
-      const b = (await badge(page).boundingBox())!
+      // The count half stands beside the run half, inside the same shell.
+      const b = (await countHalf(page).boundingBox())!
       const f = (await fab.boundingBox())!
-      console.log(`phone badge ${width}x${height}: ${JSON.stringify({ badge: b, fab: f })}`)
-      expect(b.x + b.width).toBeGreaterThan(f.x + f.width)
-      expect(b.y).toBeLessThan(f.y)
+      console.log(`phone split ${width}x${height}: ${JSON.stringify({ count: b, run: f })}`)
+      expect(b.x).toBeGreaterThanOrEqual(f.x + f.width - 0.5)
+      expect(Math.abs(b.y - f.y)).toBeLessThan(1)
+      expect(b.x + b.width).toBeLessThanOrEqual(width - 16 + 0.5)
       // A press on the greyed button opens the sheet, headed Messages, with
       // the blocker and no × on it; Done closes it. Forced, since Playwright
       // reads `aria-disabled` as disabled.
@@ -150,14 +154,14 @@ for (const [width, height] of [
       await expectRowFitsItsLine(sheet.getByText(NO_DESTINATION))
       await sheet.getByRole('button', { name: 'Done' }).tap()
       await expect(sheet).toHaveCount(0)
-      // And the badge itself.
-      await badge(page).tap()
+      // And the count half itself.
+      await countHalf(page).tap()
       await expect(sheet).toBeVisible()
       await page.touchscreen.tap(width / 2, 30)
       await expect(sheet).toHaveCount(0)
     })
 
-    test('a dismissed cue leaves the sheet and the badge', async ({ page }) => {
+    test('a dismissed change leaves the sheet and the count', async ({ page }) => {
       await page.goto(RING)
       await expect(page.locator('.maplibregl-canvas')).toBeVisible()
       await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
@@ -167,8 +171,8 @@ for (const [width, height] of [
       const controls = page.getByRole('dialog', { name: 'Controls' })
       await controls.getByRole('checkbox', { name: 'Lakes', exact: true }).check()
       await controls.getByRole('button', { name: 'Done' }).tap()
-      await expect(badge(page)).toHaveAttribute('aria-label', `${before + 1} message${before + 1 === 1 ? '' : 's'}`)
-      await badge(page).tap()
+      await expect(countHalf(page)).toHaveAttribute('aria-label', `${before + 1} message${before + 1 === 1 ? '' : 's'}`)
+      await countHalf(page).tap()
       const sheet = page.getByRole('dialog', { name: 'Messages' })
       await expect(sheet.getByText(CUE)).toBeVisible()
       // As tall as a blocker's row, and a finger's target: 44 wide and 32
@@ -182,7 +186,7 @@ for (const [width, height] of [
       await expect(sheet.getByText(CUE)).toHaveCount(0)
       if (before === 0) {
         await expect(sheet).toHaveCount(0)
-        await expect(badge(page)).toHaveCount(0)
+        await expect(countHalf(page)).toHaveCount(0)
       }
     })
   })

@@ -11,6 +11,7 @@ import MapRows from './MapRows'
 import MapCorner from './MapCorner'
 import ScoreInfo, { ScoreInfoButton } from './ScoreInfo'
 import PhoneFoot from './PhoneFoot'
+import AnalyzeSplit from './AnalyzeSplit'
 import type { Analysis } from '../hooks/useAnalyze'
 import type { DestinationInputs } from '../hooks/useDestinationInputs'
 import type { DrawMode } from '../hooks/useDrawMode'
@@ -127,11 +128,11 @@ export interface MapStageProps {
   onCloseControls: () => void
   /** The summary chip's words: the window and the model (`controlsSummary`). */
   controlsSummary: ControlsSummary
-  /** The panel's messages and Analyze gate (`usePanelMessages`), which the phone's Analyze button and its badge read (record 0208). */
+  /** The panel's messages and Analyze gate (`usePanelMessages`), which Analyze and its count read at either width (record 0377). */
   messages: PanelMessages
-  /** What the panel's Analyze reads (#736, `actionWord`), which the phone's button reads too. */
+  /** What Analyze reads (#736, `actionWord`). */
   actionWord: ActionWord
-  /** The panel's Analyze command, which the phone's Analyze button calls. */
+  /** The panel's Analyze command, which Analyze on the map calls. */
   onAnalyze: () => void
   /** The tutorial holds the Layers menu open for its step (#536). */
   layersForcedOpen: boolean
@@ -454,13 +455,24 @@ export default function MapStage({
         controlsSummary={controlsSummary}
         layers={layers}
         legend={legendChip}
+        analyze={
+          isDesktop ? (
+            <AnalyzeSplit
+              size="chip"
+              analyzeEnabled={messages.analyzeEnabled}
+              word={actionWord}
+              onAnalyze={onAnalyze}
+              messages={messages}
+            />
+          ) : undefined
+        }
         covered={layout.overMapRows}
       />
       {/* A desk's map buttons, credit line and scale, in the map's
           bottom-right corner (record 0174). */}
       {isDesktop && <MapCorner onSlots={setCornerSlots} />}
-      {/* The foot of a phone's map: the Analyze button (record 0135) with
-          the message badge at its corner (record 0208). */}
+      {/* The foot of a phone's map: Analyze and its message count (record
+          0135, record 0377). */}
       {!isDesktop && (
         <PhoneFoot
           fabBottomPx={fabBottom}

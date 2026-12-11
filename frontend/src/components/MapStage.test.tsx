@@ -63,6 +63,15 @@ vi.mock('./PhoneFoot', () => ({
     </div>
   ),
 }))
+vi.mock('./AnalyzeSplit', () => ({
+  default: (props: { size: string; analyzeEnabled: boolean; word: string; onAnalyze: () => void; messages: { count: number } }) => (
+    <div data-testid="split" data-size={props.size} data-word={props.word} data-count={String(props.messages.count)}>
+      <button onClick={props.onAnalyze} disabled={!props.analyzeEnabled}>
+        Analyze
+      </button>
+    </div>
+  ),
+}))
 vi.mock('./MapRows', () => ({
   default: (props: {
     desk: boolean
@@ -74,6 +83,7 @@ vi.mock('./MapRows', () => ({
     controlsSummary: { window: string; model: string }
     layers: ReactNode
     legend: ReactNode
+    analyze?: ReactNode
     covered: boolean
     card?: (search: ReactNode) => ReactNode
   }) => (
@@ -89,6 +99,7 @@ vi.mock('./MapRows', () => ({
       <div data-testid="terrain" ref={props.onTerrainSlot} />
       <div data-testid="locate" ref={props.onLocateSlot} />
       {props.layers}
+      {props.analyze}
       {props.legend}
       <div data-testid="compass" ref={props.onCompassSlot} />
     </div>
@@ -462,18 +473,25 @@ describe('MapStage', () => {
     expect(stage().className).not.toContain(MAP_EDGE.belowRows)
   })
 
-  // The foot of a phone's map (#696): the Analyze button with the badge,
-  // on the panel's own gate, command and messages. A desk has none.
-  it('stands the Analyze button on a phone only, on the panel\'s gate, command and messages', () => {
+  // Analyze and its count on the panel's own gate, command and messages
+  // (record 0377): the end of a desk's chip row, and a phone's foot (#696).
+  it("stands Analyze in a desk's rows and at a phone's foot, on the panel's gate, command and messages", () => {
     const onAnalyze = vi.fn()
-    const { rerender } = render(<MapStage {...props({ onAnalyze })} />)
+    const { rerender } = render(<MapStage {...props({ onAnalyze, actionWord: 'Try again' })} />)
     expect(screen.queryByTestId('foot')).toBeNull()
+    expect(screen.getByTestId('rows').contains(screen.getByTestId('split'))).toBe(true)
+    expect(screen.getByTestId('split').dataset.size).toBe('chip')
+    expect(screen.getByTestId('split').dataset.word).toBe('Try again')
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
+    expect(onAnalyze).toHaveBeenCalledOnce()
+    onAnalyze.mockClear()
     const shut = panelMessages({
       analyzeEnabled: false,
       blocked: true,
       messages: [{ key: 'blocker:dates', text: 'Pick a date.', severity: 'info' }],
     })
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, onAnalyze, messages: shut })} />)
+    expect(screen.queryByTestId('split')).toBeNull()
     expect((screen.getByRole('button', { name: 'Analyze' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByTestId('foot').dataset.count).toBe('1')
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, onAnalyze })} />)

@@ -43,14 +43,17 @@ interface MapRowsProps {
   layers: ReactNode
   /** The Legend chip and its key (`MapLegend`). */
   legend: ReactNode
+  /** A desk's Analyze and its messages (`AnalyzeSplit`, record 0377), the row's last member. Absent on a phone, whose Analyze stands at the map's foot. */
+  analyze?: ReactNode
   /** A full-screen results sheet stands over the rows (#837), which are out of reach until it comes down. */
   covered?: boolean
 }
 
 /**
  * The map's rows across its top (#696; record 0135): the search bar at every
- * width (PR 1048), and under it (#714, record 0174) the chip row, the
- * controls summary, Legend and Layers. The row keeps that one shape from
+ * width (PR 1048), and under it (#714, record 0174) the chip row: the
+ * controls summary on a phone, Legend, Layers, and at a desk Analyze with
+ * its message count (record 0377). The row keeps that one shape from
  * arrival to results: Legend greys until it has a key to show rather than
  * coming and going. On a phone the locate button stands at the pill's right,
  * the 3D button beside it (#799), and the compass, while the map is turned or
@@ -87,6 +90,7 @@ export default function MapRows({
   controlsSummary,
   layers,
   legend,
+  analyze,
   covered = false,
 }: MapRowsProps) {
   const [searching, setSearching] = useState(false)
@@ -219,6 +223,10 @@ export default function MapRows({
             the map's left edge and covers less of it (TJ, 2026-10-18). */}
         {legend}
         {layers}
+        {/* A desk's one Analyze, always here, at the row's end: next to the
+            search a reader just used and the menus beside it, whether the
+            controls card is open or shut (record 0377). */}
+        {analyze}
         {/* The compass's on a phone, the row's empty right end under the
             locate button (record 0147): the map stands its own compass in it,
             which shows only while the map is turned or tilted. */}

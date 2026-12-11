@@ -27,7 +27,7 @@ describe('ScoreInfo', () => {
     render(<Info />)
     expect(screen.getByText('Bluebird score')).toBeTruthy()
     expect(screen.getByText(SCORE_RULE_TEXT)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open the Scoring page' }).getAttribute('href')).toBe(SCORING_PATH)
+    expect(screen.getByRole('link', { name: 'Scoring page' }).getAttribute('href')).toBe(SCORING_PATH)
   })
 
   it('closes on Escape', () => {

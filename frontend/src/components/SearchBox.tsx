@@ -29,12 +29,9 @@ import { pointerMoved } from '../utils/listbox'
 // there — and because the state that carries bad news is the one that has to be
 // legible over a busy basemap.
 //
-// The notice used to wear `NOTICE.warn`, which is a panel role: an amber tint at
-// 40% over whatever is behind it. Behind it here is the map and the Layers
-// button, which showed straight through the box (TJ, 2026-09-14). The menu
-// card's fill is opaque and stands on anything, and `STATUS.warn` keeps the
-// severity the tint used to carry — amber-300 read 7.15:1 on the slate-700 the
-// list stood on before, measured 2026-09-14, and more on the card's slate-800.
+// The notice stands on the menu card's opaque fill, because behind it is the
+// map and the Layers button, which a translucent tint showed straight through
+// (TJ, 2026-09-14). `STATUS.warn` carries the severity in its ink.
 //
 // The card is every menu's (`SURFACE_CHIP_CARD.menu`, record 0201), 4px under
 // the pill like every menu under its trigger. Only the surface is the menu's:

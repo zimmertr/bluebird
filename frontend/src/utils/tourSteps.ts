@@ -123,11 +123,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     anchor: 'analyze',
+    spot: 'control',
     title: 'Analyze',
     text: 'Fetch the forecast for every destination and rank them.',
-    // The whole footer at a desk, rule to edge, so it lights up like the
-    // sections above. A phone's Analyze is the map's button, which the
-    // Controls sheet stands over, so the step lowers the sheet.
+    // Analyze stands on the map at either width (record 0377): the end of a
+    // desk's chip row, and a phone's button, which the Controls sheet stands
+    // over, so the step lowers the sheet.
     place: 'map',
   },
   {
@@ -135,7 +136,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     spot: 'control',
     title: 'Messages',
     text: 'The number on Analyze counts messages about your settings. Select it to read them. While Analyze is greyed out, something must be fixed before it can run, and the messages say what.',
-    // On the Analyze button at either width, so it lives where that step does.
+    // On Analyze's count at either width, so it lives where that step does.
     place: 'map',
     reveal: 'messages',
     frames: ['messages-list'],
@@ -217,9 +218,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 ]
 
-// What a desk's controls card holds (record 0363): its three sections and
-// its footer, where Analyze and its badge stand at a desk.
-const DESK_CARD_ANCHORS: ReadonlySet<string> = new Set([...PANEL_SECTIONS, 'analyze', 'messages'])
+// What a desk's controls card holds (record 0363): its three sections.
+// Analyze and its count stand on the map (record 0377).
+const DESK_CARD_ANCHORS: ReadonlySet<string> = new Set(PANEL_SECTIONS)
 
 /**
  * What a step needs of the controls. At a desk they are a card over the map

@@ -112,11 +112,9 @@ function drawer(open: boolean, onClose = NOOP, over: Partial<ComponentProps<type
       areaCount={0}
       onFramePlace={NOOP}
       messages={MESSAGES}
-      onAnalyze={NOOP}
       autoAnalyze={false}
       capabilitiesSettled
       onAutoAnalyze={NOOP}
-      actionWord="Analyze"
       {...over}
     />
   )
@@ -232,8 +230,8 @@ describe('AppDrawer', () => {
     expect(screen.getByTestId('panel').textContent).toBe('point')
   })
 
-  // The messages are App's (record 0208), derived once for the panel and the
-  // phone's map: the drawer hands them through untouched.
+  // The messages are App's (record 0377), derived once for the panel and
+  // Analyze on the map: the drawer hands them through untouched.
   it('hands the panel the messages it is given', () => {
     const { rerender } = render(drawer(true))
     expect(screen.getByTestId('panel').dataset.messages).toBe('0')

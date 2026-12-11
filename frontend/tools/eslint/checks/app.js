@@ -242,12 +242,13 @@ export const APP = [
     // The map column draws what it is handed and runs no effect; the loading
     // card's clock is the card's own (analysis-overlay-clock). The rows render
     // at both widths since #714 and carry the Legend and Layers chips handed
-    // to them, and the phone's foot renders once beside them.
+    // to them and a desk's Analyze split, and the phone's foot renders once
+    // beside them.
     name: 'map-stage',
     files: ['src/components/MapStage.tsx'],
     ban: [{ selector: EFFECT, message: 'Run no effect in MapStage.' }],
     require: [
-      ...['AnalysisOverlay', 'MapLegend', 'MapRows', 'PhoneFoot', 'LayersPopover', 'TimelineTransport'].map((name) => ({
+      ...['AnalysisOverlay', 'MapLegend', 'MapRows', 'PhoneFoot', 'AnalyzeSplit', 'LayersPopover', 'TimelineTransport'].map((name) => ({
         selector: `JSXOpeningElement[name.name="${name}"]`,
         count: 1,
         message: `MapStage.tsx renders ${name} once.`,

@@ -93,7 +93,7 @@ describe('MetricsTable', () => {
   it("opens the score's rule from the (i) over the score's row", async () => {
     const { user } = render(<MetricsTable {...props()} />)
     await user.click(screen.getByRole('button', { name: 'About the Bluebird score' }))
-    expect(screen.getByRole('link', { name: 'Open the Scoring page' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Scoring page' })).toBeTruthy()
   })
 
   it('ranks by a new aggregate from the menu', async () => {

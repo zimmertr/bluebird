@@ -17,7 +17,7 @@ On PR #1048 a marker's card said `Score` and the number as text, then five bars 
 
 **`Analyzed` is the card's footer**, under both sections, so it stays when either is folded. **The facts row has no dots**: the type, the height and the slope stand apart on space alone.
 
-**The info button opens a popup**, not a tooltip, so a phone has it too: the one menu's card at a desk, a bottom sheet headed `Bluebird score` on a phone. It holds TJ's paragraph, the line `A serious problem takes 70 points from an hour. A dangerous one takes all 100.`, a table of where each factor turns `Fine`, `Serious` and `Dangerous`, and the link `Open the Scoring page`. At a desk the card has its own × beside the score's name.
+**The info button opens a popup**, not a tooltip, so a phone has it too: the one menu's card at a desk, a bottom sheet headed `Bluebird score` on a phone. It holds TJ's paragraph, the line `A serious problem takes 70 points from an hour. A dangerous one takes all 100.`, a table of where each factor turns `Fine`, `Serious` and `Dangerous`, and the sentence `More on the Scoring page.`, whose last words are the link (the maintainer, 2026-12-11). At a desk the card has its own × beside the score's name.
 
 **The (i) is in three places**: beside the score's name on a marker's card, over the Metrics section's score row, in the space the Min and Max headings leave at their left, and beside `Bluebird score` on the map legend's key while the score ranks. A reader meets the score in the panel and on the legend before any card. The results column's heading and the results title carry none.
 

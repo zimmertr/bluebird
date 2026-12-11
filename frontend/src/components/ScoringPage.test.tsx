@@ -13,7 +13,7 @@ describe('ScoringPage', () => {
     render(<ScoringPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'Scoring' })).toBeTruthy()
     expect(screen.getByText(SCORE_RULE_TEXT)).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'Open the Scoring page' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Scoring page' })).toBeNull()
   })
 
   it("prints each curve's points as its table", () => {

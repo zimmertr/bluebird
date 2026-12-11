@@ -13,7 +13,7 @@ import { useScrollShadows } from '../hooks/useScrollShadows'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import { MetricFamily } from '../metrics'
 import { Constraints } from '../utils/analysis/clientAnalyze'
-import { type ActionWord, type AutoAnalyzeStep, autoAnalyzeStep } from '../utils/analysis/analyzeGate'
+import { type AutoAnalyzeStep, autoAnalyzeStep } from '../utils/analysis/analyzeGate'
 import { ForecastSelection } from '../utils/calendar/calendar'
 import { type ForecastModelOption } from '../hooks/useCapabilities'
 import { logoUrl } from '../logo'
@@ -24,8 +24,8 @@ import type { TripHours } from '../utils/score/windowScore'
 // state they share. Each section is its own component taking only the inputs
 // it draws. Every message the panel has to say is composed in
 // `utils/panelMessages.ts` and held by `usePanelMessages` above the panel,
-// since the phone's map reads it too (record 0208): the footer draws the
-// Analyze button with the badge and the list.
+// since Analyze on the map reads it too (record 0377): the footer draws the
+// document links.
 
 // Each field that one section alone draws is described on that section's own
 // props, beside the code that reads it.
@@ -78,14 +78,10 @@ interface Props {
   setComparedModels: (ids: string[]) => void
   defaultForecastModel: string
   // Every message the panel has to say and the Analyze gate
-  // (`usePanelMessages`): held above the panel, because the phone's map reads
-  // the same messages on its own button.
+  // (`usePanelMessages`): held above the panel, because Analyze and its
+  // messages stand on the map (record 0377). The panel reads the gate's
+  // parts its sections show.
   messages: PanelMessages
-  // What the Analyze button reads (#736): decided by App from the run's
-  // error and the panel, because the phone's floating button reads the same
-  // word and the two must never disagree.
-  actionWord: ActionWord
-  onAnalyze: () => void
   // The link asked for its analysis to run on open (`analyze=1`) and has not
   // run it yet. Held by App, which owns the URL; decided here, which owns
   // the panel. `onAutoAnalyze` is the click plus the URL cleanup on `run`, and
@@ -109,8 +105,7 @@ interface Props {
   // calendar's later days.
   aqiForecastDays: number
   // A phone, where the panel is the Controls sheet (#696; record 0141): the
-  // sheet's own head replaces the logo and the title, and the map's floating
-  // button is the one Analyze, so the footer draws none.
+  // sheet's own head replaces the logo and the title.
   phone?: boolean
   // The results chart's panels, which each Metrics row's chart toggle draws
   // or takes away (record 0290; `useChartMetrics`).
@@ -147,8 +142,6 @@ export default function ControlPanel({
   setComparedModels,
   defaultForecastModel,
   messages,
-  actionWord,
-  onAnalyze,
   autoAnalyze,
   capabilitiesSettled,
   onAutoAnalyze,
@@ -194,19 +187,9 @@ export default function ControlPanel({
   const bodyRef = useRef<HTMLDivElement>(null)
   useScrollShadows(bodyRef)
 
-  // At a desk the footer is fixed under the scrolling body, with Analyze and
-  // its badge; on a phone it is the body's last child (#696; record 0141).
-  const footer = (
-    <PanelFooter
-      analyzeEnabled={analyzeEnabled}
-      word={actionWord}
-      onAnalyze={onAnalyze}
-      onTutorial={onTutorial}
-      tutorialWaits={tutorialWaits}
-      messages={messages}
-      phone={phone}
-    />
-  )
+  // At a desk the footer is fixed under the scrolling body; on a phone it is
+  // the body's last child (#696; record 0141).
+  const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} />
 
   // A shut card draws nothing; its parts stay mounted. Each hidden part is
   // inert too, which is how the focus hand-off knows the pressed Close
@@ -310,7 +293,7 @@ export default function ControlPanel({
 
         {/* A phone's footer is the document links, the last thing in the
             body, read only by a reader who scrolls to it: the sheet spends no
-            fixed height on it, and its Analyze and badge are the map's. */}
+            fixed height on it, and Analyze and its count are the map's. */}
         {phone && footer}
       </div>
 

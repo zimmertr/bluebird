@@ -38,6 +38,18 @@ const COMMIT_CUE: Record<CommitReason, string> = {
   'destination-added': commitCue('destination'),
 }
 
+// What a change is drawn as in the list, under `Changed since the last
+// analysis` (record 0377, the maintainer, 2026-12-11): the subject alone,
+// since the heading says the rest. The sentence above stays what a screen
+// reader hears.
+const COMMIT_LABEL: Record<CommitReason, string> = {
+  'window-changed': 'Forecast range',
+  'model-changed': 'Forecast model',
+  'polygon-changed': 'Search area',
+  'types-changed': 'Destination types',
+  'destination-added': 'Destinations',
+}
+
 // The AQI info line's dismissal key (#253): a condition, not a message, like
 // every derived line's.
 export const AQI_NOTE_KEY = 'aqi:none'
@@ -48,7 +60,7 @@ export const AQI_PARTIAL_KEY = 'aqi:partial'
  * The lines whose arrival opens the list (#834; the maintainer, 2026-10-30):
  * a check or the basemap failing, which no change of the reader's caused and
  * which they would not think to look for, the way a failed run is opened for
- * (record 0233). Every other line draws the eye to the badge and no further:
+ * (record 0233). Every other line draws the eye to the count and no further:
  * a blocker or a cue answers a change the reader just made, and opening the
  * list for one would put a card over the control under their hand.
  */
@@ -213,15 +225,11 @@ export interface PanelMessageInputs {
 }
 
 /**
- * Every message the panel has to say, as one list feeding at most three
- * boxes — one per severity, in error, warning, info order (`noticeBoxes` in
- * `utils/notices.ts`). They used to box by SOURCE — the warnings in one
- * frame, the refusal and the error in frames of their own — which read as
- * kinds of problem when the difference was plumbing, not meaning (#245
- * review, then the severity split, TJ 2026-08-22). Within a severity the
- * order is what the reader can act on: why the last run failed, why the
- * report on screen is stale, why the button is disabled, then what a
- * delivered report is missing.
+ * Every message the panel has to say, as one list the Analyze button's count
+ * opens, which stands it in four groups by what a reader can do about each
+ * (`messageGroups` in `utils/notices.ts`, record 0377). Within a group the
+ * order here holds: why the last run failed, why the report on screen is
+ * stale, why the button is held, then what a delivered report is missing.
  *
  * Each line carries the key its dismissal lives under — the CONDITION for
  * derived lines, the MESSAGE for the run error — so the polygon
@@ -337,15 +345,16 @@ export function panelMessages(p: PanelMessageInputs): FooterMessage[] {
       ? [{ key: errorKey, text: p.error.message, severity: 'error' as const }]
       : []),
     // Every stale-report reason at once (TJ, 2026-08-22): a user who changed
-    // the window and the model is owed both sentences, in `commitNeeded`'s
-    // fixed order, each dismissable alone. One severity for the whole cue
-    // family: the report no longer answers what the panel asks, which is
-    // warn's definition.
+    // the window and the model is owed both, in `commitNeeded`'s fixed order,
+    // each dismissable alone. One kind for the whole family, `pending`: the
+    // report predates what the panel asks, which is a reason to run rather
+    // than a fault (record 0377).
     ...(!p.loading
       ? p.commitReasons.map((reason) => ({
           key: `cue:${reason}`,
           text: COMMIT_CUE[reason],
-          severity: 'warn' as const,
+          label: COMMIT_LABEL[reason],
+          severity: 'pending' as const,
         }))
       : []),
     // What the page opened without, before the window's own lines: it is
@@ -370,7 +379,7 @@ export function panelMessages(p: PanelMessageInputs): FooterMessage[] {
     // finished and finds nothing, while another input runs the analysis. Its
     // own key, because it is a different condition from the blocker, and
     // information rather than the blocker's error (#579; record 0210):
-    // nothing is held up, so the badge must not read red for it.
+    // nothing is held up, so the count must not wear the error mark for it.
     ...(p.ringIgnored
       ? [
           {

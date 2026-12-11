@@ -157,6 +157,52 @@ export function IconInfo({ className }: IconProps): ReactNode {
   )
 }
 
+/**
+ * A message's kind (PR 1048, record 0377), before its words in the list and
+ * on the Analyze button's count: a disc with a bang for an error, a triangle
+ * with a bang for a warning, a ringed i for a note, and a dot in a halo for
+ * a change, the map's pending dot. Each a shape of its own so the kinds part
+ * without colour (WCAG 1.4.1); the colour is the call site's
+ * (`MESSAGE_MARK`). The bangs are holes cut by the even-odd rule, so the mark
+ * shows whatever it stands on through them and needs no second colour.
+ */
+export function IconMessageMark({
+  kind,
+  className,
+}: IconProps & { kind: 'error' | 'warn' | 'pending' | 'info' }): ReactNode {
+  return (
+    <svg viewBox="0 0 16 16" className={join(ICON.inline, className)} aria-hidden="true">
+      {kind === 'error' && (
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM7.1 4h1.8v5.4H7.1ZM8 10.5a1.05 1.05 0 1 0 0 2.1a1.05 1.05 0 1 0 0-2.1Z"
+        />
+      )}
+      {kind === 'warn' && (
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M8 1.2 15.3 14.4H.7ZM7.15 6h1.7v4.3h-1.7ZM8 11.1a1 1 0 1 0 0 2a1 1 0 1 0 0-2Z"
+        />
+      )}
+      {kind === 'info' && (
+        <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+          <circle cx="8" cy="8" r="6.25" />
+          <line x1="8" y1="7.3" x2="8" y2="11.2" />
+          <line x1="8" y1="4.8" x2="8" y2="4.8" />
+        </g>
+      )}
+      {kind === 'pending' && (
+        <g fill="currentColor">
+          <circle cx="8" cy="8" r="6" opacity="0.25" />
+          <circle cx="8" cy="8" r="3.6" />
+        </g>
+      )}
+    </svg>
+  )
+}
+
 /** The map's Controls button: three bars, the standing picture for a panel. */
 export function IconMenu({ className }: IconProps): ReactNode {
   return (

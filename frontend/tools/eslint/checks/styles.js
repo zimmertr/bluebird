@@ -145,12 +145,12 @@ const PANEL = {
   metrics: 'src/components/MetricsTable.tsx',
   footer: 'src/components/PanelFooter.tsx',
 }
-// The panel's messages (#786; record 0208): the list the Analyze button's
-// badge opens, the badge with the one live region beside it, and the phone's
-// foot, which wears the badge too.
+// The panel's messages (record 0377): the list the Analyze split's count
+// opens, the split with the one live region inside it, and the phone's foot,
+// which places the split.
 const MESSAGES = {
   list: 'src/components/MessageList.tsx',
-  badge: 'src/components/MessageBadge.tsx',
+  split: 'src/components/AnalyzeSplit.tsx',
   phoneFoot: 'src/components/PhoneFoot.tsx',
 }
 
@@ -176,7 +176,7 @@ const MENU_BUTTON = (shape) =>
 
 const GRID = elementWith('METRICS_GRID')
 const CLEAR = 'JSXOpeningElement:has(JSXAttribute[name.name="onClick"] > JSXExpressionContainer > Identifier[name="onClearFilters"])'
-const MESSAGE_BOX = 'JSXOpeningElement[name.name="MessageBox"]'
+const MESSAGE_ROW = 'JSXOpeningElement[name.name="MessageRow"]'
 const LIVE_REGION = 'JSXAttribute[name.name="role"][value.value="status"]'
 const METRIC_BOX_USE = ':matches(TemplateLiteral, JSXExpressionContainer) > Identifier[name=/^METRIC_BOX(_WIDE)?$/]'
 
@@ -421,17 +421,15 @@ export const STYLES = [
     // the lit state every trigger shares (record 0251). A plain button with
     // aria-expanded is a fourth trigger with a look of its own. The summary
     // chip that raises the Controls sheet is a MenuButton chip too. The one
-    // exception is the message badge (record 0208): a count on the Analyze
-    // button's corner, which the maintainer chose over a trigger shape,
-    // opening the one list, and which keeps its severity colour while the
-    // list is out because the colour is its message (the maintainer,
-    // 2026-10-30). A section's heading in a desk's controls card (record
+    // exception is the count half of the Analyze split (record 0377): half of
+    // one control under one outline rather than a shape of its own, wearing
+    // the trigger's states inside the split's clip. A section's heading in a desk's controls card (record
     // 0305) is no trigger at all: it opens its own section in place, where a
     // trigger opens a card or a sheet over the page, and `aria-expanded` is
     // how a disclosure says which state it is in.
     name: 'style-menu-trigger',
     files: SOURCES,
-    ignores: [...TESTS, 'src/components/Menu.tsx', MESSAGES.badge, 'src/components/PanelSection.tsx'],
+    ignores: [...TESTS, 'src/components/Menu.tsx', MESSAGES.split, 'src/components/PanelSection.tsx'],
     probe: 'src/components/ResultsBar.tsx',
     ban: [
       {
@@ -711,9 +709,8 @@ export const STYLES = [
     ],
   },
   {
-    // The search pill, its results and its message: the row's width, one
-    // opaque surface, and severity by STATUS colour rather than a panel
-    // notice box.
+    // The search pill, its results and its message: the row's width and one
+    // opaque surface.
     name: 'style-search-box',
     files: ['src/components/SearchBox.tsx'],
     ban: [
@@ -724,11 +721,6 @@ export const STYLES = [
         message: 'Pick no width in SearchBox beyond the spinner.',
       },
       { selector: ride('DROPDOWN', String.raw`\sbg-`), message: 'Spell no surface beside DROPDOWN.' },
-      {
-        // A panel notice's fill is a tint, and a tint over the map is the map.
-        selector: 'TemplateLiteral > Identifier[name=/^NOTICE/], TemplateLiteral > MemberExpression[object.name=/^NOTICE/]',
-        message: 'Colour the search message by STATUS, never a NOTICE box.',
-      },
     ],
     require: [
       { selector: interp('MAP_PILL_FIELD'), count: 1, message: 'The search field wears MAP_PILL_FIELD.' },
@@ -847,18 +839,14 @@ export const STYLES = [
     ],
   },
   {
-    // Every message is in the one list the Analyze button's badge opens
-    // (#786; record 0208): a NOTICE box is built in MessageList's MessageBox
-    // alone, rendered from one element, on the one menu, and the list
-    // announces nothing itself, since the live region beside the badge is
-    // mounted for good and the list only while it is open.
+    // Every message is in the one list the Analyze split's count opens
+    // (record 0377): a row is built in MessageList's MessageRow alone,
+    // rendered from one element, on the one menu, and the list announces
+    // nothing itself, since the live region in the split is mounted for good
+    // and the list only while it is open.
     name: 'style-message-list',
     files: [MESSAGES.list],
     ban: [
-      {
-        selector: `${role('NOTICE')}:not(FunctionDeclaration[id.name="MessageBox"] *)`,
-        message: 'Build a NOTICE box inside MessageBox alone.',
-      },
       {
         selector: fromExport('MessageList', role('STATUS')),
         message: 'Colour nothing by STATUS in the list body.',
@@ -866,40 +854,44 @@ export const STYLES = [
       { selector: LIVE_REGION, message: 'Announce nothing from the list: the one live region is MessageRegion.' },
     ],
     require: [
-      { selector: 'FunctionDeclaration[id.name="MessageBox"]', message: 'MessageList builds MessageBox.' },
-      { selector: MESSAGE_BOX, count: 1, message: 'Render MessageBox in one place.' },
+      { selector: 'FunctionDeclaration[id.name="MessageRow"]', message: 'MessageList builds MessageRow.' },
+      { selector: MESSAGE_ROW, count: 1, message: 'Render MessageRow in one place.' },
       { selector: 'JSXOpeningElement[name.name="Menu"]', count: 1, message: 'Stand the list on the one menu.' },
     ],
   },
   {
-    // Nothing outside the list builds a notice box or renders the list's own.
+    // Nothing outside the list and the split marks a message, and nothing
+    // outside the list renders its row.
     name: 'style-notice-once',
     files: SOURCES,
-    ignores: [...TESTS, MESSAGES.list],
+    ignores: [...TESTS, MESSAGES.list, MESSAGES.split],
     probe: PANEL.footer,
     ban: [
-      { selector: role('NOTICE'), message: 'Build a NOTICE box in MessageList alone.' },
-      { selector: `${MESSAGE_BOX}, ${text('<MessageBox\\b')}`, message: 'Render MessageBox in MessageList alone.' },
+      { selector: role('MESSAGE_MARK'), message: 'Mark a message in MessageList or AnalyzeSplit alone.' },
+      { selector: `${MESSAGE_ROW}, ${text('<MessageRow\\b')}`, message: 'Render MessageRow in MessageList alone.' },
     ],
   },
   {
-    // The one live region for the panel's messages, mounted for good beside
-    // the badge so a message is announced as it arrives, list open or shut.
+    // The one live region for the panel's messages, mounted for good inside
+    // the split so a message is announced as it arrives, list open or shut.
     name: 'style-live-region',
-    files: [MESSAGES.badge],
-    require: [{ selector: LIVE_REGION, count: 1, message: 'MessageBadge mounts the one live region for the messages.' }],
+    files: [MESSAGES.split],
+    require: [{ selector: LIVE_REGION, count: 1, message: 'AnalyzeSplit mounts the one live region for the messages.' }],
   },
   {
-    // The Analyze button at either width wears the badge, the region beside
-    // it and the one list it opens, and a blocker greys the button rather
-    // than disabling it, so a press anywhere on it opens the list (the
+    // The Analyze split at either width holds the region and opens the one
+    // list, a card at a desk and a sheet on a phone, and a blocker greys the
+    // run half rather than disabling it, so a press on it opens the list (the
     // maintainer, 2026-10-21).
-    name: 'style-analyze-badge',
-    files: [PANEL.footer, MESSAGES.phoneFoot],
+    name: 'style-analyze-split',
+    files: [MESSAGES.split],
     require: [
-      { selector: 'JSXOpeningElement[name.name="MessageBadge"]', count: 1, message: 'Wear one MessageBadge on the Analyze button.' },
-      { selector: 'JSXOpeningElement[name.name="MessageRegion"]', count: 1, message: 'Mount MessageRegion once beside the badge.' },
-      { selector: 'JSXOpeningElement[name.name="MessageList"]', count: 1, message: 'Open one MessageList from the badge.' },
+      { selector: 'JSXOpeningElement[name.name="MessageRegion"]', count: 1, message: 'Mount MessageRegion once in the split.' },
+      {
+        selector: 'JSXOpeningElement[name.name="MessageList"]',
+        count: 2,
+        message: "Open the list from the split, as a desk's card and a phone's sheet.",
+      },
       {
         selector: 'JSXAttribute[name.name="aria-disabled"] > JSXExpressionContainer > LogicalExpression[left.name="blocked"]',
         count: 1,
@@ -908,12 +900,12 @@ export const STYLES = [
     ],
   },
   {
-    // The rest of the panel and the phone's foot build no notice box, colour
+    // The rest of the panel and the phone's foot mark no message, colour
     // nothing by status and announce nothing of their own.
     name: 'style-panel-no-status',
     files: [PANEL.frame, PANEL.forecast, PANEL.metrics, PANEL.footer, MESSAGES.phoneFoot],
     ban: [
-      { selector: role('NOTICE'), message: 'Build no NOTICE box outside MessageList.' },
+      { selector: role('MESSAGE_MARK'), message: 'Mark no message outside the list.' },
       { selector: role('STATUS'), message: 'Colour nothing by STATUS outside MessageList.' },
       { selector: LIVE_REGION, message: 'Announce nothing of your own: the one live region is MessageRegion.' },
     ],
@@ -926,7 +918,6 @@ export const STYLES = [
     // of the list.
     name: 'style-draw-counter',
     files: [PANEL.destinations],
-    ban: [{ selector: role('NOTICE'), message: 'Build no NOTICE box in the destinations section.' }],
     require: [
       {
         selector: fromExport('DestinationsSection', role('STATUS')),
@@ -941,7 +932,6 @@ export const STYLES = [
     // of style-draw-counter's five.
     name: 'style-draw-readout',
     files: ['src/components/DrawReadout.tsx'],
-    ban: [{ selector: role('NOTICE'), message: 'Build no NOTICE box in the draw readout.' }],
     require: [
       {
         selector: fromExport('DrawReadout', role('STATUS')),
@@ -962,7 +952,6 @@ export const STYLES = [
     name: 'style-coord-gutter',
     files: ['src/components/CoordinateBox.tsx'],
     ban: [
-      { selector: role('NOTICE'), message: 'Build no NOTICE box in the coordinates box.' },
       { selector: role('STATUS'), message: 'Flag a line with COORD_BOX.flagged, never a bare STATUS.' },
       { selector: LIVE_REGION, message: 'Announce nothing from the coordinates box: the caption under it says the count.' },
     ],

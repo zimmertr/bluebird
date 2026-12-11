@@ -10,7 +10,7 @@ import forecastSectionSource from '../components/ForecastSection.tsx?raw'
 import metricsTableSource from '../components/MetricsTable.tsx?raw'
 import panelFooterSource from '../components/PanelFooter.tsx?raw'
 import phoneFootSource from '../components/PhoneFoot.tsx?raw'
-import messageBadgeSource from '../components/MessageBadge.tsx?raw'
+import analyzeSplitSource from '../components/AnalyzeSplit.tsx?raw'
 import messageListSource from '../components/MessageList.tsx?raw'
 import layersPopoverSource from '../components/LayersPopover.tsx?raw'
 import resultsSheetSource from '../components/ResultsSheet.tsx?raw'
@@ -30,7 +30,7 @@ const SOURCES: Record<string, string> = {
   'MetricsTable.tsx': metricsTableSource,
   'PanelFooter.tsx': panelFooterSource,
   'PhoneFoot.tsx': phoneFootSource,
-  'MessageBadge.tsx': messageBadgeSource,
+  'AnalyzeSplit.tsx': analyzeSplitSource,
   'MessageList.tsx': messageListSource,
   'LayersPopover.tsx': layersPopoverSource,
   'ResultsSheet.tsx': resultsSheetSource,
@@ -57,13 +57,6 @@ describe('the tutorial steps', () => {
 
   it('marks every anchor on exactly one control in one component', () => {
     for (const step of TOUR_STEPS) {
-      // The one anchor with a home per width (record 0141): the footer at a
-      // desk, the map's button on a phone, where the footer draws none.
-      if (step.anchor === 'analyze') {
-        expect(occurrences('analyze')).toEqual(['PhoneFoot.tsx'])
-        expect(panelFooterSource).toContain(`${TOUR_ATTR}={phone ? undefined : 'analyze'}`)
-        continue
-      }
       // The score's heading is one cell of the table's sort header, the
       // one whose key is the score's (PR 1048).
       if (step.anchor === 'score') {
@@ -142,13 +135,13 @@ describe('the tutorial steps', () => {
     expect(TOUR_STEPS[0].text).toMatch(/^Provide a list of destinations to compare by .*, or drawing a polygon/)
   })
 
-  it('frames the three sections rule to rule, the two surfaces by their box, and a control with breath', () => {
+  it('frames the three sections rule to rule, the surfaces by their box, and a control with breath', () => {
     const spots = Object.fromEntries(TOUR_STEPS.map((s) => [s.anchor, s.spot ?? 'box']))
     expect(spots).toEqual({
       destinations: 'section',
       forecast: 'section',
       metrics: 'section',
-      analyze: 'box',
+      analyze: 'control',
       messages: 'control',
       layers: 'control',
       results: 'box',
@@ -245,8 +238,10 @@ describe('the tutorial steps', () => {
     const map = TOUR_STEPS.find((s) => s.anchor === 'layers')!
     expect(stepLayout(panel, true)).toEqual({ drawerOpen: true })
     expect(stepLayout(map, true)).toEqual({ drawerOpen: null })
+    // Analyze and its count stand on the map at a desk (record 0377), so
+    // their steps leave the card as it is.
     for (const anchor of ['analyze', 'messages']) {
-      expect(stepLayout(TOUR_STEPS.find((s) => s.anchor === anchor)!, true)).toEqual({ drawerOpen: true })
+      expect(stepLayout(TOUR_STEPS.find((s) => s.anchor === anchor)!, true)).toEqual({ drawerOpen: null })
     }
     expect(stepLayout(panel, false)).toEqual({ drawerOpen: true })
     expect(stepLayout(map, false)).toEqual({ drawerOpen: false })
