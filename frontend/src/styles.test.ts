@@ -2298,7 +2298,7 @@ describe('the message list', () => {
     expect(ICON.inline).toBe('h-3.5 w-3.5')
     expect(MESSAGE_MARK.row).toContain('mt-px')
     expect(ICON[ICON_DISMISS.glyph]).toBe('h-3 w-3')
-    expect(MESSAGE_LIST.dismiss).toBe(`${ICON_DISMISS.button} mt-0.5`)
+    expect(MESSAGE_LIST.dismiss).toBe('mt-0.5')
   })
 })
 

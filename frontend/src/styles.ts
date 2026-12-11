@@ -3734,8 +3734,8 @@ export const MODEL_ROW = {
  *   over and under its words under a finger, the 36px a phone's two-line
  *   menu row stands at.
  * - `words`: the control type in the ordinary ink, taking the room left.
- * - `dismiss`: the dismiss role's 12px ×, set 2px down so it centres on the
- *   first 16px line; its 24px press (32 under a finger) is drawn around it
+ * - `dismiss`: the 2px that sets the dismiss role's 12px × (`ICON_DISMISS`,
+ *   which the call site names) down so it centres on the first 16px line; its 24px press (32 under a finger) is drawn around it
  *   and takes no room, so a row with an × stands as tall as a row without.
  */
 export const MESSAGE_LIST = {
@@ -3746,7 +3746,7 @@ export const MESSAGE_LIST = {
   rows: SHEET_RULES,
   row: { card: 'flex items-start gap-2 px-1.5 py-1.5', sheet: 'flex items-start gap-2 py-2.5' },
   words: `${TEXT.control} min-w-0 flex-1`,
-  dismiss: `${ICON_DISMISS.button} mt-0.5`,
+  dismiss: 'mt-0.5',
 } as const
 
 /**

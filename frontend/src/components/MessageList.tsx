@@ -21,7 +21,7 @@ function MessageRow({ message, sheet, onDismiss }: { message: FooterMessage; she
       <IconMessageMark kind={message.severity} className={`${MESSAGE_MARK.row} ${MESSAGE_MARK[message.severity]}`} />
       <span className={MESSAGE_LIST.words}>{message.label ?? message.text}</span>
       {blockerOf(message.key) === null && (
-        <button type="button" onClick={onDismiss} aria-label="Dismiss notice" className={MESSAGE_LIST.dismiss}>
+        <button type="button" onClick={onDismiss} aria-label="Dismiss notice" className={`${ICON_DISMISS.button} ${MESSAGE_LIST.dismiss}`}>
           <IconClose size={ICON_DISMISS.glyph} />
         </button>
       )}

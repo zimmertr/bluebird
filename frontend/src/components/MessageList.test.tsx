@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import MessageList, { MESSAGES_HEADING } from './MessageList'
 import { render } from '../testSupport/render'
-import { MENU, MESSAGE_LIST, MESSAGE_MARK } from '../styles'
+import { ICON_DISMISS, MENU, MESSAGE_LIST, MESSAGE_MARK } from '../styles'
 import type { PopoverBox } from '../utils/listbox'
 import type { FooterMessage } from '../utils/notices'
 
@@ -84,7 +84,7 @@ describe('MessageList', () => {
     expect(within(block).queryByRole('button')).toBeNull()
     expect(within(change).getAllByRole('button', { name: 'Dismiss notice' })).toHaveLength(1)
     expect(within(notes).getAllByRole('button', { name: 'Dismiss notice' })).toHaveLength(2)
-    expect(within(notes).getAllByRole('button')[0].className).toBe(MESSAGE_LIST.dismiss)
+    expect(within(notes).getAllByRole('button')[0].className).toBe(`${ICON_DISMISS.button} ${MESSAGE_LIST.dismiss}`)
   })
 
   // At a desk the list is the one menu's card, portalled out of the tree.
