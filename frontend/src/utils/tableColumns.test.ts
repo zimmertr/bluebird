@@ -31,6 +31,7 @@ import {
   headerLines,
   ELEVATION_COL,
   MODEL_COL,
+  SCORE_COL,
   TYPE_COL,
 } from './tableColumns'
 import { FAMILY_KEYS, RANKED_FAMILIES, familyOf, NOUN } from '../metrics'
@@ -429,7 +430,9 @@ describe('isNumberColumn', () => {
     for (const col of COLUMNS.filter((c) => metricKeys.has(c.key as string))) {
       expect(isNumberColumn(col), col.key).toBe(true)
     }
-    for (const col of [TYPE_COL, MODEL_COL, CLOSURE_COL, COLUMNS.find((c) => c.key === 'name')!]) {
+    // The score's badge leads a strip that can be shorter on one row than the
+    // next, so it stands at the cell's start (TJ, 2026-12-11).
+    for (const col of [TYPE_COL, MODEL_COL, CLOSURE_COL, SCORE_COL, COLUMNS.find((c) => c.key === 'name')!]) {
       expect(isNumberColumn(col), col.key).toBe(false)
     }
   })

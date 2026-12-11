@@ -256,10 +256,14 @@ export const TERRAIN_HEIGHT_NOTE = `${TERRAIN_HEIGHT_MARK} Elevation data is una
  * elevation, the wildfire distance and every metric, which are the columns
  * whose header names a unit. The table stands these at the cell's end so their
  * digits line up (`TABLE.number`, record 0222). The wildfire cell's warning
- * sign leads its distance, so the digits still end on one edge.
+ * sign leads its distance, so the digits still end on one edge. The score is
+ * not one of them: its badge leads a strip of the window's daylight hours, and
+ * a model whose forecast stops sooner draws a shorter strip, so a cell stood
+ * at its end put that row's badge further right (TJ, 2026-12-11). At the
+ * cell's start the badges stand in one column and the strips run on.
  */
 export function isNumberColumn(col: ColDef): boolean {
-  return col.key === ELEVATION_COL.key || col.key === WILDFIRE_KEY || col.key === SCORE_KEY || col.unit !== undefined
+  return col.key === ELEVATION_COL.key || col.key === WILDFIRE_KEY || col.unit !== undefined
 }
 
 /**
