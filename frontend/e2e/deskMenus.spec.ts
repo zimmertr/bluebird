@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, DESTINATION_NAMES, isoDay, openControls, openSection, foldSection } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, isoDay, openControls, openSection } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
 // Every menu at a desk is the one menu (#714, record 0201): a card 4px under
@@ -159,10 +159,8 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   await expect(metric).toBeFocused()
 
   // The keyboard: the arrows open and walk the list, Enter picks, and the
-  // keyboard is back on the field. Metrics alone open, so the field stands
-  // where the card does not scroll it.
-  await foldSection(page, 'Destinations')
-  await foldSection(page, 'Forecast')
+  // keyboard is back on the field, with every section of the card open, so
+  // the card scrolls to bring the field into view.
   await openSection(page, 'Metrics')
   const aggregate = page.getByRole('button', { name: /^Temperature aggregate / })
   const shown = aggregate.locator('span').nth(1)
