@@ -53,6 +53,8 @@ import {
   sheetChromePx,
   sheetHeightPx,
   transportBottomPx,
+  SHUT_CARD_ROWS_PX,
+  SHUT_CARD_ROW_VARS,
 } from './resultsSheet'
 import { SHEET_SNAP_PX } from '../sheetDrag'
 // `?raw` reads the sources as text, so the offsets the anchors here mirror can be
@@ -159,6 +161,10 @@ describe('the map chrome anchors', () => {
     expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1610)
     expect(LEGEND_BESIDE_CARD_TRANSPORT_PX - LEGEND_BESIDE_TRANSPORT_PX).toBe(2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX))
     expect(legendRowsPx(null)).toBe(MAP_ROWS_PX)
+    // A shut card's chip takes a row of its own, Legend and Layers the next
+    // (feedback item 17): one chip row and its gap more than a phone's.
+    expect(SHUT_CARD_ROWS_PX).toBe(MAP_ROWS_PX + 12 + 32)
+    expect(SHUT_CARD_ROW_VARS).toEqual({ '--legend-rows': '132px' })
     expect(legendRowsPx({ side: 'beside' })).toBe(44)
     expect(legendRowsPx({ side: 'under' }, 335)).toBe(12 + 335 + 12 + 32)
     expect(legendRowVars({ side: 'beside' })).toEqual({ '--legend-rows': '44px', '--legend-line': '1610px' })

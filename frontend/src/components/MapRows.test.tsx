@@ -217,11 +217,18 @@ describe('MapRows at a desk', () => {
     expect(chips.hasAttribute('data-map-overlay')).toBe(true)
 
     // Shut, the card hides itself (`AppDrawer`), and the chip that opens it
-    // again stands first in the chip row.
+    // again stands on a row of its own under the search bar, with Legend and
+    // Layers on the row under it, so the legend's card hangs from the map's
+    // left edge (feedback item 17, TJ 2026-12-09). The rows end a row lower.
     rerender(rows({ desk: true, sidebarOpen: false, card }))
     expect(stack.className).not.toContain(DESK_CARD.stackOpen)
-    expect(stack.style.getPropertyValue('--legend-rows')).toBe('')
-    expect(chips.firstElementChild).toBe(screen.getByRole('button', { name: /^Open controls/ }))
+    expect(stack.style.getPropertyValue('--legend-rows')).toBe('132px')
+    const summaryRow = screen.getByRole('button', { name: /^Open controls/ }).parentElement!
+    expect(summaryRow.className).toBe(MAP_ROWS.chips)
+    expect(summaryRow.parentElement).toBe(lead)
+    expect(summaryRow.previousElementSibling).toBe(searchRow)
+    expect(summaryRow.hasAttribute('data-map-overlay')).toBe(true)
+    expect(chips.firstElementChild).toBe(screen.getByRole('button', { name: 'Legend' }))
   })
 
   // Where the legend has room under the card, the chip row is the stack's

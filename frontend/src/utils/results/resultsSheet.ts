@@ -522,6 +522,14 @@ export function cardChips(mapPx: number, cardPx: number, belowPx = Number.POSITI
   return { side: 'under', cardPx, menuPx: belowPx - rows - CHIP_MENU_GAP_PX - MAP_EDGE_INSET_PX }
 }
 
+/**
+ * Where a desk's rows end while the controls card is shut (feedback item 17,
+ * TJ 2026-12-09): the search bar, the controls chip on a row of its own, and
+ * Legend and Layers on the row under it, so the legend's card hangs from the
+ * map's left edge rather than from a chip pushed right of the summary.
+ */
+export const SHUT_CARD_ROWS_PX = MAP_ROWS_PX + MAP_ROWS_GAP_PX + CHIP_ROW_PX
+
 /** The custom properties the two chip cards read off the rows, which `MapRows` sets around a desk's open card. */
 export const LEGEND_ROWS_VAR = '--legend-rows'
 export const LEGEND_LINE_VAR = '--legend-line'
@@ -533,6 +541,9 @@ export const CHIP_MENU_MAX_VAR = '--chip-menu-max'
  * under the chip (`CardChips.menuPx`) and the menu scrolls past it.
  */
 export const CHIP_MENU_MAX_CSS = `var(${CHIP_MENU_MAX_VAR}, none)`
+
+/** What the rows publish for the legend's card under a desk's shut controls card: one more row than a phone's. */
+export const SHUT_CARD_ROW_VARS: Record<string, string> = { [LEGEND_ROWS_VAR]: `${SHUT_CARD_ROWS_PX}px` }
 
 /** What the rows publish for the two chip cards around a desk's open controls card (`legendMaxCss`, `CHIP_MENU_MAX_CSS`). */
 export function legendRowVars(chips: CardChips): Record<string, string> {
