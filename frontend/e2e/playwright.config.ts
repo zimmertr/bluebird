@@ -33,6 +33,12 @@ export default defineConfig({
     // written before the app followed the device expects (#843). A spec that
     // means light stores it, or asks for a light device itself.
     colorScheme: 'dark',
+    // The page registers a service worker (record 0349), and on WebKit the
+    // requests of a page it controls pass Playwright's routes by: the image
+    // answered /api/destinations with real peaks and the stubbed forecasts
+    // never began (PR 1048). Every host here is answered from fixtures, so no
+    // test wants the worker.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

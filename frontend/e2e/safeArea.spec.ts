@@ -113,6 +113,11 @@ test.describe('the safe area on a phone', () => {
       const u = r.url()
       if (/open-meteo|\/api\//.test(u)) log.push(`res ${r.status()} ${u.slice(0, 120)}`)
     })
+    await page.addInitScript(() =>
+      document.addEventListener('securitypolicyviolation', (e) =>
+        console.log(`CSPV ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}:${e.columnNumber} ${e.sample}`),
+      ),
+    )
     await page.goto(RING)
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
