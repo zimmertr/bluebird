@@ -63,7 +63,7 @@ export interface PanelMessageState {
   hasPins: boolean
   sortBy: SortBy
   /** The Bluebird score ranks the field, so no metric's ranking veto applies (`AnalyzeGateInputs.byScore`). */
-  byScore: boolean
+  byScore?: boolean
   loading: boolean
   error: RunError | null
   refusal: Refusal | null

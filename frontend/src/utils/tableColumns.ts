@@ -201,7 +201,7 @@ export function withModelColumn(cols: readonly ColDef[], comparing: boolean, ran
   const at = cols.findIndex((c) => c.key === 'name')
   let cut = at === -1 ? 0 : at + 1
   if (rankedBy !== null) {
-    const group = new Set<string>(FAMILY_KEYS[familyOf(rankedBy)])
+    const group = rankedGroup(rankedBy)
     while (cut < cols.length && group.has(cols[cut].key as string)) cut++
   }
   return [...cols.slice(0, cut), MODEL_COL, ...cols.slice(cut)]
@@ -415,8 +415,8 @@ export function isSortKey(key: string): key is SortKey {
  * kept the desk on the first order (2026-10-29), and the CSV never takes this
  * one, so a file reads the same from either device.
  */
-export function orderColumns<T extends { key: string }>(columns: T[], sortBy: SortBy, rankedFirst = false): T[] {
-  const group = new Set<string>(FAMILY_KEYS[familyOf(sortBy)])
+export function orderColumns<T extends { key: string }>(columns: T[], rankedBy: SortBy | null, rankedFirst = false): T[] {
+  const group = rankedGroup(rankedBy)
   const ranked = columns.filter((c) => !LEAD_KEYS.has(c.key) && group.has(c.key))
   const rest = columns.filter((c) => !LEAD_KEYS.has(c.key) && !group.has(c.key))
   if (!rankedFirst) return [...columns.filter((c) => LEAD_KEYS.has(c.key)), ...ranked, ...rest]
@@ -473,8 +473,20 @@ export function pointModeColumns<T extends { key: string; label: string }>(colum
  * column, the cloud deck included since #683, so there is no report a column
  * would say nothing about.
  */
-export function displayedColumns(pointSample: boolean, sortBy: SortBy, rankedFirst = false): ColDef[] {
-  return orderColumns(pointSample ? pointModeColumns(COLUMNS) : COLUMNS, sortBy, rankedFirst)
+export function displayedColumns(pointSample: boolean, rankedBy: SortBy | null, rankedFirst = false): ColDef[] {
+  return orderColumns(pointSample ? pointModeColumns(COLUMNS) : COLUMNS, rankedBy, rankedFirst)
+}
+
+/**
+ * The columns of the metric that ranks the rows, which the table shows
+ * whatever the reader hid and a phone stands after Name. None while the
+ * Bluebird score ranks (`rankedBy` null): `sortBy` then still holds the last
+ * metric picked, AQI by default, and its columns were locked on in the
+ * Columns menu and stood up front on a phone (TJ, 2026-12-11). The score's
+ * own column is always shown, after Name (`withScoreColumn`).
+ */
+export function rankedGroup(rankedBy: SortBy | null): Set<string> {
+  return new Set<string>(rankedBy === null ? [] : FAMILY_KEYS[familyOf(rankedBy)])
 }
 
 /**
@@ -483,13 +495,13 @@ export function displayedColumns(pointSample: boolean, sortBy: SortBy, rankedFir
  */
 export function visibleColumns(
   pointSample: boolean,
-  sortBy: SortBy,
+  rankedBy: SortBy | null,
   visibleKeys?: Set<string> | null,
   rankedFirst = false,
 ): ColDef[] {
-  const allCols = displayedColumns(pointSample, sortBy, rankedFirst)
+  const allCols = displayedColumns(pointSample, rankedBy, rankedFirst)
   if (!visibleKeys) return allCols
-  const group = new Set<string>(FAMILY_KEYS[familyOf(sortBy)])
+  const group = rankedGroup(rankedBy)
   return allCols.filter((c) => visibleKeys.has(c.key) || group.has(c.key))
 }
 

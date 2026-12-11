@@ -35,7 +35,9 @@ vi.mock('./LayersPopover', () => ({
   default: (props: { sheet: boolean }) => <div data-testid="layers" data-sheet={String(props.sheet)} />,
 }))
 vi.mock('./TimelineTransport', () => ({
-  default: (props: { liftPx: number }) => <div data-testid="transport" data-lift={String(props.liftPx)} />,
+  default: (props: { liftPx: number; forecastLabel: string }) => (
+    <div data-testid="transport" data-lift={String(props.liftPx)} data-label={props.forecastLabel} />
+  ),
 }))
 vi.mock('./PhoneFoot', () => ({
   default: (props: {
@@ -326,6 +328,16 @@ describe('MapStage', () => {
     expect(screen.queryByTestId('transport')).toBeNull()
     rerender(<MapStage {...props({ timeline: { ...TIMELINE, timelineAxis: 'forecast' } })} />)
     expect(screen.getByTestId('transport')).toBeTruthy()
+  })
+
+  // The bar names what the markers wear: the score while it ranks, whatever
+  // metric `sortBy` still holds under it (TJ, 2026-12-11).
+  it('names the score on the player while it ranks, and the metric otherwise', () => {
+    const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
+    const { rerender } = render(<MapStage {...props({ timeline, sortBy: DEFAULT_FAMILY_KEY.aqi, byScore: true })} />)
+    expect(screen.getByTestId('transport').dataset.label).toBe('Bluebird score')
+    rerender(<MapStage {...props({ timeline, sortBy: DEFAULT_FAMILY_KEY.aqi, byScore: false })} />)
+    expect(screen.getByTestId('transport').dataset.label).toBe('AQI')
   })
 
   // Search by area closes the drawer on a phone, so Done and Cancel come to the

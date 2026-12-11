@@ -738,6 +738,7 @@ export default function App() {
     // From the press: the comparison stops spending when a run starts (record 0347).
     arriving: arriving || loading,
     sortBy: view.sortBy,
+    byScore: shownByScore,
     sortDesc: view.sortDesc,
     pointSample,
     analyzed: shownAnalyzed,

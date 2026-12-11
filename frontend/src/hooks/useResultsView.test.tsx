@@ -76,6 +76,7 @@ function inputs(over: Partial<ResultsViewInputs> = {}): ResultsViewInputs {
     analysisSeq: 1,
     arriving: false,
     sortBy: 'precip_total_in',
+    byScore: false,
     sortDesc: true,
     pointSample: true,
     analyzed: REPORT,

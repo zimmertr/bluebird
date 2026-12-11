@@ -166,8 +166,8 @@ function ResultsTable({
   // the analyzed snapshot, like the cell colors — panel knob changes don't
   // reshuffle the displayed report. Defaults to all columns if none provided.
   const orderedColumns = useMemo(
-    () => columns ?? displayedColumns(pointSample, sortBy),
-    [columns, pointSample, sortBy],
+    () => columns ?? displayedColumns(pointSample, byScore ? null : sortBy),
+    [columns, pointSample, sortBy, byScore],
   )
 
   // One clock for both flag columns and the height-read cells, running while

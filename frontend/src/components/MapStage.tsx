@@ -24,7 +24,7 @@ import type { Timeline } from '../hooks/useTimeline'
 import type { SortBy } from '../types'
 import { LAYOUT_HOLD, MAP_EDGE } from '../styles'
 import type { LayoutMotion } from '../hooks/useLayoutMotion'
-import { NOUN, familyOf } from '../metrics'
+import { NOUN, SCORE_NOUN, familyOf } from '../metrics'
 import { SCORE_SCALE, hourlyScale, rankedScale } from '../utils/colors'
 import {
   TRANSPORT_GAP_PX,
@@ -492,7 +492,9 @@ export default function MapStage({
           onPlayingChange={timeline.setPlaying}
           readout={timeline.timelineReadout}
           scale={timeline.timelineScale}
-          forecastLabel={NOUN[familyOf(sortBy)]}
+          // The score ranks with the last metric picked still in `sortBy`,
+          // AQI by default, so the bar named AQI under it (TJ, 2026-12-11).
+          forecastLabel={byScore ? SCORE_NOUN : NOUN[familyOf(sortBy)]}
           liftPx={isDesktop ? layout.sheetLiftPx : transportStandPx(fabBottom)}
         />
       )}

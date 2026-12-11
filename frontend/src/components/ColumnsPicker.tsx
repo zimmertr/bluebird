@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { SortBy } from '../types'
-import { ColDef, headerGroups, stepTarget, subHeaderCol, type HeaderGroup } from '../utils/tableColumns'
-import { FAMILY_KEYS, familyOf } from '../metrics'
+import { ColDef, headerGroups, rankedGroup, stepTarget, subHeaderCol, type HeaderGroup } from '../utils/tableColumns'
 import { usePopover } from '../hooks/usePopover'
 import { useShiftRange } from '../hooks/useShiftRange'
 import { shiftHeld } from '../utils/rangeSelect'
@@ -23,7 +22,8 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   columns: ColDef[]
-  sortBy: SortBy
+  /** The metric that ranks, whose columns cannot be hidden, or null while the Bluebird score ranks (`rankedGroup`). */
+  rankedBy: SortBy | null
   visibleKeys: Set<string>
   onVisibilityChange: (keys: Set<string>) => void
   // Move one column to where another sits. The picker names the two columns
@@ -43,7 +43,7 @@ export default function ColumnsPicker({
   open,
   onOpenChange,
   columns,
-  sortBy,
+  rankedBy,
   visibleKeys,
   onVisibilityChange,
   onColumnMove,
@@ -61,7 +61,7 @@ export default function ColumnsPicker({
   const press = useShiftRange(open)
   const order = columns.map((c) => c.key as string)
 
-  const rankedGroup = new Set<string>(FAMILY_KEYS[familyOf(sortBy)])
+  const ranked = rankedGroup(rankedBy)
 
   // The row elements, so a drag can ask which one the pointer is over. A ref
   // rather than state: it is read during a pointer move and never rendered.
@@ -174,7 +174,7 @@ export default function ColumnsPicker({
   // One column's box. `text` is what the row shows: the label, or under a
   // metric's heading the aggregate alone.
   const checkRow = (col: ColDef, text: string, unit: boolean) => {
-    const isRanked = rankedGroup.has(col.key)
+    const isRanked = ranked.has(col.key)
     const isCarried = unit && carry?.key === col.key
     return (
       <label
@@ -197,7 +197,7 @@ export default function ColumnsPicker({
             // A ranked column's box is disabled, so no press lands on it, and
             // a Shift range that crosses one leaves it as it is: shown.
             for (const key of press(order, col.key, shiftHeld(e))) {
-              if (rankedGroup.has(key)) continue
+              if (ranked.has(key)) continue
               if (e.target.checked) next.add(key)
               else next.delete(key)
             }

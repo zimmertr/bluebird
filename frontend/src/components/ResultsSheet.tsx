@@ -306,7 +306,7 @@ export default function ResultsSheet({
         // Model is always offered, whatever the report holds: a column a
         // reader can never see is a column they cannot ask for.
         columns={allColumns}
-        sortBy={sortBy}
+        rankedBy={byScore ? null : sortBy}
         visibleKeys={pickerVisibleKeys}
         onVisibilityChange={handleVisibilityChange}
         onColumnMove={handleColumnMove}

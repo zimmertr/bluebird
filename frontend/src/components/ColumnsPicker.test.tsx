@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import ColumnsPicker from './ColumnsPicker'
+import type { SortBy } from '../types'
 import { displayedColumns, headerGroups } from '../utils/tableColumns'
 import { DRAG_THRESHOLD_PX } from '../utils/columnDrag'
 import { placeAt, render } from '../testSupport/render'
@@ -9,7 +10,7 @@ import { MENU } from '../styles'
 
 // The real column list, ranked by the total precipitation, so the ranked group
 // is the four precipitation columns and everything else is free to hide.
-const SORT_BY = 'precip_total_in'
+const SORT_BY: SortBy = 'precip_total_in'
 const COLUMNS = displayedColumns(false, SORT_BY)
 const ALL = new Set(COLUMNS.map((c) => c.key as string))
 
@@ -21,6 +22,7 @@ function Picker(props: {
   atDefault?: boolean
   sheet?: boolean
   onOpenChange?: (open: boolean) => void
+  rankedBy?: SortBy | null
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   return (
@@ -30,7 +32,7 @@ function Picker(props: {
         open={props.open ?? true}
         onOpenChange={props.onOpenChange ?? (() => {})}
         columns={COLUMNS}
-        sortBy={SORT_BY}
+        rankedBy={props.rankedBy === undefined ? SORT_BY : props.rankedBy}
         visibleKeys={ALL}
         onVisibilityChange={props.onVisibilityChange ?? (() => {})}
         onColumnMove={props.onColumnMove}
@@ -73,6 +75,16 @@ describe('visibility', () => {
     expect(ranked.length).toBeGreaterThan(0)
     for (const col of ranked) expect((box(col.label as string) as HTMLInputElement).disabled).toBe(true)
     expect((box('Name') as HTMLInputElement).disabled).toBe(false)
+  })
+
+  // The score ranks with the last metric picked still in `sortBy`, AQI by
+  // default, whose columns were held on (TJ, 2026-12-11): under the score no
+  // metric's box is.
+  it('holds no metric on screen while the score ranks', () => {
+    render(<Picker rankedBy={null} />)
+    for (const col of COLUMNS.filter((c) => (c.key as string).startsWith('precip_'))) {
+      expect((box(col.label as string) as HTMLInputElement).disabled).toBe(false)
+    }
   })
 
   // Disabled says a box cannot be unticked and never why, so each ranked box

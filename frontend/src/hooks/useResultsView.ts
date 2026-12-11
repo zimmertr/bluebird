@@ -45,6 +45,8 @@ export interface ResultsViewInputs {
   arriving: boolean
   /** The displayed ranking. */
   sortBy: TableViewInputs['sortBy']
+  /** The Bluebird score ranks the displayed report. */
+  byScore: TableViewInputs['byScore']
   /** The displayed ranking's direction. */
   sortDesc: TableViewInputs['sortDesc']
   /** Whether the analyzed report is one hour. */
@@ -99,6 +101,7 @@ export function useResultsView({
   analysisSeq,
   arriving,
   sortBy,
+  byScore,
   sortDesc,
   pointSample,
   analyzed,
@@ -161,6 +164,7 @@ export function useResultsView({
     results,
     detailSort,
     sortBy,
+    byScore,
     sortDesc,
     pointSample,
     analyzed,

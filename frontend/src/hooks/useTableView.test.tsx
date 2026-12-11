@@ -71,6 +71,7 @@ function inputs(over: Partial<TableViewInputs> = {}): TableViewInputs {
     results: ROWS,
     detailSort: BY_NAME,
     sortBy: 'precip_total_in',
+    byScore: false,
     sortDesc: false,
     pointSample: false,
     analyzed: REPORT,
@@ -172,6 +173,17 @@ describe('useTableView', () => {
     act(() => phone.result.current.handleDownloadCsv())
     const header = downloads[0].split('\r\n')[0]
     expect(header.indexOf('Type')).toBeLessThan(header.indexOf('Precipitation'))
+  })
+
+  // Under the score no metric leads a phone's screen nor stays shown when
+  // hidden, whatever `sortBy` still holds (TJ, 2026-12-11).
+  it('puts no metric up front, nor holds one on screen, while the score ranks', () => {
+    const phone = renderHook(() => useTableView(inputs({ isDesktop: false, comparingRows: true, byScore: true })))
+    expect(keys(phone.result.current.tableColumns).slice(0, 4)).toEqual(['name', MODEL_KEY, 'type', 'elevation_ft'])
+    const hidden = renderHook(() =>
+      useTableView(inputs({ byScore: true, storedView: { ...NOTHING_STORED, columns: new Set(['name', 'type']) } })),
+    )
+    expect(keys(hidden.result.current.tableColumns).some((k) => k.startsWith('precip_'))).toBe(false)
   })
 
   // A first drag on a phone moves within the phone's order, so the rest of the
