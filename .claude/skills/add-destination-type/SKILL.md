@@ -28,7 +28,7 @@ description: Add a new destination type (the OSM feature kinds Bluebird Forecast
    first pass keeps only what those `osmium tags-filter` expressions match, so a tag
    they miss never reaches `classify`.
 4. Add the type's noun to `_NOUNS` in `backend/app/services/ranking.py` and to its twin
-   `NOUNS` in `frontend/src/utils/clientAnalyze.ts` (mirror row 18 in `CLAUDE.md`), so an
+   `NOUNS` in `frontend/src/utils/analysis/clientAnalyze.ts` (mirror row 18 in `CLAUDE.md`), so an
    over-cap refusal names it rather than saying "destinations".
 5. Add the value to `DestinationType` in `frontend/src/types.ts` (`DiscoveryType` derives
    from it), add the corresponding checkbox to `DESTINATION_TYPES` in

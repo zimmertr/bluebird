@@ -33,7 +33,7 @@
  * re-triggers shows again.
  */
 
-import type { AnalyzeBlocker } from './analyzeGate'
+import type { AnalyzeBlocker } from './analysis/analyzeGate'
 
 // The one event notice left: a refusal is a blocker since #803, and a
 // blocker is never dismissed.

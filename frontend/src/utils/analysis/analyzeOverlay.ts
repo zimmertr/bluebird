@@ -1,4 +1,4 @@
-import { type PaceReason, paceWaitLine } from './pacing'
+import { type PaceReason, paceWaitLine } from '../pacing'
 
 // Composes the full-screen loading overlay for an Analyze operation — a single
 // ranked analysis (searched places and CSV rows ride inside it as custom

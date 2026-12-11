@@ -2,18 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { AnalyzeRequest, DestinationResult, GeoPolygon } from '../types'
 import { useAnalyze } from './useAnalyze'
-import { runClientAnalysis, type HeldColumns, type LatePatch } from '../utils/clientAnalyze'
+import { runClientAnalysis, type HeldColumns, type LatePatch } from '../utils/analysis/clientAnalyze'
 import type { LateSnow } from '../utils/snowHistory'
 import { discoveryKeys } from '../utils/present'
 import { discovered, fakeResponse, resultRow } from '../testSupport/fixtures'
-import { SEARCHING_MESSAGE } from '../utils/analyzeOverlay'
+import { SEARCHING_MESSAGE } from '../utils/analysis/analyzeOverlay'
 import { geoKey } from '../utils/points'
 import { fieldKey } from '../utils/destinationCount'
 
 // The ranking is clientAnalyze.ts's and has its own suite. A spy here shows
 // what the hook hands it: above all, whether a held field rides along.
-vi.mock('../utils/clientAnalyze', async (actual) => ({
-  ...(await actual<typeof import('../utils/clientAnalyze')>()),
+vi.mock('../utils/analysis/clientAnalyze', async (actual) => ({
+  ...(await actual<typeof import('../utils/analysis/clientAnalyze')>()),
   runClientAnalysis: vi.fn(),
 }))
 const ranked = vi.mocked(runClientAnalysis)

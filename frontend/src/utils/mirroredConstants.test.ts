@@ -23,7 +23,7 @@ import {
   ISA_HEIGHT_M,
 } from './openMeteoAggregate'
 import { COVERAGE_MESSAGE_TAIL, COVERAGE_PHRASE } from './openMeteoErrors'
-import { MAX_ANALYZE_DESTINATIONS } from './clientAnalyze'
+import { MAX_ANALYZE_DESTINATIONS } from './analysis/clientAnalyze'
 import { MAX_POLYGON_POINTS } from './drawGeometry'
 import { SNOW_DEPTH_CEILING_IN } from './snowCeiling'
 import { COARSE_TOLERANCE_DEG } from './wildfires'

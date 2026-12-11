@@ -4,7 +4,7 @@ import { type AnalyzeCommandInputs, useAnalyzeCommand } from './useAnalyzeComman
 import { useAnalyze } from './useAnalyze'
 import type { MapViewHandle } from '../components/MapView'
 import { NO_CONSTRAINTS } from '../utils/constraints'
-import { runClientAnalysis } from '../utils/clientAnalyze'
+import { runClientAnalysis } from '../utils/analysis/clientAnalyze'
 import { discoveryChanges, discoveryKeys } from '../utils/present'
 import { discovered, elevationLookup, fakeResponse, place, resultRow } from '../testSupport/fixtures'
 import type { AnalyzeOptions } from './analyzeTypes'
@@ -13,8 +13,8 @@ import type { AnalyzeRequest, DestinationsRequest, DestinationResult, GeoPolygon
 // The ranking has its own suite. The tests over the real analysis below answer
 // it from the candidates discovery found, so the rows say which ring they came
 // from; the tests above them never reach it.
-vi.mock('../utils/clientAnalyze', async (actual) => ({
-  ...(await actual<typeof import('../utils/clientAnalyze')>()),
+vi.mock('../utils/analysis/clientAnalyze', async (actual) => ({
+  ...(await actual<typeof import('../utils/analysis/clientAnalyze')>()),
   runClientAnalysis: vi.fn(),
 }))
 const ranked = vi.mocked(runClientAnalysis)

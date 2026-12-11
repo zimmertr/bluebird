@@ -17,8 +17,8 @@ import {
   type AnalyzeBlocker,
 } from './analyzeGate'
 import { NO_CONSTRAINTS } from './clientAnalyze'
-import { discoveryKeys, type PanelState } from './present'
-import { analyzedSnapshot, forecastModel, refusalPanel } from '../testSupport/fixtures'
+import { discoveryKeys, type PanelState } from '../present'
+import { analyzedSnapshot, forecastModel, refusalPanel } from '../../testSupport/fixtures'
 
 // Every veto #803 added, off.
 const NO_VETOES = {

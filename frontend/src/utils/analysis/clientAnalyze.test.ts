@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AnalyzeRequest, DestinationResult, DiscoveredDestination, GeoPolygon } from '../types'
+import { AnalyzeRequest, DestinationResult, DiscoveredDestination, GeoPolygon } from '../../types'
 import {
   AnalysisRefusalError,
   MAX_ANALYZE_DESTINATIONS,
@@ -25,10 +25,10 @@ import {
   withKnownTypes,
   withWeather,
 } from './clientAnalyze'
-import { geoKey } from './points'
-import { snowFilled } from './snowHistory'
-import { WeatherResult, fetchAqi, resetOpenMeteoState } from './openMeteo'
-import vectors from '../../../backend/tests/data/weather_vectors.json'
+import { geoKey } from '../points'
+import { snowFilled } from '../snowHistory'
+import { WeatherResult, fetchAqi, resetOpenMeteoState } from '../openMeteo'
+import vectors from '../../../../backend/tests/data/weather_vectors.json'
 import {
   discovered,
   fakeResponse,
@@ -37,7 +37,7 @@ import {
   series,
   WEATHER_UNITS,
   weatherResult,
-} from '../testSupport/fixtures'
+} from '../../testSupport/fixtures'
 
 // ── Vector-pinned: the AQI-onto-weather-grid alignment ─────────────────────
 

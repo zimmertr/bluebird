@@ -1,7 +1,7 @@
 import { AnalysisRefusalError } from './clientAnalyze'
-import { COVERAGE_MESSAGE_TAIL, OpenMeteoModelCoverage } from './openMeteoErrors'
-import type { ForecastModelOption } from '../hooks/useCapabilities'
-import { isAbort } from './abort'
+import { COVERAGE_MESSAGE_TAIL, OpenMeteoModelCoverage } from '../openMeteoErrors'
+import type { ForecastModelOption } from '../../hooks/useCapabilities'
+import { isAbort } from '../abort'
 
 // What a failed analysis tells the reader. Apart from the hook that runs an
 // analysis because the decision is pure: which box a failure lands in, and the

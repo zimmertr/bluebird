@@ -7,8 +7,8 @@ import {
   OpenMeteoTimeout,
   OpenMeteoUnreachable,
   TIMEOUT_MESSAGE,
-} from './openMeteoErrors'
-import { forecastModel } from '../testSupport/fixtures'
+} from '../openMeteoErrors'
+import { forecastModel } from '../../testSupport/fixtures'
 
 const MODELS = [forecastModel({ id: 'gfs_hrrr', label: 'NOAA HRRR' })]
 

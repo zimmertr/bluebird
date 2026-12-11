@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { RunReport } from '../types'
 import { failureFields, reportMapLoad, sendReport, trackRun } from './runReport'
-import { AnalysisRefusalError } from './clientAnalyze'
+import { AnalysisRefusalError } from './analysis/clientAnalyze'
 import { ApiUnreachable } from './apiFetch'
 import { OpenMeteoHttpError, OpenMeteoTimeout } from './openMeteoErrors'
 

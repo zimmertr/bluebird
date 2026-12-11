@@ -14,7 +14,7 @@ import type { ForecastSelectionState } from '../hooks/useForecastSelection'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import type { RankingKnobs } from '../hooks/useRankingKnobs'
 import type { ChartMetricsState } from '../hooks/useChartMetrics'
-import type { ActionWord } from '../utils/analyzeGate'
+import type { ActionWord } from '../utils/analysis/analyzeGate'
 import { DESK_PANEL, HEADER_BUTTON, LAYOUT_HOLD, PANEL_HEADER } from '../styles'
 import type { ThemeChoice } from '../utils/viewPrefs'
 

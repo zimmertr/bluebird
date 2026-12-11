@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_FAMILY_KEY, type MetricFamily, familyOf } from '../metrics'
 import type { SortBy } from '../types'
-import { type Constraints, NO_CONSTRAINTS } from '../utils/clientAnalyze'
+import { type Constraints, NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import type { PresentationKnobs } from '../utils/present'
 import { DEFAULT_LIMIT, DEFAULT_SORT, type ShareableState, clampLimit } from '../utils/urlState'
 

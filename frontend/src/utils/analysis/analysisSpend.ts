@@ -1,8 +1,8 @@
-import { type ForecastSelection, selectionLocalWindow } from './calendar/calendarSelection'
-import { type WindowLimits, windowSource } from './forecastWindow'
-import { roundTo } from './numbers'
-import { aqiSpan, callWeight, fetchSpans } from './openMeteo'
-import { CLOUD_VARIABLES, HOURLY_VARIABLES } from './openMeteoAggregate'
+import { type ForecastSelection, selectionLocalWindow } from '../calendar/calendarSelection'
+import { type WindowLimits, windowSource } from '../forecastWindow'
+import { roundTo } from '../numbers'
+import { aqiSpan, callWeight, fetchSpans } from '../openMeteo'
+import { CLOUD_VARIABLES, HOURLY_VARIABLES } from '../openMeteoAggregate'
 
 // What one analysis costs in Open-Meteo weighted calls, priced before it runs
 // (#803, D2). The visitor's own address pays for every forecast the browser

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isAbort } from './abort'
-import { analysisFailure } from './analysisFailure'
+import { analysisFailure } from './analysis/analysisFailure'
 
 // `.tsx` on purpose: the DOM project is the realm where the global
 // DOMException is jsdom's while AbortController is Node's, so a real abort is

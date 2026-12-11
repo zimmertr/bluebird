@@ -11,7 +11,7 @@
 // with whatever discovery found, so a second union in the browser would only
 // be a chance for the two to disagree.
 
-import type { PaceReason } from './pacing'
+import type { PaceReason } from '../pacing'
 import {
   AnalyzeRequest,
   AnalyzeResponse,
@@ -23,14 +23,14 @@ import {
   DiscoveryType,
   GeoPolygon,
   HourlySeries,
-} from '../types'
-import { familyOf } from '../metrics'
+} from '../../types'
+import { familyOf } from '../../metrics'
 import { AQI_TAIL_MESSAGE, CLOUD_TAIL_MESSAGE, ELEVATION_MESSAGE, cloudTailMessage, tailMessage } from './analyzeOverlay'
-import { postDestinations } from './apiFetch'
-import { fetchSnowDepth, type LateSnow, withSnowDepth } from './snowHistory'
-import { type Place, placeType } from './geocode'
-import { geoKey } from './points'
-import type { WindowLimits } from './forecastWindow'
+import { postDestinations } from '../apiFetch'
+import { fetchSnowDepth, type LateSnow, withSnowDepth } from '../snowHistory'
+import { type Place, placeType } from '../geocode'
+import { geoKey } from '../points'
+import type { WindowLimits } from '../forecastWindow'
 import { addCalls, airCalls, modelCalls, spendOver } from './analysisSpend'
 import {
   AqiFetch,
@@ -44,11 +44,11 @@ import {
   reduceCloud,
   reduceWeather,
   terrainFallbackFor,
-} from './openMeteo'
-import type { CloudSeries, HourlyPayload } from './openMeteoAggregate'
-import { RunBudget } from './openMeteoSources'
-import { nullsLast } from './sortResults'
-import { isAbort } from './abort'
+} from '../openMeteo'
+import type { CloudSeries, HourlyPayload } from '../openMeteoAggregate'
+import { RunBudget } from '../openMeteoSources'
+import { nullsLast } from '../sortResults'
+import { isAbort } from '../abort'
 
 // The forecast bounds live in constraints.ts. They are re-exported here because
 // present.ts, the panel and the URL codec read them by this module's name.
@@ -58,7 +58,7 @@ export {
   filterConstraints,
   hasConstraints,
   type Constraints,
-} from './constraints'
+} from '../constraints'
 
 // Mirror of MAX_ANALYZE_PEAKS in backend/app/limits.py — keep them in sync
 // (the MAX_POLYGON_AREA_KM2 precedent). The server enforces it on
