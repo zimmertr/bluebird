@@ -414,6 +414,7 @@ describe('a storage that will not answer', () => {
         chartLayout: null,
         showPlayer: null,
         baseOpacity: null,
+        playbackSpeed: null,
       })
       expect(() => writeViewPrefs({ modeChosen: 'both' })).not.toThrow()
       expect(() => setWelcomed()).not.toThrow()

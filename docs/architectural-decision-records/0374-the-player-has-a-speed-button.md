@@ -20,7 +20,7 @@ The forecast player holds each hour for half a second (`FRAME_MS`). A two-day wi
 
 ### Claude's choices
 
-- The button is the secondary button's fill and ink at play's height, at one width that holds its widest face, so the bar does not shift as it steps.
+- The button is the secondary button's fill and ink at play's height, 36px wide on every key: the least that holds its widest face, so the bar does not shift as it steps. It shipped 52px wide first, and TJ asked why it stood larger than play (2026-12-11).
 - A stored value the button does not offer is read as 1×.
 
 ## Evidence
@@ -30,4 +30,4 @@ The forecast player holds each hour for half a second (`FRAME_MS`). A two-day wi
 ## Consequences
 
 - `useTimeline` holds the speed, seeded from `viewPrefs.ts`'s `playbackSpeed`, and `cycleSpeed` steps and stores it.
-- The bar gains about 52px of control beside play. On a phone the scrubber gives up that width.
+- The bar gains 36px of control beside play. On a phone the scrubber gives up that width.
