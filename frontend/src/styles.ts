@@ -550,17 +550,27 @@ const MENU_MOTION =
  * segment and the coverage well inside the menu keep the recessed edge they
  * wear on the panel, which was derived against this same slate-800.
  *
- * The shadow is what differs: the legend rests on the map with the chips
+ * The depth is what differs: the legend rests on the map with the chips
  * (`ELEVATION.raised`), and a menu stands over it (`ELEVATION.overlay`), the
- * step every menu takes. Two finished recipes rather than a base and a shadow
- * added at the call site, so the linter can hold each card to its own.
+ * step every menu takes. Since PR 1048 a menu also stands a step lighter
+ * (`bg-menu`): opened over the controls card, the search list and the Layers
+ * menu wore the card's own slate-800 and read as one layer with it, where a
+ * higher surface in a dark interface is a lighter one (the maintainer,
+ * 2026-12-11). The step is the band's half step toward raised, because on
+ * raised itself the soft ink a menu's headings and descriptions wear would
+ * fall under 4.5:1; the light theme's floating fill is already lighter than
+ * its panel, so the token is that there. The legend keeps the chips' fill: it
+ * opens beside the card rather than over it, and the Layers menu that opens
+ * across it needs the slate-800 under its outline for the 3:1 a boundary
+ * owes. Two finished recipes rather than a base and a depth added at the
+ * call site, so the linter can hold each card to its own.
  */
-const CHIP_CARD_FACE = `bg-floating border border-edge ${RADIUS.surface} ${MENU_MOTION}`
+const CHIP_CARD_FACE = `border border-edge ${RADIUS.surface} ${MENU_MOTION}`
 export const SURFACE_CHIP_CARD = {
   /** The legend card, which rests on the map like the chips. */
-  key: `${CHIP_CARD_FACE} ${ELEVATION.raised}`,
-  /** Every menu, which opens over whatever is under it. */
-  menu: `${CHIP_CARD_FACE} ${ELEVATION.overlay}`,
+  key: `bg-floating ${CHIP_CARD_FACE} ${ELEVATION.raised}`,
+  /** Every menu, which opens over whatever is under it, a step lighter. */
+  menu: `bg-menu ${CHIP_CARD_FACE} ${ELEVATION.overlay}`,
 } as const
 
 /**
@@ -3657,7 +3667,7 @@ const MENU_ROW = 'rounded px-1.5 py-0.5 whitespace-nowrap'
  *   The caption step in semibold, sentence case: the maintainer chose it over
  *   the panel's small caps (`TEXT.section`, `TEXT.overline`), which shout
  *   over a list of thirteen short rows. The size is the rows' own 12px and
- *   the ink a step quieter (`text-ink-soft`: 5.56:1 on the dark card, 8.91:1
+ *   the ink a step quieter (`text-ink-soft`: 4.71:1 on the dark card since PR 1048, 8.91:1
  *   on the light), so weight and ink part a heading from the rows under it
  *   and its size does not. 12px is the size the lab drew it at; the 11px
  *   step would be allowed, since nothing presses a heading, and was not
@@ -3670,7 +3680,7 @@ const MENU_ROW = 'rounded px-1.5 py-0.5 whitespace-nowrap'
  *   tinted and a ruled ground (record
  *   [0283](../../docs/architectural-decision-records/0283-a-menu-rows-description-is-italic.md)).
  *   A step under the name's 12px, which the floor allows a line that is read
- *   and never pressed (record 0131), and 5.56:1 on the dark card, 8.91:1 on
+ *   and never pressed (record 0131), and 4.71:1 on the dark card, 8.91:1 on
  *   the light. Each menu's own row role composes it
  *   (`MODEL_ROW.description`, `MENU_BROWSE.description`), `styles.test.ts`
  *   holds each of them to it, and the linter's `style-menu-description`

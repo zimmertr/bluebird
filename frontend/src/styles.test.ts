@@ -1748,20 +1748,21 @@ describe('shared recipes', () => {
     expect(SURFACE_FLOATING).not.toContain(ELEVATION.overlay)
   })
 
-  // A desk chip's two cards are twins (#714; record 0174): one fill, the
-  // chips' own, and one edge, the structural one, with only the shadow
-  // telling the menu that opens across the legend from the legend under it
-  // (TJ, 2026-10-18).
-  it("gives a desk chip's two cards one surface and parts them by shadow", () => {
+  // A desk chip's two cards are twins (#714; record 0174): one edge, the
+  // structural one, with the depth telling the menu that opens across the
+  // legend from the legend under it (TJ, 2026-10-18): the deeper shadow, and
+  // since PR 1048 a fill a step lighter in the dark theme.
+  it("gives a desk chip's two cards one edge and parts them by depth", () => {
     const { key, menu } = SURFACE_CHIP_CARD
-    expect(token(key, 'bg')).toBe(token(menu, 'bg'))
     expect(token(key, 'bg')).toBe(token(MAP_CHIP, 'bg'))
+    expect(token(menu, 'bg')).toBe('menu')
+    expect(dark('menu')).toBe(dark('band'))
+    expect(light('menu')).toBe(light('floating'))
     // Opaque, every menu and both chip cards (TJ, 2026-10-20, record 0201):
     // under the calendar the frosted fill let the Analyze button show
     // through. Nothing is seen through them, so they carry no blur, where the
     // chips themselves stay frosted.
     for (const card of [key, menu]) {
-      expect(card.split(' ')).toContain(`bg-${token(MAP_CHIP, 'bg')}`)
       expect(card).not.toMatch(/(^|\s)bg-\S+\/\d+/)
       expect(card).not.toContain('backdrop-blur')
     }
@@ -1772,7 +1773,17 @@ describe('shared recipes', () => {
     for (const card of [key, menu]) expect(card).toContain(RADIUS.surface)
     expect(key).toContain(ELEVATION.raised)
     expect(menu).toContain(ELEVATION.overlay)
-    expect(key.replace(ELEVATION.raised, ELEVATION.overlay)).toBe(menu)
+    expect(key.replace('bg-floating', 'bg-menu').replace(ELEVATION.raised, ELEVATION.overlay)).toBe(menu)
+  })
+
+  // A menu over the controls card is a step lighter than it in the dark
+  // theme, and every soft word on it still reads past AA (PR 1048).
+  it('lifts a menu a step over the panel it opens on, its soft ink past AA', () => {
+    expect(relativeLuminance(dark('menu'))).toBeGreaterThan(relativeLuminance(dark('panel')))
+    expect(relativeLuminance(light('menu'))).toBeGreaterThan(relativeLuminance(light('panel')))
+    expect([ratio(dark('ink-soft'), dark('menu')), ratio(light('ink-soft'), light('menu'))]).toEqual([4.71, 8.91])
+    // Its outline still parts it from the slate-800 it opens over.
+    expect(ratio(dark('edge'), dark('panel'))).toBe(3.07)
   })
 
   // Where the menu opens across the legend card, its outline is the boundary
@@ -3212,7 +3223,7 @@ describe('the message mark', () => {
   it('clears 3:1 on the count and the list in both themes', () => {
     for (const tone of ['error', 'warn', 'pending', 'info'] as const) {
       const ink = token(MESSAGE_MARK[tone], 'text')
-      for (const ground of ['floating', 'raised']) {
+      for (const ground of ['floating', 'menu', 'raised']) {
         expect(ratio(dark(ground), dark(ink)), `${tone} on ${ground}, dark`).toBeGreaterThanOrEqual(3)
         expect(ratio(light(ground), light(ink)), `${tone} on ${ground}, light`).toBeGreaterThanOrEqual(3)
       }
@@ -3570,8 +3581,8 @@ describe('the map layer rows', () => {
     expect(MENU.heading).not.toMatch(/uppercase|tracking-/)
     expect(sizes(MENU.heading)).toEqual(sizes(TEXT.control))
     expect(token(MENU.heading, 'text')).toBe('ink-soft')
-    expect(ratio(dark(token(MENU.heading, 'text')), dark('floating'))).toBe(5.56)
-    expect(ratio(light(token(MENU.heading, 'text')), light('floating'))).toBe(8.91)
+    expect(ratio(dark(token(MENU.heading, 'text')), dark('menu'))).toBe(4.71)
+    expect(ratio(light(token(MENU.heading, 'text')), light('menu'))).toBe(8.91)
   })
 
   // At a desk 6px over every group but the first, and the heading 2px over
@@ -5512,7 +5523,7 @@ describe('the light theme', () => {
 // list field's. Every ink is measured on the card it stands on, in both
 // themes, and the sizes are read off the roles.
 describe('the browsing menu', () => {
-  const onCard = (ink: string) => [ratio(dark(ink), dark('floating')), ratio(light(ink), light('floating'))]
+  const onCard = (ink: string) => [ratio(dark(ink), dark('menu')), ratio(light(ink), light('menu'))]
 
   it('reads every word on the card past AA, in both themes', () => {
     const read = [
@@ -5569,8 +5580,8 @@ describe('the browsing menu', () => {
       expect(recipe, recipe).not.toMatch(/(^|\s)font-(medium|semibold|bold)(\s|$)/)
       expect(sizes(recipe), recipe).toEqual([MICRO_SIZE])
     }
-    expect(ratio(dark(token(MENU.description, 'text')), dark('floating'))).toBe(5.56)
-    expect(ratio(light(token(MENU.description, 'text')), light('floating'))).toBe(8.91)
+    expect(ratio(dark(token(MENU.description, 'text')), dark('menu'))).toBe(4.71)
+    expect(ratio(light(token(MENU.description, 'text')), light('menu'))).toBe(8.91)
   })
 
   // The search box is the panel's field at a 5px inset, the 6px of a button

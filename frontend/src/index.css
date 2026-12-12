@@ -136,6 +136,9 @@ body {
   /* A list's highlighted row on a raised surface (the search results). */
   --color-highlight: var(--ui-highlight);
   --color-floating: var(--ui-floating);
+  /* A menu's card and the legend's, one step over whatever it opens on
+     (PR 1048). */
+  --color-menu: var(--ui-menu);
   --color-recessed: var(--ui-recessed);
   /* Lines: the quiet rule, the outline round a surface, and the structural
      edge a boundary owes 3:1 with. `--ui-edge-lifted`, that edge re-derived
@@ -203,6 +206,12 @@ body {
   --ui-stripe: color-mix(in oklab, var(--ui-recessed) 50%, var(--ui-panel));
   --ui-highlight: color-mix(in oklab, var(--color-slate-600) 50%, transparent);
   --ui-floating: var(--color-slate-800);
+  /* A menu stands a step lighter than the panel it opens over, the way a
+     higher surface does in a dark interface: the band's half step toward
+     raised rather than raised itself, where the soft ink a menu's headings
+     and descriptions wear reads 4.71:1 and on raised would fall under 4.5
+     (PR 1048; the maintainer, 2026-12-11). */
+  --ui-menu: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
   --ui-recessed: var(--color-slate-900);
   --ui-rule: var(--color-slate-700);
   --ui-frame: var(--color-slate-600);
@@ -263,6 +272,8 @@ body {
   --ui-stripe: color-mix(in oklab, var(--ui-recessed) 50%, var(--ui-panel));
   --ui-highlight: #d4dae3;
   --ui-floating: #f8f9ff;
+  /* Already lighter than the panel it opens over, so the floating fill. */
+  --ui-menu: #f8f9ff;
   --ui-recessed: #ffffff;
   --ui-rule: #c2c8d1;
   --ui-frame: #9aa0a8;
