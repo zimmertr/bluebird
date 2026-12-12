@@ -53,6 +53,8 @@ import {
   sheetChromePx,
   sheetHeightPx,
   transportBottomPx,
+  CHIP_MENU_UNDER_CARD_MIN_PX,
+  LAYERS_MENU_PX,
 } from './resultsSheet'
 import { SHEET_SNAP_PX } from '../sheetDrag'
 // `?raw` reads the sources as text, so the offsets the anchors here mirror can be
@@ -192,6 +194,19 @@ describe('the map chrome anchors', () => {
     expect(cardChips(least, 335).side).toBe('under')
     expect(cardChips(least - 1, 335).side).toBe('beside')
     expect(cardChips(2000, 0)).toEqual({ side: 'beside' })
+  })
+
+  // And only while half the Layers menu fits between the chip row and the
+  // window's foot (TJ, 2026-12-11): the 725px window TJ screenshotted showed
+  // 213px of its 456px and scrolled the rest, so there the chips stand
+  // beside the card, where the menu has the window's whole height.
+  it('stands the chips beside the card where half the Layers menu would not fit under them', () => {
+    expect(LAYERS_MENU_PX).toBe(456)
+    expect(CHIP_MENU_UNDER_CARD_MIN_PX).toBe(228)
+    const rows = 12 + 335 + 12 + 32
+    const fits = rows + CHIP_MENU_GAP_PX + 12 + CHIP_MENU_UNDER_CARD_MIN_PX
+    expect(cardChips(594, 335, fits)).toEqual({ side: 'under', cardPx: 335, menuPx: 228 })
+    expect(cardChips(594, 335, fits - 1)).toEqual({ side: 'beside' })
   })
 
   // The line is where the bar's left edge stands one inset clear of the

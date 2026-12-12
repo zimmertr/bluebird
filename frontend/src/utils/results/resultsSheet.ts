@@ -484,6 +484,18 @@ export const MAP_ROWS_GAP_PX = 12
 export const LEGEND_UNDER_CARD_MIN_PX = 120
 
 /**
+ * The Layers menu's height with every row drawn, its tallest chip menu: 456px
+ * for its 13 rows (measured 2026-12-11 on the PR 1048 preview). Under a
+ * desk's open controls card the chips stand only while half of it fits
+ * between the chip row and the window's foot (TJ, 2026-12-11): under that
+ * the menu fell off the window and scrolled from its first group, where
+ * beside the card it has the window's whole height. A new layer row moves
+ * the number: measure it again then.
+ */
+export const LAYERS_MENU_PX = 456
+export const CHIP_MENU_UNDER_CARD_MIN_PX = LAYERS_MENU_PX / 2
+
+/**
  * Where the chip row stands around a desk's open controls card (record
  * 0363): under it, in the card's own column, or beside it, as the map's
  * first row. `cardPx` is the card's height as it stands, and `menuPx` the
@@ -513,13 +525,17 @@ export function legendRowsPx(chips: Pick<CardChips, 'side'> | null, cardPx = 0):
  * stays clear; beside the card where it has not, a short map after a run or
  * a tall section open, so the chips never hang off the map's foot. A card
  * not measured yet (`cardPx` 0) reads as beside. `belowPx` is the window
- * under the map's top edge, which bounds a chip's menu under the card.
+ * under the map's top edge, which bounds a chip's menu under the card: under
+ * `CHIP_MENU_UNDER_CARD_MIN_PX`, half the Layers menu, the chips stand beside
+ * the card too (TJ, 2026-12-11).
  */
 export function cardChips(mapPx: number, cardPx: number, belowPx = Number.POSITIVE_INFINITY): CardChips {
   const rows = legendRowsPx({ side: 'under' }, cardPx)
   const room = mapPx - rows - CHIP_MENU_GAP_PX - LEGEND_GAP_PX
   if (cardPx <= 0 || room < LEGEND_UNDER_CARD_MIN_PX) return { side: 'beside' }
-  return { side: 'under', cardPx, menuPx: belowPx - rows - CHIP_MENU_GAP_PX - MAP_EDGE_INSET_PX }
+  const menuPx = belowPx - rows - CHIP_MENU_GAP_PX - MAP_EDGE_INSET_PX
+  if (menuPx < CHIP_MENU_UNDER_CARD_MIN_PX) return { side: 'beside' }
+  return { side: 'under', cardPx, menuPx }
 }
 
 /** The custom properties the two chip cards read off the rows, which `MapRows` sets around a desk's open card. */
