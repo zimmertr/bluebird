@@ -15,8 +15,9 @@ type Stuck = { kind: string; head: [number, number]; cell: [number, number] }
 /** Every stuck column's head and first body cell, as [left, right] on screen, after scrolling the table sideways by `dx`. */
 async function stuckAfter(page: Page, dx: number): Promise<{ stuck: Stuck[]; moved: number }> {
   return page.locator('[data-results-table]').evaluate((table, by) => {
+    // The nearest box that scrolls sideways, as a browser would find it.
     let scroller: HTMLElement | null = table.parentElement
-    while (scroller && scroller.scrollWidth <= scroller.clientWidth) scroller = scroller.parentElement
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowX)) scroller = scroller.parentElement
     const loose = table.querySelector<HTMLElement>('thead th[data-col="type"]')!
     const before = loose.getBoundingClientRect().left
     scroller!.scrollLeft += by

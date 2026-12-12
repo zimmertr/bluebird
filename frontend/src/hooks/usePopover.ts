@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { popoverBox, type PopoverBox } from '../utils/listbox'
 import { CHIP_MENU_GAP_PX } from '../utils/results/resultsSheet'
 import { useExit } from './useExit'
+import { finishGlide } from './useGlide'
 import { useTakeOrphanedFocus } from './useFocusHandoff'
 
 /**
@@ -147,6 +148,10 @@ export function usePopover({
     (desiredHeight = Infinity, desiredWidth = 0) => {
       const trigger = (anchorRef ?? triggerRef).current
       if (!trigger) return
+      // A trigger still gliding to its new place (the chip row beside the
+      // controls card, record 0412) lands first, or the menu would stand
+      // where the trigger was part way and stay there.
+      finishGlide(trigger)
       const bound = trigger.closest(`[${MENU_BOUND}]`)?.getBoundingClientRect()
       const next = popoverBox(
         trigger.getBoundingClientRect(),

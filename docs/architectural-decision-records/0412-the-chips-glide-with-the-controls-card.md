@@ -23,3 +23,4 @@ At a desk, Legend, Layers and Analyze stand beside the controls card while it is
 - The card's fade and the chips' move are one motion, in both directions.
 - While the card fades out, the chips cross over it on their way under the bar.
 - A press that reverses the card part way through restarts the glide from the row's last resting place.
+- A menu that opens from a chip while it glides, the messages list a failed run opens included, lands the glide first (`finishGlide`, called by `usePopover`), so the menu stands under the chip's new place rather than where it was part way. The browser suite found the list 404px off its button before this.

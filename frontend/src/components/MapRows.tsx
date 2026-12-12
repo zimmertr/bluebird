@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { useGlide } from '../hooks/useGlide'
+import { GLIDE_ATTR, useGlide } from '../hooks/useGlide'
 import SearchBox, { type SearchBoxHandle } from './SearchBox'
 import { IconMenu } from './icons'
 import { MenuButton } from './Menu'
@@ -208,7 +208,7 @@ export default function MapRows({
           the chips as it does over the card (`MAP_ROWS.row`), so a pick
           leaves Legend and Layers where they were (PR 1048, the maintainer,
           2026-12-10). */}
-      <div ref={chipsRef} data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
+      <div ref={chipsRef} {...{ [GLIDE_ATTR]: '' }} data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
         {/* A phone's controls chip, first in the row: its sheet rises from
             the foot, so no card hangs from it. A chip like Layers and Legend
             beside it, so it answers the pointer and lights while its sheet

@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render } from '../testSupport/render'
-import { useGlide } from './useGlide'
+import { GLIDE_ATTR, finishGlide, useGlide } from './useGlide'
 
 function Box({ k }: { k: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -59,5 +59,20 @@ describe('useGlide', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  // A menu opening from a button in a glide lands the glide first, so it
+  // measures the button where it ends rather than part way (record 0412).
+  it('finishes the glide a button stands in', () => {
+    const finish = vi.fn()
+    const row = document.createElement('div')
+    row.setAttribute(GLIDE_ATTR, '')
+    const button = document.createElement('button')
+    row.append(button)
+    Object.defineProperty(row, 'getAnimations', { value: () => [{ finish }] })
+    finishGlide(button)
+    expect(finish).toHaveBeenCalledOnce()
+    // Outside any glide, nothing to finish.
+    expect(() => finishGlide(document.createElement('button'))).not.toThrow()
   })
 })
