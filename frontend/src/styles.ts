@@ -3244,6 +3244,17 @@ export const CONTROLS_SHEET = {
 export const METRIC_LABEL_PITCH = 'my-[5px] touch:my-0'
 
 /**
+ * The score row's (i) in the Metrics grid, which stands in a 16px label line
+ * (record 0410). Its 24px press made the score's row 8px taller than every
+ * metric's under it, so the score read as set apart from AQI. 4px off above
+ * and below lays it out in the line's 16px and leaves the press 24px: the
+ * circle reaches 4px past the label, inside `METRIC_LABEL_PITCH`'s 5px, as a
+ * radio's does. On a touch screen the label is already a finger's 32px,
+ * which the (i)'s 32px matches, so nothing comes off there.
+ */
+export const METRIC_INFO_IN_LINE = '-my-1 touch:my-0'
+
+/**
  * Step number badge in the welcome modal.
  *
  * The badge wears the accent fill with white text; the size and weight are

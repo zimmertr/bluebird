@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { SCORE_NOUN } from '../metrics'
-import { CARD_FOLD, ICON_ACTION, ICON_FRAMED, SCORE_INFO_CARD, SCORE_RULE } from '../styles'
+import { CARD_FOLD, ICON_ACTION, ICON_FRAMED, METRIC_INFO_IN_LINE, SCORE_INFO_CARD, SCORE_RULE } from '../styles'
 import Menu from './Menu'
 import ScoreRule from './ScoreRule'
 import { SCORE_INFO_LABEL } from '../utils/destinationCard'
@@ -72,9 +72,11 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
  * An (i) that opens the score's explanation by itself (record 0366): beside
  * the Metrics section's heading and the map legend's score key, where a reader
  * meets the score before any card. It holds its own open state; a card's (i)
- * is markup in a map popup, so `MapStage` holds that one's.
+ * is markup in a map popup, so `MapStage` holds that one's. `inLine` is the
+ * score's row in the Metrics grid at a desk, where the (i) must not stand
+ * taller than the label line beside it (`METRIC_INFO_IN_LINE`, record 0410).
  */
-export function ScoreInfoButton({ sheet = false }: { sheet?: boolean }) {
+export function ScoreInfoButton({ sheet = false, inLine = false }: { sheet?: boolean; inLine?: boolean }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLButtonElement>(null)
   return (
@@ -84,7 +86,7 @@ export function ScoreInfoButton({ sheet = false }: { sheet?: boolean }) {
         type="button"
         aria-label={SCORE_INFO_LABEL}
         onClick={() => setOpen((o) => !o)}
-        className={`${CARD_FOLD} ${ICON_ACTION}`}
+        className={`${CARD_FOLD} ${ICON_ACTION} ${inLine ? METRIC_INFO_IN_LINE : ''}`}
       >
         <IconInfo />
       </button>

@@ -389,3 +389,5 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0406](0406-a-menu-stands-a-step-lighter.md) | A menu stands a step lighter than the surface it opens over | 2026-12-11 | Accepted; amends 0201, 0174 | `STYLES.md` |
 | [0407](0407-the-theme-button-sits-with-the-footer-links.md) | The theme button sits with the footer's links | 2026-12-11 | Accepted; amends 0402 | `components/` guide: `ThemeMenu.tsx`; `STYLES.md` |
 | [0408](0408-overlays-cast-a-shadow-that-shows-on-either-ground.md) | Overlays cast a shadow that shows on either ground, and menus wear the quieter frame | 2026-12-11 | Accepted; amends 0406, 0131, 0174 | `STYLES.md` |
+| [0409](0409-a-fold-fits-the-card-again.md) | A fold fits the card again | 2026-12-11 | Accepted; amends 0266 | `map/` guide: `destinationCards.ts` |
+| [0410](0410-the-score-row-sits-like-every-metric-row.md) | The score row sits like every metric row | 2026-12-11 | Accepted; amends 0366 | `STYLES.md` |

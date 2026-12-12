@@ -35,7 +35,9 @@
  * - **folded** by its chevrons: a fold the reader makes on one card's
  *   section holds for that section on every card until the page is reloaded
  *   (TJ, 2026-11-03), so a reader who shut the smoke on one marker is not
- *   shown it open on the next;
+ *   shown it open on the next, and every card it changes is fitted again
+ *   (record 0409), so an opened section grows the card rather than
+ *   scrolling inside the height it opened at;
  * - **held** at the width it opened at (TJ, 2026-11-04): MapLibre centres a
  *   card on its point, so a card that widened when a value landed would
  *   move both its edges and its × under the reader. The card stands at the width
@@ -391,10 +393,20 @@ export function mountDestinationCards(
 
   // A chevron's press: the section folds or opens on every card, and the
   // chevron pressed keeps the reader's focus, in its new markup. The flip is
-  // of what the card showed, the default included.
+  // of what the card showed, the default included. Each card that changed is
+  // fitted again as it opened (record 0409): it grows to show an opened
+  // section and shrinks with a folded one, where its old cap kept the height
+  // it opened at and scrolled an opened grid inside it (the maintainer,
+  // 2026-12-11). The card pressed pans the map where it must to stand whole,
+  // as opening does; the others fit where they stand, so one press never
+  // moves the map twice. A card the reader sized keeps their height.
   function fold(card: Card, key: string) {
     folds.set(key, !sectionOpen(key, folds, controller.inputs.analyzedAtMs != null))
-    for (const c of cards) write(c)
+    for (const c of cards) {
+      const before = c.html
+      write(c)
+      if (c.html !== before) refit(c, c === card)
+    }
     card.popup.getElement()?.querySelector?.<HTMLButtonElement>(`[${CARD_FOLD_ATTR}="${key}"]`)?.focus?.()
   }
 
@@ -434,8 +446,8 @@ export function mountDestinationCards(
   // something other than a press on the card leaves focus where it is:
   // MapLibre moves focus into a popup whenever its content is set. `grown`
   // says what the map reads at the point landed, a layer's section or the
-  // ground, which is what a table row's card re-fits for; a fold or a press
-  // is the reader's and moves nothing.
+  // ground, which is what a table row's card re-fits for; a press is the
+  // reader's and moves nothing, and a fold fits its cards itself (`fold`).
   function write(card: Card, keepFocus = true, grown = false) {
     if (!cards.includes(card)) return
     const html = htmlOf(card)
@@ -518,11 +530,12 @@ export function mountDestinationCards(
   }
 
   // The one re-fit: the body measured afresh between the floor and the
-  // ceiling, the side and the pan the fit asks for, as `openCard` does.
-  function refit(card: Card) {
+  // ceiling, the side and the pan the fit asks for, as `openCard` does, or
+  // with no pan where the caller says so.
+  function refit(card: Card, pan = true) {
     card.landing = null
     card.loose = false
-    card.capped = popups.refit(card.popup, { body: card.fixed ? card.capped : null, avoid: card.avoid })?.capped ?? null
+    card.capped = popups.refit(card.popup, { body: card.fixed ? card.capped : null, avoid: card.avoid, pan })?.capped ?? null
   }
 
   // The cap a card that grew in the air takes where the move set it down.

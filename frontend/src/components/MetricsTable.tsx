@@ -491,7 +491,7 @@ export default function MetricsTable({
               />
               <span className="truncate">{SCORE_COL.label}</span>
             </label>
-            {!phone && <ScoreInfoButton />}
+            {!phone && <ScoreInfoButton inLine />}
           </span>
           {chartToggle('score', SCORE_COL.label, false)}
         </div>

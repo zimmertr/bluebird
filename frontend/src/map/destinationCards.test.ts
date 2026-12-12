@@ -691,6 +691,25 @@ describe('sections', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
+  // A fold fits every card it changed again (record 0409), so an opened
+  // section grows the card rather than scrolling inside the height it opened
+  // at: the card pressed may pan the map, the others fit where they stand.
+  it('fits each card a fold changed again, panning only for the one pressed', async () => {
+    const { cards, board } = setup()
+    layer(board, 'radar', async () => ({ section: RAIN }))
+    cards.open(SPOT, [SPOT.lon, SPOT.lat])
+    cards.open({ kind: 'label', poi: PEAK }, [PEAK.lon, PEAK.lat], { pan: false })
+    await settle()
+    const fit = vi.spyOn(board, 'refit')
+    popups[0].folds.find((b) => b.key === 'radar')!.press()
+    expect(fit).toHaveBeenCalledTimes(2)
+    expect(fit.mock.calls.map(([, options]) => options?.pan)).toEqual([true, false])
+    // A second press on the same fold opens it again and fits them again.
+    fit.mockClear()
+    popups[0].folds.find((b) => b.key === 'radar')!.press()
+    expect(fit).toHaveBeenCalledTimes(2)
+  })
+
   // A fold the reader makes holds for that section on every card until the
   // page reloads (TJ, 2026-11-03), and the chevron pressed keeps the focus.
   it('folds a section on every card from one chevron, and keeps the focus on it', async () => {

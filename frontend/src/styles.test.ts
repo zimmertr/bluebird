@@ -68,6 +68,7 @@ import {
   TRANSPORT_SPEED,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
+  METRIC_INFO_IN_LINE,
   METRIC_LABEL_PITCH,
   MOTION,
   PANEL_MS,
@@ -5135,6 +5136,18 @@ describe('the panel frame', () => {
     // A 24px circle centred on a 16px label reaches 4px past it: inside its
     // own 5px margin, so it meets no other row's target.
     expect((24 - LABEL_PX) / 2).toBeLessThanOrEqual(margin)
+  })
+
+  // The score's row carries an (i) whose press is 24px (record 0410): laid
+  // out in the 16px label line it adds no height, so the score's row is as
+  // tall as every metric's row. Touch keeps it at the label's 32px.
+  it('lays the score row (i) out in the label line', () => {
+    const LABEL_PX = 16
+    const press = Number(CARD_FOLD.match(/(?:^|\s)h-(\d+)(?:\s|$)/)![1]) * 4
+    const pull = Number(METRIC_INFO_IN_LINE.match(/(?:^|\s)-my-(\d+)(?:\s|$)/)![1]) * 4
+    expect(press - 2 * pull).toBe(LABEL_PX)
+    expect(METRIC_INFO_IN_LINE).toContain('touch:my-0')
+    expect(CARD_FOLD).toContain('touch:h-8')
   })
 })
 
