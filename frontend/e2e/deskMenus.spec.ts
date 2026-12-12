@@ -145,9 +145,9 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   // The first panel is the ranked metric's and held (record 0400), so the
   // pick is a second panel's.
   await page.getByRole('button', { name: 'Add a panel' }).click()
-  const metric = page.getByRole('button', { name: /^Chart metric / }).last()
+  const metric = page.getByRole('button', { name: /^Metric 2 / })
   await metric.click()
-  const list = page.getByRole('listbox', { name: 'Chart metric' })
+  const list = page.getByRole('listbox', { name: 'Metric 2' })
   await expect(list).toBeVisible()
   const options = list.getByRole('option')
   const current = await list.getByRole('option', { selected: true }).textContent()
@@ -291,7 +291,7 @@ test('every trigger lights the one way while open and rests as it was after', as
     ['model picker', page.getByRole('button', { name: /^Forecast model:/ }), null],
     ['calendar', page.getByRole('button', { name: /^When\b/ }), null],
     ['aggregate', page.getByRole('button', { name: /^Temperature aggregate / }), pick('Temperature aggregate')],
-    ['chart metric', page.getByRole('button', { name: /^Chart metric / }).last(), pick('Chart metric')],
+    ['chart metric', page.getByRole('button', { name: /^Metric 2 / }), pick('Metric 2')],
   ]
   const lit = new Set<string>()
   const lifted = new Set<string>()
