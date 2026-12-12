@@ -4078,6 +4078,11 @@ describe('a desk\'s map corner', () => {
     expect(mapCss).toMatch(
       /\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \.credit-mark \{\s*display: none;/,
     )
+    // The credits run on after it on one line, where the library's block stood
+    // them under it.
+    expect(mapCss).toMatch(
+      /\.maplibregl-ctrl-attrib:not\(\.maplibregl-compact\) \.credit-mark \+ \.maplibregl-ctrl-attrib-inner,\s*\.maplibregl-ctrl-attrib\.maplibregl-compact-show \.credit-mark \+ \.maplibregl-ctrl-attrib-inner \{\s*display: inline;/,
+    )
   })
 
   // The map's container gives the library's controls a 20px line, and the
