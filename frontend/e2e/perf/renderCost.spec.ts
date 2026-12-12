@@ -133,10 +133,8 @@ test('render cost of an overlay toggle, a keystroke and the live knobs at 946 de
   await expect(page.getByRole('status').filter({ hasText: `${DESTINATIONS} of ${DESTINATIONS})` })).toHaveCount(1)
   await expect(resultRows(page)).toHaveCount(DESTINATIONS)
 
-  // The box stands once Custom coordinates is picked from Search by list
-  // (record 0355).
-  await page.getByRole('button', { name: /^Search by list/ }).click()
-  await page.getByRole('button', { name: 'Custom coordinates', exact: true }).click()
+  // The box stands once Coordinates is pressed (TJ, 2026-12-11).
+  await page.getByRole('button', { name: 'Coordinates', exact: true }).click()
   const box = page.getByRole('textbox', { name: /Custom destination coordinates/ })
   await box.evaluate((el) => el.setAttribute('data-probe', 'keystroke'))
   // A partial line that never parses, so every keystroke re-derives the

@@ -27,7 +27,7 @@ import CoordinateBox from './CoordinateBox'
 import { ringUsable } from '../utils/analysis/analyzeGate'
 import DrawReadout from './DrawReadout'
 import { grouped } from '../utils/numbers'
-import { IconArea, IconClose, IconList, IconPin } from './icons'
+import { IconArea, IconClose, IconCoordinates, IconList, IconPin } from './icons'
 import PanelSection, { type SectionFold } from './PanelSection'
 
 // Above this drawn area, an informational note warns that dense regions can
@@ -44,9 +44,8 @@ const AREA_NOTE_KM2 = 40_000
 // lands beneath it.
 const COORDINATES_PLACEHOLDER = '# Lat,Lon or Lat,Lon,Name\n46.8529,-121.7604,Mount Rainier'
 
-// The lists menu's last row, which opens the box for the reader's own rows.
-// Its value is a word no list's id can be: an id holds no colon.
-const CUSTOM_COORDINATES = ':custom'
+// The coordinates box's name, over it in the field's frame, in the collapsed
+// section's summary and on its ×.
 const CUSTOM_LABEL = 'Custom coordinates'
 
 // The lists as the menu reads them (#848): each under its region, with its
@@ -150,9 +149,10 @@ export type DestinationsInputs = Omit<
 
 
 /**
- * The panel's first section (record 0355): the two ways to add destinations
- * that need a button, `Search by list` and `Search by area`, then everything
- * added as chips in one box, in the order added. The search by name is the
+ * The panel's first section (record 0355): the three ways to add
+ * destinations that need a button, `List`, `Area` and `Coordinates` (TJ,
+ * 2026-12-11), then everything added as chips in one box, in the order added,
+ * with the reader's own coordinates under them in the same box. The search by name is the
  * map's bar (PR 1048), and a place pressed on the map adds its chip too, so
  * while nothing is added one line says both, and hovering it glows the map's
  * places. Every chip has its ×; an area's chip opens it for editing and a
@@ -201,16 +201,18 @@ export default function DestinationsSection({
   const { starred, toggleStar } = useStarredLists(LIST_IDS)
   const unread = csvBlank ? 0 : unreadLines(customCsv).filter(Boolean).length
 
-  // Your own coordinates is the one pick that moves the keyboard: the reader
-  // just asked to type. The box mounts in the commit the pick causes, so the
-  // keyboard moves once it is drawn, after the menu's card or a phone's sheet
-  // has given it back to its trigger.
+  // Coordinates is the one add that moves the keyboard: the reader just
+  // asked to type. The box mounts in the commit the press causes, so the
+  // keyboard moves once it is drawn; a box already open takes it at once.
   const focusBoxRef = useRef(false)
-  const pickList = (value: string) => {
-    if (value === CUSTOM_COORDINATES) {
-      setCustomOpen(true)
-      focusBoxRef.current = true
-    } else presetLists.add(value)
+  const openCoordinates = () => {
+    if (csvBoxRef.current) return csvBoxRef.current.focus()
+    setCustomOpen(true)
+    focusBoxRef.current = true
+  }
+  const closeCoordinates = () => {
+    setCustomCsv('')
+    setCustomOpen(false)
   }
   useLayoutEffect(() => {
     if (!focusBoxRef.current || !csvBoxRef.current) return
@@ -287,16 +289,6 @@ export default function DestinationsSection({
         presetLists.remove(id),
       )
     }),
-    ...(boxShown
-      ? [
-          // The box stands under the field while this chip does, so the chip
-          // has nothing to open; its × empties the box and shuts it.
-          chip('custom', glyph(IconList), CUSTOM_LABEL, null, null, () => {
-            setCustomCsv('')
-            setCustomOpen(false)
-          }),
-        ]
-      : []),
     ...areas.map((_, i) =>
       chip(
         `area:${i}`,
@@ -319,10 +311,7 @@ export default function DestinationsSection({
   // batch lands whole in one render.
   const clearAll = () => {
     presetLists.ids.forEach((id) => presetLists.remove(id))
-    if (boxShown) {
-      setCustomCsv('')
-      setCustomOpen(false)
-    }
+    if (boxShown) closeCoordinates()
     for (let i = areas.length - 1; i >= 0; i--) onRemoveArea(i)
     places.forEach((place) => onRemovePlace(place.lat, place.lon))
   }
@@ -333,7 +322,7 @@ export default function DestinationsSection({
       heading="Destinations"
       fold={fold}
       action={
-        chips.length > 1 ? (
+        chipCount > 1 ? (
           <button type="button" onClick={clearAll} className={DESTINATION_FIELD.clear}>
             Clear all
           </button>
@@ -384,14 +373,15 @@ export default function DestinationsSection({
           </div>
         ) : (
           <div ref={addRowRef} className={DESTINATION_ADD.row}>
+            {/* Each named by what it does, its word on the face (TJ,
+                2026-12-11): the name holds the face's word (WCAG 2.5.3). */}
             <MenuBrowse
               label="Search by list"
               placeholder="Search by list"
               value=""
               items={LIST_ITEMS}
               groups={LIST_GROUPS}
-              other={{ value: CUSTOM_COORDINATES, label: CUSTOM_LABEL }}
-              onChange={pickList}
+              onChange={presetLists.add}
               starred={starred}
               onToggleStar={toggleStar}
               widthRef={addRowRef}
@@ -400,18 +390,23 @@ export default function DestinationsSection({
               face={
                 <>
                   <IconList />
-                  Search by list
+                  List
                 </>
               }
             />
             <button
               type="button"
+              aria-label="Search by area"
               onClick={onStartArea}
               disabled={areas.length >= MAX_AREAS}
               className={DESTINATION_ADD.tile}
             >
               <IconArea />
-              Search by area
+              Area
+            </button>
+            <button type="button" onClick={openCoordinates} className={DESTINATION_ADD.tile}>
+              <IconCoordinates />
+              Coordinates
             </button>
           </div>
         )}
@@ -431,40 +426,57 @@ export default function DestinationsSection({
         )}
 
         {/* Everything added, in the order added, in the embedded box, which
-            stands only once there is a chip (TJ, 2026-12-09). */}
-        {chips.length > 0 && (
-          <div className={DESTINATION_FIELD.frame}>
-            <div className={DESTINATION_FIELD.chips}>{chips}</div>
-          </div>
-        )}
-
-        {boxShown && (
-          <div>
-            <CoordinateBox
-              ref={csvBoxRef}
-              aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
-              value={customCsv}
-              onKeyDown={() => (csvPasteRef.current = false)}
-              onPaste={() => (csvPasteRef.current = true)}
-              onChange={(e) => {
-                const wasPaste = csvPasteRef.current
-                csvPasteRef.current = false
-                setCustomOpen(true)
-                setCustomCsv(e.target.value)
-                if (wasPaste) {
-                  const points = parseCustomCsv(e.target.value)
-                  if (points.length > 0) onCsvPasted(points)
+            stands only once there is something in it (TJ, 2026-12-09); the
+            reader's own coordinates under the chips in the same box, named
+            with their × over them (TJ, 2026-12-11). */}
+        {(chips.length > 0 || boxShown) && (
+          <div className={boxShown ? DESTINATION_FIELD.frameEditing : DESTINATION_FIELD.frame}>
+            {chips.length > 0 && <div className={DESTINATION_FIELD.chips}>{chips}</div>}
+            {boxShown && (
+              <div
+                className={
+                  chips.length > 0 ? `${DESTINATION_FIELD.editor} ${DESTINATION_FIELD.editorAfterChips}` : DESTINATION_FIELD.editor
                 }
-              }}
-              placeholder={COORDINATES_PLACEHOLDER}
-              rows={2}
-            />
-            {!csvBlank && (
-              <p className={`${TEXT.helper} mt-1`}>
-                {parsedCount} destination{parsedCount !== 1 ? 's' : ''} parsed{unreadTail(unread)}
-              </p>
+              >
+                <div className={DESTINATION_FIELD.editorHead}>
+                  {CUSTOM_LABEL}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${CUSTOM_LABEL}`}
+                    onClick={closeCoordinates}
+                    className={ICON_DISMISS.button}
+                  >
+                    <IconClose size={ICON_DISMISS.glyph} />
+                  </button>
+                </div>
+                <CoordinateBox
+                  embedded
+                  ref={csvBoxRef}
+                  aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
+                  value={customCsv}
+                  onKeyDown={() => (csvPasteRef.current = false)}
+                  onPaste={() => (csvPasteRef.current = true)}
+                  onChange={(e) => {
+                    const wasPaste = csvPasteRef.current
+                    csvPasteRef.current = false
+                    setCustomOpen(true)
+                    setCustomCsv(e.target.value)
+                    if (wasPaste) {
+                      const points = parseCustomCsv(e.target.value)
+                      if (points.length > 0) onCsvPasted(points)
+                    }
+                  }}
+                  placeholder={COORDINATES_PLACEHOLDER}
+                  rows={2}
+                />
+              </div>
             )}
           </div>
+        )}
+        {boxShown && !csvBlank && (
+          <p className={TEXT.helper}>
+            {parsedCount} destination{parsedCount !== 1 ? 's' : ''} parsed{unreadTail(unread)}
+          </p>
         )}
       </div>
 

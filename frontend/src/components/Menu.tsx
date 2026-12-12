@@ -338,12 +338,10 @@ interface MenuBrowseProps {
    * screen reader hears nothing the screen does not show.
    */
   labelledBy?: string
-  /** The picked row's id, `other`'s value, or anything else for neither. */
+  /** The picked row's id, or anything else for none. */
   value: string
   items: readonly BrowseItem[]
   groups: readonly BrowseGroup[]
-  /** The one row that is no item, last and under a rule: `Custom coordinates`. */
-  other: { value: string; label: string }
   onChange: (value: string) => void
   /** The starred rows' ids, in the order the Starred group shows them. */
   starred: readonly string[]
@@ -377,7 +375,7 @@ const BROWSE_ITEMS = '[data-browse-item]'
  * Search by list menu's. `MenuSelect` is a short list a reader scans; this
  * is one they search and browse. A search box on top, the starred rows under
  * `Starred` once there are any, then each group as a heading that opens in
- * place, and `other` last under a rule. A group can stand
+ * place. A group can stand
  * inside another (#892): a continent opens to its countries and a country to
  * its regions, each level set in by `MENU_BROWSE.nest`, with its own rows
  * after the groups it holds. Any number of groups stand open at once, so a
@@ -412,7 +410,6 @@ export function MenuBrowse({
   value,
   items,
   groups,
-  other,
   onChange,
   starred,
   onToggleStar,
@@ -468,8 +465,8 @@ export function MenuBrowse({
       return next
     })
   }
-  const fieldText = picked ? picked.name : value === other.value ? other.label : placeholder
-  const showsPlaceholder = !picked && value !== other.value
+  const fieldText = picked ? picked.name : placeholder
+  const showsPlaceholder = !picked
 
   function openMenu() {
     setQuery('')
@@ -698,16 +695,6 @@ export function MenuBrowse({
                   </>
                 )}
                 {kidsOf(undefined).map(branch)}
-                <div aria-hidden="true" className={MENU.divider} />
-                <button
-                  type="button"
-                  data-browse-item=""
-                  aria-current={value === other.value ? 'true' : undefined}
-                  onClick={() => pick(other.value)}
-                  className={`${MENU_BROWSE.other} ${value === other.value ? MENU.current : ''}`}
-                >
-                  {other.label}
-                </button>
               </>
             )}
           </div>

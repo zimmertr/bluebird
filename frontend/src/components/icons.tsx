@@ -562,9 +562,10 @@ export function IconPlay({ playing, className }: IconProps & { playing: boolean 
   )
 }
 
-// The three kinds of destination the Destinations section adds (record
-// 0355), on its chips and its two add buttons: a list, an area, a place. Each
-// takes a size, the chip's step on a chip and the control's on a button.
+// The kinds of destination the Destinations section adds (record 0355), on
+// its chips and its three add buttons: a list, an area, a place, and the
+// reader's own coordinates. Each takes a size, the chip's step on a chip and
+// the control's on a button.
 
 /** A list: rows of points, the ready-made lists and the reader's own coordinates. */
 export function IconList({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
@@ -619,6 +620,27 @@ export function IconPin({ size = 'control', className }: IconProps & { size?: ke
     >
       <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
       <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  )
+}
+
+/** Coordinates: a crosshair, the point a latitude and a longitude name (TJ, 2026-12-11). */
+export function IconCoordinates({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="6.5" />
+      <line x1="12" y1="2.5" x2="12" y2="7" />
+      <line x1="12" y1="17" x2="12" y2="21.5" />
+      <line x1="2.5" y1="12" x2="7" y2="12" />
+      <line x1="17" y1="12" x2="21.5" y2="12" />
     </svg>
   )
 }

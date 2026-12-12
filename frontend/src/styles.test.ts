@@ -921,13 +921,17 @@ describe('the destinations field', () => {
     expect(words(CAPTION_LIFTED)).toContain(CHIP.count)
   })
 
-  // The pair reads as one, and each is the ordinary secondary button: its
-  // fill, type and control height (PR 1048).
-  it('gives both add buttons the secondary button\'s face', () => {
+  // The three read as one row, and each is the ordinary secondary button:
+  // its fill, type and control height (PR 1048). `Coordinates` keeps its
+  // own width, 24px of inset, the 16px glyph, the 6px gap and 68.7px of
+  // words (measured 2026-12-11), which a third of a phone's 327px less the
+  // two gaps could not hold.
+  it('gives the add buttons the secondary button\'s face', () => {
     for (const word of ['bg-raised', TEXT.control, TAP.action, 'px-3', 'py-1.5']) {
       expect(words(DESTINATION_ADD.tile)).toEqual(expect.arrayContaining(words(word)))
     }
-    expect(DESTINATION_ADD.row).toContain('grid-cols-2')
+    expect(DESTINATION_ADD.row).toContain('grid-cols-[1fr_1fr_auto]')
+    expect(24 + 16 + 6 + 68.7).toBeGreaterThan((327 - 2 * 8) / 3)
   })
 })
 
@@ -5450,7 +5454,6 @@ describe('the browsing menu', () => {
       MENU_BROWSE.count,
       MENU_BROWSE.description,
       MENU_BROWSE.empty,
-      MENU_BROWSE.other,
     ]
     for (const recipe of read) {
       for (const measured of onCard(token(recipe, 'text'))) expect(measured, recipe).toBeGreaterThanOrEqual(4.5)
@@ -5477,7 +5480,7 @@ describe('the browsing menu', () => {
   // A count stands inside a row that is pressed, so it keeps the 12px floor
   // (record 0131).
   it('sets nothing a press lands on under the control size', () => {
-    for (const recipe of [MENU_BROWSE.region, MENU_BROWSE.pick, MENU_BROWSE.count, MENU_BROWSE.other]) {
+    for (const recipe of [MENU_BROWSE.region, MENU_BROWSE.pick, MENU_BROWSE.count]) {
       expect(sizes(recipe), recipe).toEqual(sizes(TEXT.control))
     }
     expect(MENU_BROWSE.count).toMatch(/\btabular-nums\b/)
@@ -5527,9 +5530,8 @@ describe('the browsing menu', () => {
     expect(MENU_BROWSE.row.startsWith(`${TAP.row} `)).toBe(true)
   })
 
-  it('heads the starred rows and a search\'s matches with the menu\'s own heading, and sets the other row as an option', () => {
+  it('heads the starred rows and a search\'s matches with the menu\'s own heading', () => {
     expect(MENU_BROWSE.heading.startsWith(`${MENU.heading} `)).toBe(true)
-    expect(MENU_BROWSE.other.startsWith(`${MENU.option} `)).toBe(true)
     expect(MENU_BROWSE.region).toMatch(/\bfont-semibold\b/)
   })
 })

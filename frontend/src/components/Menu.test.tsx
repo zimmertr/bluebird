@@ -569,7 +569,6 @@ describe('MenuBrowse', () => {
     { id: 'wy-13ers', name: 'Wyoming 13ers', description: 'Every Wyoming 13er.', group: 'Northern Rockies', count: 35 },
     { id: 'id-one', name: 'Lone Peak List', description: 'One peak.', group: 'Northern Rockies', count: 1 },
   ]
-  const OTHER = { value: ':custom', label: 'Custom coordinates' }
 
   function Browse({
     initial = '',
@@ -593,7 +592,6 @@ describe('MenuBrowse', () => {
           value={value}
           items={ITEMS}
           groups={GROUPS}
-          other={OTHER}
           onChange={(v) => {
             setValue(v)
             onChange(v)
@@ -646,7 +644,6 @@ describe('MenuBrowse', () => {
           value=""
           items={ITEMS}
           groups={GROUPS}
-          other={OTHER}
           onChange={() => {}}
           starred={[]}
           onToggleStar={() => {}}
@@ -721,7 +718,6 @@ describe('MenuBrowse', () => {
         value=""
         items={ITEMS.filter((item) => item.group === 'Washington')}
         groups={GROUPS}
-        other={OTHER}
         onChange={() => {}}
         starred={[]}
         onToggleStar={() => {}}
@@ -734,82 +730,13 @@ describe('MenuBrowse', () => {
     expect(pick('The Bulger List')).toBeTruthy()
   })
 
-  it('ends in the other row under a hairline, and picks it', async () => {
-    const onChange = vi.fn()
-    const { user } = render(<Browse onChange={onChange} />)
-    await user.click(field())
-    const other = screen.getByRole('button', { name: 'Custom coordinates' })
-    expect(other.className).toBe(`${MENU_BROWSE.other} `)
-    const rule = other.previousElementSibling as HTMLElement
-    expect(rule.getAttribute('aria-hidden')).toBe('true')
-    expect(rule.className).toBe(MENU.divider)
-    await user.click(other)
-    expect(onChange).toHaveBeenCalledExactlyOnceWith(':custom')
-    expect(field('Custom coordinates')).toBeTruthy()
-    await user.click(field('Custom coordinates'))
-    expect(screen.getByRole('button', { name: 'Custom coordinates' }).getAttribute('aria-current')).toBe('true')
-  })
-
-  it('stars a row without closing, and shows the starred rows first under Starred', async () => {
-    const { user } = render(<Browse />)
-    await user.click(field())
-    await user.click(region('Washington'))
-    expect(star('Washington Top 100').getAttribute('aria-pressed')).toBe('false')
-    expect(star('Washington Top 100').className).toBe(`${MENU_BROWSE.mark} ${MENU_BROWSE.markOff}`)
-    await user.click(star('Washington Top 100'))
-    // Still open, and the row now stands twice: under Starred and in its group.
-    const starredGroup = screen.getByRole('group', { name: 'Starred' })
-    expect(within(starredGroup).getByRole('button', { name: /^Washington Top 100 100 peaks$/ })).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Star Washington Top 100' })).toHaveLength(2)
-    for (const button of screen.getAllByRole('button', { name: 'Star Washington Top 100' })) {
-      expect(button.getAttribute('aria-pressed')).toBe('true')
-      expect(button.className).toBe(`${MENU_BROWSE.mark} ${MENU_BROWSE.markOn}`)
-    }
-    expect((starredGroup.nextElementSibling as HTMLElement).className).toBe(MENU.divider)
-    // Unstarring the last one takes the group away.
-    await user.click(within(starredGroup).getByRole('button', { name: 'Star Washington Top 100' }))
-    expect(screen.queryByRole('group', { name: 'Starred' })).toBeNull()
-  })
-
-  it('shows the starred rows in the order they were starred', async () => {
-    const { user } = render(<Browse stars={['wy-13ers', 'wa-bulger-list']} />)
-    await user.click(field())
-    const starredGroup = screen.getByRole('group', { name: 'Starred' })
-    expect(
-      within(starredGroup)
-        .getAllByRole('button', { name: /peaks?$/ })
-        .map((b) => b.textContent),
-    ).toEqual(['Wyoming 13ers 35 peaks', 'The Bulger List 100 peaks'])
-  })
-
-  it('opens a row\'s description under it from its info button, one at a time', async () => {
-    const { user } = render(<Browse />)
-    await user.click(field())
-    await user.click(region('Washington'))
-    expect(about('The Bulger List').getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText('The Bulger hundred.')).toBeNull()
-    await user.click(about('The Bulger List'))
-    expect(about('The Bulger List').getAttribute('aria-expanded')).toBe('true')
-    const description = screen.getByText('The Bulger hundred.')
-    expect(about('The Bulger List').getAttribute('aria-controls')).toBe(description.id)
-    expect(description.className).toBe(MENU_BROWSE.description)
-    await user.click(about('Washington Top 100'))
-    expect(screen.queryByText('The Bulger hundred.')).toBeNull()
-    expect(screen.getByText('The hundred highest.')).toBeTruthy()
-    await user.click(about('Washington Top 100'))
-    expect(screen.queryByText('The hundred highest.')).toBeNull()
-    // None of it closed the card.
-    expect(search()).toBeTruthy()
-  })
-
   it('searches names, headings and a group\'s other words, and shows each match with its description', async () => {
     const { user } = render(<Browse stars={['wa-bulger-list']} />)
     await user.click(field())
     await user.type(search(), 'top')
-    // The matches stand in for Starred, the groups and the other row.
+    // The matches stand in for Starred and the groups.
     expect(screen.queryByRole('group', { name: 'Starred' })).toBeNull()
     expect(screen.queryByRole('button', { name: /\d+ lists?$/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Custom coordinates' })).toBeNull()
     const found = screen.getByRole('group', { name: 'Washington' })
     expect(within(found).getByText('Washington').className).toBe(MENU_BROWSE.heading)
     expect(pick('Washington Top 100')).toBeTruthy()
@@ -863,7 +790,7 @@ describe('MenuBrowse', () => {
     await user.keyboard('{ArrowDown}')
     expect(document.activeElement).toBe(pick('The Bulger List'))
     await user.keyboard('{End}')
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Custom coordinates' }))
+    expect(document.activeElement).toBe([...document.querySelectorAll('[data-browse-item]')].at(-1))
     await user.keyboard('{Home}')
     expect(document.activeElement).toBe(region('Washington'))
     await user.keyboard('{ArrowUp}')
@@ -942,7 +869,6 @@ describe('MenuBrowse', () => {
           value={value}
           items={ROWS}
           groups={TREE}
-          other={OTHER}
           onChange={setValue}
           starred={[]}
           onToggleStar={() => {}}

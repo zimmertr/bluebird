@@ -7,7 +7,7 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { DESTINATION_FIELD } from '../styles'
+import { DESTINATION_ADD, DESTINATION_FIELD } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (record 0355): Search by list and Search by
@@ -59,10 +59,10 @@ const coordinates = () => screen.getByRole('textbox', { name: /^Custom destinati
 const noBox = () => screen.queryByRole('textbox', { name: /^Custom destination coordinates/ }) === null
 const byList = () => screen.getByRole('button', { name: /^Search by list/ })
 const byArea = () => screen.getByRole('button', { name: /^Search by area/ }) as HTMLButtonElement
-// The box stands once Custom coordinates is picked.
+const byCoordinates = () => screen.getByRole('button', { name: 'Coordinates' })
+// The box stands once Coordinates is pressed (TJ, 2026-12-11).
 async function openBox(user: ReturnType<typeof render>['user']) {
-  await user.click(byList())
-  await user.click(screen.getByRole('button', { name: 'Custom coordinates' }))
+  await user.click(byCoordinates())
 }
 // A list's row in the menu, named by its name and its peak count, and its
 // region's heading, which opens the rows (#848). A heading stands under the
@@ -85,18 +85,19 @@ async function openRegion(user: ReturnType<typeof render>['user'], region: strin
 }
 
 describe('DestinationsSection', () => {
-  describe('the two ways to add', () => {
-    // Each is its name alone, before anything is added and after (PR 1048),
-    // and the hint line stands under them until something is.
-    it('offers Search by list and Search by area by name, with the hint line until anything is added', () => {
+  describe('the three ways to add', () => {
+    // Each is its word alone, List, Area and Coordinates (TJ, 2026-12-11),
+    // before anything is added and after (PR 1048), its name holding that
+    // word, and the hint line stands under them until something is.
+    it('offers List, Area and Coordinates, with the hint line until anything is added', () => {
       const hint = 'Search by name, or select a destination from the map.'
+      const faces = () => [byList().textContent, byArea().textContent, byCoordinates().textContent]
       const { rerender } = render(<DestinationsSection {...props()} />)
-      expect(byList().textContent).toBe('Search by list')
-      expect(byArea().textContent).toBe('Search by area')
+      expect(faces()).toEqual(['List', 'Area', 'Coordinates'])
+      expect(byCoordinates().parentElement!.className).toBe(DESTINATION_ADD.row)
       expect(screen.getByText(hint)).toBeTruthy()
       rerender(<DestinationsSection {...props(ONE_AREA)} />)
-      expect(byList().textContent).toBe('Search by list')
-      expect(byArea().textContent).toBe('Search by area')
+      expect(faces()).toEqual(['List', 'Area', 'Coordinates'])
       expect(screen.queryByText(hint)).toBeNull()
     })
 
@@ -136,9 +137,9 @@ describe('DestinationsSection', () => {
     })
 
     // The menu opens on the headings no heading stands over, A to Z, and a
-    // heading with no list under it is not drawn; Custom coordinates
-    // stands apart at its foot.
-    it('offers every list under its region, then Custom coordinates apart', async () => {
+    // heading with no list under it is not drawn. The reader's own
+    // coordinates are a button of their own now (TJ, 2026-12-11).
+    it('offers every list under its region, and no coordinates row', async () => {
       const { user } = render(<DestinationsSection {...props()} />)
       await user.click(byList())
       const under = (parent: string | null) =>
@@ -153,9 +154,7 @@ describe('DestinationsSection', () => {
       expect(rows.map((b) => b.textContent)).toEqual(
         PRESET_LISTS.filter((list) => list.region === region).map((list) => `${list.name} ${peaks(list.peaks)}`),
       )
-      expect(screen.getByRole('button', { name: 'Custom coordinates' }).previousElementSibling!.getAttribute('aria-hidden')).toBe(
-        'true',
-      )
+      expect(screen.queryByRole('button', { name: 'Custom coordinates' })).toBeNull()
     })
 
     // A star is this browser's habit (#848): it is kept across a reload, and
@@ -181,8 +180,9 @@ describe('DestinationsSection', () => {
     const chipNames = () =>
       screen.getAllByRole('button', { name: /^Remove / }).map((b) => b.getAttribute('aria-label')!.replace(/^Remove /, ''))
 
-    // Lists first, then the reader's own coordinates, the areas and the
-    // places, each with its ×.
+    // Lists first, then the areas and the places, each with its ×, and the
+    // reader's own coordinates under them in the same frame, named over the
+    // box with their own × (TJ, 2026-12-11).
     it('names every list, area and place, each with its count or size', () => {
       const list = PRESET_LISTS[0]
       render(
@@ -196,7 +196,12 @@ describe('DestinationsSection', () => {
           })}
         />,
       )
-      expect(chipNames()).toEqual([list.name, 'Custom coordinates', 'Area 1', 'Mount Baker'])
+      expect(chipNames()).toEqual([list.name, 'Area 1', 'Mount Baker', 'Custom coordinates'])
+      const frame = coordinates().closest(`[class="${DESTINATION_FIELD.frameEditing}"]`)!
+      expect(frame.contains(screen.getByRole('button', { name: 'Remove Mount Baker' }))).toBe(true)
+      const head = screen.getByRole('button', { name: 'Remove Custom coordinates' }).parentElement!
+      expect(head.className).toBe(DESTINATION_FIELD.editorHead)
+      expect(head.textContent).toBe('Custom coordinates')
       // The count or size follows the name with no mark between (PR 1048),
       // in the box that stands only with a chip in it.
       expect(screen.getByText(String(list.peaks)).previousSibling?.textContent).toBe(' ')
@@ -464,15 +469,19 @@ describe('DestinationsSection', () => {
   describe('the coordinates box', () => {
     afterEach(() => vi.restoreAllMocks())
 
-    it('opens an empty box on Custom coordinates, with its chip, and hands it the keyboard', async () => {
+    it('opens an empty box on Coordinates, in the field\'s frame, and hands it the keyboard', async () => {
       const setCustomCsv = vi.fn()
       const { user } = render(<DestinationsSection {...props({ setCustomCsv })} />)
       expect(noBox()).toBe(true)
       await openBox(user)
       expect(document.activeElement).toBe(coordinates())
+      expect(coordinates().closest(`[class="${DESTINATION_FIELD.frameEditing}"]`)).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Remove Custom coordinates' })).toBeTruthy()
       expect(setCustomCsv).not.toHaveBeenCalled()
       expect(screen.queryByText(/parsed/)).toBeNull()
+      // A second press with the box open hands it the keyboard again.
+      await user.click(byCoordinates())
+      expect(document.activeElement).toBe(coordinates())
     })
 
     // A share link restores the reader's own rows, which stand in the box.
@@ -533,7 +542,7 @@ describe('DestinationsSection', () => {
       )
     })
 
-    it('empties and shuts the box from its chip\'s ×', async () => {
+    it('empties and shuts the box from its ×', async () => {
       const setCustomCsv = vi.fn()
       const { user } = render(<DestinationsSection {...props({ setCustomCsv })} />)
       await openBox(user)

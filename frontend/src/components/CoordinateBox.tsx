@@ -20,6 +20,11 @@ interface Props {
   rows: number
   /** The textarea itself, for a caller that hands it the keyboard. */
   ref?: Ref<HTMLTextAreaElement>
+  /**
+   * Inside the Destinations field's frame (TJ, 2026-12-11), which draws the
+   * edge: the box draws only a rule over itself (`COORD_BOX.embedded`).
+   */
+  embedded?: boolean
 }
 
 /**
@@ -46,6 +51,7 @@ export default function CoordinateBox({
   'aria-label': ariaLabel,
   rows,
   ref,
+  embedded = false,
 }: Props) {
   const areaRef = useRef<HTMLTextAreaElement>(null)
   const gutterRef = useRef<HTMLDivElement>(null)
@@ -65,7 +71,7 @@ export default function CoordinateBox({
   }, [value])
 
   return (
-    <div className={COORD_BOX.frame}>
+    <div className={embedded ? COORD_BOX.embedded : COORD_BOX.frame}>
       <div ref={gutterRef} aria-hidden="true" className={COORD_BOX.gutter}>
         {unread.map((flagged, i) => (
           <span key={i} className={flagged ? `${COORD_BOX.line} ${COORD_BOX.flagged}` : COORD_BOX.line}>

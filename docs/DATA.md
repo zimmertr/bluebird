@@ -57,7 +57,7 @@ A destination exists in Bluebird Forecast only if a volunteer mapped it and gave
 name. Unnamed summits are invisible to discovery, elevations come from the OSM
 `ele` tag and are absent or wrong wherever the tag is, and coverage is uneven
 by region in exactly the way volunteer mapping is uneven.
-[Search by list](USAGE.md#d-search-by-list) exists for that gap:
+[Coordinates](USAGE.md#e-coordinates) exists for that gap:
 whatever OSM does not know, you can paste.
 
 A drawn area is searched in Bluebird Forecast's own copy of OpenStreetMap

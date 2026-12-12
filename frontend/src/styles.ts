@@ -3316,6 +3316,12 @@ export const FIELD =
  */
 export const COORD_BOX = {
   frame: `${FIELD_LOOK} grid grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
+  /**
+   * The box inside the Destinations field's frame (TJ, 2026-12-11): the
+   * frame draws the edge and lights it, so the box draws only the rule over
+   * itself, and reaches the frame's edges past its 6px inset.
+   */
+  embedded: `grid grid-cols-[auto_minmax(0,1fr)] -mx-1.5 -mb-1.5 border-t ${SURFACE_DIVIDER}`,
   gutter: `${TEXT.caption} h-0 min-h-full overflow-hidden select-none border-r ${SURFACE_DIVIDER} pt-2 pb-8 pl-3 pr-1.5 text-right ${FIGURES}`,
   line: 'block',
   flagged:
@@ -3339,6 +3345,18 @@ export const COORD_BOX = {
  */
 export const DESTINATION_FIELD = {
   frame: `${FIELD_LOOK} p-1.5`,
+  /**
+   * The frame while it holds the coordinates box too (TJ, 2026-12-11): the
+   * box's own edge lit while it has the keyboard, so the frame does.
+   */
+  frameEditing: `${FIELD_LOOK} p-1.5 focus-within:border-mark`,
+  /**
+   * The coordinates' part of the frame, under the chips: its name and its ×
+   * on one row, then the box. `editorAfterChips` parts it from chips above it.
+   */
+  editor: 'flex flex-col',
+  editorAfterChips: 'mt-1.5',
+  editorHead: `${TEXT.caption} flex items-center justify-between gap-2 pb-1 pl-1.5`,
   chips: 'flex flex-wrap gap-1.5',
   glyph: 'mr-1.5 inline-block flex-shrink-0 align-[-1px]',
   /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
@@ -3353,23 +3371,25 @@ export const DESTINATION_FIELD = {
 } as const
 
 /**
- * The Destinations section's two add buttons (record 0355), `Search by list`,
- * which opens the lists' menu (`MENU_TRIGGER.tile`), and `Search by area`,
- * which starts an area: two halves of one row, wearing one look, so the pair
- * reads as two ways to do one thing.
+ * The Destinations section's three add buttons (record 0355), `List`, which
+ * opens the lists' menu (`MENU_TRIGGER.tile`), `Area`, which starts an area,
+ * and `Coordinates`, which opens the box for the reader's own rows (TJ,
+ * 2026-12-11): one row, wearing one look, so the three read as ways to do one
+ * thing. The two short ones share the room equally and `Coordinates` keeps
+ * its own 114.7px, which a third of a phone's 327px (103.7px) could not hold.
  *
  * Each is the app's ordinary secondary button, `BUTTON_SECONDARY`'s fill,
  * inset, type and control height, its glyph and its name centred, the same
  * before anything is added and after (PR 1048): the line under each name
  * that said what it did, and the taller tile it made, went, so nothing in
  * the section moves when the first chip arrives. A trigger's states rather
- * than a button's hover fill, because one of the two is a menu trigger and a
- * pair that lit two different ways would not read as a pair; the other never
- * wears `aria-expanded`, so its open state never shows.
+ * than a button's hover fill, because one of them is a menu trigger and a
+ * row that lit two different ways would not read as one; the others never
+ * wear `aria-expanded`, so their open state never shows.
  */
 const DESTINATION_ADD_FACE = `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised`
 export const DESTINATION_ADD = {
-  row: 'grid grid-cols-2 gap-2',
+  row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
   tile: `${DESTINATION_ADD_FACE} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
 } as const
 
@@ -3525,9 +3545,9 @@ const MENU_ROW = 'rounded px-1.5 py-0.5 whitespace-nowrap'
  *   groups of rows inside its card, which is a different job.
  * - `divider`: a hairline between two runs of options inside a `list`, in
  *   the foot's rule colour and pulled out to the card's sides as the foot's
- *   rule runs. `Custom coordinates` stands under one in the Search by list
- *   field, apart from the lists (#838, record 0263). A rule rather than a
- *   `heading`: one option set apart names itself. Hidden from a screen
+ *   rule runs. The starred lists stand over one in the Search by list menu,
+ *   apart from the regions. A rule rather than a `heading` where one run of
+ *   options set apart names itself. Hidden from a screen
  *   reader, because a listbox holds options and nothing else.
  * - `list`: the scrolling list, 4px in from the card's sides and 6px from its
  *   top and bottom, so a row's words stand 10px from the edge and the first
@@ -3674,8 +3694,6 @@ export const MENU_GROUP = {
  *   menu sets a row's sentence in (`MENU.description`), wrapping, and set in
  *   under the name, clear of the star's 22px. Read, never pressed.
  * - `empty`: the line a search with no match leaves.
- * - `other`: the one row that is not a list, `Custom coordinates`, under the
- *   rule (`MENU.divider`).
  */
 export const MENU_BROWSE = {
   top: `border-b ${SURFACE_DIVIDER} p-2`,
@@ -3692,7 +3710,6 @@ export const MENU_BROWSE = {
   markOn: ACCENT.text,
   description: `${MENU.description} whitespace-normal pb-1 pl-[22px] pr-1.5`,
   empty: `${TEXT.caption} px-1.5 py-3`,
-  other: `${MENU.option} ${MENU.hover} ${FOCUS_RING_INSET} w-full text-left`,
 } as const
 
 /**
