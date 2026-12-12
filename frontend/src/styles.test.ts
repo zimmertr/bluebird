@@ -2265,14 +2265,15 @@ describe('the message list', () => {
     }
   })
 
-  // The list is the Layers menu's twin (record 0377): its headings, its
-  // hairline between rows, and no box or tint of a kind's own.
+  // The list is the Layers menu's twin (record 0377): its headings, no line
+  // between the rows of a group (TJ, 2026-12-11), and no box or tint of a
+  // kind's own.
   it("draws its groups and rows as the Layers menu draws its own", () => {
     expect(MESSAGE_LIST.group.card).toBe(MENU_GROUP.card)
     expect(MESSAGE_LIST.heading.card).toBe(`${MENU_GROUP.cardHeading} px-1.5`)
     expect(MESSAGE_LIST.heading.sheet).toBe(MENU_GROUP.sheetHeading)
-    expect(MESSAGE_LIST.rows).toBe(LAYER_ROW.cardRows)
-    for (const recipe of [MESSAGE_LIST.rows, MESSAGE_LIST.row.card, MESSAGE_LIST.row.sheet, MESSAGE_LIST.words]) {
+    expect(MESSAGE_LIST).not.toHaveProperty('rows')
+    for (const recipe of [MESSAGE_LIST.row.card, MESSAGE_LIST.row.sheet, MESSAGE_LIST.words]) {
       expect(recipe).not.toMatch(/(^|\s)(bg|border)-(warn|danger|info)/)
     }
     expect(MESSAGE_LIST.words).toContain(TEXT.control)
@@ -4692,6 +4693,14 @@ describe('the one menu', () => {
     expect(MENU_CHEVRON.lead).toBe('')
     expect(MAP_PILL_ROOM).toBe('min-w-34')
     expect(34 * 4).toBeGreaterThanOrEqual(Math.ceil(134.9))
+    // Beside the magnifier the summary keeps 155px of the 392px pill: its 1px
+    // edges and 14px insets, the lead's own 38px past the words (13 + 16 + 6
+    // + 18 less the 15 it reaches back over), the rule, the 16px glyph and
+    // the gaps, and the field's room. `Dec 22–28 · UK Met Office`, 151.3px
+    // (measured 2026-12-11), fits; ARPEGE's and a year's windows cut.
+    const summaryPx = DESK_CARD_W_PX - 2 - 2 * 14 - 38 - 1 - 8 - (16 + 8) - 34 * 4
+    expect(summaryPx).toBe(155)
+    expect(summaryPx).toBeGreaterThanOrEqual(151.3)
     expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
     // Lit, the rule keeps its box, so the field never moves.
     expect(words(MAP_PILL_RULE.lit).filter((w) => w !== 'invisible')).toEqual(words(MAP_PILL_RULE.rest).filter((w) => w !== 'bg-edge'))
@@ -4902,13 +4911,13 @@ describe('the panel frame', () => {
   })
 
   // The controls at a desk are a card over the map (record 0363), where
-  // they were a column that pushed it. 361px: the 360px panel and the left
-  // edge a docked panel never drew, so the content is the same 359px and
-  // every control keeps its measured width.
+  // they were a column that pushed it. 392px, the search pill's width over
+  // it (TJ, 2026-12-11): 358px of content inside the body's padding, more
+  // than the phone's 327px every control's width is measured at.
   it('stands the desk controls as a card over the map, at the panel\'s content width', () => {
     const width = Number(DESK_CARD.card.match(/(?:^|\s)w-\[(\d+)px\](?=\s|$)/)?.[1])
     expect(width).toBe(DESK_CARD_W_PX)
-    expect(width - 2).toBe(359)
+    expect(width - 2 - 32).toBeGreaterThan(327)
     expect(DESK_CARD_REACH_PX).toBe(MAP_EDGE_INSET_PX + width)
     const card = words(DESK_CARD.card)
     // The panel's fill, so every ratio measured on the panel holds, with a

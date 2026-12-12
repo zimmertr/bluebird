@@ -50,7 +50,7 @@ function MessageGroupRows({
       <div id={headingId} className={sheet ? MESSAGE_LIST.heading.sheet : MESSAGE_LIST.heading.card}>
         {GROUP_HEADING[group]}
       </div>
-      <div className={MESSAGE_LIST.rows}>
+      <div>
         {messages.map((m) => (
           <MessageRow key={m.key} message={m} sheet={sheet} onDismiss={() => onDismiss(m.key)} />
         ))}

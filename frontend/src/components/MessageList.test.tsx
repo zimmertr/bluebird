@@ -47,7 +47,8 @@ describe('MessageList', () => {
     ])
     expect(within(groups()[3]).getByText('Air quality data is missing for some destinations.')).toBeTruthy()
     const notes = groups()[3].lastElementChild!
-    expect(notes.className).toBe(MESSAGE_LIST.rows)
+    // No line between a group's rows (TJ, 2026-12-11).
+    expect(notes.className).toBe('')
     expect([...notes.children].map((r) => r.textContent)).toEqual([
       'A note.',
       'Air quality data is missing for some destinations.',

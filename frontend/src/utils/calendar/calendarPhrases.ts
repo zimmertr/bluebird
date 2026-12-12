@@ -84,10 +84,11 @@ export function windowPhrase(
 
 /**
  * A window as the controls say it in a glance (PR 1048): the chip that opens
- * a shut card and the collapsed Forecast heading. "Dec 9 to 13", "Dec 30 to
- * Jan 2", one day as "Dec 12", and one hour as "Dec 12, 9 AM". No weekday and
- * no clock for a span, because the chip shares one row with Legend and Layers;
- * the calendar's own field and the results bar say the rest.
+ * a shut card and the collapsed Forecast heading. "Dec 9–13", "Dec 30–Jan 2",
+ * one day as "Dec 12", and one hour as "Dec 12, 9 AM". No weekday and no
+ * clock for a span, and an en dash rather than "to" (TJ, 2026-12-11), because
+ * the words share the search pill with the field and its magnifier; the
+ * calendar's own field and the results bar say the rest.
  */
 export function shortWindow(startMs: number, endMs: number, pointSample: boolean, now: Date = new Date()): string {
   const year = needsYear(startMs, endMs, now)
@@ -98,10 +99,10 @@ export function shortWindow(startMs: number, endMs: number, pointSample: boolean
   const start = new Date(startMs)
   const end = new Date(endMs)
   if (start.toDateString() === end.toDateString()) return monthDay(startMs, year)
-  // The month is said once when both ends share it: "Dec 9 to 13".
+  // The month is said once when both ends share it: "Dec 9–13".
   const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
   const last = sameMonth ? withYear(String(end.getDate()), endMs, year) : monthDay(endMs, year)
-  return `${monthDay(startMs, year && !sameMonth)} to ${last}`
+  return `${monthDay(startMs, year && !sameMonth)}–${last}`
 }
 
 /**

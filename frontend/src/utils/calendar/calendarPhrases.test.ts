@@ -154,10 +154,10 @@ describe('naming the archive seam', () => {
 describe('shortWindow', () => {
   const at = (s: string) => Date.parse(s)
   it('says a span by its dates, the month once when both ends share it', () => {
-    expect(shortWindow(at('2026-07-15T00:00'), at('2026-07-19T23:59'), false, NOW)).toBe('Jul 15 to 19')
-    expect(shortWindow(at('2026-07-30T00:00'), at('2026-08-02T23:59'), false, NOW)).toBe('Jul 30 to Aug 2')
+    expect(shortWindow(at('2026-07-15T00:00'), at('2026-07-19T23:59'), false, NOW)).toBe('Jul 15–19')
+    expect(shortWindow(at('2026-07-30T00:00'), at('2026-08-02T23:59'), false, NOW)).toBe('Jul 30–Aug 2')
     // Narrowed hours say the same dates: the chip has no room for a clock.
-    expect(shortWindow(at('2026-07-15T06:00'), at('2026-07-19T18:00'), false, NOW)).toBe('Jul 15 to 19')
+    expect(shortWindow(at('2026-07-15T06:00'), at('2026-07-19T18:00'), false, NOW)).toBe('Jul 15–19')
   })
 
   it('says one day by its date and one hour with its clock', () => {
@@ -168,7 +168,7 @@ describe('shortWindow', () => {
 
   // The year rule is the results bar's (`needsYear`).
   it('carries the year for a window outside this one', () => {
-    expect(shortWindow(at('2025-09-10T00:00'), at('2025-09-13T23:59'), false, NOW)).toBe('Sep 10 to 13 2025')
-    expect(shortWindow(at('2025-12-30T00:00'), at('2026-01-02T23:59'), false, NOW)).toBe('Dec 30 2025 to Jan 2 2026')
+    expect(shortWindow(at('2025-09-10T00:00'), at('2025-09-13T23:59'), false, NOW)).toBe('Sep 10–13 2025')
+    expect(shortWindow(at('2025-12-30T00:00'), at('2026-01-02T23:59'), false, NOW)).toBe('Dec 30 2025–Jan 2 2026')
   })
 })

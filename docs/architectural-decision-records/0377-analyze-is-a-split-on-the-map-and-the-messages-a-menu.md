@@ -1,6 +1,6 @@
 # 0377. Analyze is a split on the map, and the messages are a menu
 
-- Status: Accepted; amends [0028](0028-notices-below-analyze.md) (the list hangs from Analyze on the map, not the panel), [0208](0208-analyze-button-counts-the-messages.md) (the count is the split's second half, not a badge at the button's corner), [0210](0210-blockers-are-errors.md) (a blocker's red is its mark, not a filled disc) and [0233](0233-a-failed-run-opens-its-messages.md) (a desk's panel no longer opens again on a failure)
+- Status: Accepted; amends [0028](0028-notices-below-analyze.md) (the list hangs from Analyze on the map, not the panel), [0208](0208-analyze-button-counts-the-messages.md) (the count is the split's second half, not a badge at the button's corner), [0210](0210-blockers-are-errors.md) (a blocker's red is its mark, not a filled disc) and [0233](0233-a-failed-run-opens-its-messages.md) (a desk's panel no longer opens again on a failure); amended by no line between a group's rows, record [0378](0378-a-desks-search-pill-is-392px-with-a-magnifier.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: "Option A with the split button" for Analyze at the end of a desk's chip row, and "This seems like a good change. Build it and we can iterate from there." for the list, with its group headings and change labels approved in the PR's strings table
 - Issues and PRs: PR #1048

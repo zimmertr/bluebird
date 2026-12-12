@@ -262,3 +262,16 @@ describe('SearchBox', () => {
     expect(document.activeElement).toBe(field())
   })
 })
+
+// Beside a desk's controls button the magnifier still stands, between the
+// button and the field, so the pill's right half reads as a search (TJ,
+// 2026-12-11).
+describe('SearchBox with a lead', () => {
+  it('stands its magnifier between the lead and the field', () => {
+    render(<SearchBox onSelect={vi.fn()} lead={<button type="button">Controls</button>} />)
+    const field = screen.getByRole('combobox', { name: 'Search for a place' })
+    const glyph = field.previousElementSibling!
+    expect(glyph.tagName.toLowerCase()).toBe('svg')
+    expect(glyph.previousElementSibling!.contains(screen.getByRole('button', { name: 'Controls' }))).toBe(true)
+  })
+})

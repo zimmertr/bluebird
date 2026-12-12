@@ -17,7 +17,7 @@ describe('controlsSummary', () => {
 
   it('says the chosen days, the month once when both ends share it', () => {
     const days = { kind: 'days' as const, startDate: '2026-12-09', endDate: '2026-12-13' }
-    expect(controlsSummary(days, MODELS, 'ukmo_seamless', NOW)).toEqual({ window: 'Dec 9 to 13', model: 'UK Met Office' })
+    expect(controlsSummary(days, MODELS, 'ukmo_seamless', NOW)).toEqual({ window: 'Dec 9–13', model: 'UK Met Office' })
     const across = { kind: 'days' as const, startDate: '2026-12-30', endDate: '2027-01-02' }
     expect(controlsSummary(across, MODELS, 'gfs_seamless', new Date(2026, 11, 29)).window).toBe('Dec 30 2026 to Jan 2 2027')
     const one = { kind: 'days' as const, startDate: '2026-12-12', endDate: '2026-12-12' }
@@ -44,7 +44,7 @@ describe('controlsSummary', () => {
   })
 
   it('joins the two with a comma for the collapsed Forecast heading', () => {
-    expect(forecastSummary({ window: 'Dec 9 to 13', model: 'NOAA GFS' })).toBe('Dec 9 to 13, NOAA GFS')
+    expect(forecastSummary({ window: 'Dec 9–13', model: 'NOAA GFS' })).toBe('Dec 9–13, NOAA GFS')
   })
 
   // One spelling of each arm's word: the calendar's segment reads it rather

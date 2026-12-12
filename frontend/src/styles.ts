@@ -1840,12 +1840,12 @@ export const MAP_ROWS = {
    * Where the pill stands: on a phone across the row less the 3D and locate
    * buttons and the 12px before each (`right-22`, 2 × (32 + 12)) at rest, and
    * across the whole row while the field has the keyboard or its list is
-   * open, over the buttons. At a desk the controls card's 361px either way
+   * open, over the buttons. At a desk the controls card's 392px either way
    * (`DESK_CARD`), with no button beside it, so the bar and the card under
    * it are one column. Raised over the 3D and locate buttons it widens over.
    */
-  pill: 'absolute inset-y-0 left-0 right-22 lg:right-auto lg:w-[361px] z-10',
-  pillWide: 'absolute inset-y-0 left-0 right-0 lg:right-auto lg:w-[361px] z-10',
+  pill: 'absolute inset-y-0 left-0 right-22 lg:right-auto lg:w-[392px] z-10',
+  pillWide: 'absolute inset-y-0 left-0 right-0 lg:right-auto lg:w-[392px] z-10',
   /**
    * The second row: one line of chips, 6px apart, never wrapping. The rows
    * stand 12px apart, and 3D 12px left of locate (`MAP_SLOT`), because a
@@ -1913,9 +1913,11 @@ export const MAP_PILL_RULE = { rest: `${RULE} bg-edge`, lit: `${RULE} invisible`
  * The room a desk's field keeps beside the controls button: the whole
  * placeholder, `Search for a destination`, 134.9px in Inter at 12px
  * (measured 2026-12-11), so the words never cut and the button's window
- * gives way first. The search's glyph is left out beside the button, where
- * its 24px would cut the commonest summary (`Dec 12 to 13 NOAA GFS`,
- * 133.2px) and the placeholder already says what the field is for.
+ * gives way first. The search's magnifier stands between the two (TJ,
+ * 2026-12-11), and its 24px is why the pill and the card under it are 392px:
+ * the summary then has 155px, which holds every single day and same-month
+ * range with every model but Meteo-France ARPEGE, the widest being
+ * `Dec 22–28 · UK Met Office` at 151.3px (measured 2026-12-11 on the preview).
  */
 export const MAP_PILL_ROOM = 'min-w-34'
 
@@ -2934,9 +2936,12 @@ export const PANEL_MS = 300
  * The controls at a desk (#825; record 0363): a card over the map's top
  * left, with the map running on under it and the results docked across the
  * whole window. It was a column beside the map (record 0202), 360px with one
- * edge on its right; the card is 361px, that panel and the left edge a
- * docked one never drew, so its content is the same 359px and every control
- * keeps the width it was measured at (327px inside the body's padding).
+ * edge on its right; the card is 392px (TJ, 2026-12-11), the width the search
+ * pill over it needs for the controls summary beside the magnifier,
+ * `Dec 12–13 · UK Met Office` included (`MAP_PILL_ROOM`). Every control keeps
+ * the width it was measured at, since each measured budget is a phone's
+ * 327px of content, which the card's 358px only exceeds: the labels take the
+ * rest.
  *
  * The card stands under the map's search bar (`MAP_ROWS.lead`, PR 1048),
  * the two one column at the card's width, with the chip row under them
@@ -2959,7 +2964,7 @@ export const PANEL_MS = 300
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[361px] flex-shrink-0 flex-col max-h-[calc(100cqh-4.25rem)] ` +
+    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-4.25rem)] ` +
     `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised}`,
   /**
    * The card's scrolling body: the panel's, with no padding over or under
@@ -3744,8 +3749,10 @@ export const MODEL_ROW = {
 
 /**
  * The message list the Analyze button's count opens (PR 1048, record 0377),
- * drawn the way the Layers menu draws its rows: a soft heading over each
- * group (`MENU_GROUP`), a hairline between the rows under it, and each row a
+ * drawn the way the Layers menu draws its groups: a soft heading over each
+ * group (`MENU_GROUP`), the rule between groups and none between the rows of
+ * one (TJ, 2026-12-11: a line there read oddly once the groups were
+ * parted), and each row a
  * mark (`MESSAGE_MARK`), the words in the control type and the ordinary ink,
  * and a dismiss × at its end unless the row stops a run. No box, tint or
  * border of a kind's own: the mark carries the kind, and the heading the
@@ -3759,7 +3766,6 @@ export const MODEL_ROW = {
  *   its own.
  * - `group`, `heading`: a group set off from the one over it, and its heading,
  *   the Layers menu's at either width, at a row's inset at a desk.
- * - `rows`: the hairline between a group's rows.
  * - `row`: the mark, the words and the ×, the words wrapping under
  *   themselves; at a row's 10px inset from the card's edge at a desk, and 10px
  *   over and under its words under a finger, the 36px a phone's two-line
@@ -3774,7 +3780,6 @@ export const MESSAGE_LIST = {
   sheet: 'py-1',
   group: { card: MENU_GROUP.card, sheet: '' },
   heading: { card: `${MENU_GROUP.cardHeading} px-1.5`, sheet: MENU_GROUP.sheetHeading },
-  rows: SHEET_RULES,
   row: { card: 'flex items-start gap-2 px-1.5 py-1.5', sheet: 'flex items-start gap-2 py-2.5' },
   words: `${TEXT.control} min-w-0 flex-1`,
   dismiss: 'mt-0.5',

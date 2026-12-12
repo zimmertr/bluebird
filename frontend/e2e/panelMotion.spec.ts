@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test'
 // panes over the panel speed's 300ms (#714; record 0202).
 // Measured on the live layout, frame by frame, since jsdom lays nothing out.
 
-const CARD_PX = 361
+const CARD_PX = 392
 const MAP_INSET_PX = 12
 // The search row over the card and the gap under it (PR 1048).
 const SEARCH_ROW_PX = 32 + 12
@@ -66,7 +66,7 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const card = page.locator('aside')
 
   // Open: the search bar stands one inset in from the map's top left at the
-  // card's 361px, and the card under it one row and one gap down (PR 1048).
+  // card's 392px, and the card under it one row and one gap down (PR 1048).
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
   const bar = (await page.getByRole('combobox', { name: 'Search for a place' }).locator('..').boundingBox())!
   expect({ x: bar.x, y: bar.y, width: bar.width }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX, width: CARD_PX })

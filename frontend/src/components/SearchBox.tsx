@@ -251,9 +251,14 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
         {lead ? (
           // `contents`, so the button and its rule stand in the pill's own
           // row; the box is only there to tell a press on them apart.
-          <div ref={leadRef} className="contents">
-            {lead}
-          </div>
+          // The magnifier after it says the right half is a search (TJ,
+          // 2026-12-11).
+          <>
+            <div ref={leadRef} className="contents">
+              {lead}
+            </div>
+            <IconSearch className={`flex-shrink-0 ${ICON_ACTION}`} />
+          </>
         ) : (
           <IconSearch className={`flex-shrink-0 ${ICON_ACTION}`} />
         )}

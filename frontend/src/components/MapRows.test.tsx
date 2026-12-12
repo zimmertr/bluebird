@@ -60,10 +60,15 @@ describe('MapRows', () => {
     const onOpenControls = vi.fn()
     render(rows({ onOpenControls }))
     const chip = screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })
-    // The window, then the model in quieter ink (PR 1048).
+    // The window, a dot, then the model, the two in quieter ink (PR 1048).
+    // The dot is hidden from a screen reader, which hears the button's name.
     expect(screen.getByText('Current').className).toBe(MAP_CHIP_SUMMARY_TEXT)
     expect(screen.getByText('NOAA GFS').className).toBe(MAP_CHIP_SUMMARY_MODEL.rest)
-    expect(screen.getByText('NOAA GFS').previousElementSibling).toBe(screen.getByText('Current'))
+    const dot = screen.getByText('NOAA GFS').previousElementSibling!
+    expect(dot.textContent).toBe('·')
+    expect(dot.getAttribute('aria-hidden')).toBe('true')
+    expect(dot.className).toBe(MAP_CHIP_SUMMARY_MODEL.rest)
+    expect(dot.previousElementSibling).toBe(screen.getByText('Current'))
     fireEvent.click(chip)
     expect(onOpenControls).toHaveBeenCalledOnce()
   })

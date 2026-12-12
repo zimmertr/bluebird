@@ -105,16 +105,19 @@ export default function MapRows({
   const controlsRef = useRef<HTMLButtonElement>(null)
   useTakeOrphanedFocus(controlsRef, !sidebarOpen)
 
-  // The words the controls button shows after its ☰: the window, then the
-  // model in quieter ink while the button is not lit (PR 1048). The space is
-  // the words', so the name a screen reader hears holds the text on screen
-  // (WCAG 2.5.3); the gap draws it.
+  // The words the controls button shows after its ☰: the window, a middle
+  // dot, then the model, the dot and the model in quieter ink while the
+  // button is not lit (PR 1048; the dot TJ's, 2026-12-11). The button is
+  // named by `summaryName`, which says the window and the model without the
+  // dot, a mark a screen reader would only read out.
+  const modelInk = sidebarOpen ? MAP_CHIP_SUMMARY_MODEL.open : MAP_CHIP_SUMMARY_MODEL.rest
   const words = (
     <>
       <span className={MAP_CHIP_SUMMARY_TEXT}>{controlsSummary.window}</span>{' '}
-      <span className={sidebarOpen ? MAP_CHIP_SUMMARY_MODEL.open : MAP_CHIP_SUMMARY_MODEL.rest}>
-        {controlsSummary.model}
-      </span>
+      <span aria-hidden="true" className={modelInk}>
+        ·
+      </span>{' '}
+      <span className={modelInk}>{controlsSummary.model}</span>
     </>
   )
   // Named with the words it shows after its verb, so the name a screen

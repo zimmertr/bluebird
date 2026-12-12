@@ -25,7 +25,7 @@ export interface ControlsSummary {
 }
 
 /**
- * The controls chip's words (PR 1048): the window, `Dec 9 to 13`, `Current`
+ * The controls chip's words (PR 1048): the window, `Dec 9–13`, `Current`
  * for the current hour or `Dec 12, 9 AM` for one chosen hour, then the
  * model's name, which the chip sets in quieter ink. The Dates arm with no day
  * picked has no window yet and says `Dates`, the word its segment shows.
@@ -47,7 +47,7 @@ export function controlsSummary(
   return { window: shortWindow(startMs, endMs, isPointSample(startMs, endMs), now), model }
 }
 
-/** The collapsed Forecast heading's line: the chip's two parts joined, `Dec 9 to 13, NOAA GFS`. */
+/** The collapsed Forecast heading's line: the chip's two parts joined, `Dec 9–13, NOAA GFS`. */
 export function forecastSummary(summary: ControlsSummary): string {
   return `${summary.window}, ${summary.model}`
 }
