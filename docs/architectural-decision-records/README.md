@@ -387,3 +387,5 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0404](0404-the-cards-section-headings-stand-on-the-band.md) | The controls card's section headings stand on the band | 2026-12-11 | Accepted; amends 0363 | `components/` guide: `PanelSection.tsx`; `STYLES.md` |
 | [0405](0405-the-apps-mark-leads-the-credit-line.md) | The app's mark leads the credit line | 2026-12-11 | Accepted; amends 0174 | `map/` guide: `controls.ts`; `STYLES.md` |
 | [0406](0406-a-menu-stands-a-step-lighter.md) | A menu stands a step lighter than the surface it opens over | 2026-12-11 | Accepted; amends 0201, 0174 | `STYLES.md` |
+| [0407](0407-the-theme-button-sits-with-the-footer-links.md) | The theme button sits with the footer's links | 2026-12-11 | Accepted; amends 0402 | `components/` guide: `ThemeMenu.tsx`; `STYLES.md` |
+| [0408](0408-overlays-cast-a-shadow-that-shows-on-either-ground.md) | Overlays cast a shadow that shows on either ground, and menus wear the quieter frame | 2026-12-11 | Accepted; amends 0406, 0131, 0174 | `STYLES.md` |

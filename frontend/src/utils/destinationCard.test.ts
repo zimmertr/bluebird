@@ -1041,7 +1041,7 @@ describe("a ranked card's forecast section", () => {
   it('keeps the analyzed line as the footer when the forecast is folded', () => {
     const analyzed = Date.UTC(2026, 10, 3, 21, 36)
     const html = rankedHtml({ ...base, analyzedAtMs: analyzed })
-    expect(html).not.toContain('</table>')
+    expect(shownMarkup(html)).not.toContain('</table>')
     expect(html).toContain(updatedLine(escapeHtml(updatedAt(analyzed)!), 'Analyzed'))
   })
 
@@ -1259,7 +1259,7 @@ describe('sectionOpen', () => {
     )
     expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"[^>]*aria-expanded="false"`))
     expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="fire"[^>]*aria-expanded="false"`))
-    expect(html).not.toContain('</table>')
+    expect(shownMarkup(html)).not.toContain('</table>')
   })
 })
 

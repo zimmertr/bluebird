@@ -802,7 +802,11 @@ describe('cardSection', () => {
     const body = within(section()).getByTestId('body')
     expect(body.textContent).toBe('Size: 10 acres')
     expect(body.parentElement!.getAttribute('style')).toBe('padding-top:4px')
-    expect(within(section({ open: false })).queryByTestId('body')).toBeNull()
+    // Folded, the body stays in the markup at no height, unseen and out of the
+    // reading order, so the card keeps its widest section's width.
+    const folded = within(section({ open: false })).getByTestId('body').parentElement!
+    expect(folded.getAttribute('aria-hidden')).toBe('true')
+    expect(folded.getAttribute('style')).toBe('height:0;overflow:hidden;visibility:hidden')
   })
 
   // Down while the body shows, up while it is folded, as the results bar reads.

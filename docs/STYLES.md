@@ -46,7 +46,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `SURFACE_CARD` | Opaque cards above a scrim: dialogs, analysis overlay |
 | `SURFACE_FLOATING` | Boxes floating over the map: search field, chart tooltip, the forecast player's transport bar |
 | `RECESSED_FILL` | The well every recessed surface composes: slate-900 fill, edged by a slate-500 border (`RECESSED_EDGE`; both private to `styles.ts`, because only roles compose them), which clears 3:1 against the panel. Fields, selects, segments and the legend all start here |
-| `SURFACE_CHIP_CARD` | The card a desk's menus stand on: `key` for the legend card, and `menu` for the Layers menu and every other menu, the search list included. One outline, the structural slate-500 edge rather than the quiet frame, so where a menu opens across the legend card its edge parts the two (3.07:1 dark, 4.24:1 light). The legend wears the chips' colour opaque; a menu wears `menu`, a step lighter than the surface it opens over, and the deeper shadow: `raised` for the legend, `overlay` for a menu over it (record [0406](architectural-decision-records/0406-a-menu-stands-a-step-lighter.md)). It also carries `MOTION.menu` |
+| `SURFACE_CHIP_CARD` | The card a desk's menus stand on: `key` for the legend card, and `menu` for the Layers menu and every other menu, the search list included. The legend wears the structural slate-500 edge (3.07:1 dark, 4.24:1 light) and the chips' colour opaque, at `raised`. A menu wears `menu`, a step lighter than the surface it opens over (record [0406](architectural-decision-records/0406-a-menu-stands-a-step-lighter.md)), the quieter `frame` outline, a 1px light line inside its top (`inset-shadow-menu`) and `overlay`, whose depth parts it from the legend card it opens across (record [0408](architectural-decision-records/0408-overlays-cast-a-shadow-that-shows-on-either-ground.md)). It also carries `MOTION.menu` |
 | `SURFACE_SHEET` | The results on a phone, standing on the map's bottom edge: the docked panel's fill, the map's floating edge, the surface radius on the top corners only |
 | `CALENDAR_FIELD` | The calendar's field under Dates: a field-shaped trigger that may wrap to two lines, the one panel control allowed to, because the longest window (an hourly one with a year) cannot fit its text room and an ellipsis cut off the end time. Top-aligned, with the chevron pinned to the first line, so one line looks like any other field (#687, record 0129) |
 | `CALENDAR_GROUND` | The calendar's ground inside its menu card: the recessed slate-900 fill without a border, since the card draws the edge, so `DAY.range` keeps its 1.28:1 against the ground where slate-800 would leave it 1.05:1 (#687, record 0129). It scrolls with `SCROLL_BARS` when a short window caps the card |
@@ -307,10 +307,10 @@ between `rule` and `edge`, the range hover, the shade, the thumb) are measured
 below. `SWATCH_CHIP` keeps `text-slate-900` in both themes on purpose: its
 letter stands on the smoke key's own chip colour, which does not change.
 
-**The menu.** `ThemeMenu` is a round button (`MENU_TRIGGER.header`, the
-framed header face with the one trigger's states) at the end of the panel's
-footer at both widths, after the four links (record
-[0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md)). It is `MenuSelect` in the `header` shape: it wears the current
+**The menu.** `ThemeMenu` is a 24px framed button (`MENU_TRIGGER.header`, the
+framed face with a 14px glyph in the links' ink and the one trigger's states)
+at the end of the panel's footer at both widths, after the four links (records
+[0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md) and [0407](architectural-decision-records/0407-the-theme-button-sits-with-the-footer-links.md)). It is `MenuSelect` in the `header` shape: it wears the current
 choice's glyph, a sun and a moon split by a diagonal for System, a sun for
 Light and a moon for Dark, is
 named `Theme` and the choice, and opens the one menu with System, Light and
@@ -674,7 +674,7 @@ shadow sizes on eight surfaces with nothing deciding which got which.
 |---|---|---|
 | `none` | `shadow-none` | What stands on an edge rather than floating: the phone's results sheet, the preview banner, the sliders' thumbs |
 | `raised` | `shadow-lg` | What rests on the map and is read past: the search pill, the chips, the legend card, the player, the chart tooltip, the phone's draw bar |
-| `overlay` | `shadow-2xl` | What opens above other chrome and is closed again: every menu (`SURFACE_CHIP_CARD.menu`), every card over a scrim (`SURFACE_CARD`), and a column being carried (`DRAG.ghost`) |
+| `overlay` | `shadow-overlay`, a theme token: a 40px blur at 60% black over a 12px one at 35% in dark, the same in slate at 28% and 12% in light (record [0408](architectural-decision-records/0408-overlays-cast-a-shadow-that-shows-on-either-ground.md)) | What opens above other chrome and is closed again: every menu (`SURFACE_CHIP_CARD.menu`), every card over a scrim (`SURFACE_CARD`), and a column being carried (`DRAG.ghost`) |
 
 `2xl` rather than `xl` for the top step, measured on the search list: its
 single 0.25-alpha blur is the one of the two that still reads over the dark

@@ -430,12 +430,15 @@ export const TAP = {
  * - `raised` (`shadow-lg`): resting on the map, the chrome a reader reads
  *   past: the search field, the two map buttons, the legend, the player, the
  *   chart tooltip.
- * - `overlay` (`shadow-2xl`): opened above other chrome, the things a reader
- *   acts in and then closes: every menu, every card over a scrim, and a column
- *   being carried. `2xl` rather than `xl`, measured on the search list: `xl`
- *   is two layers at 0.1 black alpha and `2xl` one 50px blur at 0.25. Over
- *   the light basemap both register, but a menu can hang over the dark
- *   results sheet, where 0.1 alpha on a near-black surface is nothing at all.
+ * - `overlay` (`shadow-overlay`): opened above other chrome, the things a
+ *   reader acts in and then closes: every menu, every card over a scrim, and
+ *   a column being carried. A theme token (`--ui-shadow-overlay` in
+ *   `index.css`), because a shadow that shows on a near-black surface is too
+ *   heavy on a light one: in dark a 40px blur at 60% black over a 12px one at
+ *   35%, in light the same two in slate at 28% and 12%. It was Tailwind's
+ *   `2xl`, one 50px blur at 25%, which vanished on the dark controls card, so
+ *   the search list opened over it read as a pale patch of the card (round
+ *   five lab, the maintainer's pick, 2026-12-11; record 0408).
  *
  * The glows are not on this scale: the tutorial's spotlight points at
  * something rather than lifting it. Nor is the marker popup's header
@@ -444,7 +447,7 @@ export const TAP = {
 export const ELEVATION = {
   none: 'shadow-none',
   raised: 'shadow-lg',
-  overlay: 'shadow-2xl',
+  overlay: 'shadow-overlay',
 } as const
 
 /**
@@ -542,13 +545,17 @@ const MENU_MOTION =
  * calendar the frosted 95% let the Analyze button show through, so every menu
  * and both chip cards went solid (TJ, 2026-10-20), and with nothing seen
  * through them the blur went too. The chips themselves keep the frosted fill.
- * The edge is the structural one, `PANEL_EDGE`'s slate-500, rather than the
- * quiet frame, because the Layers menu opens across the legend card and its
- * outline is what separates the two there: slate-500 reads 3.07:1 on the
- * slate-800 card and 4.24:1 on the light theme's, where the frame manages
- * 1.93:1 and 2.51:1. Both clear the 3:1 a boundary owes (WCAG 1.4.11), and the
- * segment and the coverage well inside the menu keep the recessed edge they
- * wear on the panel, which was derived against this same slate-800.
+ * The legend's edge is the structural one, `PANEL_EDGE`'s slate-500, which
+ * reads 3.07:1 on the map's chrome. A menu's is the quieter frame since the
+ * round five lab (the maintainer, 2026-12-11; record 0408): with the
+ * structural edge, a menu was a bright outline around a fill only half a step
+ * off the card's, and once its shadow shows, the depth is what parts it from
+ * the legend card it opens across, as it parts it from the controls card.
+ * The frame reads 1.93:1 on the slate-800 card and 2.51:1 on the light
+ * theme's, under the 3:1 WCAG 1.4.11 asks of a component's boundary; a menu's
+ * rows are named by their words rather than by the card's outline, so the
+ * maintainer took the quieter look. The segment and the coverage well inside
+ * the menu keep the recessed edge they wear on the panel.
  *
  * The depth is what differs: the legend rests on the map with the chips
  * (`ELEVATION.raised`), and a menu stands over it (`ELEVATION.overlay`), the
@@ -565,12 +572,18 @@ const MENU_MOTION =
  * owes. Two finished recipes rather than a base and a depth added at the
  * call site, so the linter can hold each card to its own.
  */
-const CHIP_CARD_FACE = `border border-edge ${RADIUS.surface} ${MENU_MOTION}`
+const CHIP_CARD_FACE = `border ${RADIUS.surface} ${MENU_MOTION}`
 export const SURFACE_CHIP_CARD = {
   /** The legend card, which rests on the map like the chips. */
-  key: `bg-floating ${CHIP_CARD_FACE} ${ELEVATION.raised}`,
-  /** Every menu, which opens over whatever is under it, a step lighter. */
-  menu: `bg-menu ${CHIP_CARD_FACE} ${ELEVATION.overlay}`,
+  key: `bg-floating border-edge ${CHIP_CARD_FACE} ${ELEVATION.raised}`,
+  /**
+   * Every menu, which opens over whatever is under it: a step lighter, the
+   * overlay's depth, the quieter frame for its outline and a 1px light edge
+   * inside its top (`inset-shadow-menu`), the round five lab's pick
+   * (record 0408). The depth now parts it from the legend card it opens
+   * across, where the structural edge did.
+   */
+  menu: `bg-menu border-frame ${CHIP_CARD_FACE} ${ELEVATION.overlay} inset-shadow-menu`,
 } as const
 
 /**
@@ -2975,13 +2988,18 @@ export const PANEL_HEADER = {
 /**
  * The face of the theme menu's trigger, which stood in the panel's header
  * beside its close button and in a phone's Controls sheet beside Done (#706,
- * #843), and since PR 1048 stands at the end of the panel's footer. A 32px
- * square on either pointer, a finger's height (`TAP`, record 0223), and no
- * wider: `TAP.action`'s 44px width would draw it as a bar. Framed since PR
- * 1048 (task 9; record 0369), the framed role's face, where TJ had taken the
- * frame off on 2026-10-30.
+ * #843), and since PR 1048 stands at the end of the panel's footer. The
+ * framed role's face (record 0369) at 24px, with the 14px glyph of a mark in
+ * a line (`ICON.inline`) in the links' ink (`LINK`), so it sits with the
+ * footer's links rather than standing over them: at 32px with a 16px glyph it
+ * was much larger than its neighbours (the maintainer's pick in the round
+ * five lab, 2026-12-11; record 0407). `PRESS_24` keeps the press 24px on a
+ * mouse and 32 under a finger, and its `relative` holds the words the button
+ * hides for a screen reader inside it rather than in whatever box holds it,
+ * where they could stretch a scroll box.
  */
-const HEADER_FACE = `${FRAMED_FACE} h-8 w-8`
+const HEADER_FACE =
+  `${FRAMED_FACE.replace('text-ink-soft', 'text-ink-mid')} h-6 w-6 [&>svg]:h-3.5 [&>svg]:w-3.5 ${PRESS_24}`
 
 /**
  * Movement that answers a reader's action, at two speeds, and stops where
@@ -3570,15 +3588,12 @@ export const MENU_TRIGGER = {
    */
   square: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 ${TRIGGER_STATE}`,
   /**
-   * The theme menu's trigger (#843): the header's round button
-   * (`HEADER_FACE`) beside the close button, wearing the chosen theme's
-   * glyph, and the one trigger's states, so it lights while its menu is out
-   * as every trigger does. It wears no chevron: the close button beside it
-   * has none, and the pair would stand uneven. `relative`, so the words it
-   * hides for a screen reader stand inside it rather than in whatever box
-   * holds it, where they could stretch a scroll box.
+   * The theme menu's trigger (#843): the footer's framed button
+   * (`HEADER_FACE`), wearing the chosen theme's glyph, and the one trigger's
+   * states, so it lights while its menu is out as every trigger does. It
+   * wears no chevron: its glyph says what it holds.
    */
-  header: `${HEADER_FACE} relative ${TRIGGER_STATE}`,
+  header: `${HEADER_FACE} ${TRIGGER_STATE}`,
 } as const
 
 /**

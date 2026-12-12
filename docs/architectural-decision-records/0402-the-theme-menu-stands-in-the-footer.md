@@ -1,6 +1,6 @@
 # 0402. The theme menu stands in the panel's footer
 
-- Status: Accepted; amends [0303](0303-the-theme-follows-the-device-until-the-reader-picks.md) (where the menu stands)
+- Status: Accepted; amends [0303](0303-the-theme-follows-the-device-until-the-reader-picks.md) (where the menu stands); amended by the button's 24px face, 14px glyph and the links' ink, record [0407](0407-the-theme-button-sits-with-the-footer-links.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 24: "Card footer"
 - Issues and PRs: PR #1048

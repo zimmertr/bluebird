@@ -1767,12 +1767,20 @@ describe('shared recipes', () => {
     }
     expect(MAP_CHIP.split(' ')).toContain(`bg-${token(MAP_CHIP, 'bg')}/95`)
     expect(MAP_CHIP).toContain('backdrop-blur-sm')
-    expect(token(key, 'border')).toBe(token(menu, 'border'))
-    expect(`border-${token(menu, 'border')}`).toBe(PANEL_EDGE)
+    // The legend keeps the structural edge; a menu the quieter frame, with a
+    // light line inside its top (record 0408).
+    expect(`border-${token(key, 'border')}`).toBe(PANEL_EDGE)
+    expect(token(menu, 'border')).toBe('frame')
+    expect(words(menu)).toContain('inset-shadow-menu')
+    expect(indexCss).toContain('--inset-shadow-menu: var(--ui-menu-highlight);')
+    expect(DARK_TOKENS['menu-highlight']).toBe('inset 0 1px 0 rgb(255 255 255 / 0.08)')
+    expect(LIGHT_TOKENS['menu-highlight']).toBe('inset 0 1px 0 rgb(255 255 255 / 0.9)')
     for (const card of [key, menu]) expect(card).toContain(RADIUS.surface)
     expect(key).toContain(ELEVATION.raised)
     expect(menu).toContain(ELEVATION.overlay)
-    expect(key.replace('bg-floating', 'bg-menu').replace(ELEVATION.raised, ELEVATION.overlay)).toBe(menu)
+    expect(
+      key.replace('bg-floating border-edge', 'bg-menu border-frame').replace(ELEVATION.raised, `${ELEVATION.overlay} inset-shadow-menu`),
+    ).toBe(menu)
   })
 
   // A menu over the controls card is a step lighter than it in the dark
@@ -1785,23 +1793,21 @@ describe('shared recipes', () => {
     expect(ratio(dark('edge'), dark('panel'))).toBe(3.07)
   })
 
-  // Where the menu opens across the legend card, its outline is the boundary
-  // between them. Measured 2026-10-18 on the v4 oklch steps: slate-500 on the
-  // slate-800 card, where the frame both cards wore before read 1.93:1. The
-  // light theme's pair is measured in its own suite below. Re-measured
-  // 2026-10-20 on the opaque card (record 0201): 3.07:1 again, and now the
-  // ratio a reader sees, where the 95% fill let the map under it move it.
-  it("draws a desk chip card's outline past 3:1 on the card it overlaps", () => {
-    const MEASURED = { dark: 3.07, frameWas: 1.93 }
-    expect(darkStep(token(SURFACE_CHIP_CARD.menu, 'border'))).toBe('slate-500')
+  // Where the menu opens across the legend card, the depth parts the two
+  // since the round five lab (record 0408), and its outline is the quieter
+  // frame: measured 2026-10-18 on the v4 oklch steps, the frame reads 1.93:1
+  // on the slate-800 card, where the structural edge the legend keeps reads
+  // 3.07:1.
+  it("draws a menu's outline in the frame and the legend's in the structural edge", () => {
+    const MEASURED = { legend: 3.07, menu: 1.93 }
+    expect(darkStep(token(SURFACE_CHIP_CARD.key, 'border'))).toBe('slate-500')
+    expect(darkStep(token(SURFACE_CHIP_CARD.menu, 'border'))).toBe('slate-600')
     expect(darkStep(token(SURFACE_CHIP_CARD.key, 'bg'))).toBe('slate-800')
     const card = dark(token(SURFACE_CHIP_CARD.key, 'bg'))
     expect({
-      dark: ratio(dark(token(SURFACE_CHIP_CARD.menu, 'border')), card),
-      frameWas: ratio(dark('frame'), card),
+      legend: ratio(dark(token(SURFACE_CHIP_CARD.key, 'border')), card),
+      menu: ratio(dark(token(SURFACE_CHIP_CARD.menu, 'border')), card),
     }).toEqual(MEASURED)
-    expect(MEASURED.dark).toBeGreaterThanOrEqual(3)
-    expect(MEASURED.frameWas).toBeLessThan(3)
   })
 
   // Sky at rest means "this acts here". Anything that leaves for someone
@@ -1873,9 +1879,9 @@ describe('tap targets', () => {
   // would stretch it into a capsule or a bar: it stays as wide as it is tall.
   it('keeps a round or square button as wide as it is tall', () => {
     expect(MENU_TRIGGER.header).not.toContain(TAP.action)
-    expect(MENU_TRIGGER.header).not.toContain('touch:')
-    expect(px(MENU_TRIGGER.header, 'h')).toBe(32)
-    expect(px(MENU_TRIGGER.header, 'w')).toBe(32)
+    expect(MENU_TRIGGER.header).not.toMatch(/touch:(min-)?[hw]-/)
+    expect(px(MENU_TRIGGER.header, 'h')).toBe(24)
+    expect(px(MENU_TRIGGER.header, 'w')).toBe(24)
     expect(TRANSPORT_PLAY).not.toContain('min-w')
     expect(TRANSPORT_PLAY.split(' ')).toEqual(expect.arrayContaining(['h-7', 'w-7', 'touch:h-8', 'touch:w-8']))
     // The speed beside it stands as tall on every key, at one snug width that
@@ -1904,6 +1910,14 @@ describe('tap targets', () => {
       expect(w).toEqual(expect.arrayContaining(['before:left-1/2', 'before:top-1/2', 'before:-translate-x-1/2', 'before:-translate-y-1/2']))
     }
     expect(MENU_TRIGGER.square).toContain('before:size-6')
+    // The theme button among the footer's links (record 0407): 24px framed,
+    // its glyph the 14px inline step in the links' ink, with the same press.
+    const theme = words(MENU_TRIGGER.header)
+    expect(theme).toEqual(expect.arrayContaining(['before:size-6', 'touch:before:size-8']))
+    expect(theme).toEqual(expect.arrayContaining(ICON.inline.split(' ').map((c) => `[&>svg]:${c}`)))
+    expect(words(LINK)).toContain('text-ink-mid')
+    expect(theme).toContain('text-ink-mid')
+    expect(theme).not.toContain('text-ink-soft')
   })
 
   // A framed button stands by itself in a raised square with a frame; a
@@ -3980,10 +3994,14 @@ describe('the elevation scale', () => {
   )
   // A shadow utility of the stock scale, under any variant. The glows are
   // arbitrary values and are not depths.
-  const DEPTH = /(?:^|\s|:)shadow(?:-(?:sm|md|lg|xl|2xl|none))?(?=\s|$)/g
+  const DEPTH = /(?:^|\s|:)shadow(?:-(?:sm|md|lg|xl|2xl|none|overlay))?(?=\s|$)/g
 
   it('names three depths, two of which cast a shadow', () => {
-    expect(ELEVATION).toEqual({ none: 'shadow-none', raised: 'shadow-lg', overlay: 'shadow-2xl' })
+    expect(ELEVATION).toEqual({ none: 'shadow-none', raised: 'shadow-lg', overlay: 'shadow-overlay' })
+    // The overlay is a theme token, a shadow for each ground (record 0408).
+    expect(indexCss).toContain('--shadow-overlay: var(--ui-shadow-overlay);')
+    expect(DARK_TOKENS['shadow-overlay']).toBe('0 18px 40px -8px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35)')
+    expect(LIGHT_TOKENS['shadow-overlay']).toBe('0 18px 40px -10px rgb(15 23 42 / 0.28), 0 4px 10px rgb(15 23 42 / 0.12)')
   })
 
   it('uses no depth off the scale anywhere in the design system', () => {
@@ -5435,9 +5453,11 @@ describe('the light theme', () => {
     expect([PANEL, RAISED, WELL].map((g) => ratio(faint, g))).toEqual([4.32, 3.87, 4.85])
     const edge = hex(RECESSED_EDGE, 'border')
     expect([PANEL, WELL].map((g) => ratio(edge, g))).toEqual([3.97, 4.46])
-    // A desk chip card's outline on the card it overlaps (#714).
-    const card = hex(SURFACE_CHIP_CARD.menu, 'border')
+    // The legend card's outline (#714), and a menu's quieter frame, which its
+    // depth parts from the card it overlaps since record 0408.
+    const card = hex(SURFACE_CHIP_CARD.key, 'border')
     expect(ratio(card, hex(SURFACE_CHIP_CARD.key, 'bg'))).toBe(4.24)
+    expect(hex(SURFACE_CHIP_CARD.menu, 'border')).toBe(light('frame'))
     expect(ratio(light('frame'), FLOATING)).toBe(2.51)
     const mark = hex(ACCENT.input, 'accent')
     expect([PANEL, RAISED, WELL].map((g) => ratio(mark, g))).toEqual([4.06, 3.64, 4.56])

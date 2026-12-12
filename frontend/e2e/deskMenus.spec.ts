@@ -152,7 +152,8 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   const options = list.getByRole('option')
   const current = await list.getByRole('option', { selected: true }).textContent()
   const labels = await options.allTextContents()
-  const other = labels.find((l) => l !== current)!
+  // The ranked metric is the first panel's and held, so not that one either.
+  const other = labels.filter((l) => l !== current && l !== 'Bluebird score').at(-1)!
   const at = await rect(metric)
   await standsOff(at, await rect(card(page)), await card(page).getAttribute('data-side'))
   await list.getByRole('option', { name: other, exact: true }).click()

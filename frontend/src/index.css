@@ -139,6 +139,8 @@ body {
   /* A menu's card and the legend's, one step over whatever it opens on
      (PR 1048). */
   --color-menu: var(--ui-menu);
+  --shadow-overlay: var(--ui-shadow-overlay);
+  --inset-shadow-menu: var(--ui-menu-highlight);
   --color-recessed: var(--ui-recessed);
   /* Lines: the quiet rule, the outline round a surface, and the structural
      edge a boundary owes 3:1 with. `--ui-edge-lifted`, that edge re-derived
@@ -212,6 +214,14 @@ body {
      and descriptions wear reads 4.71:1 and on raised would fall under 4.5
      (PR 1048; the maintainer, 2026-12-11). */
   --ui-menu: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
+  /* The overlay depth (`ELEVATION.overlay`): a menu, a card over the map or
+     a sheet stands over other chrome, and on a dark ground a shadow has to be
+     near black to show at all. Tailwind's 2xl, one 50px blur at 25%, vanished
+     there, and the search list read as a pale patch of the card under it
+     (round five lab, the maintainer's pick, 2026-12-11; record 0408). */
+  --ui-shadow-overlay: 0 18px 40px -8px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
+  /* A menu's top edge catches the light, 1px inside its outline. */
+  --ui-menu-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
   --ui-recessed: var(--color-slate-900);
   --ui-rule: var(--color-slate-700);
   --ui-frame: var(--color-slate-600);
@@ -274,6 +284,9 @@ body {
   --ui-floating: #f8f9ff;
   /* Already lighter than the panel it opens over, so the floating fill. */
   --ui-menu: #f8f9ff;
+  /* On a light ground the shadow is the page's ink, softer, as the lab drew it. */
+  --ui-shadow-overlay: 0 18px 40px -10px rgb(15 23 42 / 0.28), 0 4px 10px rgb(15 23 42 / 0.12);
+  --ui-menu-highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
   --ui-recessed: #ffffff;
   --ui-rule: #c2c8d1;
   --ui-frame: #9aa0a8;

@@ -1,6 +1,6 @@
 # 0406. A menu stands a step lighter than the surface it opens over
 
-- Status: Accepted; amends [0201](0201-one-menu-for-every-trigger.md) and [0174](0174-desk-map-rows.md) (a menu's fill is no longer the legend card's)
+- Status: Accepted; amends [0201](0201-one-menu-for-every-trigger.md) and [0174](0174-desk-map-rows.md) (a menu's fill is no longer the legend card's); amended by the deeper overlay shadow, the frame outline and the light top edge, record [0408](0408-overlays-cast-a-shadow-that-shows-on-either-ground.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 11: "Lighter fill + deeper shadow". Claude chose the step after measuring raised
 - Issues and PRs: PR #1048
