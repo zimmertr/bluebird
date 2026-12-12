@@ -33,6 +33,21 @@ describe('resolveMapClick', () => {
     }
   })
 
+  // An area's outline and label open it for editing (record 0384), but a
+  // destination or a label standing on its edge is the smaller, deliberate
+  // target, and a hazard's shape under the edge gives way to it.
+  it("opens an area from its edge, below what stands on it and over the hazards", () => {
+    expect(resolveMapClick(false, ['area'])).toEqual({ kind: 'open', target: 'area' })
+    for (const small of ['result', 'pending', 'poi'] as const) {
+      expect(resolveMapClick(false, ['area', small])).toEqual({ kind: 'open', target: small })
+    }
+    for (const shape of ['fire', 'closure-area', 'closure-trail', 'smoke'] as const) {
+      expect(resolveMapClick(false, [shape, 'area'])).toEqual({ kind: 'open', target: 'area' })
+    }
+    // While a ring is drawn an area's edge is scenery, so a corner lands on it.
+    expect(resolveMapClick(true, ['area'])).toEqual({ kind: 'add-vertex' })
+  })
+
   // A closure is often drawn around the fire that caused it, and a plume over
   // both; the perimeter is the smaller shape and the hazard itself.
   it('opens the fire inside a closure and under a plume', () => {
@@ -75,7 +90,7 @@ describe('resolveMapClick while drawing', () => {
   it('treats every overlay and basemap label as scenery a corner lands on', () => {
     const scenery = MAP_TARGETS.filter((t) => !DRAW_TARGETS.includes(t))
     // A pending dot is scenery while drawing too (#832): a corner lands on it.
-    expect(scenery).toEqual(['pending', 'fire-activity', 'poi', 'closure-trail', 'fire', 'closure-area', 'smoke', 'radar', 'snow'])
+    expect(scenery).toEqual(['pending', 'fire-activity', 'poi', 'area', 'closure-trail', 'fire', 'closure-area', 'smoke', 'radar', 'snow'])
     expect(resolveMapClick(true, scenery)).toEqual({ kind: 'add-vertex' })
   })
 

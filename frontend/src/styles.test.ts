@@ -20,6 +20,7 @@ import {
   DIALOG_FOOT,
   DRAG,
   DRAW_BAR,
+  DRAW_BAR_NAME,
   ELEVATION,
   SLIDER,
   BANNER_PREVIEW,
@@ -2751,9 +2752,12 @@ describe('the map rows', () => {
     expect(drawBarTop).toBe(BOTTOM + GAP)
     const vendor = (cls: string) => Number(cls.match(/--map-vendor-top:(\d+)px/)![1])
     expect(vendor(MAP_EDGE.belowRows)).toBe(BOTTOM + INSET)
-    // The draw bar: its 32px buttons (`TAP`) and its 6px of padding a side.
-    const drawBarPx = 32 + 2 * step(DRAW_BAR, 'py')
-    expect(drawBarPx).toBe(44)
+    // The draw bar: the area's 32px name field (`TAP`) over its 32px buttons,
+    // the bar's gap between the lines, and its 6px of padding a side.
+    expect(DRAW_BAR_NAME).toContain('basis-full')
+    expect(words(DRAW_BAR)).toContain('flex-wrap')
+    const drawBarPx = 32 + step(DRAW_BAR, 'gap') + 32 + 2 * step(DRAW_BAR, 'py')
+    expect(drawBarPx).toBe(84)
     // Its 1px border, top and bottom, is the 46 the bar measures.
     expect(vendor(MAP_EDGE.belowDrawBar)).toBe(drawBarTop + drawBarPx + 2 + INSET)
     expect(BOTTOM_SHEET.opening).toBe(`max-h-[calc(100dvh-${BOTTOM + INSET}px)]`)

@@ -193,6 +193,31 @@ describe('encodeState / decodeState round-trip', () => {
     expect(out.dropped).toEqual(['ring'])
   })
 
+  // Each area's name rides beside its ring (record 0384), readable, an
+  // unnamed one an empty field, and a link that names none writes no field.
+  it("restores the areas' names beside their rings", () => {
+    const second: GeoPolygon = {
+      type: 'Polygon',
+      coordinates: [[[-120.5, 47.1], [-120.2, 47.1], [-120.2, 47.4], [-120.5, 47.1]]],
+    }
+    const qs = encodeState({ ...base, areas: [polygon, second], areaNames: ['', 'Snoqualmie Ridge, north'] }, DEFAULT_MODEL)
+    expect(qs).toContain('polyname=,Snoqualmie+Ridge%2C+north')
+    expect(decodeState(qs)!.areaNames).toEqual(['', 'Snoqualmie Ridge, north'])
+    expect(encodeState({ ...base, areas: [polygon, second], areaNames: ['', ' '] }, DEFAULT_MODEL)).not.toContain('polyname')
+    expect(decodeState(encodeState({ ...base, areas: [polygon] }, DEFAULT_MODEL))!.areaNames).toBeUndefined()
+  })
+
+  // A ring the link garbled takes its name with it, so no name lands on
+  // another area.
+  it("drops a lost ring's name with it", () => {
+    const qs = encodeState(base, DEFAULT_MODEL)
+    const poly = new URLSearchParams(qs).get('poly')!
+    const out = decodeLink(`type=peak&polyname=Gone,Kept&poly=notcoords_${poly}`, LIMITS)
+    expect(out.state?.areas).toHaveLength(1)
+    expect(out.state?.areaNames).toEqual(['Kept'])
+    expect(decodeLink(`type=peak&polyname=Gone,&poly=notcoords_${poly}`, LIMITS).state?.areaNames).toBeUndefined()
+  })
+
   it('restores crags beside the other types', () => {
     const out = roundTrip({ ...base, destinationTypes: ['peak', 'crag'] })
     expect(out!.destinationTypes).toEqual(['peak', 'crag'])

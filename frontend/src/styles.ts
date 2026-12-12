@@ -1784,13 +1784,14 @@ export const MAP_EDGE = {
    * On a phone, where the app's two rows span the map's top (#696), the
    * vendor's stack, which is the compass alone there, starts one inset below
    * them rather than beside the pill: 88 + 12. While a ring is drawn the draw
-   * bar stands under the rows (`MAP_ROWS.drawBar`, 46px tall at 100), so the
-   * stack starts one inset under it instead: 100 + 46 + 12. `map.css` reads
+   * bar stands under the rows (`MAP_ROWS.drawBar`, at 100), 86px tall since
+   * the area's name took a line over its buttons (record 0384), so the stack
+   * starts one inset under it instead: 100 + 86 + 12. `map.css` reads
    * `--map-vendor-top` as the stack's top margin, and `styles.test.ts` holds
    * both numbers to the rows' geometry.
    */
   belowRows: '[--map-vendor-top:100px]',
-  belowDrawBar: '[--map-vendor-top:158px]',
+  belowDrawBar: '[--map-vendor-top:198px]',
 } as const
 
 /**
@@ -1801,14 +1802,15 @@ export const MAP_EDGE = {
  *
  * A floating box like the player it stands in place of, the map's own inset
  * off both sides, and as tall as its 32px buttons plus the box's padding:
- * 366 by 46 on a 390px phone. Its bottom is the player's (`transportBottomPx`),
+ * 366 by 46 on a 390px phone, with the area's name field a line over them
+ * (record 0384). Its bottom is the player's (`transportBottomPx`),
  * which puts it in the band above the scale bar that the legend stack already
  * clears. Phone only: a desk keeps Done and Cancel in the docked panel beside
  * the map, where they were never out of reach.
  */
 export const DRAW_BAR =
   `${SURFACE_FLOATING} ${LAYER.base} absolute ${MAP_EDGE.left} ${MAP_EDGE.right} ` +
-  'flex items-center gap-2 px-3 py-1.5'
+  'flex flex-wrap items-center gap-2 px-3 py-1.5'
 
 /**
  * On a box laid over the map: the box gives its empty area back to the map,
@@ -3408,6 +3410,15 @@ export const DESTINATION_ADD = {
   row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
   tile: `${DESTINATION_ADD_FACE} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
 } as const
+
+/**
+ * An area's name, typed while the area is open for editing (record 0384):
+ * the panel's text field across the section's width, over Done and Cancel in
+ * the panel and over the draw bar's readout and buttons on a phone's map.
+ */
+export const AREA_NAME_FIELD = `${FIELD} w-full px-2 py-1.5`
+/** The same field on a phone's draw bar, a line of its own over the readout, Done and Cancel. */
+export const DRAW_BAR_NAME = `${AREA_NAME_FIELD} basis-full`
 
 /**
  * A numeric field with the browser's spinner arrows suppressed.

@@ -115,21 +115,34 @@ export const DRAW_FILL_OPACITY = 0.12
 export const DRAW_LINE_WIDTH = 2
 
 /**
- * A finished area's number (record 0355), the one its chip names: bold white
- * on the markers' slate halo, a step larger than a marker's name so it reads
- * as the area's and not a place's. The map's ground ignores the theme, so one
- * value serves both.
+ * A finished area's label (records 0355 and 0384), `Area 1` or the name the
+ * reader gave it: a destination's name under its marker in every respect but
+ * its place, the same face, size, ink and halo (`MARKER_LABEL_*`, held equal
+ * in `mapStyles.test.ts`), centred on
+ * the area rather than hung under a dot (TJ, 2026-12-11). It was a bare
+ * number in bold at 14px, which read as a stray mark beside the names around
+ * it. Overlap is allowed, so an area's name never drops out from under a
+ * marker's.
  */
 export const AREA_LABEL_LAYOUT: Omit<SymbolLayerSpecification['layout'], 'text-field'> = {
-  'text-size': 14,
-  'text-font': [LABEL_FONT.bold],
+  'text-size': 11,
+  'text-font': [LABEL_FONT.regular],
   'text-allow-overlap': true,
 }
-export const AREA_LABEL_PAINT: SymbolLayerSpecification['paint'] = {
-  'text-color': MARKER_STROKE,
-  'text-halo-color': MARKER_HALO,
-  'text-halo-width': 1.5,
-}
+export const AREA_LABEL_PAINT: SymbolLayerSpecification['paint'] = MARKER_LABEL_PAINT
+
+/**
+ * A finished area's outline, and the same outline under the pointer, which
+ * says a click there opens the area for editing (record 0384). A step wider
+ * rather than another colour, since the draw colour is what says "an area".
+ */
+export const AREA_LINE_WIDTH_HOVER = 3.5
+
+/**
+ * How far from an area's outline a click still lands on it, in screen pixels
+ * (record 0384): the 2px line alone is a target nobody hits on purpose.
+ */
+export const AREA_EDGE_SLOP_PX = 6
 
 /**
  * The ring's two kinds of handle. A vertex is solid in the draw colour; a

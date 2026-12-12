@@ -7,7 +7,7 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { DESTINATION_ADD, DESTINATION_FIELD } from '../styles'
+import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (record 0355): Search by list and Search by
@@ -22,6 +22,10 @@ function props(over: Partial<Props> = {}): Props {
   const noop = () => {}
   return {
     areas: [],
+    areaNames: [],
+    editingArea: null,
+    draftName: '',
+    onDraftNameChange: noop,
     areaKm2s: [],
     drawing: false,
     drawPointCount: 0,
@@ -365,6 +369,41 @@ describe('DestinationsSection', () => {
       rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 3, onFinishDrawing, onCancelDrawing })} />)
       await user.click(screen.getByRole('button', { name: 'Done' }))
       expect(onFinishDrawing).toHaveBeenCalledOnce()
+    })
+
+    // An area's name (record 0384): a field over Done and Cancel, its
+    // placeholder the number the area would have, and Enter in it Done once
+    // the ring can be one.
+    it("names the area open for editing, Enter in its field being Done", async () => {
+      const onDraftNameChange = vi.fn()
+      const onFinishDrawing = vi.fn()
+      const { user, rerender } = render(
+        <DestinationsSection
+          {...props({ ...ONE_AREA, drawing: true, drawPointCount: 2, onDraftNameChange, onFinishDrawing })}
+        />,
+      )
+      const field = screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement
+      expect(field.placeholder).toBe('Area 2')
+      expect(field.className).toBe(`${AREA_NAME_FIELD} mb-2`)
+      await user.type(field, 'F')
+      expect(onDraftNameChange).toHaveBeenLastCalledWith('F')
+      await user.type(field, '{Enter}')
+      expect(onFinishDrawing).not.toHaveBeenCalled()
+      rerender(
+        <DestinationsSection
+          {...props({ ...ONE_AREA, drawing: true, drawPointCount: 3, editingArea: 0, draftName: 'Foobar', onFinishDrawing })}
+        />,
+      )
+      expect((screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement).placeholder).toBe('Area 1')
+      await user.type(screen.getByRole('textbox', { name: 'Area name' }), '{Enter}')
+      expect(onFinishDrawing).toHaveBeenCalledOnce()
+    })
+
+    // A named area's chip, its × and the collapsed line say its name.
+    it('shows a named area by its name', () => {
+      render(<DestinationsSection {...props({ ...ONE_AREA, areaNames: ['Foobar'] })} />)
+      expect(screen.getByRole('button', { name: 'Foobar ~453 km²' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Remove Foobar' })).toBeTruthy()
     })
 
     // Search by area goes under the press that starts the mode, so Cancel,

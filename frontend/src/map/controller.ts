@@ -55,6 +55,9 @@ export interface MapInputs {
   maxPolygonPoints: number
   // Every finished area (record 0355), which the opening frame fits.
   areas: readonly GeoPolygon[]
+  // An area's outline or label, clicked: open that area, by its index, for
+  // editing as its chip does (record 0384).
+  onEditArea: (index: number) => void
   // The 3D button's press, asking for the terrain on or off (#799). The
   // switch is the overlays', so the button, the link and the map agree.
   onTerrainChange: (on: boolean) => void

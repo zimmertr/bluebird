@@ -6,6 +6,8 @@ import { type UrlWriter, debounceUrlWrite, urlNeedsSync } from '../utils/urlSync
 export interface UrlSyncInputs {
   /** Every area drawn, in order; empty before one is drawn. */
   areas: ShareableState['areas']
+  /** Each area's name, by index (record 0384). */
+  areaNames: string[]
   /** The kinds of place the areas look for. */
   destinationTypes: ShareableState['destinationTypes']
   /** Whether peaks with an elevation and no name are found too. */
@@ -91,6 +93,7 @@ export interface UrlSync {
  */
 export function useUrlSync({
   areas,
+  areaNames,
   destinationTypes,
   includeUnnamedPeaks,
   selection,
@@ -194,6 +197,7 @@ export function useUrlSync({
     latestRef.current = {
       state: {
         areas,
+        areaNames,
         destinationTypes,
         includeUnnamedPeaks,
         selection,
@@ -236,6 +240,7 @@ export function useUrlSync({
     // documents. Unmount is handled by its own effect below.
   }, [
     areas,
+    areaNames,
     destinationTypes,
     includeUnnamedPeaks,
     selection,

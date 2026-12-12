@@ -43,12 +43,22 @@ interface AppDrawerProps {
   /** Draw mode and its buttons (`useDrawMode`). */
   drawMode: Pick<
     DrawMode,
-    'drawing' | 'drawPointCount' | 'startArea' | 'editArea' | 'removeArea' | 'doneDrawing' | 'handleCancelDrawing'
+    | 'drawing'
+    | 'drawPointCount'
+    | 'editing'
+    | 'draftName'
+    | 'setDraftName'
+    | 'startArea'
+    | 'editArea'
+    | 'removeArea'
+    | 'doneDrawing'
+    | 'handleCancelDrawing'
   >
   /** The discovery inputs: the areas, the lists, the places, the kinds and the coordinates box (`useDestinationInputs`). */
   destinationInputs: Pick<
     DestinationInputs,
     | 'areas'
+    | 'areaNames'
     | 'areaKm2s'
     | 'draftAreaKm2'
     | 'presetLists'
@@ -194,6 +204,10 @@ export default function AppDrawer({
       phone={!isDesktop}
       destinations={{
         areas: destinationInputs.areas,
+        areaNames: destinationInputs.areaNames,
+        editingArea: drawMode.editing,
+        draftName: drawMode.draftName,
+        onDraftNameChange: drawMode.setDraftName,
         areaKm2s: destinationInputs.areaKm2s,
         drawing: drawMode.drawing,
         drawPointCount: drawMode.drawPointCount,

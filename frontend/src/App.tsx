@@ -234,6 +234,8 @@ export default function App() {
     mapRef,
     areas,
     setAreas: destinationInputs.setAreas,
+    areaNames: destinationInputs.areaNames,
+    setAreaNames: destinationInputs.setAreaNames,
     isDesktop,
     closeDrawer,
     openDrawer,
@@ -456,6 +458,7 @@ export default function App() {
   // The address bar mirrors the panel and the map's layers (useUrlSync).
   const urlSync = useUrlSync({
     areas,
+    areaNames: destinationInputs.areaNames,
     destinationTypes,
     includeUnnamedPeaks,
     selection,
@@ -793,7 +796,10 @@ export default function App() {
 
   // Which sections of a desk's card are open, each on its own, and the
   // tutorial's own for its step (`useCardSections`).
-  const cardSections = useCardSections({ held: tour.panelSection })
+  // While an area is drawn or edited the Destinations section stands open
+  // whatever the reader had, since it holds Done, Cancel and the area's name;
+  // an area opened from the map at a desk opens the card onto it (record 0384).
+  const cardSections = useCardSections({ held: tour.panelSection ?? (drawing ? 'destinations' : null) })
 
   // The controls: on a phone the Controls sheet, drawn here over the whole
   // column; at a desk a card in the map's own rows (#825; record 0363), which

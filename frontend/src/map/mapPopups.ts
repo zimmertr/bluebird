@@ -138,6 +138,13 @@ export interface MapPopupTarget {
    * hand.
    */
   holdsCursor?: () => boolean
+  /**
+   * Told which of its features the pointer is over while the target is the
+   * one a click there would go to, and null once it is not, so the target can
+   * light what a click would open: an area's outline widens (record 0384).
+   * Read on the same move, and by the same rank, as the cursor.
+   */
+  hover?: (feature: maplibregl.MapGeoJSONFeature | null) => void
 }
 
 export type { MapPoint } from '../utils/pointReadout'
@@ -451,7 +458,14 @@ export function mountMapPopups(
   })
   map.on('mouseout', () => {
     resting = null
+    hoverOn(null)
   })
+
+  // Tell each target that lights what it would open whether it is the one a
+  // click here goes to, and with which of its features.
+  function hoverOn(top: { target: MapTarget; feature: maplibregl.MapGeoJSONFeature } | null) {
+    for (const t of targets) if (t.hover) t.hover(top?.target === t.target ? top.feature : null)
+  }
 
   function decideCursor(point: maplibregl.Point, lngLat: maplibregl.LngLat, dragging: boolean) {
     const seq = ++moveSeq
@@ -459,11 +473,17 @@ export function mountMapPopups(
     const canvas = map.getCanvas()
     if (dragging) {
       canvas.style.cursor = ''
+      hoverOn(null)
       return
     }
     const drawing = controller.inputs.drawing
-    const cursor = mapCursor(drawing, targetsAt(point).under)
+    const { under, features } = targetsAt(point)
+    const cursor = mapCursor(drawing, under)
     canvas.style.cursor = cursor
+    const [first] = rankedTargets(drawing, under)
+    const owner = targets.find((t) => t.target === first)
+    const feature = owner?.layers.map((id) => features.find((f) => f.layer.id === id)).find((f) => f !== undefined)
+    hoverOn(owner && feature ? { target: owner.target, feature } : null)
     if (cursor !== '' || drawing) return
     const live = pointsOn()
     if (live.length === 0) return

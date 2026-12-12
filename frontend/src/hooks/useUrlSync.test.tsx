@@ -9,6 +9,7 @@ import { DEFAULT_CHART } from '../utils/chart/chartData'
 
 const NO_LISTS: UrlSyncInputs['presetLists'] = []
 const NO_AREAS: UrlSyncInputs['areas'] = []
+const NO_NAMES: string[] = []
 const NO_TYPES: UrlSyncInputs['destinationTypes'] = []
 const NO_MODELS: UrlSyncInputs['comparedModels'] = []
 const NO_PLACES: UrlSyncInputs['places'] = []
@@ -19,6 +20,7 @@ const DEBOUNCE_MS = 400
 function inputs(over: Partial<UrlSyncInputs> = {}): UrlSyncInputs {
   return {
     areas: NO_AREAS,
+    areaNames: NO_NAMES,
     destinationTypes: NO_TYPES,
     includeUnnamedPeaks: false,
     selection: DEFAULT_SELECTION,

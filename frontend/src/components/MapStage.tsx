@@ -54,12 +54,23 @@ export interface MapStageProps {
    */
   drawMode: Pick<
     DrawMode,
-    'drawing' | 'editing' | 'handleDrawUpdate' | 'drawPointCount' | 'doneDrawing' | 'handleCancelDrawing'
+    | 'drawing'
+    | 'editing'
+    | 'handleDrawUpdate'
+    | 'drawPointCount'
+    | 'doneDrawing'
+    | 'handleCancelDrawing'
+    | 'draftName'
+    | 'setDraftName'
+    | 'editAreaFromMap'
   >
   /** A desk keeps Done and Cancel in the docked panel; a phone gets them on the map. */
   isDesktop: boolean
   /** The areas, the link's restored points and the searched places, with the setters the map calls. */
-  destinationInputs: Pick<DestinationInputs, 'areas' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace' | 'presetLists'>
+  destinationInputs: Pick<
+    DestinationInputs,
+    'areas' | 'areaNames' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace' | 'presetLists'
+  >
   /** Registers a place picked in the search field or clicked on the map, and removes a ranked row from its card. */
   removals: Pick<Removals, 'registerPlace' | 'removeResult'>
   /** Which overlays are on, and their setters for the Layers popover. */
@@ -387,6 +398,8 @@ export default function MapStage({
           pointedPois={poisPointed}
           areas={destinationInputs.areas}
           editingArea={drawMode.editing}
+          areaNames={destinationInputs.areaNames}
+          onEditArea={drawMode.editAreaFromMap}
           restoredPoints={destinationInputs.restoredPoints}
           onPolygonChange={destinationInputs.setDraft}
           onDrawUpdate={drawMode.handleDrawUpdate}
@@ -491,6 +504,9 @@ export default function MapStage({
       {drawBarShown && (
         <MapDrawBar
           drawPointCount={drawMode.drawPointCount}
+          draftName={drawMode.draftName}
+          onDraftNameChange={drawMode.setDraftName}
+          areaNumber={(drawMode.editing ?? destinationInputs.areas.length) + 1}
           onDone={drawMode.doneDrawing}
           onCancel={drawMode.handleCancelDrawing}
         />

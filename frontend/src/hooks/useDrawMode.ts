@@ -1,7 +1,7 @@
 import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
 import type { MapViewHandle } from '../components/MapView'
 import type { GeoPolygon } from '../types'
-import { MAX_AREAS } from '../utils/drawGeometry'
+import { AREA_NAME_MAX, MAX_AREAS } from '../utils/drawGeometry'
 
 export interface DrawModeInputs {
   /** The map, which owns the ring's vertices while the mode is on. */
@@ -9,6 +9,9 @@ export interface DrawModeInputs {
   /** Every finished area (`useDestinationInputs`), which Done adds to or edits. */
   areas: GeoPolygon[]
   setAreas: Dispatch<SetStateAction<GeoPolygon[]>>
+  /** The names the reader gave the areas, by index (record 0384), which Done writes beside its ring. */
+  areaNames: string[]
+  setAreaNames: Dispatch<SetStateAction<string[]>>
   isDesktop: boolean
   /** Closes the controls drawer, which on a phone covers the map. */
   closeDrawer: () => void
@@ -29,7 +32,16 @@ export interface DrawModeInputs {
  * copy of anything: it empties the editable ring, and the areas are as they
  * were.
  */
-export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer, openDrawer }: DrawModeInputs) {
+export function useDrawMode({
+  mapRef,
+  areas,
+  setAreas,
+  areaNames,
+  setAreaNames,
+  isDesktop,
+  closeDrawer,
+  openDrawer,
+}: DrawModeInputs) {
   // The map used to be permanently in draw mode, which is why a pan could move
   // a vertex and why a click could only ever mean "polygon corner". Every
   // session — including one restored from a link with areas in it — starts
@@ -42,11 +54,19 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer, o
   // one outline, the one under their hand.
   const [editing, setEditing] = useState<number | null>(null)
   const [drawPointCount, setDrawPointCount] = useState(0)
+  // The name typed for the area under the reader's hand (record 0384), which
+  // Done keeps beside its ring and Cancel drops, as it drops the ring's edits.
+  const [draftName, setDraftNameState] = useState('')
+  const setDraftName = useCallback((name: string) => setDraftNameState(name.slice(0, AREA_NAME_MAX)), [])
 
   // The areas as they stand, for a Done or an Analyze reached through a
   // callback that would otherwise read the render it was made in.
   const areasRef = useRef(areas)
   areasRef.current = areas
+  const namesRef = useRef(areaNames)
+  namesRef.current = areaNames
+  const draftNameRef = useRef(draftName)
+  draftNameRef.current = draftName
   const editingRef = useRef(editing)
   editingRef.current = editing
 
@@ -66,19 +86,24 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer, o
   }, [])
 
   const enter = useCallback(
-    (index: number | null) => {
+    (index: number | null, fromMap = false) => {
       setEditing(index)
+      setDraftNameState(index === null ? '' : (namesRef.current[index] ?? ''))
       setDrawing(true)
       // On a phone the panel is an off-canvas drawer covering the map,
       // so entering draw mode behind it leaves nothing to draw on. On
       // desktop it is docked beside the map and closing it would be
-      // taking away the Done button you are about to need.
+      // taking away the Done button you are about to need. An area opened
+      // from the map was never opened from the sheet, so Done leaves the
+      // sheet shut; at a desk it opens the card, which holds Done.
       if (!isDesktop) {
         closeDrawer()
-        reopenRef.current = true
+        reopenRef.current = !fromMap
+      } else if (fromMap) {
+        openDrawer()
       }
     },
-    [closeDrawer, isDesktop],
+    [closeDrawer, isDesktop, openDrawer],
   )
 
   // Search by area: a new, empty ring. Past the cap there is no new one; the
@@ -102,6 +127,20 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer, o
     [enter, mapRef],
   )
 
+  // An area's outline or label, clicked on the map (record 0384): the chip's
+  // press, from where the reader is looking. Not framed, since the reader is
+  // looking at it, and a click while another ring is drawn is a corner of
+  // that ring, which the map decides before this is reached.
+  const editAreaFromMap = useCallback(
+    (index: number) => {
+      const area = areasRef.current[index]
+      if (!area) return
+      mapRef.current?.restoreRing(area)
+      enter(index, true)
+    },
+    [enter, mapRef],
+  )
+
   // Done, and the end of drawing an Analyze makes: a ring of three points or
   // more becomes the new area or replaces the one edited, a shorter one is
   // dropped. Answers the areas as they now stand, for a run starting at once.
@@ -114,12 +153,18 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer, o
     if (next !== current) {
       areasRef.current = next
       setAreas(next)
+      // The names stand beside the rings by index, one each.
+      const name = draftNameRef.current.trim()
+      const names = current.map((_, i) => namesRef.current[i] ?? '')
+      const nextNames = index === null ? [...names, name] : names.map((n, i) => (i === index ? name : n))
+      namesRef.current = nextNames
+      setAreaNames(nextNames)
     }
     mapRef.current?.restoreRing(null)
     setEditing(null)
     setDrawing(false)
     return next
-  }, [drawing, mapRef, setAreas])
+  }, [drawing, mapRef, setAreas, setAreaNames])
 
   // Done, the reader's own: the ring is finished as an Analyze would finish
   // it, and a phone's Controls sheet comes back.
@@ -141,8 +186,9 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer, o
       if (editingRef.current === index) handleCancelDrawing()
       else if (editingRef.current !== null && editingRef.current > index) setEditing(editingRef.current - 1)
       setAreas((now) => now.filter((_, i) => i !== index))
+      setAreaNames((now) => now.filter((_, i) => i !== index))
     },
-    [handleCancelDrawing, setAreas],
+    [handleCancelDrawing, setAreas, setAreaNames],
   )
 
   // Enter and Escape are Done and Cancel for a hand already on the keyboard.
@@ -171,6 +217,9 @@ export function useDrawMode({ mapRef, areas, setAreas, isDesktop, closeDrawer, o
     handleDrawUpdate,
     startArea,
     editArea,
+    editAreaFromMap,
+    draftName,
+    setDraftName,
     removeArea,
     finishDrawing,
     doneDrawing,

@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react'
 import { type DrawModeInputs, useDrawMode } from './useDrawMode'
 import type { MapViewHandle } from '../components/MapView'
 import type { GeoPolygon } from '../types'
-import { MAX_AREAS } from '../utils/drawGeometry'
+import { AREA_NAME_MAX, MAX_AREAS } from '../utils/drawGeometry'
 
 const RING: GeoPolygon = {
   type: 'Polygon',
@@ -24,14 +24,29 @@ function mapStub(ring: GeoPolygon | null = RING) {
 
 // The hook over areas held the way `useDestinationInputs` holds them, so a
 // test reads what Done and × leave behind.
-function mount(over: Partial<Omit<DrawModeInputs, 'areas' | 'setAreas'>> = {}, initial: GeoPolygon[] = []) {
+function mount(
+  over: Partial<Omit<DrawModeInputs, 'areas' | 'setAreas' | 'areaNames' | 'setAreaNames'>> = {},
+  initial: GeoPolygon[] = [],
+  initialNames: string[] = [],
+) {
   const closeDrawer = vi.fn()
   const openDrawer = vi.fn()
   const fallback = mapStub().ref
   const hook = renderHook(() => {
     const [areas, setAreas] = useState<GeoPolygon[]>(initial)
-    const mode = useDrawMode({ mapRef: fallback, isDesktop: true, closeDrawer, openDrawer, ...over, areas, setAreas })
-    return { areas, mode }
+    const [areaNames, setAreaNames] = useState<string[]>(initialNames)
+    const mode = useDrawMode({
+      mapRef: fallback,
+      isDesktop: true,
+      closeDrawer,
+      openDrawer,
+      ...over,
+      areas,
+      setAreas,
+      areaNames,
+      setAreaNames,
+    })
+    return { areas, areaNames, mode }
   })
   return { ...hook, closeDrawer, openDrawer }
 }
@@ -153,6 +168,53 @@ describe('useDrawMode', () => {
     act(() => result.current.mode.removeArea(1))
     expect(result.current.areas).toEqual([OTHER])
     expect(result.current.mode.drawing).toBe(false)
+  })
+
+  // An area's name (record 0384): typed while it is open, kept at Done beside
+  // its ring, dropped at Cancel, and taken out with it by its ×.
+  it('keeps the name typed for an area at Done, and drops it at Cancel', () => {
+    const { ref } = mapStub(OTHER)
+    const { result } = mount({ mapRef: ref }, [RING], ['Foobar'])
+    act(() => result.current.mode.startArea())
+    expect(result.current.mode.draftName).toBe('')
+    act(() => result.current.mode.setDraftName('  Snoqualmie  '))
+    act(() => void result.current.mode.finishDrawing())
+    expect(result.current.areaNames).toEqual(['Foobar', 'Snoqualmie'])
+
+    act(() => result.current.mode.editArea(0))
+    expect(result.current.mode.draftName).toBe('Foobar')
+    act(() => result.current.mode.setDraftName('Renamed'))
+    act(() => result.current.mode.handleCancelDrawing())
+    expect(result.current.areaNames).toEqual(['Foobar', 'Snoqualmie'])
+
+    act(() => result.current.mode.removeArea(0))
+    expect(result.current.areaNames).toEqual(['Snoqualmie'])
+  })
+
+  it('holds a name to the length a chip shows', () => {
+    const { result } = mount()
+    act(() => result.current.mode.startArea())
+    act(() => result.current.mode.setDraftName('x'.repeat(AREA_NAME_MAX + 5)))
+    expect(result.current.mode.draftName).toHaveLength(AREA_NAME_MAX)
+  })
+
+  // An area's outline or label on the map opens it as its chip does, and at a
+  // desk opens the card that holds Done (record 0384). A phone's sheet stays
+  // shut after, since the reader never opened the area from it.
+  it('opens an area clicked on the map, and opens the card at a desk', () => {
+    const { map, ref } = mapStub(OTHER)
+    const desk = mount({ mapRef: ref }, [RING, RING])
+    act(() => desk.result.current.mode.editAreaFromMap(1))
+    expect(desk.result.current.mode.editing).toBe(1)
+    expect(map.restoreRing).toHaveBeenLastCalledWith(RING)
+    expect(map.framePolygon).not.toHaveBeenCalled()
+    expect(desk.openDrawer).toHaveBeenCalledOnce()
+
+    const phone = mount({ mapRef: ref, isDesktop: false }, [RING])
+    act(() => phone.result.current.mode.editAreaFromMap(0))
+    expect(phone.closeDrawer).toHaveBeenCalledOnce()
+    act(() => phone.result.current.mode.doneDrawing())
+    expect(phone.openDrawer).not.toHaveBeenCalled()
   })
 
   it('starts no new area at the cap', () => {

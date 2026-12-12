@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CustomDestination, DiscoveryType, GeoPolygon } from '../types'
 import {
+  AREA_NAME_FIELD,
   BUTTON_ACCENT,
   BUTTON_SECONDARY,
   CHIP,
@@ -20,7 +21,7 @@ import { shiftHeld } from '../utils/rangeSelect'
 import { parseCustomCsv, unreadLines } from '../utils/customDestinations'
 import { PRESET_LISTS, PRESET_REGIONS, presetListById } from '../utils/presetLists'
 import { useStarredLists } from '../hooks/useStarredLists'
-import { MAX_AREAS } from '../utils/drawGeometry'
+import { AREA_NAME_MAX, MAX_AREAS, areaLabel } from '../utils/drawGeometry'
 import type { Place } from '../utils/geocode'
 import { MenuBrowse, type BrowseGroup, type BrowseItem } from './Menu'
 import CoordinateBox from './CoordinateBox'
@@ -84,6 +85,13 @@ const TYPE_ORDER = DESTINATION_TYPES.map((t) => t.value)
 export interface DestinationsSectionProps {
   /** Every finished area, in order (`useDestinationInputs`). */
   areas: readonly GeoPolygon[]
+  /** The name the reader gave each area, by index, which its chip shows (record 0384). */
+  areaNames: readonly string[]
+  /** The area open for editing, by index, or null for a new one (`useDrawMode.editing`). */
+  editingArea: number | null
+  /** The name typed for the area open for editing, and its setter (`useDrawMode`). */
+  draftName: string
+  onDraftNameChange: (name: string) => void
   /** Each area's size, in the same order, which its chip prints. */
   areaKm2s: readonly number[]
   // Is the map in draw mode? Drawing is entered and left explicitly (#118) so
@@ -161,6 +169,10 @@ export type DestinationsInputs = Omit<
  */
 export default function DestinationsSection({
   areas,
+  areaNames,
+  editingArea,
+  draftName,
+  onDraftNameChange,
   areaKm2s,
   drawing,
   drawPointCount,
@@ -293,7 +305,7 @@ export default function DestinationsSection({
       chip(
         `area:${i}`,
         glyph(IconArea),
-        `Area ${i + 1}`,
+        areaLabel(areaNames, i),
         `~${grouped(Math.round(areaKm2s[i] ?? 0))} km²`,
         drawing ? null : () => onEditArea(i),
         () => onRemoveArea(i),
@@ -333,7 +345,7 @@ export default function DestinationsSection({
       summary={[
         ...presetLists.ids.map((id) => presetListById(id)?.name ?? id),
         ...(boxShown ? [CUSTOM_LABEL] : []),
-        ...areas.map((_, i) => `Area ${i + 1}`),
+        ...areas.map((_, i) => areaLabel(areaNames, i)),
         ...places.map((place) => place.label),
       ]}
     >
@@ -356,6 +368,23 @@ export default function DestinationsSection({
                 <p className={STATUS.warn}>Large polygon areas may be slow and hit limits.</p>
               )}
             </div>
+            {/* The area's name (record 0384), its number until it has one;
+                Enter in it is Done, as Enter on the map is. */}
+            <input
+              type="text"
+              aria-label="Area name"
+              placeholder={`Area ${(editingArea ?? areas.length) + 1}`}
+              value={draftName}
+              maxLength={AREA_NAME_MAX}
+              onChange={(e) => onDraftNameChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && drawPointCount >= 3) {
+                  e.preventDefault()
+                  onFinishDrawing()
+                }
+              }}
+              className={`${AREA_NAME_FIELD} mb-2`}
+            />
             <div className={DESTINATION_ADD.row}>
               <button
                 onClick={onFinishDrawing}

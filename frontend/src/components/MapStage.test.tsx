@@ -8,7 +8,7 @@ import { panelMessages, place, resultRow } from '../testSupport/fixtures'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { MAX_POLYGON_POINTS } from '../utils/drawGeometry'
 import { DRAGGED_MAP_PX, FAB_INSET_PX, phoneCornerLiftPx, transportStandPx } from '../utils/results/resultsSheet'
-import { LAYOUT_HOLD, MAP_EDGE } from '../styles'
+import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE } from '../styles'
 import { DESK_CARD_REACH_PX } from '../utils/results/resultsSheet'
 import type { Place } from '../utils/geocode'
 
@@ -114,6 +114,7 @@ const ROW = resultRow()
 // same hook results, rebuilt by nothing between the two.
 const INPUTS: MapStageProps['destinationInputs'] = {
   areas: [],
+  areaNames: [],
   setDraft: NOOP,
   restoredPoints: [],
   places: [],
@@ -185,6 +186,9 @@ const DRAW: MapStageProps['drawMode'] = {
   editing: null,
   doneDrawing: NOOP,
   handleCancelDrawing: NOOP,
+  draftName: '',
+  setDraftName: NOOP,
+  editAreaFromMap: NOOP,
 }
 const REMOVALS: MapStageProps['removals'] = { registerPlace: NOOP, removeResult: NOOP }
 const MESSAGES = panelMessages()
@@ -225,7 +229,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     maxPolygonPoints: MAX_POLYGON_POINTS,
     lowerSheetFirst: LOWER_SHEET_FIRST,
     onOpenControls: NOOP,
-    controlsSummary: { window: 'Current', model: 'NOAA GFS' },
+    controlsSummary: { window: 'Current', model: 'NOAA GFS', more: '' },
     messages: MESSAGES,
     actionWord: 'Analyze',
     onAnalyze: NOOP,
@@ -373,6 +377,11 @@ describe('MapStage', () => {
     expect(screen.getByText('3 points placed. Press Done or Analyze.').className).not.toContain('whitespace-nowrap')
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(doneDrawing).toHaveBeenCalledOnce()
+    // The area's name has a line of its own over them (record 0384), its
+    // placeholder the number the new area takes.
+    const name = screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement
+    expect(name.placeholder).toBe('Area 1')
+    expect(name.className).toBe(DRAW_BAR_NAME)
 
     // Out of the mode the player comes back and the bar goes.
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, timeline })} />)

@@ -127,7 +127,7 @@ export function mountFeatures(
   const fireActivity = mountFireActivity(map, { popups: mapPopups, onFailing: failing('fire-activity') })
   const snow = mountSnow(map, { popups: mapPopups })
   const radar = mountRadar(map, { popups: mapPopups })
-  const areas = mountAreasLayer(map)
+  const areas = mountAreasLayer(map, { popups: mapPopups, controller })
   const drawRing = mountDrawRing(map, {
     ring: deps.ring,
     controller,

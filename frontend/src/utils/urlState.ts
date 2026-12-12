@@ -39,6 +39,9 @@ export interface ShareableState {
   // Every area the reader drew, each a closed ring (record 0355). Empty when
   // none is drawn. The kinds below apply to all of them.
   areas: GeoPolygon[]
+  // The name the reader gave each area, by index, '' for one with none
+  // (record 0384). Absent from a link that names none.
+  areaNames?: string[]
   // A set, not a value: the areas can look for several kinds at once, and
   // an empty set means they look for nothing.
   destinationTypes: DiscoveryType[]

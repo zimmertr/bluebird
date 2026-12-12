@@ -27,7 +27,7 @@ import type { DecodeLimits, ShareableState } from './urlState'
 import { clamp, roundTo } from './numbers'
 import { DEFAULT_CHART, MAX_CHART_PANELS, isChartMetric } from './chart/chartData'
 import { presetListById } from './presetLists'
-import { MAX_AREAS } from './drawGeometry'
+import { AREA_NAME_MAX, MAX_AREAS } from './drawGeometry'
 import { DEFAULT_TRIP_HOURS, TRIP_HOURS, type TripHours } from './score/windowScore'
 
 /**
@@ -647,23 +647,47 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   // The Bluebird score's two (PR 1048), named as the others are.
   bound('minscore', 'minScore'),
   bound('maxscore', 'maxScore'),
+  // The areas' names (record 0384), one per ring `poly` writes and in its
+  // order, `,`-joined, an unnamed area an empty field: `polyname=Foobar,`.
+  // Each name escapes `,` on top of the value escape, as a pin's label does,
+  // and nothing else, so `Snoqualmie+Ridge` reads in the address bar as it
+  // is. Before `poly`, which reads them to drop the name of a ring it drops,
+  // so a name never lands on another area. Left out while no area has one,
+  // so a link that names none is the link it always was.
+  {
+    key: 'polyname',
+    escaped: true,
+    encode: (state) => {
+      const names = state.areas.flatMap((area, i) => (ringWritable(area) ? [(state.areaNames?.[i] ?? '').trim()] : []))
+      return names.some((name) => name !== '') ? names.map(escapePinField).join(',') : null
+    },
+    decode: (raw, out) => {
+      if (!raw) return
+      out.areaNames = raw.split(',').map((field) => (unescapeQueryText(field) ?? '').trim().slice(0, AREA_NAME_MAX))
+    },
+  },
   // Every area, in the order drawn, joined by `_` (record 0355); a link from
   // before several areas carries one and opens the same. Each ring is read on
   // its own, so a malformed one is dropped and said while the rest open, and
-  // rings past `MAX_AREAS` are dropped the same way.
+  // rings past `MAX_AREAS` are dropped the same way, each with its name.
   {
     key: 'poly',
     encode: (state) =>
       hasPolygon(state) ? state.areas.filter(ringWritable).map(encodePolygon).join(AREA_SEPARATOR) : null,
     decode: (raw, out, limits, drop) => {
+      const names = out.areaNames
+      delete out.areaNames
       if (!raw) return
       const rings = raw.split(AREA_SEPARATOR)
-      const areas = rings
+      const kept = rings
         .slice(0, MAX_AREAS)
-        .map((ring) => decodePolygon(ring, limits.maxPolygonPoints))
-        .filter((area): area is GeoPolygon => area !== null)
-      if (areas.length > 0) out.areas = areas
-      if (areas.length < rings.length) drop('ring')
+        .map((ring, i) => ({ area: decodePolygon(ring, limits.maxPolygonPoints), name: names?.[i] ?? '' }))
+        .filter((k): k is { area: GeoPolygon; name: string } => k.area !== null)
+      if (kept.length > 0) {
+        out.areas = kept.map((k) => k.area)
+        if (kept.some((k) => k.name !== '')) out.areaNames = kept.map((k) => k.name)
+      }
+      if (kept.length < rings.length) drop('ring')
     },
   },
   // A 100-row CSV is ~13 KB raw; compressing keeps the shared link ~1-2 KB (and

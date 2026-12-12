@@ -91,6 +91,10 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
   const noop = () => {}
   return {
     areas: [],
+    areaNames: [],
+    editingArea: null,
+    draftName: '',
+    onDraftNameChange: noop,
     areaKm2s: [],
     drawing: false,
     drawPointCount: 0,

@@ -122,6 +122,11 @@ interface Props {
   // The area the editable ring is, whose own shape is left out while it is
   // edited, or null.
   editingArea: number | null
+  // The names the reader gave the areas, by index, which their labels show
+  // (record 0384); an area with none is labelled by its number.
+  areaNames: readonly string[]
+  // An area's outline or label, clicked: open that area for editing.
+  onEditArea: (index: number) => void
   // Every point destination restored from the URL (CSV rows and searched
   // places), built once at mount. Like restored areas they are framed on
   // load, so a shared link opens on what it carries, not on the default view.
@@ -301,6 +306,8 @@ const MapView = forwardRef<MapViewHandle, Props>(
       pointedPois,
       areas,
       editingArea,
+      areaNames,
+      onEditArea,
       restoredPoints,
       onPolygonChange,
       onDrawUpdate,
@@ -422,6 +429,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       onCameraMove,
       maxPolygonPoints,
       areas,
+      onEditArea,
       onTerrainChange,
       lowerSheetFirst,
     }
@@ -932,10 +940,10 @@ const MapView = forwardRef<MapViewHandle, Props>(
       if (mapReady) featuresRef.current?.drawRing.setDrawing(drawing)
     }, [drawing, mapReady])
 
-    // The finished areas and their numbers, less the one under edit.
+    // The finished areas and their labels, less the one under edit.
     useEffect(() => {
-      if (mapReady) featuresRef.current?.areas.set(areas, editingArea)
-    }, [areas, editingArea, mapReady])
+      if (mapReady) featuresRef.current?.areas.set(areas, editingArea, areaNames)
+    }, [areas, editingArea, areaNames, mapReady])
 
     // Neutral blue dot per custom destination not yet in the displayed analysis.
     useEffect(() => {

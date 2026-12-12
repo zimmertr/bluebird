@@ -531,6 +531,7 @@ export function mapInputs(over: Partial<MapInputs> = {}): MapInputs {
   return {
     drawing: false,
     areas: [],
+    onEditArea: () => {},
     results: [],
     modelId: null,
     times: [],

@@ -38,6 +38,11 @@ export function useDestinationInputs(
   // Every finished area, in the order drawn. One changes only at Done, never
   // mid-draw, so a count, a cue or the link never reads a half-drawn shape.
   const [areas, setAreasState] = useState<GeoPolygon[]>(() => restored?.areas ?? [])
+  // The name the reader gave each area, by index, or '' for none (record
+  // 0384). Written at Done beside its ring, so it changes when the areas do.
+  // A link's names stand only beside the rings it restored, which `poly`
+  // decodes them against.
+  const [areaNames, setAreaNames] = useState<string[]>(() => (restored?.areas ? (restored.areaNames ?? []) : []))
   // The ring on the map while an area is drawn or edited, as the map reports
   // each edit, or null outside draw mode. Its own state rather than an area,
   // so Cancel leaves `areas` as it was.
@@ -138,6 +143,8 @@ export function useDestinationInputs(
     restoredPoints,
     areas,
     setAreas,
+    areaNames,
+    setAreaNames,
     draft,
     setDraft,
     draftAreaKm2,

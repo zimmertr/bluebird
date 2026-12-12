@@ -40,6 +40,9 @@ const NOOP = () => {}
 const DRAW = {
   drawing: false,
   drawPointCount: 0,
+  editing: null,
+  draftName: '',
+  setDraftName: NOOP,
   startArea: NOOP,
   editArea: NOOP,
   removeArea: NOOP,
@@ -48,6 +51,7 @@ const DRAW = {
 }
 const INPUTS = {
   areas: [],
+  areaNames: [],
   areaKm2s: [],
   draftAreaKm2: null,
   presetLists: { ids: [], add: NOOP, remove: NOOP, rows: [], arriving: false },
