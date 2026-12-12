@@ -127,7 +127,12 @@ export default function PanelSection({
           onClick={fold.onToggle}
           className={CARD_SECTION.head}
         >
-          <span className={TEXT.section}>{heading}</span>
+          {/* Folded, the name ends in a colon before what the section is set
+              to, as a marker card's section reads (record 0411). */}
+          <span className={CARD_SECTION.name}>
+            {heading}
+            {!fold.open && ':'}
+          </span>
           {/* The space is the button's name's: a flex row draws none, and
               without it a screen reader runs the two together. */}
           {!fold.open && ' '}

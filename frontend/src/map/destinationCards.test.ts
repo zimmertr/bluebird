@@ -904,7 +904,7 @@ describe('sections', () => {
     stub.fire('moveend')
     fitAgain()
     expect(fit).toHaveBeenCalledOnce()
-    expect(fit).toHaveBeenCalledWith(expect.anything(), { body: null, avoid: [] })
+    expect(fit).toHaveBeenCalledWith(expect.anything(), { body: null, avoid: [], pan: true })
     stub.fire('movestart', undefined, { originalEvent: {} })
     stub.fire('moveend')
     cards.standing()()
@@ -1174,7 +1174,7 @@ describe('sections', () => {
       await settle()
       expect(markupText(popups[0].html)).toContain('Active wildfire: Bolt Creek')
       expect(fit).toHaveBeenCalledTimes(1)
-      expect(fit).toHaveBeenCalledWith(expect.anything(), { body: null, avoid: [] })
+      expect(fit).toHaveBeenCalledWith(expect.anything(), { body: null, avoid: [], pan: true })
       expect(popups[0].body.style.maxHeight).toBe('300px')
       // One re-fit: the next section keeps the cap the re-fit set.
       snow()

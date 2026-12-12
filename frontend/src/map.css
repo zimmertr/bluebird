@@ -50,14 +50,12 @@
    app's, free to drift from it, so `styles.test.ts` fails one, and measures
    every pair in both themes.
 
-   The light block says three things besides the scheme, and the test holds
-   it to them. The light band halfway between the panel and the raised step,
-   as `--ui-band` paints it for the chart's heads, read 1.06:1 on the light
-   card and all but vanished (TJ, 2026-11-03), where the dark one reads
-   1.18:1. So the light card's band is halfway between the raised step and
-   its hover, a step further, which reads the dark band's 1.18:1 on the
-   light panel, and the ranked cell moves a step too, to the hover, so it
-   stays one step darker than its column. A warning section's heading is
+   The band is `--ui-heading-band`, which the controls card's section
+   headings wear too (record 0411): in light it stands a step past
+   `--ui-band`, which read 1.06:1 on the light card and all but vanished
+   (TJ, 2026-11-03). The light block says two things besides the scheme,
+   and the test holds it to them. The ranked cell moves a step with the
+   band, to the hover, so it stays one step darker than its column. A warning section's heading is
    the amber over the band: 15% in dark, where the grey glyphs on it read
    3.3:1 and 20% would take them under 3:1 (2.94:1), and 30% in light,
    where the amber is a dark brown, the pair the maintainer chose in the
@@ -66,7 +64,7 @@
   --popup-scheme: dark;
   --popup-surface: var(--ui-panel);
   --popup-ink: var(--ui-ink);
-  --popup-band: var(--ui-band);
+  --popup-band: var(--ui-heading-band);
   --popup-ranked: var(--ui-raised);
   --popup-line: var(--ui-rule);
   --popup-rule: var(--ui-frame);
@@ -87,7 +85,6 @@
 }
 :root[data-theme="light"] {
   --popup-scheme: light;
-  --popup-band: color-mix(in oklab, var(--ui-raised-hover) 50%, var(--ui-raised));
   --popup-ranked: var(--ui-raised-hover);
   --popup-warn-band: color-mix(in srgb, var(--ui-warn) 30%, var(--popup-band));
 }

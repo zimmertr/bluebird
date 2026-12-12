@@ -122,7 +122,7 @@ test('the card opens each section on its own, and a collapsed one says what it i
   await expect(head('Metrics')).toHaveAttribute('aria-expanded', 'false')
   // By the name a reader hears: a folded line keeps a hidden copy of itself
   // to measure whether it fits.
-  await expect(head('Metrics')).toHaveAccessibleName('Metrics Highest Bluebird score')
+  await expect(head('Metrics')).toHaveAccessibleName('Metrics: Highest Bluebird score')
 
   // Opening Metrics leaves the other two open.
   await head('Metrics').click()
@@ -132,7 +132,7 @@ test('the card opens each section on its own, and a collapsed one says what it i
 
   await head('Destinations').click()
   await head('Forecast').click()
-  await expect(head('Destinations')).toHaveAccessibleName('Destinations None yet')
+  await expect(head('Destinations')).toHaveAccessibleName('Destinations: None yet')
   await expect(head('Forecast')).toHaveAccessibleName('Forecast Current · NOAA GFS')
   await expect(page.locator('aside').getByRole('button', { name: /^Search by area/ })).toBeHidden()
 

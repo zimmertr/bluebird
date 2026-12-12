@@ -131,6 +131,7 @@ body {
   --color-raised: var(--ui-raised);
   --color-raised-hover: var(--ui-raised-hover);
   --color-band: var(--ui-band);
+  --color-heading-band: var(--ui-heading-band);
   /* Every other results row, a step from the panel toward the well (PR 1048). */
   --color-stripe: var(--ui-stripe);
   /* A list's highlighted row on a raised surface (the search results). */
@@ -205,6 +206,13 @@ body {
   --ui-raised: var(--color-slate-700);
   --ui-raised-hover: var(--color-slate-600);
   --ui-band: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
+  /* A section's heading band, on a marker card and the controls card alike
+     (record 0411): the band in dark. In light the band reads 1.06:1 on the
+     panel and all but vanishes, so the heading band stands half a step past
+     the raised step, which reads the dark band's 1.18:1 (TJ, 2026-11-03 for
+     the marker card, 2026-12-11 for the controls card). Spelled as the band's
+     own mix rather than through it, so `styles.test.ts` measures it. */
+  --ui-heading-band: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
   --ui-stripe: color-mix(in oklab, var(--ui-recessed) 50%, var(--ui-panel));
   --ui-highlight: color-mix(in oklab, var(--color-slate-600) 50%, transparent);
   --ui-floating: var(--color-slate-800);
@@ -279,6 +287,7 @@ body {
   --ui-raised: #e1e6ee;
   --ui-raised-hover: #d4dae3;
   --ui-band: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
+  --ui-heading-band: color-mix(in oklab, var(--ui-raised-hover) 50%, var(--ui-raised));
   --ui-stripe: color-mix(in oklab, var(--ui-recessed) 50%, var(--ui-panel));
   --ui-highlight: #d4dae3;
   --ui-floating: #f8f9ff;

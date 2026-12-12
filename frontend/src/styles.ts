@@ -3080,32 +3080,34 @@ export const DESK_CARD = {
 } as const
 
 /**
- * A section in a desk's card (record 0363). Its heading is a 40px button
+ * A section in a desk's card (record 0363). Its heading is a 32px button
  * that opens the section and collapses it again. Collapsed, the section's
- * summary stands beside its name in the caption's ink, cut where the row
- * ends, and the fold points right; open, the fold points down and the summary
- * is gone, because the controls under it say the same thing.
+ * name ends in a colon and its summary follows in the caption's ink, cut
+ * where the row ends, as a marker card's `Smoke: Light` reads, and the fold
+ * points right; open, the fold points down and the summary is gone, because
+ * the controls under it say the same thing.
  *
  * The heading is drawn the way the marker card draws its sections'
- * (`cardSection` in `utils/popup/popupChrome.ts`): a band of `CARD_HEAD_BAND`'s
- * fill run from the card's edge to its edge (`bleed` pulls the heading over
- * the body's 16px sides), with the name and the fold 16px inside it, and 8px
- * of the card's surface between one band and the next (`stack`) where a rule
- * ruled them off. A band that stopped at the body's padding cut off right at
- * the fold and the first letter (the maintainer, 2026-12-11). The body keeps
- * the same 8px over the first band and under the last (`DESK_CARD.body`), so
- * three collapsed sections are 152px. On the band the name reads 12.39:1 dark
- * and 14.42:1 light, the summary and the fold 4.71:1 and 7.89:1, and
- * `Clear all` 5.69:1 and 5.43:1. The controls start 10px under the band, the
- * room a phone's heading leaves under it, and an open section's 8px with the
- * 8px between sections leave the panel stack's 16px under its controls. The
- * ring is drawn inside the row, where the scrolling body cannot clip it.
+ * (`cardSection` in `utils/popup/popupChrome.ts`; record 0411, from the
+ * maintainer's lab pick of 2026-12-11): the same heading band
+ * (`heading-band`, which stands a step darker in light, where the plain band
+ * vanished) run from the card's edge to its edge (`bleed` pulls the heading
+ * over the body's 16px sides), the name 12px bold in the strongest ink, the
+ * name and the fold 16px inside the band, and 8px of the card's surface
+ * between one band and the next (`stack`). The body keeps the same 8px over
+ * the first band and under the last (`DESK_CARD.body`), so three collapsed
+ * sections are 128px. On the band the name reads 12.39:1 dark and 12.88:1
+ * light, the summary and the fold 4.71:1 and 7.05:1, and `Clear all` 5.69:1
+ * and 4.85:1. The controls stand 12px under the band and 12px over the next
+ * section's 8px. The ring is drawn inside the row, where the scrolling body
+ * cannot clip it.
  */
 export const CARD_SECTION = {
   stack: '[&>*+*]:mt-2',
   bleed: '-mx-4',
-  head: `flex h-10 w-full items-center gap-2 px-4 text-left bg-band ${FOCUS_RING_INSET}`,
-  body: 'pt-2.5 pb-2',
+  head: `flex h-8 w-full items-center gap-2 px-4 text-left bg-heading-band ${FOCUS_RING_INSET}`,
+  name: 'text-xs font-bold text-ink-strong',
+  body: 'pt-3 pb-3',
   summary: `${CAPTION} min-w-0 flex-1 truncate`,
   /**
    * A summary that lists names (Destinations, PR 1048): the names joined while
@@ -3120,13 +3122,13 @@ export const CARD_SECTION = {
   fold: 'ml-auto flex-shrink-0 text-ink-soft',
   /**
    * A command on the heading row of an open section, `Clear all` on
-   * Destinations (TJ, 2026-12-11): over the 40px row's right end, centred on
+   * Destinations (TJ, 2026-12-11): over the 32px row's right end, centred on
    * it and 8px left of the 12px fold (`ICON.chip`), so it costs the section no line.
    * `anchor` is the section it is placed in. Only while the section is open:
    * folded, what it would act on is out of sight.
    */
   anchor: 'relative',
-  action: 'absolute right-5 top-5 -translate-y-1/2',
+  action: 'absolute right-5 top-4 -translate-y-1/2',
 } as const
 
 /** The same command on a phone's section heading, at the heading row's right end. */

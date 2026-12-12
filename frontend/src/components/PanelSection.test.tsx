@@ -29,9 +29,12 @@ describe('PanelSection', () => {
         <input aria-label="Model" />
       </PanelSection>,
     )
-    const head = screen.getByRole('button', { name: 'Forecast Current, NOAA GFS' })
+    // Folded, the name ends in a colon before the summary, as a marker
+    // card's section reads (record 0411).
+    const head = screen.getByRole('button', { name: 'Forecast: Current, NOAA GFS' })
     expect(head.getAttribute('aria-expanded')).toBe('false')
     expect(head.className).toBe(CARD_SECTION.head)
+    expect(screen.getByText('Forecast:').className).toBe(CARD_SECTION.name)
     expect(head.parentElement?.tagName).toBe('H2')
     // The controls stay mounted, hidden, under the id the button names.
     const body = document.getElementById(head.getAttribute('aria-controls')!)!
@@ -54,6 +57,7 @@ describe('PanelSection', () => {
     )
     const head = screen.getByRole('button', { name: 'Metrics' })
     expect(head.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Metrics').className).toBe(CARD_SECTION.name)
     expect(screen.queryByText('AQI · Lowest · 200')).toBeNull()
     expect(document.getElementById(head.getAttribute('aria-controls')!)?.className).toBe(CARD_SECTION.body)
     expect(screen.getByRole('textbox', { name: 'Rows' })).toBeTruthy()
@@ -77,19 +81,19 @@ describe('PanelSection', () => {
 
     it('reads None yet while nothing is added', () => {
       shut([])
-      expect(screen.getByRole('button', { name: 'Destinations None yet' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Destinations: None yet' })).toBeTruthy()
     })
 
     it('joins the names with commas while they fit', () => {
       widths(200, 240)
       shut(['The Bulger List', 'Area 1', 'Mount Baker'])
-      expect(screen.getByRole('button', { name: 'Destinations The Bulger List, Area 1, Mount Baker' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Destinations: The Bulger List, Area 1, Mount Baker' })).toBeTruthy()
     })
 
     it('says the first name and how many more once they do not', () => {
       widths(300, 240)
       shut(['The Bulger List', 'Area 1', 'Mount Baker'])
-      const head = screen.getByRole('button', { name: 'Destinations The Bulger List and 2 more' })
+      const head = screen.getByRole('button', { name: 'Destinations: The Bulger List and 2 more' })
       // The first name may be cut; the count is kept whole beside it.
       const first = screen.getByText('The Bulger List', { selector: 'span:not([aria-hidden])' })
       expect(first.className).toBe(CARD_SECTION.first)

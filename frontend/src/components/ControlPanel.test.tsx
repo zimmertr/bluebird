@@ -507,7 +507,7 @@ describe('in a desk\'s card', () => {
   it('names what was added while Destinations is collapsed', () => {
     // By the name a reader hears: the line's hidden measuring copy is not in it.
     const { unmount } = render(<Panel card={card([])} />)
-    expect(screen.getByRole('button', { name: 'Destinations None yet' })).toBe(head('destinations'))
+    expect(screen.getByRole('button', { name: 'Destinations: None yet' })).toBe(head('destinations'))
     unmount()
     render(<Panel card={card([])} places={[place({ label: 'Mount Baker' }), place({ label: 'Mount Shuksan', lat: 48.83 })]} />)
     expect(screen.getByRole('button', { name: 'Destinations Mount Baker, Mount Shuksan' })).toBe(head('destinations'))

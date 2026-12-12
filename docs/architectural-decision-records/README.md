@@ -384,10 +384,11 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0401](0401-the-controls-card-shuts-from-its-button.md) | The controls card shuts from the button that opened it, and has no × | 2026-12-11 | Accepted; amends 0363 | `components/` guide: `AppDrawer.tsx`, `MapRows.tsx` |
 | [0402](0402-the-theme-menu-stands-in-the-footer.md) | The theme menu stands in the panel's footer | 2026-12-11 | Accepted; amends 0303 | `components/` guide: `PanelFooter.tsx`, `ThemeMenu.tsx`, `AppDrawer.tsx` |
 | [0403](0403-the-controls-card-moves-like-a-menu.md) | The controls card fades in and out like a menu | 2026-12-11 | Accepted; amends 0363 | `components/` guide: `AppDrawer.tsx`; `STYLES.md` |
-| [0404](0404-the-cards-section-headings-stand-on-the-band.md) | The controls card's section headings stand on the band | 2026-12-11 | Accepted; amends 0363 | `components/` guide: `PanelSection.tsx`; `STYLES.md` |
+| [0404](0404-the-cards-section-headings-stand-on-the-band.md) | The controls card's section headings stand on the band | 2026-12-11 | Superseded by 0411 | `components/` guide: `PanelSection.tsx`; `STYLES.md` |
 | [0405](0405-the-apps-mark-leads-the-credit-line.md) | The app's mark leads the credit line | 2026-12-11 | Accepted; amends 0174 | `map/` guide: `controls.ts`; `STYLES.md` |
 | [0406](0406-a-menu-stands-a-step-lighter.md) | A menu stands a step lighter than the surface it opens over | 2026-12-11 | Accepted; amends 0201, 0174 | `STYLES.md` |
 | [0407](0407-the-theme-button-sits-with-the-footer-links.md) | The theme button sits with the footer's links | 2026-12-11 | Accepted; amends 0402 | `components/` guide: `ThemeMenu.tsx`; `STYLES.md` |
 | [0408](0408-overlays-cast-a-shadow-that-shows-on-either-ground.md) | Overlays cast a shadow that shows on either ground, and menus wear the quieter frame | 2026-12-11 | Accepted; amends 0406, 0131, 0174 | `STYLES.md` |
 | [0409](0409-a-fold-fits-the-card-again.md) | A fold fits the card again | 2026-12-11 | Accepted; amends 0266 | `map/` guide: `destinationCards.ts` |
 | [0410](0410-the-score-row-sits-like-every-metric-row.md) | The score row sits like every metric row | 2026-12-11 | Accepted; amends 0366 | `STYLES.md` |
+| [0411](0411-the-cards-section-headings-wear-the-marker-cards.md) | The controls card's section headings wear the marker card's | 2026-12-11 | Accepted; supersedes 0404 | `components/` guide: `PanelSection.tsx`; `STYLES.md` |

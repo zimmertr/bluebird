@@ -4383,10 +4383,10 @@ describe('the popup card', () => {
   // be a near-black and a blue the app never wore. A value is a token, or a
   // mix of two, where a popup value may stand for one since it is itself a
   // token (the warning band is the amber over the card's band). The light
-  // block says the scheme and the three values whose light token is not the
-  // dark one's (TJ, 2026-11-03): the band, a half step past `--ui-band` so it
-  // reads the dark band's ratio, the ranked cell a step past it, and the
-  // warning band, more amber in light.
+  // block says the scheme and the two values whose light token is not the
+  // dark one's (TJ, 2026-11-03): the ranked cell a step past the band, and
+  // the warning band, more amber in light. The band itself is the app's
+  // heading band, which takes its step in `index.css` (record 0411).
   it('names an app token for every popup colour, once, for both themes', () => {
     const TOKEN = String.raw`var\(--(?:ui-[\w-]+|scroll-shade|popup-[\w-]+)\)`
     const VALUE = new RegExp(String.raw`^(?:var\(--(?:ui-[\w-]+|scroll-shade)\)|color-mix\(in (?:oklab|srgb), ${TOKEN} \d+%, ${TOKEN}\))$`)
@@ -4399,7 +4399,6 @@ describe('the popup card', () => {
     const { scheme: lightScheme, ...lightColours } = LIGHT_POPUP
     expect(lightScheme).toBe('light')
     expect(lightColours).toEqual({
-      band: 'color-mix(in oklab, var(--ui-raised-hover) 50%, var(--ui-raised))',
       ranked: 'var(--ui-raised-hover)',
       'warn-band': 'color-mix(in srgb, var(--ui-warn) 30%, var(--popup-band))',
     })
@@ -5029,34 +5028,35 @@ describe('the panel frame', () => {
     expect(DESK_CARD.stackOpen).toBe('lg:flex-row lg:items-start')
   })
 
-  // A section's heading in the card is a 40px band run from the card's edge
-  // to its edge, as the marker card's are (the maintainer, 2026-12-11), with
-  // 8px of the card between bands and over the first and under the last, so
-  // three collapsed sections are 152px.
-  it('draws a card section\'s heading as a 40px band across the card, 8px apart', () => {
+  // A section's heading in the card is the marker card's: a 32px band of the
+  // heading band run from the card's edge to its edge, the name 12px bold in
+  // the strongest ink (record 0411, the maintainer's lab pick of 2026-12-11),
+  // with 8px of the card between bands and over the first and under the last,
+  // so three collapsed sections are 128px.
+  it('draws a card section\'s heading as the marker card\'s band across the card, 8px apart', () => {
     const rowPx = (Number(CARD_SECTION.head.match(/(?:^|\s)h-(\d+)(?=\s|$)/)![1]) / 4) * 16
-    expect(rowPx).toBe(40)
+    expect(rowPx).toBe(32)
     expect(CARD_SECTION.stack).toBe('[&>*+*]:mt-2')
     expect(stepPx(DESK_CARD.body, 'py')).toBe(8)
-    expect(3 * rowPx + 2 * 8 + 2 * stepPx(DESK_CARD.body, 'py')).toBe(152)
+    expect(3 * rowPx + 2 * 8 + 2 * stepPx(DESK_CARD.body, 'py')).toBe(128)
+    expect(words(CARD_SECTION.name)).toEqual(['text-xs', 'font-bold', 'text-ink-strong'])
+    expect(panelSectionSource).toContain('<span className={CARD_SECTION.name}>')
     // The band reaches over the body's 16px sides and keeps them inside it,
     // so the name and the fold stand where the controls under them do.
     expect(stepPx(DESK_CARD.body, 'px')).toBe(16)
     expect(CARD_SECTION.bleed).toBe('-mx-4')
     expect(words(CARD_SECTION.head)).toContain('px-4')
     expect(panelSectionSource).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
-    // The controls start 10px under the band, as they do under a phone's
-    // heading (`SECTION_HEAD_ROW`'s mb-2.5), and an open section's 8px with
-    // the 8px to the next band leave the panel stack's 16px under them.
-    expect(CARD_SECTION.body).toBe('pt-2.5 pb-2')
-    expect(stepPx(CARD_SECTION.body, 'pt')).toBe(10)
-    expect(stepPx(CARD_SECTION.body, 'pb') + 8).toBe(16)
-    // A section's command (Clear all, TJ 2026-12-11) centred on the 40px row,
+    // The controls stand 12px under the band and 12px over the 8px to the
+    // next band.
+    expect(stepPx(CARD_SECTION.body, 'pt')).toBe(12)
+    expect(stepPx(CARD_SECTION.body, 'pb')).toBe(12)
+    // A section's command (Clear all, TJ 2026-12-11) centred on the 32px row,
     // 8px left of the 12px fold at its end, so it costs the section no line.
     expect(CARD_SECTION.anchor).toBe('relative')
-    expect(CARD_SECTION.action).toBe('absolute right-5 top-5 -translate-y-1/2')
+    expect(CARD_SECTION.action).toBe('absolute right-5 top-4 -translate-y-1/2')
     expect((5 * 4) - 12).toBe(8)
-    expect(5 * 4 * 2).toBe(rowPx)
+    expect(4 * 4 * 2).toBe(rowPx)
     // On a phone the same command ends the heading's row, with the 10px the
     // bare heading keeps under it.
     expect(SECTION_HEAD_ROW).toContain('justify-between')
@@ -5288,7 +5288,7 @@ describe('the chart card', () => {
     expect(cls(CHART_CARD.head)).toEqual(expect.arrayContaining(['bg-band', 'border-rule', 'text-ink-strong', 'font-semibold']))
     expect(cls(CHART_CARD.rule)).toEqual(expect.arrayContaining(['col-span-full', 'bg-frame']))
     expect(cls(CHART_CARD.foot)).toEqual(expect.arrayContaining(['border-t', 'border-rule', 'text-ink-soft']))
-    expect(mapCss).toContain('--popup-band: var(--ui-band);')
+    expect(mapCss).toContain('--popup-band: var(--ui-heading-band);')
   })
   // A pinned card stands at the hover card's size (the maintainer,
   // 2026-10-30): its ✕ pulled into the title's line, its arrow out of its
@@ -5308,20 +5308,23 @@ describe('the chart card', () => {
     expect(CHART_CARD.row).not.toMatch(/border-t/)
     expect(cls(CHART_CARD.clip)).toContain('overflow-hidden')
   })
-  // The controls card's section heads stand on the same band (PR 1048), its
-  // name, its summary and fold, and its Clear all on it, dark then light.
+  // The controls card's section heads stand on the marker card's heading band
+  // (record 0411), its name, its summary and fold, and its Clear all on it,
+  // dark then light. The light band stands a step past the plain band, which
+  // read 1.06:1 on the light panel and all but vanished.
   it("bands a card section's heading, every ink on it above AA in both themes", () => {
-    expect(token(CARD_SECTION.head, 'bg')).toBe('band')
-    expect(TEXT.section).toContain('text-ink-strong')
+    expect(token(CARD_SECTION.head, 'bg')).toBe('heading-band')
+    expect(token(CARD_SECTION.name, 'text')).toBe('ink-strong')
     expect(token(CARD_SECTION.summary, 'text')).toBe('ink-soft')
     expect(token(CARD_SECTION.fold, 'text')).toBe('ink-soft')
     expect(token(DESTINATION_FIELD.clear, 'text')).toBe('accent-ink')
-    const on = (ink: string) => [ratio(dark(ink), dark('band')), ratio(light(ink), light('band'))]
+    const on = (ink: string) => [ratio(dark(ink), dark('heading-band')), ratio(light(ink), light('heading-band'))]
     expect([on('ink-strong'), on('ink-soft'), on('accent-ink')]).toEqual([
-      [12.39, 14.42],
-      [4.71, 7.89],
-      [5.69, 5.43],
+      [12.39, 12.88],
+      [4.71, 7.05],
+      [5.69, 4.85],
     ])
+    expect([ratio(dark('heading-band'), dark('panel')), ratio(light('heading-band'), light('panel'))]).toEqual([1.18, 1.18])
   })
 
   it('reads the title and the label ink on the band above AA in both themes', () => {

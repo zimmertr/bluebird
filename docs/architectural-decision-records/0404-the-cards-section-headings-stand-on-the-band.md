@@ -1,6 +1,6 @@
 # 0404. The controls card's section headings stand on the band
 
-- Status: Accepted; amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the heading row's fill, the rule between sections and the room under them)
+- Status: Superseded by [0411](0411-the-cards-section-headings-wear-the-marker-cards.md); amended [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the heading row's fill, the rule between sections and the room under them)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 17: option B, banded headings with Metrics shut; the band drawn as the marker card's, in the same day's review
 - Issues and PRs: PR #1048
