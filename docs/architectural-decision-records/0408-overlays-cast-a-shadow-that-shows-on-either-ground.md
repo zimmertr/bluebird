@@ -2,7 +2,7 @@
 
 - Status: Accepted; amends [0406](0406-a-menu-stands-a-step-lighter.md) (its shadow and outline), [0131](0131-type-scale-floor-and-elevation-scale.md) (the `overlay` step's value) and [0174](0174-desk-map-rows.md) (a menu's edge is no longer the legend card's)
 - Date: 2026-12-11
-- Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 11, from the round five lab's export: the half-step fill kept, the deeper shadow, a 1px light top edge, the softer outline. Claude chose to deepen the `overlay` step itself rather than add a fourth
+- Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 11, from the round five lab's export: the half-step fill kept, the deeper shadow, a 1px light top edge, the softer outline; and, asked the same day, the deeper shadow on every overlay rather than on menus alone
 - Issues and PRs: PR #1048
 - Cited in code as: record 0408
 - Guide: [`docs/STYLES.md`](../STYLES.md)
