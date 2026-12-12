@@ -165,7 +165,7 @@ describe('useTableView', () => {
   // #586, record 0239: a phone's screen stands the ranked group right after
   // Name, Model behind it, while a desk and the file keep the standard order.
   it('orders a phone screen ranked-first and leaves the desk and the file alone', () => {
-    const PRECIP = ['precip_total_in', 'precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr']
+    const PRECIP = ['precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr', 'precip_total_in']
     const desk = renderHook(() => useTableView(inputs({ comparingRows: true })))
     expect(keys(desk.result.current.tableColumns).slice(0, 4)).toEqual(['name', MODEL_KEY, 'type', 'elevation_ft'])
     const phone = renderHook(() => useTableView(inputs({ isDesktop: false, comparingRows: true })))

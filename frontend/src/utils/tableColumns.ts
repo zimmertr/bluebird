@@ -333,15 +333,19 @@ export const COLUMNS: ColDef[] = [
   // The metrics in the panel's order, alphabetical by the noun each family
   // shows (`RANKED_FAMILIES`), so the table, its Columns menu, the chart's
   // list and the panel name them in one order (record 0222).
+  // Inside each family one aggregate order, Avg, Min, Max, then a window
+  // Total where there is one, so the table, the Columns menu, the file and
+  // the card's grid, which reads its heads off this list, agree (TJ, PR 1048,
+  // 2026-12-11; record 0395).
   { key: 'aqi_avg', unit: UNIT.aqi, label: metricLabel('aqi', AGGREGATE.average), format: (v) => Number(v).toFixed(0), windyLayer: 'pm2p5' },
   { key: 'aqi_min', unit: UNIT.aqi, label: metricLabel('aqi', AGGREGATE.minimum), format: (v) => Number(v).toFixed(0), windyLayer: 'pm2p5' },
   { key: 'aqi_max', unit: UNIT.aqi, label: metricLabel('aqi', AGGREGATE.maximum), format: (v) => Number(v).toFixed(0), windyLayer: 'pm2p5' },
   // The cloud deck (#117, #670) is feet above sea level and grouped like the
   // elevation it is read against; Windy's nearest layer is its cloud base,
   // `cbase`.
+  { key: 'cloud_deck_avg_ft', unit: UNIT.cloud_deck, label: metricLabel('cloud_deck', AGGREGATE.average), format: cloudDeckCell, csv: cloudDeckCsv, csvNull: UNAVAILABLE, windyLayer: 'cbase' },
   { key: 'cloud_deck_min_ft', unit: UNIT.cloud_deck, label: metricLabel('cloud_deck', AGGREGATE.minimum), format: cloudDeckCell, csv: cloudDeckCsv, csvNull: UNAVAILABLE, windyLayer: 'cbase' },
   { key: 'cloud_deck_max_ft', unit: UNIT.cloud_deck, label: metricLabel('cloud_deck', AGGREGATE.maximum), format: cloudDeckCell, csv: cloudDeckCsv, csvNull: UNAVAILABLE, windyLayer: 'cbase' },
-  { key: 'cloud_deck_avg_ft', unit: UNIT.cloud_deck, label: metricLabel('cloud_deck', AGGREGATE.average), format: cloudDeckCell, csv: cloudDeckCsv, csvNull: UNAVAILABLE, windyLayer: 'cbase' },
   // The freezing level is feet above sea level, formatted like the elevation
   // column, because the reading IS the comparison between the two. Null is the
   // five-model case (#295) and both surfaces draw it as N/A — the table with
@@ -349,38 +353,38 @@ export const COLUMNS: ColDef[] = [
   // dash a genuine gap gets; no formatter is handed a null, which `ColDef`'s
   // type holds. Windy's own name for the layer is its zero-degree isotherm,
   // `deg0`.
+  { key: 'freeze_avg_ft', unit: UNIT.freeze, label: metricLabel('freeze', AGGREGATE.average), format: (v) => grouped(Number(v)), csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'deg0' },
   { key: 'freeze_min_ft', unit: UNIT.freeze, label: metricLabel('freeze', AGGREGATE.minimum), format: (v) => grouped(Number(v)), csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'deg0' },
   { key: 'freeze_max_ft', unit: UNIT.freeze, label: metricLabel('freeze', AGGREGATE.maximum), format: (v) => grouped(Number(v)), csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'deg0' },
-  { key: 'freeze_avg_ft', unit: UNIT.freeze, label: metricLabel('freeze', AGGREGATE.average), format: (v) => grouped(Number(v)), csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'deg0' },
-  { key: 'precip_total_in', unit: UNIT.precip, label: metricLabel('precip', AGGREGATE.total, UNIT.precip), format: formatPrecipTotal, windyLayer: 'rain' },
   { key: 'precip_avg_in_hr', unit: PRECIP_RATE, label: metricLabel('precip', AGGREGATE.average, PRECIP_RATE), format: formatPrecipRate, windyLayer: 'rain' },
   { key: 'precip_min_in_hr', unit: PRECIP_RATE, label: metricLabel('precip', AGGREGATE.minimum, PRECIP_RATE), format: formatPrecipRate, windyLayer: 'rain' },
   { key: 'precip_max_in_hr', unit: PRECIP_RATE, label: metricLabel('precip', AGGREGATE.maximum, PRECIP_RATE), format: formatPrecipRate, windyLayer: 'rain' },
+  { key: 'precip_total_in', unit: UNIT.precip, label: metricLabel('precip', AGGREGATE.total, UNIT.precip), format: formatPrecipTotal, windyLayer: 'rain' },
   // Snow on the ground over the window's days (#849), in temperature's order.
   // Whole inches, grouped like the elevation column beside which it is read:
   // the analysis resolves 1 km, and a tenth of an inch on a summit would be a
   // precision nothing measured. Null is the row outside the grid or with no
   // depth held, and both surfaces draw it as N/A, never the dash a missing
   // hour gets. Windy's own name for the layer is `snowcover`.
+  { key: 'snow_depth_avg_in', unit: UNIT.snow_depth, label: metricLabel('snow_depth', AGGREGATE.average), format: wholeInches, csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'snowcover' },
   { key: 'snow_depth_min_in', unit: UNIT.snow_depth, label: metricLabel('snow_depth', AGGREGATE.minimum), format: wholeInches, csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'snowcover' },
   { key: 'snow_depth_max_in', unit: UNIT.snow_depth, label: metricLabel('snow_depth', AGGREGATE.maximum), format: wholeInches, csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'snowcover' },
-  { key: 'snow_depth_avg_in', unit: UNIT.snow_depth, label: metricLabel('snow_depth', AGGREGATE.average), format: wholeInches, csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'snowcover' },
   // New snow over the window (#678), shaped like precipitation's group: a
   // total in inches, three rates in inches per hour, at precipitation's
   // digits. A null is an hour the forecast left blank (HRRR past its hour 45),
   // so it draws the dash a missing hour gets. Windy's layer is its new-snow
   // accumulation, `snowAccu` (read off a live Windy tab 2026-10-07: the token
   // whose `trans` is NEWSNOW, and the URL rewrites to /-New-snow-snowAccu).
-  { key: 'snowfall_total_in', unit: UNIT.snowfall, label: metricLabel('snowfall', AGGREGATE.total, UNIT.snowfall), format: formatPrecipTotal, windyLayer: 'snowAccu' },
   { key: 'snowfall_avg_in_hr', unit: SNOWFALL_RATE, label: metricLabel('snowfall', AGGREGATE.average, SNOWFALL_RATE), format: formatPrecipRate, windyLayer: 'snowAccu' },
   { key: 'snowfall_min_in_hr', unit: SNOWFALL_RATE, label: metricLabel('snowfall', AGGREGATE.minimum, SNOWFALL_RATE), format: formatPrecipRate, windyLayer: 'snowAccu' },
   { key: 'snowfall_max_in_hr', unit: SNOWFALL_RATE, label: metricLabel('snowfall', AGGREGATE.maximum, SNOWFALL_RATE), format: formatPrecipRate, windyLayer: 'snowAccu' },
+  { key: 'snowfall_total_in', unit: UNIT.snowfall, label: metricLabel('snowfall', AGGREGATE.total, UNIT.snowfall), format: formatPrecipTotal, windyLayer: 'snowAccu' },
+  { key: 'temp_avg_f', unit: UNIT.temp, label: metricLabel('temp', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'temp' },
   { key: 'temp_min_f', unit: UNIT.temp, label: metricLabel('temp', AGGREGATE.minimum), format: (v) => Number(v).toFixed(1), windyLayer: 'temp' },
   { key: 'temp_max_f', unit: UNIT.temp, label: metricLabel('temp', AGGREGATE.maximum), format: (v) => Number(v).toFixed(1), windyLayer: 'temp' },
-  { key: 'temp_avg_f', unit: UNIT.temp, label: metricLabel('temp', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'temp' },
+  { key: 'wind_avg_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
   { key: 'wind_min_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.minimum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
   { key: 'wind_max_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.maximum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
-  { key: 'wind_avg_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
 ]
 
 // Every key a header click can sort on: the table's columns, the three

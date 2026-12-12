@@ -49,18 +49,19 @@ const LEAD = new Set(['name', 'type', 'elevation_ft'])
 // export writes the same columns), so the fixture can be the thing itself.
 const KEYS = COLUMNS.map((c) => c.key)
 // Each family's columns, in the order the canonical list holds the families:
-// the panel's, alphabetical by noun (record 0222).
+// the panel's, alphabetical by noun (record 0222), and inside each family
+// Avg, Min, Max, then a Total (record 0395).
 const AQI_KEYS = ['aqi_avg', 'aqi_min', 'aqi_max']
 // The cloud deck's three columns (#670).
-const CLOUD_KEYS = ['cloud_deck_min_ft', 'cloud_deck_max_ft', 'cloud_deck_avg_ft']
-const FREEZE_KEYS = ['freeze_min_ft', 'freeze_max_ft', 'freeze_avg_ft']
-const PRECIP_KEYS = ['precip_total_in', 'precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr']
+const CLOUD_KEYS = ['cloud_deck_avg_ft', 'cloud_deck_min_ft', 'cloud_deck_max_ft']
+const FREEZE_KEYS = ['freeze_avg_ft', 'freeze_min_ft', 'freeze_max_ft']
+const PRECIP_KEYS = ['precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr', 'precip_total_in']
 // Snowfall's four (#678), in precipitation's shape.
-const SNOWFALL_KEYS = ['snowfall_total_in', 'snowfall_avg_in_hr', 'snowfall_min_in_hr', 'snowfall_max_in_hr'] as const
+const SNOWFALL_KEYS = ['snowfall_avg_in_hr', 'snowfall_min_in_hr', 'snowfall_max_in_hr', 'snowfall_total_in'] as const
 // Snow depth's three (#849), in temperature's shape.
-const SNOW_DEPTH_KEYS = ['snow_depth_min_in', 'snow_depth_max_in', 'snow_depth_avg_in'] as const
-const TEMP_KEYS = ['temp_min_f', 'temp_max_f', 'temp_avg_f']
-const WIND_KEYS = ['wind_min_mph', 'wind_max_mph', 'wind_avg_mph']
+const SNOW_DEPTH_KEYS = ['snow_depth_avg_in', 'snow_depth_min_in', 'snow_depth_max_in'] as const
+const TEMP_KEYS = ['temp_avg_f', 'temp_min_f', 'temp_max_f']
+const WIND_KEYS = ['wind_avg_mph', 'wind_min_mph', 'wind_max_mph']
 
 const keys = (sortBy: SortBy) => orderColumns(COLUMNS, sortBy).map((c) => c.key)
 
@@ -365,7 +366,7 @@ describe('displayedColumns', () => {
     expect(keysOf).toHaveLength(KEYS.length)
     for (const key of CLOUD_KEYS) expect(keysOf).toContain(key)
     const ranked = displayedColumns(false, 'cloud_deck_min_ft').map((c) => c.key)
-    expect(ranked.slice(3, 6)).toEqual(['cloud_deck_min_ft', 'cloud_deck_max_ft', 'cloud_deck_avg_ft'])
+    expect(ranked.slice(3, 6)).toEqual(CLOUD_KEYS)
   })
 })
 
@@ -719,10 +720,10 @@ describe('header groups', () => {
 
   it('names the aggregate under a metric, with the unit where the metric\'s units differ', () => {
     const cloud = groups.find((g) => g.family === 'cloud_deck')!
-    expect(cloud.cols.map((c) => subHeaderCol(c, cloud).label)).toEqual(['Min', 'Max', 'Avg'])
+    expect(cloud.cols.map((c) => subHeaderCol(c, cloud).label)).toEqual(['Avg', 'Min', 'Max'])
     const precip = groups.find((g) => g.family === 'precip')!
     expect(precip.label).toBe('Precipitation')
-    expect(precip.cols.map((c) => subHeaderCol(c, precip).label)).toEqual(['Total (in)', 'Avg (in/hr)', 'Min (in/hr)', 'Max (in/hr)'])
+    expect(precip.cols.map((c) => subHeaderCol(c, precip).label)).toEqual(['Avg (in/hr)', 'Min (in/hr)', 'Max (in/hr)', 'Total (in)'])
   })
 
   it('stands a metric with one column alone under its own label', () => {
