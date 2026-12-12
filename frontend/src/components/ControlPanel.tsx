@@ -235,7 +235,7 @@ export default function ControlPanel({
           shut
             ? 'hidden'
             : card
-              ? `${DESK_CARD.body} ${CARD_SECTION.rule}`
+              ? `${DESK_CARD.body} ${CARD_SECTION.stack}`
               : `${PANEL_BODY} ${PANEL_SECTIONS} ${phone ? CONTROLS_SHEET.body : ''}`
         }
       >

@@ -119,7 +119,7 @@ export default function PanelSection({
   }
   return (
     <section {...section} className={action ? CARD_SECTION.anchor : undefined}>
-      <h2 id={headingId}>
+      <h2 id={headingId} className={CARD_SECTION.bleed}>
         <button
           type="button"
           aria-expanded={fold.open}

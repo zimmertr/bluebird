@@ -3061,39 +3061,39 @@ export const DESK_CARD = {
     `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem)] ` +
     `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised} ${MENU_MOTION}`,
   /**
-   * The card's scrolling body: the panel's, with no padding over or under
-   * it, because each section's 40px heading row carries its own
-   * (`CARD_SECTION`).
+   * The card's scrolling body: the panel's, with the 8px between two
+   * sections' bands over the first and under the last (`CARD_SECTION`).
    */
-  body: panelBody('py-0'),
+  body: panelBody('py-2'),
 } as const
 
 /**
  * A section in a desk's card (record 0363). Its heading is a 40px button
- * across the card that opens the section and collapses it again, with one
- * rule between sections and no other space (`rule`), so three collapsed
- * sections are 122px and the whole card 335, which is what lets it stand
- * over a map the docked results have left about 380px of (1389x868, the
- * card measured 2026-11-17). The panel's own stack (`PANEL_RULE`) spends 16px over
- * and under each rule, which made the same card 383px.
+ * that opens the section and collapses it again. Collapsed, the section's
+ * summary stands beside its name in the caption's ink, cut where the row
+ * ends, and the fold points right; open, the fold points down and the summary
+ * is gone, because the controls under it say the same thing.
  *
- * Collapsed, the section's summary stands beside its name in the caption's
- * ink, cut where the row ends, and the fold points right; open, the fold
- * points down and the summary is gone, because the controls under it say the
- * same thing. The row stands on the band the marker card's and the chart
- * card's heads wear (`CARD_HEAD_BAND`'s fill), so a section's name reads as
- * a heading across the card rather than one more line in it (PR 1048; the
- * maintainer, 2026-12-11). On it the name reads 12.39:1 dark and 14.42:1
- * light, the summary and the fold 4.71:1 and 7.89:1, and `Clear all` 5.69:1
- * and 5.43:1. The controls start 10px under the band, the room a phone's
- * heading leaves under it, and `body` closes an open section with the 16px
- * the panel's stack gives it. The ring is drawn inside the row, where the
- * scrolling body cannot clip it.
+ * The heading is drawn the way the marker card draws its sections'
+ * (`cardSection` in `utils/popup/popupChrome.ts`): a band of `CARD_HEAD_BAND`'s
+ * fill run from the card's edge to its edge (`bleed` pulls the heading over
+ * the body's 16px sides), with the name and the fold 16px inside it, and 8px
+ * of the card's surface between one band and the next (`stack`) where a rule
+ * ruled them off. A band that stopped at the body's padding cut off right at
+ * the fold and the first letter (the maintainer, 2026-12-11). The body keeps
+ * the same 8px over the first band and under the last (`DESK_CARD.body`), so
+ * three collapsed sections are 152px. On the band the name reads 12.39:1 dark
+ * and 14.42:1 light, the summary and the fold 4.71:1 and 7.89:1, and
+ * `Clear all` 5.69:1 and 5.43:1. The controls start 10px under the band, the
+ * room a phone's heading leaves under it, and an open section's 8px with the
+ * 8px between sections leave the panel stack's 16px under its controls. The
+ * ring is drawn inside the row, where the scrolling body cannot clip it.
  */
 export const CARD_SECTION = {
-  rule: '[&>*+*]:border-t [&>*+*]:border-rule',
-  head: `flex h-10 w-full items-center gap-2 text-left bg-band ${FOCUS_RING_INSET}`,
-  body: 'pt-2.5 pb-4',
+  stack: '[&>*+*]:mt-2',
+  bleed: '-mx-4',
+  head: `flex h-10 w-full items-center gap-2 px-4 text-left bg-band ${FOCUS_RING_INSET}`,
+  body: 'pt-2.5 pb-2',
   summary: `${CAPTION} min-w-0 flex-1 truncate`,
   /**
    * A summary that lists names (Destinations, PR 1048): the names joined while

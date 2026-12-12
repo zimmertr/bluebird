@@ -489,7 +489,7 @@ describe('in a desk\'s card', () => {
     expect(bodyOf('destinations').className).toBe(CARD_SECTION.body)
     // The card's own body and rule: a collapsed section is one 40px row.
     expect(bodyOf('destinations').closest('section')?.parentElement?.className).toBe(
-      `${DESK_CARD.body} ${CARD_SECTION.rule}`,
+      `${DESK_CARD.body} ${CARD_SECTION.stack}`,
     )
     // The results title's words without the count (PR 1048).
     expect(head('metrics').getAttribute('aria-expanded')).toBe('false')

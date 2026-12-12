@@ -5009,19 +5009,28 @@ describe('the panel frame', () => {
     expect(DESK_CARD.stackOpen).toBe('lg:flex-row lg:items-start')
   })
 
-  // A section's heading in the card is a 40px row with one rule between
-  // sections and no other space, so three collapsed sections are 122px,
-  // where the panel's stack spends 16px over and under each rule.
-  it('draws a card section\'s heading as a 40px row, with a rule and no gap between sections', () => {
+  // A section's heading in the card is a 40px band run from the card's edge
+  // to its edge, as the marker card's are (the maintainer, 2026-12-11), with
+  // 8px of the card between bands and over the first and under the last, so
+  // three collapsed sections are 152px.
+  it('draws a card section\'s heading as a 40px band across the card, 8px apart', () => {
     const rowPx = (Number(CARD_SECTION.head.match(/(?:^|\s)h-(\d+)(?=\s|$)/)![1]) / 4) * 16
     expect(rowPx).toBe(40)
-    expect(3 * rowPx + 2).toBe(122)
-    expect(CARD_SECTION.rule).toBe('[&>*+*]:border-t [&>*+*]:border-rule')
-    expect(token(CARD_SECTION.rule, '[&>*+*]:border')).toBe(token(SURFACE_DIVIDER, 'border'))
+    expect(CARD_SECTION.stack).toBe('[&>*+*]:mt-2')
+    expect(stepPx(DESK_CARD.body, 'py')).toBe(8)
+    expect(3 * rowPx + 2 * 8 + 2 * stepPx(DESK_CARD.body, 'py')).toBe(152)
+    // The band reaches over the body's 16px sides and keeps them inside it,
+    // so the name and the fold stand where the controls under them do.
+    expect(stepPx(DESK_CARD.body, 'px')).toBe(16)
+    expect(CARD_SECTION.bleed).toBe('-mx-4')
+    expect(words(CARD_SECTION.head)).toContain('px-4')
+    expect(panelSectionSource).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
     // The controls start 10px under the band, as they do under a phone's
-    // heading (`SECTION_HEAD_ROW`'s mb-2.5).
-    expect(CARD_SECTION.body).toBe('pt-2.5 pb-4')
+    // heading (`SECTION_HEAD_ROW`'s mb-2.5), and an open section's 8px with
+    // the 8px to the next band leave the panel stack's 16px under them.
+    expect(CARD_SECTION.body).toBe('pt-2.5 pb-2')
     expect(stepPx(CARD_SECTION.body, 'pt')).toBe(10)
+    expect(stepPx(CARD_SECTION.body, 'pb') + 8).toBe(16)
     // A section's command (Clear all, TJ 2026-12-11) centred on the 40px row,
     // 8px left of the 12px fold at its end, so it costs the section no line.
     expect(CARD_SECTION.anchor).toBe('relative')
@@ -5044,9 +5053,9 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.measure)).toEqual(expect.arrayContaining(['invisible', 'absolute']))
     expect(words(CARD_SECTION.summary)).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'truncate']))
     expect(panelSectionSource).toContain('aria-expanded={fold.open}')
-    // The card's body is the panel's with no padding of its own.
-    expect(DESK_CARD.body).toBe(PANEL_BODY.replace(' py-4 ', ' py-0 '))
-    expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.rule}`')
+    // The card's body is the panel's with the 8px between bands over and under.
+    expect(DESK_CARD.body).toBe(PANEL_BODY.replace(' py-4 ', ' py-2 '))
+    expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.stack}`')
   })
 
   // While a desk's results panes move, the map holds one size (record
