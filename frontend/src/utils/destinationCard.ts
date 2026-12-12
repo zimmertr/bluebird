@@ -132,7 +132,7 @@ export interface CardView {
   /**
    * When the report was analyzed, which the forecast section's fine print
    * says, and null before an analysis: whether one exists is what folds every
-   * card's sections but the forecast (`sectionOpen`).
+   * card's sections but the score (`sectionOpen`).
    */
   analyzedAtMs?: number | null
   /** The model the numbers came from and the report's hours, for the Windy links. */
@@ -319,17 +319,19 @@ const FORECAST_HEADING = 'Forecast'
 /**
  * Whether a section shows its body: the reader's own choice for that section
  * where they made one, and otherwise every section open until an analysis
- * has been run, and once one has, the forecast alone, on every card, a
- * ranked, pending, label or spot card alike, at a desk and on a phone, a
- * warning folded with the rest (TJ, 2026-11-04). Before an analysis a card is
- * what the reader asks the map about the point, so it opens whole; after
- * one, the forecast is what a card is opened for, and a folded heading still
- * names what is at the point, a warning on its amber band with its mark.
+ * has been run, and once one has, the Bluebird score alone, on every card, a
+ * ranked, pending, label or spot card alike, at a desk and on a phone, the
+ * forecast and a warning folded with the rest (TJ, 2026-11-04 and PR 1048,
+ * 2026-12-11; record 0393). Before an analysis a card is what the reader asks
+ * the map about the point, so it opens whole; after one, the score is what a
+ * card is opened for, and the forecast's grid, the card's tallest section,
+ * is a press away, which leaves a phone its map. A folded heading still names
+ * what is at the point, a warning on its amber band with its mark.
  */
 export function sectionOpen(key: string, folds: ReadonlyMap<string, boolean> | undefined, analyzed: boolean): boolean {
   const chosen = folds?.get(key)
   if (chosen !== undefined) return chosen
-  return !analyzed || key === FORECAST_SECTION || key === SCORE_SECTION
+  return !analyzed || key === SCORE_SECTION
 }
 
 /** The key the score section's fold is kept under. */

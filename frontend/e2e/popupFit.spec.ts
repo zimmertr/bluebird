@@ -34,6 +34,11 @@ async function openMarkerCard(page: Page) {
   const before = (page.viewportSize()?.width ?? 1280) < 1024 ? 10 : 12
   for (let i = 0; i < before; i++) await page.keyboard.press('ArrowRight')
   await expect(heading).toHaveText('Markers')
+  // The forecast folds once an analysis exists (record 0393): its grid is
+  // what this measures, so it is opened first. Dispatched, because the
+  // tutorial's spotlight stands over the map.
+  const fold = page.locator('.maplibregl-popup [data-card-fold="forecast"]')
+  if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.dispatchEvent('click')
   await expect(page.locator('.maplibregl-popup [data-popup-body] table')).toBeVisible()
   await groundLanded(page)
 }

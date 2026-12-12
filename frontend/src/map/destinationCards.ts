@@ -273,7 +273,7 @@ export function mountDestinationCards(
       sections: MAP_TARGETS.filter((kind) => card.sections.has(kind)).map((kind) => card.sections.get(kind)!),
       folds,
       // Whether an analysis exists, which folds every section but the
-      // forecast (`sectionOpen`), and the forecast's fine print.
+      // score (`sectionOpen`), and the forecast's fine print.
       analyzedAtMs: controller.inputs.analyzedAtMs,
     }
     if (s.kind !== 'ranked') return shared

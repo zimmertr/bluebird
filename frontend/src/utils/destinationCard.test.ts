@@ -940,17 +940,18 @@ describe("a card's sections", () => {
     }
   })
 
-  // Once an analysis exists a card opens on its forecast alone, and folds
-  // every layer to its heading, a warning's too (TJ, 2026-11-04): the heading
-  // still names the fire, on its amber band.
-  it('opens only the forecast once an analysis exists, and folds every layer, warnings included', () => {
+  // Once an analysis exists a card opens on its score alone, and folds the
+  // forecast and every layer to its heading, a warning's too (TJ, 2026-11-04
+  // and 2026-12-11; record 0393): the heading still names the fire, on its
+  // amber band.
+  it('opens only the score once an analysis exists, and folds the forecast and every layer', () => {
     const html = rankedHtml({ ...base, sections: [FIRE, CLOSURE, RADAR], analyzedAtMs: Date.UTC(2026, 10, 3, 21, 36) })
     expect([FIRE, CLOSURE, RADAR].map((s) => foldOf(html, s.kind))).toEqual(['false', 'false', 'false'])
-    expect(foldOf(html, FORECAST_SECTION)).toBe('true')
+    expect(foldOf(html, FORECAST_SECTION)).toBe('false')
     expect(html).toContain(heading('Active wildfire', 'Bolt Creek'))
     expect(html).not.toContain('3.2 mi NW')
     expect(html).not.toContain('~0.02 in/h')
-    expect(html).toContain('<table')
+    expect(html).not.toContain('<table')
   })
 
   // A fold the reader made holds on every card, whichever way it went.
@@ -1021,7 +1022,7 @@ describe("a ranked card's forecast section", () => {
 
   it('says when the report was analyzed, under the grid, and nothing without the time', () => {
     const analyzed = Date.UTC(2026, 10, 3, 21, 36)
-    const html = rankedHtml({ ...base, analyzedAtMs: analyzed })
+    const html = rankedHtml({ ...base, analyzedAtMs: analyzed, folds: new Map([[FORECAST_SECTION, true]]) })
     const line = updatedLine(escapeHtml(updatedAt(analyzed)!), 'Analyzed')
     expect(html).toContain(line)
     expect(html.indexOf('</table>')).toBeLessThan(html.indexOf(line))
@@ -1033,7 +1034,7 @@ describe("a ranked card's forecast section", () => {
   // to the forecast, so folding either leaves it standing.
   it('keeps the analyzed line as the footer when the forecast is folded', () => {
     const analyzed = Date.UTC(2026, 10, 3, 21, 36)
-    const html = rankedHtml({ ...base, analyzedAtMs: analyzed, folds: new Map([[FORECAST_SECTION, false]]) })
+    const html = rankedHtml({ ...base, analyzedAtMs: analyzed })
     expect(html).not.toContain('</table>')
     expect(html).toContain(updatedLine(escapeHtml(updatedAt(analyzed)!), 'Analyzed'))
   })
@@ -1201,10 +1202,10 @@ describe('sectionOpen', () => {
     for (const key of [...LAYERS, FORECAST_SECTION]) expect(sectionOpen(key, undefined, false)).toBe(true)
   })
 
-  // After one, the forecast and the score made from it (record 0359),
-  // whatever the card and whatever the layer, a warning folded with the rest.
-  it('opens only the forecast and the score over it once an analysis exists', () => {
-    expect(sectionOpen(FORECAST_SECTION, undefined, true)).toBe(true)
+  // After one, the score alone (record 0393), whatever the card and whatever
+  // the layer, the forecast and a warning folded with the rest.
+  it('opens only the score once an analysis exists', () => {
+    expect(sectionOpen(FORECAST_SECTION, undefined, true)).toBe(false)
     expect(sectionOpen(SCORE_SECTION, undefined, true)).toBe(true)
     for (const key of LAYERS) expect(sectionOpen(key, undefined, true)).toBe(false)
   })
@@ -1224,8 +1225,8 @@ describe('sectionOpen', () => {
 
   // The card draws what `sectionOpen` says, read off the analysis's time: a
   // label card stands its fire open before an analysis and folded after one,
-  // and a ranked card its forecast open.
-  it('draws a card whole before an analysis and on its forecast after one', () => {
+  // and a ranked card its forecast folded.
+  it('draws a card whole before an analysis and on its score after one', () => {
     const analyzedAtMs = Date.UTC(2026, 10, 3, 21, 36)
     expect(destinationPopupHtml({ kind: 'label', poi: RAINIER }, { sections: [FIRE] })).toMatch(
       new RegExp(`${CARD_FOLD_ATTR}="fire"[^>]*aria-expanded="true"`),
@@ -1237,9 +1238,9 @@ describe('sectionOpen', () => {
       { kind: 'ranked', row, rank: 1 },
       { columns: displayedColumns(false, 'aqi_avg'), sections: [FIRE], analyzedAtMs },
     )
-    expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"[^>]*aria-expanded="true"`))
+    expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"[^>]*aria-expanded="false"`))
     expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="fire"[^>]*aria-expanded="false"`))
-    expect(html).toContain('</table>')
+    expect(html).not.toContain('</table>')
   })
 })
 
