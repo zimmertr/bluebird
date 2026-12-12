@@ -18,6 +18,13 @@ export const WHEN_ARM_LABEL: Readonly<Record<SelectionKind, string>> = {
   days: 'Dates',
 }
 
+/**
+ * The dot between the window and the model on the controls button (TJ,
+ * 2026-12-11; record 0378), the one separator glyph the app draws of its own:
+ * the linter's `no-separator-glyph` leaves this file alone for it.
+ */
+export const SUMMARY_DOT = '·'
+
 /** What the controls are set to ask about, in two parts: the window and the model's name. */
 export interface ControlsSummary {
   window: string

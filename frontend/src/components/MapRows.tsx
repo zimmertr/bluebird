@@ -5,7 +5,7 @@ import { MenuButton } from './Menu'
 import { useCardChips } from '../hooks/useCardChips'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MAP_SLOT } from '../styles'
-import type { ControlsSummary } from '../utils/controlsSummary'
+import { SUMMARY_DOT, type ControlsSummary } from '../utils/controlsSummary'
 import type { Place, SearchView } from '../utils/geocode'
 import { legendRowVars } from '../utils/results/resultsSheet'
 
@@ -115,7 +115,7 @@ export default function MapRows({
     <>
       <span className={MAP_CHIP_SUMMARY_TEXT}>{controlsSummary.window}</span>{' '}
       <span aria-hidden="true" className={modelInk}>
-        ·
+        {SUMMARY_DOT}
       </span>{' '}
       <span className={modelInk}>{controlsSummary.model}</span>
     </>

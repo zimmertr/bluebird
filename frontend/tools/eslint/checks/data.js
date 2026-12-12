@@ -625,10 +625,14 @@ export const DATA = [
     // The basemap's credit parts its three credits with MapLibre's own pipe,
     // the one the attribution control puts between sources, so the corner's
     // line reads one way (record 0268); dropping it there means drawing the
-    // whole credit line ourselves.
+    // whole credit line ourselves. The controls summary in a desk's search
+    // pill is the one dot (TJ, 2026-12-11; record 0378): the window and the
+    // model share the pill with the field and its magnifier, so the dot
+    // parts them in less room than "to" or a comma, and `SUMMARY_DOT` in
+    // controlsSummary.ts is its one spelling.
     name: 'no-separator-glyph',
     files: APP_CODE,
-    ignores: [...TESTS, 'src/utils/fireProximity.ts', 'src/utils/basemapCredit.ts'],
+    ignores: [...TESTS, 'src/utils/fireProximity.ts', 'src/utils/basemapCredit.ts', 'src/utils/controlsSummary.ts'],
     probe: 'src/components/ModelPicker.tsx',
     ban: [
       {
