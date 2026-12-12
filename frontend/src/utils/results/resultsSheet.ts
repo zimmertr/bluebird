@@ -459,7 +459,7 @@ export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CA
  * The same line while the chip row stands beside a desk's open controls card
  * (record 0363): one inset past the card's right edge, so the legend card's
  * right edge is the controls card's width and that inset further in, and the
- * line is twice that wider. 1610px.
+ * line is twice that wider. 1672px at the card's 392px.
  */
 export const LEGEND_BESIDE_CARD_TRANSPORT_PX =
   LEGEND_BESIDE_TRANSPORT_PX + 2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX)

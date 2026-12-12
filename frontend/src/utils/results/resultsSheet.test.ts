@@ -151,17 +151,17 @@ describe('the map chrome anchors', () => {
   // Around a desk's open controls card (record 0363) the rows end where the
   // chip row stands. Beside the card it is the map's first row, 44px higher,
   // and the legend's card stands the controls card's reach further right, so
-  // the line it clears the player under moves out by twice that: 1610px.
+  // the line it clears the player under moves out by twice that: 1672px.
   // Under the card it is the inset, the card, the gap and the chip row, in
   // the card's own column, so the line is the shut card's.
   it('ends the rows where the chip row stands around an open controls card', () => {
     expect(CARD_CHIPS_RISE_PX).toBe(44)
-    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1610)
+    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1672)
     expect(LEGEND_BESIDE_CARD_TRANSPORT_PX - LEGEND_BESIDE_TRANSPORT_PX).toBe(2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX))
     expect(legendRowsPx(null)).toBe(MAP_ROWS_PX)
     expect(legendRowsPx({ side: 'beside' })).toBe(44)
     expect(legendRowsPx({ side: 'under' }, 335)).toBe(12 + 335 + 12 + 32)
-    expect(legendRowVars({ side: 'beside' })).toEqual({ '--legend-rows': '44px', '--legend-line': '1610px' })
+    expect(legendRowVars({ side: 'beside' })).toEqual({ '--legend-rows': '44px', '--legend-line': '1672px' })
     expect(legendRowVars({ side: 'under', cardPx: 335, menuPx: 461.5 })).toEqual({
       '--legend-rows': '391px',
       '--legend-line': `${LEGEND_BESIDE_TRANSPORT_PX}px`,

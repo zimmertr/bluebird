@@ -248,7 +248,7 @@ describe('MapRows at a desk', () => {
     // The rows publish where they end for the legend's card: the chip row
     // alone, and the wider map it clears the player on.
     expect(stack.style.getPropertyValue('--legend-rows')).toBe('44px')
-    expect(stack.style.getPropertyValue('--legend-line')).toBe('1610px')
+    expect(stack.style.getPropertyValue('--legend-line')).toBe('1672px')
     const chips = screen.getByRole('button', { name: 'Legend' }).parentElement!
     expect(chips.className).toBe(MAP_ROWS.chips)
     // The card and the chip row are each a surface a popup keeps clear of,
