@@ -1,6 +1,6 @@
 # 0365. The score is a Metrics row, and no chart is forced
 
-- Status: Accepted; supersedes the first panel's hold in [0290](0290-metrics-rows-draw-chart-panels.md) (the chart no longer keeps a slot for the ranking); amended by the last panel being kept, record [0390](0390-a-chart-always-keeps-one-panel.md)
+- Status: Accepted; supersedes the first panel's hold in [0290](0290-metrics-rows-draw-chart-panels.md) (the chart no longer keeps a slot for the ranking); amended by the last panel being kept, record [0390](0390-a-chart-always-keeps-one-panel.md); amended by the ranked metric's chart leading and held, record [0400](0400-the-ranked-metrics-chart-leads-and-is-held.md)
 - Date: 2026-12-10
 - Decider: the maintainer (TJ), in the PR #1048 review on 2026-12-09: the score as the table's first row, charted by default, bounded like any row, the trip length where the aggregate goes, and no chart forced. Claude chose the details below the line marked as such
 - Issues and PRs: PR #1048

@@ -2,7 +2,7 @@
 
 Bluebird Forecast's frontend design lives in `frontend/src/styles.ts`, which exports the roles every component composes. This page documents what each role is for, what is enforced, and the measured numbers that keep the app consistent.
 
-The app has two themes since #706, and since #843 it opens in the device's own setting until a reader picks one from the theme menu in the panel's header. Every colour role paints a semantic token rather than a palette step (see [Two themes](#two-themes) below), so where a row on this page names a slate or sky step, that is the dark theme's value, and the light one is in that section's table.
+The app has two themes since #706, and since #843 it opens in the device's own setting until a reader picks one from the theme menu at the end of the panel's footer. Every colour role paints a semantic token rather than a palette step (see [Two themes](#two-themes) below), so where a row on this page names a slate or sky step, that is the dark theme's value, and the light one is in that section's table.
 
 ## Roles
 
@@ -46,7 +46,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `SURFACE_CARD` | Opaque cards above a scrim: dialogs, analysis overlay |
 | `SURFACE_FLOATING` | Boxes floating over the map: search field, chart tooltip, the forecast player's transport bar |
 | `RECESSED_FILL` | The well every recessed surface composes: slate-900 fill, edged by a slate-500 border (`RECESSED_EDGE`; both private to `styles.ts`, because only roles compose them), which clears 3:1 against the panel. Fields, selects, segments and the legend all start here |
-| `SURFACE_CHIP_CARD` | The card a desk's menus stand on: `key` for the legend card, and `menu` for the Layers menu and every other menu, the search list included. One opaque fill, the chips' colour without their 95%, and one outline, the structural slate-500 edge rather than the quiet frame, so where a menu opens across the legend card its edge parts the two (3.07:1 dark, 4.24:1 light). Only the shadow differs: `raised` for the legend, `overlay` for a menu over it. It also carries `MOTION.menu` |
+| `SURFACE_CHIP_CARD` | The card a desk's menus stand on: `key` for the legend card, and `menu` for the Layers menu and every other menu, the search list included. One outline, the structural slate-500 edge rather than the quiet frame, so where a menu opens across the legend card its edge parts the two (3.07:1 dark, 4.24:1 light). The legend wears the chips' colour opaque; a menu wears `menu`, a step lighter than the surface it opens over, and the deeper shadow: `raised` for the legend, `overlay` for a menu over it (record [0406](architectural-decision-records/0406-a-menu-stands-a-step-lighter.md)). It also carries `MOTION.menu` |
 | `SURFACE_SHEET` | The results on a phone, standing on the map's bottom edge: the docked panel's fill, the map's floating edge, the surface radius on the top corners only |
 | `CALENDAR_FIELD` | The calendar's field under Dates: a field-shaped trigger that may wrap to two lines, the one panel control allowed to, because the longest window (an hourly one with a year) cannot fit its text room and an ellipsis cut off the end time. Top-aligned, with the chevron pinned to the first line, so one line looks like any other field (#687, record 0129) |
 | `CALENDAR_GROUND` | The calendar's ground inside its menu card: the recessed slate-900 fill without a border, since the card draws the edge, so `DAY.range` keeps its 1.28:1 against the ground where slate-800 would leave it 1.05:1 (#687, record 0129). It scrolls with `SCROLL_BARS` when a short window caps the card |
@@ -95,14 +95,13 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `SLIDER` | The parts of the two range inputs that are not the input itself, one object since #687: `overlay`, `value`, `wordmark` and `idle` are the coverage slider in the Layers popover (the transparent range input laid over the drawn track, the value readout at `CONTROL_SIZE`, the in-track wordmark at the same size in sentence case, and the idle tint), `well` is the recessed well that slider's layers stack in, and `track` is the rail the map timeline's scrubber slides on |
 | `PANEL_EDGE` / `PANEL_SECTIONS` | The panel's own border tint (the rule under the header, the one over the footer, and since #697 the panel's right edge against the map and the results), and the 28px of room between the panel's sections, set from the stack so a section added later cannot forget its gap. No rule is drawn there since record 0360 |
 | `PANEL_BODY` | The panel's scrolling body: `px-4 py-4`, the shared bar with its width kept (`scrollbar-gutter: stable`, so the column never jumps when a section opens), and both scroll shadows reaching across the padding |
-| `PANEL_HEADER` | The panel's header, 56px plus its rule: a 40px logo with 8px around it, and the title block at `py-2`. It was 81px (#687). `actions` is the top-right spot its round buttons share, the theme menu on the close button's left (#706, #843). `actions` stands 12px down so the buttons centre at 28px with the logo (record [0226](architectural-decision-records/0226-header-lockup-centred-tagline-italic.md)), and `title` starts the name and the tagline together at the left: the maintainer tried them centred, with the tagline in italics, and had both put back (record [0229](architectural-decision-records/0229-header-left-upright-no-the.md)) |
-| `ICON_FRAMED.header` | The framed button at a panel header's size: the desk panel's close button, whose face the theme menu's trigger wears beside it as `MENU_TRIGGER.header`, and again beside Done in a phone's Controls sheet title row (`BOTTOM_SHEET.actions`). A 32px square on either pointer, a finger's height and no wider, where `TAP.action`'s 44px width would draw a bar (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)). Framed since record [0369](architectural-decision-records/0369-two-icon-button-roles.md) |
+| `PANEL_HEADER` | The panel's header, 56px plus its rule: a 40px logo with 8px around it, and the title block at `py-2`. It was 81px (#687). Its round buttons are gone: the close button with the card's × (record [0401](architectural-decision-records/0401-the-controls-card-shuts-from-its-button.md)) and the theme menu to the footer (record [0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md)). `title` starts the name and the tagline together at the left: the maintainer tried them centred, with the tagline in italics, and had both put back (record [0229](architectural-decision-records/0229-header-left-upright-no-the.md)) |
 | `SCROLL_BARS` | The one scroll bar every dark surface wears: the panel body, the results table, the chart legend, the calendar's popover. The rules live in `index.css` as `.surface-scrollbars`, in the `edge` and `panel` tokens (slate-500 on slate-800 in dark); the root's `color-scheme` turns every bar it does not reach to the theme too (#697, record 0128) |
 | `SCROLL_SHADOW` | A slate-950 shade at 70% (in light, the ink at 12%) over 12px under a fixed edge, shown only while content continues past it: `start`, `end`, `both`, and `head` for the results table, whose top shade hangs under its sticky header. CSS scroll timelines where the browser has them, `useScrollShadows`'s two data attributes where it does not (#697, record 0128) |
 | `METRIC_LABEL_PITCH` | 5px above and below each metric's radio label on a fine pointer, which sets the Metrics rows 32px apart so the radio and the boxes pass WCAG 2.2's 24px target spacing without growing; nothing under touch, where `TAP.row` already makes the label a finger's 32px (#687, record 0130, record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
 | `MOTION` | Movement that answers an action and stops under a reduced-motion setting, at two speeds (#714): `menu` at 150ms for a menu or a card, a fade and a 4px slide from its trigger's side and back, with a closed card kept for its exit by `useExit`, and at 300ms `slide` for the phone's Controls sheet and `pane` for a results pane on a press or the collapse chevron, each naming the one property it moves. `progress` is the analysis card's bar (#687). `PANEL_MS` is the slower speed in numbers, for script that waits out a move. The tutorial wears no transition: at a desk its light and card glide in script (`glide` in `tour/place.ts`), and on a phone it cuts from card to card and stands every transition in the app down while it runs (`data-touring="cut"`, record [0214](architectural-decision-records/0214-phone-tour-cuts-desk-tour-glides.md)) |
-| `DESK_CARD` | The controls at a desk (#825): a card over the map's top left, in the map's own stack of rows, 392px, the search pill's width over it, so the controls summary stays whole beside the magnifier for every same-month window (record [0378](architectural-decision-records/0378-a-desks-search-pill-is-392px-with-a-magnifier.md)), the panel's fill with a floating box's edge, corners and shadow, and never taller than the map less an inset over and under it. The card hangs 4px under the search bar (`MAP_ROWS.lead`), as a chip's card hangs under its chip, and while it is open `stackOpen` stands the chip row beside it whatever its height, so the chips move only when the card opens or shuts (record [0389](architectural-decision-records/0389-the-chips-move-only-when-the-card-opens-or-shuts.md)); `body` is the panel's scrolling body with no padding of its own. Shut, the card is hidden and the chip that opens it again stands first in the chip row |
-| `CARD_SECTION` | A section in that card: `head`, its heading as a 40px button that opens it and collapses it, each section on its own, `rule`, the one rule between sections with no gap, so three collapsed sections are 122px, `summary`, a collapsed section's line beside its name, `names`, `first`, `more` and `measure`, a line of names that shortens to the first and `and N more` once it no longer fits, measured on an invisible copy inside it, `fold`, the chevron at the row's end, `body`, the 16px that closes an open section, and `anchor` and `action`, a command such as `Clear all` centred on an open section's heading row 8px left of the fold, so it costs no line, with `SECTION_HEAD_ROW` the same row on a phone (record [0363](architectural-decision-records/0363-the-controls-stand-as-a-card-over-a-desks-map.md)) |
+| `DESK_CARD` | The controls at a desk (#825): a card over the map's top left, in the map's own stack of rows, 392px, the search pill's width over it, so the controls summary stays whole beside the magnifier for every same-month window (record [0378](architectural-decision-records/0378-a-desks-search-pill-is-392px-with-a-magnifier.md)), the panel's fill with a floating box's edge, corners and shadow, and never taller than the map less an inset over and under it. The card hangs 4px under the search bar (`MAP_ROWS.lead`), as a chip's card hangs under its chip, and while it is open `stackOpen` stands the chip row beside it whatever its height, so the chips move only when the card opens or shuts (record [0389](architectural-decision-records/0389-the-chips-move-only-when-the-card-opens-or-shuts.md)); `body` is the panel's scrolling body with no padding of its own. It has no × of its own: the search bar's left end opens and shuts it (record [0401](architectural-decision-records/0401-the-controls-card-shuts-from-its-button.md)), and it fades and slides in and out with every menu (`MENU_MOTION`, record [0403](architectural-decision-records/0403-the-controls-card-moves-like-a-menu.md)). Shut, the card is hidden |
+| `CARD_SECTION` | A section in that card: `head`, its heading as a 40px button on the band that opens it and collapses it, each section on its own (the band, record [0404](architectural-decision-records/0404-the-cards-section-headings-stand-on-the-band.md)), `rule`, the one rule between sections with no gap, so three collapsed sections are 122px, `summary`, a collapsed section's line beside its name, `names`, `first`, `more` and `measure`, a line of names that shortens to the first and `and N more` once it no longer fits, measured on an invisible copy inside it, `fold`, the chevron at the row's end, `body`, the 10px that opens a section under its band and the 16px that closes it, and `anchor` and `action`, a command such as `Clear all` centred on an open section's heading row 8px left of the fold, so it costs no line, with `SECTION_HEAD_ROW` the same row on a phone (record [0363](architectural-decision-records/0363-the-controls-stand-as-a-card-over-a-desks-map.md)) |
 | `RESULTS_PANE` | A results pane at a desk, the chart or the table with its grip: a one-row grid frame, `1fr` open and `0fr` shut, around a body mounted at the press at the height it will stand at and kept, inert, while the pane is shut (#786), held to the results bar (`top`, the chart) or to the column's foot (`foot`, the table) (#714) |
 | `CHART_LEGEND` | The chart-only legend: one chip per charted line, two rows of chips at most, then it scrolls. At a desk it is a results pane of its own between the chart's and the table's, held to the foot, so Chart to Both shuts it as the table opens; on a phone it stands in the chart's box. Its tallest strip fits inside the table's floor, which a desk's Chart keeps free under the chart (#795). Since #850 it stands inside the room a press hands the chart, measured |
 | `LAYOUT_HOLD` | What keeps one size while a desk's results panes move (#714): the map's box at the window's height, centred on its column, which clips it (`clip`). `rest` is the map's box the rest of the time. The controls move no edge since #825, so the holds for the panel's slide are gone |
@@ -150,7 +149,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 |---|---|
 | `RADIUS.control` | Form controls, small buttons, inline chips |
 | `RADIUS.surface` | Floating cards, dropdowns |
-| `RADIUS.pill` | Pills, dots, spinners, progress bars |
+| `RADIUS.pill` | Pills, dots, spinners, progress bars, and everything that stands on the map and presses: the chips, the map buttons, the search pill, a phone's floating Analyze. The three roles are the whole scale (record [0399](architectural-decision-records/0399-one-radius-scale.md)) |
 | `TAP.action` | Button-shaped tap target: 32px tall and 44 wide on coarse pointers (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
 | `TAP.row` | Left-aligned tap target: 32px height on coarse pointers |
 | `TAP.height` | Height-only tap target for already-laid-out content |
@@ -284,7 +283,8 @@ utilities and ride the same block as plain variables: the accent ring's glow
 | `panel` | slate-800 | `#eef2f9` | the panel, `SURFACE_SHEET`, `SURFACE_CARD`, the chart and table body |
 | `raised` / `raised-hover` | slate-700 / slate-600 | `#e1e6ee` / `#d4dae3` | `MENU.active`, the results bar, the table head, `BUTTON_SECONDARY`, `CHIP.rest`, `ICON_FRAMED` |
 | `highlight` | slate-600 at 50% | `#d4dae3` | a search result under the keyboard |
-| `floating` | slate-800 | `#f8f9ff` | `SURFACE_FLOATING` at 95%, and `SURFACE_CHIP_CARD` opaque |
+| `floating` | slate-800 | `#f8f9ff` | `SURFACE_FLOATING` at 95%, and `SURFACE_CHIP_CARD.key` opaque |
+| `menu` | halfway from slate-800 to slate-700 | `#f8f9ff` | `SURFACE_CHIP_CARD.menu`: a step over the panel in dark, where on raised the soft ink would read under 4.5:1, and the floating fill in light, already over its panel (record [0406](architectural-decision-records/0406-a-menu-stands-a-step-lighter.md)) |
 | `recessed` | slate-900 | `#ffffff` | `RECESSED_FILL` and every well that composes it |
 | `rule` | slate-700 | `#c2c8d1` | `SURFACE_DIVIDER` |
 | `frame` | slate-600 | `#9aa0a8` | a phone sheet's top rule, the results sheet's strip, a popup's inner rules (`--popup-rule`). No floating card wears it: 1.93:1 dark and 2.51:1 light on a card's own fill, under the 3:1 a boundary owes (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
@@ -308,9 +308,9 @@ below. `SWATCH_CHIP` keeps `text-slate-900` in both themes on purpose: its
 letter stands on the smoke key's own chip colour, which does not change.
 
 **The menu.** `ThemeMenu` is a round button (`MENU_TRIGGER.header`, the
-framed header face with the one trigger's states) beside the close button at
-a desk and beside Done in a phone's Controls sheet title row; no other sheet
-shows it. It is `MenuSelect` in the `header` shape: it wears the current
+framed header face with the one trigger's states) at the end of the panel's
+footer at both widths, after the four links (record
+[0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md)). It is `MenuSelect` in the `header` shape: it wears the current
 choice's glyph, a sun and a moon split by a diagonal for System, a sun for
 Light and a moon for Dark, is
 named `Theme` and the choice, and opens the one menu with System, Light and
@@ -781,7 +781,11 @@ sees one banner and expects a press anywhere on it to select its text rather
 than drag the map (record [0268](architectural-decision-records/0268-the-corner-credits-the-basemap-in-each-providers-words.md)). The line sets the
 library's 20px line (`leading-5`), which its controls lose outside the map's
 container, so the scale keeps its 22px box and the line is 27px tall
-(measured 2026-10-21, `e2e/deskCorner.spec.ts`). The zoom pair is one
+(measured 2026-10-21, `e2e/deskCorner.spec.ts`). Its twin stands in the
+opposite corner: the app's logo and name (`MAP_BRAND`), flush, frosted,
+rounded on its free corner and on the same lift, so the name stays on screen
+with the controls card shut; it takes no press (record
+[0405](architectural-decision-records/0405-the-apps-mark-stands-in-a-desk-maps-corner.md)). The zoom pair is one
 capsule (`MAP_ZOOM_PAIR`), whose halves light their glyph in the accent under
 the pointer, as every map button does (record
 [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)). The chip row holds Legend and then Layers at both
@@ -810,7 +814,10 @@ pressed (`MAP_PILL_FIELD`). Each is the role's, never a `touch:` utility at a
 call site.
 
 Analyze is Material's extended floating action button: 56px tall, 16px off
-the right edge and off whatever it stands on, a 16px corner, the call to
+the right edge and off whatever it stands on, a pill like every other control
+on the map, where Material's 16px corner was the one radius off the app's
+three roles (record
+[0399](architectural-decision-records/0399-one-radius-scale.md)), the call to
 action's type on the accent fill (`ANALYZE_SPLIT.fab`, `runFab`), with the
 message count as its second half when there is one. Its three words (`Analyze`,
 `Analyzing…`, `Try again`; record 0169) stand in one grid cell, so it is as
@@ -960,7 +967,14 @@ Record: [0259](architectural-decision-records/0259-phone-results-sheet-drags-to-
 
 The results table's Name column sticks at the left edge on an opaque fill
 (`TABLE.stickyNameCell`, `TABLE.stickyNameHead`), with the row's hover tint
-laid over it as a gradient. On a phone it opens no wider than 34% of the
+laid over it as a gradient. At a desk the checkbox, rank and score columns
+stick beside it on the same fill (`TABLE.stickyDesk`), each at the offset
+`useStickyColumns` measures; on a phone Name sticks alone (record
+[0397](architectural-decision-records/0397-sticky-columns-by-width.md)).
+Every header sets its unit beside its name in the micro step
+(`TABLE.headUnit`, record
+[0396](architectural-decision-records/0396-every-header-keeps-its-unit-inline.md)).
+On a phone Name opens no wider than 34% of the
 sheet (`TABLE.nameCap`), and a longer name wraps to a second line
 (`TABLE.nameText`; record [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md)). A name, a number that
 links to Windy and a footnote mark are links in their text's own colour

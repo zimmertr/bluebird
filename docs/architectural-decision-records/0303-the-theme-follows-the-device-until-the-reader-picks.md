@@ -1,6 +1,6 @@
 # 0303. The theme follows the device until the reader picks one, from a menu of System, Light and Dark
 
-- Status: Accepted. Supersedes [0158](0158-light-theme-behind-semantic-tokens.md) in part: its dark default and its two-way switch
+- Status: Accepted. Supersedes [0158](0158-light-theme-behind-semantic-tokens.md) in part: its dark default and its two-way switch; amended by the menu standing in the panel's footer, record [0402](0402-the-theme-menu-stands-in-the-footer.md)
 - Date: 2026-11-16
 - Decider: the maintainer (TJ), who asked for it on 2026-10-31 by filing #843, and chose the menu, the strings and no migration on 2026-11-16, and the split sun and moon for System the same day, in a lab of fifteen glyphs
 - Issues and PRs: #843

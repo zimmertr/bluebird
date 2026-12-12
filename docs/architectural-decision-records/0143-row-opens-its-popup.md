@@ -1,6 +1,6 @@
 # 0143. A press on a results row opens its marker's popup, and a phone's sheet drops to its bar first
 
-- Status: Accepted
+- Status: Accepted; amended by an Add on a phone raising the folded results first, record [0392](0392-add-raises-a-phones-folded-results.md)
 - Date: 2026-10-14
 - Decider: the maintainer (TJ), on issue #696, 2026-10-14; the popup's remove the same evening, and its rule that night
 - Issues and PRs: #696, #708, #336, #536

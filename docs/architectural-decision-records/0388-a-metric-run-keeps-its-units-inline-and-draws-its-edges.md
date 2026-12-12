@@ -1,6 +1,6 @@
 # 0388. A metric's run keeps its units on one line and draws its edges
 
-- Status: Accepted; amends [0367](0367-the-results-table-groups-its-headings-bands-its-rows-and-names-the-best-window.md) (the metric heading's rule and alignment) and [0304](0304-the-refreshed-look-and-a-denser-table.md) (a unit stays on its name's line inside a metric's run)
+- Status: Accepted; amends [0367](0367-the-results-table-groups-its-headings-bands-its-rows-and-names-the-best-window.md) (the metric heading's rule and alignment) and [0304](0304-the-refreshed-look-and-a-denser-table.md) (a unit stays on its name's line inside a metric's run); amended by every header keeping its unit inline, record [0396](0396-every-header-keeps-its-unit-inline.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: units inline everywhere, and each run's own rule with a stronger line at its edges
 - Issues and PRs: PR #1048

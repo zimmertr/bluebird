@@ -1,6 +1,6 @@
 # 0390. A chart always keeps one panel, and no metric is forced
 
-- Status: Accepted; amends [0365](0365-the-score-is-a-metrics-row-and-no-chart-is-forced.md) (an empty chart is no longer allowed; the ranking still holds no slot)
+- Status: Accepted; amends [0365](0365-the-score-is-a-metrics-row-and-no-chart-is-forced.md) (an empty chart is no longer allowed; the ranking still holds no slot); amended by the ranked metric's chart leading and held, record [0400](0400-the-ranked-metrics-chart-leads-and-is-held.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: always keep one chart, its × greyed and its Metrics button held, swappable for any metric
 - Issues and PRs: PR #1048

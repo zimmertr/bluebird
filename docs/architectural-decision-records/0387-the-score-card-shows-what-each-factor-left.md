@@ -1,6 +1,6 @@
 # 0387. The score card shows what each factor left, and says what the score does not read
 
-- Status: Accepted; amends [0366](0366-the-card-explains-the-score-and-a-scoring-page-has-the-rule.md) (the factor lines, the total, and the info card's text)
+- Status: Accepted; amends [0366](0366-the-card-explains-the-score-and-a-scoring-page-has-the-rule.md) (the factor lines, the total, and the info card's text); amended by the safety line leading the info card and the Scoring link as its footer, record [0394](0394-the-safety-line-leads-the-scoring-card.md); amended by one shared bar with a row per loss, record [0398](0398-the-score-card-draws-one-bar-and-a-row-per-loss.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: the factor lines read what each factor left with bars to match and no `Points lost` total; the info card says what the score does not read; `Analyzed:` and a section heading's name follow record 0383; the (i) stands a space from its name. Claude chose the details below the line marked as such
 - Issues and PRs: PR #1048, #1055, #1062

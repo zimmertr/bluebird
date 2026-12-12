@@ -1,6 +1,6 @@
 # 0383. Every key and value follows one rule
 
-- Status: Accepted
+- Status: Accepted; amended by the time line's value set in the quieter ink, italic, with only its key semibold, record [0391](0391-a-cards-time-line-is-italic-in-the-quieter-ink.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, from the round two plan page, choosing the rule the marker card's rows set on 2026-11-03
 - Issues and PRs: PR #1048
