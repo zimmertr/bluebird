@@ -24,7 +24,7 @@
 // the popup bodies that compose it, because a string module is unit-testable
 // without pulling maplibre-gl into a node test.
 import { chevronMarkup, externalLinkMarkup, gripMarkup, infoMarkup } from '../../iconPaths'
-import { BUTTON_ACCENT, CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_TITLE_ROW } from '../../styles'
+import { BUTTON_ACCENT, CARD, CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, TEXT } from '../../styles'
 import { AGGREGATE } from '../../metrics'
 import type { PopupGrid, PopupGridCell } from './popupRows'
 import { clamp, isFiniteNumber } from '../numbers'
@@ -577,14 +577,6 @@ export function hourStrip(days: readonly (readonly StripHour[])[]): string {
   return `<div aria-hidden="true" style="display:flex;gap:4px;height:${STRIP_HEIGHT_PX + 4}px;margin:6px 0">${shown.map(day).join('')}</div>`
 }
 
-/**
- * A ranked card's footer, under every section (record 0366): when the report
- * was analyzed, which belongs to the score as much as to the forecast, so it
- * stays when either is folded. `inner` is an `updatedLine`.
- */
-export function cardFooter(inner: string): string {
-  return `<div style="margin-top:${SECTION_GAP}">${inner}</div>`
-}
 
 /**
  * Between two facts: a space and a little more, with no mark in it (PR 1048,
@@ -691,8 +683,8 @@ export interface CardSection {
  */
 export function sectionHeading(layer: string, name?: string): string {
   return name
-    ? `<span style="${BOLD}">${layer}:</span> <span style="${LABEL_COLOR}">${name}</span>`
-    : `<span style="${BOLD}">${layer}</span>`
+    ? `<span class="${CARD_SECTION.name}">${layer}:</span> <span class="${TEXT.caption}">${name}</span>`
+    : `<span class="${CARD_SECTION.name}">${layer}</span>`
 }
 
 /**
@@ -737,7 +729,7 @@ export function cardSection({ key, layer, name, warning = false, link = null, in
   // right after it, the fold still at the band's far edge. The button's box
   // pulls back over the row's gap, so its glyph stands a space's width after
   // the name, inside the box's own padding (record 0387).
-  const text = `<div style="${info ? 'flex:0 1 auto' : 'flex:1'};min-width:0;${INK_COLOR};${ONE_LINE}">${sectionHeading(layer, name)}</div>`
+  const text = `<div style="${info ? 'flex:0 1 auto' : 'flex:1'};min-width:0;${ONE_LINE}">${sectionHeading(layer, name)}</div>`
   const about = info
     ? `<button type="button" ${info.attr} data-popup-glyph class="${CARD_FOLD}" aria-label="${info.label}" ` +
       `style="color:${HEADER_ICON_COLOR};margin-left:-6px;margin-right:auto">${infoMarkup()}</button>`
@@ -745,11 +737,14 @@ export function cardSection({ key, layer, name, warning = false, link = null, in
   const fold =
     `<button type="button" ${CARD_FOLD_ATTR}="${key}" data-popup-glyph class="${CARD_FOLD}" ` +
     `aria-expanded="${open}" aria-label="${layer}" style="color:${HEADER_ICON_COLOR}">${chevronMarkup(!open)}</button>`
+  // The controls card's section heading (`CARD_SECTION`, record 0416): the
+  // 32px row on the heading band, run over the body's sides to the card's
+  // edges, the name in its type.
   const heading =
-    `<div style="display:flex;align-items:center;gap:6px;min-height:24px;margin:0 -${BODY_SIDE};padding:0 ${BODY_SIDE};background:${fill}">` +
+    `<div class="${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}" style="background:${fill}">` +
     `${mark}${text}${about}${link ? linkIcon(link) : ''}${fold}</div>`
   return open
-    ? `${heading}<div style="padding-top:${SECTION_BODY_GAP}">${body}</div>`
+    ? `${heading}<div class="${CARD_SECTION.body}">${body}</div>`
     : `${heading}<div aria-hidden="true" style="height:0;overflow:hidden;visibility:hidden">${FOLDED_START}${body}${FOLDED_END}</div>`
 }
 
@@ -777,12 +772,6 @@ export const WARNING_BAND_COLOR = 'var(--popup-warn-band)'
  * warning heading whatever the name after it does.
  */
 const WARNING_SLOT = 'flex:none;width:1.5em;text-align:center;line-height:1'
-
-/** The body's sides, which a heading runs through to reach the card's edges. */
-const BODY_SIDE = '10px'
-
-/** Between a section's heading and the body under it. */
-const SECTION_BODY_GAP = '4px'
 
 /** Between one section and the next: the card's surface, which the two bands stand apart on. */
 export const SECTION_GAP = '8px'
@@ -979,8 +968,10 @@ export const GRID_COMPACT_LABEL_GAP_PX = 6
  * these stand as ceilings.
  */
 export const WIDEST_GRID_PX = 360
-/** The result card's body padding a side, `popupCard`'s 10px. */
-export const RESULT_CARD_PAD_PX = 10
+/** The result card's body padding a side, `CARD.side`'s 16px (record 0416). */
+export const RESULT_CARD_PAD_PX = 16
+/** The same on a map under 412px, where the grid takes its compact insets (`CARD.narrow`). */
+export const RESULT_CARD_NARROW_PAD_PX = 10
 
 /**
  * Whether a result card on a map this wide takes the compact insets: when its
@@ -1117,18 +1108,19 @@ export function bodyContentHeight(body: HTMLElement): number {
  * held that a tall card was easier to live with than one scrolled inside a
  * map that itself scrolls; on a phone the tall card covered the controls.
  */
-export const POPUP_MAX_WIDTH_PX = 280
+export const POPUP_MAX_WIDTH_PX = 292
 
 /**
- * How wide a ranked destination's popup may get: 381px, or the map less 10px
+ * How wide a ranked destination's popup may get: 393px, or the map less 10px
  * a side where the map is narrower (TJ, 2026-10-08; 366px until the card took
- * the app's wider face, 2026-10-22, and 374px until its grid's row heads went
- * to 600). The last 7px are the bold heads' cost: `Precipitation (in/hr)`
- * measured 115.52px at 600 against 109.03px at 400 (Chrome on macOS,
- * 2026-11-04).
+ * the app's wider face, 2026-10-22, 374px until its grid's row heads went
+ * to 600, and 381px until the card's body took the controls card's 16px
+ * sides for its 10px, record 0416, 2026-12-11). The 7px before that are the
+ * bold heads' cost: `Precipitation (in/hr)` measured 115.52px at 600 against
+ * 109.03px at 400 (Chrome on macOS, 2026-11-04).
  *
  * Its grid is wider than any other popup's, `WIDEST_GRID_PX`, and the body
- * has the card less 10px a side. On a 360px phone the card is 340px, 94% of
+ * has the card less 16px a side. On a 360px phone the card is 340px, 94% of
  * the map, which reverses the four-fifths share `popupWidth` keeps for the
  * other popups; TJ accepted the cost for one grid over two. There the bands
  * take their compact insets (`compactGrid`) and a two-digit total fits; only
@@ -1141,7 +1133,7 @@ export const POPUP_MAX_WIDTH_PX = 280
  * section's heading, and only a heading longer than the cap is cut with its
  * ellipsis (`popupCard`).
  */
-export const RESULT_POPUP_MAX_WIDTH_PX = 381
+export const RESULT_POPUP_MAX_WIDTH_PX = 393
 
 /**
  * The narrowest any card on the map is, whatever the map's width (#832, TJ
@@ -1229,6 +1221,14 @@ export interface PopupCard {
   body?: string
   /** One button (`cardButton`), at the end of the title row, left of the ×. */
   action?: string
+  /**
+   * The card's foot, under the body and outside its scroll, on a rule
+   * (`CARD.foot`, record 0416): a ranked card's `Analyzed:` line, which
+   * belongs to the score as much as to the forecast, so it stays whichever
+   * is folded (record 0366). Markup the caller escaped, usually an
+   * `updatedLine`.
+   */
+  foot?: string
 }
 
 /**
@@ -1292,24 +1292,28 @@ export interface PopupCard {
  * on the band's end on a card with no body, where the close lane keeps the
  * facts clear of it.
  */
-export function popupCard({ title, link = null, meta = '', body = '', action = '' }: PopupCard): string {
+export function popupCard({ title, link = null, meta = '', body = '', action = '', foot = '' }: PopupCard): string {
+  // The body's sides and the foot are the controls card's (`CARD`, record
+  // 0416). A card with a foot ends on it, the grip standing over the foot's
+  // end, so its body keeps no room of its own for the grip.
   const content = body
-    ? `<div ${POPUP_BODY_ATTR} class="${CARD_BODY_END}" style="${POPUP_BODY_SIZE};padding-top:8px;padding-left:${BODY_SIDE};padding-right:${BODY_SIDE};box-sizing:border-box;overflow-x:auto">${body}</div>`
+    ? `<div ${POPUP_BODY_ATTR} class="${CARD.side} ${CARD.narrow} pt-2 ${foot ? '' : CARD_BODY_END}" style="${POPUP_BODY_SIZE};box-sizing:border-box;overflow-x:auto">${body}</div>`
     : ''
+  const footer = foot ? `<div class="${CARD.foot} ${CARD.narrow}">${foot}</div>` : ''
   const button = action ? `<span style="display:flex;flex:none;margin-left:auto;margin-right:${ACTION_CLEAR}">${action}</span>` : ''
   // A band with a body under it ends on a rule and a shadow, its bottom
   // corners square against the body. A card with no body is its band alone,
   // rounded at every corner as the card is, with nothing under it to rule
   // off: square corners and an edge there read as a foot hanging off the
   // card (TJ, 2026-11-04).
-  const end = body
-    ? `border-bottom:1px solid ${HEADER_EDGE_COLOR};box-shadow:0 1px 3px ${HEADER_SHADOW_COLOR};border-radius:8px 8px 0 0`
-    : 'border-radius:8px'
+  // The head band (`CARD.head`), its corners the card's; a card with no body
+  // is its band alone, every corner rounded and nothing under it to rule off.
+  const head = body ? CARD.head : 'bg-heading-band rounded-xl'
   return `<div style="${POPUP_LEADING};position:relative;min-width:${POPUP_MIN_WIDTH_PX}px">
-    <div style="background:${HEADER_BAND_COLOR};${end};padding:${CLOSE_INSET} var(--popup-close-lane, 2rem) 8px 10px">
+    <div class="${head} pl-4 @max-[412px]:pl-2.5 pb-2" style="padding-top:${CLOSE_INSET};padding-right:var(--popup-close-lane, 2rem)">
       <div class="${CARD_TITLE_ROW}" style="${TITLE_ROW}"><strong style="${TITLE_TEXT}">${title}</strong>${link ? linkIcon(link) : ''}${button}</div>
       ${meta}
-    </div>${content}${resizeHandle()}
+    </div>${content}${footer}${resizeHandle()}
   </div>`
 }
 
@@ -1368,11 +1372,12 @@ const TITLE_TEXT = `min-width:0;${BOLD};${ONE_LINE}`
  * of the panel's rule and the shade the app's scroll shadows wear (TJ,
  * 2026-10-08, option H of eight). It replaced a sky-100 band, which was the
  * one light blue surface in an app of slate, and sky is the accent that says
- * a thing acts. Every text on it is pinned in `styles.test.ts`.
+ * a thing acts. Drawn by `CARD.head` since record 0416; these name its fill
+ * and edge for the measurements in `styles.test.ts`, which pin every text on
+ * it.
  */
 export const HEADER_BAND_COLOR = 'var(--popup-band)'
 export const HEADER_EDGE_COLOR = 'var(--popup-line)'
-const HEADER_SHADOW_COLOR = 'var(--popup-shadow)'
 
 /**
  * The link-out glyph on the band, in the label grey at rest, as the results

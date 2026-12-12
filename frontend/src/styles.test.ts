@@ -49,6 +49,7 @@ import {
   CARD_BODY_END,
   CARD_FOLD,
   CARD_RESIZE,
+  CARD,
   CARD_SECTION,
   SECTION_HEAD_ROW,
   CARD_TITLE_ROW,
@@ -501,7 +502,7 @@ describe('the reading tier', () => {
   // card does (TJ, 2026-12-11; record 0386): the same fill, rule and shade,
   // and it clips to the menu card's corners so the band follows them.
   it("heads the score's info card with the chart card's band", () => {
-    const band = ['bg-band', 'border-b', 'border-rule', 'shadow-[0_1px_3px_var(--scroll-shade)]']
+    const band = ['bg-heading-band', 'border-b', 'border-rule', 'shadow-[0_1px_3px_var(--scroll-shade)]']
     for (const recipe of [CHART_CARD.head, SCORE_INFO_CARD.head]) expect(words(recipe)).toEqual(expect.arrayContaining(band))
     expect(words(SCORE_INFO_CARD.card)).toEqual(expect.arrayContaining(['overflow-hidden', 'rounded-[inherit]']))
   })
@@ -1882,8 +1883,7 @@ describe('tap targets', () => {
   it('keeps a round or square button as wide as it is tall', () => {
     expect(MENU_TRIGGER.header).not.toContain(TAP.action)
     expect(MENU_TRIGGER.header).not.toMatch(/touch:(min-)?[hw]-/)
-    expect(px(MENU_TRIGGER.header, 'h')).toBe(24)
-    expect(px(MENU_TRIGGER.header, 'w')).toBe(24)
+    expect(words(MENU_TRIGGER.header)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
     expect(TRANSPORT_PLAY).not.toContain('min-w')
     expect(TRANSPORT_PLAY.split(' ')).toEqual(expect.arrayContaining(['h-7', 'w-7', 'touch:h-8', 'touch:w-8']))
     // The speed beside it stands as tall on every key, at one snug width that
@@ -1912,14 +1912,13 @@ describe('tap targets', () => {
       expect(w).toEqual(expect.arrayContaining(['before:left-1/2', 'before:top-1/2', 'before:-translate-x-1/2', 'before:-translate-y-1/2']))
     }
     expect(MENU_TRIGGER.square).toContain('before:size-6')
-    // The theme button among the footer's links (record 0407): 24px framed,
-    // its glyph the 14px inline step in the links' ink, with the same press.
+    // The theme button in the controls card's head, where a map card's ×
+    // stands (record 0416): the ×'s face, 22px framed with a 16px glyph in
+    // the framed ink, 32px under a finger, with the same press.
     const theme = words(MENU_TRIGGER.header)
     expect(theme).toEqual(expect.arrayContaining(['before:size-6', 'touch:before:size-8']))
-    expect(theme).toEqual(expect.arrayContaining(ICON.inline.split(' ').map((c) => `[&>svg]:${c}`)))
-    expect(words(LINK)).toContain('text-ink-mid')
-    expect(theme).toContain('text-ink-mid')
-    expect(theme).not.toContain('text-ink-soft')
+    expect(theme).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8', '[&>svg]:size-4', 'text-ink-soft']))
+    for (const c of words(ICON_FRAMED.button).filter((w) => /^(size-|touch:size-|border|bg-|text-ink|rounded)/.test(w))) expect(theme).toContain(c)
   })
 
   // A framed button stands by itself in a raised square with a frame; a
@@ -5007,19 +5006,21 @@ describe('the panel frame', () => {
 
   // The controls at a desk are a card over the map (record 0363), where
   // they were a column that pushed it. 392px, the search pill's width over
-  // it (TJ, 2026-12-11): 358px of content inside the body's padding, more
-  // than the phone's 327px every control's width is measured at.
+  // it (TJ, 2026-12-11): 360px of content inside the body's padding, more
+  // than the phone's 327px every control's width is measured at. Its edge is
+  // a ring outside the box, as a map card's is (`CARD.frame`, record 0416),
+  // so it takes none of that width.
   it('stands the desk controls as a card over the map, at the panel\'s content width', () => {
     const width = Number(DESK_CARD.card.match(/(?:^|\s)w-\[(\d+)px\](?=\s|$)/)?.[1])
     expect(width).toBe(DESK_CARD_W_PX)
-    expect(width - 2 - 32).toBeGreaterThan(327)
+    expect(width - 32).toBeGreaterThan(327)
     expect(DESK_CARD_REACH_PX).toBe(MAP_EDGE_INSET_PX + width)
     const card = words(DESK_CARD.card)
-    // The panel's fill, so every ratio measured on the panel holds, with a
-    // floating box's edge, corners and shadow.
-    expect(card).toEqual(
-      expect.arrayContaining(['relative', 'pointer-events-auto', 'bg-panel', 'border', RADIUS.surface, ELEVATION.raised]),
-    )
+    // The panel's fill, so every ratio measured on the panel holds, in a map
+    // card's frame: its ring, its corners and the overlay step (record 0416).
+    expect(card).toEqual(expect.arrayContaining(['relative', 'pointer-events-auto', 'bg-panel', ...words(CARD.frame)]))
+    expect(words(CARD.frame)).toEqual(['ring-1', 'ring-edge', RADIUS.surface, ELEVATION.overlay])
+    expect(card).not.toContain('border')
     // Never taller than the map less one inset over and under it and the
     // search row over it with its gap (PR 1048).
     expect(card).toContain(`max-h-[calc(100cqh-${(2 * MAP_EDGE_INSET_PX + 32 + 4) / 16}rem)]`)
@@ -5056,6 +5057,8 @@ describe('the panel frame', () => {
     expect(stepPx(DESK_CARD.body, 'px')).toBe(16)
     expect(CARD_SECTION.bleed).toBe('-mx-4')
     expect(words(CARD_SECTION.head)).toContain('px-4')
+    // A map card's section heading wears the same row (record 0416).
+    expect(words(CARD_SECTION.head)).toEqual(expect.arrayContaining(words(CARD_SECTION.row)))
     expect(panelSectionSource).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
     // The controls stand 12px under the band and 12px over the 8px to the
     // next band.
@@ -5337,11 +5340,12 @@ describe('the chart card', () => {
     expect([ratio(dark('heading-band'), dark('panel')), ratio(light('heading-band'), light('panel'))]).toEqual([1.18, 1.18])
   })
 
+  // On the heading band since record 0416, a step darker in light.
   it('reads the title and the label ink on the band above AA in both themes', () => {
-    const on = (ink: string) => [ratio(dark(ink), dark('band')), ratio(light(ink), light('band'))]
+    const on = (ink: string) => [ratio(dark(ink), dark('heading-band')), ratio(light(ink), light('heading-band'))]
     expect([on('ink-strong'), on('ink-soft')]).toEqual([
-      [12.39, 14.42],
-      [4.71, 7.89],
+      [12.39, 12.88],
+      [4.71, 7.05],
     ])
   })
 })

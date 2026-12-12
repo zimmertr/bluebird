@@ -396,3 +396,4 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0413](0413-desk-only-sticky-heads-stick.md) | A desk-only stuck head sticks | 2026-12-11 | Accepted; amends 0397 | `STYLES.md` |
 | [0414](0414-the-phones-score-i-stands-beside-the-name.md) | The phone's score (i) stands beside the name | 2026-12-11 | Accepted; amends 0386, 0366 | `components/` guide: `MetricsTable.tsx` |
 | [0415](0415-a-card-on-the-map-fades-like-a-menu.md) | A card on the map fades like a menu | 2026-12-11 | Accepted | `map/` guide: `popupMotion.ts` |
+| [0416](0416-one-card-anatomy-for-the-controls-and-the-map.md) | One card anatomy for the controls and the map | 2026-12-11 | Accepted; amends 0407, 0222, 0266 | `STYLES.md`; `utils/popup/` guide |

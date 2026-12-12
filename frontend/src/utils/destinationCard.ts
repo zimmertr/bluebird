@@ -56,7 +56,6 @@ import { type GroundState, SLOPE_FACT_CH, slopeFact } from './popup/groundFact'
 import {
   bodyLines,
   cardButton,
-  cardFooter,
   cardSection,
   cardSections,
   escapeHtml,
@@ -525,8 +524,9 @@ export function destinationPopupHtml(s: CardSubject, view: CardView = {}): strin
   // When the report was analyzed closes a ranked card, under both its
   // sections, so a folded one does not take it along (record 0366).
   const analyzed = s.kind === 'ranked' && sections.length > 0 ? updatedAt(view.analyzedAtMs) : null
-  const footer = analyzed ? cardFooter(updatedLine(escapeHtml(analyzed), ANALYZED)) : ''
+  const foot = analyzed ? updatedLine(escapeHtml(analyzed), ANALYZED) : ''
   // The button stands in the title row whatever is under the band (TJ,
-  // 2026-11-04), so a card with no section is its band alone.
-  return popupCard({ ...header, body: cardSections(sections) + footer, action: button })
+  // 2026-11-04), so a card with no section is its band alone. The analyzed
+  // line is the card's foot, on its rule (`CARD.foot`, record 0416).
+  return popupCard({ ...header, body: cardSections(sections), action: button, foot })
 }

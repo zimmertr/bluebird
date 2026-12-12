@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { TUTORIAL_PATH } from '../utils/tourSteps'
-import { LINK, LINK_INERT, PANEL_EDGE, TEXT } from '../styles'
+import { CARD, LINK, LINK_INERT, TEXT } from '../styles'
 import { SCORING_PATH } from './ScoreRule'
 
 interface Props {
@@ -11,16 +11,17 @@ interface Props {
   // A phone, where the footer is the last thing in the Controls sheet's
   // scrolling body, under the rule the sheet's stack draws between sections.
   phone?: boolean
-  /** The theme menu, at the row's end (PR 1048; the maintainer, 2026-12-11). */
+  /** A phone's theme menu, at the row's end; a desk's stands in the card's head (record 0416). */
   theme?: ReactNode
 }
 
 /**
- * The panel's footer: the four document links, and the theme menu at the
- * row's end. Analyze and its messages stand on the map at either width
- * (`AnalyzeSplit`, record 0377), so the panel ends in the pages a reader may
- * want beside it. The theme left the card's header with its close button
- * (PR 1048), so the header is the name alone.
+ * The panel's footer: the four document links, and on a phone the theme
+ * menu at the row's end. Analyze and its messages stand on the map at either
+ * width (`AnalyzeSplit`, record 0377), so the panel ends in the pages a
+ * reader may want beside it. At a desk it is the card's foot (`CARD.foot`,
+ * record 0416), as a map card's is, and the theme stands in the card's head
+ * where a map card's × does.
  */
 export default function PanelFooter({ onTutorial, tutorialWaits = false, phone = false, theme }: Props) {
   // A plain click starts the tour over this page; a modified click or a
@@ -38,7 +39,7 @@ export default function PanelFooter({ onTutorial, tutorialWaits = false, phone =
   }
 
   return (
-    <div className={`flex items-center gap-3 ${phone ? '' : `px-4 py-2 border-t ${PANEL_EDGE}`}`}>
+    <div className={`flex items-center gap-3 ${phone ? '' : CARD.foot}`}>
       {/* Each label goes to its own page. The privacy copy used to open a
           dialog here, which meant it had no URL and the Terms link next to it
           pointed at the privacy page anyway. The pages open in a new tab so

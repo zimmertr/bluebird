@@ -12,7 +12,7 @@ import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { DEFAULT_LIMIT } from '../utils/urlState'
 import { forecastModel, place, refusalPanel } from '../testSupport/fixtures'
 import { render } from '../testSupport/render'
-import { CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_MARK, PANEL_BODY, PANEL_SECTIONS } from '../styles'
+import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_MARK, PANEL_BODY, PANEL_SECTIONS } from '../styles'
 import type { ActionWord } from '../utils/analysis/analyzeGate'
 
 // The panel's contract with its reader (record 0377): Analyze, which stands
@@ -481,13 +481,23 @@ describe('in a desk\'s card', () => {
     ...over,
   })
 
+  // The head is a map card's: its band, and the theme button where a map
+  // card's × stands (record 0416). The footer is the card's foot.
+  it("heads the card as a map card is headed, the theme in the ×'s corner", () => {
+    render(<Panel card={card(['destinations'])} theme={<button type="button">Theme</button>} />)
+    const theme = screen.getByRole('button', { name: 'Theme' })
+    expect(theme.parentElement!.className).toBe(CARD.corner)
+    expect(theme.parentElement!.parentElement!.className).toBe(`relative ${CARD.head} flex flex-shrink-0`)
+    expect(screen.getByRole('link', { name: 'Terms' }).closest('div')!.className).toContain(CARD.foot)
+  })
+
   it('shows the open sections and the others as their summary line', () => {
     render(<Panel card={card(['destinations', 'forecast'])} />)
     expect(head('destinations').getAttribute('aria-expanded')).toBe('true')
     expect(head('destinations').textContent).toBe('Destinations')
     expect(head('forecast').getAttribute('aria-expanded')).toBe('true')
     expect(bodyOf('destinations').className).toBe(CARD_SECTION.body)
-    // The card's own body and rule: a collapsed section is one 40px row.
+    // The card's own body: a collapsed section is one 32px row.
     expect(bodyOf('destinations').closest('section')?.parentElement?.className).toBe(
       `${DESK_CARD.body} ${CARD_SECTION.stack}`,
     )

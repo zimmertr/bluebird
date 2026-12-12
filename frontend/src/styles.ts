@@ -211,14 +211,14 @@ export const PROSE = {
 
 /**
  * The marker card's header band (record 0215), as the app's own cards draw
- * it: the band fill halfway from the panel to the raised step, over the
- * panel's rule and the 0 1px 3px shade the scroll shadows wear, so a card
- * the app draws and a card the map draws read as one family. The chart's
- * hover card wears it (`CHART_CARD.head`), and so does the score's info card
- * (`SCORE_INFO_CARD.head`, TJ 2026-12-11; record 0386), which was flat until
- * then beside the marker card it explains.
+ * it: the heading band's fill (`heading-band`, a step darker in light, where
+ * the plain band vanished; record 0411), over the panel's rule and the
+ * 0 1px 3px shade the scroll shadows wear, so a card the app draws and a card
+ * the map draws read as one family. The chart's hover card wears it
+ * (`CHART_CARD.head`), the score's info card (`SCORE_INFO_CARD.head`, TJ
+ * 2026-12-11; record 0386), and every card through `CARD.head` (record 0416).
  */
-const CARD_HEAD_BAND = 'bg-band border-b border-rule shadow-[0_1px_3px_var(--scroll-shade)]'
+const CARD_HEAD_BAND = 'bg-heading-band border-b border-rule shadow-[0_1px_3px_var(--scroll-shade)]'
 
 /**
  * The line over the results table naming the best window most rows share
@@ -604,6 +604,45 @@ export const SURFACE_CHIP_CARD = {
  * same line a card's border does.
  */
 export const POPUP_FACE = `ring-1 ring-edge ${RADIUS.surface} ${ELEVATION.overlay}`
+
+/**
+ * One card's anatomy, worn by the controls card at a desk and by every card
+ * on the map alike (record 0416), so the two cannot drift apart again: the
+ * maintainer found them close but not the same, on 2026-12-11, and asked
+ * for one interface. The controls card composes these classes in React and
+ * a map card writes the same ones into its markup (`popupCard`,
+ * `cardSection` in `utils/popup/popupChrome.ts`); neither spells a value of
+ * its own for any part named here. Only their content differs: the controls
+ * card's title is the app's name and its foot the document links, a map
+ * card's title a place and its foot the italic line that says when it was
+ * analyzed.
+ *
+ * - `frame`: 12px corners, the 1px edge as a ring outside the box (a ranked
+ *   card's grid is held to the pixel, `POPUP_FACE`), and the overlay step.
+ * - `head`: the head band from edge to edge, its corners the card's.
+ * - `corner`: the head's top right, where a map card's × stands
+ *   (`map.css`, 0.375rem in) and the controls card's theme button.
+ * - `side`: 16px a side for the body, the head's title and the foot.
+ * - `narrow`: a map card's 10px sides on a map under 412px wide, the map
+ *   being a size container (`MAP_EDGE.publish`): there the ranked card is
+ *   the map less 10px a side, and 16px sides would leave its grid 308px on
+ *   a 360px phone, under the 318.2px a two-digit total needs, so it would
+ *   scroll sideways. 412px is where the widest grid stops fitting 16px
+ *   sides (`compactGrid`), so the sides narrow where the grid's insets do.
+ *   `narrowBleed` takes a section heading back over the narrower sides.
+ * - `foot`: a rule above, then the foot's one line at the sides.
+ *
+ * The section headings are `CARD_SECTION`'s.
+ */
+export const CARD = {
+  frame: POPUP_FACE,
+  head: `${CARD_HEAD_BAND} rounded-t-xl`,
+  corner: 'absolute top-1.5 right-1.5',
+  side: 'px-4',
+  narrow: '@max-[412px]:px-2.5',
+  narrowBleed: '@max-[412px]:-mx-2.5 @max-[412px]:px-2.5',
+  foot: 'border-t border-rule px-4 py-2',
+} as const
 
 /**
  * The accent, named by the jobs it does, because it does six.
@@ -2989,20 +3028,16 @@ export const PANEL_HEADER = {
 } as const
 
 /**
- * The face of the theme menu's trigger, which stood in the panel's header
- * beside its close button and in a phone's Controls sheet beside Done (#706,
- * #843), and since PR 1048 stands at the end of the panel's footer. The
- * framed role's face (record 0369) at 24px, with the 14px glyph of a mark in
- * a line (`ICON.inline`) in the links' ink (`LINK`), so it sits with the
- * footer's links rather than standing over them: at 32px with a 16px glyph it
- * was much larger than its neighbours (the maintainer's pick in the round
- * five lab, 2026-12-11; record 0407). `PRESS_24` keeps the press 24px on a
- * mouse and 32 under a finger, and its `relative` holds the words the button
- * hides for a screen reader inside it rather than in whatever box holds it,
- * where they could stretch a scroll box.
+ * The face of the theme menu's trigger, in the controls card's head where a
+ * map card's × stands (`CARD.corner`; the maintainer, 2026-12-11; record
+ * 0416), and the face of that ×: the framed role (record 0369) at 22px, 32px
+ * under a finger, its glyph 16px in the framed ink, as `ICON_FRAMED.button`
+ * draws the app's own ×. It stood at the end of the footer at 24px with the
+ * links' 14px glyph until then (record 0407). `PRESS_24` keeps the press 24px
+ * on a mouse and 32 under a finger, and its `relative` holds the words the
+ * button hides for a screen reader inside it.
  */
-const HEADER_FACE =
-  `${FRAMED_FACE.replace('text-ink-soft', 'text-ink-mid')} h-6 w-6 [&>svg]:h-3.5 [&>svg]:w-3.5 ${PRESS_24}`
+const HEADER_FACE = `${FRAMED_FACE} size-5.5 touch:size-8 [&>svg]:size-4 ${PRESS_24}`
 
 /**
  * Movement that answers a reader's action, at two speeds, and stops where
@@ -3074,7 +3109,7 @@ export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
     `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem)] ` +
-    `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised} ${MENU_MOTION} ` +
+    `bg-panel ${CARD.frame} ${MENU_MOTION} ` +
     // Out of the column while it fades (record 0412), where it stood: the bar's
     // 32px and the column's 4px under it. The chip row turns to stand under
     // the bar the moment the card shuts, and glides there over the fade.
@@ -3112,7 +3147,12 @@ export const DESK_CARD = {
 export const CARD_SECTION = {
   stack: '[&>*+*]:mt-2',
   bleed: '-mx-4',
-  head: `flex h-8 w-full items-center gap-2 px-4 text-left bg-heading-band ${FOCUS_RING_INSET}`,
+  /**
+   * The heading's row, which a map card's section heading wears too (record
+   * 0416): 32px, the name and its marks 8px apart, 16px inside the band.
+   */
+  row: 'flex h-8 items-center gap-2 px-4',
+  head: `flex h-8 items-center gap-2 px-4 w-full text-left bg-heading-band ${FOCUS_RING_INSET}`,
   name: 'text-xs font-bold text-ink-strong',
   body: 'pt-3 pb-3',
   summary: `${CAPTION} min-w-0 flex-1 truncate`,
@@ -4690,3 +4730,4 @@ export const CHART_GUTTER = {
   crossIdle: 'bg-panel group-hover:bg-accent',
   crossActive: 'bg-accent',
 } as const
+

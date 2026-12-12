@@ -8,7 +8,7 @@ import type { SectionFold } from './PanelSection'
 import type { PanelSectionId } from '../utils/controlsSummary'
 import { parseCustomCsv } from '../utils/customDestinations'
 import { distinctRows } from '../utils/customList'
-import { CARD_SECTION, CONTROLS_SHEET, DESK_CARD, PANEL_BODY, PANEL_EDGE, PANEL_HEADER, PANEL_SECTIONS, TEXT } from '../styles'
+import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, PANEL_BODY, PANEL_HEADER, PANEL_SECTIONS, TEXT } from '../styles'
 import { useScrollShadows } from '../hooks/useScrollShadows'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import { MetricFamily } from '../metrics'
@@ -93,7 +93,7 @@ interface Props {
   onAutoAnalyze: (step: Exclude<AutoAnalyzeStep, 'wait'>) => void
   onTutorial: () => void
   tutorialWaits?: boolean
-  /** The theme menu, which stands in the footer beside the links. */
+  /** The theme menu: in a desk's head where a map card's × stands, and at the end of a phone's footer (record 0416). */
   theme?: ReactNode
   maxLimit: number
   // Live polygon-area gate from /api/capabilities, same contract as maxLimit
@@ -192,7 +192,9 @@ export default function ControlPanel({
 
   // At a desk the footer is fixed under the scrolling body; on a phone it is
   // the body's last child (#696; record 0141).
-  const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} theme={theme} />
+  // The theme button stands in a desk's head, where a map card's × does
+  // (record 0416), and ends a phone's footer, whose sheet's head holds Done.
+  const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} theme={phone ? theme : undefined} />
 
   // A shut card draws nothing; its parts stay mounted. Each hidden part is
   // inert too, which is how the focus hand-off knows a control inside can no
@@ -210,7 +212,9 @@ export default function ControlPanel({
     <div data-menu-bound="" className="flex flex-col h-full min-h-0">
       {/* Header, at a desk: a phone's sheet carries its own (`AppDrawer`). */}
       {!phone && (
-        <div inert={shut} className={shut ? 'hidden' : `border-b ${PANEL_EDGE} flex flex-shrink-0`}>
+        // The map card's head band, its corners the card's (`CARD.head`,
+        // record 0416), with the theme button where a map card's × stands.
+        <div inert={shut} className={shut ? 'hidden' : `relative ${CARD.head} flex flex-shrink-0`}>
           <img
             src={logoUrl}
             alt=""
@@ -222,6 +226,7 @@ export default function ControlPanel({
             <h1 className={TEXT.appTitle}>Bluebird Forecast</h1>
             <p className={TEXT.caption}>Weather Window Finder</p>
           </div>
+          <div className={CARD.corner}>{theme}</div>
         </div>
       )}
 

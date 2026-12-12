@@ -1,6 +1,6 @@
 # 0407. The theme button sits with the footer's links
 
-- Status: Accepted; amends [0402](0402-the-theme-menu-stands-in-the-footer.md) (the button's size, glyph and ink)
+- Status: Accepted; amends [0402](0402-the-theme-menu-stands-in-the-footer.md) (the button's size, glyph and ink); amended by one card anatomy for the controls and the map, record [0416](0416-one-card-anatomy-for-the-controls-and-the-map.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 24, from the round five lab's export: footer's far right, framed 24px, 14px glyph, the links' ink
 - Issues and PRs: PR #1048
