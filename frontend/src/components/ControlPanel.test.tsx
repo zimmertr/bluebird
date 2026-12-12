@@ -423,18 +423,18 @@ describe('the messages', () => {
     const dismissEvent = vi.fn()
     const { user } = render(<Panel {...crowded} dismissEvent={dismissEvent} />)
     await user.click(badge())
-    await user.click(within(group('Did not load')).getByRole('button', { name: 'Dismiss notice' }))
+    await user.click(within(group('Failures')).getByRole('button', { name: 'Dismiss notice' }))
     expect(dismissEvent).toHaveBeenCalledExactlyOnceWith('error')
   })
 
   it('dismisses one message and keeps the rest', async () => {
     const { user } = render(<Panel {...crowded} />)
     await user.click(badge())
-    const [first] = within(group('Changed since the last analysis')).getAllByRole('button', { name: 'Dismiss notice' })
+    const [first] = within(group('Changes')).getAllByRole('button', { name: 'Dismiss notice' })
     await user.click(first)
     expect(badge().textContent).toBe('4')
-    expect(group('Changed since the last analysis').textContent).not.toMatch(/Forecast model/)
-    expect(group('Changed since the last analysis').textContent).toMatch(/Forecast range/)
+    expect(group('Changes').textContent).not.toMatch(/Forecast model/)
+    expect(group('Changes').textContent).toMatch(/Forecast range/)
   })
 
   // A blocker stands until the reader supplies what it asks: no × on its

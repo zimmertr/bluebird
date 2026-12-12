@@ -153,7 +153,7 @@ describe('AnalyzeSplit', () => {
     const dismiss = vi.fn()
     const { user } = render(<AnalyzeSplit {...props({ messages: panelMessages({ messages: MESSAGES, dismiss }) })} />)
     await user.click(count())
-    const failed = within(list()).getByRole('group', { name: 'Did not load' })
+    const failed = within(list()).getByRole('group', { name: 'Failures' })
     await user.click(within(failed).getByRole('button', { name: 'Dismiss notice' }))
     expect(dismiss).toHaveBeenCalledExactlyOnceWith('error:boom')
   })

@@ -162,9 +162,9 @@ describe('messageGroups', () => {
   it('stands the groups in block, fail, change, note order, each under its heading', () => {
     expect(GROUP_ORDER).toEqual(['block', 'fail', 'change', 'note'])
     expect(GROUP_HEADING).toEqual({
-      block: 'Before you analyze',
-      fail: 'Did not load',
-      change: 'Changed since the last analysis',
+      block: 'Blockers',
+      fail: 'Failures',
+      change: 'Changes',
       note: 'Notes',
     })
     // Caller order is note-first here; the groups must not follow it.

@@ -87,9 +87,9 @@ export const GROUP_ORDER: readonly MessageGroup[] = ['block', 'fail', 'change', 
 
 /** Each group's heading over its rows, approved by the maintainer (2026-12-11). */
 export const GROUP_HEADING: Record<MessageGroup, string> = {
-  block: 'Before you analyze',
-  fail: 'Did not load',
-  change: 'Changed since the last analysis',
+  block: 'Blockers',
+  fail: 'Failures',
+  change: 'Changes',
   note: 'Notes',
 }
 

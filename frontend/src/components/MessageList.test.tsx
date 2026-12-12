@@ -40,9 +40,9 @@ describe('MessageList', () => {
   it('stands the messages in four groups under their headings, in order inside each', () => {
     render(<MessageList messages={MESSAGES} onDismiss={() => {}} card={CARD} />)
     expect(groups().map((g) => g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby')!)!.textContent)).toEqual([
-      'Before you analyze',
-      'Did not load',
-      'Changed since the last analysis',
+      'Blockers',
+      'Failures',
+      'Changes',
       'Notes',
     ])
     expect(within(groups()[3]).getByText('Air quality data is missing for some destinations.')).toBeTruthy()
@@ -58,7 +58,7 @@ describe('MessageList', () => {
   // in the split reads the whole sentence.
   it('draws a change in its short words', () => {
     render(<MessageList messages={MESSAGES} onDismiss={() => {}} card={CARD} />)
-    const changes = within(list()).getByRole('group', { name: 'Changed since the last analysis' })
+    const changes = within(list()).getByRole('group', { name: 'Changes' })
     expect(changes.textContent).toContain('Forecast model')
     expect(changes.textContent).not.toContain('requires a new analysis')
   })

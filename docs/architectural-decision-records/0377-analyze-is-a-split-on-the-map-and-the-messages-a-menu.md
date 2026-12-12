@@ -15,7 +15,7 @@ PR #1048 moved the map's chrome onto chips and a search bar, and the message lis
 
 - **Analyze is one split control on the map at both widths.** At a desk it is the last chip in the Legend and Layers row; on a phone it stands where the floating Analyze stood. The run half is the accent fill, greyed while a blocker holds it. The count half shows the worst message's mark and the count, and opens the list. With no message the count half is not drawn.
 - **The controls card carries no Analyze.** Its foot keeps the four links.
-- **The list is a menu.** Messages are grouped under **Before you analyze** (blockers), **Did not load** (failed runs and layers), **Changed since the last analysis** and **Notes**. Each row is a mark, the words and an × for anything but a blocker. A desk's card hangs under the split at 340px; a phone's is a sheet headed Messages.
+- **The list is a menu.** Messages are grouped under **Blockers**, **Failures** (failed runs, checks, lists and layers), **Changes** and **Notes**, one word each so the four read alike (the maintainer, 2026-12-11). Each row is a mark, the words and an × for anything but a blocker. A desk's card hangs under the split at 340px; a phone's is a sheet headed Messages.
 - **A change since the last analysis lists under a short label**: Forecast range, Forecast model, Search area, Destination types or Destinations. Its sentence stays in the live region, so a screen reader still hears why.
 - **A kind is told by shape as well as colour.** An error is a disc with a bang, a warning a triangle, a note a ringed i, a change a dot in a halo in the accent's ink.
 

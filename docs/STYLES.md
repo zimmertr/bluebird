@@ -1164,8 +1164,7 @@ The over-cap refusal states the problem only ("This search covers N peaks. The a
 
 Every line the Analyze split's count opens is a row of the one list
 (`MessageList`): a mark, the words and, for anything but a blocker, an ×. The
-rows group under Before you analyze, Did not load, Changed since the last
-analysis and Notes, the way the Layers menu groups its rows, and the kind is
+rows group under Blockers, Failures, Changes and Notes, the way the Layers menu groups its rows, and the kind is
 told by the mark's shape and ink. A change lists under its short label, its
 sentence kept for the live region. The boxes the list used to stack, one
 tinted box per severity, are gone, since every other menu on the map is a
