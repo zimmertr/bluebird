@@ -614,7 +614,6 @@ describe('MenuBrowse', () => {
   const pick = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} \\d+ peaks?$`) })
   const noPick = (name: string) => screen.queryByRole('button', { name: new RegExp(`^${name} \\d+ peaks?$`) }) === null
   const star = (name: string) => screen.getByRole('button', { name: `Star ${name}` })
-  const about = (name: string) => screen.getByRole('button', { name: `About ${name}` })
 
   // The field reads its placeholder at rest and is named by its label and the
   // placeholder, since a name must hold the words a control shows (WCAG 2.5.3,
@@ -790,7 +789,8 @@ describe('MenuBrowse', () => {
     await user.keyboard('{ArrowDown}')
     expect(document.activeElement).toBe(pick('The Bulger List'))
     await user.keyboard('{End}')
-    expect(document.activeElement).toBe([...document.querySelectorAll('[data-browse-item]')].at(-1))
+    const items = document.querySelectorAll('[data-browse-item]')
+    expect(document.activeElement).toBe(items[items.length - 1])
     await user.keyboard('{Home}')
     expect(document.activeElement).toBe(region('Washington'))
     await user.keyboard('{ArrowUp}')
