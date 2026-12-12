@@ -876,7 +876,7 @@ function TimeSeriesChart({
           // A phone opens the one menu's sheet, headed by the picker's name (record 0252).
           sheet={phone}
         />,
-        <RemoveButton index={p.index} metricLabel={p.metricLabel} onRemove={onRemove} width={CHART_PICKER.x} />,
+        <RemoveButton index={p.index} metricLabel={p.metricLabel} onRemove={onRemove} width={CHART_PICKER.x} last={metrics.length <= 1} />,
         metrics.length > 1 ? (
           <MoveGrip
             index={p.index}
@@ -1415,25 +1415,32 @@ function MoveGrip({
   )
 }
 
-/** The × that takes a panel away (#499): the right segment of its picker's field. */
+/**
+ * The × that takes a panel away (#499): the right segment of its picker's
+ * field. Greyed on the last panel left, as the + greys at the ceiling: a
+ * chart always has one (record 0390), which its picker can swap.
+ */
 function RemoveButton({
   index,
   metricLabel,
   onRemove,
   width,
+  last,
 }: {
   index: number
   metricLabel: string
   onRemove: (i: number) => void
   /** The segment's width: the picker's height. */
   width: string
+  last: boolean
 }) {
   return (
     <button
       type="button"
       onClick={() => onRemove(index)}
+      disabled={last}
       aria-label={removePanelLabel(metricLabel)}
-      className={`${ICON_DISMISS.segment} ${CHART_PICKER.remove} ${width}`}
+      className={`${ICON_DISMISS.segment} ${CHART_PICKER.remove} ${width} ${DISABLED}`}
     >
       <IconClose size={ICON_DISMISS.glyph} />
     </button>

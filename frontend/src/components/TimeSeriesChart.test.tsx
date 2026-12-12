@@ -899,6 +899,17 @@ describe('TimeSeriesChart with more than one metric', () => {
     expect(onAdd).toHaveBeenCalled()
   })
 
+  // A chart always has one (record 0390): the last panel's × greys, and its
+  // picker can still swap it for any metric.
+  it("greys the last panel's ×", () => {
+    const onRemove = vi.fn()
+    render(<TimeSeriesChart {...props({ metrics: ['wind'], onRemove })} />)
+    const x = screen.getByRole('button', { name: /^Remove / }) as HTMLButtonElement
+    expect(x.disabled).toBe(true)
+    fireEvent.click(x)
+    expect(onRemove).not.toHaveBeenCalled()
+  })
+
   // The panels follow the row (#499; TJ 2026-10-30): every picker has a grip
   // while there are two (PR 1048); the arrow keys move it one place and a
   // drag over the row lands it on the nearest slot, the first included.

@@ -34,10 +34,7 @@ import {
   legendBottomPx,
   legendMaxCss,
   legendRowsPx,
-  legendRowVars,
-  cardChips,
-  CHIP_MENU_MAX_CSS,
-  LEGEND_UNDER_CARD_MIN_PX,
+  CARD_OPEN_ROW_VARS,
   CARD_CHIPS_RISE_PX,
   CHIP_MENU_GAP_PX,
   DESK_CARD_W_PX,
@@ -53,8 +50,6 @@ import {
   sheetChromePx,
   sheetHeightPx,
   transportBottomPx,
-  CHIP_MENU_UNDER_CARD_MIN_PX,
-  LAYERS_MENU_PX,
 } from './resultsSheet'
 import { SHEET_SNAP_PX } from '../sheetDrag'
 // `?raw` reads the sources as text, so the offsets the anchors here mirror can be
@@ -150,63 +145,18 @@ describe('the map chrome anchors', () => {
     expect(reserve(737)).toBe(TRANSPORT_BAND_PX)
   })
 
-  // Around a desk's open controls card (record 0363) the rows end where the
-  // chip row stands. Beside the card it is the map's first row, 44px higher,
-  // and the legend's card stands the controls card's reach further right, so
-  // the line it clears the player under moves out by twice that: 1672px.
-  // Under the card it is the inset, the card, the gap and the chip row, in
-  // the card's own column, so the line is the shut card's.
-  it('ends the rows where the chip row stands around an open controls card', () => {
+  // Beside a desk's open controls card (records 0363 and 0389) the chip row
+  // is the map's first row, 44px higher, whatever the card's height, and the
+  // legend's card stands the controls card's reach further right, so the
+  // line it clears the player under moves out by twice that: 1672px. Shut,
+  // the rows are the two of a phone.
+  it('ends the rows at the chip row beside an open controls card', () => {
     expect(CARD_CHIPS_RISE_PX).toBe(44)
     expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1672)
     expect(LEGEND_BESIDE_CARD_TRANSPORT_PX - LEGEND_BESIDE_TRANSPORT_PX).toBe(2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX))
-    expect(legendRowsPx(null)).toBe(MAP_ROWS_PX)
-    expect(legendRowsPx({ side: 'beside' })).toBe(44)
-    expect(legendRowsPx({ side: 'under' }, 335)).toBe(12 + 335 + 12 + 32)
-    expect(legendRowVars({ side: 'beside' })).toEqual({ '--legend-rows': '44px', '--legend-line': '1672px' })
-    expect(legendRowVars({ side: 'under', cardPx: 335, menuPx: 461.5 })).toEqual({
-      '--legend-rows': '391px',
-      '--legend-line': `${LEGEND_BESIDE_TRANSPORT_PX}px`,
-      '--chip-menu-max': '461px',
-    })
-    // With no window to bound it, a menu under the card is as tall as its rows.
-    expect(legendRowVars({ side: 'under', cardPx: 335, menuPx: Number.POSITIVE_INFINITY })).not.toHaveProperty('--chip-menu-max')
-    expect(CHIP_MENU_MAX_CSS).toBe('var(--chip-menu-max, none)')
-  })
-
-  // Under the card wherever the legend then has 120px of the map: the
-  // collapsed card, 335px, on the 594px map the maintainer screenshotted
-  // (2026-11-17), with 167px to spare. Beside it on the 380px map a
-  // 1389x868 window leaves after a run with both panes open, where the chips
-  // would hang off the map's foot, and before a run with Metrics open (723px
-  // of an 825px map). A card not measured yet reads as beside.
-  it('stands the chips under the card where the legend has room there, and beside it where it has not', () => {
-    expect(LEGEND_UNDER_CARD_MIN_PX).toBe(120)
-    expect(cardChips(594, 335)).toEqual({ side: 'under', cardPx: 335, menuPx: Number.POSITIVE_INFINITY })
-    expect(cardChips(380, 335)).toEqual({ side: 'beside' })
-    expect(cardChips(825, 535).side).toBe('under')
-    expect(cardChips(825, 723)).toEqual({ side: 'beside' })
-    // A chip's menu under the card stops one inset over the window's foot:
-    // 868px of window under the map's top, less the rows, the gap and the inset.
-    expect(cardChips(594, 335, 868)).toEqual({ side: 'under', cardPx: 335, menuPx: 868 - 391 - CHIP_MENU_GAP_PX - 12 })
-    // The line itself: the rows, the gap under the chip, the key's least and its floor.
-    const least = 12 + 335 + 12 + 32 + CHIP_MENU_GAP_PX + LEGEND_UNDER_CARD_MIN_PX + LEGEND_GAP_PX
-    expect(cardChips(least, 335).side).toBe('under')
-    expect(cardChips(least - 1, 335).side).toBe('beside')
-    expect(cardChips(2000, 0)).toEqual({ side: 'beside' })
-  })
-
-  // And only while half the Layers menu fits between the chip row and the
-  // window's foot (TJ, 2026-12-11): the 725px window TJ screenshotted showed
-  // 213px of its 456px and scrolled the rest, so there the chips stand
-  // beside the card, where the menu has the window's whole height.
-  it('stands the chips beside the card where half the Layers menu would not fit under them', () => {
-    expect(LAYERS_MENU_PX).toBe(456)
-    expect(CHIP_MENU_UNDER_CARD_MIN_PX).toBe(228)
-    const rows = 12 + 335 + 12 + 32
-    const fits = rows + CHIP_MENU_GAP_PX + 12 + CHIP_MENU_UNDER_CARD_MIN_PX
-    expect(cardChips(594, 335, fits)).toEqual({ side: 'under', cardPx: 335, menuPx: 228 })
-    expect(cardChips(594, 335, fits - 1)).toEqual({ side: 'beside' })
+    expect(legendRowsPx(false)).toBe(MAP_ROWS_PX)
+    expect(legendRowsPx(true)).toBe(44)
+    expect(CARD_OPEN_ROW_VARS).toEqual({ '--legend-rows': '44px', '--legend-line': '1672px' })
   })
 
   // The line is where the bar's left edge stands one inset clear of the

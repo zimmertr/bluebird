@@ -69,7 +69,6 @@ interface ResultsSheetView {
     | 'resultsMode'
     | 'chooseResultsMode'
     | 'bothHasRoom'
-    | 'chartless'
     | 'chartGrip'
     | 'chartPanelPx'
     | 'chartPaneRef'
@@ -137,7 +136,7 @@ export default function ResultsSheet({
   modelId,
 }: ResultsSheetProps) {
   const { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending } = resultsView
-  const { sheetRef, barRef, resultsCollapsed, toggleCollapsed, resultsMode, chooseResultsMode, bothHasRoom, chartless } = layout
+  const { sheetRef, barRef, resultsCollapsed, toggleCollapsed, resultsMode, chooseResultsMode, bothHasRoom } = layout
   const { results, windowTitle, pending, rowCount } = report
   const { selectedModelRows, hiddenModels, toggleHiddenModel, showAllModels, compareWait, compareNotes } = charts
   const {
@@ -242,10 +241,7 @@ export default function ResultsSheet({
             showResults={showResults}
             resultsMode={resultsMode}
             chooseResultsMode={chooseResultsMode}
-            // Both is on offer only with room for two panels and a chart to
-            // draw in one of them (record 0365).
-            bothHasRoom={bothHasRoom && !chartless}
-            chartless={chartless}
+            bothHasRoom={bothHasRoom}
             showTable={showTable}
             sheet={sheet}
             columnsButtonRef={columnsButtonRef}

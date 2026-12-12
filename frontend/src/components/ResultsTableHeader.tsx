@@ -5,6 +5,7 @@ import { DestinationResult } from '../types'
 import {
   RANK_KEY,
   SCORE_KEY,
+  groupEdges,
   headerGroups,
   headerLines,
   isNumberColumn,
@@ -32,14 +33,16 @@ import { ACCENT, CHOICE_INPUT, COLUMN_GRIP, DRAG, FOCUS_RING_INSET, SCROLL_SHADO
 // in its parentheses (record 0304). The space the label had stands between
 // the two, where the line break swallows it on screen, so the text is the
 // label itself and a screen reader, voice control and every query by name
-// still hear `Elevation (ft)` as one phrase.
-function HeaderLabel({ col }: { col: ColDef }) {
+// still hear `Elevation (ft)` as one phrase. Inside a metric's run the unit
+// stays on the name's line (`inline`, record 0388), since the run is wide
+// enough to hold it and the header is then two lines in all.
+function HeaderLabel({ col, inline = false }: { col: ColDef; inline?: boolean }) {
   const { name, unit } = headerLines(col)
   if (unit === null) return <>{col.label}</>
   return (
     <>
       {name}{' '}
-      <span className={TABLE.headUnit}>({unit})</span>
+      <span className={inline ? TABLE.headUnitInline : TABLE.headUnit}>({unit})</span>
     </>
   )
 }
@@ -236,6 +239,11 @@ function ResultsTableHeader({
   // 8), so the header is two rows wherever a metric shows more than one
   // column, and every column that stands alone spans both.
   const groups = headerGroups(orderedColumns)
+  const edges = groupEdges(orderedColumns)
+  const edgeOf = (key: string) => {
+    const edge = edges.get(key)
+    return edge ? TABLE.groupEdge[edge] : ''
+  }
   const span = groups.some((g) => g.cols.length > 1) ? 2 : undefined
   // Where the first column's cells stand in a body row: after the chart's box
   // and the rank.
@@ -292,9 +300,10 @@ function ResultsTableHeader({
                 colSpan={group.cols.length}
                 data-col={key}
                 onPointerDown={(e) => drag.begin(e, key, group.label)}
-                className={`${TABLE.headGroup} relative whitespace-nowrap select-none ${onColumnMove ? 'touch-none cursor-grab' : ''} ${carried(key)}`}
+                className={`${TABLE.headGroup} ${TABLE.groupEdge.start} ${edges.has(group.cols[group.cols.length - 1].key as string) ? TABLE.groupEdge.end : ''} whitespace-nowrap select-none ${onColumnMove ? 'touch-none cursor-grab' : ''} ${carried(key)}`}
               >
-                <HeaderLabel col={{ key: first.key, label: group.label, unit: group.sharedUnit ? first.unit : undefined }} />
+                <HeaderLabel inline col={{ key: first.key, label: group.label, unit: group.sharedUnit ? first.unit : undefined }} />
+                <span aria-hidden="true" className={TABLE.groupRule} />
               </th>
             )
           })}
@@ -321,8 +330,8 @@ function ResultsTableHeader({
                 group.cols.map((col) =>
                   sortHeader(
                     col.key,
-                    sized(widths, col.key as string, <HeaderLabel col={subHeaderCol(col, group)} />, 'inline'),
-                    'relative',
+                    sized(widths, col.key as string, <HeaderLabel inline col={subHeaderCol(col, group)} />, 'inline'),
+                    `relative ${edgeOf(col.key as string)}`,
                     {
                       number: isNumberColumn(col),
                       grip: grip(col.key as string),

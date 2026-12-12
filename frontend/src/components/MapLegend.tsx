@@ -109,7 +109,9 @@ function legendSection({
   return (
     <div className="flex flex-col gap-1">
       {info ? (
-        <div className="flex items-center gap-1">
+        // No gap: the (i)'s own box pads its glyph a space's width from the
+        // name, as the marker card's does (record 0387).
+        <div className="flex items-center">
           {name}
           {info}
         </div>

@@ -12,7 +12,7 @@ import type { ChartLayout } from '../utils/chart/chartLayout'
 import { writeViewPrefs } from '../utils/viewPrefs'
 
 /**
- * The chart's metric slots (#499): none to four metrics, each its own panel,
+ * The chart's metric slots (#499): one to four metrics, each its own panel,
  * and the arrangement a desk picked.
  *
  * Its own hook, called in `App.tsx` above the address bar's sync, because the
@@ -24,14 +24,15 @@ import { writeViewPrefs } from '../utils/viewPrefs'
  * `restored` is a link's list, which the session opens on, and `DEFAULT_CHART`,
  * the score alone, otherwise. No slot follows the ranking (PR 1048): what is
  * charted is the reader's, from the Metrics table's chart buttons and the
- * chart's own pickers, so every chart can be turned off.
+ * chart's own pickers, so any chart can be turned off but the last one left
+ * (record 0390), which can be swapped for another.
  *
  * `storedLayout` is the arrangement this browser kept. It is a habit of the
  * browser's and never a link's (#864): a phone always stacks the panels, and
  * column choice and order, the same kind of setting, already live there.
  */
 export function useChartMetrics(restored: ChartMetrics | undefined, storedLayout: ChartLayout | null) {
-  const [metrics, setMetrics] = useState<ChartMetrics>(() => restored ?? DEFAULT_CHART)
+  const [metrics, setMetrics] = useState<ChartMetrics>(() => (restored && restored.length > 0 ? restored : DEFAULT_CHART))
   // The arrangement the reader picked from the Panel layout menu, or null for
   // the panel count's own (#499). Kept while panels come and go, and drawn
   // whenever the count offers it (`layoutFor`).

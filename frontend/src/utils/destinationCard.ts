@@ -71,7 +71,7 @@ import {
   hourStrip,
   scoreBadge,
   scoreHead,
-  scoreLosses,
+  scoreFactors,
   updatedAt,
   updatedLine,
   warningLine,
@@ -350,12 +350,9 @@ export const SCORE_INFO_ATTR = 'data-score-info'
 /** The info button's accessible name. */
 export const SCORE_INFO_LABEL = 'About the Bluebird score'
 
-/** What the score section calls the sum of its lines. */
-const POINTS_LOST = 'Points lost'
-
-/** A loss as a card prints it: `-38`, `0`, or the table's mark for a factor never read. */
-function lossText(loss: number | null): string {
-  return loss === null ? UNAVAILABLE : loss === 0 ? '0' : `-${loss}`
+/** What a factor left as a card prints it: `62`, `100`, or the table's mark for a factor never read. */
+function leftText(loss: number | null): string {
+  return loss === null ? UNAVAILABLE : String(100 - loss)
 }
 
 
@@ -364,13 +361,13 @@ function lossText(loss: number | null): string {
  * 0361 and 0366). The heading is the score's name with its info button. The
  * body opens on the score as a badge in its own colour beside the best
  * window, then a strip of every daylight hour with that stretch underlined,
- * then a line per factor with what it took and the total, which is 100 less
- * the badge, so a reader who asks why this place ranks where it does can do
- * the sum on the card they opened. Open after an analysis, as the forecast
- * is. Nothing on a row with no score.
+ * then a line per factor with what it left of 100, so a reader who asks why
+ * this place ranks where it does subtracts each from 100 and has the points
+ * the badge lost (record 0387). Open after an analysis, as the forecast is.
+ * Nothing on a row with no score.
  *
- * A bar is as long as its loss out of 100 and wears the colour of the score
- * that factor would leave on its own, so a loss of 35 is the colour of a 65.
+ * A bar is as long as what its factor left and wears the colour of that
+ * score, so a loss of 35 draws a bar 65% long in the colour of a 65.
  */
 function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
   const { score, score_lost: lost } = s.row
@@ -388,17 +385,16 @@ function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardVie
     body:
       scoreHead(badge, BEST_WINDOW, when) +
       hourStrip(stripDays(s.row, times).map((day) => day.map((h) => ({ ...h, color: colorOnScale(h.score, SCORE_SCALE) })))) +
-      scoreLosses(
+      scoreFactors(
         SCORE_PARTS.map((name) => {
           const loss = lost[name]
           return {
             label: SCORE_PART_LABEL[name],
-            value: lossText(loss),
-            share: loss,
+            value: leftText(loss),
+            share: loss === null ? null : 100 - loss,
             color: loss === null ? null : colorOnScale(100 - loss, SCORE_SCALE),
           }
         }),
-        { label: POINTS_LOST, value: lossText(100 - score) },
       ),
   })
 }

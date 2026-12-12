@@ -22,9 +22,10 @@ describe('useChartMetrics', () => {
     expect(result.current.metrics).toEqual(['score'])
   })
 
-  it("keeps a link's slots, none included", () => {
+  // A chart always has one (record 0390), so an empty list opens on the score.
+  it("keeps a link's slots, and opens on the score where there are none", () => {
     expect(setup(['temp', 'aqi', 'wind', 'freeze']).result.current.metrics).toEqual(['temp', 'aqi', 'wind', 'freeze'])
-    expect(setup([]).result.current.metrics).toEqual([])
+    expect(setup([]).result.current.metrics).toEqual(['score'])
   })
 
   it('picks, adds, moves and removes any slot, and keeps its setters', () => {
@@ -40,7 +41,7 @@ describe('useChartMetrics', () => {
     expect(result.current.metrics).toEqual(['precip', 'temp'])
     act(() => result.current.remove(0))
     act(() => result.current.remove(0))
-    expect(result.current.metrics).toEqual([])
+    expect(result.current.metrics).toEqual(['temp'])
     expect(result.current.pick).toBe(pick)
     expect(result.current.add).toBe(add)
     expect(result.current.remove).toBe(remove)
@@ -48,7 +49,8 @@ describe('useChartMetrics', () => {
   })
 
   // The Metrics table's chart toggles (record 0290) move the same list the
-  // chart's pickers do, and every one can be turned off (PR 1048).
+  // chart's pickers do, and any one can be turned off but the last (record
+  // 0390).
   it("draws and takes away the Metrics table's chart toggles, the first included", () => {
     const { result } = setup(undefined)
     const { chart } = result.current
@@ -57,7 +59,7 @@ describe('useChartMetrics', () => {
     act(() => result.current.chart(['score', 'temp'], false))
     expect(result.current.metrics).toEqual(['wind'])
     act(() => result.current.chart(['wind'], false))
-    expect(result.current.metrics).toEqual([])
+    expect(result.current.metrics).toEqual(['wind'])
     expect(result.current.chart).toBe(chart)
   })
 

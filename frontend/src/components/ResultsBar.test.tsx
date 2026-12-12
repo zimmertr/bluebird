@@ -71,13 +71,10 @@ describe('ResultsBar', () => {
     expect(chooseResultsMode).toHaveBeenCalledWith('chart')
   })
 
-  // With nothing charted the sheet hands the bar no room for Both, and Chart
-  // greys beside it (record 0365); Table stays live.
-  it('greys Chart and Both while nothing is charted', () => {
-    render(<ResultsBar {...props({ bothHasRoom: false, chartless: true })} />)
-    expect((screen.getByRole('button', { name: 'Show chart only' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'Show both chart and table' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'Show table only' }) as HTMLButtonElement).disabled).toBe(false)
+  // A chart always has one panel (record 0390), so Chart never greys.
+  it('never greys Chart', () => {
+    render(<ResultsBar {...props({ bothHasRoom: false })} />)
+    expect((screen.getByRole('button', { name: 'Show chart only' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('switches the view from the segment, pressing the one it shows', () => {

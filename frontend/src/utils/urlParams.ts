@@ -146,14 +146,11 @@ const round = (n: number): number => roundTo(n, POLY_PRECISION)
 
 /**
  * Whether the chart shows something other than a fresh session's (#499): any
- * list but the score alone (PR 1048), none included.
+ * list but the score alone (PR 1048).
  */
 export function chartDiffers(state: ShareableState): boolean {
   return state.chart.length !== DEFAULT_CHART.length || state.chart.some((m, i) => m !== DEFAULT_CHART[i])
 }
-
-/** The word a link writes for a chart with no panel. */
-const NO_CHART = 'none'
 
 /** Whether a ring is worth writing: three corners at least. */
 function ringWritable(polygon: GeoPolygon): boolean {
@@ -561,19 +558,16 @@ export const URL_PARAMS: readonly ParamCodec[] = [
     },
   },
   // The chart's metrics (#499): every panel's, first panel first, comma
-  // joined, `chart=precip,temp,wind,aqi`, `chart=temp` for one panel and
-  // `chart=none` for none (PR 1048). Written only when it differs from the
-  // chart a fresh session draws, the score alone. Read tolerantly: an unknown
-  // name is dropped, a repeat is dropped, and a name past the fourth is
-  // ignored, since the chart has four slots.
+  // joined, `chart=precip,temp,wind,aqi`, `chart=temp` for one panel. A
+  // chart always has one (record 0390). Written only when it differs from
+  // the chart a fresh session draws, the score alone. Read tolerantly: an
+  // unknown name is dropped, a repeat is dropped, a name past the fourth is
+  // ignored, since the chart has four slots, and a list with no name left
+  // opens on the score.
   {
     key: 'chart',
-    encode: (state) => (chartDiffers(state) ? (state.chart.length === 0 ? NO_CHART : state.chart.join(',')) : null),
+    encode: (state) => (chartDiffers(state) ? state.chart.join(',') : null),
     decode: (raw, out) => {
-      if (raw === NO_CHART) {
-        out.chart = []
-        return
-      }
       const names = raw.split(',').filter(isChartMetric)
       const unique = names.filter((m, i) => names.indexOf(m) === i)
       if (unique.length > 0) out.chart = unique.slice(0, MAX_CHART_PANELS)

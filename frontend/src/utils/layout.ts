@@ -155,20 +155,10 @@ export function resolveResultsMode(
 // answering it, so it wins: a segment that does nothing when pressed reads as
 // broken (the #242 review's lesson). A desktop is never held, because the
 // results are docked beside the map there and an empty chart covers nothing.
-//
-// With no metric charted the table stands alone at every width and whatever
-// was pressed, because the segment greys Chart and Both then and there is no
-// panel to draw (record 0365); the saved mode comes back with a chart.
 export function heldResultsMode(
   mode: ResultsMode,
-  {
-    pendingOnly,
-    pressed,
-    isDesktop,
-    chartless = false,
-  }: { pendingOnly: boolean; pressed: boolean; isDesktop: boolean; chartless?: boolean },
+  { pendingOnly, pressed, isDesktop }: { pendingOnly: boolean; pressed: boolean; isDesktop: boolean },
 ): ResultsMode {
-  if (chartless) return 'table'
   return pendingOnly && !pressed && !isDesktop ? 'table' : mode
 }
 

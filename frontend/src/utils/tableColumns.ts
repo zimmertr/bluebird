@@ -640,6 +640,29 @@ export function subHeaderCol(col: ColDef, group: HeaderGroup): ColDef {
     : { ...col, label: `${aggregate} (${col.unit})` }
 }
 
+/**
+ * Where a metric's run of columns starts and ends, which the table draws as a
+ * line down the header and every row (PR 1048, 2026-12-11; record 0388), so a
+ * `Min` reads as its own metric's rather than its neighbour's. A run's first
+ * column takes the line on its left and its last on its right, unless the
+ * next run starts there with a line of its own. A column that stands alone
+ * takes none: its heading already spans the header's two rows.
+ */
+export type GroupEdge = 'start' | 'end'
+
+export function groupEdges(cols: readonly ColDef[]): ReadonlyMap<string, GroupEdge> {
+  const groups = headerGroups(cols)
+  const edges = new Map<string, GroupEdge>()
+  groups.forEach((group, i) => {
+    if (group.cols.length < 2) return
+    const first = group.cols[0].key as string
+    const last = group.cols[group.cols.length - 1].key as string
+    edges.set(first, 'start')
+    if ((groups[i + 1]?.cols.length ?? 0) < 2) edges.set(last, 'end')
+  })
+  return edges
+}
+
 /** The keys a move carries along with `key`: its family's, wherever they stand, or the key alone. */
 function blockOf(order: readonly string[], key: string): string[] {
   const family = columnFamily(key)

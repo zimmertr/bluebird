@@ -11,6 +11,7 @@ import {
   isNumberColumn,
   readAtTerrainHeight,
   type ColDef,
+  type GroupEdge,
   SCORE_KEY,
   BEST_WINDOW_KEY,
 } from '../utils/tableColumns'
@@ -236,6 +237,8 @@ function NameTd({ cellClass, widths, label, name, onCenter, link }: NameTdProps)
 
 interface CellContext {
   widths: Record<string, number>
+  // Where each metric's run starts and ends (record 0388).
+  edges: ReadonlyMap<string, GroupEdge>
   coloredGroup: ReadonlySet<string>
   pointSample: boolean
   modelFallbackLabel?: string | null
@@ -367,8 +370,11 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
 function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: CellContext }) {
   const key = col.key as string
   const frame = useContext(FireFrame)
-  // Elevation and every metric stand at the cell's end (record 0222).
-  const align = isNumberColumn(col) ? ` ${TABLE.number}` : ''
+  // Elevation and every metric stand at the cell's end (record 0222). A
+  // metric's run draws a line down its edges (record 0388); every cell a run
+  // can hold carries `align`, so the line rides with it.
+  const edge = ctx.edges.get(key)
+  const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}`
   if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
   if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
   // A row whose elevation is still being looked up has a forecast, but its
@@ -515,6 +521,7 @@ interface RowProps {
   row: DestinationResult
   rank: string
   columns: ColDef[]
+  edges: ReadonlyMap<string, GroupEdge>
   widths: Record<string, number>
   coloredGroup: ReadonlySet<string>
   pointSample: boolean
@@ -540,6 +547,7 @@ function ResultsTableRow({
   row,
   rank,
   columns,
+  edges,
   widths,
   coloredGroup,
   pointSample,
@@ -562,6 +570,7 @@ function ResultsTableRow({
   const rowId = useId()
   const ctx: CellContext = {
     widths,
+    edges,
     coloredGroup,
     pointSample,
     modelFallbackLabel,
@@ -612,6 +621,7 @@ function ResultsTableRow({
 interface PendingProps {
   destination: PendingDestination
   columns: ColDef[]
+  edges: ReadonlyMap<string, GroupEdge>
   widths: Record<string, number>
   chartBox?: ChartBox
   charted: boolean
@@ -627,6 +637,7 @@ interface PendingProps {
 function PendingTableRow({
   destination: d,
   columns,
+  edges,
   widths,
   chartBox,
   charted,
@@ -655,7 +666,8 @@ function PendingTableRow({
           const cellClass = `${TABLE.cell} whitespace-nowrap ${TABLE.name}`
           return <NameTd key={key} cellClass={cellClass} widths={widths} label={d.name} name={d.name} onCenter={center} link={pendingLinkRow(d)} />
         }
-        const align = isNumberColumn(col) ? ` ${TABLE.number}` : ''
+        const edge = edges.get(key)
+        const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}`
         if (key === 'elevation_ft') {
           return (
             <td key={key} className={`${TABLE.cell}${align} whitespace-nowrap ${FIGURES}`}>

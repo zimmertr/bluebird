@@ -143,55 +143,43 @@ test('the card opens each section on its own, and a collapsed one says what it i
   expect(card.y + card.height).toBeLessThanOrEqual(map.y + map.height - MAP_INSET_PX)
 })
 
-// The chip row stands under the open card while the legend's card has room
-// there, so the key shares the card's column and the map to its right stays
-// clear (the maintainer, 2026-11-17), and beside the card while it has not.
-test('the chips stand under the card where the legend has room, and beside it where it has not', async ({ page }) => {
+// The chip row stands beside the open card whatever the card's height, and
+// under the search bar while the card is shut, so the chips move only when
+// the reader opens or shuts the card (TJ, 2026-12-11; record 0389).
+test('the chips stand beside the open card at every height, and under the bar while it is shut', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 760 })
   await page.goto('/?wildfires=1')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const card = page.locator('aside')
   const head = (name: string) => card.locator('h2').getByRole('button', { name: new RegExp(`^${name}`) })
   const layers = page.getByRole('button', { name: 'Layers', exact: true })
-  const where = async () => {
+  const beside = async () => {
     const c = (await card.boundingBox())!
     const l = (await layers.boundingBox())!
-    return l.x > c.x + c.width ? 'beside' : l.y >= c.y + c.height ? 'under' : 'over'
+    return l.x > c.x + c.width && l.y === MAP_INSET_PX
   }
 
-  // Every section open: the card leaves the legend nothing under it in a
-  // 760px window, so the chips are the map's first row beside it.
+  // Every section open, then every section folded: the chips hold still.
   await head('Metrics').click()
-  await expect.poll(where).toBe('beside')
-  expect((await layers.boundingBox())!.y).toBe(MAP_INSET_PX)
-
-  // Every section folded, the card is at its shortest and the chips stand
-  // under it.
+  await expect.poll(beside).toBe(true)
+  const open = (await layers.boundingBox())!
   for (const name of ['Destinations', 'Forecast', 'Metrics']) await head(name).click()
-  await expect.poll(where).toBe('under')
-  const shut = (await card.boundingBox())!
-  expect((await layers.boundingBox())!.y).toBe(shut.y + shut.height + 12)
+  await expect.poll(beside).toBe(true)
+  expect(await layers.boundingBox()).toEqual(open)
 
-  // The legend's card hangs under its chip in the card's column, inside the map.
+  // The legend's card hangs under its chip, right of the controls card.
   const key = page.getByText('Active wildfires').first()
   await expect(key).toBeVisible()
   const keyBox = (await key.boundingBox())!
-  const map = (await page.locator('main > div').first().boundingBox())!
-  expect(keyBox.x).toBeLessThan(shut.x + shut.width)
-  expect(keyBox.y).toBeGreaterThan(shut.y + shut.height)
-  expect(keyBox.y + keyBox.height).toBeLessThanOrEqual(map.y + map.height)
+  const shut = (await card.boundingBox())!
+  expect(keyBox.x).toBeGreaterThan(shut.x + shut.width)
 
-  // The Layers menu is taller than what is left under the chips: it stops
-  // one inset over the window's foot and scrolls, so its last row is in reach.
-  await layers.click()
-  const menu = page.locator('[data-tour="layers-menu"]')
-  await expect(menu).toBeVisible()
-  const menuBox = (await menu.boundingBox())!
-  expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(page.viewportSize()!.height - MAP_INSET_PX + 0.5)
-  const sizes = await menu.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }))
-  expect(sizes.scroll).toBeGreaterThanOrEqual(sizes.client)
-  await menu.getByRole('checkbox', { name: 'Forecast player' }).scrollIntoViewIfNeeded()
-  await expect(menu.getByRole('checkbox', { name: 'Forecast player' })).toBeInViewport()
+  // Shut, the chips stand under the search bar, at the map's left edge.
+  await page.getByRole('button', { name: 'Close controls' }).click()
+  await expect(card).toBeHidden()
+  await expect.poll(async () => (await layers.boundingBox())!.y).toBeGreaterThan(MAP_INSET_PX)
+  const bar = (await page.getByRole('button', { name: /^Open controls/ }).boundingBox())!
+  expect((await page.getByRole('button', { name: 'Legend' }).boundingBox())!.x).toBe(bar.x)
 })
 
 // A shut pane keeps its body, inert, so the next press opens a frame around a

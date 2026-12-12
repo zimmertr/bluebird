@@ -715,10 +715,12 @@ describe('the chart metric slots', () => {
     expect(moveMetric(four, 2, 4)).toBe(four)
   })
 
-  it('removes any slot, the last one included', () => {
+  // Any slot but the last one left (record 0390), which hands the same list back.
+  it('removes any slot but the last one left', () => {
     expect(removeMetric(['precip', 'temp', 'wind'], 1)).toEqual(['precip', 'wind'])
     expect(removeMetric(['precip', 'temp', 'wind'], 0)).toEqual(['temp', 'wind'])
-    expect(removeMetric(['score'], 0)).toEqual([])
+    const one: ChartMetrics = ['score']
+    expect(removeMetric(one, 0)).toBe(one)
   })
 
   // The Metrics table's chart toggles (record 0290).
@@ -729,6 +731,10 @@ describe('the chart metric slots', () => {
     expect(chartFamilies(PTW, ['temp', 'precip'], false)).toEqual(['wind'])
     expect(chartFamilies(PTW, ['temp'], true)).toBe(PTW)
     expect(chartFamilies(PTW, ['aqi'], false)).toBe(PTW)
+    // A range over every charted row keeps the last one it reaches.
+    expect(chartFamilies(PTW, ['precip', 'temp', 'wind'], false)).toEqual(['wind'])
+    const one: ChartMetrics = ['wind']
+    expect(chartFamilies(one, ['wind'], false)).toBe(one)
   })
 
   it('holds four panels at most', () => {

@@ -9,6 +9,18 @@ export const SCORING_PATH = '/scoring'
 export const SCORE_RULE_TEXT =
   'A score of 100 is a Bluebird day: clear, calm, dry, mild, and with clean air. If your destination is cloudy, windy, rainy, snowy, smoky, too cold or too hot, points are taken away. The score averages the best stretch of daylight in your forecast window.'
 
+/**
+ * What the score cannot see, said wherever the score is explained (TJ,
+ * 2026-12-11; record 0387). The Scoring page lists each one in full; the
+ * card says it in one line, because a score that reads 95 on the first clear
+ * day after a storm is the day avalanche danger is often highest, and a
+ * reader who never opens the page must still hear it. `avalanche danger`
+ * leaves the line once the score reads it (#1062), and `snow on the ground`
+ * once an activity's score does (#1055).
+ */
+export const SCORE_LIMITS_TEXT =
+  'The score reads the weather alone, not avalanche danger, snow on the ground or trail conditions.'
+
 /** The three columns of the table, from what costs nothing to what costs everything. */
 const HEADS = ['Fine', 'Serious', 'Dangerous'] as const
 
@@ -55,6 +67,7 @@ export default function ScoreRule({ tier = 'page', link = false }: { tier?: 'pag
           ))}
         </tbody>
       </table>
+      {link && <p className={body}>{SCORE_LIMITS_TEXT}</p>}
       {link && (
         // A sentence with its link inside it, the maintainer's words
         // (2026-12-11), so the link wears the in-sentence role, underlined at

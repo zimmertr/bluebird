@@ -1880,10 +1880,12 @@ export const MAP_ROWS = {
   stack: `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none`,
   /**
    * The search row and, at a desk while it is open, the controls card under
-   * it (PR 1048): one column, so the chip row can stand beside the two or
-   * under them as one box (`useCardChips` measures it).
+   * it (PR 1048): one column, so the chip row stands beside the two as one
+   * box while the card is open (record 0389). The card hangs 4px
+   * under the bar, as every card hangs under the button that opens it
+   * (`MAP_CHIP_MENU`), since the bar's controls end opens it (record 0389).
    */
-  lead: 'flex flex-col gap-3',
+  lead: 'flex flex-col gap-1',
   /**
    * The search row, raised over everything after it in the stack, the card
    * and the chip row included, so its list hangs over them whole: a
@@ -3012,16 +3014,14 @@ export const PANEL_MS = 300
  * rest.
  *
  * The card stands under the map's search bar (`MAP_ROWS.lead`, PR 1048),
- * the two one column at the card's width, with the chip row under them
- * wherever the legend's card then has room on the map (`cardChips`), so the
- * map to the card's right stays clear. Where it has not, a short map after a
- * run or a tall section open, the stack turns to a row and the chips stand
- * beside the column (`stackOpen`), since under it they would hang off the
- * map's foot. Shut, the card is hidden and the chip row, with the chip that
- * opens it again, stands under the search bar.
+ * the two one column at the card's width. While it is open the stack turns
+ * to a row and the chips stand beside the column (`stackOpen`), whatever
+ * the card's height, so opening a section or running an analysis never
+ * moves them (TJ, 2026-12-11; record 0389). Shut, the card is hidden and the
+ * chip row stands under the search bar, at the map's left edge.
  *
  * Never taller than the map less one inset over and under it and the search
- * row with its gap (12 + 12 + 32 + 12 = 68px): the map's wrapper is a size
+ * row with its gap (12 + 12 + 32 + 4 = 60px): the map's wrapper is a size
  * container (`MAP_EDGE.publish`), and past that the card's body scrolls. The
  * panel's own fill, so every ratio measured on the panel holds, with the
  * edge, corners and shadow of a box floating on the map
@@ -3032,7 +3032,7 @@ export const PANEL_MS = 300
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-4.25rem)] ` +
+    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem)] ` +
     `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised}`,
   /**
    * The card's scrolling body: the panel's, with no padding over or under
@@ -4275,12 +4275,35 @@ export const TABLE = {
    */
   headUnit: `block ${TEXT.micro} font-normal`,
   /**
-   * A metric's heading over its columns (PR 1048, task 8): `Cloud deck (ft)`
-   * across `Avg`, `Min` and `Max`. Centred over the run, with a rule under it
-   * as wide as the run, so the eye reads which columns it names; the columns'
-   * own headers under it keep `headNumber`'s end alignment.
+   * The same unit on the name's line, inside a metric's run (PR 1048,
+   * 2026-12-11; record 0388): the heading over the run, `Cloud deck (ft)`, and
+   * a column under it whose unit differs from its neighbours', `Total (in)`.
+   * A run is as wide as its columns, so the heading has the room, and the
+   * whole header is two lines where a unit under each name made it four.
    */
-  headGroup: `${TEXT.subheading} px-2 pt-1 pb-0.5 text-center align-bottom leading-[1.2] border-b border-rule`,
+  headUnitInline: `${TEXT.micro} font-normal`,
+  /**
+   * A metric's heading over its columns (PR 1048, task 8): `Cloud deck (ft)`
+   * across `Avg`, `Min` and `Max`, on one line. Centred over the run, with
+   * a rule under it (`groupRule`) that stops 8px short of each end, so two
+   * runs side by side show two rules with a gap between, where one rule
+   * across the cell's whole width ran into the next and read as one
+   * (2026-12-11; record 0388). The columns' own headers under it keep
+   * `headNumber`'s end alignment.
+   */
+  headGroup: `${TEXT.subheading} px-2 pt-1 pb-1 text-center align-top leading-[1.2]`,
+  groupRule: 'pointer-events-none absolute inset-x-2 bottom-0 h-px bg-rule',
+  /**
+   * The line down a run's edges, through the header and every row (record
+   * 0388), in the edge ink, so it reads above the resize grips' faint lines
+   * between the columns inside a run. A pseudo-element, not a border: a
+   * collapsed border on a sticky header cell stays behind when the header
+   * sticks.
+   */
+  groupEdge: {
+    start: "relative before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-edge before:content-['']",
+    end: "relative after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-edge after:content-['']",
+  },
   number: 'text-right',
   /**
    * One data row: the rule above it and what it does under the pointer.

@@ -214,26 +214,24 @@ const ONE_LINE = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'
 export const FINE_COLOR = 'var(--popup-fine)'
 
 /**
- * A line of fine print: small, italic, stepped back. The overlay cards end
- * their body on one, because a date qualifies everything above it rather than
- * being another fact in the list: a fire's survey, a plume's imagery, a
- * closure's span. The text is escaped by the
- * caller.
- */
-export function fineprint(inner: string): string {
-  return `<span style="color:${FINE_COLOR};${POPUP_FINE_SIZE};font-style:italic">${inner}</span>`
-}
-
-/**
  * The fine print that ends a card whose source says when it measured: a
- * fire's survey, the snow analysis, the radar frame. Named by its source
- * where the card knows it, `NEXRAD radar: 10 min ago`, and `Updated:`
- * otherwise (TJ, 2026-11-03), so a section on a card that carries two says
- * whose time it is. `when` is markup the caller escaped, which lets a card
- * still waiting on its source stand a `pendingValue` there; `source` is too.
+ * fire's survey, the snow analysis, the radar frame, a ranked row's analysis.
+ * Named by its source where the card knows it, `NEXRAD radar: 10 min ago`,
+ * and `Updated:` otherwise (TJ, 2026-11-03), so a section on a card that
+ * carries two says whose time it is. Small, because a date qualifies
+ * everything above it rather than being another fact in the list, and a key
+ * and its value like every other on the card (record 0383): the name
+ * semibold in the ink, the time regular in the fine ink. It was one italic
+ * line in the fine ink, the one place a key did not stand out (PR 1048,
+ * 2026-12-11; record 0387). `when` is markup the caller escaped, which lets a
+ * card still waiting on its source stand a `pendingValue` there; `source` is
+ * too.
  */
 export function updatedLine(when: string, source?: string): string {
-  return fineprint(`${source ?? 'Updated'}: ${when}`)
+  return (
+    `<span style="${POPUP_FINE_SIZE}"><span style="${BOLD};${INK_COLOR}">${source ?? 'Updated'}:</span> ` +
+    `<span style="color:${FINE_COLOR}">${when}</span></span>`
+  )
 }
 
 /**
@@ -404,18 +402,21 @@ export function colorSwatch(color: string): string {
 }
 
 /**
- * What stands behind a row's score (records 0361 and 0366): one line per
- * factor, its name, a bar as long as its loss out of a hundred and the points
- * it took, then a ruled line with the total, so 100 less the total is the
- * badge over them. The bar is the colour of the score that factor would leave
- * on its own (`color`, from `colors.ts`, the scale's owner), on a track of
- * the band fill, and hidden from a screen reader, which hears the name and
- * the number. A factor the forecast never answered prints the table's mark
- * for no value and draws no bar.
+ * What stands behind a row's score (records 0361, 0366 and 0387): one line
+ * per factor, its name, a bar and what the factor left of a hundred, so a
+ * factor that cost nothing reads 100 under a full bar and one that cost 17
+ * reads 83 under a bar 83% long. The reader subtracts each from 100 to see
+ * where the badge's points went. It drew the loss instead, as long as the
+ * points taken, in the colour of the score they left, so a bigger loss drew
+ * a longer bar that looked better, and a ruled total under the lines said
+ * 100 less the badge again (TJ, 2026-12-11). The bar is the colour of the
+ * score its factor leaves (`color`, from `colors.ts`, the scale's owner), on
+ * a track of the band fill, and hidden from a screen reader, which hears the
+ * name and the number. A factor the forecast never answered prints the
+ * table's mark for no value and draws no bar.
  */
-export function scoreLosses(
+export function scoreFactors(
   parts: readonly { label: string; value: string; share: number | null; color: string | null }[],
-  total: { label: string; value: string },
 ): string {
   const lines = parts
     .map(({ label, value, share, color }) => {
@@ -430,11 +431,7 @@ export function scoreLosses(
       )
     })
     .join('')
-  const rule = `<span aria-hidden="true" style="grid-column:1/-1;border-top:1px solid ${RULE_COLOR};margin-top:2px"></span>`
-  const sum =
-    `<span style="${BOLD};${INK_COLOR}">${total.label}</span><span></span>` +
-    `<span style="${BOLD};${VALUE_FACE};${INK_COLOR};text-align:right">${total.value}</span>`
-  return `<div style="display:grid;grid-template-columns:auto minmax(48px,1fr) auto;align-items:center;gap:3px 10px">${lines}${rule}${sum}</div>`
+  return `<div style="display:grid;grid-template-columns:auto minmax(48px,1fr) auto;align-items:center;gap:3px 10px">${lines}</div>`
 }
 
 /** The score's badge number: a step over the title, so it is the first thing the section says. */
@@ -604,13 +601,17 @@ export interface CardSection {
 }
 
 /**
- * A section's heading text: the layer's word and its colon semibold, the
- * name after it regular, both in the ink (TJ, 2026-11-03), so the eye finds
- * which layer spoke before what it said. Exported for the tests that find a
- * heading in a card's markup. Both parts are markup the caller escaped.
+ * A section's heading text: the layer's word and its colon semibold in the
+ * ink, the name after it regular in the label's ink (TJ, 2026-11-03; the
+ * name took the quieter ink 2026-12-11, record 0387), so the eye finds which
+ * layer spoke before what it said, as every key and value does (record
+ * 0383). Exported for the tests that find a heading in a card's markup. Both
+ * parts are markup the caller escaped.
  */
 export function sectionHeading(layer: string, name?: string): string {
-  return name ? `<span style="${BOLD}">${layer}:</span> ${name}` : `<span style="${BOLD}">${layer}</span>`
+  return name
+    ? `<span style="${BOLD}">${layer}:</span> <span style="${LABEL_COLOR}">${name}</span>`
+    : `<span style="${BOLD}">${layer}</span>`
 }
 
 /**
@@ -646,11 +647,13 @@ export function cardSection({ key, layer, name, warning = false, link = null, in
   const fill = warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR
   const mark = warning ? `<span style="${WARNING_SLOT}">${WARNING_MARK}</span>` : ''
   // With an info button the name keeps its own width and the button stands
-  // right after it, the fold still at the band's far edge.
+  // right after it, the fold still at the band's far edge. The button's box
+  // pulls back over the row's gap, so its glyph stands a space's width after
+  // the name, inside the box's own padding (record 0387).
   const text = `<div style="${info ? 'flex:0 1 auto' : 'flex:1'};min-width:0;${INK_COLOR};${ONE_LINE}">${sectionHeading(layer, name)}</div>`
   const about = info
     ? `<button type="button" ${info.attr} data-popup-glyph class="${CARD_FOLD}" aria-label="${info.label}" ` +
-      `style="color:${HEADER_ICON_COLOR};margin-right:auto">${infoMarkup()}</button>`
+      `style="color:${HEADER_ICON_COLOR};margin-left:-6px;margin-right:auto">${infoMarkup()}</button>`
     : ''
   const fold =
     `<button type="button" ${CARD_FOLD_ATTR}="${key}" data-popup-glyph class="${CARD_FOLD}" ` +

@@ -137,12 +137,6 @@ export interface ResultsLayoutInputs {
    */
   tallResults?: boolean
   /**
-   * Nothing is charted (PR 1048): every chart button in the Metrics table is
-   * off, so the results draw the table alone whatever mode was chosen, and
-   * the bar greys Chart and Both.
-   */
-  chartless?: boolean
-  /**
    * How many chart panels are on (PR 1048, task 11). Two or more stack on a
    * phone, so a press on Both there lifts the sheet to full screen.
    */
@@ -185,7 +179,6 @@ export function useResultsLayout({
   restView = null,
   fullOverride = false,
   tallResults = false,
-  chartless = false,
   chartPanels = 0,
   playerOn = false,
   safeBottomPx = 0,
@@ -481,7 +474,6 @@ export function useResultsLayout({
     pendingOnly: response === null,
     pressed: pressedRef.current,
     isDesktop,
-    chartless,
   })
   // Which panels are visible: the mode and the collapse chevron alone decide.
   // Deliberately NOT gated on having data — a mode with nothing to draw shows
@@ -986,7 +978,6 @@ export function useResultsLayout({
     resultsMode,
     chooseResultsMode,
     bothHasRoom,
-    chartless,
     chartShowing,
     chartPanelPx,
     tablePanelPx,

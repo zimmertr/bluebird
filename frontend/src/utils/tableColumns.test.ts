@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { resultRow } from '../testSupport/fixtures'
 import {
   columnFamily,
+  groupEdges,
   headerGroups,
   moveGroup,
   stepGroup,
@@ -727,6 +728,25 @@ describe('header groups', () => {
   it('stands a metric with one column alone under its own label', () => {
     const point = headerGroups(displayedColumns(true, 'wind_avg_mph'))
     expect(point.every((g) => g.cols.length === 1 && g.label === g.cols[0].label)).toBe(true)
+  })
+
+  // A line down each run's edges (record 0388): its first column's left and
+  // its last column's right, the right left out where the next run draws
+  // its own left, and nothing on a column that stands alone.
+  it('marks where each run starts and ends', () => {
+    const edges = groupEdges(COLS)
+    for (const group of groups) {
+      const keys = group.cols.map((c) => c.key as string)
+      if (keys.length < 2) {
+        expect(keys.every((k) => !edges.has(k))).toBe(true)
+        continue
+      }
+      expect(edges.get(keys[0])).toBe('start')
+      const next = groups[groups.indexOf(group) + 1]
+      expect(edges.get(keys[keys.length - 1])).toBe(next && next.cols.length > 1 ? undefined : 'end')
+      expect(keys.slice(1, -1).every((k) => !edges.has(k))).toBe(true)
+    }
+    expect([...edges.values()]).toContain('end')
   })
 
   it('heads each part of a parted metric', () => {

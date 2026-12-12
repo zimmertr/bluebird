@@ -2,12 +2,11 @@ import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } 
 import SearchBox, { type SearchBoxHandle } from './SearchBox'
 import { IconMenu } from './icons'
 import { MenuButton } from './Menu'
-import { useCardChips } from '../hooks/useCardChips'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MAP_SLOT } from '../styles'
 import { SUMMARY_DOT, modelWords, type ControlsSummary } from '../utils/controlsSummary'
 import type { Place, SearchView } from '../utils/geocode'
-import { legendRowVars } from '../utils/results/resultsSheet'
+import { CARD_OPEN_ROW_VARS } from '../utils/results/resultsSheet'
 
 interface MapRowsProps {
   /** The search field's handle, which `MapStage` holds. */
@@ -65,10 +64,11 @@ interface MapRowsProps {
  * raises the Controls sheet and lowers it again, lit while it is up. A desk's
  * controls are a card in these rows (#825; record 0363), under the search bar
  * at its width, and the summary is the bar's left end, which opens and shuts
- * the card it stands over (PR 1048). The chip row stands under the two or
- * beside them, because under them the legend and the Layers menu may have no
- * room to open (`useCardChips`), and with the summary out of it a shut card
- * leaves the legend's card hanging at the map's left edge.
+ * the card it stands over (PR 1048). The chip row stands beside the two
+ * while the card is open, whatever its height, and under the bar while it
+ * is shut, so the chips move only when the reader opens or shuts the card
+ * (TJ, 2026-12-11; record 0389), and a shut card leaves the legend's card
+ * hanging at the map's left edge rather than in the middle of the map.
  *
  * While the field has the keyboard or its list is open, a phone's pill takes
  * the whole first row, over the two buttons. The chip row stays, and the
@@ -95,10 +95,6 @@ export default function MapRows({
 }: MapRowsProps) {
   const [searching, setSearching] = useState(false)
   const cardOpen = card !== undefined && sidebarOpen
-  // Around an open card the chip row stands under it while the legend has
-  // room there, and beside it while it has not (`useCardChips`).
-  const stackRef = useRef<HTMLDivElement>(null)
-  const chips = useCardChips(stackRef, cardOpen)
 
   // Stands in for the Controls sheet's Done, or the desk panel's Close, so it
   // takes the keyboard when that button goes inert under it (#576).
@@ -184,16 +180,15 @@ export default function MapRows({
     // stand side by side over an empty corner a popup may use, so each is
     // its own surface (`AppDrawer` marks the card). The stack publishes where
     // its rows end for the legend's card, which hangs from a chip in it
-    // (`legendRowVars`).
+    // (`CARD_OPEN_ROW_VARS`).
     <div
-      ref={stackRef}
       data-map-overlay={card ? undefined : ''}
-      className={`${MAP_ROWS.stack} ${chips?.side === 'beside' ? DESK_CARD.stackOpen : ''} ${LAYER.mapControls}`}
-      style={chips ? (legendRowVars(chips) as CSSProperties) : undefined}
+      className={`${MAP_ROWS.stack} ${cardOpen ? DESK_CARD.stackOpen : ''} ${LAYER.mapControls}`}
+      style={cardOpen ? (CARD_OPEN_ROW_VARS as CSSProperties) : undefined}
       inert={covered}
     >
       {/* The bar and a desk's card are one column, which the chip row
-          stands under or beside (`useCardChips` measures it). */}
+          stands beside while the card is open (record 0389). */}
       <div className={MAP_ROWS.lead}>
         {search}
         {card?.()}

@@ -262,13 +262,11 @@ describe('the chart param', () => {
     expect(encodeChart(['temp'])).toBe('temp')
   })
 
-  // The score alone is a fresh session's chart (PR 1048), and none is
-  // written as a word.
-  it('leaves the param out for the score alone, and writes none', () => {
+  // The score alone is a fresh session's chart (PR 1048).
+  it('leaves the param out for the score alone', () => {
     expect(encodeChart(['score'])).toBeNull()
     expect(encodeChart(['wind'])).toBe('wind')
     expect(encodeChart(['score', 'aqi'])).toBe('score,aqi')
-    expect(encodeChart([])).toBe('none')
   })
 
   it('makes a link by itself', () => {
@@ -285,7 +283,8 @@ describe('the chart param', () => {
     expect(decodeState('chart=temp,temp')?.chart).toEqual(['temp'])
     expect(decodeState('chart=temp,wind,aqi,precip,freeze')?.chart).toEqual(['temp', 'wind', 'aqi', 'precip'])
     expect(decodeState('chart=,&limit=50')?.chart).toBeUndefined()
-    expect(decodeState('chart=none')?.chart).toEqual([])
+    // A chart always has one (record 0390): a list that names none opens on the score.
+    expect(decodeState('chart=none')?.chart).toBeUndefined()
     expect(decodeState('chart=score,temp')?.chart).toEqual(['score', 'temp'])
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
-import ScoreRule, { SCORING_PATH } from './ScoreRule'
+import ScoreRule, { SCORE_LIMITS_TEXT, SCORING_PATH } from './ScoreRule'
 import { render } from '../testSupport/render'
 import { SCORE_RULE } from '../styles'
 
@@ -21,6 +21,19 @@ describe('ScoreRule', () => {
     unmount()
     render(<ScoreRule link />)
     expect(screen.getByRole('link', { name: 'Scoring page' }).getAttribute('href')).toBe(SCORING_PATH)
+  })
+
+  // The card says what the score cannot see, where every score's (i) opens
+  // it; the page lists each in a section of its own (record 0387).
+  it('says what the score does not read on the card, and leaves it to the page there', () => {
+    const { unmount } = render(<ScoreRule />)
+    expect(screen.queryByText(SCORE_LIMITS_TEXT)).toBeNull()
+    unmount()
+    render(<ScoreRule tier="card" link />)
+    expect(screen.getByText(SCORE_LIMITS_TEXT).className).toBe(SCORE_RULE.card.body)
+    expect(SCORE_LIMITS_TEXT).toBe(
+      'The score reads the weather alone, not avalanche danger, snow on the ground or trail conditions.',
+    )
   })
 
   // The page reads at its own size, the (i)'s card at a map menu's (TJ,

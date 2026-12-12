@@ -1,6 +1,6 @@
 # 0381. The chips stand beside the controls card unless half the Layers menu fits under them
 
-- Status: Accepted; amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (a second condition for the chip row under the card)
+- Status: Superseded by [0389](0389-the-chips-move-only-when-the-card-opens-or-shuts.md); amended [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (a second condition for the chip row under the card)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: the chips "should only" stand under the card "when at least 50% of the Layers menu can be drawn"
 - Issues and PRs: PR #1048

@@ -137,7 +137,6 @@ export function useResultsView({
     restView,
     fullOverride,
     tallResults,
-    chartless: chartMetrics.metrics.length === 0,
     chartPanels: chartMetrics.metrics.length,
   })
 

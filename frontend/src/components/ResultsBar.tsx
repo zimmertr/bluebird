@@ -58,8 +58,6 @@ interface ResultsBarProps {
   resultsMode: ResultsMode
   chooseResultsMode: (mode: ResultsMode) => void
   bothHasRoom: boolean
-  /** Nothing is charted (record 0365): Chart greys, and the sheet hands Both no room. */
-  chartless?: boolean
   /** Whether the results area shows, which is when Columns and Models stand. */
   showTable: boolean
   /**
@@ -113,7 +111,6 @@ export default function ResultsBar({
   resultsMode,
   chooseResultsMode,
   bothHasRoom,
-  chartless = false,
   showTable,
   sheet,
   columnsButtonRef,
@@ -290,7 +287,6 @@ export default function ResultsBar({
               <div className={SEGMENT_DIVIDER} />
               <button
                 onClick={() => chooseResultsMode('chart')}
-                disabled={chartless}
                 className={`${SEGMENT_ITEM} ${BAR_PRESS} ${DISABLED} ${resultsMode === 'chart' ? ACCENT.fill : SEGMENT_IDLE}`}
                 aria-pressed={resultsMode === 'chart'}
                 aria-label="Show chart only"

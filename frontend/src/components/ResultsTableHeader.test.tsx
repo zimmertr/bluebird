@@ -415,6 +415,21 @@ describe('a metric heading', () => {
     expect(header(/^Name/).getAttribute('rowspan')).toBe('2')
   })
 
+  // The unit on the heading's line, and the run's edges drawn down its first
+  // and last column (record 0388).
+  it('keeps its unit on its own line and draws the run\'s edges', () => {
+    renderHeader(props({ columns: GROUPED }))
+    const heading = screen.getByRole('columnheader', { name: 'Wind (mph)' })
+    expect(heading.querySelector('span')!.className).toBe(TABLE.headUnitInline)
+    expect(heading.className).toContain(TABLE.groupEdge.start)
+    expect(heading.className).toContain(TABLE.groupEdge.end)
+    const under = GROUPED.filter((c) => c.key.toString().startsWith('wind_'))
+    const first = header(new RegExp(`^${under[0].label.replace(/[()]/g, '\\$&')}`))
+    const last = header(new RegExp(`^${under[under.length - 1].label.replace(/[()]/g, '\\$&')}`))
+    expect(first.className).toContain(TABLE.groupEdge.start)
+    expect(last.className).toContain(TABLE.groupEdge.end)
+  })
+
   it('says where each column\'s cells stand in a body row', () => {
     renderHeader(props({ columns: GROUPED, showChartCol: true }))
     // The chart's box, then the rank, then the columns in order.

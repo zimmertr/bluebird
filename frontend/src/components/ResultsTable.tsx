@@ -2,7 +2,7 @@ import { memo, useId, useMemo, useRef } from 'react'
 import { DestinationResult, SortBy } from '../types'
 import { FAMILY_KEYS, familyOf } from '../metrics'
 import { selectionState } from '../utils/chart/chartData'
-import { MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
+import { MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, groupEdges, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
 import { checkRunning, type FireProximityStatus, type FireWarning } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
 import type { PendingDestination } from '../utils/customList'
@@ -169,6 +169,9 @@ function ResultsTable({
     () => columns ?? displayedColumns(pointSample, byScore ? null : sortBy),
     [columns, pointSample, sortBy, byScore],
   )
+  // Where each metric's run of columns starts and ends, the line every row
+  // draws down (record 0388). Memoized because every row is memoized on it.
+  const edges = useMemo(() => groupEdges(orderedColumns), [orderedColumns])
 
   // One clock for both flag columns and the height-read cells, running while
   // ANY of them waits; each cell decides from its own state whether to show
@@ -269,6 +272,7 @@ function ResultsTable({
                   key={`pending-${d.latitude},${d.longitude}`}
                   destination={d}
                   columns={orderedColumns}
+                  edges={edges}
                   widths={widths}
                   chartBox={showChartCol ? chartBox : undefined}
                   charted={charted}
@@ -287,6 +291,7 @@ function ResultsTable({
                   row={row}
                   rank={rankText(row, i)}
                   columns={orderedColumns}
+                  edges={edges}
                   widths={widths}
                   coloredGroup={coloredGroup}
                   pointSample={pointSample}

@@ -296,13 +296,24 @@ describe('MetricsTable', () => {
     })
 
     // No panel is held for the ranking (record 0365): the first one's toggle
-    // takes it away like any other, and an empty chart is allowed.
+    // takes it away like any other while another is drawn.
     it("takes the first panel away like any other", async () => {
       const onChart = vi.fn()
-      const { user } = render(<MetricsTable {...props({ onChart })} />)
+      const { user } = render(<MetricsTable {...props({ charted: ['precip', 'wind'], onChart })} />)
       expect(toggle('precip').hasAttribute('aria-disabled')).toBe(false)
       await user.click(toggle('precip'))
       expect(onChart).toHaveBeenLastCalledWith(['precip'], false)
+    })
+
+    // A chart always has one (record 0390): the last row charted stays lit
+    // and takes no press.
+    it('holds the last panel drawn', async () => {
+      const onChart = vi.fn()
+      const { user } = render(<MetricsTable {...props({ charted: ['wind'], onChart })} />)
+      expect(toggle('wind').getAttribute('aria-pressed')).toBe('true')
+      expect(toggle('wind').getAttribute('aria-disabled')).toBe('true')
+      await user.click(toggle('wind'))
+      expect(onChart).not.toHaveBeenCalled()
     })
 
     // The score's row charts like the rows under it.
@@ -312,7 +323,7 @@ describe('MetricsTable', () => {
       expect(scoreToggle().getAttribute('aria-pressed')).toBe('false')
       await user.click(scoreToggle())
       expect(onChart).toHaveBeenLastCalledWith(['score'], true)
-      rerender(<MetricsTable {...props({ charted: ['score'], onChart })} />)
+      rerender(<MetricsTable {...props({ charted: ['score', 'wind'], onChart })} />)
       expect(scoreToggle().getAttribute('aria-pressed')).toBe('true')
       await user.click(scoreToggle())
       expect(onChart).toHaveBeenLastCalledWith(['score'], false)

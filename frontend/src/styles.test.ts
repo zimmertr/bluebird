@@ -2364,12 +2364,17 @@ describe('the refreshed look', () => {
     expect(STYLES.TABLE.headUnit.split(' ')).toEqual(['block', ...TEXT.micro.split(' '), 'font-normal'])
   })
 
-  // A metric's heading spans its columns, centred, with a rule as wide as
-  // the run under it (PR 1048, task 8).
-  it('centres a metric heading over its columns with a rule under it', () => {
-    expect(STYLES.TABLE.headGroup.split(' ')).toEqual(
-      expect.arrayContaining([...TEXT.subheading.split(' '), 'text-center', 'border-b', 'border-rule']),
-    )
+  // A metric's heading spans its columns, centred, on one line with its
+  // unit (PR 1048, task 8; record 0388). Its rule stops 8px short of each
+  // end, so two runs side by side show two rules, and its edges are a line
+  // in the edge ink, above the grips' faint ones between its columns.
+  it('centres a metric heading over its columns with a rule of its own under it', () => {
+    expect(STYLES.TABLE.headGroup.split(' ')).toEqual(expect.arrayContaining([...TEXT.subheading.split(' '), 'text-center', 'align-top']))
+    expect(STYLES.TABLE.headGroup).not.toMatch(/\bborder-b\b/)
+    expect(STYLES.TABLE.groupRule.split(' ')).toEqual(expect.arrayContaining(['absolute', 'inset-x-2', 'bottom-0', 'h-px', 'bg-rule']))
+    expect(STYLES.TABLE.headUnitInline.split(' ')).toEqual([...TEXT.micro.split(' '), 'font-normal'])
+    expect(STYLES.TABLE.groupEdge.start.split(' ')).toEqual(expect.arrayContaining(['relative', 'before:left-0', 'before:w-px', 'before:bg-edge']))
+    expect(STYLES.TABLE.groupEdge.end.split(' ')).toEqual(expect.arrayContaining(['relative', 'after:right-0', 'after:w-px', 'after:bg-edge']))
   })
 
   // On a phone a long name takes a second line before it truncates, which is

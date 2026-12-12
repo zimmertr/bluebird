@@ -33,7 +33,7 @@ import {
   cardButton,
   pendingValue,
   row as valueRow,
-  scoreLosses,
+  scoreFactors,
   sectionHeading,
   updatedAt,
   updatedLine,
@@ -1114,8 +1114,10 @@ describe('a ranked card: the score', () => {
     expect(html.match(/height:max\(2px,/g)).toHaveLength(4)
   })
 
-  it('totals the points lost, which is 100 less the badge', () => {
-    expect(markupText(rankedHtml({ ...base, row: scored }))).toMatch(/Points lost\s*-54/)
+  // The reader subtracts each from 100, so the card states no total of its
+  // own (TJ, 2026-12-11; record 0387).
+  it('prints no total under the factors', () => {
+    expect(markupText(rankedHtml({ ...base, row: scored }))).not.toMatch(/Points lost|-54/)
   })
 
   it('lists every factor by the name its column wears, visibility for the sky', () => {
@@ -1130,21 +1132,20 @@ describe('a ranked card: the score', () => {
     for (const label of Object.values(SCORE_PART_LABEL)) expect(text).toContain(label)
   })
 
-  it('prints what each factor took, nothing as 0, and N/A for one it could not read', () => {
+  it('prints what each factor left, nothing lost as 100, and N/A for one it could not read', () => {
     const text = markupText(rankedHtml({ ...base, row: scored }))
-    expect(text).toContain('-28')
-    expect(text).toContain('-21')
-    expect(text).toContain('-5')
+    for (const left of ['72', '79', '95', '100']) expect(text).toContain(left)
+    expect(text).not.toMatch(/-28|-21|-5\b/)
     expect(text).toContain(UNAVAILABLE)
   })
 
-  // A bar is as long as its loss out of 100 and wears the colour of the score
-  // that factor would leave on its own.
-  it('draws each bar as long as its loss, in the colour of the score it would leave', () => {
+  // A bar is as long as what its factor left, in that score's colour, so a
+  // factor that cost nothing draws a full bar (record 0387).
+  it('draws each bar as long as what its factor left, in the colour of that score', () => {
     const html = rankedHtml({ ...base, row: scored })
-    expect(html).toContain(`width:28%;border-radius:3px;background:${colorOnScale(72, SCORE_SCALE)}`)
-    expect(html).toContain(`width:21%;border-radius:3px;background:${colorOnScale(79, SCORE_SCALE)}`)
-    expect(html).toContain(`width:0%;border-radius:3px;background:${colorOnScale(100, SCORE_SCALE)}`)
+    expect(html).toContain(`width:72%;border-radius:3px;background:${colorOnScale(72, SCORE_SCALE)}`)
+    expect(html).toContain(`width:79%;border-radius:3px;background:${colorOnScale(79, SCORE_SCALE)}`)
+    expect(html).toContain(`width:100%;border-radius:3px;background:${colorOnScale(100, SCORE_SCALE)}`)
   })
 
   it('folds like any section and keeps the choice', () => {
@@ -1162,15 +1163,12 @@ describe('a ranked card: the score', () => {
   })
 })
 
-describe('scoreLosses', () => {
-  const html = scoreLosses(
-    [
-      { label: 'Wind', value: '41', share: 41, color: 'var(--a)' },
-      { label: 'AQI', value: '-', share: null, color: null },
-      { label: 'Over', value: '140', share: 140, color: 'var(--b)' },
-    ],
-    { label: 'Points lost', value: '-181' },
-  )
+describe('scoreFactors', () => {
+  const html = scoreFactors([
+    { label: 'Wind', value: '41', share: 41, color: 'var(--a)' },
+    { label: 'AQI', value: '-', share: null, color: null },
+    { label: 'Over', value: '140', share: 140, color: 'var(--b)' },
+  ])
 
   it('draws each bar as long as its share of a hundred, in the colour it is handed', () => {
     expect(html).toContain('width:41%;border-radius:3px;background:var(--a)')
@@ -1185,12 +1183,13 @@ describe('scoreLosses', () => {
     expect(html).toContain('width:100%;border-radius:3px;background:var(--b)')
   })
 
-  it('hides the bars and the rule from a screen reader, which hears the name and the number', () => {
-    expect(html.match(/aria-hidden="true"/g)).toHaveLength(4)
+  it('hides the bars from a screen reader, which hears the name and the number', () => {
+    expect(html.match(/aria-hidden="true"/g)).toHaveLength(3)
   })
 
-  it('ends on the total, under a rule', () => {
-    expect(markupText(html)).toMatch(/Points lost\s*-181$/)
+  it('ends on the last factor, with no rule or total', () => {
+    expect(markupText(html)).toMatch(/Over\s*140$/)
+    expect(html).not.toContain('border-top')
   })
 })
 

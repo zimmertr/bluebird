@@ -18,6 +18,7 @@ import {
   GRID_RANKED_COLOR,
   HEADER_BAND_COLOR,
   INK_COLOR,
+  sectionHeading,
   LABEL_COLOR,
   SECTION_BAND_COLOR,
   SECTION_GAP,
@@ -38,7 +39,6 @@ import {
   cardSections,
   factsLine,
   popupCard,
-  fineprint,
   popupWidth,
   resultPopupWidth,
   row,
@@ -616,13 +616,25 @@ describe("an overlay's facts line and body", () => {
   })
 })
 
+// A section's heading is a key and its value (records 0383 and 0387): the
+// layer semibold in the ink the band sets, the name after it regular in the
+// label's quieter ink, so `Forecast: NOAA GFS` reads as the dot does.
+describe("a section's heading", () => {
+  it('sets the layer as the key and the name in the quieter ink', () => {
+    expect(sectionHeading('Forecast', 'NOAA GFS')).toBe(
+      `<span style="font-weight:600">Forecast:</span> <span style="${LABEL_COLOR}">NOAA GFS</span>`,
+    )
+    expect(sectionHeading('Bluebird score')).toBe('<span style="font-weight:600">Bluebird score</span>')
+  })
+})
+
 // One date line for every source that says when it measured: a fire's survey,
 // the snow analysis, the radar frame (TJ, 2026-10-16).
 describe('the updated line', () => {
   it('labels the date and sets it as fine print', () => {
     const line = mount(updatedLine('Oct 16, 2026, 5:00 AM'))
     expect(line.textContent).toBe('Updated: Oct 16, 2026, 5:00 AM')
-    expect(line.firstElementChild!.getAttribute('style')).toContain('font-style:italic')
+    expect(line.firstElementChild!.getAttribute('style')).toBe('font-size:11px')
   })
 
   // A source the card names says the time beside its own name, `NEXRAD
@@ -631,10 +643,15 @@ describe('the updated line', () => {
     expect(mount(updatedLine('10 min ago', 'NEXRAD radar')).textContent).toBe('NEXRAD radar: 10 min ago')
   })
 
-  it('sets fine print small, italic and stepped back', () => {
-    expect(fineprint('Updated: today')).toBe(
-      `<span style="color:${FINE_COLOR};font-size:11px;font-style:italic">Updated: today</span>`,
+  // A key and its value like every other on the card (records 0383 and
+  // 0387): the name semibold in the ink, the time regular in the fine ink,
+  // and no slant.
+  it('sets the name as a key and the time as its value, small and upright', () => {
+    expect(updatedLine('today')).toBe(
+      `<span style="font-size:11px"><span style="font-weight:600;${INK_COLOR}">Updated:</span> ` +
+        `<span style="color:${FINE_COLOR}">today</span></span>`,
     )
+    expect(updatedLine('today')).not.toContain('italic')
   })
 
   it("formats a source's time with its date, and leaves the line off without one", () => {

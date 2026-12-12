@@ -50,9 +50,9 @@ export function metricForSort(sortBy: SortBy): ChartMetric {
 }
 
 /**
- * The chart's metric slots (#499), top left first: none to four distinct
- * metrics, each drawn as its own panel. No slot is the ranking's (PR 1048):
- * with none the results show the table alone.
+ * The chart's metric slots (#499), top left first: one to four distinct
+ * metrics, each drawn as its own panel. No slot is the ranking's (PR 1048),
+ * and the last one left cannot be taken away (record 0390).
  */
 export type ChartMetrics = readonly ChartMetric[]
 
@@ -89,9 +89,15 @@ export function addMetric(metrics: ChartMetrics): ChartMetrics {
   return unused ? [...metrics, unused.key] : metrics
 }
 
-/** Take slot `index` away, any slot, the last included (PR 1048). */
+/**
+ * Take slot `index` away, any slot but the last one left (TJ, 2026-12-11;
+ * record 0390). No metric is forced: the last can be swapped for any other
+ * (`pickMetric`), and `Table` shows the table alone. An empty chart greyed
+ * `Chart` and `Both` and left only the Metrics table's small chart buttons
+ * to bring one back.
+ */
 export function removeMetric(metrics: ChartMetrics, index: number): ChartMetrics {
-  if (index < 0 || index >= metrics.length) return metrics
+  if (index < 0 || index >= metrics.length || metrics.length <= 1) return metrics
   return metrics.filter((_, i) => i !== index)
 }
 
@@ -113,15 +119,17 @@ export function moveMetric(metrics: ChartMetrics, from: number, to: number): Cha
  * Metrics table's chart toggles (record 0290). One press is one key; a Shift
  * press is the range it reaches (record 0209). Drawing appends in the order
  * given and stops at `MAX_CHART_PANELS`, so a range past the cap draws what
- * fits; taking away reaches every slot, since none is the ranking's (PR
- * 1048). A press that changes nothing hands the same list back.
+ * fits; taking away reaches any slot, since none is the ranking's (PR 1048),
+ * and stops at the last one left (record 0390), so a range over every
+ * charted row keeps the first of them it reaches last. A press that changes
+ * nothing hands the same list back.
  */
 export function chartFamilies(metrics: ChartMetrics, keys: readonly ChartMetric[], on: boolean): ChartMetrics {
   let next = metrics
   for (const key of keys) {
     const at = next.indexOf(key)
     if (on && at < 0 && next.length < MAX_CHART_PANELS) next = [...next, key]
-    else if (!on && at >= 0) next = next.filter((_, i) => i !== at)
+    else if (!on && at >= 0 && next.length > 1) next = next.filter((_, i) => i !== at)
   }
   return next
 }

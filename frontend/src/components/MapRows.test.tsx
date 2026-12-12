@@ -5,15 +5,6 @@ import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
 import { DESK_CARD, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_TRIGGER } from '../styles'
-import type { CardChips } from '../utils/results/resultsSheet'
-
-// Where the chip row stands around an open card is measured off the built
-// page (`useCardChips` has a suite of its own); here it is whatever a test
-// sets, beside the card unless it says otherwise.
-const side = vi.hoisted(() => ({ chips: { side: 'beside' } as CardChips }))
-vi.mock('../hooks/useCardChips', () => ({
-  useCardChips: (_stack: unknown, cardOpen: boolean) => (cardOpen ? side.chips : null),
-}))
 
 // The search has a suite of its own; what this one needs from it is the
 // report that the field has the keyboard, which steps the chip row aside, and
@@ -244,9 +235,9 @@ describe('MapRows at a desk', () => {
 
   // A desk's controls card stands under the search bar (record 0363, PR
   // 1048), the two one column at the head of the rows, the search row raised
-  // over the card so its list is never painted over. Here the chips stand
-  // beside the column, where the legend has no room under it.
-  it("stands a desk's card under the search bar, with the chips beside them where they have no room under it", () => {
+  // over the card so its list is never painted over. The chips stand beside
+  // the column whenever the card is open, whatever its height (record 0389).
+  it("stands a desk's card under the search bar, with the chips beside them while it is open", () => {
     const card = () => <aside data-testid="card" />
     const { container, rerender } = render(rows({ desk: true, sidebarOpen: true, card }))
     const stack = container.firstElementChild as HTMLElement
@@ -277,28 +268,6 @@ describe('MapRows at a desk', () => {
     expect(stack.style.getPropertyValue('--legend-rows')).toBe('')
     expect(chips.firstElementChild).toBe(screen.getByRole('button', { name: 'Legend' }))
     expect(searchRow!.contains(screen.getByRole('button', { name: /^Open controls/ }))).toBe(true)
-  })
-
-  // Where the legend has room under the card, the chip row is the stack's
-  // second row, under the card in its column (the maintainer, 2026-11-17),
-  // and the rows end under it.
-  it('stands the chips under an open card where the legend has room there', () => {
-    side.chips = { side: 'under', cardPx: 335, menuPx: 420 }
-    try {
-      const card = () => <aside data-testid="card" />
-      const { container } = render(rows({ desk: true, sidebarOpen: true, card }))
-      const stack = container.firstElementChild as HTMLElement
-      expect(stack.className).not.toContain(DESK_CARD.stackOpen)
-      expect(stack.className).toContain('flex-col')
-      expect(stack.style.getPropertyValue('--legend-rows')).toBe('391px')
-      expect(stack.style.getPropertyValue('--legend-line')).toBe('864px')
-      expect(stack.style.getPropertyValue('--chip-menu-max')).toBe('420px')
-      expect(screen.getByTestId('card').parentElement!.nextElementSibling).toBe(
-        screen.getByRole('button', { name: 'Legend' }).parentElement,
-      )
-    } finally {
-      side.chips = { side: 'beside' }
-    }
   })
 
   // With no card the rows are one surface, as on a phone.

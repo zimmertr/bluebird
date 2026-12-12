@@ -1,6 +1,6 @@
 # 0367. The results table groups its headings, bands its rows and names the best window
 
-- Status: Accepted; amended by the shared best window's colon and two inks, record [0379](0379-the-reading-size-is-for-reading-surfaces.md)
+- Status: Accepted; amended by the shared best window's colon and two inks, record [0379](0379-the-reading-size-is-for-reading-surfaces.md); amended by each run's own rule, top aligned, and its edges, record [0388](0388-a-metric-run-keeps-its-units-inline-and-draws-its-edges.md)
 - Date: 2026-12-10
 - Decider: the maintainer (TJ), in the PR #1048 plan signed off on 2026-12-09: one heading per metric over `Avg`, `Min` and `Max`, a metric's columns moving together, bands in the results table alone, the `Best window` column, the strip in the score cell, the headline over the table, the card's badge as the score cell and the link out in a fixed slot. Claude chose the details below the line marked as such
 - Issues and PRs: PR #1048

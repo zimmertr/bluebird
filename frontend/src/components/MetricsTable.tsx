@@ -315,9 +315,9 @@ export default function MetricsTable({
   // A chart toggle's press, with Shift reaching every row between it and the
   // last one pressed (record 0209). A greyed row a range crosses is left out;
   // past the chart's cap a range draws what fits (`chartFamilies`). No row is
-  // held on: the chart may be empty, and then the results show the table
-  // alone (record 0365). The table is always open, so the anchor lives as
-  // long as the panel does.
+  // held on for the ranking (record 0365), but the last one charted is held,
+  // since a chart always has one (record 0390). The table is always open, so
+  // the anchor lives as long as the panel does.
   const pressRange = useShiftRange(true)
   const full = charted.length >= MAX_CHART_PANELS
   const greyed = (key: ChartMetric) => key !== 'score' && unanswered.has(key)
@@ -330,16 +330,22 @@ export default function MetricsTable({
     )
   }
   // One row's chart toggle. No title: a tooltip does not exist on touch, and
-  // the pressed state is announced.
+  // the pressed state is announced. The last row charted stays lit and takes
+  // no press (record 0390), as the ranked row's did before record 0365: the
+  // chart's own picker swaps it.
   function chartToggle(key: ChartMetric, name: string, inert: boolean) {
     const drawn = charted.includes(key)
+    const held = drawn && charted.length <= 1
     return (
       <button
         type="button"
         aria-label={`Show ${name} on the chart`}
         aria-pressed={drawn}
+        aria-disabled={held || undefined}
         disabled={inert || (!drawn && full)}
-        onClick={(e) => toggleChart(key, e)}
+        onClick={(e) => {
+          if (!held) toggleChart(key, e)
+        }}
         className={`${METRIC_CHART.toggle} ${drawn ? METRIC_CHART.on : METRIC_CHART.off}`}
       >
         <IconChart filled={drawn} />
@@ -473,7 +479,7 @@ export default function MetricsTable({
         <div className={`flex min-w-0 items-center ${METRIC_LABEL_PITCH} ${pointSample ? 'col-span-2' : ''}`}>
           {/* The (i) beside the name and outside its label, so a press on it
               never picks the score. */}
-          <span className="flex min-w-0 flex-1 items-center gap-1">
+          <span className="flex min-w-0 flex-1 items-center">
             <label className={`${CHOICE_ROW} min-w-0`}>
               <input
                 type="radio"
