@@ -458,6 +458,26 @@ describe('mountMapPopups cursor', () => {
     expect(stub.canvas.style.cursor).toBe('pointer')
   })
 
+  // An area's outline lights under the pointer only while a click there would
+  // open it: a marker standing on the outline takes the click, so the outline
+  // stays dark, and a pan or the pointer leaving the map puts it out.
+  it('lights a target only while a click would go to it', () => {
+    const { stub, register, under, move } = setup({ layers: [...LAYERS, 'areas-line'] })
+    const lit: (string | null)[] = []
+    register('area', ['areas-line'], { hover: (f) => lit.push(f ? f.layer.id : null) })
+    register('result', ['marker'])
+    under('areas-line')
+    move()
+    under('marker', 'areas-line')
+    move()
+    under('areas-line')
+    move()
+    stub.fire('mousemove', undefined, { point: { x: 5, y: 0 }, originalEvent: { buttons: 1 } })
+    move()
+    stub.fire('mouseout')
+    expect(lit).toEqual(['areas-line', null, 'areas-line', null, 'areas-line', null])
+  })
+
   it('leaves the cursor alone while a target holds it', () => {
     let held = true
     const { stub, register, under, move } = setup({ drawing: true })
