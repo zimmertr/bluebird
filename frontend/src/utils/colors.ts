@@ -426,6 +426,15 @@ export const SCORE_SCALE: LabelledScale = {
 }
 
 /**
+ * What a score's lost points wear on the card's bar (record 0398): the scale's
+ * own red, a 20's, the colour of one serious problem, in both themes as the
+ * scale is. Each loss after the largest steps toward the card's band
+ * (`scoreBreakdown` in `popupChrome.ts`), so the segments part without a
+ * second hue saying anything.
+ */
+export const SCORE_LOSS_COLOR = SCORE_SCALE.colors[1]
+
+/**
  * The number on a score's badge: black or white, whichever reads better on
  * the score's colour. The better of the two clears 4.5:1 at every whole score
  * (4.64:1 at its worst, on the red of a 15, measured 2026-12-09), which

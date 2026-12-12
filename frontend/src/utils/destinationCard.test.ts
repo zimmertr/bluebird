@@ -33,7 +33,7 @@ import {
   cardButton,
   pendingValue,
   row as valueRow,
-  scoreFactors,
+  scoreBreakdown,
   sectionHeading,
   updatedAt,
   updatedLine,
@@ -1056,9 +1056,10 @@ describe("a ranked card's forecast section", () => {
   })
 })
 
-// A ranked row's score and where its points went (records 0361 and 0366):
-// one section over the forecast, the badge and the best window, the hours,
-// and a line per factor with the total.
+// A ranked row's score and where its points went (records 0361, 0366 and
+// 0398): one section over the forecast, the badge and the best window, the
+// hours, and the bar the score and its lost points share, with a row for
+// each factor that took any.
 describe('a ranked card: the score', () => {
   const lost = { visibility: 28, wind: 21, temperature: 5, precipitation: 0, air: null }
   // Two days of three hours, all lit; the best stretch is the second day's
@@ -1115,14 +1116,7 @@ describe('a ranked card: the score', () => {
     expect(html.match(/height:max\(2px,/g)).toHaveLength(4)
   })
 
-  // The reader subtracts each from 100, so the card states no total of its
-  // own (TJ, 2026-12-11; record 0387).
-  it('prints no total under the factors', () => {
-    expect(markupText(rankedHtml({ ...base, row: scored }))).not.toMatch(/Points lost|-54/)
-  })
-
-  it('lists every factor by the name its column wears, visibility for the sky', () => {
-    const text = markupText(rankedHtml({ ...base, row: scored }))
+  it('names each factor by the name its column wears, visibility for the sky', () => {
     expect(SCORE_PART_LABEL).toEqual({
       visibility: 'Visibility',
       wind: NOUN.wind,
@@ -1130,23 +1124,26 @@ describe('a ranked card: the score', () => {
       precipitation: NOUN.precip,
       air: NOUN.aqi,
     })
-    for (const label of Object.values(SCORE_PART_LABEL)) expect(text).toContain(label)
   })
 
-  it('prints what each factor left, nothing lost as 100, and N/A for one it could not read', () => {
+  // A row for each factor that took points, largest first, and none for one
+  // that cost nothing or was never read (TJ, 2026-12-11; record 0398).
+  it('lists what each factor took, largest first, and leaves the rest off', () => {
     const text = markupText(rankedHtml({ ...base, row: scored }))
-    for (const left of ['72', '79', '95', '100']) expect(text).toContain(left)
-    expect(text).not.toMatch(/-28|-21|-5\b/)
-    expect(text).toContain(UNAVAILABLE)
+    expect(text).toContain('Visibility-28Wind-21Temperature-5')
+    expect(text).not.toContain(NOUN.precip)
+    expect(text).not.toContain(NOUN.aqi)
+    expect(text).not.toContain(UNAVAILABLE)
   })
 
-  // A bar is as long as what its factor left, in that score's colour, so a
-  // factor that cost nothing draws a full bar (record 0387).
-  it('draws each bar as long as what its factor left, in the colour of that score', () => {
+  // One bar a hundred wide: the score in its own colour, then the losses in
+  // the scale's red, a step lighter each (record 0398).
+  it('shares one bar between the score and its losses', () => {
     const html = rankedHtml({ ...base, row: scored })
-    expect(html).toContain(`width:72%;border-radius:3px;background:${colorOnScale(72, SCORE_SCALE)}`)
-    expect(html).toContain(`width:79%;border-radius:3px;background:${colorOnScale(79, SCORE_SCALE)}`)
-    expect(html).toContain(`width:100%;border-radius:3px;background:${colorOnScale(100, SCORE_SCALE)}`)
+    expect(html).toContain(`flex:46 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:${colorOnScale(46, SCORE_SCALE)}`)
+    expect(html).toContain(`flex:28 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, ${SCORE_LOSS_COLOR} 100%`)
+    expect(html).toContain(`flex:21 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, ${SCORE_LOSS_COLOR} 72%`)
+    expect(html).toContain(`flex:5 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, ${SCORE_LOSS_COLOR} 52%`)
   })
 
   it('folds like any section and keeps the choice', () => {
@@ -1164,33 +1161,47 @@ describe('a ranked card: the score', () => {
   })
 })
 
-describe('scoreFactors', () => {
-  const html = scoreFactors([
-    { label: 'Wind', value: '41', share: 41, color: 'var(--a)' },
-    { label: 'AQI', value: '-', share: null, color: null },
-    { label: 'Over', value: '140', share: 140, color: 'var(--b)' },
-  ])
+describe('scoreBreakdown', () => {
+  const losses = [
+    { label: 'Visibility', points: 0 },
+    { label: 'Wind', points: 49 },
+    { label: 'Temperature', points: 44 },
+  ]
+  const html = scoreBreakdown(7, 'var(--s)', '#fff', losses, '#e00')
 
-  it('draws each bar as long as its share of a hundred, in the colour it is handed', () => {
-    expect(html).toContain('width:41%;border-radius:3px;background:var(--a)')
+  it('draws a row per factor that took points, largest first, with what it took', () => {
+    expect(markupText(html)).toBe('7Wind-49Temperature-44')
   })
 
-  it('draws no bar for a factor with no number, and prints what it is handed', () => {
-    expect(html.match(/width:\d+%/g)).toHaveLength(2)
-    expect(markupText(html)).toContain('-')
+  it('draws one bar of the score and each loss, the score first', () => {
+    expect(html.indexOf('flex:7 1 0')).toBeLessThan(html.indexOf('flex:49 1 0'))
+    expect(html.indexOf('flex:49 1 0')).toBeLessThan(html.indexOf('flex:44 1 0'))
+    expect(html).not.toContain('flex:0 1 0')
   })
 
-  it('never draws a bar past its track', () => {
-    expect(html).toContain('width:100%;border-radius:3px;background:var(--b)')
+  // A line from each segment into its row's number: four hairlines each, in
+  // the segment's colour, turning past the points where the segment stands
+  // over the names.
+  it('joins each loss to its row with a line in its colour', () => {
+    expect(html.match(/border-left:1px solid color-mix\(in srgb, #e00 100%/g)).toHaveLength(2)
+    expect(html.match(/border-top:1px solid color-mix\(in srgb, #e00 72%/g)).toHaveLength(2)
+    expect(html).toContain('max((')
   })
 
-  it('hides the bars from a screen reader, which hears the name and the number', () => {
-    expect(html.match(/aria-hidden="true"/g)).toHaveLength(3)
+  it('hides the bar, the swatches and the lines from a screen reader', () => {
+    expect(html.match(/aria-hidden="true"/g)).toHaveLength(4)
   })
 
-  it('ends on the last factor, with no rule or total', () => {
-    expect(markupText(html)).toMatch(/Over\s*140$/)
-    expect(html).not.toContain('border-top')
+  // A perfect window is the bar alone: nothing took a point.
+  it('draws the bar alone where nothing was lost', () => {
+    const perfect = scoreBreakdown(100, 'var(--s)', '#000', [{ label: 'Wind', points: 0 }], '#e00')
+    expect(markupText(perfect)).toBe('100')
+    expect(perfect).not.toContain('border-left')
+  })
+
+  // A score of nothing has no segment of its own.
+  it('gives a zero score no segment', () => {
+    expect(scoreBreakdown(0, 'var(--s)', '#fff', [{ label: 'Wind', points: 100 }], '#e00')).not.toContain('var(--s)')
   })
 })
 

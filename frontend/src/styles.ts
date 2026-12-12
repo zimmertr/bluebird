@@ -2265,9 +2265,10 @@ const SPLIT_COUNT_STATE =
  *   and the control type. The run half is semibold, the call to action.
  * - `fab`, `runFab`, `countFab`: a phone's, at the bottom right where the
  *   floating action button stood (record 0135): 56px tall (`FAB_PX` in
- *   `resultsSheet.ts`, which places it), the 16px corner Material gives an
- *   extended floating action button, the call to action's 14px type and the
- *   deepest shadow, since it stands over the map and the sheet's edge alike.
+ *   `resultsSheet.ts`, which places it), a pill like the desk's, the call to
+ *   action's 14px type and the deepest shadow. It wore the 16px corner
+ *   Material gives an extended floating action button, the one radius in the
+ *   app off `RADIUS`'s three steps (TJ, PR 1048, 2026-12-11; record 0399), since it stands over the map and the sheet's edge alike.
  *   The run half keeps the button's pressed state (`MAP_FAB_PRESSED`).
  * - `words`, `wordHidden`: the run half's words in one cell, the ones not
  *   showing kept invisible, so the half is always as wide as the widest of
@@ -2283,11 +2284,11 @@ export const ANALYZE_SPLIT = {
     `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET}`,
   countChip:
     `${CONTROL_SIZE} flex items-center gap-1.5 pl-2.5 pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
-  fab: `${SPLIT_SHELL} h-14 rounded-2xl ${ELEVATION.overlay}`,
+  fab: `${SPLIT_SHELL} h-14 ${RADIUS.pill} ${ELEVATION.overlay}`,
   runFab:
-    `relative ${TEXT.cta} px-5 rounded-l-2xl last-of-type:rounded-r-2xl ${SPLIT_RUN_EDGE} transition-[color,background-color] ` +
+    `relative ${TEXT.cta} px-5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} transition-[color,background-color] ` +
     `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ${MAP_FAB_PRESSED}`,
-  countFab: `${TEXT.cta} flex items-center gap-2 px-4 rounded-r-2xl tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+  countFab: `${TEXT.cta} flex items-center gap-2 px-4 rounded-r-full tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
   words: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
   wordHidden: 'invisible',
   chevron: '-mr-1',

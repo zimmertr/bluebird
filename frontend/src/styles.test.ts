@@ -3082,7 +3082,8 @@ describe('the Analyze split', () => {
   // A phone's is 56px with a 16px corner, in a slot 16px off the right edge,
   // at the deepest shadow; the slot places it, so the split keeps its shape.
   it("stands a phone's split 56px tall with a 16px corner, in a slot 16px off the right edge", () => {
-    expect(tokens(ANALYZE_SPLIT.fab)).toEqual(expect.arrayContaining(['h-14', 'rounded-2xl', ELEVATION.overlay]))
+    // A pill like the desk's chip, on RADIUS's scale (record 0399).
+    expect(tokens(ANALYZE_SPLIT.fab)).toEqual(expect.arrayContaining(['h-14', RADIUS.pill, ELEVATION.overlay]))
     expect(tokens(MAP_FAB_SLOT)).toEqual(['absolute', 'right-4', LAYER.mapControls])
     expect(ANALYZE_SPLIT.fab).not.toMatch(/(^|\s)(absolute|right-|z-)/)
     for (const half of [ANALYZE_SPLIT.runFab, ANALYZE_SPLIT.countFab]) expect(half).toContain(TEXT.cta)
@@ -3144,8 +3145,8 @@ describe('the Analyze split', () => {
     }
     expect(tokens(ANALYZE_SPLIT.runChip)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
     expect(tokens(ANALYZE_SPLIT.countChip)).toContain('rounded-r-full')
-    expect(tokens(ANALYZE_SPLIT.runFab)).toEqual(expect.arrayContaining(['rounded-l-2xl', 'last-of-type:rounded-r-2xl']))
-    expect(tokens(ANALYZE_SPLIT.countFab)).toContain('rounded-r-2xl')
+    expect(tokens(ANALYZE_SPLIT.runFab)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
+    expect(tokens(ANALYZE_SPLIT.countFab)).toContain('rounded-r-full')
   })
 
   // Every word in one grid cell, so the run half is the widest word's width.

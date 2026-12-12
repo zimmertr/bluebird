@@ -402,36 +402,117 @@ export function colorSwatch(color: string): string {
 }
 
 /**
- * What stands behind a row's score (records 0361, 0366 and 0387): one line
- * per factor, its name, a bar and what the factor left of a hundred, so a
- * factor that cost nothing reads 100 under a full bar and one that cost 17
- * reads 83 under a bar 83% long. The reader subtracts each from 100 to see
- * where the badge's points went. It drew the loss instead, as long as the
- * points taken, in the colour of the score they left, so a bigger loss drew
- * a longer bar that looked better, and a ruled total under the lines said
- * 100 less the badge again (TJ, 2026-12-11). The bar is the colour of the
- * score its factor leaves (`color`, from `colors.ts`, the scale's owner), on
- * a track of the band fill, and hidden from a screen reader, which hears the
- * name and the number. A factor the forecast never answered prints the
- * table's mark for no value and draws no bar.
+ * How strongly each loss's red stands over the band, largest loss first
+ * (record 0398): a step lighter each, so five segments side by side still
+ * part, and the lightest still reads off the band in both themes.
  */
-export function scoreFactors(
-  parts: readonly { label: string; value: string; share: number | null; color: string | null }[],
+const LOSS_SHADES = [100, 72, 52, 38, 28] as const
+/** The bar's height, and a row's under it. */
+const BREAKDOWN_BAR_PX = 18
+const BREAKDOWN_ROW_PX = 18
+/** From the bar to the first row, and between two rows: the lanes a line turns in. */
+const BREAKDOWN_TOP_PX = 12
+const BREAKDOWN_GAP_PX = 8
+/**
+ * A row's three cells at fixed widths, so every number ends at one x, which
+ * is where the lines run in: the swatch, the name (7em holds `Precipitation`
+ * at the body's 12px with room) and the points.
+ */
+const SWATCH_PX = 10
+const ROW_GAP_PX = 6
+const NAME_EM = 7
+const POINTS_EM = 2.25
+/** Where every row's points end, from the bar's left edge. */
+const POINTS_END = `(${SWATCH_PX + 2 * ROW_GAP_PX}px + ${NAME_EM + POINTS_EM}em)`
+/** The x a line turns down at when its segment stands over the names rather than past the points. */
+const PAST_POINTS = `(${POINTS_END} + 12px)`
+
+/**
+ * Where a score's points went (record 0398, replacing the line per factor of
+ * records 0361 and 0387): one bar a hundred wide, the score in its own colour
+ * and then a segment for each factor that took points, largest first, each a
+ * step lighter, so the bar is the sum the badge is. Under it one row per
+ * factor that took points, largest first, its swatch, its name and what it
+ * took (`-49`), and a thin line in the segment's colour from the segment down
+ * and into the right of its number, so the eye goes from a chunk of the bar to
+ * the number it is. A factor that cost nothing, or that the forecast never
+ * answered, has no row (TJ, PR 1048, 2026-12-11).
+ *
+ * The rows go largest first, as the segments do left to right, so a line only
+ * ever runs left of every line after it, and none cross. A segment whose
+ * middle stands over the names goes round by the lane above its row, past the
+ * points, and in from the right. Each line is up to four hairlines placed by
+ * `calc`, from the segment's middle (a share of the bar, less the 1px gaps
+ * before it) to the fixed end of the points, so nothing is measured. The
+ * score's number stands in its segment where it fits, in the badge's ink; a
+ * loss's number is its row's, because the red's lighter steps cannot carry a
+ * number at 4.5:1. The bar and the lines are hidden from a screen reader,
+ * which hears each row's name and points.
+ */
+export function scoreBreakdown(
+  score: number,
+  fill: string,
+  ink: string,
+  losses: readonly { label: string; points: number }[],
+  lossColor: string,
 ): string {
-  const lines = parts
-    .map(({ label, value, share, color }) => {
-      const fill =
-        share === null || color === null
-          ? ''
-          : `<span style="display:block;height:100%;width:${clamp(share, 0, 100)}%;border-radius:3px;background:${color}"></span>`
-      return (
-        `<span style="${INK_COLOR}">${label}</span>` +
-        `<span aria-hidden="true" style="height:6px;border-radius:3px;overflow:hidden;background:${SECTION_BAND_COLOR}">${fill}</span>` +
-        `<span style="${VALUE_FACE};${INK_COLOR};text-align:right">${value}</span>`
-      )
-    })
+  const taken = losses
+    .filter((l) => l.points > 0)
+    .map((l, i) => ({ ...l, i }))
+    .sort((a, b) => b.points - a.points || a.i - b.i)
+  const shade = (j: number) => `color-mix(in srgb, ${lossColor} ${LOSS_SHADES[Math.min(j, LOSS_SHADES.length - 1)]}%, ${SECTION_BAND_COLOR})`
+  const segments = [
+    ...(score > 0 ? [{ share: score, color: fill, text: String(score) }] : []),
+    ...taken.map((l, j) => ({ share: l.points, color: shade(j), text: '' })),
+  ]
+  const gaps = segments.length - 1
+  // A number fits where its share of a bar at least 300px wide holds its digits.
+  const fits = (share: number, text: string) => share * 3 >= text.length * 7 + 8
+  const bar = segments
+    .map(
+      ({ share, color, text }) =>
+        `<span style="flex:${share} 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:${color};color:${ink};font-size:11px;${BOLD};${VALUE_FACE}">${text && fits(share, text) ? text : ''}</span>`,
+    )
     .join('')
-  return `<div style="display:grid;grid-template-columns:auto minmax(48px,1fr) auto;align-items:center;gap:3px 10px">${lines}</div>`
+  let before = score > 0 ? score : 0
+  let index = score > 0 ? 1 : 0
+  const lines: string[] = []
+  const rows: string[] = []
+  taken.forEach((l, j) => {
+    const color = shade(j)
+    // The segment's middle: its share of the bar less the gaps' share, plus the gaps before it.
+    const mid = before + l.points / 2
+    const x = `(${mid}% + ${index - (mid * gaps) / 100}px)`
+    before += l.points
+    index += 1
+    const top = BREAKDOWN_BAR_PX + BREAKDOWN_TOP_PX + j * (BREAKDOWN_ROW_PX + BREAKDOWN_GAP_PX)
+    const lane = top - (j === 0 ? BREAKDOWN_TOP_PX : BREAKDOWN_GAP_PX) / 2
+    const middle = top + BREAKDOWN_ROW_PX / 2
+    const turn = `max(${x}, ${PAST_POINTS})`
+    const line = (box: string, edge: 'left' | 'top') =>
+      `<span style="position:absolute;${box};border-${edge}:1px solid ${color}"></span>`
+    lines.push(
+      line(`left:calc${x};top:${BREAKDOWN_BAR_PX}px;height:${lane - BREAKDOWN_BAR_PX}px`, 'left') +
+        line(`left:calc${x};top:${lane}px;width:calc(${turn} - ${x})`, 'top') +
+        line(`left:${turn};top:${lane}px;height:${middle - lane}px`, 'left') +
+        line(`left:calc(${POINTS_END} + 4px);top:${middle}px;width:calc(${turn} - ${POINTS_END} - 4px)`, 'top'),
+    )
+    rows.push(
+      `<span aria-hidden="true" style="width:${SWATCH_PX}px;height:${SWATCH_PX}px;border-radius:2px;background:${color}"></span>` +
+        `<span style="${INK_COLOR};${ONE_LINE}">${l.label}</span>` +
+        `<span style="${VALUE_FACE};${INK_COLOR};${BOLD};text-align:right">-${l.points}</span>`,
+    )
+  })
+  const table = rows.length
+    ? `<div style="display:grid;grid-template-columns:${SWATCH_PX}px ${NAME_EM}em ${POINTS_EM}em;grid-auto-rows:${BREAKDOWN_ROW_PX}px;column-gap:${ROW_GAP_PX}px;row-gap:${BREAKDOWN_GAP_PX}px;align-items:center;padding-top:${BREAKDOWN_TOP_PX}px">${rows.join('')}</div>` +
+      `<div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">${lines.join('')}</div>`
+    : ''
+  return (
+    `<div style="position:relative;${POPUP_BODY_SIZE}">` +
+    `<div aria-hidden="true" style="display:flex;gap:1px;height:${BREAKDOWN_BAR_PX}px;border-radius:4px;overflow:hidden;background:${SECTION_BAND_COLOR}">${bar}</div>` +
+    table +
+    `</div>`
+  )
 }
 
 /** The score's badge number: a step over the title, so it is the first thing the section says. */
