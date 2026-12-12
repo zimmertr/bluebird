@@ -8,7 +8,8 @@ import type { Page } from '@playwright/test'
 async function analyze(page: Page, phone: boolean) {
   await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  const where = phone ? page.getByRole('main') : page.locator('aside')
+  // On the map at either width (PR 1048), where a phone's is the map's own.
+  const where = phone ? page.getByRole('main') : page
   await where.getByRole('button', { name: 'Analyze', exact: true }).click()
   // Every test here reads a row by its position, so not before it is ranked.
   await expectRanked(page)

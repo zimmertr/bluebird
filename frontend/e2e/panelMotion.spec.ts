@@ -74,14 +74,15 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX + SEARCH_ROW_PX })
 
   // Shut: the card is gone, the button that opens it again is the search
-  // bar's left end inside its 1px edge (PR 1048), Legend leads the row
+  // bar's left end, reaching over its 1px edge to the outer one so a lit
+  // button fills the whole 32px (PR 1048), Legend leads the row
   // under the bar, and the map never moved.
   const closing = await framesAfter(page, 'button[aria-label="Close controls"]', 400)
   for (const f of closing) expect({ left: f.mapLeft, width: f.mapWidth }).toEqual({ left: 0, width })
   expect(canvasSizes(closing)).toBe(1)
   await expect(card).toBeHidden()
   const chip = (await page.getByRole('button', { name: /^Open controls/ }).boundingBox())!
-  expect({ x: chip.x, y: chip.y }).toEqual({ x: MAP_INSET_PX + 1, y: MAP_INSET_PX + 1 })
+  expect({ x: chip.x, y: chip.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX })
   const legend = (await page.getByRole('button', { name: 'Legend', exact: true }).boundingBox())!
   expect({ x: legend.x, y: legend.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX + SEARCH_ROW_PX })
 

@@ -34,7 +34,6 @@ test('the keyboard comes back to Analyze after a run', async ({ page }) => {
   // Disabled under the press while the run was up, and handed back after,
   // though the report closes the panel (record 0356): the button pressed is
   // still on the map.
-  console.log('FOCUS-DIAG run:', await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 300)))
   await expect(analyze).toBeFocused()
 })
 
