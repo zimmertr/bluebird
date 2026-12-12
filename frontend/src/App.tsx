@@ -74,6 +74,7 @@ import {
   decodeLink,
 } from './utils/urlState'
 import { removalScopeFor } from './utils/analysis/analyzeRequest'
+import { comparedExtra } from './utils/model/modelSelection'
 import { controlsSummary } from './utils/controlsSummary'
 import { buildCustomList, customListSize, pendingDestinations } from './utils/customList'
 import { analysisPoints } from './utils/model/modelDomain'
@@ -777,10 +778,17 @@ export default function App() {
   }, [startTour, tourWaits])
 
   // The chip that opens shut controls says what they ask about: the window,
-  // then the model in quieter ink (PR 1048).
+  // then the model in quieter ink, with the models compared beside it
+  // (PR 1048).
   const chipSummary = useMemo(
-    () => controlsSummary(selection, caps.forecastModels, forecastModel),
-    [selection, caps.forecastModels, forecastModel],
+    () =>
+      controlsSummary(
+        selection,
+        caps.forecastModels,
+        forecastModel,
+        comparedExtra(forecastModel, comparedModels, messages.modelDisabled ? 'archive' : null),
+      ),
+    [selection, caps.forecastModels, forecastModel, comparedModels, messages.modelDisabled],
   )
 
   // Which sections of a desk's card are open, each on its own, and the

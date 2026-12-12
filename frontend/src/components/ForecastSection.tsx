@@ -5,6 +5,7 @@ import { CONTROL_W, TEXT } from '../styles'
 import type { ForecastSelection } from '../utils/calendar/calendar'
 import { modelForecastHours, type ForecastModelOption } from '../hooks/useCapabilities'
 import PanelSection, { type SectionFold } from './PanelSection'
+import { comparedExtra } from '../utils/model/modelSelection'
 import { controlsSummary, forecastSummary } from '../utils/controlsSummary'
 
 interface Props {
@@ -72,7 +73,14 @@ export default function ForecastSection({
       data-tour="forecast"
       heading="Forecast"
       fold={fold}
-      summary={forecastSummary(controlsSummary(selection, forecastModels, forecastModel))}
+      summary={forecastSummary(
+        controlsSummary(
+          selection,
+          forecastModels,
+          forecastModel,
+          comparedExtra(forecastModel, comparedModels, modelDisabled ? 'archive' : null),
+        ),
+      )}
     >
 
       {/* Above the calendar rather than in Options, because it bounds the

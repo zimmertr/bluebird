@@ -39,14 +39,18 @@ export interface ControlsSummary {
  *
  * The model falls back to its id, as the panel's own sentences do, so a link
  * naming a model this deployment stopped publishing still reads as something.
+ * `extra` models compared beside it follow its name as `+1`, as the model
+ * picker's closed field says them (`comparedExtra`, TJ 2026-12-11).
  */
 export function controlsSummary(
   selection: ForecastSelection,
   models: readonly { id: string; label: string }[],
   modelId: string,
+  extra = 0,
   now: Date = new Date(),
 ): ControlsSummary {
-  const model = models.find((m) => m.id === modelId)?.label ?? modelId
+  const name = models.find((m) => m.id === modelId)?.label ?? modelId
+  const model = extra > 0 ? `${name} +${extra}` : name
   const local = selection.kind === 'days' ? selectionLocalWindow(selection, now) : null
   if (local === null) return { window: WHEN_ARM_LABEL[selection.kind], model }
   const startMs = Date.parse(local.start)

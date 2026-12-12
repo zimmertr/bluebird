@@ -27,7 +27,7 @@ import {
   TEXT,
 } from '../styles'
 import { IconClose } from './icons'
-import { comparedInPlay } from '../utils/model/modelSelection'
+import { comparedExtra } from '../utils/model/modelSelection'
 
 // Namespaces this listbox's option ids inside the document.
 const LIST_ID = 'model'
@@ -224,7 +224,7 @@ export default function ModelPicker({
   // The picker is disabled for an archive window and nothing else, and there
   // the comparison is set aside (`comparedInPlay`, #803, W3), so a `+2` would
   // promise lines the run never draws. The selection itself is untouched.
-  const countedOnTrigger = comparedInPlay(compared, disabled ? 'archive' : null).filter((id) => id !== value).length
+  const countedOnTrigger = comparedExtra(value, compared, disabled ? 'archive' : null)
   function removeAll() {
     if (comparedCount === 0) return
     wantChipFocus.current = 0

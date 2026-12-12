@@ -181,6 +181,15 @@ export function comparedInPlay(compared: readonly string[], source: WindowSource
 }
 
 /**
+ * How many models a run compares beside the ranking one, the `+2` the model
+ * picker's closed field and the controls summary both say (TJ, 2026-12-11):
+ * none over an archive window, where the comparison is set aside.
+ */
+export function comparedExtra(ranking: string, compared: readonly string[], source: WindowSource | null): number {
+  return comparedInPlay(compared, source).filter((id) => id !== ranking).length
+}
+
+/**
  * Which chip holds the keyboard after the one at `removed` goes.
  *
  * The chip that slid into its place, or the last one when it was the tail.
