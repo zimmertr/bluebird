@@ -100,6 +100,8 @@ export interface MapViewHandle {
   focusPoint: (at: { latitude: number; longitude: number }) => void
   /** Close every popup and move nothing: the tutorial leaving its marker step (#536), and a committed report (#577). */
   closePopups: () => void
+  /** Fit every card standing still again, for the free map as it now stands: a phone's sheet raised under one (record 0392). */
+  refitCards: () => void
 }
 
 interface Props {
@@ -642,6 +644,9 @@ const MapView = forwardRef<MapViewHandle, Props>(
       },
       closePopups() {
         popups.closeAll()
+      },
+      refitCards() {
+        featuresRef.current?.results.standingCards()()
       },
       getCamera() {
         const map = mapRef.current

@@ -164,6 +164,11 @@ export interface MapStageProps {
    * how a tap on the map that opens a card gives it room, as a row's press does.
    */
   lowerSheetFirst: (then: () => void) => void
+  /**
+   * Raises a phone's folded results sheet, then does what it is handed
+   * (`useRowFocus`): how Add to analysis shows the row it adds (record 0392).
+   */
+  raiseSheetThen: (then: () => void) => void
 }
 
 /**
@@ -209,6 +214,7 @@ export default function MapStage({
   onLayerFailing,
   maxPolygonPoints,
   lowerSheetFirst,
+  raiseSheetThen,
 }: MapStageProps) {
   const searchBoxRef = useRef<SearchBoxHandle>(null)
   // The round slot at the right of a phone's search pill, which the map
@@ -254,8 +260,10 @@ export default function MapStage({
   const handleAddPoi = useCallback(
     (place: Place) => {
       registerPlace(place)
+      // The card stays open, fitted again above the sheet once it is up.
+      raiseSheetThen(() => mapRef.current?.refitCards())
     },
-    [registerPlace],
+    [registerPlace, raiseSheetThen, mapRef],
   )
   const handleRemovePoi = useCallback(
     (latitude: number, longitude: number) => removePlace(latitude, longitude),

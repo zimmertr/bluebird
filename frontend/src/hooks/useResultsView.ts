@@ -195,12 +195,23 @@ export function useResultsView({
   // card, and on a phone lowers the sheet first (`useRowFocus`, record
   // 0143); a tap on the map that opens a card lowers it the same way
   // (`lowerSheetFirst`, record 0266).
-  const { onFocusResult, onFocusPending, lowerSheetFirst } = useRowFocus({
+  const { onFocusResult, onFocusPending, lowerSheetFirst, raiseSheetThen } = useRowFocus({
     isDesktop,
     resultsCollapsed: layout.resultsCollapsed,
     collapse: layout.collapse,
+    expand: layout.expand,
     mapRef,
   })
 
-  return { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending, lowerSheetFirst }
+  return {
+    showTable,
+    layout,
+    charts,
+    tableView,
+    onRemovePending,
+    onFocusResult,
+    onFocusPending,
+    lowerSheetFirst,
+    raiseSheetThen,
+  }
 }

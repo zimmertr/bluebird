@@ -634,7 +634,7 @@ describe('the updated line', () => {
   it('labels the date and sets it as fine print', () => {
     const line = mount(updatedLine('Oct 16, 2026, 5:00 AM'))
     expect(line.textContent).toBe('Updated: Oct 16, 2026, 5:00 AM')
-    expect(line.firstElementChild!.getAttribute('style')).toBe('font-size:11px')
+    expect(line.firstElementChild!.getAttribute('style')).toBe(`font-size:11px;font-style:italic;color:${FINE_COLOR}`)
   })
 
   // A source the card names says the time beside its own name, `NEXRAD
@@ -643,15 +643,13 @@ describe('the updated line', () => {
     expect(mount(updatedLine('10 min ago', 'NEXRAD radar')).textContent).toBe('NEXRAD radar: 10 min ago')
   })
 
-  // A key and its value like every other on the card (records 0383 and
-  // 0387): the name semibold in the ink, the time regular in the fine ink,
-  // and no slant.
-  it('sets the name as a key and the time as its value, small and upright', () => {
+  // One italic line in the fine ink with only its name semibold (TJ, PR
+  // 1048, 2026-12-11; record 0391).
+  it('sets the line small, italic and in the fine ink, its name semibold', () => {
     expect(updatedLine('today')).toBe(
-      `<span style="font-size:11px"><span style="font-weight:600;${INK_COLOR}">Updated:</span> ` +
-        `<span style="color:${FINE_COLOR}">today</span></span>`,
+      `<span style="font-size:11px;font-style:italic;color:${FINE_COLOR}">` +
+        `<span style="font-weight:600">Updated:</span> today</span>`,
     )
-    expect(updatedLine('today')).not.toContain('italic')
   })
 
   it("formats a source's time with its date, and leaves the line off without one", () => {

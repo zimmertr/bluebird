@@ -11,9 +11,10 @@ function start(initialProps: Props) {
   const focusResult = vi.fn()
   const focusPoint = vi.fn()
   const collapse = vi.fn()
+  const expand = vi.fn()
   const mapRef = { current: { focusResult, focusPoint } } as unknown as RefObject<MapViewHandle | null>
-  const hook = renderHook((p: Props) => useRowFocus({ ...p, collapse, mapRef }), { initialProps })
-  return { ...hook, focusResult, focusPoint, collapse }
+  const hook = renderHook((p: Props) => useRowFocus({ ...p, collapse, expand, mapRef }), { initialProps })
+  return { ...hook, focusResult, focusPoint, collapse, expand }
 }
 
 // A row's press opens its marker's popup; a phone lowers its sheet first
@@ -71,6 +72,30 @@ describe('useRowFocus', () => {
     act(() => result.current.lowerSheetFirst(open))
     expect(open).toHaveBeenCalledTimes(1)
     expect(collapse).not.toHaveBeenCalled()
+  })
+
+  // A phone's Add to analysis raises the folded sheet so the row it adds is
+  // seen, and fits the card again once the sheet is up (TJ, 2026-12-11;
+  // record 0392).
+  it('raises a phone\'s folded sheet, then fits the card', () => {
+    const { result, rerender, expand } = start({ isDesktop: false, resultsCollapsed: true })
+    const fit = vi.fn()
+    act(() => result.current.raiseSheetThen(fit))
+    expect(expand).toHaveBeenCalledTimes(1)
+    expect(fit).not.toHaveBeenCalled()
+    rerender({ isDesktop: false, resultsCollapsed: false })
+    expect(fit).toHaveBeenCalledTimes(1)
+  })
+
+  it('raises nothing at a desk or under a sheet already up', () => {
+    const desk = start({ isDesktop: true, resultsCollapsed: true })
+    const fit = vi.fn()
+    act(() => desk.result.current.raiseSheetThen(fit))
+    const phone = start({ isDesktop: false, resultsCollapsed: false })
+    act(() => phone.result.current.raiseSheetThen(fit))
+    expect(desk.expand).not.toHaveBeenCalled()
+    expect(phone.expand).not.toHaveBeenCalled()
+    expect(fit).not.toHaveBeenCalled()
   })
 
   // The table stays drawn while a desk's panes shut (record 0202), and every

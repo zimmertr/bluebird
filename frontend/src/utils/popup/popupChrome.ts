@@ -219,18 +219,18 @@ export const FINE_COLOR = 'var(--popup-fine)'
  * Named by its source where the card knows it, `NEXRAD radar: 10 min ago`,
  * and `Updated:` otherwise (TJ, 2026-11-03), so a section on a card that
  * carries two says whose time it is. Small, because a date qualifies
- * everything above it rather than being another fact in the list, and a key
- * and its value like every other on the card (record 0383): the name
- * semibold in the ink, the time regular in the fine ink. It was one italic
- * line in the fine ink, the one place a key did not stand out (PR 1048,
- * 2026-12-11; record 0387). `when` is markup the caller escaped, which lets a
- * card still waiting on its source stand a `pendingValue` there; `source` is
- * too.
+ * everything above it rather than being another fact in the list. One italic
+ * line in the fine ink, which steps it back from the values, with only its
+ * name semibold, so the key still stands out (TJ, PR 1048, 2026-12-11; record
+ * 0391): set as a key in the ink and a value in the fine ink, upright, it read
+ * as one more fact (record 0387). `when` is markup the caller escaped, which
+ * lets a card still waiting on its source stand a `pendingValue` there;
+ * `source` is too.
  */
 export function updatedLine(when: string, source?: string): string {
   return (
-    `<span style="${POPUP_FINE_SIZE}"><span style="${BOLD};${INK_COLOR}">${source ?? 'Updated'}:</span> ` +
-    `<span style="color:${FINE_COLOR}">${when}</span></span>`
+    `<span style="${POPUP_FINE_SIZE};font-style:italic;color:${FINE_COLOR}">` +
+    `<span style="${BOLD}">${source ?? 'Updated'}:</span> ${when}</span>`
   )
 }
 

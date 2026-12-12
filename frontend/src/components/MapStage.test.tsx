@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { createRef, type ReactNode } from 'react'
 import MapStage, { type MapStageProps } from './MapStage'
 import type { MapViewHandle } from './MapView'
@@ -197,6 +197,7 @@ const URL_SYNC: MapStageProps['urlSync'] = { reportView: NOOP }
 const ON_BASEMAP_FAILED = (_failed: boolean) => {}
 const ON_LAYER_FAILING = (_layer: string, _failing: boolean) => {}
 const LOWER_SHEET_FIRST = (then: () => void) => then()
+const RAISE_SHEET_THEN = (then: () => void) => then()
 
 function props(over: Partial<MapStageProps> = {}): MapStageProps {
   return {
@@ -228,6 +229,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     onLayerFailing: ON_LAYER_FAILING,
     maxPolygonPoints: MAX_POLYGON_POINTS,
     lowerSheetFirst: LOWER_SHEET_FIRST,
+    raiseSheetThen: RAISE_SHEET_THEN,
     onOpenControls: NOOP,
     controlsSummary: { window: 'Current', model: 'NOAA GFS', more: '' },
     messages: MESSAGES,
@@ -414,6 +416,33 @@ describe('MapStage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pick' }))
     expect(flyToPlace).toHaveBeenCalledWith(PLACE, undefined, { card: true })
     expect(registerPlace).not.toHaveBeenCalled()
+  })
+
+  // A card's Add registers its place, then raises a phone's folded sheet so
+  // the row it adds is seen, and fits the card, which stays open, above it
+  // (TJ, 2026-12-11; record 0392).
+  it('adds a card\'s place, raises the sheet and fits the card again', () => {
+    const refitCards = vi.fn()
+    const registerPlace = vi.fn()
+    const raised: (() => void)[] = []
+    const mapRef = { current: { refitCards } as unknown as MapViewHandle }
+    seen.mapView.length = 0
+    render(
+      <MapStage
+        {...props({
+          mapRef,
+          removals: { registerPlace, removeResult: NOOP },
+          raiseSheetThen: (then) => raised.push(then),
+        })}
+      />,
+    )
+    const onAddPoi = seen.mapView.at(-1)!.onAddPoi as (place: typeof PLACE) => void
+    act(() => onAddPoi(PLACE))
+    expect(registerPlace).toHaveBeenCalledWith(PLACE)
+    expect(raised).toHaveLength(1)
+    expect(refitCards).not.toHaveBeenCalled()
+    raised[0]()
+    expect(refitCards).toHaveBeenCalledOnce()
   })
 
   // The rows carry the summary, and Layers opens as a sheet on a phone and

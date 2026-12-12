@@ -292,6 +292,9 @@ export function useResultsLayout({
   // A phone's row tap lowers the sheet to its bar so the popup it opens has
   // the map (record 0143).
   const collapse = useCallback(() => setResultsCollapsed(true), [])
+  // A phone's Add to analysis raises it again, so the row it adds is seen
+  // being added (TJ, 2026-12-11; record 0392).
+  const expand = useCallback(() => setResultsCollapsed(false), [])
   // A run the reader starts opens the results they folded, at the height they
   // had (TJ, 2026-12-11; record 0385): a new run is a new report, and a
   // folded one left its only way back in the small chevron at the bar's end,
@@ -975,6 +978,7 @@ export function useResultsLayout({
     resultsCollapsed,
     toggleCollapsed,
     collapse,
+    expand,
     resultsMode,
     chooseResultsMode,
     bothHasRoom,

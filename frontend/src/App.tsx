@@ -914,6 +914,7 @@ export default function App() {
           onLayerFailing={onLayerFailing}
           maxPolygonPoints={caps.maxPolygonPoints}
           lowerSheetFirst={resultsView.lowerSheetFirst}
+          raiseSheetThen={resultsView.raiseSheetThen}
         />
 
         <ResultsSheet
