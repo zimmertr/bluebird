@@ -103,6 +103,15 @@ interface Options {
    * takes it then, as a failed run does over a list already standing open.
    */
   takeFocus?: boolean
+  /**
+   * Whether the trigger takes an orphaned keyboard only when its card shuts,
+   * never as it mounts. True for a trigger that appears beside a report that
+   * lands rather than in the place of a control that went: the legend's score
+   * (i), which took the keyboard a finished run had orphaned (PR 1048). False
+   * for the rest, whose trigger may mount anew in its own place when its pick
+   * changes what is drawn.
+   */
+  onTurnOnly?: boolean
 }
 
 export function usePopover({
@@ -115,6 +124,7 @@ export function usePopover({
   ownPressRef,
   widthRef,
   takeFocus = true,
+  onTurnOnly = false,
 }: Options): {
   popoverRef: React.RefObject<HTMLDivElement | null>
   /** Where the card stands while it is drawn, open or on its way out; null when there is no card. */
@@ -232,7 +242,7 @@ export function usePopover({
   // under the keyboard and would otherwise leave it on the body. A press on
   // something else keeps its focus, because then nothing was orphaned.
   const closing = useExit(open, popoverRef, triggerRef)
-  useTakeOrphanedFocus(triggerRef, !open, true)
+  useTakeOrphanedFocus(triggerRef, !open, onTurnOnly)
 
   useEffect(() => {
     if (!open) return

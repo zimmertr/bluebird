@@ -27,7 +27,12 @@ interface Props {
 export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = false }: Props) {
   // Closed to the popover's hook on a phone, whose sheet places and dismisses
   // itself, as `RemovedPicker` does.
-  const { popoverRef, box, closing } = usePopover({ open: open && !sheet, onOpenChange, triggerRef })
+  const { popoverRef, box, closing } = usePopover({
+    open: open && !sheet,
+    onOpenChange,
+    triggerRef,
+    onTurnOnly: true,
+  })
   if (!open && !closing) return null
   if (sheet && !open) return null
   const close = () => {

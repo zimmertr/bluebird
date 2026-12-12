@@ -29,6 +29,23 @@ describe('takeOrphanedFocus', () => {
     held.remove()
     other.remove()
   })
+
+  // Analyze, disabled under the press while its run is up, takes the keyboard
+  // back as the run ends; another control does not take it from Analyze then.
+  it('hands the keyboard back to the control that lost it once it can hold it again', () => {
+    const analyze = document.body.appendChild(document.createElement('button'))
+    analyze.focus()
+    analyze.disabled = true
+    analyze.blur()
+    analyze.disabled = false
+    const other = document.body.appendChild(document.createElement('button'))
+    takeOrphanedFocus(other)
+    expect(document.activeElement).toBe(document.body)
+    takeOrphanedFocus(analyze)
+    expect(document.activeElement).toBe(analyze)
+    analyze.remove()
+    other.remove()
+  })
 })
 
 // A control takes an orphaned focus when it mounts in the place of the one

@@ -156,6 +156,7 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   await expect(list).toHaveCount(0)
   // The field's second span is the value it shows; the first names it.
   await expect(metric.locator('span').nth(1)).toHaveText(other)
+  console.log('FOCUS-DIAG metric:', await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 300)))
   await expect(metric).toBeFocused()
 
   // The keyboard: the arrows open and walk the list, Enter picks, and the

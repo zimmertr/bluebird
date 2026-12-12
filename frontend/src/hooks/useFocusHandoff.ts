@@ -30,11 +30,17 @@ function unusable(el: Element): boolean {
   return !el.isConnected || el.closest('[inert]') !== null || el.matches(':disabled')
 }
 
-/** Focus was on something a reader put it on, and that thing can no longer hold it. */
-function focusOrphaned(): boolean {
+/**
+ * Focus was on something a reader put it on, and that thing can no longer
+ * hold it, or `el` is that thing and can hold it again: Analyze, disabled
+ * under the press while its run is up and enabled as it ends, takes back the
+ * keyboard the browser parked on `<body>`.
+ */
+function focusOrphaned(el: Element): boolean {
   const active = document.activeElement
   if (active && active !== document.body && !unusable(active)) return false
-  return lastFocused !== null && (active === lastFocused || unusable(lastFocused))
+  if (lastFocused === null) return false
+  return el === lastFocused || active === lastFocused || unusable(lastFocused)
 }
 
 /**
@@ -49,7 +55,7 @@ function focusOrphaned(): boolean {
  * and the results up and back down as the slide wound the scroll back out.
  */
 export function takeOrphanedFocus(el: HTMLElement | null): void {
-  if (el && !unusable(el) && focusOrphaned()) el.focus({ preventScroll: true })
+  if (el && !unusable(el) && focusOrphaned(el)) el.focus({ preventScroll: true })
 }
 
 /**

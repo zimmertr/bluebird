@@ -28,13 +28,14 @@ async function analyzeFromTheKeyboard(page: Page) {
   return analyze
 }
 
-test('the keyboard goes to the controls button when a run closes the panel', async ({ page }) => {
+test('the keyboard comes back to Analyze after a run', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
-  await analyzeFromTheKeyboard(page)
-  // The run disabled Analyze under the keyboard, and the report closes the
-  // panel (record 0356): the button that opens the panel again takes the
-  // keyboard, the first of the two that would.
-  await expect(page.getByRole('button', { name: /^Open controls/ })).toBeFocused()
+  const analyze = await analyzeFromTheKeyboard(page)
+  // Disabled under the press while the run was up, and handed back after,
+  // though the report closes the panel (record 0356): the button pressed is
+  // still on the map.
+  console.log('FOCUS-DIAG run:', await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 300)))
+  await expect(analyze).toBeFocused()
 })
 
 test('a value link is named by its value and described', async ({ page }) => {
