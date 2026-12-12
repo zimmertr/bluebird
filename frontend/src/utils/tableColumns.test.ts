@@ -115,12 +115,12 @@ describe('COLUMNS', () => {
   // screen uses and nothing else does.
   it('declares a file mark for exactly the columns that can be unavailable', () => {
     expect(COLUMNS.filter((c) => c.csvNull).map((c) => c.key)).toEqual([
+      'cloud_deck_avg_ft',
       'cloud_deck_min_ft',
       'cloud_deck_max_ft',
-      'cloud_deck_avg_ft',
+      'freeze_avg_ft',
       'freeze_min_ft',
       'freeze_max_ft',
-      'freeze_avg_ft',
       ...SNOW_DEPTH_KEYS,
     ])
     for (const col of COLUMNS.filter((c) => c.csvNull)) {
@@ -216,9 +216,9 @@ describe('orderColumns', () => {
       'name',
       'type',
       'elevation_ft',
+      'freeze_avg_ft',
       'freeze_min_ft',
       'freeze_max_ft',
-      'freeze_avg_ft',
     ])
     expect(keys('freeze_min_ft')).toHaveLength(KEYS.length)
   })
@@ -385,10 +385,10 @@ describe('visibleColumns', () => {
     expect(visible.map((c) => c.key)).toEqual([
       'name',
       'elevation_ft',
-      'precip_total_in',
       'precip_avg_in_hr',
       'precip_min_in_hr',
       'precip_max_in_hr',
+      'precip_total_in',
     ])
   })
 

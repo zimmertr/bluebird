@@ -1129,7 +1129,9 @@ describe('a ranked card: the score', () => {
   // A row for each factor that took points, largest first, and none for one
   // that cost nothing or was never read (TJ, 2026-12-11; record 0398).
   it('lists what each factor took, largest first, and leaves the rest off', () => {
-    const text = markupText(rankedHtml({ ...base, row: scored }))
+    // The score's section alone: the forecast grid below it names every metric.
+    const all = markupText(rankedHtml({ ...base, row: scored }))
+    const text = all.slice(0, all.indexOf('Forecast'))
     expect(text).toContain('Visibility-28Wind-21Temperature-5')
     expect(text).not.toContain(NOUN.precip)
     expect(text).not.toContain(NOUN.aqi)

@@ -240,7 +240,8 @@ describe('values a spreadsheet can compute over', () => {
     const data = cells(lines(none)[1])
     const at = header.indexOf('Snowfall total (in)')
     expect(at).toBeGreaterThan(0)
-    expect(data.slice(at, at + 4)).toEqual(['', '', '', ''])
+    // Total ends the family (record 0395), after the three rates.
+    expect(data.slice(at - 3, at + 1)).toEqual(['', '', '', ''])
   })
 
   it('keeps the precision the table displays rather than the float behind it', () => {

@@ -56,12 +56,12 @@ describe('popupGroups over a date range', () => {
     expect(temp.label).toBe(`${NOUN.temp} (${UNIT.temp})`)
     expect(temp.single).toBe(false)
     expect(temp.values.map((v) => v.aggregate)).toEqual([
+      AGGREGATE.average,
       AGGREGATE.minimum,
       AGGREGATE.maximum,
-      AGGREGATE.average,
     ])
     // The unit is on the heading, so no value repeats it.
-    expect(temp.values.map((v) => v.text)).toEqual(['21.4', '38.9', '30.1'])
+    expect(temp.values.map((v) => v.text)).toEqual(['30.1', '21.4', '38.9'])
   })
 
   it('drops the unit from an AQI heading, which has none', () => {
@@ -80,10 +80,10 @@ describe('popupGroups over a date range', () => {
     const precip = groups.find((g) => g.label.startsWith(NOUN.precip))!
     expect(precip.label).toBe(`${NOUN.precip} (in/hr)`)
     expect(precip.values.map((v) => [v.text, v.unit])).toEqual([
-      ['0.123', null],
       ['0.004', null],
       ['0.000', null],
       ['0.009', null],
+      ['0.123', null],
     ])
     // A family that shares one leaves it to the heading.
     const temp = groups.find((g) => g.label.startsWith(NOUN.temp))!
@@ -149,7 +149,7 @@ describe('popupGroups follows the table', () => {
     )
     const groups = popupGroups(row, visibleColumns(false, 'precip_total_in', visible))
     const temp = groups.find((g) => g.label.startsWith(NOUN.temp))!
-    expect(temp.values.map((v) => v.aggregate)).toEqual([AGGREGATE.maximum, AGGREGATE.average])
+    expect(temp.values.map((v) => v.aggregate)).toEqual([AGGREGATE.average, AGGREGATE.maximum])
   })
 
   it('drops a family whose every column is hidden', () => {

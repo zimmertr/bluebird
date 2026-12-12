@@ -729,11 +729,11 @@ describe('sections', () => {
     expect(popups[0].html.indexOf('Rain radar')).toBeLessThan(popups[0].html.indexOf('data-card-fold="forecast"'))
   })
 
-  // Once an analysis exists, every card opens on its forecast alone, a
-  // pending, label or spot card as a ranked one, a warning folded with the
-  // rest (TJ, 2026-11-04). The first press opens what the default folded,
-  // and that fold holds on every card.
-  it('folds every section but the forecast on every card once an analysis exists, and opens one at the first press', async () => {
+  // Once an analysis exists, every card opens with its sections folded but
+  // the score, a pending, label or spot card as a ranked one, a warning
+  // folded with the rest (record 0393). The first press opens what the
+  // default folded, and that fold holds on every card.
+  it('folds every section but the score on every card once an analysis exists, and opens one at the first press', async () => {
     const { cards, board, controller } = setup()
     const analyzedAtMs = Date.UTC(2026, 10, 3, 21, 36)
     controller.update({ ...controller.inputs, popupColumns: displayedColumns(false, 'aqi_avg'), analyzedAtMs })
@@ -743,7 +743,7 @@ describe('sections', () => {
     cards.open({ kind: 'label', poi: PEAK }, [PEAK.lon, PEAK.lat], { pan: false })
     cards.open(SPOT, [SPOT.lon, SPOT.lat], { pan: false })
     await settle()
-    expect(['fire', 'radar', 'forecast'].map((key) => expanded(popups[0].html, key))).toEqual(['false', 'false', 'true'])
+    expect(['fire', 'radar', 'forecast'].map((key) => expanded(popups[0].html, key))).toEqual(['false', 'false', 'false'])
     for (const card of [popups[1], popups[2]]) {
       expect(['fire', 'radar'].map((key) => expanded(card.html, key))).toEqual(['false', 'false'])
     }
