@@ -72,10 +72,10 @@ describe('useCardChips', () => {
 
   it('follows the card as a section opens and the map as the results take its foot', () => {
     const seen = observers()
-    const { ref, size, map, card } = stage(825, 535)
+    const { ref, size, map, card } = stage(825, 460)
     const { result } = renderHook(() => useCardChips(ref, true))
     expect(seen[0].watched).toEqual([card, map])
-    expect(result.current).toMatchObject({ side: 'under', cardPx: 535 })
+    expect(result.current).toMatchObject({ side: 'under', cardPx: 460 })
     // Metrics opens: 723px of an 825px map leaves the legend nothing.
     size.cardPx = 723
     act(() => seen[0].fire())

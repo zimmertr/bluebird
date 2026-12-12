@@ -611,6 +611,9 @@ export function MenuBrowse({
         chevron={face === undefined}
         open={open}
         aria-haspopup="dialog"
+        // A face's word is short ("List"); the name says what the press does
+        // and still holds that word (WCAG 2.5.3).
+        aria-label={face !== undefined ? label : undefined}
         aria-labelledby={
           face !== undefined
             ? undefined
