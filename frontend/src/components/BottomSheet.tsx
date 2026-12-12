@@ -1,9 +1,11 @@
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialog } from '../hooks/useDialog'
+import { useKeyboardRoom } from '../hooks/useKeyboardRoom'
 import { useSheetDrag } from '../hooks/useSheetDrag'
 import { BOTTOM_SHEET, CONTROLS_SHEET, SHEET_ASIDE } from '../styles'
 import { type DragHeight, type SheetHeight, heldShare, sharePx } from '../utils/sheetDrag'
+import type { KeyboardRoom } from '../utils/keyboardInset'
 
 /**
  * The Controls sheet's terms (`AppDrawer`, record 0207): a sheet that is
@@ -111,6 +113,12 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
     if (share) card.style.setProperty(SHARE_VAR, share)
     return px
   }
+  // A menu sheet stands above a phone's keyboard (PR 1048, task 11; record
+  // 0371): Search by list's matches sat behind it, since neither Safari nor
+  // Chrome shrinks the screen the sheet is fixed to. Lifted by what the
+  // keyboard covers and held to what is left. The Controls sheet stays put:
+  // the panel scrolls a focused field into what it shows.
+  const keyboard = useKeyboardRoom(!kept)
   const dragFull = useRef(0)
   const onGripDown = useSheetDrag({
     measure: () => {
@@ -148,7 +156,7 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
             ? `${CONTROLS_SHEET.card} ${BOTTOM_SHEET.ceiling}${heldClass(held)} ${open ? '' : CONTROLS_SHEET.shut}`
             : menuCard(held, aside)
         }
-        style={heightStyle(held, kept?.restPx)}
+        style={aboveKeyboard(heightStyle(held, kept?.restPx), keyboard)}
         data-tour={tourAnchor}
       >
         <SheetTop
@@ -165,6 +173,12 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
     </>
   )
   return kept ? sheet : createPortal(sheet, document.body)
+}
+
+/** A sheet's style lifted over the keyboard and held to the screen above it, or as it was with none. */
+function aboveKeyboard(style: CSSProperties | undefined, keyboard: KeyboardRoom | null): CSSProperties | undefined {
+  if (!keyboard) return style
+  return { ...style, bottom: keyboard.insetPx, maxHeight: keyboard.visiblePx }
 }
 
 /** The custom property a held sheet's share of the ceiling rides on (`BOTTOM_SHEET.held`). */

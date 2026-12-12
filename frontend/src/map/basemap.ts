@@ -22,6 +22,7 @@ import type {
 // files, so the types must be imported explicitly.
 import type { FeatureCollection } from 'geojson'
 import { LAKE_CLASS, PLACE_CLASSES, PLACE_LAYERS } from '../utils/basemapPoi'
+import { LABEL_FONT, LABEL_FONT_FACES } from '../utils/labelFonts'
 import { polygonsOf } from '../utils/drawGeometry'
 import { widestPole } from '../utils/polylabel'
 import { addLayerAt } from './layerOrder'
@@ -35,7 +36,7 @@ export const STYLE = 'https://tiles.openfreemap.org/styles/liberty'
  * past its retries (record 0348): Liberty's ground and nothing on it, so `load`
  * fires and the ring tool, the markers and the base maps from other hosts
  * still mount. The glyphs stay OpenFreeMap's, so the labels draw whenever only
- * the style is down. Not a copy of Liberty: OpenFreeMap points its tiles at a
+ * the style is down, in Inter as the full style's do (`LABEL_FONT_FACES`). Not a copy of Liberty: OpenFreeMap points its tiles at a
  * backup planet through that style (`backup_planet`, 2026-11-25), and a copy
  * would freeze the switch.
  */
@@ -43,6 +44,7 @@ export const FALLBACK_STYLE: StyleSpecification = {
   version: 8,
   name: 'Bluebird Forecast fallback',
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  'font-faces': LABEL_FONT_FACES,
   sources: {},
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#f8f4f0' } }],
 }
@@ -78,7 +80,7 @@ export function poiLabelLayout(icon: string): SymbolLayerSpecification['layout']
     'icon-image': icon,
     'icon-allow-overlap': true,
     'text-optional': true,
-    'text-font': ['Noto Sans Regular'],
+    'text-font': [LABEL_FONT.regular],
     'text-size': 11,
     'text-anchor': 'top',
     'text-offset': [0, 0.7],
@@ -111,7 +113,7 @@ const WATER_FILL_LAYER = 'water'
 // 2026-10-16 (#734).
 const STYLE_CLIMBING_CLASS = 'climbing'
 
-// The halo drawn under every clickable feature while the panel's Map search
+// The halo drawn under every clickable feature while the panel's Destinations section
 // group is hovered, beside the ring that group puts around the search box.
 //
 // Generated rather than shipped, because the basemap sprite carries no SDF

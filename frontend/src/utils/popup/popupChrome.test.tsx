@@ -18,10 +18,12 @@ import {
   GRID_RANKED_COLOR,
   HEADER_BAND_COLOR,
   INK_COLOR,
+  sectionHeading,
   LABEL_COLOR,
   SECTION_BAND_COLOR,
   SECTION_GAP,
   WARNING_BAND_COLOR,
+  RESULT_CARD_NARROW_PAD_PX,
   RESULT_CARD_PAD_PX,
   RESULT_POPUP_MAX_WIDTH_PX,
   FINE_COLOR,
@@ -38,7 +40,6 @@ import {
   cardSections,
   factsLine,
   popupCard,
-  fineprint,
   popupWidth,
   resultPopupWidth,
   row,
@@ -52,7 +53,7 @@ import {
 } from './popupChrome'
 import { AGGREGATE } from '../../metrics'
 import { CHEVRON, GRIP, GRIP_PX } from '../../iconPaths'
-import { CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_TITLE_ROW } from '../../styles'
+import { CARD, CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, TEXT } from '../../styles'
 import { destinationPopupHtml } from '../destinationCard'
 import { WARNING_MARK } from '../fireProximity'
 import type { PointSection } from '../pointReadout'
@@ -235,7 +236,7 @@ describe('the popup grid', () => {
   })
 
   // Key and value part as a section's row does (TJ, 2026-11-04): every head
-  // the ink at 600, every value the label grey at 400 in the mono face.
+  // the ink at 600, every value the label grey at 400 in tabular figures.
   it('sets its heads in the ink at 600 and its values in the grey', () => {
     const html = metricGrid({
       columns: [AGGREGATE.minimum, AGGREGATE.maximum],
@@ -265,7 +266,8 @@ describe('the popup grid', () => {
     for (const td of cells) {
       expect(td.getAttribute('style')).toContain(LABEL_COLOR)
       const number = td.querySelector('span')!.getAttribute('style')!
-      expect(number).toContain('font-family:ui-monospace')
+      expect(number).toContain('font-variant-numeric:tabular-nums')
+      expect(number).not.toContain('font-family')
       expect(number).not.toMatch(/font-weight|(^|;)color:/)
     }
   })
@@ -297,8 +299,11 @@ describe('the header band', () => {
   // the title, the button and the × share a centre line (TJ, 2026-11-04).
   it('keeps the close button\'s lane, which map.css widens on a touch screen', () => {
     const html = popupCard({ title: 'Title', link: { href: 'https://example.com', label: 'Open' } })
-    expect(html).toContain(`background:${HEADER_BAND_COLOR}`)
-    expect(html).toContain('padding:0.375rem var(--popup-close-lane, 2rem) 8px 10px')
+    // The controls card's head band and sides (`CARD`, record 0416).
+    const head = mount(html).querySelector('strong')!.parentElement!.parentElement!
+    expect(head.getAttribute('class')).toBe(`${CARD.headAlone} pl-4 @max-[412px]:pl-2.5 pb-2`)
+    expect(head.getAttribute('style')).toBe('padding-top:0.375rem;padding-right:var(--popup-close-lane, 2rem)')
+    cleanup()
     expect(mount(html).querySelector('strong')!.parentElement!.getAttribute('class')).toBe(CARD_TITLE_ROW)
     expect(html).not.toContain('<hr')
   })
@@ -308,14 +313,12 @@ describe('the header band', () => {
   // card (TJ, 2026-11-04). Over a body it ends square on its rule.
   it('rounds every corner and draws no rule where nothing stands under it', () => {
     const band = (body: string) => mount(popupCard({ title: 'Title', body })).querySelector('strong')!.parentElement!.parentElement!
-    const bare = band('').getAttribute('style')!
-    expect(bare).toContain('border-radius:8px;')
-    expect(bare).not.toContain('border-bottom')
-    expect(bare).not.toContain('box-shadow')
+    const bare = band('').getAttribute('class')!.split(' ')
+    expect(bare).toEqual(expect.arrayContaining(['bg-heading-band', 'rounded-xl']))
+    expect(bare).not.toContain('border-b')
     cleanup()
-    const over = band('<p>rows</p>').getAttribute('style')!
-    expect(over).toContain('border-radius:8px 8px 0 0')
-    expect(over).toContain('border-bottom:1px solid')
+    const over = band('<p>rows</p>').getAttribute('class')!
+    expect(over).toContain(CARD.head)
   })
 })
 
@@ -451,13 +454,14 @@ describe('the facts line', () => {
 
   // The coordinates alone, then the type, the elevation and the slope (TJ,
   // 2026-10-31, #832).
-  it('stands the coordinates alone, then parts the type, elevation and slope with a dot a screen reader skips', () => {
+  // Parted by space alone since record 0366, which a screen reader hears.
+  it('stands the coordinates alone, then parts the type, elevation and slope by space', () => {
     const popup = mount(factsRow('Trailhead', '3,120 ft', 47.5, -121.25, null, '13° S'))
     expect(lines(factsRow('Trailhead', '3,120 ft', 47.5, -121.25, null, '13° S'))).toEqual([
       '47.50000, -121.25000',
-      'Trailhead·3,120 ft·13° S',
+      'Trailhead 3,120 ft 13° S',
     ])
-    expect(popup.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2)
+    expect(popup.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0)
   })
 
   it('drops a part it does not have, and a line with none', () => {
@@ -470,7 +474,7 @@ describe('the facts line', () => {
   it('links the coordinates, and only them, where it is given somewhere to go', () => {
     const url = 'https://caltopo.com/map.html#ll=47.50000,-121.25000&z=14'
     const popup = mount(factsRow('Peak', '7,000 ft', 47.5, -121.25, url))
-    expect(lines(factsRow('Peak', '7,000 ft', 47.5, -121.25, url))).toEqual(['47.50000, -121.25000', 'Peak·7,000 ft'])
+    expect(lines(factsRow('Peak', '7,000 ft', 47.5, -121.25, url))).toEqual(['47.50000, -121.25000', 'Peak 7,000 ft'])
     const links = within(popup).getAllByRole('link')
     expect(links).toHaveLength(1)
     expect(links[0].textContent).toBe('47.50000, -121.25000')
@@ -490,7 +494,7 @@ describe('resultPopupWidth', () => {
 
   it('takes the map less 10px a side where the map is narrower', () => {
     expect(resultPopupWidth(1280)).toBe(`${RESULT_POPUP_MAX_WIDTH_PX}px`)
-    expect(RESULT_POPUP_MAX_WIDTH_PX).toBe(381)
+    expect(RESULT_POPUP_MAX_WIDTH_PX).toBe(393)
     expect(resultPopupWidth(360)).toBe('340px')
     expect(resultPopupWidth(320)).toBe('300px')
     expect(resultPopupWidth(0)).toBe('180px')
@@ -538,9 +542,8 @@ describe('the resize handle', () => {
   // last corner rather than leaving a blank strip under a folded heading.
   it('stands under the body\'s end, which keeps the grip\'s height clear', () => {
     const body = card().querySelector<HTMLElement>('[data-popup-body]')!
-    expect(body.getAttribute('class')).toBe(CARD_BODY_END)
+    expect(body.getAttribute('class')).toBe(`${CARD.side} ${CARD.narrow} pt-2 ${CARD_BODY_END}`)
     expect(body.style.paddingBottom).toBe('')
-    expect(body.style.paddingTop).toBe('8px')
   })
 
   // A sibling of the body pinned to the card's bottom-right corner, so the
@@ -589,22 +592,29 @@ describe('the resize handle', () => {
 describe('compactGrid', () => {
   it('keeps the full inset wherever the widest grid fits it', () => {
     expect(compactGrid(1280)).toBe(false)
-    expect(compactGrid(400)).toBe(false)
+    expect(compactGrid(412)).toBe(false)
   })
 
   it('takes the compact inset on a narrower map', () => {
-    expect(compactGrid(399)).toBe(true)
+    // 412px is where the widest grid stops fitting 16px sides, and where
+    // `CARD.narrow` takes the sides to 10px (record 0416).
+    expect(compactGrid(411)).toBe(true)
+    expect(CARD.narrow).toBe('@max-[412px]:px-2.5')
+    expect(WIDEST_GRID_PX + 2 * RESULT_CARD_PAD_PX + 2 * 10).toBe(412)
     expect(compactGrid(360)).toBe(true)
-    expect(parseFloat(resultPopupWidth(360)) - 2 * RESULT_CARD_PAD_PX).toBeGreaterThanOrEqual(318.2)
+    // The narrow map's 10px sides (`CARD.narrow`) leave the compact grid room
+    // for a two-digit total on a 360px phone.
+    expect(parseFloat(resultPopupWidth(360)) - 2 * RESULT_CARD_NARROW_PAD_PX).toBeGreaterThanOrEqual(318.2)
+    expect(parseFloat(resultPopupWidth(360)) - 2 * RESULT_CARD_PAD_PX).toBeLessThan(318.2)
   })
 })
 
 
 describe("an overlay's facts line and body", () => {
-  it('parts the kind and its figure with the dot a destination wears, and cuts rather than wraps', () => {
+  it('parts the kind and its figure with the gap a destination wears, and cuts rather than wraps', () => {
     const line = mount(factsLine(['Trail closure', 'BACON CR 1060000']))
-    expect(line.textContent).toBe('Trail closure·BACON CR 1060000')
-    expect(line.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1)
+    expect(line.textContent).toBe('Trail closure BACON CR 1060000')
+    expect(line.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0)
     expect(line.firstElementChild!.getAttribute('style')).toContain('text-overflow:ellipsis')
   })
 
@@ -614,13 +624,26 @@ describe("an overlay's facts line and body", () => {
   })
 })
 
+// A section's heading is a key and its value (records 0383 and 0387): the
+// layer semibold in the ink the band sets, the name after it regular in the
+// label's quieter ink, so `Forecast: NOAA GFS` reads as the dot does.
+describe("a section's heading", () => {
+  it('sets the layer as the key and the name in the quieter ink', () => {
+    // The controls card's heading type and summary ink (record 0416).
+    expect(sectionHeading('Forecast', 'NOAA GFS')).toBe(
+      `<span class="${CARD_SECTION.name}">Forecast:</span> <span class="${TEXT.caption}">NOAA GFS</span>`,
+    )
+    expect(sectionHeading('Bluebird score')).toBe(`<span class="${CARD_SECTION.name}">Bluebird score</span>`)
+  })
+})
+
 // One date line for every source that says when it measured: a fire's survey,
 // the snow analysis, the radar frame (TJ, 2026-10-16).
 describe('the updated line', () => {
   it('labels the date and sets it as fine print', () => {
     const line = mount(updatedLine('Oct 16, 2026, 5:00 AM'))
     expect(line.textContent).toBe('Updated: Oct 16, 2026, 5:00 AM')
-    expect(line.firstElementChild!.getAttribute('style')).toContain('font-style:italic')
+    expect(line.firstElementChild!.getAttribute('style')).toBe(`font-size:11px;font-style:italic;color:${FINE_COLOR}`)
   })
 
   // A source the card names says the time beside its own name, `NEXRAD
@@ -629,9 +652,12 @@ describe('the updated line', () => {
     expect(mount(updatedLine('10 min ago', 'NEXRAD radar')).textContent).toBe('NEXRAD radar: 10 min ago')
   })
 
-  it('sets fine print small, italic and stepped back', () => {
-    expect(fineprint('Updated: today')).toBe(
-      `<span style="color:${FINE_COLOR};font-size:11px;font-style:italic">Updated: today</span>`,
+  // One italic line in the fine ink with only its name semibold (TJ, PR
+  // 1048, 2026-12-11; record 0391).
+  it('sets the line small, italic and in the fine ink, its name semibold', () => {
+    expect(updatedLine('today')).toBe(
+      `<span style="font-size:11px;font-style:italic;color:${FINE_COLOR}">` +
+        `<span style="font-weight:600">Updated:</span> today</span>`,
     )
   })
 
@@ -726,35 +752,45 @@ describe('cardSection', () => {
   const band = (popup: HTMLElement) => popup.firstElementChild as HTMLElement
   const headingText = (popup: HTMLElement) => fold(popup).parentElement!.querySelector('div') as HTMLElement
 
+  // A summary is what the section holds, said only while it is folded, as a
+  // section of the controls card reads; a name is the reading itself and
+  // stands either way (record 0417).
+  it('says a summary after a colon while folded and nothing of it while open', () => {
+    const summed = (open: boolean) => {
+      cleanup()
+      return mount(cardSection({ key: 'score', layer: 'Bluebird score', summary: '15', open, body: '' }))
+    }
+    expect(headingText(summed(false)).textContent).toBe('Bluebird score: 15')
+    expect(headingText(summed(true)).textContent).toBe('Bluebird score')
+    expect(headingText(section({ open: false })).textContent).toBe('Active wildfire: Bolt Creek')
+    expect(headingText(section({ open: true })).textContent).toBe('Active wildfire: Bolt Creek')
+  })
+
   // The layer's word and its colon at the heading weight, the name after it
   // regular, both in the ink, on one line cut with an ellipsis (TJ,
   // 2026-11-03).
   it('opens on the layer semibold and the name regular, in the ink, on one line', () => {
     const text = headingText(section())
     expect(text.textContent).toBe('Active wildfire: Bolt Creek')
-    expect(text.getAttribute('style')).toContain(INK_COLOR)
     expect(text.getAttribute('style')).not.toContain('font-weight')
     expect(text.getAttribute('style')).toContain('text-overflow:ellipsis')
     expect(text.getAttribute('style')).toContain('white-space:nowrap')
     const word = text.querySelector('span')!
     expect(word.textContent).toBe('Active wildfire:')
-    expect(word.getAttribute('style')).toBe('font-weight:600')
+    expect(word.getAttribute('class')).toBe(CARD_SECTION.name)
   })
 
   it('stands the layer alone, with no colon, where there is no name', () => {
     expect(headingText(section({ layer: 'Forecast', name: undefined })).textContent).toBe('Forecast')
   })
 
-  // The band fill, run through the body's 10px sides to the card's edges,
-  // with the rows' inset inside it, as tall as the fold's box at least.
-  it('draws the heading on the band, edge to edge, at the rows\' inset', () => {
-    const style = band(section()).getAttribute('style')!
-    expect(style).toContain(`background:${SECTION_BAND_COLOR}`)
+  // The controls card's section heading (record 0416): the band fill, run
+  // through the body's sides to the card's edges, its 32px row.
+  it('draws the heading on the band, edge to edge, as the controls card does', () => {
+    const head = band(section())
+    expect(head.getAttribute('style')).toBe(`background:${SECTION_BAND_COLOR}`)
     expect(SECTION_BAND_COLOR).toBe(HEADER_BAND_COLOR)
-    expect(style).toContain('margin:0 -10px')
-    expect(style).toContain('padding:0 10px')
-    expect(style).toContain('min-height:24px')
-    expect(style).toContain('display:flex')
+    expect(head.getAttribute('class')).toBe(`${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}`)
   })
 
   // A warning lays the amber over the band and stands the table's own mark
@@ -784,8 +820,12 @@ describe('cardSection', () => {
   it('shows the body only while open, a step under the heading', () => {
     const body = within(section()).getByTestId('body')
     expect(body.textContent).toBe('Size: 10 acres')
-    expect(body.parentElement!.getAttribute('style')).toBe('padding-top:4px')
-    expect(within(section({ open: false })).queryByTestId('body')).toBeNull()
+    expect(body.parentElement!.getAttribute('class')).toBe(CARD_SECTION.body)
+    // Folded, the body stays in the markup at no height, unseen and out of the
+    // reading order, so the card keeps its widest section's width.
+    const folded = within(section({ open: false })).getByTestId('body').parentElement!
+    expect(folded.getAttribute('aria-hidden')).toBe('true')
+    expect(folded.getAttribute('style')).toBe('height:0;overflow:hidden;visibility:hidden')
   })
 
   // Down while the body shows, up while it is folded, as the results bar reads.
@@ -860,7 +900,8 @@ describe('row', () => {
     expect(key.textContent).toBe('Size')
     expect(key.getAttribute('style')).toBe(`${INK_COLOR};font-weight:600`)
     expect(value.textContent).toBe('10 acres')
-    expect(value.getAttribute('style')).toContain('font-family:ui-monospace')
+    expect(value.getAttribute('style')).toContain('font-variant-numeric:tabular-nums')
+    expect(value.getAttribute('style')).not.toContain('font-family')
     expect(value.getAttribute('style')).toContain(LABEL_COLOR)
     expect(value.getAttribute('style')).not.toContain('font-weight')
   })

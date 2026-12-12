@@ -68,19 +68,20 @@ export function totalCalls(c: HostCalls): number {
 
 /**
  * One model's weather for `n` destinations, and its cloud column with it when
- * `cloud` is set, each priced per span and booked to the span's host: a window
+ * `cloud` is set, priced per span and booked to the span's host: a window
  * crossing the archive boundary is two requests per batch (`fetchSpans`), one
- * to each host, as `fetchWeather` and `fetchCloud` send them. A window wholly
- * in the archive prices no cloud column, because `fetchCloud` asks nothing
- * for one: the archive has no pressure-level humidity (#849).
+ * to each host. With the cloud column the two ride ONE request
+ * (`fetchForecast`, record 0362), priced on both lists of variables together:
+ * 25 variables is 2.5 calls a place, where two requests were 1.6 and 1. A
+ * window wholly in the archive prices no cloud column, because the fetch asks
+ * the archive for none: it has no pressure-level humidity (#849).
  */
 export function modelCalls(n: number, w: SpendWindow, wantsCloud: boolean): HostCalls {
   if (n <= 0) return NO_CALLS
   const cloud = wantsCloud && windowSource(w.startMs, w.endMs, w.nowMs, w.windowLimits) !== 'archive'
+  const variables = HOURLY_VARIABLES.length + (cloud ? CLOUD_VARIABLES.length : 0)
   return fetchSpans(w.startMs, w.endMs, w.nowMs, w.windowLimits).reduce((sum, span) => {
-    const calls =
-      callWeight(n, span.startMs, span.endMs, HOURLY_VARIABLES.length, 1) +
-      (cloud ? callWeight(n, span.startMs, span.endMs, CLOUD_VARIABLES.length, 1) : 0)
+    const calls = callWeight(n, span.startMs, span.endMs, variables, 1)
     return addCalls(sum, span.archive ? { ...NO_CALLS, archive: calls } : { ...NO_CALLS, forecast: calls })
   }, NO_CALLS)
 }
@@ -97,8 +98,8 @@ export function airCalls(n: number, w: SpendWindow): HostCalls {
  * browser fetches it, batch for batch:
  *
  * - the ranking model's weather (`HOURLY_VARIABLES`) and cloud column
- *   (`CLOUD_VARIABLES`) for every destination, each priced per span on the
- *   span's host, as `fetchWeather` and `fetchCloud` book them;
+ *   (`CLOUD_VARIABLES`) for every destination, in one request a batch priced
+ *   per span on the span's host, as `fetchForecast` books it;
  * - air quality once, over the hours `fetchAqi` asks for (`aqiSpan`), and
  *   nothing for a window wholly past the horizon;
  * - each compared model's weather for the displayed rows, which is what

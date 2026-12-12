@@ -38,6 +38,8 @@ describe('SearchBox', () => {
     expect(search).toHaveBeenCalledOnce()
     expect(search.mock.lastCall?.[0]).toBe('Mount Baker')
     expect(onSelect).toHaveBeenCalledWith(place())
+    // Emptied, so the next search needs no clearing (PR 1048).
+    expect((field() as HTMLInputElement).value).toBe('')
   })
 
   it('lists several results and takes the highlighted one on Enter', async () => {
@@ -71,6 +73,77 @@ describe('SearchBox', () => {
     expect(list.querySelector('button')).toBeNull()
     await user.click(options[0])
     expect(onSelect).toHaveBeenCalledWith(place())
+  })
+
+  // The lists ship with the app, so they are found as the reader types and
+  // stand above the places (PR 1048).
+  describe('the ready-made lists', () => {
+    const onAdd = vi.fn()
+    beforeEach(() => onAdd.mockClear())
+
+    it('finds a list as the reader types and adds the one picked', async () => {
+      const { user } = render(<SearchBox onSelect={onSelect} lists={{ added: [], onAdd }} keepFocus />)
+      await user.type(field(), 'bulger')
+      expect(search).not.toHaveBeenCalled()
+      const option = await screen.findByRole('option', { name: /The Bulger List 100/ })
+      await user.click(option)
+      expect(onAdd).toHaveBeenCalledWith('wa-bulger-list')
+      expect(onSelect).not.toHaveBeenCalled()
+      expect((field() as HTMLInputElement).value).toBe('')
+      expect(document.activeElement).toBe(field())
+    })
+
+    it('leaves out a list already added', async () => {
+      const { user } = render(<SearchBox onSelect={onSelect} lists={{ added: ['wa-bulger-list'], onAdd }} />)
+      await user.type(field(), 'bulger')
+      expect(screen.queryByRole('listbox')).toBeNull()
+    })
+
+    it('searches places on Enter with lists showing, and highlights the first place under them', async () => {
+      const second = place({ label: 'Colorado Peak', description: 'Colorado Peak, Alaska', lat: 61, lon: -147 })
+      search.mockResolvedValue([place(), second])
+      const { user } = render(<SearchBox onSelect={onSelect} lists={{ added: [], onAdd }} />)
+      await user.type(field(), 'colorado')
+      const lists = (await screen.findAllByRole('option')).length
+      expect(lists).toBeGreaterThan(0)
+      expect(field().getAttribute('aria-activedescendant')).toBeNull()
+      await user.keyboard('{Enter}')
+      expect(search).toHaveBeenCalledOnce()
+      const options = await screen.findAllByRole('option')
+      expect(options).toHaveLength(lists + 2)
+      expect(field().getAttribute('aria-activedescendant')).toBe(options[lists].id)
+      await user.keyboard('{Enter}')
+      expect(onSelect).toHaveBeenCalledWith(place())
+      expect(onAdd).not.toHaveBeenCalled()
+    })
+
+    it('puts the lists away on Escape until the next keystroke', async () => {
+      const { user } = render(<SearchBox onSelect={onSelect} lists={{ added: [], onAdd }} />)
+      await user.type(field(), 'bulger')
+      await screen.findByRole('listbox')
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('listbox')).toBeNull()
+      await user.type(field(), 's')
+      await user.keyboard('{Backspace}')
+      expect(await screen.findByRole('listbox')).toBeTruthy()
+    })
+  })
+
+  // A search prefers the places in the map's view (PR 1048).
+  it("hands the search the map's view", async () => {
+    search.mockResolvedValue([place()])
+    const view = [-121.5, 47, -120.5, 48] as const
+    const { user } = render(<SearchBox onSelect={onSelect} view={() => view} />)
+    await user.type(field(), 'Mount Baker{Enter}')
+    expect(search.mock.lastCall?.[3]).toEqual(view)
+  })
+
+  it('lets the keyboard go after a pick unless asked to keep it', async () => {
+    search.mockResolvedValue([place()])
+    const { user } = render(<SearchBox onSelect={onSelect} />)
+    await user.type(field(), 'Mount Baker{Enter}')
+    expect(onSelect).toHaveBeenCalled()
+    expect(document.activeElement).not.toBe(field())
   })
 
   // Ten places, the pod's ceiling, where it asked for five (#696).
@@ -187,5 +260,18 @@ describe('SearchBox', () => {
     await user.click(screen.getByRole('button', { name: 'Clear search' }))
     expect((field() as HTMLInputElement).value).toBe('')
     expect(document.activeElement).toBe(field())
+  })
+})
+
+// Beside a desk's controls button the magnifier still stands, between the
+// button and the field, so the pill's right half reads as a search (TJ,
+// 2026-12-11).
+describe('SearchBox with a lead', () => {
+  it('stands its magnifier between the lead and the field', () => {
+    render(<SearchBox onSelect={vi.fn()} lead={<button type="button">Controls</button>} />)
+    const field = screen.getByRole('combobox', { name: 'Search for a place' })
+    const glyph = field.previousElementSibling!
+    expect(glyph.tagName.toLowerCase()).toBe('svg')
+    expect(glyph.previousElementSibling!.contains(screen.getByRole('button', { name: 'Controls' }))).toBe(true)
   })
 })

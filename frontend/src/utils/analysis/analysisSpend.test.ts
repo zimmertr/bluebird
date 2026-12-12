@@ -40,37 +40,39 @@ const forecastHost = (calls: number) => ({ ...NO_CALLS, forecast: calls })
 
 describe('analysisCalls', () => {
   it('prices weather and the cloud column on the forecast host, and air quality on its own', () => {
-    // The reported case (#803): 2,613 destinations over two days.
+    // The reported case (#803): 2,613 destinations over two days. The two
+    // columns ride one request (record 0362): 25 variables, 2.5 calls a place.
     expect(HOURLY_VARIABLES.length).toBe(16)
     expect(CLOUD_VARIABLES.length).toBe(9)
     const reported = spend(SHORT, 2613)
-    expect(reported.forecast).toBeCloseTo(2613 * 2.6, 6)
+    expect(reported.forecast).toBeCloseTo(2613 * 2.5, 6)
     expect(reported.archive).toBe(0)
     expect(reported.airQuality).toBeCloseTo(2613, 6)
-    expect(spendOver(reported, 5000)).toEqual({ needed: 6794, limit: 5000 })
+    expect(spendOver(reported, 5000)).toEqual({ needed: 6533, limit: 5000 })
     // Unticking unnamed peaks found 1,382, which fits on every host.
     expect(spendOver(spend(SHORT, 1382), 5000)).toBeNull()
-    expect(Math.ceil(spend(SHORT, 1382).forecast)).toBe(3594)
+    expect(Math.ceil(spend(SHORT, 1382).forecast)).toBe(3455)
   })
 
   // Per host, as record 0203 measured the minute: the weather host alone takes
   // the cap over sixteen days inside the hourly budget.
   it('passes the cap over sixteen days, and holds it with a model compared on every row', () => {
     const full = spend(SIXTEEN, 1500)
-    expect(full.forecast).toBeCloseTo(1500 * 2.6 * (16 / 14), 6)
-    expect(Math.round(full.forecast)).toBe(4457)
+    expect(full.forecast).toBeCloseTo(1500 * 2.5 * (16 / 14), 6)
+    expect(Math.round(full.forecast)).toBe(4286)
     expect(full.airQuality).toBeCloseTo(1500, 6)
     expect(spendOver(full, 5000)).toBeNull()
     const compared = spend(SIXTEEN, 1500, 1, 1500)
-    expect(compared.forecast).toBeCloseTo(1500 * (2.6 + 1.6) * (16 / 14), 6)
-    expect(spendOver(compared, 5000)).toEqual({ needed: 7200, limit: 5000 })
+    expect(compared.forecast).toBeCloseTo(1500 * (2.5 + 1.6) * (16 / 14), 6)
+    expect(spendOver(compared, 5000)).toEqual({ needed: 7029, limit: 5000 })
   })
 
   it('prices a long window by its days, and no air quality past the horizon', () => {
-    // #803's D2: 1,500 destinations at 30 days is about 8,357 weighted calls.
+    // #803's D2: 1,500 destinations at 30 days, about 8,036 weighted calls
+    // since the two columns share a request (record 0362; 8,357 before).
     expect(airCalls(1500, LONG)).toEqual(NO_CALLS)
     expect(spend(LONG, 1500)).toEqual(forecastHost(spend(LONG, 1500).forecast))
-    expect(Math.round(spend(LONG, 1500).forecast)).toBe(8357)
+    expect(Math.round(spend(LONG, 1500).forecast)).toBe(8036)
   })
 
   it("prices air quality on the hours fetchAqi asks for, not the window's", () => {
@@ -99,7 +101,7 @@ describe('analysisCalls', () => {
     expect(totalCalls(split)).toBeGreaterThanOrEqual(whole.forecast)
   })
 
-  // fetchCloud asks nothing for a window wholly in the archive (#849), so the
+  // The fetch asks no cloud of a window wholly in the archive (#849), so the
   // price must not hold an analysis for a column it never fetches.
   it('prices no cloud column for a window wholly in the archive', () => {
     const archive = { ...SHORT, startMs: NOW - 120 * DAY, endMs: NOW - 70 * DAY }
@@ -147,7 +149,7 @@ describe('spendVeto', () => {
     })
 
   it("holds a field whose forecast host's calls are past the hourly budget", () => {
-    expect(veto()).toEqual({ needed: 5200, limit: 5000 })
+    expect(veto({ known: 2100 })).toEqual({ needed: 5250, limit: 5000 })
   })
 
   it('passes a field inside it on every host', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { createRef, type ReactNode } from 'react'
 import MapStage, { type MapStageProps } from './MapStage'
 import type { MapViewHandle } from './MapView'
@@ -8,7 +8,8 @@ import { panelMessages, place, resultRow } from '../testSupport/fixtures'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { MAX_POLYGON_POINTS } from '../utils/drawGeometry'
 import { DRAGGED_MAP_PX, FAB_INSET_PX, phoneCornerLiftPx, transportStandPx } from '../utils/results/resultsSheet'
-import { LAYOUT_HOLD, MAP_EDGE } from '../styles'
+import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE } from '../styles'
+import { DESK_CARD_REACH_PX } from '../utils/results/resultsSheet'
 import type { Place } from '../utils/geocode'
 
 // MapView draws with WebGL, which jsdom has none of, and what this suite is
@@ -23,14 +24,20 @@ vi.mock('./MapView', () => ({
 vi.mock('./MapLegend', async (original) => ({
   ...(await original<typeof import('./MapLegend')>()),
   default: (props: { sections: readonly unknown[]; sheet: boolean }) => (
-    <div data-testid="legend" data-sections={String(props.sections.length)} data-sheet={String(props.sheet)} />
+    <div
+      data-testid="legend"
+      data-sections={String(props.sections.length)}
+      data-sheet={String(props.sheet)}
+    />
   ),
 }))
 vi.mock('./LayersPopover', () => ({
   default: (props: { sheet: boolean }) => <div data-testid="layers" data-sheet={String(props.sheet)} />,
 }))
 vi.mock('./TimelineTransport', () => ({
-  default: (props: { liftPx: number }) => <div data-testid="transport" data-lift={String(props.liftPx)} />,
+  default: (props: { liftPx: number; forecastLabel: string }) => (
+    <div data-testid="transport" data-lift={String(props.liftPx)} data-label={props.forecastLabel} />
+  ),
 }))
 vi.mock('./PhoneFoot', () => ({
   default: (props: {
@@ -56,6 +63,15 @@ vi.mock('./PhoneFoot', () => ({
     </div>
   ),
 }))
+vi.mock('./AnalyzeSplit', () => ({
+  default: (props: { size: string; analyzeEnabled: boolean; word: string; onAnalyze: () => void; messages: { count: number } }) => (
+    <div data-testid="split" data-size={props.size} data-word={props.word} data-count={String(props.messages.count)}>
+      <button onClick={props.onAnalyze} disabled={!props.analyzeEnabled}>
+        Analyze
+      </button>
+    </div>
+  ),
+}))
 vi.mock('./MapRows', () => ({
   default: (props: {
     desk: boolean
@@ -64,15 +80,18 @@ vi.mock('./MapRows', () => ({
     onLocateSlot: (slot: HTMLDivElement | null) => void
     onCompassSlot: (slot: HTMLDivElement | null) => void
     onTerrainSlot: (slot: HTMLDivElement | null) => void
-    controlsSummary: string
+    controlsSummary: { window: string; model: string }
     layers: ReactNode
     legend: ReactNode
+    analyze?: ReactNode
     covered: boolean
+    card?: (search: ReactNode) => ReactNode
   }) => (
     <div
       data-testid="rows"
       data-desk={String(props.desk)}
-      data-summary={props.controlsSummary}
+      data-card={String(props.card !== undefined)}
+      data-summary={`${props.controlsSummary.window} ${props.controlsSummary.model}`}
       data-covered={String(props.covered)}
     >
       <button onClick={props.onOpenControls}>Controls</button>
@@ -80,6 +99,7 @@ vi.mock('./MapRows', () => ({
       <div data-testid="terrain" ref={props.onTerrainSlot} />
       <div data-testid="locate" ref={props.onLocateSlot} />
       {props.layers}
+      {props.analyze}
       {props.legend}
       <div data-testid="compass" ref={props.onCompassSlot} />
     </div>
@@ -93,11 +113,13 @@ const ROW = resultRow()
 // Hoisted, so a second render hands MapStage the very objects App would: the
 // same hook results, rebuilt by nothing between the two.
 const INPUTS: MapStageProps['destinationInputs'] = {
-  polygon: null,
-  setPolygon: NOOP,
+  areas: [],
+  areaNames: [],
+  setDraft: NOOP,
   restoredPoints: [],
   places: [],
   removePlace: NOOP,
+  presetLists: { ids: [], add: NOOP, remove: NOOP, rows: [], arriving: false },
 }
 const TIMELINE = {
   forecastTimes: [1, 2],
@@ -117,6 +139,7 @@ const TIMELINE = {
 } as unknown as MapStageProps['timeline']
 const GRID = {
   grid: { spec: null, cells: null },
+  gridCells: [],
   gridStyle: 'blocks',
 } as unknown as MapStageProps['grid']
 // The overlays' own setter, which the map's 3D button asks through (#799).
@@ -160,8 +183,12 @@ const DRAW: MapStageProps['drawMode'] = {
   drawing: false,
   handleDrawUpdate: NOOP,
   drawPointCount: 0,
-  finishDrawing: NOOP,
+  editing: null,
+  doneDrawing: NOOP,
   handleCancelDrawing: NOOP,
+  draftName: '',
+  setDraftName: NOOP,
+  editAreaFromMap: NOOP,
 }
 const REMOVALS: MapStageProps['removals'] = { registerPlace: NOOP, removeResult: NOOP }
 const MESSAGES = panelMessages()
@@ -170,6 +197,7 @@ const URL_SYNC: MapStageProps['urlSync'] = { reportView: NOOP }
 const ON_BASEMAP_FAILED = (_failed: boolean) => {}
 const ON_LAYER_FAILING = (_layer: string, _failing: boolean) => {}
 const LOWER_SHEET_FIRST = (then: () => void) => then()
+const RAISE_SHEET_THEN = (then: () => void) => then()
 
 function props(over: Partial<MapStageProps> = {}): MapStageProps {
   return {
@@ -189,6 +217,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     layout: LAYOUT,
     analysis: ANALYSIS,
     sortBy: DEFAULT_FAMILY_KEY.temp,
+    byScore: false,
     pointSample: false,
     modelId: 'gfs_seamless',
     showResults: true,
@@ -200,12 +229,12 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     onLayerFailing: ON_LAYER_FAILING,
     maxPolygonPoints: MAX_POLYGON_POINTS,
     lowerSheetFirst: LOWER_SHEET_FIRST,
+    raiseSheetThen: RAISE_SHEET_THEN,
     onOpenControls: NOOP,
-    controlsSummary: 'Current · NOAA GFS',
+    controlsSummary: { window: 'Current', model: 'NOAA GFS', more: '' },
     messages: MESSAGES,
     actionWord: 'Analyze',
     onAnalyze: NOOP,
-    searchPointed: false,
     poisPointed: false,
     ...over,
   }
@@ -237,13 +266,14 @@ describe('MapStage', () => {
     expect(got.results).toBe(REPORT.results)
     expect(got.pending).toBe(REPORT.pending)
     expect(got.times).toBe(TIMELINE.forecastTimes)
-    expect(got.onPolygonChange).toBe(INPUTS.setPolygon)
+    expect(got.onPolygonChange).toBe(INPUTS.setDraft)
+    expect(got.areas).toBe(INPUTS.areas)
     expect(got.onDrawUpdate).toBe(DRAW.handleDrawUpdate)
     expect(got.searchedPlaces).toBe(INPUTS.places)
     expect(got.popupColumns).toBe(TABLE_VIEW.tableColumns)
     expect(got.analyzedAtMs).toBe(ANALYSIS.analyzedAtMs)
     expect(got.gridSpec).toBe(GRID.grid.spec)
-    expect(got.gridCells).toBe(GRID.grid.cells)
+    expect(got.gridCells).toBe(GRID.gridCells)
     expect(got.showWildfires).toBe(true)
     expect(got.showSnow).toBe(true)
     expect(got.showAreaClosures).toBe(false)
@@ -264,23 +294,38 @@ describe('MapStage', () => {
   // The chip row holds Legend and Layers at both widths (#714, record 0174),
   // each handed to the rows rather than drawn beside them; their order is
   // the rows' own (MapRows.test.tsx).
-  // While a desk's layout moves the map's column clips the map it holds to
-  // one size (record 0202), and while the panel moves it stands on a layer
-  // of its own (record 0216).
-  it('clips the map\'s column while the layout moves, and gives it a layer while the panel does', () => {
+  // While a desk's results panes move the map's column clips the map it
+  // holds to one size (record 0202).
+  it('clips the map\'s column while the results panes move', () => {
     const { container, rerender } = render(<MapStage {...props()} />)
     const column = () => container.firstElementChild as HTMLElement
     expect(column().className).toContain('flex-1')
     expect(column().className).not.toContain(LAYOUT_HOLD.clip)
-    expect(column().className).not.toContain(LAYOUT_HOLD.layer)
     rerender(<MapStage {...props({ layoutMotion: 'panes' })} />)
     expect(column().className).toContain(LAYOUT_HOLD.clip)
-    expect(column().className).not.toContain(LAYOUT_HOLD.layer)
-    for (const layoutMotion of ['opening', 'closing'] as const) {
-      rerender(<MapStage {...props({ layoutMotion })} />)
-      expect(column().className).toContain(LAYOUT_HOLD.clip)
-      expect(column().className).toContain(LAYOUT_HOLD.layer)
+  })
+
+  // A desk's controls card stands in the rows (record 0363). While it is
+  // open a framing move leaves its reach clear on the map's left and the
+  // legend's chip stands beside it; shut, or on a phone, neither.
+  it('hands a desk\'s rows the controls card, and the map where it stands', () => {
+    const controlsCard = () => null
+    const cases = [
+      { isDesktop: true, sidebarOpen: true, card: 'true', pad: DESK_CARD_REACH_PX },
+      { isDesktop: true, sidebarOpen: false, card: 'true', pad: 0 },
+      { isDesktop: false, sidebarOpen: true, card: 'false', pad: 0 },
+    ]
+    for (const { isDesktop, sidebarOpen, card, pad } of cases) {
+      seen.mapView.length = 0
+      const { unmount } = render(<MapStage {...props({ isDesktop, sidebarOpen, controlsCard })} />)
+      expect(screen.getByTestId('rows').dataset.card).toBe(card)
+      expect(seen.mapView[0].cameraPadLeftPx).toBe(pad)
+      unmount()
     }
+    // With no card handed to it, an open panel pads nothing.
+    seen.mapView.length = 0
+    render(<MapStage {...props({ isDesktop: true, sidebarOpen: true })} />)
+    expect(seen.mapView[0].cameraPadLeftPx).toBe(0)
   })
 
   it('hands the rows the Legend and Layers chips at both widths', () => {
@@ -302,17 +347,27 @@ describe('MapStage', () => {
     expect(screen.getByTestId('transport')).toBeTruthy()
   })
 
-  // Draw polygon closes the drawer on a phone, so Done and Cancel come to the
+  // The bar names what the markers wear: the score while it ranks, whatever
+  // metric `sortBy` still holds under it (TJ, 2026-12-11).
+  it('names the score on the player while it ranks, and the metric otherwise', () => {
+    const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
+    const { rerender } = render(<MapStage {...props({ timeline, sortBy: DEFAULT_FAMILY_KEY.aqi, byScore: true })} />)
+    expect(screen.getByTestId('transport').dataset.label).toBe('Bluebird score')
+    rerender(<MapStage {...props({ timeline, sortBy: DEFAULT_FAMILY_KEY.aqi, byScore: false })} />)
+    expect(screen.getByTestId('transport').dataset.label).toBe('AQI')
+  })
+
+  // Search by area closes the drawer on a phone, so Done and Cancel come to the
   // map (#687). They are the panel's own two presses, the bar stands under the
   // chip row (#696), and the player steps out while it is up.
   it('puts Done and Cancel on the map while a phone draws, and the player away', async () => {
-    const finishDrawing = vi.fn()
+    const doneDrawing = vi.fn()
     const handleCancelDrawing = vi.fn()
-    const drawing = { ...DRAW, drawing: true, drawPointCount: 2, finishDrawing, handleCancelDrawing }
+    const drawing = { ...DRAW, drawing: true, drawPointCount: 2, doneDrawing, handleCancelDrawing }
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     const { user, rerender } = render(<MapStage {...props({ drawMode: drawing, isDesktop: false, sidebarOpen: false, timeline })} />)
     expect(screen.queryByTestId('transport')).toBeNull()
-    expect(screen.getByText('2 points placed, 1 more needed.')).toBeTruthy()
+    expect(screen.getByText('2 of 3 points placed')).toBeTruthy()
     const done = screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement
     expect(done.disabled).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -323,7 +378,12 @@ describe('MapStage', () => {
     // panel keeps it whole beside the area.
     expect(screen.getByText('3 points placed. Press Done or Analyze.').className).not.toContain('whitespace-nowrap')
     await user.click(screen.getByRole('button', { name: 'Done' }))
-    expect(finishDrawing).toHaveBeenCalledOnce()
+    expect(doneDrawing).toHaveBeenCalledOnce()
+    // The area's name has a line of its own over them (record 0384), its
+    // placeholder the number the new area takes.
+    const name = screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement
+    expect(name.placeholder).toBe('Area 1')
+    expect(name.className).toBe(DRAW_BAR_NAME)
 
     // Out of the mode the player comes back and the bar goes.
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, timeline })} />)
@@ -346,27 +406,53 @@ describe('MapStage', () => {
     expect(onOpenControls).toHaveBeenCalledOnce()
   })
 
-  // A searched place is framed for the sheet it is about to open, and only
-  // then registered, which is what opens that sheet (#696).
-  it('frames a searched place for the sheet it is about to open', () => {
+  // A searched place is framed with its card open on it and is not added
+  // (PR 1048, the maintainer, 2026-12-11): the card's Add does that.
+  it('shows a searched place with its card, and adds nothing', () => {
     const flyToPlace = vi.fn()
     const registerPlace = vi.fn()
     const mapRef = { current: { flyToPlace } as unknown as MapViewHandle }
     render(<MapStage {...props({ mapRef, removals: { registerPlace, removeResult: NOOP } })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Pick' }))
-    expect(flyToPlace).toHaveBeenCalledWith(PLACE, 300)
+    expect(flyToPlace).toHaveBeenCalledWith(PLACE, undefined, { card: true })
+    expect(registerPlace).not.toHaveBeenCalled()
+  })
+
+  // A card's Add registers its place, then raises a phone's folded sheet so
+  // the row it adds is seen, and fits the card, which stays open, above it
+  // (TJ, 2026-12-11; record 0392).
+  it('adds a card\'s place, raises the sheet and fits the card again', () => {
+    const refitCards = vi.fn()
+    const registerPlace = vi.fn()
+    const raised: (() => void)[] = []
+    const mapRef = { current: { refitCards } as unknown as MapViewHandle }
+    seen.mapView.length = 0
+    render(
+      <MapStage
+        {...props({
+          mapRef,
+          removals: { registerPlace, removeResult: NOOP },
+          raiseSheetThen: (then) => raised.push(then),
+        })}
+      />,
+    )
+    const onAddPoi = seen.mapView[seen.mapView.length - 1].onAddPoi as (place: typeof PLACE) => void
+    act(() => onAddPoi(PLACE))
     expect(registerPlace).toHaveBeenCalledWith(PLACE)
-    expect(flyToPlace.mock.invocationCallOrder[0]).toBeLessThan(registerPlace.mock.invocationCallOrder[0])
+    expect(raised).toHaveLength(1)
+    expect(refitCards).not.toHaveBeenCalled()
+    raised[0]()
+    expect(refitCards).toHaveBeenCalledOnce()
   })
 
   // The rows carry the summary, and Layers opens as a sheet on a phone and
   // as a joined menu at a desk.
   it('hands the rows the summary, and Layers as a sheet on a phone only', () => {
     const { rerender } = render(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
-    expect(screen.getByTestId('rows').dataset.summary).toBe('Current · NOAA GFS')
+    expect(screen.getByTestId('rows').dataset.summary).toBe('Current NOAA GFS')
     expect(screen.getByTestId('layers').dataset.sheet).toBe('true')
     rerender(<MapStage {...props()} />)
-    expect(screen.getByTestId('rows').dataset.summary).toBe('Current · NOAA GFS')
+    expect(screen.getByTestId('rows').dataset.summary).toBe('Current NOAA GFS')
     expect(screen.getByTestId('layers').dataset.sheet).toBe('false')
   })
 
@@ -425,18 +511,25 @@ describe('MapStage', () => {
     expect(stage().className).not.toContain(MAP_EDGE.belowRows)
   })
 
-  // The foot of a phone's map (#696): the Analyze button with the badge,
-  // on the panel's own gate, command and messages. A desk has none.
-  it('stands the Analyze button on a phone only, on the panel\'s gate, command and messages', () => {
+  // Analyze and its count on the panel's own gate, command and messages
+  // (record 0377): the end of a desk's chip row, and a phone's foot (#696).
+  it("stands Analyze in a desk's rows and at a phone's foot, on the panel's gate, command and messages", () => {
     const onAnalyze = vi.fn()
-    const { rerender } = render(<MapStage {...props({ onAnalyze })} />)
+    const { rerender } = render(<MapStage {...props({ onAnalyze, actionWord: 'Try again' })} />)
     expect(screen.queryByTestId('foot')).toBeNull()
+    expect(screen.getByTestId('rows').contains(screen.getByTestId('split'))).toBe(true)
+    expect(screen.getByTestId('split').dataset.size).toBe('chip')
+    expect(screen.getByTestId('split').dataset.word).toBe('Try again')
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
+    expect(onAnalyze).toHaveBeenCalledOnce()
+    onAnalyze.mockClear()
     const shut = panelMessages({
       analyzeEnabled: false,
       blocked: true,
       messages: [{ key: 'blocker:dates', text: 'Pick a date.', severity: 'info' }],
     })
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, onAnalyze, messages: shut })} />)
+    expect(screen.queryByTestId('split')).toBeNull()
     expect((screen.getByRole('button', { name: 'Analyze' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByTestId('foot').dataset.count).toBe('1')
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, onAnalyze })} />)

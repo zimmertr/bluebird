@@ -50,7 +50,7 @@ const ROW = resultRow()
 const NO_PENDING: ResultsViewInputs['pending'] = []
 const ONE_PENDING: ResultsViewInputs['pending'] = [pendingDestination()]
 const BY_NAME: ResultsViewInputs['detailSort'] = { key: 'name', dir: 'asc' }
-const STORED: ViewPrefs = { modeChosen: 'table', columns: null, modelColumn: null, columnOrder: null, legendOpen: null, chartLayout: null, showPlayer: null, baseOpacity: null }
+const STORED: ViewPrefs = { modeChosen: 'table', columns: null, modelColumn: null, columnOrder: null, legendOpen: null, chartLayout: null, showPlayer: null, baseOpacity: null, playbackSpeed: null }
 const MODELS = [forecastModel()]
 const NO_MODELS: string[] = []
 const TIMES = [0, 3_600_000]
@@ -76,6 +76,7 @@ function inputs(over: Partial<ResultsViewInputs> = {}): ResultsViewInputs {
     analysisSeq: 1,
     arriving: false,
     sortBy: 'precip_total_in',
+    byScore: false,
     sortDesc: true,
     pointSample: true,
     analyzed: REPORT,

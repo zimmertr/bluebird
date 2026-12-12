@@ -18,6 +18,8 @@ const decodeState = (search: string) =>
 // written (#292). #864 moved it once, by the maintainer's word that no old
 // link need open: three habits left the link for the browser's storage,
 // three keys took their neighbours' spelling, and the camera took its angle.
+// PR 1048 moved it again: the score's two bounds, which no old link carries,
+// read as null (record 0365).
 import golden from './urlParams.golden.json'
 import { MAX_POLYGON_POINTS } from './drawGeometry'
 
@@ -29,7 +31,7 @@ const LIMITS = { maxDestinations: MAX_ANALYZE_DESTINATIONS, maxPolygonPoints: MA
 // and a slash in a pin, a negative and a fractional bound, and a CSV that only
 // travels compressed.
 const full: ShareableState = {
-  polygon: {
+  areas: [{
     type: 'Polygon',
     coordinates: [
       [
@@ -39,7 +41,7 @@ const full: ShareableState = {
         [-121.760414, 46.852891],
       ],
     ],
-  },
+  }],
   destinationTypes: ['peak', 'lake'],
   includeUnnamedPeaks: true,
   selection: {
@@ -79,10 +81,12 @@ const full: ShareableState = {
     maxAqi: 50,
     minCloudDeckFt: 3000,
     maxCloudDeckFt: 15000,
+    minScore: 55,
+    maxScore: 98,
   },
   limit: 50,
   customCsv: 'Name,Lat,Lon\nA peak,46.85,-121.76\n',
-  presetList: null,
+  presetLists: [],
   showWildfires: true,
   showAreaClosures: true,
   showTrailClosures: true,
@@ -111,7 +115,7 @@ const full: ShareableState = {
 // The Current arm with only the model and one bound.
 const nowOnly: ShareableState = {
   ...full,
-  polygon: null,
+  areas: [],
   destinationTypes: [],
   includeUnnamedPeaks: false,
   selection: { kind: 'now' },
@@ -139,7 +143,8 @@ const nowOnly: ShareableState = {
   pins: [],
   removed: [],
   tableSort: null,
-  chart: ['aqi'],
+  // The default chart, so the link writes none (record 0365).
+  chart: ['score'],
   view: null,
 }
 
@@ -149,7 +154,6 @@ const dateless: ShareableState = {
   forecastModel: DEFAULT_MODEL,
   selection: { kind: 'days', startDate: null, endDate: null, hours: { start: '00:00', end: '23:59' } },
   sortBy: 'temp_min_f',
-  chart: ['temp'],
   showGrid: true,
   gridStyle: 'blocks',
   gridReachFrac: 0.5,
@@ -164,7 +168,7 @@ describe('the codec table against the links it wrote before', () => {
         '&mode=days&d1=2026-07-04&d2=2026-07-07&h1=06:00&h2=18:30' +
         '&minprecip=0&maxprecip=0.25&mintemp=-10&maxtemp=85.5&minwind=1&maxwind=30' +
         '&minfreeze=4000&maxfreeze=12000&minsnowfall=2&maxsnowfall=80&minsnow=12&maxsnow=120&minaqi=0&maxaqi=50' +
-        '&minclouddeck=3000&maxclouddeck=15000' +
+        '&minclouddeck=3000&maxclouddeck=15000&minscore=55&maxscore=98' +
         '&poly=-121.76041,46.85289;-121.49094,46.20241;-121.11391,48.11223' +
         '&customz=HIQwtgpgNAMiAusD2A7AUAQQAQAcIgGsoAWANgDoAOAVigFoBGAJgfIHZS0g' +
         '&wildfires=1&closedareas=1&closedtrails=1&radar=1&smoke=1&snowdepth=1' +
@@ -178,6 +182,36 @@ describe('the codec table against the links it wrote before', () => {
     expect(encodeState(dateless, DEFAULT_MODEL)).toBe(
       'sort=temp_min_f&model=ecmwf_ifs025&mode=days&h1=00:00&h2=23:59&grid=blocks',
     )
+  })
+
+  // What ranks the field (record 0359): a score ranking at the defaults writes
+  // nothing, a metric ranking says so, and a score ranking that still carries
+  // a metric's `sort` says `score`, or it would read as a link from before.
+  it('writes what ranks the field, and reads a link from before the score as a metric ranking', () => {
+    const scored = { ...nowOnly, byScore: true }
+    expect(encodeState(scored, DEFAULT_MODEL)).toBe(encodeState(nowOnly, DEFAULT_MODEL))
+    expect(encodeState({ ...nowOnly, byScore: false }, DEFAULT_MODEL)).toContain('rank=metric')
+    const withSort = encodeState({ ...dateless, byScore: true }, DEFAULT_MODEL)
+    expect(withSort).toContain('rank=score')
+    expect(decodeState(withSort)?.byScore).toBe(true)
+    expect(decodeState('rank=metric')?.byScore).toBe(false)
+    expect(decodeState('sort=wind_max_mph')?.byScore).toBe(false)
+    expect(decodeState('desc=1')?.byScore).toBe(false)
+    expect(decodeState('limit=7')?.byScore).toBeUndefined()
+  })
+
+  // The trip length the score reads (record 0361): written only off the
+  // default of 8 hours, and anything that is not an offered length reads as
+  // nothing, so an old link and a mistyped one both open at the default.
+  it('writes a trip length off the default and reads only the offered ones', () => {
+    expect(encodeState({ ...nowOnly, tripHours: 8 }, DEFAULT_MODEL)).toBe(encodeState(nowOnly, DEFAULT_MODEL))
+    expect(encodeState({ ...nowOnly, tripHours: 12 }, DEFAULT_MODEL)).toContain('trip=12')
+    expect(decodeState('trip=4')?.tripHours).toBe(4)
+    expect(decodeState('trip=16')?.tripHours).toBe(16)
+    expect(decodeState('trip=8')?.tripHours).toBe(8)
+    expect(decodeState('trip=20&limit=7')?.tripHours).toBeUndefined()
+    expect(decodeState('trip=long&limit=7')?.tripHours).toBeUndefined()
+    expect(decodeState(encodeState({ ...nowOnly, tripHours: 16 }, DEFAULT_MODEL))?.tripHours).toBe(16)
   })
 
   it('reads each written link back to the same state', () => {
@@ -228,9 +262,16 @@ describe('the chart param', () => {
     expect(encodeChart(['temp'])).toBe('temp')
   })
 
-  it('leaves the param out while the chart follows the ranking alone', () => {
-    expect(encodeChart(['wind'])).toBeNull()
-    expect(encodeChart(['wind', 'aqi'])).toBe('wind,aqi')
+  // The ranking's chart alone is a fresh session's chart, the score's for a
+  // score ranking and the metric's for a metric ranking, as production has it.
+  it("leaves the param out for the ranking's chart alone", () => {
+    const byScore = (chart: ShareableState['chart']) =>
+      encodeState({ ...full, byScore: true, chart }, DEFAULT_MODEL).match(/(?:^|&)chart=([^&]*)/)?.[1] ?? null
+    expect(byScore(['score'])).toBeNull()
+    expect(byScore(['wind'])).toBe('wind')
+    expect(byScore(['score', 'aqi'])).toBe('score,aqi')
+    expect(encodeState({ ...full, byScore: false, sortBy: 'wind_max_mph', chart: ['wind'] }, DEFAULT_MODEL)).not.toMatch(/(?:^|&)chart=/)
+    expect(encodeState({ ...full, byScore: false, sortBy: 'wind_max_mph', chart: ['score'] }, DEFAULT_MODEL)).toMatch(/(?:^|&)chart=score(&|$)/)
   })
 
   it('makes a link by itself', () => {
@@ -247,6 +288,9 @@ describe('the chart param', () => {
     expect(decodeState('chart=temp,temp')?.chart).toEqual(['temp'])
     expect(decodeState('chart=temp,wind,aqi,precip,freeze')?.chart).toEqual(['temp', 'wind', 'aqi', 'precip'])
     expect(decodeState('chart=,&limit=50')?.chart).toBeUndefined()
+    // A chart always has one (record 0390): a list that names none opens on the score.
+    expect(decodeState('chart=none')?.chart).toBeUndefined()
+    expect(decodeState('chart=score,temp')?.chart).toEqual(['score', 'temp'])
   })
 })
 
@@ -256,6 +300,8 @@ describe('the codec table', () => {
       'type',
       'sort',
       'desc',
+      'rank',
+      'trip',
       'aqi',
       'clouddeck',
       'freeze',
@@ -289,6 +335,9 @@ describe('the codec table', () => {
       'maxaqi',
       'minclouddeck',
       'maxclouddeck',
+      'minscore',
+      'maxscore',
+      'polyname',
       'poly',
       'customz',
       'list',
@@ -343,7 +392,7 @@ describe('decodeLink', () => {
   it('reports nothing for a link that restores whole', () => {
     const out = decodeLink(`type=peak&model=gfs_hrrr&poly=${ring(4)}&${customz(rows(3))}`, LIMITS)
     expect(out.dropped).toEqual([])
-    expect(out.state?.polygon?.coordinates[0]).toHaveLength(5)
+    expect(out.state?.areas?.[0].coordinates[0]).toHaveLength(5)
     expect(out.state?.customCsv).toBe(rows(3))
     expect(out.state?.forecastModel).toBe('gfs_hrrr')
   })
@@ -351,7 +400,7 @@ describe('decodeLink', () => {
   it('reports a ring over the published cap, and keeps the rest of the link', () => {
     const out = decodeLink(`type=peak&poly=${ring(5)}`, LIMITS)
     expect(out.dropped).toEqual(['ring'])
-    expect(out.state?.polygon).toBeUndefined()
+    expect(out.state?.areas).toBeUndefined()
     expect(out.state?.destinationTypes).toEqual(['peak'])
   })
 
@@ -398,40 +447,39 @@ describe('decodeLink', () => {
   })
 })
 
-// A ready-made list by name (#864): the link names the list the box holds
-// rather than carrying its rows, and carries the reader's own rows as before.
+// Ready-made lists by name (#864): the link names each list rather than
+// carrying its rows, and carries the reader's own rows beside them (record
+// 0355).
 describe('the list param', () => {
   const list = PRESET_LISTS[0]
-  const picked: ShareableState = { ...nowOnly, customCsv: '46.85,-121.76,Mount Rainier', presetList: list.id }
+  const other = PRESET_LISTS[1]
+  const picked: ShareableState = { ...nowOnly, presetLists: [list.id, other.id] }
 
-  it('names a ready-made list in place of its rows', () => {
+  it('names every list added, in order, and no rows', () => {
     const query = encodeState(picked, DEFAULT_MODEL)
-    expect(query).toContain(`list=${list.id}`)
+    expect(new URLSearchParams(query).get('list')).toBe(`${list.id},${other.id}`)
     expect(query).not.toContain('customz=')
   })
 
-  it('carries rows of the reader\'s own as rows', () => {
-    const query = encodeState({ ...picked, presetList: null }, DEFAULT_MODEL)
+  it('carries the reader\'s own rows beside the lists', () => {
+    const query = encodeState({ ...picked, customCsv: '46.85,-121.76,Mount Rainier' }, DEFAULT_MODEL)
     expect(query).toContain('customz=')
-    expect(query).not.toContain('list=')
+    expect(query).toContain('list=')
   })
 
-  // A list a link named whose rows have not arrived: the box is still empty,
-  // and the address bar keeps naming the list.
-  it('makes a link by itself, before its rows are in the box', () => {
-    expect(
-      encodeState({ ...nowOnly, forecastModel: DEFAULT_MODEL, constraints: NO_CONSTRAINTS, presetList: list.id }, DEFAULT_MODEL),
-    ).toContain(`list=${list.id}`)
+  it('reads the ids of lists this build ships, once each', () => {
+    const out = decodeLink(`list=${list.id},${other.id},${list.id}`, LIMITS)
+    expect(out).toEqual({ state: { presetLists: [list.id, other.id] }, dropped: [] })
   })
 
-  it('reads the id of a list this build ships, and no rows', () => {
-    const out = decodeLink(`list=${list.id}`, LIMITS)
-    expect(out).toEqual({ state: { presetList: list.id }, dropped: [] })
+  // A link from before several lists named one, and opens the same.
+  it('reads a link that names one list', () => {
+    expect(decodeLink(`list=${list.id}`, LIMITS)).toEqual({ state: { presetLists: [list.id] }, dropped: [] })
   })
 
-  it('reports an id this build does not ship as a lost list', () => {
-    expect(decodeLink('type=peak&list=no-such-list', LIMITS)).toEqual({
-      state: { destinationTypes: ['peak'] },
+  it('reports an id this build does not ship as a lost list, and keeps the rest', () => {
+    expect(decodeLink(`type=peak&list=no-such-list,${list.id}`, LIMITS)).toEqual({
+      state: { destinationTypes: ['peak'], presetLists: [list.id] },
       dropped: ['list'],
     })
   })
@@ -440,11 +488,10 @@ describe('the list param', () => {
     expect(decodeLink('type=peak&list=', LIMITS).dropped).toEqual([])
   })
 
-  // Only a hand-edited link carries both. The rows are what it spelled out.
-  it('keeps the rows of a link that carries both', () => {
+  it('keeps the rows and the lists of a link that carries both', () => {
     const rows = '47.1,-121.1,Mine'
     const out = decodeLink(`customz=${compressToEncodedURIComponent(rows)}&list=${list.id}`, LIMITS)
-    expect(out.state).toEqual({ customCsv: rows })
+    expect(out.state).toEqual({ customCsv: rows, presetLists: [list.id] })
     expect(out.dropped).toEqual([])
   })
 
@@ -460,7 +507,7 @@ describe('a pasted list too long for a link', () => {
   // Rows that do not compress into each other: each name is its own digits.
   const rows = (n: number) =>
     Array.from({ length: n }, (_, i) => `${(40 + ((i * 7919) % 9973) / 1000).toFixed(5)},${(-120 - ((i * 104729) % 9949) / 1000).toFixed(5)},Peak ${(i * 2654435761) % 1000003}`).join('\n')
-  const state = (customCsv: string, presetList: string | null = null): ShareableState => ({ ...nowOnly, customCsv, presetList })
+  const state = (customCsv: string): ShareableState => ({ ...nowOnly, customCsv })
 
   it('writes a list whose compressed text is inside the cap', () => {
     const short = rows(100)
@@ -481,8 +528,7 @@ describe('a pasted list too long for a link', () => {
     expect(decodeLink(query, LIMITS).dropped).toEqual([])
   })
 
-  it('is never true of a ready-made list or an empty box', () => {
-    expect(customCsvTooLong(state(rows(1_400), PRESET_LISTS[0].id))).toBe(false)
+  it('is never true of an empty box', () => {
     expect(customCsvTooLong(state(''))).toBe(false)
     expect(customCsvTooLong(state('  \n'))).toBe(false)
   })

@@ -164,7 +164,7 @@ export function spotPad(spot: TourSpot | undefined, radiusPx: number): number {
 /**
  * The light's corner: the target's own radius plus the pad, so the gap
  * between the control's edge and the light's is the pad all the way round,
- * corners included. 16px of `rounded-2xl` under an 8px pad is 24px. A square
+ * corners included. A 16px corner under an 8px pad is 24px. A square
  * control's offset corner is the pad's own arc; an unpadded box stays square.
  */
 export function spotRadius(radiusPx: number, pad: number): number {

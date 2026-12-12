@@ -1,7 +1,7 @@
 /**
  * Dismissal for the panel's messages (#253). Every message in the list the
- * Analyze button's badge opens is dismissable (TJ, 2026-08-22), and each
- * dismisses alone — the boxes group by severity, never by dismissal. The one
+ * Analyze button's count opens is dismissable (TJ, 2026-08-22), and each
+ * dismisses alone: the list groups by kind, never by dismissal. The one
  * class that is not is a blocker (#786; record 0208): it stands until the
  * reader supplies what it asks, and a dismissed blocker would leave a greyed
  * button with nothing to say for itself. A refused run is one of them since
@@ -40,56 +40,87 @@ import type { AnalyzeBlocker } from './analysis/analyzeGate'
 export type EventNoticeKind = 'error'
 
 /**
- * The three severities, one box each in the list, and what each hue answers
- * (TJ, 2026-08-22):
+ * The four kinds of message, each drawn with its own mark in the list and,
+ * when it is the worst current, on the Analyze button's count (PR 1048):
  *
- * - `error`: the app cannot or will not do what was asked — every blocker
+ * - `error`: the app cannot or will not do what was asked: every blocker
  *   that holds the Analyze button (record 0210), the refused run among them,
  *   a failed run, a data supplier that is unreachable.
- * - `warn`: the report on screen no longer answers what the panel asks —
- *   every commit cue (a changed window, model, band, ring, type set, or an
- *   un-analyzed addition; all one severity, TJ 2026-08-22), and a column
- *   that came back empty.
+ * - `warn`: something the report or the map lacks: a column that came back
+ *   empty, a map layer that failed, a model that shortened the window.
+ * - `pending`: what changed since the last analysis, the reason Analyze is
+ *   worth pressing. It wears the accent the map's pending dots wear rather
+ *   than a warning's amber, because nothing is wrong: the report simply
+ *   predates the panel (record 0377).
  * - `info`: nothing is wrong and nothing is held up; a fact about the
  *   request worth knowing, such as where the archive's hours end.
  */
-export type NoticeSeverity = 'error' | 'warn' | 'info'
+export type NoticeSeverity = 'error' | 'warn' | 'pending' | 'info'
 
 /**
- * The severities worst first: the order the list's boxes stand in, and the
- * order the badge on the Analyze button picks its colour by (record 0208), so
- * a late-arriving error can neither stand below the info line it outranks nor
- * leave the badge reading blue.
+ * The kinds worst first: the order the button's count picks its mark by, so
+ * a late-arriving error cannot leave the count wearing a note's mark. A
+ * change outranks a note, since it is what makes a run worth having.
  */
-export const SEVERITY_ORDER: readonly NoticeSeverity[] = ['error', 'warn', 'info']
+export const SEVERITY_ORDER: readonly NoticeSeverity[] = ['error', 'warn', 'pending', 'info']
 
-/** One message bound for the list: identity, text, and which box. */
+/**
+ * One message bound for the list: identity, text and kind. `label` is the
+ * shorter words a change is drawn in under its group's heading
+ * (`Forecast range`), where `text` is the whole sentence a screen reader
+ * hears; every other message is drawn in its `text`.
+ */
 export interface FooterMessage {
   key: string
   text: string
   severity: NoticeSeverity
+  label?: string
 }
 
 /**
- * The worst severity among the messages current, or null with none: what
- * colours the badge on the Analyze button, and the one summary the button
- * carries of a list it has not opened.
+ * The four groups the list stands its messages in, in the order a reader can
+ * act on them (record 0377): what stops a run, what failed to load, what
+ * changed since the last analysis, and notes.
+ */
+export type MessageGroup = 'block' | 'fail' | 'change' | 'note'
+export const GROUP_ORDER: readonly MessageGroup[] = ['block', 'fail', 'change', 'note']
+
+/** Each group's heading over its rows, approved by the maintainer (2026-12-11). */
+export const GROUP_HEADING: Record<MessageGroup, string> = {
+  block: 'Blockers',
+  fail: 'Failures',
+  change: 'Changes',
+  note: 'Notes',
+}
+
+/**
+ * Which group a message stands in, read off its key and kind: a blocker's
+ * key, a change's `cue:`, then any other error or a failing map layer
+ * (`layer:`), which is something that did not load. The rest are notes.
+ */
+export function messageGroup(m: FooterMessage): MessageGroup {
+  if (blockerOf(m.key) !== null) return 'block'
+  if (m.key.startsWith('cue:')) return 'change'
+  if (m.severity === 'error' || m.key.startsWith('layer:')) return 'fail'
+  return 'note'
+}
+
+/**
+ * The worst severity among the messages current, or null with none: the mark
+ * the Analyze button's count wears, and the one summary the button carries of
+ * a list it has not opened.
  */
 export function worstSeverity(messages: readonly FooterMessage[]): NoticeSeverity | null {
   return SEVERITY_ORDER.find((severity) => messages.some((m) => m.severity === severity)) ?? null
 }
 
 /**
- * Which box each Analyze blocker speaks from: every one of them the error
- * box (record 0210, the maintainer, 2026-10-21). A blocker is the one kind
- * of message that holds the button up, and the badge on the button wears the
- * worst severity current, so a red badge says the button will not run before
- * the list is opened. They were three severities until then: the oversized
- * polygon an error, the two comparison blockers warnings, and the five inputs
- * still to give information (TJ, 2026-08-22 and 2026-09-14), which left a
- * greyed button under a blue badge. A table rather than one constant because
- * `blockerOf` reads its keys, and the type holds it to every blocker the gate
- * names.
+ * The kind each Analyze blocker speaks as: every one of them an error (record
+ * 0210). A blocker is the one kind of message that holds the button up, and
+ * the button's count wears the worst kind current, so its error mark says
+ * the button will not run before the list is opened. A table rather than one
+ * constant because `blockerOf` reads its keys, and the type holds it to every
+ * blocker the gate names.
  */
 export const BLOCKER_SEVERITY: Record<AnalyzeBlocker, NoticeSeverity> = {
   area: 'error',
@@ -114,21 +145,19 @@ export const BLOCKER_SEVERITY: Record<AnalyzeBlocker, NoticeSeverity> = {
 
 
 /**
- * Assemble the list's boxes: at most three, always in error, warning, info
- * order (`SEVERITY_ORDER`). Within a box, messages keep the caller's order.
- * An empty box is not rendered, so this returns only the boxes that have
- * something to say.
+ * The list's groups (`GROUP_ORDER`), each with its messages in the caller's
+ * order. An empty group is left out, so its heading is never drawn alone.
  */
-export function noticeBoxes(
+export function messageGroups(
   messages: readonly FooterMessage[],
-): { severity: NoticeSeverity; messages: FooterMessage[] }[] {
-  return SEVERITY_ORDER.map((severity) => ({
-    severity,
-    messages: messages.filter((m) => m.severity === severity),
-  })).filter((box) => box.messages.length > 0)
+): { group: MessageGroup; messages: FooterMessage[] }[] {
+  return GROUP_ORDER.map((group) => ({
+    group,
+    messages: messages.filter((m) => messageGroup(m) === group),
+  })).filter((g) => g.messages.length > 0)
 }
 
-/** The identity of one event notice: what was said, and which box said it. */
+/** The identity of one event notice: what was said, and of which kind. */
 export function noticeKey(kind: EventNoticeKind, message: string): string {
   return `${kind}:${message}`
 }
@@ -170,7 +199,7 @@ export function pruneDismissals(
   return kept.length === dismissed.length ? dismissed : kept
 }
 
-/** Whether this notice's box should stay hidden. */
+/** Whether this message should stay hidden. */
 export function isDismissed(key: string, dismissed: readonly string[]): boolean {
   return dismissed.includes(key)
 }

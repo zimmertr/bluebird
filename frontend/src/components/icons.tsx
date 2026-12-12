@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react'
-import { CHEVRON, EXTERNAL_LINK } from '../iconPaths'
+import { CHEVRON, EXTERNAL_LINK, INFO } from '../iconPaths'
 import { ICON } from '../styles'
 import { type AgeBandHours, STARBURST_INNER, starburst } from '../utils/fireActivity'
 
@@ -41,8 +41,9 @@ const join = (size: string, className?: string): string =>
   className ? `${size} ${className}` : size
 
 /**
- * The close cross, at three steps: a control (16), a chip (12), and the
- * notice's dismiss disc (10).
+ * The close cross, at the step its button's role names (record 0369): 16px
+ * in a framed button (`ICON_FRAMED.glyph`), 12 as a dismiss
+ * (`ICON_DISMISS.glyph`), and 16 on the table row's hover ×.
  *
  * Two lines rather than the `×` character. That glyph is centred on the font's
  * own maths and not on the button's, so it sits visibly high in a round target
@@ -117,7 +118,7 @@ export function IconFold({ open, className }: IconProps & { open: boolean }): Re
 }
 
 /**
- * The star on a row of the Coordinate list menu (#848): an outline until the
+ * The star on a row of the Search by list menu (#848): an outline until the
  * list is starred, then filled. The fill is the state, so the two read apart
  * without their colour.
  */
@@ -141,17 +142,63 @@ export function IconStar({ filled, className }: IconProps & { filled: boolean })
 export function IconInfo({ className }: IconProps): ReactNode {
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox={INFO.viewBox}
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
+      strokeWidth={INFO.strokeWidth}
+      strokeLinecap={INFO.linecap}
       className={join(ICON.inline, className)}
       aria-hidden="true"
     >
-      <circle cx="12" cy="12" r="9" />
-      <line x1="12" y1="11" x2="12" y2="16.5" />
-      <line x1="12" y1="7.5" x2="12" y2="7.5" />
+      <circle {...INFO.ring} />
+      <line {...INFO.stem} />
+      <line {...INFO.dot} />
+    </svg>
+  )
+}
+
+/**
+ * A message's kind (PR 1048, record 0377), before its words in the list and
+ * on the Analyze button's count: a disc with a bang for an error, a triangle
+ * with a bang for a warning, a ringed i for a note, and a dot in a halo for
+ * a change, the map's pending dot. Each a shape of its own so the kinds part
+ * without colour (WCAG 1.4.1); the colour is the call site's
+ * (`MESSAGE_MARK`). The bangs are holes cut by the even-odd rule, so the mark
+ * shows whatever it stands on through them and needs no second colour.
+ */
+export function IconMessageMark({
+  kind,
+  className,
+}: IconProps & { kind: 'error' | 'warn' | 'pending' | 'info' }): ReactNode {
+  return (
+    <svg viewBox="0 0 16 16" className={join(ICON.inline, className)} aria-hidden="true">
+      {kind === 'error' && (
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM7.1 4h1.8v5.4H7.1ZM8 10.5a1.05 1.05 0 1 0 0 2.1a1.05 1.05 0 1 0 0-2.1Z"
+        />
+      )}
+      {kind === 'warn' && (
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M8 1.2 15.3 14.4H.7ZM7.15 6h1.7v4.3h-1.7ZM8 11.1a1 1 0 1 0 0 2a1 1 0 1 0 0-2Z"
+        />
+      )}
+      {kind === 'info' && (
+        <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+          <circle cx="8" cy="8" r="6.25" />
+          <line x1="8" y1="7.3" x2="8" y2="11.2" />
+          <line x1="8" y1="4.8" x2="8" y2="4.8" />
+        </g>
+      )}
+      {kind === 'pending' && (
+        <g fill="currentColor">
+          <circle cx="8" cy="8" r="6" opacity="0.25" />
+          <circle cx="8" cy="8" r="3.6" />
+        </g>
+      )}
     </svg>
   )
 }
@@ -511,6 +558,89 @@ export function IconPlay({ playing, className }: IconProps & { playing: boolean 
       ) : (
         <path d="M1,0 L10,5 L1,10 Z" />
       )}
+    </svg>
+  )
+}
+
+// The kinds of destination the Destinations section adds (record 0355), on
+// its chips and its three add buttons: a list, an area, a place, and the
+// reader's own coordinates. Each takes a size, the chip's step on a chip and
+// the control's on a button.
+
+/** A list: rows of points, the ready-made lists and the reader's own coordinates. */
+export function IconList({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <line x1="9" y1="6" x2="20" y2="6" />
+      <line x1="9" y1="12" x2="20" y2="12" />
+      <line x1="9" y1="18" x2="20" y2="18" />
+      <line x1="4.5" y1="6" x2="4.5" y2="6" />
+      <line x1="4.5" y1="12" x2="4.5" y2="12" />
+      <line x1="4.5" y1="18" x2="4.5" y2="18" />
+    </svg>
+  )
+}
+
+/** An area: a drawn shape, the outline Search by area makes. */
+export function IconArea({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <polygon points="5,8 13,4 20,9 17,19 7,20" />
+    </svg>
+  )
+}
+
+/** A place: one destination, searched by name or picked on the map. */
+export function IconPin({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  )
+}
+
+/** Coordinates: a crosshair, the point a latitude and a longitude name (TJ, 2026-12-11). */
+export function IconCoordinates({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="6.5" />
+      <line x1="12" y1="2.5" x2="12" y2="7" />
+      <line x1="12" y1="17" x2="12" y2="21.5" />
+      <line x1="2.5" y1="12" x2="7" y2="12" />
+      <line x1="17" y1="12" x2="21.5" y2="12" />
     </svg>
   )
 }

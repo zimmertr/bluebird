@@ -6,11 +6,10 @@ import type { Locator, Page } from '@playwright/test'
 // which never hovers, a thin underline at rest in the secondary ink. Read off
 // the live page, since jsdom answers no media query and computes no hover.
 
-async function analyze(page: Page, phone: boolean) {
+async function analyze(page: Page) {
   await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  const where = phone ? page.getByRole('main') : page.locator('aside')
-  await where.getByRole('button', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await expectRanked(page)
 }
 
@@ -19,7 +18,7 @@ async function analyze(page: Page, phone: boolean) {
 // (`pendingValue` in popupChrome.ts, whatever width it keeps) before holding
 // on to a link.
 const groundLanded = (page: Page) =>
-  expect(page.locator('.maplibregl-popup [data-pending]')).toHaveCount(0)
+  expect(page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-pending]')).toHaveCount(0)
 
 const look = (el: Locator) =>
   el.evaluate((node) => {
@@ -41,7 +40,7 @@ const paint = (page: Page, value: string) =>
 
 test('at a desk a link is its text\'s colour and underlines on hover alone', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await analyze(page, false)
+  await analyze(page)
   const row = resultRows(page).nth(1)
   const name = row.getByRole('button', { name: /^Center map on / })
   const rest = await look(name)
@@ -55,7 +54,7 @@ test('at a desk a link is its text\'s colour and underlines on hover alone', asy
   // rests in a grey and takes the accent under the pointer, as its forecast
   // section's fold does (#832).
   await row.locator('td').nth(3).click()
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
   await groundLanded(page)
   const link = popup.locator('[data-popup-link]').first()
@@ -91,13 +90,13 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
   test('every link wears a thin underline at rest in the secondary ink', async ({ page }) => {
-    await analyze(page, true)
+    await analyze(page)
     const row = resultRows(page).nth(1)
     const name = row.getByRole('button', { name: /^Center map on / })
     expect(await look(name)).toMatchObject({ line: 'underline', decoration: await paint(page, 'var(--ui-ink-soft)') })
     await (await typeCell(page, row)).tap()
     await groundLanded(page)
-    const link = page.locator('.maplibregl-popup [data-popup-link]').first()
+    const link = page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-popup-link]').first()
     await expect(link).toBeAttached()
     expect(await look(link)).toMatchObject({ line: 'underline', decoration: await paint(page, 'var(--popup-label)') })
   })

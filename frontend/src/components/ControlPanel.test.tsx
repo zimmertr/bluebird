@@ -1,21 +1,24 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
-import ControlPanel from './ControlPanel'
+import ControlPanel, { type PanelCard } from './ControlPanel'
+import AnalyzeSplit from './AnalyzeSplit'
+import type { DestinationsInputs } from './DestinationsSection'
 import { type PanelMessageState, usePanelMessages } from '../hooks/usePanelMessages'
-import { DEFAULT_FAMILY_KEY } from '../metrics'
+import { DEFAULT_FAMILY_KEY, rankingTitle } from '../metrics'
 import { NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import { NO_FAILING_LAYERS } from '../utils/layerFailures'
 import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { DEFAULT_LIMIT } from '../utils/urlState'
-import { forecastModel, refusalPanel } from '../testSupport/fixtures'
+import { forecastModel, place, refusalPanel } from '../testSupport/fixtures'
 import { render } from '../testSupport/render'
-import { CONTROLS_SHEET, MESSAGE_BADGE, PANEL_BODY, PANEL_RULE } from '../styles'
+import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_MARK, PANEL_BODY, PANEL_SECTIONS } from '../styles'
+import type { ActionWord } from '../utils/analysis/analyzeGate'
 
-// The panel's contract with its reader (record 0208): the Analyze button is
-// held up for each reason the gate in `utils/analysis/analyzeGate.ts` names, and
-// every message, each of those reasons included, is in the list the
-// button's badge opens and nowhere else in the panel. The gate's own suite pins which reason wins
+// The panel's contract with its reader (record 0377): Analyze, which stands
+// on the map beside the panel, is held up for each reason the gate in
+// `utils/analysis/analyzeGate.ts` names, and every message, each of those
+// reasons included, is in the list its count opens and nowhere in the panel. The gate's own suite pins which reason wins
 // and `usePanelMessages`'s what the list holds; this one pins that the panel
 // draws what they decided, where the rule says it goes.
 
@@ -26,9 +29,12 @@ const MODELS = [
 
 type Props = Omit<ComponentProps<typeof ControlPanel>, 'messages'>
 type State = PanelMessageState
-// One override reaches both the panel's props and the messages' state, so a
-// point count or a type set is spelled once, as App spells it once.
-type Over = Partial<Props> & Partial<State>
+// One override reaches the panel's props, the Destinations section's and the
+// messages' state, so a point count or a type set is spelled once, as App
+// spells it once.
+type Over = Partial<Omit<Props, 'destinations'>> &
+  Partial<State> &
+  Partial<DestinationsInputs> & { onAnalyze?: () => void; actionWord?: ActionWord }
 
 // A panel with nothing to analyze yet: no polygon, no CSV, no pin, and every
 // knob at the value a first visit lands on. Each test overrides the few
@@ -41,7 +47,8 @@ function state(over: Partial<State> = {}): State {
     forecastModel: 'gfs_seamless',
     comparedModels: [],
     forecastModels: MODELS,
-    polygonAreaKm2: null,
+    largestAreaKm2: null,
+    areaCount: 0,
     maxAreaKm2: 100_000,
     drawPointCount: 0,
     drawing: false,
@@ -80,73 +87,122 @@ function state(over: Partial<State> = {}): State {
   }
 }
 
-function props(over: Partial<Props> = {}): Props {
+function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInputs {
   const noop = () => {}
   return {
+    areas: [],
+    areaNames: [],
+    editingArea: null,
+    draftName: '',
+    onDraftNameChange: noop,
+    areaKm2s: [],
     drawing: false,
-    onStartDrawing: noop,
-    onFinishDrawing: noop,
-    onTutorial: noop,
     drawPointCount: 0,
-    polygonAreaKm2: null,
+    onStartArea: noop,
+    onEditArea: noop,
+    onRemoveArea: noop,
+    onFinishDrawing: noop,
     onCancelDrawing: noop,
-    onClearDrawing: noop,
-    onPointAtSearch: noop,
+    areaCount: 0,
+    draftAreaKm2: null,
     onPointAtMapPois: noop,
     destinationTypes: ['peak'],
     setDestinationTypes: noop,
+    includeUnnamedPeaks: false,
+    setIncludeUnnamedPeaks: noop,
+    presetLists: { ids: [], add: noop, remove: noop },
+    customCsv: '',
+    setCustomCsv: noop,
+    onCsvPasted: noop,
+    places: [],
+    onRemovePlace: noop,
+    onFramePlace: noop,
+    ...pick(over, DESTINATION_KEYS),
+  }
+}
+
+// The members of an override that are the section's rather than the panel's.
+const DESTINATION_KEYS = ['drawing', 'drawPointCount', 'areaCount', 'destinationTypes', 'customCsv', 'places'] as const
+function pick<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Partial<Pick<T, K>> {
+  return Object.fromEntries(keys.filter((k) => k in from).map((k) => [k, from[k]])) as Partial<Pick<T, K>>
+}
+
+function props(over: Over = {}): Props {
+  const noop = () => {}
+  const panel = Object.fromEntries(
+    Object.entries(over).filter(([k]) => !(DESTINATION_KEYS as readonly string[]).includes(k)),
+  ) as Partial<Props>
+  return {
+    destinations: destinations(over),
+    onTutorial: noop,
     selection: { kind: 'now' },
     setSelection: noop,
     limit: DEFAULT_LIMIT,
     setLimit: noop,
-    customCsv: '',
-    setCustomCsv: noop,
-    onCsvPasted: noop,
-    onPresetListFailed: vi.fn(),
     sortBy: DEFAULT_FAMILY_KEY.precip,
     setSortBy: noop,
     sortDesc: false,
+    byScore: false,
+    onRankByScore: noop,
+    tripHours: 8,
+    setTripHours: noop,
     setSortDesc: noop,
     rowKeys: { ...DEFAULT_FAMILY_KEY },
     pointSample: false,
     constraints: NO_CONSTRAINTS,
     setConstraints: noop,
     onClearFilters: noop,
-    includeUnnamedPeaks: false,
-    setIncludeUnnamedPeaks: noop,
     forecastModel: 'gfs_seamless',
     setForecastModel: noop,
     forecastModels: MODELS,
     comparedModels: [],
     setComparedModels: noop,
     defaultForecastModel: 'gfs_seamless',
-    onAnalyze: noop,
     autoAnalyze: false,
     capabilitiesSettled: false,
     onAutoAnalyze: noop,
-    actionWord: 'Analyze',
     maxLimit: 1500,
     maxAreaKm2: 100_000,
     archiveDays: 365,
     aqiForecastDays: 5,
     charted: ['precip'],
     onChart: noop,
-    ...over,
+    ...panel,
   }
 }
 
-// The panel under the hook that feeds it, wired as App wires the two.
+// The panel under the hook that feeds it, and a desk's Analyze beside it on
+// the map, wired as App and the map's rows wire them. A phone's Analyze is the
+// map's foot, which is not this suite's.
 function Panel(over: Over) {
   const messages = usePanelMessages(state(over))
-  return <ControlPanel {...props(over)} messages={messages} />
+  return (
+    <>
+      <ControlPanel {...props(over)} messages={messages} />
+      {!over.phone && (
+        <AnalyzeSplit
+          size="chip"
+          analyzeEnabled={messages.analyzeEnabled}
+          word={over.actionWord ?? 'Analyze'}
+          onAnalyze={over.onAnalyze ?? (() => {})}
+          messages={messages}
+        />
+      )}
+    </>
+  )
 }
 
 const analyze = () => screen.getByRole('button', { name: /^(Analyze|Analyzing…|Try again)$/ }) as HTMLButtonElement
+// The word the run half shows: the others stand in its cell hidden, keeping
+// its width, so `textContent` would read all three.
+const word = () => analyze().querySelector('span > span:not([aria-hidden])')!.textContent
 const badge = () => screen.getByRole('button', { name: /^\d+ messages?$/ })
 const noBadge = () => expect(screen.queryByRole('button', { name: /messages?$/ })).toBeNull()
 const list = () => screen.getByRole('group', { name: 'Messages' })
-/** The text of every message in the list, box by box. */
-const boxes = () => [...list().children].map((box) => box.textContent ?? '')
+/** The text of every message in the list, group by group. */
+const groups = () => [...list().children].map((group) => group.textContent ?? '')
+const group = (name: string) => within(list()).getByRole('group', { name })
+const mark = () => badge().firstElementChild!.className
 /** The elements saying a line in the panel's body, the live region left out. */
 const inBody = (line: RegExp) => screen.queryAllByText(line).filter((el) => !screen.getByRole('status').contains(el))
 
@@ -156,8 +212,8 @@ describe('the Analyze button', () => {
   const blocked: [string, Over, RegExp][] = [
     ['no destination', {}, /at least one destination/],
     ['a polygon under three points', { drawPointCount: 2 }, /1 more point/],
-    ['a polygon with no type checked', { drawPointCount: 3, destinationTypes: [] }, /destination type/],
-    ['a polygon over the area cap', { drawPointCount: 4, polygonAreaKm2: 200_000 }, /polygon is too large/],
+    ['a polygon with no type checked', { areaCount: 1, destinationTypes: [] }, /destination type/],
+    ['a polygon over the area cap', { areaCount: 1, largestAreaKm2: 200_000 }, /polygon is too large/],
     ['a window that cannot be served', { hasPins: true, windowWarning: 'order' }, /forecast window/],
     [
       'the Dates arm with no day picked',
@@ -177,15 +233,15 @@ describe('the Analyze button', () => {
   ]
 
   // Greyed and live rather than disabled (the maintainer, 2026-10-21): the
-  // count on the button in the error colour (record 0210), the reason in the
-  // list alone, and a press on either the badge or the button opens it.
+  // count beside the button wearing the error mark (record 0210), the reason
+  // in the list alone, and a press on either the count or the button opens it.
   it.each(blocked)('is greyed for %s, counts it in red, and lists it from the button', async (_case, over, line) => {
     const onAnalyze = vi.fn()
     const { user } = render(<Panel {...over} onAnalyze={onAnalyze} />)
     expect(analyze().disabled).toBe(false)
     expect(analyze().getAttribute('aria-disabled')).toBe('true')
     expect(Number(badge().textContent)).toBeGreaterThanOrEqual(1)
-    expect(badge().className).toContain(MESSAGE_BADGE.error)
+    expect(mark()).toContain(MESSAGE_MARK.error)
     expect(inBody(line)).toHaveLength(0)
     await user.click(analyze())
     expect(onAnalyze).not.toHaveBeenCalled()
@@ -209,19 +265,19 @@ describe('the Analyze button', () => {
 
   // A finished ring with no type checked beside a pin: Analyze stays open, and
   // the types line says as information that the ring adds nothing (#579), so
-  // the badge reads blue rather than a blocker's red.
+  // the count wears a note's mark rather than a blocker's.
   it('stays enabled beside a finished ring with no type, and says the ring adds nothing', async () => {
-    const { user } = render(<Panel hasPins drawPointCount={3} destinationTypes={[]} />)
+    const { user } = render(<Panel hasPins areaCount={1} destinationTypes={[]} />)
     expect(analyze().disabled).toBe(false)
     expect(analyze().getAttribute('aria-disabled')).toBeNull()
     expect(badge().textContent).toBe('1')
-    expect(badge().className).toContain(MESSAGE_BADGE.info)
+    expect(mark()).toContain(MESSAGE_MARK.info)
     await user.click(badge())
     expect(within(list()).getByText(/destination type/)).toBeTruthy()
   })
 
   it('says nothing about the ring while it is still being drawn', () => {
-    render(<Panel hasPins drawPointCount={3} destinationTypes={[]} drawing />)
+    render(<Panel hasPins areaCount={1} drawPointCount={3} destinationTypes={[]} drawing />)
     noBadge()
   })
 
@@ -235,7 +291,7 @@ describe('the Analyze button', () => {
   })
 
   it('is enabled by a finished polygon with a type checked', () => {
-    render(<Panel drawPointCount={3} polygonAreaKm2={500} />)
+    render(<Panel areaCount={1} largestAreaKm2={500} />)
     expect(analyze().disabled).toBe(false)
     noBadge()
   })
@@ -244,7 +300,7 @@ describe('the Analyze button', () => {
   // disabled outright and wears no count.
   it('is busy rather than blocked while an analysis runs', () => {
     render(<Panel hasPins loading actionWord="Analyzing…" />)
-    expect(analyze().textContent).toBe('Analyzing…')
+    expect(word()).toBe('Analyzing…')
     expect(analyze().disabled).toBe(true)
     expect(analyze().getAttribute('aria-disabled')).toBeNull()
     noBadge()
@@ -315,25 +371,25 @@ describe('the messages', () => {
     drawPointCount: 1,
   }
 
-  // The badge counts them all in the worst one's colour, and the list opens
-  // from it boxed by severity, error first. Nothing stands under the button:
-  // the list is the one menu's card over it, and a blocker is an error
-  // (record 0210), so it shares the run error's box.
-  it('counts every message on the button and lists them from the badge, error first', async () => {
+  // The count counts them all with the worst one's mark, and the list opens
+  // from it in its four groups, what stops a run first. The list is the one
+  // menu's card under the split, never inside it.
+  it('counts every message beside the button and lists them from the count in their groups', async () => {
     const { user } = render(<Panel {...crowded} />)
     expect(badge().textContent).toBe('5')
-    expect(badge().className).toContain(MESSAGE_BADGE.error)
+    expect(mark()).toContain(MESSAGE_MARK.error)
     expect(screen.queryByRole('group', { name: 'Messages' })).toBeNull()
     await user.click(badge())
-    const [error, warn] = boxes()
-    expect(boxes()).toHaveLength(2)
-    expect(error).toMatch(/Open-Meteo request failed.*2 more points/)
-    // Both stale-report reasons at once, the model's first, then the clamp:
-    // every warning in one box.
-    expect(warn).toMatch(/forecast model.*forecast range.*shortened the window/)
-    const slot = analyze().parentElement!
-    expect(slot.contains(list())).toBe(false)
-    expect([...slot.children].map((el) => el.getAttribute('role') ?? el.tagName)).toEqual(['BUTTON', 'BUTTON', 'status'])
+    const [block, fail, change, note] = groups()
+    expect(groups()).toHaveLength(4)
+    expect(block).toMatch(/2 more points/)
+    expect(fail).toMatch(/Open-Meteo request failed/)
+    // Both stale-report reasons at once, the model's first, in short words.
+    expect(change).toMatch(/Forecast model.*Forecast range/)
+    expect(note).toMatch(/shortened the window/)
+    const split = analyze().parentElement!
+    expect(split.contains(list())).toBe(false)
+    expect([...split.children].map((el) => el.getAttribute('role') ?? el.tagName)).toEqual(['BUTTON', 'BUTTON', 'status'])
   })
 
   // After a failed run the Analyze button is the one retry (#736): it reads
@@ -342,7 +398,7 @@ describe('the messages', () => {
   it('makes the Analyze button the one retry for a failed run', async () => {
     const onAnalyze = vi.fn()
     const { user } = render(
-      <Panel {...crowded} drawPointCount={3} destinationTypes={['peak']} polygonAreaKm2={10} onAnalyze={onAnalyze} />,
+      <Panel {...crowded} areaCount={1} destinationTypes={['peak']} largestAreaKm2={10} onAnalyze={onAnalyze} />,
     )
     expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1)
     expect(analyze().disabled).toBe(false)
@@ -358,7 +414,7 @@ describe('the messages', () => {
   it('holds the retry to the gate', async () => {
     const onAnalyze = vi.fn()
     const { user } = render(<Panel {...crowded} drawPointCount={0} onAnalyze={onAnalyze} />)
-    expect(analyze().textContent).toBe('Try again')
+    expect(word()).toBe('Try again')
     expect(analyze().getAttribute('aria-disabled')).toBe('true')
     await user.click(analyze())
     expect(onAnalyze).not.toHaveBeenCalled()
@@ -371,25 +427,22 @@ describe('the messages', () => {
     const dismissEvent = vi.fn()
     const { user } = render(<Panel {...crowded} dismissEvent={dismissEvent} />)
     await user.click(badge())
-    const [error] = [...list().children] as HTMLElement[]
-    await user.click(within(error).getByRole('button', { name: 'Dismiss notice' }))
+    await user.click(within(group('Failures')).getByRole('button', { name: 'Dismiss notice' }))
     expect(dismissEvent).toHaveBeenCalledExactlyOnceWith('error')
   })
 
   it('dismisses one message and keeps the rest', async () => {
     const { user } = render(<Panel {...crowded} />)
     await user.click(badge())
-    const before = boxes()[1]
-    const [first] = within([...list().children][1] as HTMLElement).getAllByRole('button', { name: 'Dismiss notice' })
+    const [first] = within(group('Changes')).getAllByRole('button', { name: 'Dismiss notice' })
     await user.click(first)
     expect(badge().textContent).toBe('4')
-    expect(boxes()[1]).not.toMatch(/forecast model/)
-    expect(boxes()[1]).toMatch(/forecast range/)
-    expect(boxes()[1]).not.toBe(before)
+    expect(group('Changes').textContent).not.toMatch(/Forecast model/)
+    expect(group('Changes').textContent).toMatch(/Forecast range/)
   })
 
   // A blocker stands until the reader supplies what it asks: no × on its
-  // row, where the run error beside it in the same box keeps its own.
+  // row, where the run error under it keeps its own.
   it('offers no dismissal for a blocker', async () => {
     const { user } = render(<Panel {...crowded} />)
     await user.click(badge())
@@ -402,15 +455,101 @@ describe('the messages', () => {
 
 // On a phone the body is the Controls sheet's scroller (#696; record 0141),
 // which takes the home indicator band at its end (record 0152): the Terms
-// line is its last content, and the Analyze button with its badge is the
-// map's (record 0135), so the sheet draws neither.
+// line is its last content, and Analyze with its count is the map's (record
+// 0135, record 0377), so the sheet draws neither.
 describe('the body on a phone', () => {
   it('pads its scrolling end for the home indicator, and only on a phone', () => {
     const { unmount } = render(<Panel phone />)
     const body = screen.getByRole('link', { name: 'Terms' }).closest<HTMLElement>('[class*="overflow-y-auto"]')
-    expect(body?.className).toBe(`${PANEL_BODY} ${PANEL_RULE} ${CONTROLS_SHEET.body}`)
+    expect(body?.className).toBe(`${PANEL_BODY} ${PANEL_SECTIONS} ${CONTROLS_SHEET.body}`)
     expect(body?.lastElementChild?.contains(screen.getByRole('link', { name: 'Terms' }))).toBe(true)
     expect(screen.queryByRole('button', { name: /^(Analyze|\d+ messages?)$/ })).toBeNull()
     unmount()
+  })
+})
+
+// At a desk the panel stands in a card over the map (#825; record 0363): the
+// three sections under the header, each open or collapsed on its own to a
+// line saying what it is set to.
+describe('in a desk\'s card', () => {
+  const head = (id: string) => document.querySelector<HTMLButtonElement>(`section[data-tour="${id}"] h2 button`)!
+  const bodyOf = (id: string) => document.getElementById(head(id).getAttribute('aria-controls')!)!
+  const card = (open: readonly string[], over: Partial<PanelCard> = {}): PanelCard => ({
+    open: true,
+    isOpen: (id) => open.includes(id),
+    onSection: () => {},
+    ...over,
+  })
+
+  // The head is a map card's: its band, and the theme button where a map
+  // card's × stands (record 0416). The footer is the card's foot.
+  it("heads the card as a map card is headed, the theme in the ×'s corner", () => {
+    render(<Panel card={card(['destinations'])} theme={<button type="button">Theme</button>} />)
+    const theme = screen.getByRole('button', { name: 'Theme' })
+    expect(theme.parentElement!.className).toBe(CARD.corner)
+    expect(theme.parentElement!.parentElement!.className).toBe(`relative ${CARD.head} flex flex-shrink-0`)
+    expect(screen.getByRole('link', { name: 'Terms' }).closest('div')!.className).toContain(CARD.foot)
+  })
+
+  it('shows the open sections and the others as their summary line', () => {
+    render(<Panel card={card(['destinations', 'forecast'])} />)
+    expect(head('destinations').getAttribute('aria-expanded')).toBe('true')
+    expect(head('destinations').textContent).toBe('Destinations')
+    expect(head('forecast').getAttribute('aria-expanded')).toBe('true')
+    expect(bodyOf('destinations').className).toBe(CARD_SECTION.body)
+    // The card's own body: a collapsed section is one 32px row.
+    expect(bodyOf('destinations').closest('section')?.parentElement?.className).toBe(
+      `${DESK_CARD.body} ${CARD_SECTION.stack}`,
+    )
+    // The results title's words without the count (PR 1048).
+    expect(head('metrics').getAttribute('aria-expanded')).toBe('false')
+    expect(head('metrics').textContent).toBe(`Metrics: ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, false)}`)
+    // Collapsed, a section's controls stay mounted, so a field keeps its text.
+    expect(bodyOf('metrics').className).toBe('hidden')
+  })
+
+  it('says the window and the model while Forecast is collapsed', () => {
+    render(<Panel card={card([])} />)
+    expect(head('forecast').textContent).toBe('Forecast: Current · NOAA GFS')
+    expect(within(bodyOf('forecast')).getByText('Model')).toBeTruthy()
+  })
+
+  it('names what was added while Destinations is collapsed', () => {
+    // By the name a reader hears: the line's hidden measuring copy is not in it.
+    const { unmount } = render(<Panel card={card([])} />)
+    expect(screen.getByRole('button', { name: 'Destinations: None yet' })).toBe(head('destinations'))
+    unmount()
+    render(<Panel card={card([])} places={[place({ label: 'Mount Baker' }), place({ label: 'Mount Shuksan', lat: 48.83 })]} />)
+    expect(screen.getByRole('button', { name: 'Destinations: Mount Baker, Mount Shuksan' })).toBe(head('destinations'))
+  })
+
+  it('opens or collapses the section whose heading is pressed', async () => {
+    const onSection = vi.fn()
+    const { user } = render(<Panel card={card(['destinations'], { onSection })} />)
+    await user.click(head('metrics'))
+    expect(onSection).toHaveBeenCalledExactlyOnceWith('metrics')
+  })
+
+  // Shut, the card hides everything and keeps it mounted, so a link's run on
+  // open is still decided.
+  it('hides every part while shut, mounted and inert', () => {
+    const onAutoAnalyze = vi.fn()
+    render(
+      <Panel card={card(['destinations'], { open: false })} hasPins autoAnalyze capabilitiesSettled onAutoAnalyze={onAutoAnalyze} />,
+    )
+    const root = head('destinations').closest('[data-menu-bound]')!
+    for (const part of root.children) {
+      expect(part.className).toBe('hidden')
+      expect(part.hasAttribute('inert')).toBe(true)
+    }
+    expect(onAutoAnalyze).toHaveBeenCalledExactlyOnceWith('run')
+  })
+
+  // With no card (a phone's sheet), a section is its heading and its
+  // controls, as it always was.
+  it('draws plain headings where there is no card', () => {
+    render(<Panel phone />)
+    expect(head('destinations')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Forecast' })).toBeTruthy()
   })
 })

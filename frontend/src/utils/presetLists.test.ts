@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Ajv2020 from 'ajv/dist/2020'
-import { PRESET_LISTS, PRESET_REGIONS, presetListById, presetListIn, fetchPresetList, forgetPresetLists } from './presetLists'
+import {
+  LIST_SEARCH_MAX,
+  PRESET_LISTS,
+  PRESET_REGIONS,
+  findLists,
+  presetListById,
+  fetchPresetList,
+  forgetPresetLists,
+} from './presetLists'
 import { parseCustomCsv } from './customDestinations'
 import { MAX_ANALYZE_DESTINATIONS } from './analysis/clientAnalyze'
 import { fakeResponse } from '../testSupport/fixtures'
@@ -183,20 +191,7 @@ describe('presetListById', () => {
   })
 })
 
-describe('presetListIn', () => {
-  // The field reads the list's name only once that list has arrived and the
-  // box is that list; rows a share link spelled out are not one until then.
-  it('names the list the box holds once it has arrived, a trailing newline aside', async () => {
-    const list = PRESET_LISTS[0]
-    expect(presetListIn('46.85,-121.76,Mount Rainier')).toBeNull()
-    vi.stubGlobal('fetch', vi.fn(async () => fakeResponse({ raw: '46.85,-121.76,Mount Rainier' })))
-    await fetchPresetList(list)
-    expect(presetListIn('46.85,-121.76,Mount Rainier')).toBe(list)
-    expect(presetListIn('46.85,-121.76,Mount Rainier\n')).toBe(list)
-    expect(presetListIn('46.85,-121.76,Mount Rainier\n1,2,Mine')).toBeNull()
-    expect(presetListIn('')).toBeNull()
-  })
-
+describe('the lists that arrived', () => {
   it('serves a list that arrived without asking again', async () => {
     const spy = vi.fn(async () => fakeResponse({ raw: '1,2,A' }))
     vi.stubGlobal('fetch', spy)
@@ -222,5 +217,29 @@ describe('fetchPresetList', () => {
     expect(await fetchPresetList(PRESET_LISTS[0])).toBeNull()
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
     expect(await fetchPresetList(PRESET_LISTS[0])).toBeNull()
+  })
+})
+
+// The map's search finds the lists as the reader types (PR 1048).
+describe('findLists', () => {
+  const names = (query: string, added?: string[]) => findLists(query, added).map((list) => list.name)
+
+  it('finds a list by its name, whatever the case', () => {
+    expect(names('bulger')).toEqual(['The Bulger List'])
+  })
+
+  it('finds a list by its region, as the menu does', () => {
+    expect(names('colorado 14')).toContain('Colorado 14ers')
+  })
+
+  it('puts the lists whose name starts with the search first', () => {
+    const found = names('colorado')
+    expect(found[0].toLowerCase().startsWith('colorado')).toBe(true)
+  })
+
+  it('needs two letters, shows five at most and leaves out what is added', () => {
+    expect(findLists('b')).toEqual([])
+    expect(findLists('united').length).toBe(LIST_SEARCH_MAX)
+    expect(names('bulger', ['wa-bulger-list'])).toEqual([])
   })
 })

@@ -21,12 +21,15 @@
 import { addProtocol } from 'maplibre-gl'
 import type * as maplibregl from 'maplibre-gl'
 import type { GeoPolygon } from '../types'
+import type { Place } from '../utils/geocode'
 import type { FailingLayer } from '../utils/layerFailures'
+import { mountAreasLayer, type AreasLayer } from './areasLayer'
 import { enhanceBasemap } from './basemap'
 import { mountCamera } from './camera'
 import type { MapController } from './controller'
 import { mountDrawRing, type DrawRing } from './drawRing'
 import { mountDestinationCards } from './destinationCards'
+import { placeSubject } from '../utils/destinationCard'
 import { createGridHeads } from './gridHeads'
 import { createGroundReadings } from './groundReadings'
 import { serveHeldTiles } from './heldTileProtocol'
@@ -43,6 +46,7 @@ import { mountWildfires, type WildfireOverlay } from './overlays/wildfires'
 import { mountPoiPopups, type PoiPopups } from './poiPopup'
 import type { PopupBoard } from './popups'
 import { mountResultsLayer, type ResultsLayer } from './resultsLayer'
+import { mountSpotMarkers } from './spotMarkers'
 import { mountTerrain, type TerrainLayers } from './terrain'
 
 export interface MapFeatures {
@@ -56,10 +60,18 @@ export interface MapFeatures {
   fireActivity: FireActivityOverlay
   snow: SnowOverlay
   radar: RadarOverlay
+  areas: AreasLayer
   drawRing: DrawRing
   results: ResultsLayer
   pois: PoiPopups
   terrain: TerrainLayers
+  /**
+   * Opens a searched place's card on it (PR 1048): a label's, with Add, for a
+   * named place, and a bare spot's for a pasted coordinate, so a pick in the
+   * search bar shows the place and adds nothing until the card's Add. It
+   * does not pan to fit, because the camera is already flying to frame it.
+   */
+  openPlace: (place: Place) => void
 }
 
 /** The imagery's level from which the contours wear their ink for the photos: half. */
@@ -115,6 +127,7 @@ export function mountFeatures(
   const fireActivity = mountFireActivity(map, { popups: mapPopups, onFailing: failing('fire-activity') })
   const snow = mountSnow(map, { popups: mapPopups })
   const radar = mountRadar(map, { popups: mapPopups })
+  const areas = mountAreasLayer(map, { popups: mapPopups, controller })
   const drawRing = mountDrawRing(map, {
     ring: deps.ring,
     controller,
@@ -132,6 +145,7 @@ export function mountFeatures(
     popups: mapPopups,
     gridHeads: createGridHeads(controller),
     ground: createGroundReadings(terrain),
+    spots: mountSpotMarkers(map),
   })
   mapPopups.registerSpot((at) => {
     cards.open({ kind: 'spot', lat: at.lat, lon: at.lng }, at)
@@ -162,9 +176,13 @@ export function mountFeatures(
     fireActivity,
     snow,
     radar,
+    areas,
     drawRing,
     results,
     pois,
     terrain,
+    openPlace(place) {
+      cards.open(placeSubject(place), [place.lon, place.lat], { pan: false })
+    },
   }
 }

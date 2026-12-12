@@ -15,7 +15,7 @@ import { THEME_KEY } from './utils/viewPrefs'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const repoFile = (...parts: string[]) => join(__dirname, '..', ...parts)
 const script = readFileSync(repoFile('public', 'theme.js'), 'utf-8')
-const PAGES = ['index.html', 'privacy/index.html', 'terms/index.html', '404.html']
+const PAGES = ['index.html', 'privacy/index.html', 'terms/index.html', 'scoring/index.html', '404.html']
 
 describe('the theme before the first paint (#706)', () => {
   it('reads the key the app writes', () => {

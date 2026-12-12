@@ -28,7 +28,8 @@ function state(over: Partial<PanelMessageState> = {}): PanelMessageState {
     forecastModel: 'gfs_seamless',
     comparedModels: [],
     forecastModels: MODELS,
-    polygonAreaKm2: null,
+    largestAreaKm2: null,
+    areaCount: 0,
     maxAreaKm2: 100_000,
     drawPointCount: 0,
     drawing: false,
@@ -36,6 +37,7 @@ function state(over: Partial<PanelMessageState> = {}): PanelMessageState {
     hasCustom: false,
     hasPins: true,
     sortBy: DEFAULT_FAMILY_KEY.precip,
+    byScore: false,
     loading: false,
     error: null,
     refusal: null,
@@ -97,9 +99,9 @@ describe('usePanelMessages', () => {
   // Every blocker the gate names holds the button up and reads red on the
   // badge (record 0210), whatever it is about.
   const BLOCKED: [string, Partial<PanelMessageState>, string][] = [
-    ['an oversized ring', { drawPointCount: 4, polygonAreaKm2: 200_000 }, 'blocker:area'],
+    ['an oversized ring', { areaCount: 1, largestAreaKm2: 200_000 }, 'blocker:area'],
     ['a ring short of points', { hasPins: false, drawPointCount: 2 }, 'blocker:polygon'],
-    ['a ring with no type', { hasPins: false, drawPointCount: 3, destinationTypes: [] }, 'blocker:types'],
+    ['a ring with no type', { hasPins: false, areaCount: 1, destinationTypes: [] }, 'blocker:types'],
     ['no day picked', { selection: { kind: 'days', startDate: null, endDate: null } }, 'blocker:dates'],
     ['a window nothing serves', { windowWarning: 'order' }, 'blocker:window'],
     ['air quality compared', { sortBy: DEFAULT_FAMILY_KEY.aqi, comparedModels: ['ecmwf_ifs025'] }, 'blocker:compare-aqi'],
@@ -112,13 +114,21 @@ describe('usePanelMessages', () => {
     ['a list over the cap', { hasCustom: true, customCount: 1501 }, 'blocker:over-cap'],
   ]
 
+  // The score ranks with AQI still in `sortBy` by default, and a comparison
+  // under it was refused as an air-quality one (PR 1048).
+  it('holds nothing up for a comparison while the score ranks', () => {
+    const { result } = hook({ sortBy: DEFAULT_FAMILY_KEY.aqi, comparedModels: ['ecmwf_ifs025'], byScore: true })
+    expect(result.current.blocked).toBe(false)
+    expect(result.current.messages.map((m) => m.key)).not.toContain('blocker:compare-aqi')
+  })
+
   // #803: a refused run is a blocker, said once in its own words, until the
   // panel describes a different request.
   it('holds Analyze up for a refusal that stands, and lets it go once the panel moves', () => {
     const message = 'This search covers 2,613 destinations. The analysis limit is 1,500 destinations.'
     const refused = {
       refusal: { message },
-      failedView: analyzedSnapshot(discoveryKeys(null, [], false)),
+      failedView: analyzedSnapshot(discoveryKeys([], [], false)),
       failedPanel: refusalPanel(),
     }
     const { result, rerender } = hook(refused)
@@ -141,7 +151,7 @@ describe('usePanelMessages', () => {
 
   // #803, D1: the ring's count ahead of Analyze, joined to the list's.
   it("says the ring's count over the cap before any press, and only while the ring searches", () => {
-    const ring = { hasPins: false, drawPointCount: 3, polygonAreaKm2: 10, ringCount: 2613 }
+    const ring = { hasPins: false, areaCount: 1, largestAreaKm2: 10, ringCount: 2613 }
     const { result } = hook(ring)
     expect(result.current.analyzeEnabled).toBe(false)
     expect(result.current.messages.map((m) => m.text)).toEqual([
@@ -152,23 +162,23 @@ describe('usePanelMessages', () => {
   })
 
   // #803, D2: the known count priced against the hourly budget, host by host.
-  // The current hour is one weighted day: 2.6 calls a destination on the
-  // forecast host, and 1 on the air-quality host.
+  // The current hour is one weighted day: 2.5 calls a destination on the
+  // forecast host (record 0362), and 1 on the air-quality host.
   it('says the spend past the hourly budget, and prices compared models on the rows shown', () => {
-    const { result } = hook({ hasCustom: true, customCount: 2000, maxDestinations: 2500 })
+    const { result } = hook({ hasCustom: true, customCount: 2100, maxDestinations: 2500 })
     expect(result.current.analyzeEnabled).toBe(false)
     expect(result.current.messages.map((m) => m.text)).toEqual([
-      'This analysis needs 5,200 Open-Meteo calls. The hourly limit is 5,000.',
+      'This analysis needs 5,250 Open-Meteo calls. The hourly limit is 5,000.',
     ])
     expect(hook({ hasCustom: true, customCount: 1500 }).result.current.analyzeEnabled).toBe(true)
     const compared = hook({ hasCustom: true, customCount: 1500, comparedModels: ['ecmwf_ifs025'], limit: 1500 })
     expect(compared.result.current.messages.map((m) => m.text)).toEqual([
-      'This analysis needs 6,300 Open-Meteo calls. The hourly limit is 5,000.',
+      'This analysis needs 6,150 Open-Meteo calls. The hourly limit is 5,000.',
     ])
   })
 
   it('says nothing about the spend of a ring whose count is unknown', () => {
-    const { result } = hook({ hasPins: false, drawPointCount: 3, polygonAreaKm2: 10, customCount: 0 })
+    const { result } = hook({ hasPins: false, areaCount: 1, largestAreaKm2: 10, customCount: 0 })
     expect(result.current.analyzeEnabled).toBe(true)
     expect(result.current.messages).toEqual([])
   })
@@ -185,17 +195,18 @@ describe('usePanelMessages', () => {
   })
 
   it('reads the area cap and the points still needed off the gate', () => {
-    const { result } = hook({ drawPointCount: 4, polygonAreaKm2: 200_000 })
+    const { result } = hook({ areaCount: 1, largestAreaKm2: 200_000 })
     expect(result.current.areaTooLarge).toBe(true)
     expect(result.current.worst).toBe('error')
     expect(hook({ drawPointCount: 2 }).result.current.pointsNeeded).toBe(1)
     expect(hook({ drawPointCount: 5 }).result.current.pointsNeeded).toBe(0)
   })
 
-  it('colours the badge by the worst severity present', () => {
-    expect(hook({ commitReasons: ['model-changed'] }).result.current.worst).toBe('warn')
-    // A blocker beside a stale report: the button is held up, and the badge
-    // says so before the list is opened.
+  it('marks the count by the worst kind present', () => {
+    // A change since the last analysis is its own kind (record 0377).
+    expect(hook({ commitReasons: ['model-changed'] }).result.current.worst).toBe('pending')
+    // A blocker beside a stale report: the button is held up, and the count's
+    // mark says so before the list is opened.
     expect(hook({ commitReasons: ['model-changed'], hasPins: false }).result.current.worst).toBe('error')
     expect(hook({ commitReasons: ['model-changed'], error: { message: 'boom', retry: true } }).result.current.worst).toBe('error')
   })

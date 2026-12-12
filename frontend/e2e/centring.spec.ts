@@ -34,7 +34,7 @@ const inside = (p: { x: number; y: number }, b: Box) => p.x >= b.left && p.x <= 
 async function settledMarker(card: Locator) {
   const read = () =>
     card.evaluate((el) => {
-      const tip = el.querySelector('.maplibregl-popup-tip')!.getBoundingClientRect()
+      const tip = el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-tip')!.getBoundingClientRect()
       const below = el.classList.contains('maplibregl-popup-anchor-top')
       return { x: Math.round(tip.left + tip.width / 2), y: Math.round(below ? tip.top : tip.bottom) }
     })
@@ -54,10 +54,16 @@ async function settledMarker(card: Locator) {
 }
 
 // Analyze, and press the first row's "Center map on" from inside the page,
-// in the first frame where the row is ranked and the canvas still runs on
-// under the results: a press sent from the test waits on a round trip and can
-// land after the move. With `close`, the card the press opens is closed by its
-// own button in the same frame, before the resize comes.
+// in the first frame where the row is ranked: a press sent from the test
+// waits on a round trip and can land after the move. The report's panes open
+// from the commit that ranks the row, and the desk's panel closes with them
+// (record 0356), so in that frame the canvas still stands at the height it
+// had over the pending rows, which each test then holds against the settled
+// one. It used to wait for a frame where the canvas ran on under the results;
+// with the panel closing in the same move, a runner with one core to spare
+// draws no frame inside it (a 390 to 416 ms gap, measured 2026-12-08 on one
+// CPU), and the press never came. With `close`, the card the press opens is
+// closed by its own button in the same frame, before the resize comes.
 async function pressInsideTheMove(page: Page, { close = false } = {}) {
   await page.goto(`/?type=peak&poly=${RING}`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -73,9 +79,9 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
           // A ranked row's rank is the first cell that holds no input, as
           // `expectRanked` reads it; a pending row's is a dash.
           const rank = button?.closest('tr')?.querySelector(':scope > td:not(:has(input))')?.textContent?.trim()
-          if (canvas && results && button && rank === '1' && canvas.bottom > results.top + 1) {
+          if (canvas && results && button && rank === '1') {
             button.click()
-            const shut = close ? document.querySelector<HTMLButtonElement>('.maplibregl-popup-close-button') : null
+            const shut = close ? document.querySelector<HTMLButtonElement>('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button') : null
             shut?.click()
             return resolve({ canvasHeight: canvas.height, closed: shut !== null })
           }
@@ -104,7 +110,7 @@ test("a row centred while the first report's panes open lands its marker and car
   page,
 }) => {
   const atPress = await pressInsideTheMove(page)
-  const card = page.locator('.maplibregl-popup').filter({ hasText: DESTINATION_NAMES[0] })
+  const card = page.locator('.maplibregl-popup:not([data-popup-leaving])').filter({ hasText: DESTINATION_NAMES[0] })
   await expect(card).toHaveCount(1)
   const marker = await settledMarker(card)
   const canvas = await canvasBox(page)
@@ -135,7 +141,7 @@ test("a row centred while the first report's panes open lands its marker and car
 test('a card closed while its centring is in the air stays closed when the map is resized', async ({ page }) => {
   const atPress = await pressInsideTheMove(page, { close: true })
   expect(atPress.closed, 'the card closed before the resize').toBe(true)
-  const popups = page.locator('.maplibregl-popup')
+  const popups = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   // The flight has landed once the link's camera, written after each settled
   // move, reads the same twice.
   let last: string | null = null
@@ -157,8 +163,8 @@ test('a card closed while its centring is in the air stays closed when the map i
   // first flight left it.
   const marker = await page.evaluate((name) => {
     document.querySelector<HTMLButtonElement>(`[aria-label="Center map on ${name}"]`)!.click()
-    const card = document.querySelector('.maplibregl-popup')!
-    const tip = card.querySelector('.maplibregl-popup-tip')!.getBoundingClientRect()
+    const card = document.querySelector('.maplibregl-popup:not([data-popup-leaving])')!
+    const tip = card.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-tip')!.getBoundingClientRect()
     const below = card.classList.contains('maplibregl-popup-anchor-top')
     return { x: Math.round(tip.left + tip.width / 2), y: Math.round(below ? tip.top : tip.bottom) }
   }, DESTINATION_NAMES[0])

@@ -53,7 +53,7 @@ const CLOSURE: ClosureProximity = {
 }
 const MODELS = [forecastModel({ id: 'gfs_seamless', label: 'NOAA GFS' })]
 const REPORT = analyzedSnapshot()
-const NOTHING_STORED: ViewPrefs = { modeChosen: null, columns: null, modelColumn: null, columnOrder: null, legendOpen: null, chartLayout: null, showPlayer: null, baseOpacity: null }
+const NOTHING_STORED: ViewPrefs = { modeChosen: null, columns: null, modelColumn: null, columnOrder: null, legendOpen: null, chartLayout: null, showPlayer: null, baseOpacity: null, playbackSpeed: null }
 const NO_PENDING: TableViewInputs['pending'] = []
 const NO_PENDING_ROWS: TableViewInputs['pendingRows'] = []
 const NO_SHARED: TableViewInputs['shared'] = new Set()
@@ -71,6 +71,7 @@ function inputs(over: Partial<TableViewInputs> = {}): TableViewInputs {
     results: ROWS,
     detailSort: BY_NAME,
     sortBy: 'precip_total_in',
+    byScore: false,
     sortDesc: false,
     pointSample: false,
     analyzed: REPORT,
@@ -164,7 +165,7 @@ describe('useTableView', () => {
   // #586, record 0239: a phone's screen stands the ranked group right after
   // Name, Model behind it, while a desk and the file keep the standard order.
   it('orders a phone screen ranked-first and leaves the desk and the file alone', () => {
-    const PRECIP = ['precip_total_in', 'precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr']
+    const PRECIP = ['precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr', 'precip_total_in']
     const desk = renderHook(() => useTableView(inputs({ comparingRows: true })))
     expect(keys(desk.result.current.tableColumns).slice(0, 4)).toEqual(['name', MODEL_KEY, 'type', 'elevation_ft'])
     const phone = renderHook(() => useTableView(inputs({ isDesktop: false, comparingRows: true })))
@@ -172,6 +173,17 @@ describe('useTableView', () => {
     act(() => phone.result.current.handleDownloadCsv())
     const header = downloads[0].split('\r\n')[0]
     expect(header.indexOf('Type')).toBeLessThan(header.indexOf('Precipitation'))
+  })
+
+  // Under the score no metric leads a phone's screen nor stays shown when
+  // hidden, whatever `sortBy` still holds (TJ, 2026-12-11).
+  it('puts no metric up front, nor holds one on screen, while the score ranks', () => {
+    const phone = renderHook(() => useTableView(inputs({ isDesktop: false, comparingRows: true, byScore: true })))
+    expect(keys(phone.result.current.tableColumns).slice(0, 4)).toEqual(['name', MODEL_KEY, 'type', 'elevation_ft'])
+    const hidden = renderHook(() =>
+      useTableView(inputs({ byScore: true, storedView: { ...NOTHING_STORED, columns: new Set(['name', 'type']) } })),
+    )
+    expect(keys(hidden.result.current.tableColumns).some((k) => k.startsWith('precip_'))).toBe(false)
   })
 
   // A first drag on a phone moves within the phone's order, so the rest of the

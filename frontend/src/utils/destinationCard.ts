@@ -38,7 +38,12 @@
  * in a closed area under rain is one card of four sections.
  */
 import type { DestinationResult, SortBy } from '../types'
-import { type BasemapPoi, FEET_PER_METER, poiToPlace } from './basemapPoi'
+import { NOUN, SCORE_NOUN } from '../metrics'
+import { SCORE_LOSS_COLOR, SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
+import { BEST_WINDOW, bestWindowLabel } from './score/bestWindow'
+import { stripDays } from './score/scoreStrip'
+import { SCORE_PARTS } from './score/windowScore'
+import { type BasemapPoi, FEET_PER_METER, placeToPoi, poiToPlace } from './basemapPoi'
 import { caltopoUrl } from './caltopoUrl'
 import type { PendingDestination } from './customList'
 import { destinationLinkLabel, destinationUrl } from './destinationUrl'
@@ -61,6 +66,10 @@ import {
   metricGrid,
   pendingValue,
   popupCard,
+  hourStrip,
+  scoreBadge,
+  scoreHead,
+  scoreBreakdown,
   updatedAt,
   updatedLine,
   warningLine,
@@ -75,7 +84,9 @@ import type { UsStates } from './usStates'
 export type CardSubject =
   | { kind: 'ranked'; row: DestinationResult; rank: number | string }
   | { kind: 'pending'; pending: PendingDestination }
-  | { kind: 'label'; poi: BasemapPoi }
+  // `place` is a searched place's own, its disambiguation line included,
+  // which Add registers as it stands rather than the label's reading of it.
+  | { kind: 'label'; poi: BasemapPoi; place?: Place }
   | { kind: 'spot'; lat: number; lon: number }
 
 /**
@@ -119,7 +130,7 @@ export interface CardView {
   /**
    * When the report was analyzed, which the forecast section's fine print
    * says, and null before an analysis: whether one exists is what folds every
-   * card's sections but the forecast (`sectionOpen`).
+   * card's sections but the score (`sectionOpen`).
    */
   analyzedAtMs?: number | null
   /** The model the numbers came from and the report's hours, for the Windy links. */
@@ -169,9 +180,19 @@ export function subjectPoint(s: CardSubject): { lat: number; lon: number } {
 
 /** What `Add to analysis` registers for a label or a spot; a ranked or pending row is in already. */
 export function subjectPlace(s: CardSubject): Place | null {
-  if (s.kind === 'label') return poiToPlace(s.poi)
+  if (s.kind === 'label') return s.place ?? poiToPlace(s.poi)
   if (s.kind === 'spot') return spotPlace(s.lat, s.lon)
   return null
+}
+
+/**
+ * What a place picked in the search bar opens (PR 1048): a pasted coordinate
+ * the bare spot's card, as a click on bare map does, and a named place its
+ * label's, carrying the place as the search found it for Add to register.
+ */
+export function placeSubject(place: Place): CardSubject {
+  if (place.kind === SPOT_KIND) return { kind: 'spot', lat: place.lat, lon: place.lon }
+  return { kind: 'label', poi: placeToPoi(place), place }
 }
 
 /** The row type a subject is, or will be once it ranks; a spot has none until it is added. */
@@ -296,17 +317,76 @@ const FORECAST_HEADING = 'Forecast'
 /**
  * Whether a section shows its body: the reader's own choice for that section
  * where they made one, and otherwise every section open until an analysis
- * has been run, and once one has, the forecast alone, on every card, a
- * ranked, pending, label or spot card alike, at a desk and on a phone, a
- * warning folded with the rest (TJ, 2026-11-04). Before an analysis a card is
- * what the reader asks the map about the point, so it opens whole; after
- * one, the forecast is what a card is opened for, and a folded heading still
- * names what is at the point, a warning on its amber band with its mark.
+ * has been run, and once one has, the Bluebird score alone, on every card, a
+ * ranked, pending, label or spot card alike, at a desk and on a phone, the
+ * forecast and a warning folded with the rest (TJ, 2026-11-04 and PR 1048,
+ * 2026-12-11; record 0393). Before an analysis a card is what the reader asks
+ * the map about the point, so it opens whole; after one, the score is what a
+ * card is opened for, and the forecast's grid, the card's tallest section,
+ * is a press away, which leaves a phone its map. A folded heading still names
+ * what is at the point, a warning on its amber band with its mark.
  */
 export function sectionOpen(key: string, folds: ReadonlyMap<string, boolean> | undefined, analyzed: boolean): boolean {
   const chosen = folds?.get(key)
   if (chosen !== undefined) return chosen
-  return !analyzed || key === FORECAST_SECTION
+  return !analyzed || key === SCORE_SECTION
+}
+
+/** The key the score section's fold is kept under. */
+export const SCORE_SECTION = 'score'
+
+/** What a card calls each of the score's factors, in the order it lists them. */
+export const SCORE_PART_LABEL: Record<(typeof SCORE_PARTS)[number], string> = {
+  visibility: 'Visibility',
+  wind: NOUN.wind,
+  temperature: NOUN.temp,
+  precipitation: NOUN.precip,
+  air: NOUN.aqi,
+}
+
+/** The attribute the map finds a score section's info button by (record 0366). */
+export const SCORE_INFO_ATTR = 'data-score-info'
+
+/** The info button's accessible name. */
+export const SCORE_INFO_LABEL = 'About the Bluebird score'
+
+/**
+ * A ranked row's score and where its points went, over its forecast (records
+ * 0361 and 0366). The heading is the score's name with its info button, and
+ * folded the score after a colon (record 0417). The
+ * body opens on the score as a badge in its own colour beside the best
+ * window, then a strip of every daylight hour with that stretch underlined,
+ * then the bar a hundred wide that the score and each factor's lost points
+ * share, with a row under it for each factor that took any (record 0398), so
+ * a reader who asks why this place ranks where it does sees where the points
+ * went. The one section open after an analysis (record 0393). Nothing on a
+ * row with no score.
+ */
+function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
+  const { score, score_lost: lost } = s.row
+  if (score == null || !lost) return null
+  const times = s.row.series_times ?? view.times ?? []
+  const start = s.row.best_start_ms
+  const end = s.row.best_end_ms
+  const when = start != null && end != null ? escapeHtml(bestWindowLabel(start, end)) : null
+  const badge = scoreBadge(score, colorOnScale(score, SCORE_SCALE), scoreBadgeInk(score))
+  return cardSection({
+    key: SCORE_SECTION,
+    layer: SCORE_NOUN,
+    summary: String(score),
+    info: { attr: SCORE_INFO_ATTR, label: SCORE_INFO_LABEL },
+    open: sectionOpen(SCORE_SECTION, view.folds, view.analyzedAtMs != null),
+    body:
+      scoreHead(badge, BEST_WINDOW, when) +
+      hourStrip(stripDays(s.row, times).map((day) => day.map((h) => ({ ...h, color: colorOnScale(h.score, SCORE_SCALE) })))) +
+      scoreBreakdown(
+        score,
+        colorOnScale(score, SCORE_SCALE),
+        scoreBadgeInk(score),
+        SCORE_PARTS.map((name) => ({ label: SCORE_PART_LABEL[name], points: lost[name] ?? 0 })),
+        SCORE_LOSS_COLOR,
+      ),
+  })
 }
 
 /**
@@ -329,26 +409,25 @@ function rankedGrid(row: DestinationResult, view: CardView): string {
 
 /**
  * A ranked row's forecast as the card's last section: `Forecast: GFS
- * Seamless`, the model the numbers came from (a comparison row's own, or the
- * one model that answered every row), the grid, and when the report was
- * analyzed in the fine print, `Analyzed: Nov 3, 2026, 1:36 PM` (TJ,
- * 2026-11-03). Nothing with no column to show.
+ * Seamless`, open or folded, the model the numbers came from (a comparison
+ * row's own, or the one model that answered every row), and the grid. When the report was
+ * analyzed is the card's footer since record 0366, under this section and the
+ * score's. Nothing with no column to show.
  */
 function forecastSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
   const grid = rankedGrid(s.row, view)
   if (!grid) return null
   const model = (s.row as ModelRow).modelLabel ?? view.modelFallbackLabel ?? null
-  const analyzed = updatedAt(view.analyzedAtMs)
   return cardSection({
     key: FORECAST_SECTION,
     layer: FORECAST_HEADING,
     ...(model ? { name: escapeHtml(model) } : {}),
     open: sectionOpen(FORECAST_SECTION, view.folds, view.analyzedAtMs != null),
-    body: grid + (analyzed ? bodyLines([updatedLine(escapeHtml(analyzed), ANALYZED)]) : ''),
+    body: grid,
   })
 }
 
-/** What the forecast section's fine print calls the report's time. */
+/** What a ranked card's footer calls the report's time. */
 const ANALYZED = 'Analyzed'
 
 /**
@@ -438,10 +517,18 @@ export function destinationPopupHtml(s: CardSubject, view: CardView = {}): strin
           meta: metaBand([pointFacts(String(TYPE_COL.format!(SPOT_KIND)), at.lat, at.lon, GROUND, view)]),
         }
       : placeHeader(s, view, forecast === null)
-  const sections = [...(view.sections ?? []).map((section) => layerSection(section, view)), forecast].filter(
+  // The score stands over the forecast it was made from (record 0359), under
+  // whatever the layers say about the point.
+  const score = s.kind === 'ranked' ? scoreSection(s, view) : null
+  const sections = [...(view.sections ?? []).map((section) => layerSection(section, view)), score, forecast].filter(
     (part): part is string => part !== null,
   )
+  // When the report was analyzed closes a ranked card, under both its
+  // sections, so a folded one does not take it along (record 0366).
+  const analyzed = s.kind === 'ranked' && sections.length > 0 ? updatedAt(view.analyzedAtMs) : null
+  const foot = analyzed ? updatedLine(escapeHtml(analyzed), ANALYZED) : ''
   // The button stands in the title row whatever is under the band (TJ,
-  // 2026-11-04), so a card with no section is its band alone.
-  return popupCard({ ...header, body: cardSections(sections), action: button })
+  // 2026-11-04), so a card with no section is its band alone. The analyzed
+  // line is the card's foot, on its rule (`CARD.foot`, record 0416).
+  return popupCard({ ...header, body: cardSections(sections), action: button, foot })
 }

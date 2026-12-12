@@ -5,6 +5,7 @@ import {
   windowPhrase,
   archiveSeamPhrase,
   needsYear,
+  shortWindow,
 } from './calendarPhrases'
 
 // Local noon on a Wednesday in July, well inside the servable band. Every
@@ -146,5 +147,28 @@ describe('naming the archive seam', () => {
         now,
       ),
     ).toBe('Archive data to Nov 19 2025, NOAA GFS from Nov 20 2025.')
+  })
+})
+
+// The chip and the collapsed Forecast heading say a window in a glance (PR 1048).
+describe('shortWindow', () => {
+  const at = (s: string) => Date.parse(s)
+  it('says a span by its dates, the month once when both ends share it', () => {
+    expect(shortWindow(at('2026-07-15T00:00'), at('2026-07-19T23:59'), false, NOW)).toBe('Jul 15–19')
+    expect(shortWindow(at('2026-07-30T00:00'), at('2026-08-02T23:59'), false, NOW)).toBe('Jul 30–Aug 2')
+    // Narrowed hours say the same dates: the chip has no room for a clock.
+    expect(shortWindow(at('2026-07-15T06:00'), at('2026-07-19T18:00'), false, NOW)).toBe('Jul 15–19')
+  })
+
+  it('says one day by its date and one hour with its clock', () => {
+    expect(shortWindow(at('2026-07-15T00:00'), at('2026-07-15T23:59'), false, NOW)).toBe('Jul 15')
+    const hour = new Date(2026, 6, 15, 9).toLocaleTimeString([], { hour: 'numeric' })
+    expect(shortWindow(at('2026-07-15T09:00'), at('2026-07-15T09:00'), true, NOW)).toBe(`Jul 15, ${hour}`)
+  })
+
+  // The year rule is the results bar's (`needsYear`).
+  it('carries the year for a window outside this one', () => {
+    expect(shortWindow(at('2025-09-10T00:00'), at('2025-09-13T23:59'), false, NOW)).toBe('Sep 10–13 2025')
+    expect(shortWindow(at('2025-12-30T00:00'), at('2026-01-02T23:59'), false, NOW)).toBe('Dec 30 2025–Jan 2 2026')
   })
 })

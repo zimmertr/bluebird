@@ -335,19 +335,20 @@ jobs:
         working-directory: frontend/e2e
 
       # Keyed on the exact Playwright version, because each release pins its
-      # own Chromium build and a browser from another release will not launch.
+      # own browser builds and a browser from another release will not launch.
+      # WebKit runs the phone specs that need no DevTools (record 0371).
       - name: Read the Playwright version
         id: pw
         run: echo "version=$(jq -r '.packages["node_modules/@playwright/test"].version' frontend/e2e/package-lock.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ steps.pw.outputs.version }}
-      - run: npx playwright install chromium
+          key: playwright-chromium-webkit-${{ steps.pw.outputs.version }}
+      - run: npx playwright install --with-deps chromium webkit
         working-directory: frontend/e2e
 
-      # Two invocations, the motion specs alone after the rest: the reason is
-      # in frontend/e2e/playwright.config.ts.
+      # Three invocations, the motion specs alone after the rest and WebKit
+      # last: the reasons are in frontend/e2e/playwright.config.ts.
       - run: npm test
         working-directory: frontend/e2e
         env:

@@ -35,7 +35,9 @@
  * - **folded** by its chevrons: a fold the reader makes on one card's
  *   section holds for that section on every card until the page is reloaded
  *   (TJ, 2026-11-03), so a reader who shut the smoke on one marker is not
- *   shown it open on the next;
+ *   shown it open on the next, and every card it changes is fitted again
+ *   (record 0409), so an opened section grows the card rather than
+ *   scrolling inside the height it opened at;
  * - **held** at the width it opened at (TJ, 2026-11-04): MapLibre centres a
  *   card on its point, so a card that widened when a value landed would
  *   move both its edges and its × under the reader. The card stands at the width
@@ -65,6 +67,7 @@ import { samePoi } from '../utils/basemapPoi'
 import { pendingAsResult } from '../utils/customList'
 import {
   CARD_ACTION_ATTR,
+  SCORE_INFO_ATTR,
   type CardSubject,
   type CardView,
   destinationPopupHtml,
@@ -93,6 +96,7 @@ import type { MapController } from './controller'
 import type { GridHeads } from './gridHeads'
 import type { GroundReadings } from './groundReadings'
 import { CARD_FIT_MOVE, type MapPopups } from './mapPopups'
+import type { SpotMarkers } from './spotMarkers'
 
 /** Where a card opens, beyond its point. */
 export interface CardOpenOptions {
@@ -143,6 +147,17 @@ export interface DestinationCards {
   place(at: { latitude: number; longitude: number }, options: { markerAt: ScreenPoint; avoid?: readonly Rect[] }):
     | { dx: number; dy: number }
     | undefined
+  /**
+   * Take the cards that stand where a fit placed them, as the map is about to
+   * change size, and hand back what fits them again once it has. A resize
+   * keeps the map's centre, so a card stands on a point that moved by half
+   * the change and can run past the map's edge: the tutorial's Markers card
+   * did, when a preview banner shortened the map after the card was framed.
+   * Taken before the resize because MapLibre's resize starts a move of its
+   * own, which loosens every card. A card the map moved under is the
+   * reader's to place, and one riding a flight is aimed with it.
+   */
+  standing(): () => void
 }
 
 /** One open card, with what redraws it. */
@@ -232,10 +247,16 @@ export function mountDestinationCards(
     gridHeads: GridHeads
     /** The ground under each card's point; with none, no card reads it. */
     ground?: GroundReadings
+    /** The marker under each spot's card; with none, a spot's card stands on bare map. */
+    spots?: SpotMarkers
   },
 ): DestinationCards {
-  const { controller, popups, gridHeads, ground } = deps
+  const { controller, popups, gridHeads, ground, spots } = deps
   let cards: Card[] = []
+  // Every open spot card the reader has not added stands on a marker (record
+  // 0358). One they added stands on its pending dot, or its ranked marker.
+  const markSpots = () =>
+    spots?.set(cards.filter((c) => c.subject.kind === 'spot' && c.registered === null).map((c) => subjectPoint(c.subject)))
   // Each section the reader folded or opened by hand, by its key, for the
   // session: the default is the card's (`sectionOpen`) until they do.
   const folds = new Map<string, boolean>()
@@ -254,7 +275,7 @@ export function mountDestinationCards(
       sections: MAP_TARGETS.filter((kind) => card.sections.has(kind)).map((kind) => card.sections.get(kind)!),
       folds,
       // Whether an analysis exists, which folds every section but the
-      // forecast (`sectionOpen`), and the forecast's fine print.
+      // score (`sectionOpen`), and the forecast's fine print.
       analyzedAtMs: controller.inputs.analyzedAtMs,
     }
     if (s.kind !== 'ranked') return shared
@@ -268,7 +289,7 @@ export function mountDestinationCards(
       modelId: (row as ModelRow).modelId ?? live.modelId,
       times: row.series_times ?? live.times,
       modelFallbackLabel: live.modelFallbackLabel,
-      rankedBy: live.sortBy,
+      rankedBy: live.byScore ? null : live.sortBy,
       pointSample: live.pointSample,
       compact: compactGrid(map.getCanvas().clientWidth),
       widths: gridHeads.widths(),
@@ -286,6 +307,10 @@ export function mountDestinationCards(
     const el = card.popup.getElement()
     // Optional: a test's stub popup has no DOM.
     el?.querySelector?.<HTMLButtonElement>(`[${CARD_ACTION_ATTR}]`)?.addEventListener('click', () => act(card))
+    // The score's info button opens a popup the app draws (record 0366). Only
+    // a scored card's markup carries one.
+    const info = card.html.includes(SCORE_INFO_ATTR) ? el?.querySelector?.<HTMLButtonElement>(`[${SCORE_INFO_ATTR}]`) : null
+    info?.addEventListener('click', () => controller.inputs.onScoreInfo(info))
     el?.querySelectorAll?.<HTMLButtonElement>(`[${CARD_FOLD_ATTR}]`).forEach((button) => {
       button.addEventListener('click', () => fold(card, button.getAttribute(CARD_FOLD_ATTR)!))
     })
@@ -368,10 +393,20 @@ export function mountDestinationCards(
 
   // A chevron's press: the section folds or opens on every card, and the
   // chevron pressed keeps the reader's focus, in its new markup. The flip is
-  // of what the card showed, the default included.
+  // of what the card showed, the default included. Each card that changed is
+  // fitted again as it opened (record 0409): it grows to show an opened
+  // section and shrinks with a folded one, where its old cap kept the height
+  // it opened at and scrolled an opened grid inside it (the maintainer,
+  // 2026-12-11). The card pressed pans the map where it must to stand whole,
+  // as opening does; the others fit where they stand, so one press never
+  // moves the map twice. A card the reader sized keeps their height.
   function fold(card: Card, key: string) {
     folds.set(key, !sectionOpen(key, folds, controller.inputs.analyzedAtMs != null))
-    for (const c of cards) write(c)
+    for (const c of cards) {
+      const before = c.html
+      write(c)
+      if (c.html !== before) refit(c, c === card)
+    }
     card.popup.getElement()?.querySelector?.<HTMLButtonElement>(`[${CARD_FOLD_ATTR}="${key}"]`)?.focus?.()
   }
 
@@ -401,6 +436,7 @@ export function mountDestinationCards(
           inputs.onAddPoi(place)
           card.registered = place
         }
+        markSpots()
         // A press, so focus goes where MapLibre puts it in new markup.
         write(card, false)
     }
@@ -410,8 +446,8 @@ export function mountDestinationCards(
   // something other than a press on the card leaves focus where it is:
   // MapLibre moves focus into a popup whenever its content is set. `grown`
   // says what the map reads at the point landed, a layer's section or the
-  // ground, which is what a table row's card re-fits for; a fold or a press
-  // is the reader's and moves nothing.
+  // ground, which is what a table row's card re-fits for; a press is the
+  // reader's and moves nothing, and a fold fits its cards itself (`fold`).
   function write(card: Card, keepFocus = true, grown = false) {
     if (!cards.includes(card)) return
     const html = htmlOf(card)
@@ -494,11 +530,12 @@ export function mountDestinationCards(
   }
 
   // The one re-fit: the body measured afresh between the floor and the
-  // ceiling, the side and the pan the fit asks for, as `openCard` does.
-  function refit(card: Card) {
+  // ceiling, the side and the pan the fit asks for, as `openCard` does, or
+  // with no pan where the caller says so.
+  function refit(card: Card, pan = true) {
     card.landing = null
     card.loose = false
-    card.capped = popups.refit(card.popup, { body: card.fixed ? card.capped : null, avoid: card.avoid })?.capped ?? null
+    card.capped = popups.refit(card.popup, { body: card.fixed ? card.capped : null, avoid: card.avoid, pan })?.capped ?? null
   }
 
   // The cap a card that grew in the air takes where the move set it down.
@@ -661,10 +698,12 @@ export function mountDestinationCards(
       // The tutorial's marker step frames a ranked card (#536).
       if (subject.kind === 'ranked') placed.popup.getElement()?.setAttribute('data-tour', 'marker')
       cards.push(card)
+      markSpots()
       arm(card)
       placed.popup.on('close', () => {
         card.reading.abort()
         cards = cards.filter((c) => c !== card)
+        markSpots()
       })
       // The markers asked for the outlines when a crag came into view, so
       // this waits only on a card opened before they landed.
@@ -704,6 +743,12 @@ export function mountDestinationCards(
       // The flight it is about to ride.
       land(card)
       return { dx: fit.dx, dy: fit.dy }
+    },
+    standing() {
+      const held = cards.filter((c) => !c.loose && c.landing !== 'flying')
+      return () => {
+        for (const card of held) if (cards.includes(card)) refit(card)
+      }
     },
   }
 }

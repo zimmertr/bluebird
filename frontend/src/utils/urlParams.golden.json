@@ -47,31 +47,35 @@
       "minCloudDeckFt": 3000,
       "maxCloudDeckFt": 15000,
       "minSnowDepthIn": 12,
-      "maxSnowDepthIn": 120
+      "maxSnowDepthIn": 120,
+      "minScore": 55,
+      "maxScore": 98
     },
-    "polygon": {
-      "type": "Polygon",
-      "coordinates": [
-        [
+    "areas": [
+      {
+        "type": "Polygon",
+        "coordinates": [
           [
-            -121.76041,
-            46.85289
-          ],
-          [
-            -121.49094,
-            46.20241
-          ],
-          [
-            -121.11391,
-            48.11223
-          ],
-          [
-            -121.76041,
-            46.85289
+            [
+              -121.76041,
+              46.85289
+            ],
+            [
+              -121.49094,
+              46.20241
+            ],
+            [
+              -121.11391,
+              48.11223
+            ],
+            [
+              -121.76041,
+              46.85289
+            ]
           ]
         ]
-      ]
-    },
+      }
+    ],
     "customCsv": "Name,Lat,Lon\nA peak,46.85,-121.76\n",
     "showWildfires": true,
     "showAreaClosures": true,
@@ -125,7 +129,8 @@
     "chart": [
       "temp",
       "precip"
-    ]
+    ],
+    "byScore": false
   },
   "nowOnly": {
     "selection": {
@@ -148,7 +153,9 @@
       "minCloudDeckFt": null,
       "maxCloudDeckFt": 9000,
       "minSnowDepthIn": null,
-      "maxSnowDepthIn": null
+      "maxSnowDepthIn": null,
+      "minScore": null,
+      "maxScore": null
     }
   },
   "dateless": {
@@ -174,7 +181,8 @@
     },
     "forecastModel": "ecmwf_ifs025",
     "showGrid": true,
-    "gridStyle": "blocks"
+    "gridStyle": "blocks",
+    "byScore": false
   },
   "links": [
     {
@@ -193,7 +201,8 @@
         },
         "showGrid": true,
         "gridStyle": "blocks",
-        "gridReachFrac": 1
+        "gridReachFrac": 1,
+        "byScore": false
       }
     },
     {
@@ -227,7 +236,9 @@
           "minCloudDeckFt": null,
           "maxCloudDeckFt": null,
           "minSnowDepthIn": null,
-          "maxSnowDepthIn": null
+          "maxSnowDepthIn": null,
+          "minScore": null,
+          "maxScore": null
         }
       }
     },
@@ -257,7 +268,8 @@
             "start": "07:00",
             "end": "09:00"
           }
-        }
+        },
+        "byScore": false
       }
     },
     {
@@ -300,7 +312,8 @@
           "aqi": "aqi_avg",
           "cloud_deck": "cloud_deck_min_ft",
           "snow_depth": "snow_depth_max_in"
-        }
+        },
+        "byScore": false
       }
     },
     {
@@ -331,13 +344,15 @@
           "aqi": "aqi_avg",
           "cloud_deck": "cloud_deck_min_ft",
           "snow_depth": "snow_depth_max_in"
-        }
+        },
+        "byScore": false
       }
     },
     {
       "q": "sort=temp_avg_f&sort=wind_max_mph&limit=2.5",
       "dec": {
-        "sortBy": "temp_avg_f"
+        "sortBy": "temp_avg_f",
+        "byScore": false
       }
     },
     {
@@ -387,32 +402,35 @@
       "dec": {
         "sortDesc": true,
         "limit": 7,
-        "polygon": {
-          "type": "Polygon",
-          "coordinates": [
-            [
+        "areas": [
+          {
+            "type": "Polygon",
+            "coordinates": [
               [
-                1,
-                2
-              ],
-              [
-                3,
-                4
-              ],
-              [
-                5,
-                6
-              ],
-              [
-                1,
-                2
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  5,
+                  6
+                ],
+                [
+                  1,
+                  2
+                ]
               ]
             ]
-          ]
-        },
+          }
+        ],
         "showWildfires": true,
         "showSnow": true,
-        "includeUnnamedPeaks": true
+        "includeUnnamedPeaks": true,
+        "byScore": false
       }
     },
     {
@@ -434,7 +452,9 @@
           "minCloudDeckFt": null,
           "maxCloudDeckFt": null,
           "minSnowDepthIn": null,
-          "maxSnowDepthIn": null
+          "maxSnowDepthIn": null,
+          "minScore": null,
+          "maxScore": null
         }
       }
     },

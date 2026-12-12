@@ -9,10 +9,14 @@ import {
   HEIGHT_FAMILIES,
   HOURLY_UNIT,
   metricLabel,
+  type MetricFamily,
+  SCORE_NOUN,
+  windowAggregate,
 } from '../metrics'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 import { cloudDeckMark } from './cloudDeckMark'
 import { grouped } from './numbers'
+import { BEST_WINDOW } from './score/bestWindow'
 
 /**
  * One column of the results table.
@@ -80,6 +84,36 @@ export const WILDFIRE_COL: ColDef = { key: WILDFIRE_KEY, label: 'Wildfire (mi)' 
 export const CLOSURE_KEY = 'closure'
 export const CLOSURE_COL: ColDef = { key: CLOSURE_KEY, label: 'Closure' }
 
+/**
+ * The score (record 0359), a whole number from 0 to 100. Not in `COLUMNS`,
+ * which are the metrics' and the Columns menu's: it stands right after the
+ * name on every scored report, because it is the app's one answer to where to
+ * go and the metric columns beside it are why.
+ */
+export const SCORE_KEY = 'score'
+export const SCORE_COL: ColDef = {
+  key: SCORE_KEY,
+  label: SCORE_NOUN,
+  format: (v) => String(Math.round(Number(v))),
+  csv: (v) => String(Math.round(Number(v))),
+}
+
+/**
+ * When the score's hours fall (PR 1048, task 8): `Sat 8 AM to 4 PM`, beside
+ * the score it was made from. Keyed on the stretch's first hour, so a header
+ * sort runs earliest first; the cell reads the last hour from the same row.
+ */
+export const BEST_WINDOW_KEY = 'best_start_ms'
+export const BEST_WINDOW_COL: ColDef = { key: BEST_WINDOW_KEY, label: BEST_WINDOW }
+
+/** The columns with the score and its best window after the name, on a report whose rows carry one. */
+export function withScoreColumn(cols: readonly ColDef[], scored: boolean): ColDef[] {
+  if (!scored) return [...cols]
+  const at = cols.findIndex((c) => c.key === 'name')
+  const cut = at === -1 ? 0 : at + 1
+  return [...cols.slice(0, cut), SCORE_COL, BEST_WINDOW_COL, ...cols.slice(cut)]
+}
+
 /** The two safety-flag columns, in the order they close the table. */
 export const FLAG_COLS: readonly ColDef[] = [WILDFIRE_COL, CLOSURE_COL]
 
@@ -133,6 +167,9 @@ export const LEAD_KEYS: ReadonlySet<string> = new Set(['name', 'type', 'elevatio
  */
 export function heightDependentKey(key: string): boolean {
   if (key === 'elevation_ft') return true
+  // The score reads the wind, the temperature and the cloud at the
+  // destination's height, so it waits for the lookup too (record 0362).
+  if (key === SCORE_KEY || key === BEST_WINDOW_KEY) return true
   return HEIGHT_FAMILIES.some((family) => (FAMILY_KEYS[family] as readonly string[]).includes(key))
 }
 
@@ -164,7 +201,7 @@ export function withModelColumn(cols: readonly ColDef[], comparing: boolean, ran
   const at = cols.findIndex((c) => c.key === 'name')
   let cut = at === -1 ? 0 : at + 1
   if (rankedBy !== null) {
-    const group = new Set<string>(FAMILY_KEYS[familyOf(rankedBy)])
+    const group = rankedGroup(rankedBy)
     while (cut < cols.length && group.has(cols[cut].key as string)) cut++
   }
   return [...cols.slice(0, cut), MODEL_COL, ...cols.slice(cut)]
@@ -219,7 +256,11 @@ export const TERRAIN_HEIGHT_NOTE = `${TERRAIN_HEIGHT_MARK} Elevation data is una
  * elevation, the wildfire distance and every metric, which are the columns
  * whose header names a unit. The table stands these at the cell's end so their
  * digits line up (`TABLE.number`, record 0222). The wildfire cell's warning
- * sign leads its distance, so the digits still end on one edge.
+ * sign leads its distance, so the digits still end on one edge. The score is
+ * not one of them: its badge leads a strip of the window's daylight hours, and
+ * a model whose forecast stops sooner draws a shorter strip, so a cell stood
+ * at its end put that row's badge further right (TJ, 2026-12-11). At the
+ * cell's start the badges stand in one column and the strips run on.
  */
 export function isNumberColumn(col: ColDef): boolean {
   return col.key === ELEVATION_COL.key || col.key === WILDFIRE_KEY || col.unit !== undefined
@@ -292,15 +333,19 @@ export const COLUMNS: ColDef[] = [
   // The metrics in the panel's order, alphabetical by the noun each family
   // shows (`RANKED_FAMILIES`), so the table, its Columns menu, the chart's
   // list and the panel name them in one order (record 0222).
+  // Inside each family one aggregate order, Avg, Min, Max, then a window
+  // Total where there is one, so the table, the Columns menu, the file and
+  // the card's grid, which reads its heads off this list, agree (TJ, PR 1048,
+  // 2026-12-11; record 0395).
   { key: 'aqi_avg', unit: UNIT.aqi, label: metricLabel('aqi', AGGREGATE.average), format: (v) => Number(v).toFixed(0), windyLayer: 'pm2p5' },
   { key: 'aqi_min', unit: UNIT.aqi, label: metricLabel('aqi', AGGREGATE.minimum), format: (v) => Number(v).toFixed(0), windyLayer: 'pm2p5' },
   { key: 'aqi_max', unit: UNIT.aqi, label: metricLabel('aqi', AGGREGATE.maximum), format: (v) => Number(v).toFixed(0), windyLayer: 'pm2p5' },
   // The cloud deck (#117, #670) is feet above sea level and grouped like the
   // elevation it is read against; Windy's nearest layer is its cloud base,
   // `cbase`.
+  { key: 'cloud_deck_avg_ft', unit: UNIT.cloud_deck, label: metricLabel('cloud_deck', AGGREGATE.average), format: cloudDeckCell, csv: cloudDeckCsv, csvNull: UNAVAILABLE, windyLayer: 'cbase' },
   { key: 'cloud_deck_min_ft', unit: UNIT.cloud_deck, label: metricLabel('cloud_deck', AGGREGATE.minimum), format: cloudDeckCell, csv: cloudDeckCsv, csvNull: UNAVAILABLE, windyLayer: 'cbase' },
   { key: 'cloud_deck_max_ft', unit: UNIT.cloud_deck, label: metricLabel('cloud_deck', AGGREGATE.maximum), format: cloudDeckCell, csv: cloudDeckCsv, csvNull: UNAVAILABLE, windyLayer: 'cbase' },
-  { key: 'cloud_deck_avg_ft', unit: UNIT.cloud_deck, label: metricLabel('cloud_deck', AGGREGATE.average), format: cloudDeckCell, csv: cloudDeckCsv, csvNull: UNAVAILABLE, windyLayer: 'cbase' },
   // The freezing level is feet above sea level, formatted like the elevation
   // column, because the reading IS the comparison between the two. Null is the
   // five-model case (#295) and both surfaces draw it as N/A — the table with
@@ -308,38 +353,38 @@ export const COLUMNS: ColDef[] = [
   // dash a genuine gap gets; no formatter is handed a null, which `ColDef`'s
   // type holds. Windy's own name for the layer is its zero-degree isotherm,
   // `deg0`.
+  { key: 'freeze_avg_ft', unit: UNIT.freeze, label: metricLabel('freeze', AGGREGATE.average), format: (v) => grouped(Number(v)), csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'deg0' },
   { key: 'freeze_min_ft', unit: UNIT.freeze, label: metricLabel('freeze', AGGREGATE.minimum), format: (v) => grouped(Number(v)), csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'deg0' },
   { key: 'freeze_max_ft', unit: UNIT.freeze, label: metricLabel('freeze', AGGREGATE.maximum), format: (v) => grouped(Number(v)), csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'deg0' },
-  { key: 'freeze_avg_ft', unit: UNIT.freeze, label: metricLabel('freeze', AGGREGATE.average), format: (v) => grouped(Number(v)), csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'deg0' },
-  { key: 'precip_total_in', unit: UNIT.precip, label: metricLabel('precip', AGGREGATE.total, UNIT.precip), format: formatPrecipTotal, windyLayer: 'rain' },
   { key: 'precip_avg_in_hr', unit: PRECIP_RATE, label: metricLabel('precip', AGGREGATE.average, PRECIP_RATE), format: formatPrecipRate, windyLayer: 'rain' },
   { key: 'precip_min_in_hr', unit: PRECIP_RATE, label: metricLabel('precip', AGGREGATE.minimum, PRECIP_RATE), format: formatPrecipRate, windyLayer: 'rain' },
   { key: 'precip_max_in_hr', unit: PRECIP_RATE, label: metricLabel('precip', AGGREGATE.maximum, PRECIP_RATE), format: formatPrecipRate, windyLayer: 'rain' },
+  { key: 'precip_total_in', unit: UNIT.precip, label: metricLabel('precip', AGGREGATE.total, UNIT.precip), format: formatPrecipTotal, windyLayer: 'rain' },
   // Snow on the ground over the window's days (#849), in temperature's order.
   // Whole inches, grouped like the elevation column beside which it is read:
   // the analysis resolves 1 km, and a tenth of an inch on a summit would be a
   // precision nothing measured. Null is the row outside the grid or with no
   // depth held, and both surfaces draw it as N/A, never the dash a missing
   // hour gets. Windy's own name for the layer is `snowcover`.
+  { key: 'snow_depth_avg_in', unit: UNIT.snow_depth, label: metricLabel('snow_depth', AGGREGATE.average), format: wholeInches, csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'snowcover' },
   { key: 'snow_depth_min_in', unit: UNIT.snow_depth, label: metricLabel('snow_depth', AGGREGATE.minimum), format: wholeInches, csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'snowcover' },
   { key: 'snow_depth_max_in', unit: UNIT.snow_depth, label: metricLabel('snow_depth', AGGREGATE.maximum), format: wholeInches, csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'snowcover' },
-  { key: 'snow_depth_avg_in', unit: UNIT.snow_depth, label: metricLabel('snow_depth', AGGREGATE.average), format: wholeInches, csv: (v) => String(v), csvNull: UNAVAILABLE, windyLayer: 'snowcover' },
   // New snow over the window (#678), shaped like precipitation's group: a
   // total in inches, three rates in inches per hour, at precipitation's
   // digits. A null is an hour the forecast left blank (HRRR past its hour 45),
   // so it draws the dash a missing hour gets. Windy's layer is its new-snow
   // accumulation, `snowAccu` (read off a live Windy tab 2026-10-07: the token
   // whose `trans` is NEWSNOW, and the URL rewrites to /-New-snow-snowAccu).
-  { key: 'snowfall_total_in', unit: UNIT.snowfall, label: metricLabel('snowfall', AGGREGATE.total, UNIT.snowfall), format: formatPrecipTotal, windyLayer: 'snowAccu' },
   { key: 'snowfall_avg_in_hr', unit: SNOWFALL_RATE, label: metricLabel('snowfall', AGGREGATE.average, SNOWFALL_RATE), format: formatPrecipRate, windyLayer: 'snowAccu' },
   { key: 'snowfall_min_in_hr', unit: SNOWFALL_RATE, label: metricLabel('snowfall', AGGREGATE.minimum, SNOWFALL_RATE), format: formatPrecipRate, windyLayer: 'snowAccu' },
   { key: 'snowfall_max_in_hr', unit: SNOWFALL_RATE, label: metricLabel('snowfall', AGGREGATE.maximum, SNOWFALL_RATE), format: formatPrecipRate, windyLayer: 'snowAccu' },
+  { key: 'snowfall_total_in', unit: UNIT.snowfall, label: metricLabel('snowfall', AGGREGATE.total, UNIT.snowfall), format: formatPrecipTotal, windyLayer: 'snowAccu' },
+  { key: 'temp_avg_f', unit: UNIT.temp, label: metricLabel('temp', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'temp' },
   { key: 'temp_min_f', unit: UNIT.temp, label: metricLabel('temp', AGGREGATE.minimum), format: (v) => Number(v).toFixed(1), windyLayer: 'temp' },
   { key: 'temp_max_f', unit: UNIT.temp, label: metricLabel('temp', AGGREGATE.maximum), format: (v) => Number(v).toFixed(1), windyLayer: 'temp' },
-  { key: 'temp_avg_f', unit: UNIT.temp, label: metricLabel('temp', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'temp' },
+  { key: 'wind_avg_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
   { key: 'wind_min_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.minimum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
   { key: 'wind_max_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.maximum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
-  { key: 'wind_avg_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
 ]
 
 // Every key a header click can sort on: the table's columns, the three
@@ -374,8 +419,8 @@ export function isSortKey(key: string): key is SortKey {
  * kept the desk on the first order (2026-10-29), and the CSV never takes this
  * one, so a file reads the same from either device.
  */
-export function orderColumns<T extends { key: string }>(columns: T[], sortBy: SortBy, rankedFirst = false): T[] {
-  const group = new Set<string>(FAMILY_KEYS[familyOf(sortBy)])
+export function orderColumns<T extends { key: string }>(columns: T[], rankedBy: SortBy | null, rankedFirst = false): T[] {
+  const group = rankedGroup(rankedBy)
   const ranked = columns.filter((c) => !LEAD_KEYS.has(c.key) && group.has(c.key))
   const rest = columns.filter((c) => !LEAD_KEYS.has(c.key) && !group.has(c.key))
   if (!rankedFirst) return [...columns.filter((c) => LEAD_KEYS.has(c.key)), ...ranked, ...rest]
@@ -432,8 +477,20 @@ export function pointModeColumns<T extends { key: string; label: string }>(colum
  * column, the cloud deck included since #683, so there is no report a column
  * would say nothing about.
  */
-export function displayedColumns(pointSample: boolean, sortBy: SortBy, rankedFirst = false): ColDef[] {
-  return orderColumns(pointSample ? pointModeColumns(COLUMNS) : COLUMNS, sortBy, rankedFirst)
+export function displayedColumns(pointSample: boolean, rankedBy: SortBy | null, rankedFirst = false): ColDef[] {
+  return orderColumns(pointSample ? pointModeColumns(COLUMNS) : COLUMNS, rankedBy, rankedFirst)
+}
+
+/**
+ * The columns of the metric that ranks the rows, which the table shows
+ * whatever the reader hid and a phone stands after Name. None while the
+ * Bluebird score ranks (`rankedBy` null): `sortBy` then still holds the last
+ * metric picked, AQI by default, and its columns were locked on in the
+ * Columns menu and stood up front on a phone (TJ, 2026-12-11). The score's
+ * own column is always shown, after Name (`withScoreColumn`).
+ */
+export function rankedGroup(rankedBy: SortBy | null): Set<string> {
+  return new Set<string>(rankedBy === null ? [] : FAMILY_KEYS[familyOf(rankedBy)])
 }
 
 /**
@@ -442,13 +499,13 @@ export function displayedColumns(pointSample: boolean, sortBy: SortBy, rankedFir
  */
 export function visibleColumns(
   pointSample: boolean,
-  sortBy: SortBy,
+  rankedBy: SortBy | null,
   visibleKeys?: Set<string> | null,
   rankedFirst = false,
 ): ColDef[] {
-  const allCols = displayedColumns(pointSample, sortBy, rankedFirst)
+  const allCols = displayedColumns(pointSample, rankedBy, rankedFirst)
   if (!visibleKeys) return allCols
-  const group = new Set<string>(FAMILY_KEYS[familyOf(sortBy)])
+  const group = rankedGroup(rankedBy)
   return allCols.filter((c) => visibleKeys.has(c.key) || group.has(c.key))
 }
 
@@ -520,4 +577,155 @@ export function stepColumn(
   const to = at + delta
   if (to < 0 || to >= order.length) return order
   return moveColumn(order, key, order[to])
+}
+
+/**
+ * The metric family a column belongs to, or null for a column that stands
+ * alone: the name, the type, the elevation, the score, the model and the two
+ * flags. Read off the family table rather than through `familyOf`, which
+ * throws on a key outside it.
+ */
+export function columnFamily(key: string): MetricFamily | null {
+  for (const family of Object.keys(FAMILY_KEYS) as MetricFamily[]) {
+    if ((FAMILY_KEYS[family] as readonly string[]).includes(key)) return family
+  }
+  return null
+}
+
+/**
+ * A run of the header (PR 1048, task 8): one column that stands alone, or a
+ * metric's columns side by side under one heading that names the metric and,
+ * when its columns share one, the unit (`Cloud deck (ft)`), with `Avg`, `Min`
+ * and `Max` under it. Precipitation and snowfall report a total in inches and
+ * rates in inches per hour, so their heading is the noun alone and each column
+ * under it carries its own unit.
+ *
+ * Runs, not families: a reader's stored order from before the grouping can
+ * part a family's columns, and each part then gets a heading of its own until
+ * a move joins them (`moveGroup`). A family with one column on screen (a
+ * single hour, or the rest hidden) stands alone under its full label.
+ */
+export interface HeaderGroup {
+  family: MetricFamily | null
+  cols: ColDef[]
+  /** The heading over the run; the column's own label for one that stands alone. */
+  label: string
+  /** Whether the run's columns share a unit, which the heading then carries. */
+  sharedUnit: boolean
+}
+
+export function headerGroups(cols: readonly ColDef[]): HeaderGroup[] {
+  const groups: HeaderGroup[] = []
+  for (const col of cols) {
+    const family = columnFamily(col.key as string)
+    const last = groups[groups.length - 1]
+    if (family !== null && last?.family === family) last.cols.push(col)
+    else groups.push({ family, cols: [col], label: col.label, sharedUnit: true })
+  }
+  for (const group of groups) {
+    if (group.family === null || group.cols.length === 1) continue
+    const units = new Set(group.cols.map((c) => c.unit))
+    group.sharedUnit = units.size === 1
+    group.label = metricLabel(group.family, null, group.sharedUnit ? [...units][0] : '')
+  }
+  return groups
+}
+
+/**
+ * A grouped column's heading under its metric's: the aggregate alone, or the
+ * aggregate and the column's unit where the run's units differ (`Total (in)`
+ * beside `Avg (in/hr)`). Its accessible name stays the full label, so a
+ * screen reader still hears which metric a sorted column is.
+ */
+export function subHeaderCol(col: ColDef, group: HeaderGroup): ColDef {
+  const aggregate = windowAggregate(col.key as SortBy)
+  return group.sharedUnit || !col.unit
+    ? { ...col, label: aggregate, unit: undefined }
+    : { ...col, label: `${aggregate} (${col.unit})` }
+}
+
+/**
+ * Where a metric's run of columns starts and ends, which the table draws as a
+ * line down the header and every row (PR 1048, 2026-12-11; record 0388), so a
+ * `Min` reads as its own metric's rather than its neighbour's. A run's first
+ * column takes the line on its left and its last on its right, unless the
+ * next run starts there with a line of its own. A column that stands alone
+ * takes none: its heading already spans the header's two rows.
+ */
+export type GroupEdge = 'start' | 'end'
+
+export function groupEdges(cols: readonly ColDef[]): ReadonlyMap<string, GroupEdge> {
+  const groups = headerGroups(cols)
+  const edges = new Map<string, GroupEdge>()
+  groups.forEach((group, i) => {
+    if (group.cols.length < 2) return
+    const first = group.cols[0].key as string
+    const last = group.cols[group.cols.length - 1].key as string
+    edges.set(first, 'start')
+    if ((groups[i + 1]?.cols.length ?? 0) < 2) edges.set(last, 'end')
+  })
+  return edges
+}
+
+/** The keys a move carries along with `key`: its family's, wherever they stand, or the key alone. */
+function blockOf(order: readonly string[], key: string): string[] {
+  const family = columnFamily(key)
+  return family === null ? [key] : order.filter((k) => columnFamily(k) === family)
+}
+
+/**
+ * A column moved to where another sits, carrying the rest of its metric with
+ * it (PR 1048, task 8): a metric's columns move together, and land together
+ * before the target's block when moved left and after it when moved right.
+ * The order inside a block is kept. A move onto its own block is not a move,
+ * and the same list comes back, as `moveColumn`'s does.
+ */
+export function moveGroup(order: readonly string[], fromKey: string, toKey: string): readonly string[] {
+  if (!order.includes(fromKey) || !order.includes(toKey)) return order
+  const moving = blockOf(order, fromKey)
+  const target = blockOf(order, toKey)
+  if (moving.includes(toKey)) return order
+  const rightward = order.indexOf(fromKey) < order.indexOf(toKey)
+  const rest = order.filter((k) => !moving.includes(k))
+  const at = rightward ? rest.indexOf(target[target.length - 1]) + 1 : rest.indexOf(target[0])
+  const next = [...rest.slice(0, at), ...moving, ...rest.slice(at)]
+  return next.every((k, i) => k === order[i]) ? order : next
+}
+
+/**
+ * The same move by one block, which is what a keyboard sends: past the next
+ * column or metric in that direction, or nowhere at either end.
+ */
+export function stepGroup(order: readonly string[], key: string, delta: -1 | 1): readonly string[] {
+  const neighbour = stepTarget(order, key, delta)
+  return neighbour === null ? order : moveGroup(order, key, neighbour)
+}
+
+/** The column a one-block step lands on, which is what a surface names to `moveGroup`, or null at either end. */
+export function stepTarget(order: readonly string[], key: string, delta: -1 | 1): string | null {
+  const at = blockOf(order, key).map((k) => order.indexOf(k))
+  if (at.includes(-1)) return null
+  return order[(delta === 1 ? Math.max(...at) : Math.min(...at)) + delta] ?? null
+}
+
+/** The attribute a stuck header cell carries, naming which column it is (record 0397). */
+export const STICK_ATTR = 'data-stick'
+
+/** The columns that can stand while the table scrolls sideways, in their order across it. */
+export type StickKind = 'box' | 'rank' | 'name' | 'score'
+
+/**
+ * Where each stuck column stands: the summed widths of the stuck columns
+ * before it, in the order they are handed over, which is their order across
+ * the table (record 0397). A column that does not stick at this width is left
+ * out by the caller, so a phone's name, the one column it sticks, stands at 0.
+ */
+export function stickOffsets(cells: readonly { kind: StickKind; width: number }[]): Partial<Record<StickKind, number>> {
+  const out: Partial<Record<StickKind, number>> = {}
+  let at = 0
+  for (const { kind, width } of cells) {
+    out[kind] = at
+    at += width
+  }
+  return out
 }

@@ -50,14 +50,12 @@
    app's, free to drift from it, so `styles.test.ts` fails one, and measures
    every pair in both themes.
 
-   The light block says three things besides the scheme, and the test holds
-   it to them. The light band halfway between the panel and the raised step,
-   as `--ui-band` paints it for the chart's heads, read 1.06:1 on the light
-   card and all but vanished (TJ, 2026-11-03), where the dark one reads
-   1.18:1. So the light card's band is halfway between the raised step and
-   its hover, a step further, which reads the dark band's 1.18:1 on the
-   light panel, and the ranked cell moves a step too, to the hover, so it
-   stays one step darker than its column. A warning section's heading is
+   The band is `--ui-heading-band`, which the controls card's section
+   headings wear too (record 0411): in light it stands a step past
+   `--ui-band`, which read 1.06:1 on the light card and all but vanished
+   (TJ, 2026-11-03). The light block says two things besides the scheme,
+   and the test holds it to them. The ranked cell moves a step with the
+   band, to the hover, so it stays one step darker than its column. A warning section's heading is
    the amber over the band: 15% in dark, where the grey glyphs on it read
    3.3:1 and 20% would take them under 3:1 (2.94:1), and 30% in light,
    where the amber is a dark brown, the pair the maintainer chose in the
@@ -66,7 +64,7 @@
   --popup-scheme: dark;
   --popup-surface: var(--ui-panel);
   --popup-ink: var(--ui-ink);
-  --popup-band: var(--ui-band);
+  --popup-band: var(--ui-heading-band);
   --popup-ranked: var(--ui-raised);
   --popup-line: var(--ui-rule);
   --popup-rule: var(--ui-frame);
@@ -87,7 +85,6 @@
 }
 :root[data-theme="light"] {
   --popup-scheme: light;
-  --popup-band: color-mix(in oklab, var(--ui-raised-hover) 50%, var(--ui-raised));
   --popup-ranked: var(--ui-raised-hover);
   --popup-warn-band: color-mix(in srgb, var(--ui-warn) 30%, var(--popup-band));
 }
@@ -507,7 +504,7 @@
 /* The popup's close button, for the same reason as the controls above:
    maplibre injects it, so there is no call site to style.
 
-   `SQUARE_BUTTON` in styles.ts: a raised square with a frame, as every icon
+   `ICON_FRAMED` in styles.ts: a raised square with a frame, as every icon
    button inside a surface is (TJ 2026-10-30), the soft ink at rest and the
    accent under a pointer (record 0251). The vendor's own glyph is a bare character
    pressed into the corner with no hit area, which is why the box is drawn
@@ -621,6 +618,20 @@
   border-width: 0;
   box-shadow: none;
   backdrop-filter: none;
+}
+
+/* The app's mark leads the credit line (`MAP_CREDIT.mark`, record 0405), and
+ * on a phone it folds with the line behind the (i), shut until pressed. The
+ * library draws the credits as a block, which stood them on a line of their
+ * own under the mark; inline, they run on after it, and a phone's opened line
+ * wraps under both. */
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .credit-mark {
+  display: none;
+}
+
+.maplibregl-ctrl-attrib:not(.maplibregl-compact) .credit-mark + .maplibregl-ctrl-attrib-inner,
+.maplibregl-ctrl-attrib.maplibregl-compact-show .credit-mark + .maplibregl-ctrl-attrib-inner {
+  display: inline;
 }
 
 .maplibregl-ctrl-attrib a {
@@ -914,12 +925,12 @@
    there is more: `scrollbar-color` gives Chrome and Firefox a classic bar and
    the -webkit-* rules cover Safari, as `.surface-scrollbars` does for the
    dark surfaces. The track is the card's band, and the thumb clears the 3:1 a
-   UI boundary owes on it in both themes (`styles.test.ts`). The gutter
-   keeps the right-aligned numbers clear of it. */
+   UI boundary owes on it in both themes (`styles.test.ts`). The card's own
+   side (`CARD.side`, record 0416) keeps the right-aligned numbers clear of
+   it; a padding here would beat that utility, since this rule is unlayered. */
 .popup-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 6px;
   scrollbar-width: thin;
   scrollbar-color: var(--popup-thumb) var(--popup-band);
 }

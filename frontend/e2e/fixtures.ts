@@ -52,10 +52,11 @@ const WEATHER_UNITS: Record<string, string> = {
   ...units(vectors.weather, 'wind_and_temperature_levels_together'),
   ...units(vectors.weather, 'freezing_level_in_feet_is_not_converted'),
 }
-// The cloud request asks for humidity alone, which carries no unit to check.
-const CLOUD_UNITS: Record<string, string> = {}
-const isCloud = (r: Route) =>
-  (new URL(r.request().url()).searchParams.get('hourly') ?? '').includes('relative_humidity_2m')
+// Humidity carries no unit to check, so a request for the cloud column alone
+// (the forecast grid's) declares none. An analysis asks the weather and the
+// cloud in one request (record 0362), which declares the weather's.
+const asksWeather = (r: Route) =>
+  (new URL(r.request().url()).searchParams.get('hourly') ?? '').split(',').includes('precipitation')
 const AQI_INPUTS = vector(vectors.aqi, 'simple_aggregation')
 
 function hourStamps(start: string, end: string): string[] {
@@ -93,7 +94,7 @@ function hourlyBodies(url: URL, inputs: Record<string, unknown[]>, units: Record
 // Open-Meteo's forecast and air-quality answers, for a spec that serves them
 // from a host of its own, the way a deployment's mirror would (record 0345).
 export const answerWeather = (r: Route) =>
-  r.fulfill(json(hourlyBodies(new URL(r.request().url()), WEATHER_INPUTS, isCloud(r) ? CLOUD_UNITS : WEATHER_UNITS)))
+  r.fulfill(json(hourlyBodies(new URL(r.request().url()), WEATHER_INPUTS, asksWeather(r) ? WEATHER_UNITS : {})))
 export const answerAirQuality = (r: Route) => r.fulfill(json(hourlyBodies(new URL(r.request().url()), AQI_INPUTS, {})))
 
 // The instant every page's clock starts at. `page.clock.install` starts the
@@ -152,11 +153,9 @@ export const resultRows = (page: Page) => page.locator('[data-results-table] tbo
 // button. Found by its header rather than by a count, because the ranked
 // group stands between it and Name and is as wide as the ranking (#586).
 export async function typeCell(page: Page, row: Locator): Promise<Locator> {
-  const at = await page
-    .locator('[data-results-table] thead tr')
-    .first()
-    .locator('th')
-    .evaluateAll((ths) => ths.findIndex((th) => th.getAttribute('data-col') === 'type'))
+  // Each column's header says where its cells stand in a body row, since a
+  // metric's heading spans its columns and moves every index after it.
+  const at = Number(await page.locator('[data-results-table] thead th[data-col="type"]').getAttribute('data-at'))
   return row.locator('td').nth(at)
 }
 
@@ -174,8 +173,8 @@ const rankColumn = (page: Page) =>
 // ranking settled: a test that picks a row by its position, or presses one,
 // waits here first, because the row at an index changes when the ranking
 // lands and a pending row opens no card.
-export async function expectRanked(page: Page, count = DESTINATION_NAMES.length) {
-  await expect.poll(() => rankColumn(page)).toEqual(Array.from({ length: count }, (_, i) => String(i + 1)))
+export async function expectRanked(page: Page, count = DESTINATION_NAMES.length, timeout?: number) {
+  await expect.poll(() => rankColumn(page), { timeout }).toEqual(Array.from({ length: count }, (_, i) => String(i + 1)))
 }
 
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
@@ -307,36 +306,57 @@ export async function discoveryFromPlaces(page: Page) {
   })
 }
 
-// One of the panel's messages, read from the live region the Analyze button's
-// badge stands beside (record 0208): the one copy that is in the page whether
+// One of the panel's messages, read from the live region inside the Analyze
+// split (record 0377): the one copy that is in the page whether
 // or not the list is open. A message in the opened list has a second copy, so
 // a bare text locator would find two.
 export const message = (page: Page, text: string | RegExp) => page.locator('[role="status"]').getByText(text)
 
+// What the draw readout says once `placed` points stand (record 0355). A
+// phone's Controls sheet stays mounted under its draw bar, so the words can
+// be in the page twice, and the first is enough to say the count moved.
+export const pointsPlaced = (page: Page, placed: number) =>
+  page
+    .getByText(placed < 3 ? `${placed} of 3 points placed` : `${placed} points placed. Press Done or Analyze.`, { exact: true })
+    .first()
+
 // A click on the map counts only once MapLibre has fired `load` and the draw
 // handler is attached, and nothing in the page says when that is. So click,
-// wait for the panel's own readout to move, and click again while it has not.
-// Every vertex goes through here so the retry lives in one place.
+// wait for the readout to move, and click again while it has not. Every
+// vertex goes through here so the retry lives in one place.
 async function placeVertices(page: Page, vertices: readonly [number, number][]) {
   for (const [index, [x, y]] of vertices.entries()) {
-    const remaining = vertices.length - index - 1
-    const moved =
-      remaining === 0
-        ? page.getByRole('button', { name: 'Done' })
-        : message(page, `Add at least ${remaining} more point${remaining === 1 ? '' : 's'}`)
-    const hasMoved = async () => (remaining === 0 ? moved.isEnabled() : (await moved.count()) > 0)
+    const moved = pointsPlaced(page, index + 1)
     await expect(async () => {
       // A slow readout must not earn the ring a second vertex at this spot.
-      if (!(await hasMoved())) await page.locator('.maplibregl-canvas').click({ position: { x, y } })
-      if (remaining === 0) await expect(moved).toBeEnabled({ timeout: 1_500 })
-      else await expect(moved).toBeAttached({ timeout: 1_500 })
+      if ((await moved.count()) === 0) await page.locator('.maplibregl-canvas').click({ position: { x, y } })
+      await expect(moved).toBeAttached({ timeout: 1_500 })
     }).toPass({ timeout: 20_000 })
   }
   await page.getByRole('button', { name: 'Done' }).click()
 }
 
+// A desk's controls card opens Destinations and Forecast on arrival and keeps
+// Metrics collapsed, each section opening on its own (record 0363), so a spec
+// opens the section whose control it presses. Nothing to open on a phone,
+// whose sheet shows them whole.
+export async function openSection(page: Page, name: 'Destinations' | 'Forecast' | 'Metrics') {
+  const head = page.locator('aside h2').getByRole('button', { name: new RegExp(`^${name}`) })
+  if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'false') await head.click()
+}
+
+// The other way: a section folded, where a spec needs the card short.
+export async function foldSection(page: Page, name: 'Destinations' | 'Forecast' | 'Metrics') {
+  const head = page.locator('aside h2').getByRole('button', { name: new RegExp(`^${name}`) })
+  if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'true') await head.click()
+}
+
+// The chip a finished area stands as, `Area 1` then `~453 km²` (record 0355, PR 1048).
+export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} ~`) })
+
 export async function drawRing(page: Page) {
-  await page.getByRole('button', { name: 'Draw polygon' }).click()
+  await openSection(page, 'Destinations')
+  await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, [
     [520, 260],
     [760, 300],
@@ -344,10 +364,55 @@ export async function drawRing(page: Page) {
   ])
 }
 
-// Replaces the ring on the map with a new one through Edit polygon and Clear,
-// the way a reader moves the search area after a report.
+/**
+ * Opens a desk's panel again after a finished run shut it (record 0356), and
+ * waits out its push, so a press or a measurement after it meets the settled
+ * layout: the panel's box read twice the same, since the page's animations
+ * cannot be awaited (the analysis overlay's never finishes, and a cancelled
+ * one rejects).
+ */
+export async function openControls(page: Page) {
+  await page.getByRole('button', { name: /^Open controls/ }).click()
+  const panel = page.locator('aside')
+  await expect(panel).toBeVisible()
+  let last = ''
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await panel.boundingBox())
+      const still = box === last
+      last = box
+      return still
+    })
+    .toBe(true)
+}
+
+// Replaces the area on the map with a new one, its chip's × and then Search
+// by area, the way a reader moves the search after a report.
 export async function redrawRing(page: Page, vertices: readonly [number, number][]) {
-  await page.getByRole('button', { name: 'Edit polygon' }).click()
-  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  // The report shut the panel, and the chips are the panel's.
+  await openControls(page)
+  await openSection(page, 'Destinations')
+  await page.getByRole('button', { name: 'Remove Area 1', exact: true }).click()
+  await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, vertices)
+}
+
+// The page builds one map and keeps it to itself. MapLibre's constructor
+// assigns `_canvasContainer` on the map it is building, so a setter on
+// Object's prototype is handed that map once, before the app runs, and
+// leaves a plain property behind it. Nothing in the app changes for it.
+// The map's cooperative gestures handler assigns the same name since
+// maplibre-gl 6.18, so only an object with the map's `getStyle` is kept.
+export async function captureMap(page: Page) {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { maps: object[] }
+    seen.maps = []
+    Object.defineProperty(Object.prototype, '_canvasContainer', {
+      configurable: true,
+      set(value: unknown) {
+        Object.defineProperty(this, '_canvasContainer', { value, writable: true, configurable: true, enumerable: true })
+        if (typeof (this as { getStyle?: unknown }).getStyle === 'function') seen.maps.push(this)
+      },
+    })
+  })
 }

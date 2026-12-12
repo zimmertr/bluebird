@@ -3,6 +3,7 @@
 // These functions are intentionally pure (no React, no DOM) so they're trivial
 // to unit-test. App.tsx and `useRunOnOpen` read location once at mount, and
 // `useUrlSync` writes it.
+import { DEFAULT_TRIP_HOURS, type TripHours } from './score/windowScore'
 import { GeoPolygon, DiscoveryType, SortBy } from '../types'
 import { DEFAULT_FAMILY_KEY, MetricFamily, RANKED_FAMILIES } from '../metrics'
 import { Constraints, hasConstraints } from './constraints'
@@ -35,9 +36,14 @@ export type { LinkDrop } from './urlParams'
 // Fields that fully describe an analysis. Results are deliberately excluded —
 // they're re-fetched fresh so a shared link never replays stale forecasts.
 export interface ShareableState {
-  polygon: GeoPolygon | null
-  // A set, not a value: the polygon can look for several kinds at once, and
-  // an empty set means it looks for nothing.
+  // Every area the reader drew, each a closed ring (record 0355). Empty when
+  // none is drawn. The kinds below apply to all of them.
+  areas: GeoPolygon[]
+  // The name the reader gave each area, by index, '' for one with none
+  // (record 0384). Absent from a link that names none.
+  areaNames?: string[]
+  // A set, not a value: the areas can look for several kinds at once, and
+  // an empty set means they look for nothing.
   destinationTypes: DiscoveryType[]
   includeUnnamedPeaks: boolean
   // What the analysis asks about: the current hour, or a day/day-range with an
@@ -58,6 +64,13 @@ export interface ShareableState {
   compareModels: string[]
   sortBy: SortBy
   sortDesc: boolean // false = lowest first (the historical behavior)
+  // Whether the score ranks the field in place of `sortBy` (record 0359).
+  // Optional so a state built before the score existed still types; such a
+  // state encodes exactly as it did.
+  byScore?: boolean
+  // The trip length the score reads at (record 0361); absent reads as the
+  // default, for the reason `byScore` is optional.
+  tripHours?: TripHours
   // Which aggregate each metric's ranking-row dropdown holds (#291), active
   // row included — its entry always equals `sortBy`. Carried whole because the
   // three inactive rows are real state a reload must not lose, per TJ's call
@@ -68,12 +81,14 @@ export interface ShareableState {
   // whole shape, the panel clears the whole shape).
   constraints: Constraints
   limit: number
+  // The reader's own coordinates, as typed or pasted. Ready-made lists are not
+  // in here: they ride `presetLists` by id (record 0355).
   customCsv: string
-  // The ready-made list the box holds, by its `id` in the coordinate lists'
-  // manifest (#864), or null while the rows are the reader's own. A link names
-  // such a list (`list=`) rather than carrying its rows, and it is also the id
-  // of a list a link named whose rows have not arrived yet (`useLinkedList`).
-  presetList: string | null
+  // The ready-made lists added, by `id` in the coordinate lists' manifest
+  // (#864), in the order they were added. A link names them (`list=`) rather
+  // than carrying their rows, which the page fetches once it opens
+  // (`usePresetLists`).
+  presetLists: string[]
   // The twelve live map overlays. Persisted so a shared link reproduces the
   // picture, and deliberately not part of the analysis request: an overlay is
   // drawn beside the ranking, never fed into it. That holds for the forecast
@@ -122,9 +137,9 @@ export interface ShareableState {
   // The link carries it because the order on screen is part of what a shared
   // report says; `usePresentedReport` owns when it is set.
   tableSort: { key: SortKey; desc: boolean } | null
-  // The chart's metric slots (#499), one to four, first panel first.
-  // Written only when there is more than one or the first is not the
-  // ranking's family, because a chart that follows the ranking is a fresh one.
+  // The chart's metric slots (#499), none to four, first panel first.
+  // Written only when they are not the score alone, the chart a fresh session
+  // draws (PR 1048).
   chart: ChartMetrics
   // The map camera, or null before the map has reported one. It is written
   // only in a link that exists: an app move never makes a link by itself, and
@@ -188,6 +203,8 @@ export function encodeState(
     state.sortBy !== DEFAULT_SORT ||
     RANKED_FAMILIES.some((family) => state.rowKeys[family] !== DEFAULT_FAMILY_KEY[family]) ||
     state.sortDesc ||
+    state.byScore === false ||
+    (state.tripHours !== undefined && state.tripHours !== DEFAULT_TRIP_HOURS) ||
     state.limit !== DEFAULT_LIMIT ||
     state.destinationTypes.length !== DEFAULT_TYPES.length ||
     state.includeUnnamedPeaks ||
@@ -314,6 +331,11 @@ export function decodeLink(
   }
   const selection = decodeSelection(params)
   if (selection) out.selection = selection
+  // A link written before the score named its ranking with `sort` and `desc`
+  // alone, and opens on that ranking rather than on the score (record 0359).
+  // A link that names neither opens on the score, which is the caller's
+  // default.
+  if (out.byScore === undefined && (out.sortBy !== undefined || out.sortDesc !== undefined)) out.byScore = false
 
   return { state: Object.keys(out).length > 0 ? out : null, dropped }
 }

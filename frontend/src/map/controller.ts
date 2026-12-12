@@ -11,7 +11,7 @@
  * Read `inputs` inside the handler every time. A value copied out of it when a
  * handler is registered is the stale closure this object exists to prevent.
  */
-import type { DestinationResult, SortBy } from '../types'
+import type { DestinationResult, GeoPolygon, SortBy } from '../types'
 import type { Place } from '../utils/geocode'
 import type { CameraView } from '../utils/mapView'
 import type { ColDef } from '../utils/tableColumns'
@@ -26,6 +26,9 @@ export interface MapInputs {
   popupColumns: readonly ColDef[]
   // What the report ranks by, whose number a result popup marks.
   sortBy: SortBy
+  // The score ranks it in place of `sortBy` (record 0359), so a card's grid
+  // marks no number: the score is not one of the grid's.
+  byScore?: boolean
   // Whether the window is one hour, which a result popup's colours read as
   // the table's do.
   pointSample: boolean
@@ -39,12 +42,22 @@ export interface MapInputs {
   onRemoveResult: (row: DestinationResult) => void
   // A result card's aggregate head carried to another (TJ 2026-10-30).
   onMoveAggregate: (from: string, to: string) => void
+  // A result card's score info button, pressed (record 0366): the button,
+  // which the popup it opens stands under and hands the keyboard back to.
+  onScoreInfo: (button: HTMLElement) => void
   cameraPadBottomPx: number
+  // A desk's open controls card's reach from the map's left edge (record 0363).
+  cameraPadLeftPx: number
   // Where the settled camera goes, and whether the reader moved it
   // (`map/camera.ts`). The share link's writer, which never renders.
   onCameraMove: (view: CameraView, readerMove: boolean) => void
   // The most positions a ring may carry, as /api/capabilities publishes it.
   maxPolygonPoints: number
+  // Every finished area (record 0355), which the opening frame fits.
+  areas: readonly GeoPolygon[]
+  // An area's outline or label, clicked: open that area, by its index, for
+  // editing as its chip does (record 0384).
+  onEditArea: (index: number) => void
   // The 3D button's press, asking for the terrain on or off (#799). The
   // switch is the overlays', so the button, the link and the map agree.
   onTerrainChange: (on: boolean) => void

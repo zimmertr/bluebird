@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type RefObject,
 } from 'react'
 import type { MapViewHandle } from './components/MapView'
 import AppDrawer from './components/AppDrawer'
@@ -31,8 +32,8 @@ const NO_ROWS: DestinationResult[] = []
 // memoized table sees no change between renders where nothing waits.
 const NO_WAITING: ReadonlySet<string> = new Set()
 import { useTour } from './tour/useTour'
-import { presetListIn } from './utils/presetLists'
 import { customCsvTooLong } from './utils/urlParams'
+import type { Place } from './utils/geocode'
 import { TUTORIAL_PATH } from './utils/tourSteps'
 import PreviewBanner from './components/PreviewBanner'
 import { useAnalyze } from './hooks/useAnalyze'
@@ -53,9 +54,9 @@ import { useLayoutMotion } from './hooks/useLayoutMotion'
 import { useClosePopupsOnCommit } from './hooks/useClosePopupsOnCommit'
 import { useRunOnOpen } from './hooks/useRunOnOpen'
 import { useLinkDrops } from './hooks/useLinkDrops'
-import { useLinkedList } from './hooks/useLinkedList'
 import { useUrlSync } from './hooks/useUrlSync'
 import { useChartMetrics } from './hooks/useChartMetrics'
+import { rankedChartMetric } from './utils/chart/chartData'
 import { useFireProximity } from './hooks/useFireProximity'
 import { useClosureProximity } from './hooks/useClosureProximity'
 import { useGridLayer } from './hooks/useGridLayer'
@@ -63,7 +64,7 @@ import { usePreview } from './hooks/usePreview'
 import { useIsDesktop } from './hooks/useIsDesktop'
 import { useTheme } from './hooks/useTheme'
 import { useDrawer } from './hooks/useDrawer'
-import { useOpenOnFailure } from './hooks/useOpenOnFailure'
+import { useCardSections } from './hooks/useCardSections'
 import { useSafeAreaBottom } from './hooks/useSafeAreaBottom'
 import { controlsSheetPx } from './utils/results/resultsSheet'
 import { useHeldSheetPx } from './hooks/useHeldSheetPx'
@@ -75,6 +76,7 @@ import {
   decodeLink,
 } from './utils/urlState'
 import { removalScopeFor } from './utils/analysis/analyzeRequest'
+import { comparedExtra } from './utils/model/modelSelection'
 import { controlsSummary } from './utils/controlsSummary'
 import { buildCustomList, customListSize, pendingDestinations } from './utils/customList'
 import { analysisPoints } from './utils/model/modelDomain'
@@ -126,9 +128,20 @@ export default function App() {
   // The camera a link names: stable for the session, like `restored`.
   const restoredView = restored?.view ?? null
 
-  const destinationInputs = useDestinationInputs(restored)
+  // The preset list last asked for did not arrive (#838), which the panel's
+  // messages say.
+  const [presetListFailed, setPresetListFailed] = useState(false)
+  const destinationInputs = useDestinationInputs(restored, {
+    // A list's rows arrived: the map frames them the way it frames a picked
+    // place, unless the link names its own camera, which wins over every fit
+    // the app makes on open (`initialCamera`).
+    onArrived: (points) => {
+      if (!restoredView) mapRef.current?.fitToPoints(points)
+    },
+    onFailed: setPresetListFailed,
+  })
   const {
-    polygon,
+    areas,
     destinationTypes,
     includeUnnamedPeaks,
     customCsv,
@@ -142,7 +155,7 @@ export default function App() {
   // The removal scope of the link's own ring and list, so the removals it
   // carried survive its first Analyze (`useRemovals`). Measured once: the
   // scope is the link's, not whatever the panel holds later.
-  const [restoredRemovalScope] = useState(() => removalScopeFor(polygon, destinationScope))
+  const [restoredRemovalScope] = useState(() => removalScopeFor(areas, destinationScope))
   const forecastSelection = useForecastSelection(restored, caps, linkDropped.includes('model'))
   const {
     selection,
@@ -155,6 +168,8 @@ export default function App() {
   const {
     sortBy,
     sortDesc,
+    byScore,
+    tripHours,
     rowKeys,
     constraints,
     limit,
@@ -175,9 +190,10 @@ export default function App() {
   const [showWelcome, setShowWelcome] = useState(() => !hasWelcomed() && !openedAtTutorial.current)
   const isDesktop = useIsDesktop()
   const { choice: themeChoice, setChoice: setThemeChoice } = useTheme()
-  // The controls panel is docked on desktop and the Controls sheet on phones
-  // (record 0141). It starts open on a desktop and closed on a phone
-  // (`useDrawer`, #696); a close button collapses it to widen the map.
+  // The controls are a card over a desk's map (record 0363) and the Controls
+  // sheet on phones (record 0141). They start open on a desktop and closed on
+  // a phone (`useDrawer`, #696); the card's close button leaves the search
+  // field and the chip that opens it again.
   const { sidebarOpen, setSidebarOpen, closeDrawer, openDrawer } = useDrawer(isDesktop)
   // A phone's Controls sheet under a drag on its grip (record 0146): the height
   // the drag left it at, or null for its own share of the map.
@@ -185,11 +201,8 @@ export default function App() {
   // A phone's home indicator band, which the chrome on the map's foot stands
   // above (record 0145); 0 on a desk.
   const safeBottomPx = useSafeAreaBottom()
-  // The panel's Map group is hovered, so the map's search box — a control
-  // the panel names but does not contain — wears a ring.
-  const [searchPointed, setSearchPointed] = useState(false)
-  // The same hover glows every clickable feature on the map: the Map group
-  // covers both map-borne methods, so its cue lights both controls at once.
+  // The Destinations section is hovered, which glows every clickable
+  // feature on the map: a press on one adds it, and no control says so.
   const [poisPointed, setPoisPointed] = useState(false)
   // The basemap style is failing to load: the map reports it and the panel's
   // messages say so (#580).
@@ -201,27 +214,7 @@ export default function App() {
     (layer: FailingLayer, failing: boolean) => setFailingLayers((prev) => withLayerFailure(prev, layer, failing)),
     [],
   )
-  // The preset list last picked beside List search did not arrive (#838).
-  const [presetListFailed, setPresetListFailed] = useState(false)
-  // A ready-made list the link named (`list=`, #864), fetched now and put in
-  // the box. The map frames it the way it frames a picked one, unless the
-  // link names its own camera, which wins over every fit the app makes on
-  // open (`initialCamera`).
-  const linkedList = useLinkedList({
-    id: restored?.presetList ?? null,
-    customCsv,
-    setCustomCsv: destinationInputs.setCustomCsv,
-    onArrived: (points) => {
-      if (!restoredView) mapRef.current?.fitToPoints(points)
-    },
-    onFailed: setPresetListFailed,
-  })
-  // The list a link carries by name: one still on its way, or the one the box
-  // holds exactly. Read each render rather than kept, because whether the box
-  // holds a list is the lists module's to say and no state here changes when
-  // a list arrives.
-  const presetList = linkedList.awaited ?? presetListIn(customCsv)?.id ?? null
-  const listTooLong = customCsvTooLong({ customCsv, presetList })
+  const listTooLong = customCsvTooLong({ customCsv })
   const overlays = useMapOverlays(restored, isDesktop, storedView)
   const {
     showWildfires,
@@ -241,16 +234,22 @@ export default function App() {
   } = overlays
   const drawMode = useDrawMode({
     mapRef,
-    polygon,
-    restoredPolygon: restored?.polygon,
+    areas,
+    setAreas: destinationInputs.setAreas,
+    areaNames: destinationInputs.areaNames,
+    setAreaNames: destinationInputs.setAreaNames,
     isDesktop,
     closeDrawer,
+    openDrawer,
   })
   const {
     drawing,
     drawPointCount,
     finishDrawing,
   } = drawMode
+  // How many areas a run would search: the finished ones, and a new one
+  // mid-draw with three points, which Analyze keeps (record 0355).
+  const areaCount = areas.length + (drawing && drawMode.editing === null && drawPointCount >= 3 ? 1 : 0)
 
   function dismissWelcome() {
     setWelcomed()
@@ -309,10 +308,9 @@ export default function App() {
   // forecasts the counted field without asking again. A cleared ring or no
   // kind left releases a failed run's found field.
   const destinationCount = useDestinationCount({
-    polygon,
-    drawPointCount,
+    areas,
     drawing,
-    polygonAreaKm2: destinationInputs.polygonAreaKm2,
+    largestAreaKm2: destinationInputs.largestAreaKm2,
     maxAreaKm2: caps.maxPolygonAreaKm2,
     destinationTypes,
     includeUnnamedPeaks,
@@ -341,6 +339,10 @@ export default function App() {
   const shownResponse = demo?.response ?? response
   const shownAnalyzed = demo?.analyzed ?? analyzed
   const shownUniverse = demo?.universe ?? universe
+  // The demonstration is ranked by its score (PR 1048), so the markers, the
+  // results' heading and the table read the score over it whatever the
+  // reader's own ranking.
+  const shownByScore = demo ? demo.analyzed.byScore === true : byScore
   // No forecast player over the demonstration: its bar stands along the
   // map's bottom edge, where the marker step's popup ends on a short window.
   const timeline = useTimeline({
@@ -348,6 +350,7 @@ export default function App() {
     analysisSeq,
     playerShown: playerShown && demo === null,
     showRadar,
+    storedSpeed: storedView.playbackSpeed,
   })
   const {
     forecastTimes,
@@ -363,6 +366,8 @@ export default function App() {
     analyzed,
     universe,
     sortBy,
+    byScore: demo === null && byScore,
+    tripHours,
     forecastModel,
     forecastModels: caps.forecastModels,
     forecastTimes,
@@ -420,8 +425,9 @@ export default function App() {
   const preview = usePreview()
   // The chart's metric slots (#499), here rather than in the results view
   // because the address bar's sync below carries them. The reader's ranking,
-  // never the demonstration's, so the tour moves none of the reader's slots.
-  const chartMetrics = useChartMetrics(restored?.chart, sortBy, storedView.chartLayout)
+  // never the demonstration's, so the tour moves none of the reader's slots;
+  // its chart leads and is held (record 0400).
+  const chartMetrics = useChartMetrics(restored?.chart, storedView.chartLayout, rankedChartMetric(sortBy, byScore))
 
   const report = usePresentedReport({
     universe: shownUniverse,
@@ -454,7 +460,8 @@ export default function App() {
 
   // The address bar mirrors the panel and the map's layers (useUrlSync).
   const urlSync = useUrlSync({
-    polygon,
+    areas,
+    areaNames: destinationInputs.areaNames,
     destinationTypes,
     includeUnnamedPeaks,
     selection,
@@ -462,11 +469,13 @@ export default function App() {
     comparedModels,
     sortBy,
     sortDesc,
+    byScore,
+    tripHours,
     rowKeys,
     constraints,
     limit,
     customCsv,
-    presetList,
+    presetLists: destinationInputs.presetLists.ids,
     showWildfires,
     showAreaClosures,
     showTrailClosures,
@@ -518,7 +527,7 @@ export default function App() {
     windowMs: panelWindowMs,
     forecastModel,
     comparedModels,
-    polygon,
+    areas,
     destinationTypes,
     includeUnnamedPeaks,
     // The reader's own rows only: a ring's found rows are pending too, but
@@ -539,15 +548,15 @@ export default function App() {
   // Every point the analysis would forecast, which a regional model's
   // published grid is held against before Analyze (#803, W8).
   const domainPoints = useMemo(
-    () => analysisPoints(polygon, destinationTypes.length > 0, buildCustomList(csvRows, places)),
-    [polygon, destinationTypes, csvRows, places],
+    () => analysisPoints(areas, destinationTypes.length > 0, buildCustomList(csvRows, places)),
+    [areas, destinationTypes, csvRows, places],
   )
   const panelForRetry = {
     selectionKind: selection.kind,
     windowMs: panelWindowMs,
     forecastModel,
     comparedModels,
-    polygon,
+    areas,
     destinationTypes,
     includeUnnamedPeaks,
     pendingCount: failedView
@@ -561,9 +570,6 @@ export default function App() {
 
   const { handleAnalyze } = useAnalyzeCommand({
     selection,
-    polygon,
-    drawPointCount,
-    mapRef,
     destinationTypes,
     includeUnnamedPeaks,
     csvRows,
@@ -592,13 +598,13 @@ export default function App() {
   // What the link lost, until the reader supplies it (#803, M6).
   const linkLost = useLinkDrops({
     dropped: linkDropped,
-    ring: polygon !== null,
+    ring: areas.length > 0,
     list: csvRows.length > 0,
     modelLost: forecastSelection.modelLost,
   })
   // The panel's messages and the Analyze gate, derived once for both widths
-  // (record 0208): the panel's Analyze and the phone's read one gate from
-  // one set of inputs, and the badge on either counts the same list.
+  // (record 0377): Analyze on the map reads one gate from one set of inputs,
+  // and its count counts the same list at either width.
   const messages = usePanelMessages({
     selection,
     windowWarning: forecastSelection.windowWarning,
@@ -606,14 +612,16 @@ export default function App() {
     forecastModel,
     comparedModels,
     forecastModels: caps.forecastModels,
-    polygonAreaKm2: destinationInputs.polygonAreaKm2,
+    largestAreaKm2: destinationInputs.largestAreaKm2,
     maxAreaKm2: caps.maxPolygonAreaKm2,
+    areaCount,
     drawPointCount,
     drawing,
     destinationTypes,
     hasCustom: csvRows.length > 0,
     hasPins: places.length > 0,
     sortBy,
+    byScore,
     loading,
     error,
     refusal,
@@ -627,7 +635,6 @@ export default function App() {
     limit,
     hourlyCalls: caps.openMeteoHourlyCalls,
     aqiPartial: analysis.aqiPartial,
-    cloudFailed: analysis.cloudFailed,
     glacierRows: glacierRowCount(sortBy, results),
     failureSeq,
     commitReasons,
@@ -666,34 +673,26 @@ export default function App() {
   // It waits for a list the link named as well as for the limits: the gate
   // is shut over a box the list has not reached yet (#864).
   const { autoAnalyze, capsApplied, runAutoAnalyze } = useRunOnOpen({
-    settled: caps.settled && !linkedList.arriving,
+    settled: caps.settled && !destinationInputs.presetLists.arriving,
     flushUrl: writeUrl.flush,
     analyze: handleAnalyze,
   })
 
-  // A failure at a desk reopens a panel the reader closed while the run was
-  // up (#803): the list that says what went wrong is the panel's, and a shut
-  // panel is inert, its badge and its live region with it.
-  useOpenOnFailure(failureSeq, openDrawer, isDesktop)
-  // A check or the basemap failing does the same (#834): its line opens the
-  // list, and the list is the panel's.
-  useOpenOnFailure(messages.openingSeq, openDrawer, isDesktop)
-
-  // On mobile the controls are an off-canvas drawer, and it closes when an
-  // analysis SUCCEEDS rather than when the button is pressed. Closing on press
-  // meant a failure was invisible: the drawer slid away, the overlay finished,
-  // and the reader was left looking at an empty map while the error sat in a
-  // panel they had to think to reopen. Keyed on `analysisSeq`, which only moves
-  // when a report commits, so a refusal or an upstream error leaves the drawer
-  // where it is, and the message list opens over the map's Analyze, where the
-  // phone's badge is (`useOpenOnFailure` in `PhoneFoot`, #803).
-  //
-  // Desktop is unaffected: the panel is docked there and closes only when the
-  // reader closes it.
+  // The controls close when an analysis SUCCEEDS rather than when the button
+  // is pressed, at a desk and on a phone alike (record 0356): the report is
+  // what the reader asked for, so it takes the room, the results the full
+  // width at a desk and the map the screen on a phone, and the controls summary
+  // is the one press back. Closing on press meant a failure was invisible:
+  // the panel slid away, the overlay finished, and the reader was left
+  // looking at an empty map while the error sat in a panel they had to think
+  // to reopen. Keyed on `analysisSeq`, which only moves when a report
+  // commits, so a refusal or an upstream error leaves the panel where it is
+  // and opens the message list under Analyze (`useOpenOnFailure`), and a live
+  // knob, which commits nothing, never shuts the panel it stands in.
   useEffect(() => {
-    if (analysisSeq > 0 && !isDesktop) setSidebarOpen(false)
-    // Kept: listing `isDesktop` would close the drawer when a window crossed
-    // the breakpoint, which is a resize rather than a committed report.
+    if (analysisSeq > 0) setSidebarOpen(false)
+    // Kept: the commit is the one thing that closes it, and the setter is a
+    // state setter, stable for good.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysisSeq])
 
@@ -738,6 +737,7 @@ export default function App() {
     // From the press: the comparison stops spending when a run starts (record 0347).
     arriving: arriving || loading,
     sortBy: view.sortBy,
+    byScore: shownByScore,
     sortDesc: view.sortDesc,
     pointSample,
     analyzed: shownAnalyzed,
@@ -753,14 +753,20 @@ export default function App() {
     removeResult: removals.removeResult,
   })
   const { layout, tableView } = resultsView
-  // Which edge of a desk's layout is moving, so the map and the results
-  // hold one size while it moves (record 0202).
+  // Whether a desk's results panes are moving, so the map holds one size
+  // while they do (record 0202).
   const { motion: layoutMotion, onTransitionEnd: onLayoutMoved } = useLayoutMotion({
     isDesktop,
-    open: sidebarOpen,
     mode: layout.resultsMode,
     collapsed: layout.resultsCollapsed,
   })
+
+  // A place's chip pressed: the camera goes to it, framed for the sheet the
+  // report opens on a phone (#696). A search on the map frames and adds its
+  // place in `MapStage`.
+  function framePlace(place: Place) {
+    mapRef.current?.flyToPlace(place, layout.sheetPadBottomPx)
+  }
 
   // The tour waits while a polygon is being drawn or a run is in flight: its
   // first card frames the Destinations section, which mid-draw shows Cancel
@@ -776,6 +782,65 @@ export default function App() {
     setWelcomed()
     startTour()
   }, [startTour, tourWaits])
+
+  // The chip that opens shut controls says what they ask about: the window,
+  // then the model in quieter ink, with the models compared beside it
+  // (PR 1048).
+  const chipSummary = useMemo(
+    () =>
+      controlsSummary(
+        selection,
+        caps.forecastModels,
+        forecastModel,
+        comparedExtra(forecastModel, comparedModels, messages.modelDisabled ? 'archive' : null),
+      ),
+    [selection, caps.forecastModels, forecastModel, comparedModels, messages.modelDisabled],
+  )
+
+  // Which sections of a desk's card are open, each on its own, and the
+  // tutorial's own for its step (`useCardSections`).
+  // While an area is drawn or edited the Destinations section stands open
+  // whatever the reader had, since it holds Done, Cancel and the area's name;
+  // an area opened from the map at a desk opens the card onto it (record 0384).
+  const cardSections = useCardSections({ held: tour.panelSection ?? (drawing ? 'destinations' : null) })
+
+  // The controls: on a phone the Controls sheet, drawn here over the whole
+  // column; at a desk a card in the map's own rows (#825; record 0363), which
+  // `MapStage` hands the search field it stands around. A function built in
+  // this render, which is sound here and nowhere else on `MapStage`: the
+  // rows call it and it never reaches the memoized `MapView`.
+  const drawer = (returnRef?: RefObject<HTMLButtonElement | null>) => (
+    <AppDrawer
+      open={sidebarOpen}
+      returnRef={returnRef}
+      isDesktop={isDesktop}
+      sheetHeld={controlsHeld}
+      sheetRestPx={controlsSheetPx(layout.mapPx)}
+      onSheetHeld={setControlsHeld}
+      onClose={closeDrawer}
+      tourRuns={tour.index !== null}
+      themeChoice={themeChoice}
+      onThemeChoice={setThemeChoice}
+      drawMode={drawMode}
+      destinationInputs={destinationInputs}
+      forecastSelection={forecastSelection}
+      rankingKnobs={rankingKnobs}
+      chartMetrics={chartMetrics}
+      caps={caps}
+      mapRef={mapRef}
+      onPointAtMapPois={setPoisPointed}
+      areaCount={areaCount}
+      onFramePlace={framePlace}
+      messages={shownMessages}
+      autoAnalyze={autoAnalyze}
+      capabilitiesSettled={capsApplied}
+      onAutoAnalyze={runAutoAnalyze}
+      onTutorial={tour.start}
+      tutorialWaits={tourWaits}
+      isSectionOpen={cardSections.isOpen}
+      onSection={cardSections.toggle}
+    />
+  )
 
   return (
     <div className={`flex flex-col h-dvh w-screen overflow-hidden ${SURFACE_PAGE}`}>
@@ -801,36 +866,7 @@ export default function App() {
         <div className={`fixed inset-0 ${LAYER.modal} cursor-ns-resize touch-none`} />
       )}
 
-      <AppDrawer
-        open={sidebarOpen}
-        isDesktop={isDesktop}
-        moving={layoutMotion === 'opening' || layoutMotion === 'closing'}
-        sheetHeld={controlsHeld}
-        sheetRestPx={controlsSheetPx(layout.mapPx)}
-        onSheetHeld={setControlsHeld}
-        onClose={closeDrawer}
-        tourRuns={tour.index !== null}
-        themeChoice={themeChoice}
-        onThemeChoice={setThemeChoice}
-        drawMode={drawMode}
-        destinationInputs={destinationInputs}
-        forecastSelection={forecastSelection}
-        rankingKnobs={rankingKnobs}
-        chartMetrics={chartMetrics}
-        caps={caps}
-        mapRef={mapRef}
-        onPointAtSearch={setSearchPointed}
-        onPointAtMapPois={setPoisPointed}
-        onPresetListFailed={setPresetListFailed}
-        messages={shownMessages}
-        onAnalyze={handleAnalyze}
-        autoAnalyze={autoAnalyze}
-        capabilitiesSettled={capsApplied}
-        onAutoAnalyze={runAutoAnalyze}
-        actionWord={word}
-        onTutorial={tour.start}
-        tutorialWaits={tourWaits}
-      />
+      {!isDesktop && drawer()}
 
       {/* Map + results column. On a phone the results leave the flow and stand
           on the map as a sheet, so the column is what positions them; on
@@ -860,20 +896,21 @@ export default function App() {
           layout={layout}
           analysis={analysis}
           sortBy={view.sortBy}
+          byScore={shownByScore}
           pointSample={pointSample}
           modelId={analyzed?.forecastModel ?? forecastModel}
           showResults={showResults}
           sidebarOpen={sidebarOpen}
+          controlsCard={drawer}
           layoutMotion={layoutMotion}
           legendInitiallyOpen={storedView.legendOpen ?? true}
           onOpenControls={openDrawer}
           onCloseControls={closeDrawer}
-          controlsSummary={controlsSummary(selection.kind, caps.forecastModels, forecastModel)}
+          controlsSummary={chipSummary}
           messages={shownMessages}
           actionWord={word}
           onAnalyze={handleAnalyze}
           layersForcedOpen={tour.layersOpen}
-          searchPointed={searchPointed}
           poisPointed={poisPointed}
           urlSync={urlSync}
           restoredView={restoredView}
@@ -881,6 +918,7 @@ export default function App() {
           onLayerFailing={onLayerFailing}
           maxPolygonPoints={caps.maxPolygonPoints}
           lowerSheetFirst={resultsView.lowerSheetFirst}
+          raiseSheetThen={resultsView.raiseSheetThen}
         />
 
         <ResultsSheet
@@ -894,6 +932,7 @@ export default function App() {
           analysisSeq={analysisSeq}
           sortBy={view.sortBy}
           sortDesc={view.sortDesc}
+          byScore={shownByScore}
           pointSample={pointSample}
           forecastTimes={forecastTimes}
           playbackIndex={playbackIndex}
@@ -903,7 +942,6 @@ export default function App() {
           closure={closure}
           pendingHeights={waitingHeights}
           modelId={analyzed?.forecastModel ?? forecastModel}
-          layoutMotion={layoutMotion}
         />
       </main>
       </div>

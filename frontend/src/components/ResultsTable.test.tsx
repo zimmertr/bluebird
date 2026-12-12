@@ -7,7 +7,7 @@ import { fireLoadingFrame } from '../utils/fireProximity'
 import { resultRow, series } from '../testSupport/fixtures'
 import { geoKey } from '../utils/points'
 import { render } from '../testSupport/render'
-import { TABLE, TEXT } from '../styles'
+import { TABLE, TEXT, SHARED_WINDOW } from '../styles'
 
 // Every ranked row the table draws, by name, in render order. The mock keeps
 // the real row and its real memo: it wraps the row's inner component in a
@@ -415,5 +415,31 @@ describe('a footnote mark', () => {
     expect(scrolled).toHaveBeenCalledTimes(1)
     expect(document.activeElement).toBe(note)
     expect(window.location.hash).toBe(hash)
+  })
+})
+
+// The best window most rows share, named over the table (PR 1048, task 8).
+describe('the shared best window', () => {
+  const at = (hour: number) => new Date(2026, 11, 12, hour).getTime()
+  const best = (from: number, to: number) => ({ best_start_ms: at(from), best_end_ms: at(to) })
+  const place = (n: number, from: number, to: number) => resultRow({ name: `Peak ${n}`, latitude: 46 + n, ...best(from, to) })
+
+  it('names the stretch most rows share', () => {
+    render(<ResultsTable {...props({ results: [place(1, 8, 16), place(2, 8, 16)] })} />)
+    // The key semibold in the ink with its colon, the window regular in the
+    // line's quieter ink, as every key and value (TJ, 2026-11-03 and 2026-12-11).
+    const key = screen.getByText('Best windows mostly:')
+    expect(key.className).toBe(SHARED_WINDOW.key)
+    expect(key.parentElement!.className).toBe(SHARED_WINDOW.line)
+    expect(key.parentElement!.textContent).toBe('Best windows mostly: Sat, 8 AM to 4 PM')
+  })
+
+  it('names none where the rows share none, or for a single hour', () => {
+    const { rerender } = render(
+      <ResultsTable {...props({ results: [place(1, 8, 16), place(2, 9, 17), place(3, 10, 18)] })} />,
+    )
+    expect(screen.queryByText(/^Best windows mostly/)).toBeNull()
+    rerender(<ResultsTable {...props({ pointSample: true, results: [place(1, 8, 16), place(2, 8, 16)] })} />)
+    expect(screen.queryByText(/^Best windows mostly/)).toBeNull()
   })
 })

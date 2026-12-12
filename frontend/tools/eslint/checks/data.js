@@ -619,6 +619,29 @@ export const DATA = [
     ],
   },
   {
+    // Items stand apart on space, a quieter ink or a comma, never a glyph
+    // between them (PR 1048, task 9). The Fire column's ticking dots are a
+    // loading sign rather than a separator, and are fireProximity.ts's own.
+    // The basemap's credit parts its three credits with MapLibre's own pipe,
+    // the one the attribution control puts between sources, so the corner's
+    // line reads one way (record 0268); dropping it there means drawing the
+    // whole credit line ourselves. The controls summary in a desk's search
+    // pill is the one dot (TJ, 2026-12-11; record 0378): the window and the
+    // model share the pill with the field and its magnifier, so the dot
+    // parts them in less room than "to" or a comma, and `SUMMARY_DOT` in
+    // controlsSummary.ts is its one spelling.
+    name: 'no-separator-glyph',
+    files: APP_CODE,
+    ignores: [...TESTS, 'src/utils/fireProximity.ts', 'src/utils/basemapCredit.ts', 'src/utils/controlsSummary.ts'],
+    probe: 'src/components/ModelPicker.tsx',
+    ban: [
+      {
+        selector: 'Literal[value=/·| \\| /], TemplateElement[value.raw=/·| \\| /], JSXText[value=/·| \\| /]',
+        message: 'Set items apart with space, a quieter ink or a comma, never a separator glyph.',
+      },
+    ],
+  },
+  {
     // One parser of the header, strict to RFC 9110's delta-seconds; Open-Meteo
     // composes it with its own floor.
     name: 'retry-after-one-home',

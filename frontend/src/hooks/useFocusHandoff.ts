@@ -1,11 +1,11 @@
-import { useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 
 /**
  * Where the keyboard goes when the control holding it goes away (#576).
  *
  * A pressed button that unmounts, turns disabled or lands inside an `inert`
  * drawer takes the focus with it, and the browser parks it on `<body>`: the
- * next Tab starts again from the top of the page. Draw polygon, Analyze, Close
+ * next Tab starts again from the top of the page. Search by area, Analyze, Close
  * controls and every popover's last row all did that. The fix is the same in
  * each place, so it is one rule here: the control that REPLACES the pressed
  * one takes the focus, and only when the focus really was lost.
@@ -30,11 +30,17 @@ function unusable(el: Element): boolean {
   return !el.isConnected || el.closest('[inert]') !== null || el.matches(':disabled')
 }
 
-/** Focus was on something a reader put it on, and that thing can no longer hold it. */
-function focusOrphaned(): boolean {
+/**
+ * Focus was on something a reader put it on, and that thing can no longer
+ * hold it, or `el` is that thing and can hold it again: Analyze, disabled
+ * under the press while its run is up and enabled as it ends, takes back the
+ * keyboard the browser parked on `<body>`.
+ */
+function focusOrphaned(el: Element): boolean {
   const active = document.activeElement
   if (active && active !== document.body && !unusable(active)) return false
-  return lastFocused !== null && (active === lastFocused || unusable(lastFocused))
+  if (lastFocused === null) return false
+  return el === lastFocused || active === lastFocused || unusable(lastFocused)
 }
 
 /**
@@ -49,7 +55,7 @@ function focusOrphaned(): boolean {
  * and the results up and back down as the slide wound the scroll back out.
  */
 export function takeOrphanedFocus(el: HTMLElement | null): void {
-  if (el && !unusable(el) && focusOrphaned()) el.focus({ preventScroll: true })
+  if (el && !unusable(el) && focusOrphaned(el)) el.focus({ preventScroll: true })
 }
 
 /**
@@ -57,9 +63,23 @@ export function takeOrphanedFocus(el: HTMLElement | null): void {
  * when `when` turns true: the Analyze button as a run ends, a drawer's close
  * button as it opens, a popover's trigger as it closes. Layout rather than
  * passive, so the focus has landed before the browser paints the frame.
+ *
+ * At mount too, by default: the controls button that mounts as a finished
+ * run shuts the panel, or a field remounted under a new value, stands in the
+ * place of the control that went. `onTurnOnly` is for a control that mounts
+ * already in that state having replaced nothing: a popover's trigger, which
+ * mounts shut. The legend's score (i) is one, and it took the keyboard a
+ * finished run had orphaned from the button the run disabled (PR 1048).
  */
-export function useTakeOrphanedFocus(ref: RefObject<HTMLElement | null>, when: boolean): void {
+export function useTakeOrphanedFocus(
+  ref: RefObject<HTMLElement | null>,
+  when: boolean,
+  onTurnOnly = false,
+): void {
+  const was = useRef(onTurnOnly ? when : false)
   useLayoutEffect(() => {
-    if (when) takeOrphanedFocus(ref.current)
+    const turned = when && !was.current
+    was.current = when
+    if (turned) takeOrphanedFocus(ref.current)
   }, [when, ref])
 }

@@ -1,11 +1,15 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
+  orderByView,
+  searchPlaces,
+  searchView,
   parseCoordinates,
   boundsAround,
   boundsForPoints,
   placeFromNominatimRow,
   isPeakKind,
 } from './geocode'
+import { fakeResponse } from '../testSupport/fixtures'
 
 describe('parseCoordinates', () => {
   it('parses "lat, lon"', () => {
@@ -257,5 +261,48 @@ describe('what a searched place is called', () => {
 
   it('still humanizes underscores', () => {
     expect(row({ type: 'nature_reserve' }).kind).toBe('nature reserve')
+  })
+})
+
+// A search prefers the map's view (PR 1048): the pod forwards it to
+// Nominatim, and the browser puts the places inside it first.
+describe('searching from the map', () => {
+  const WASHINGTON = [-124.8, 45.5, -116.9, 49] as const
+  const at = (label: string, lat: number, lon: number) => ({ label, lat, lon })
+
+  it('sends a view the pod can read, and none it cannot', () => {
+    expect(searchView([-122, 47, -121, 48])).toEqual([-122, 47, -121, 48])
+    // A view panned a world over comes back onto the globe.
+    expect(searchView([238, 47, 239, 48])).toEqual([-122, 47, -121, 48])
+    // Over the antimeridian, or the whole world: nothing to prefer.
+    expect(searchView([175, -20, 185, -10])).toBeNull()
+    expect(searchView([-300, -80, 300, 80])).toBeNull()
+  })
+
+  it('puts the places in view first, the nearest its centre leading, and keeps the rest in order', () => {
+    const ordered = orderByView(
+      [at('Sugarloaf, New York', 41.3, -74.3), at('Sugarloaf, far edge', 48.9, -117), at('Sugarloaf, Arizona', 33.6, -111.6), at('Sugarloaf, central', 47.3, -120.8)],
+      WASHINGTON,
+    )
+    expect(ordered.map((p) => p.label)).toEqual([
+      'Sugarloaf, central',
+      'Sugarloaf, far edge',
+      'Sugarloaf, New York',
+      'Sugarloaf, Arizona',
+    ])
+    expect(orderByView([at('a', 1, 1)], null)).toEqual([at('a', 1, 1)])
+  })
+
+  describe('the request', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('carries the view as the route\'s bbox, and no bbox without one', async () => {
+      const fetched = vi.fn<(url: string) => Promise<Response>>(async () => fakeResponse([]))
+      vi.stubGlobal('fetch', fetched)
+      await searchPlaces('Sugarloaf', undefined, 10, WASHINGTON)
+      expect(String(fetched.mock.calls[0][0])).toContain('&bbox=-124.8000,45.5000,-116.9000,49.0000')
+      await searchPlaces('Sugarloaf')
+      expect(String(fetched.mock.calls[1][0])).not.toContain('bbox')
+    })
   })
 })

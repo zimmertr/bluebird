@@ -2,14 +2,16 @@ import { memo, useId, useMemo, useRef } from 'react'
 import { DestinationResult, SortBy } from '../types'
 import { FAMILY_KEYS, familyOf } from '../metrics'
 import { selectionState } from '../utils/chart/chartData'
-import { MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
+import { MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, groupEdges, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
 import { checkRunning, type FireProximityStatus, type FireWarning } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
 import type { PendingDestination } from '../utils/customList'
 import { geoKey } from '../utils/points'
 import { pendingChartRow, rankText, rowKeys } from '../utils/results/resultsCells'
 import { useChartBox } from '../hooks/useChartBox'
-import { TEXT } from '../styles'
+import { useStickyColumns } from '../hooks/useStickyColumns'
+import { SHARED_WINDOW, TEXT } from '../styles'
+import { longerThanAWeek, sharedBestWindow } from '../utils/score/bestWindow'
 import ResultsTableHeader from './ResultsTableHeader'
 import ResultsTableRow, { FireClock, NoteTargetsContext, type NoteTargets, PendingRow } from './ResultsTableRow'
 
@@ -28,6 +30,8 @@ interface Props {
   // The ranking the displayed rows are already in. Live on the client path,
   // where the panel re-derives the rows from the held field on every change.
   sortBy: SortBy
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore?: boolean
   // The detail-column sort: which non-ranking column the rows are read in, and
   // which way. Held by App rather than here since #125, because the CSV export
   // has to leave in the order that is on screen, and a component that keeps its
@@ -121,6 +125,7 @@ function ResultsTable({
   results,
   emptyReason,
   sortBy,
+  byScore = false,
   detailSortKey,
   detailSortDir,
   onDetailSort,
@@ -151,15 +156,23 @@ function ResultsTable({
   partialNote = null,
 }: Props) {
   // Memoized because every row is memoized on it.
-  const coloredGroup = useMemo(() => new Set<string>(FAMILY_KEYS[familyOf(sortBy)]), [sortBy])
+  // The family the report ranks by wears its colours; under the score (record
+  // 0359) none does, the Score column's cell being coloured whatever ranks.
+  const coloredGroup = useMemo(
+    () => new Set<string>(byScore ? [] : FAMILY_KEYS[familyOf(sortBy)]),
+    [sortBy, byScore],
+  )
   // The ranked metric's columns lead the table (right after #/Name/Elevation), so
   // the numbers the ranking was built from are the first thing read. Keyed on
   // the analyzed snapshot, like the cell colors — panel knob changes don't
   // reshuffle the displayed report. Defaults to all columns if none provided.
   const orderedColumns = useMemo(
-    () => columns ?? displayedColumns(pointSample, sortBy),
-    [columns, pointSample, sortBy],
+    () => columns ?? displayedColumns(pointSample, byScore ? null : sortBy),
+    [columns, pointSample, sortBy, byScore],
   )
+  // Where each metric's run of columns starts and ends, the line every row
+  // draws down (record 0388). Memoized because every row is memoized on it.
+  const edges = useMemo(() => groupEdges(orderedColumns), [orderedColumns])
 
   // One clock for both flag columns and the height-read cells, running while
   // ANY of them waits; each cell decides from its own state whether to show
@@ -207,9 +220,18 @@ function ResultsTable({
     return notes
   }, [orderedColumns, partialNote, terrainShown, noteTargets])
 
+  // The best window most of the rows share, named over the table (PR 1048,
+  // task 8). None for a single hour, which every row shares.
+  const sharedWindow = useMemo(
+    () => (pointSample ? null : sharedBestWindow(results, longerThanAWeek(results[0]?.series_times ?? times ?? []))),
+    [results, pointSample, times],
+  )
+
   // Every data cell is sized by the same widths the header resizes.
   const widths = columnWidths ?? NO_WIDTHS
   const tableRef = useRef<HTMLTableElement>(null)
+  // The stuck columns' offsets, measured off the header (record 0397).
+  useStickyColumns(tableRef, `${showChartCol}|${orderedColumns.map((c) => c.key).join(',')}`)
   const chartBox = useChartBox({ results, isCharted, onChartRange, onToggleChart })
   // Memoized with the rows: a key per destination, so a sort moves rows
   // rather than handing each position a different destination.
@@ -219,6 +241,11 @@ function ResultsTable({
     // No overflow here — the panel's scroll container in ResultsPanels.tsx owns both
     // axes so the horizontal scrollbar stays pinned to the visible bottom.
     <div>
+      {sharedWindow && (
+        <p className={SHARED_WINDOW.line}>
+          <span className={SHARED_WINDOW.key}>Best windows mostly:</span> {sharedWindow}
+        </p>
+      )}
       {/* The table's base type is set once here so every cell inherits it and
           only the ranked columns' inline colors override. */}
       {/* The browser suite finds the results by this rather than as the page's
@@ -248,6 +275,7 @@ function ResultsTable({
                   key={`pending-${d.latitude},${d.longitude}`}
                   destination={d}
                   columns={orderedColumns}
+                  edges={edges}
                   widths={widths}
                   chartBox={showChartCol ? chartBox : undefined}
                   charted={charted}
@@ -266,6 +294,7 @@ function ResultsTable({
                   row={row}
                   rank={rankText(row, i)}
                   columns={orderedColumns}
+                  edges={edges}
                   widths={widths}
                   coloredGroup={coloredGroup}
                   pointSample={pointSample}

@@ -1,8 +1,8 @@
-// Must trip: a notice box built outside the list, and the list's own box
+// Must trip: a message marked outside the list, and the list's own row
 // rendered from somewhere else.
 export const Panel = () => (
   <div>
-    <p className={NOTICE.warn}>Warning</p>
-    <MessageBox severity="warn" messages={[]} onDismiss={() => {}} />
+    <p className={MESSAGE_MARK.warn}>Warning</p>
+    <MessageRow message={{ key: 'k', text: 't', severity: 'warn' }} sheet={false} onDismiss={() => {}} />
   </div>
 )

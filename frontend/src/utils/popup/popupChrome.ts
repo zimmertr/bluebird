@@ -23,9 +23,9 @@
 // the panel's `BUTTON_ACCENT` itself (`popupButton`). It lives in utils, like
 // the popup bodies that compose it, because a string module is unit-testable
 // without pulling maplibre-gl into a node test.
-import { chevronMarkup, externalLinkMarkup, gripMarkup } from '../../iconPaths'
-import { BUTTON_ACCENT, CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_TITLE_ROW } from '../../styles'
-import { AGGREGATE, SEP } from '../../metrics'
+import { chevronMarkup, externalLinkMarkup, gripMarkup, infoMarkup } from '../../iconPaths'
+import { BUTTON_ACCENT, CARD, CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, TEXT } from '../../styles'
+import { AGGREGATE } from '../../metrics'
 import type { PopupGrid, PopupGridCell } from './popupRows'
 import { clamp, isFiniteNumber } from '../numbers'
 import { WARNING_MARK } from '../fireProximity'
@@ -62,25 +62,22 @@ const POPUP_FINE_SIZE = 'font-size:11px'
 const BOLD = 'font-weight:600'
 
 /**
- * The face a value is set in. Monospace, because that is what the results table
- * already does — every metric cell is mono there and only the name is sans — so
- * the same numbers look the same in both places, and a column of them lines up
- * on the decimal.
+ * The face a value is set in: the card's own, Inter, with every digit one
+ * width (record 0360). Values were set in the system monospace so a column of
+ * them lined up, which put a typewriter face beside labels in the sans on
+ * every card; tabular figures line the digits up the same way without a
+ * second face, as the results table's numbers have since record 0304.
  *
- * It is not the whole of the key/value split. The face alone was too quiet
- * to read as a split (TJ, 2026-09-14), so a section's row parts its halves
- * on colour and weight as well (`row`), and the grid parts its heads from
- * its values the same way (`metricGrid`).
+ * The face was never the whole of the key/value split, and is no part of it
+ * now. A section's row parts its halves on colour and weight (`row`), and
+ * the grid parts its heads from its values the same way (`metricGrid`).
  *
  * No value is bold but the ranked one: a bold value marks a favourite row
  * rather than a kind of text, which is what two VALUES wearing one by no rule
- * at all — precipitation's total and the AQI average, singled out since the
- * original implementation — read as.
- *
- * The stack is spelled out rather than left to a bare `monospace` keyword
- * because this markup is handed to MapLibre's setHTML.
+ * at all, precipitation's total and the AQI average, singled out since the
+ * original implementation, read as.
  */
-const VALUE_FACE = 'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
+const VALUE_FACE = 'font-variant-numeric:tabular-nums'
 
 /**
  * One "key: value" line in a section: the key semibold in the ink, the value
@@ -141,7 +138,7 @@ export const LABEL_COLOR = 'color:var(--popup-label)'
  *
  * The colon stays outside it: it is punctuation joining the two halves rather
  * than part of the name, and it reads better light between a weighted key
- * and a mono value than swept into either.
+ * and a lighter value than swept into either.
  */
 function rowKey(label: string): string {
   return `<span style="${INK_COLOR};${BOLD}">${label}</span>`
@@ -217,26 +214,24 @@ const ONE_LINE = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'
 export const FINE_COLOR = 'var(--popup-fine)'
 
 /**
- * A line of fine print: small, italic, stepped back. The overlay cards end
- * their body on one, because a date qualifies everything above it rather than
- * being another fact in the list: a fire's survey, a plume's imagery, a
- * closure's span. The text is escaped by the
- * caller.
- */
-export function fineprint(inner: string): string {
-  return `<span style="color:${FINE_COLOR};${POPUP_FINE_SIZE};font-style:italic">${inner}</span>`
-}
-
-/**
  * The fine print that ends a card whose source says when it measured: a
- * fire's survey, the snow analysis, the radar frame. Named by its source
- * where the card knows it, `NEXRAD radar: 10 min ago`, and `Updated:`
- * otherwise (TJ, 2026-11-03), so a section on a card that carries two says
- * whose time it is. `when` is markup the caller escaped, which lets a card
- * still waiting on its source stand a `pendingValue` there; `source` is too.
+ * fire's survey, the snow analysis, the radar frame, a ranked row's analysis.
+ * Named by its source where the card knows it, `NEXRAD radar: 10 min ago`,
+ * and `Updated:` otherwise (TJ, 2026-11-03), so a section on a card that
+ * carries two says whose time it is. Small, because a date qualifies
+ * everything above it rather than being another fact in the list. One italic
+ * line in the fine ink, which steps it back from the values, with only its
+ * name semibold, so the key still stands out (TJ, PR 1048, 2026-12-11; record
+ * 0391): set as a key in the ink and a value in the fine ink, upright, it read
+ * as one more fact (record 0387). `when` is markup the caller escaped, which
+ * lets a card still waiting on its source stand a `pendingValue` there;
+ * `source` is too.
  */
 export function updatedLine(when: string, source?: string): string {
-  return fineprint(`${source ?? 'Updated'}: ${when}`)
+  return (
+    `<span style="${POPUP_FINE_SIZE};font-style:italic;color:${FINE_COLOR}">` +
+    `<span style="${BOLD}">${source ?? 'Updated'}:</span> ${when}</span>`
+  )
 }
 
 /**
@@ -340,8 +335,8 @@ export function metaBand(lines: string[]): string {
 /**
  * A destination's facts under its name, on two lines (TJ, 2026-10-31, #832):
  * the coordinates alone, then the type, the elevation and the slope, parted
- * by a light dot (TJ, 2026-10-08), the app's one separator (`SEP`; record
- * 0222). A ranked result, a clicked basemap feature and a pending dot all
+ * by space alone (PR 1048, record 0366), where a light dot parted them
+ * before (TJ, 2026-10-08). A ranked result, a clicked basemap feature and a pending dot all
  * draw it, so the same mountain reads the same before and after an analysis
  * (TJ, 2026-10-14, #712); a fact the card does not have is left off rather
  * than filled in, and a line with no fact on it is left off whole.
@@ -350,9 +345,8 @@ export function metaBand(lines: string[]): string {
  * joined them: on one, a peak's line measured 372px with its slope, past the
  * 340px card, and the line never wraps.
  *
- * The dot is drawn in `FINE_COLOR`, which shows on the header band where
- * `RULE_COLOR` all but vanishes, and is hidden from a screen reader, which
- * hears the facts as a list; it is a divider, not a character to read.
+ * The gap is a space widened by padding, so a screen reader hears the facts
+ * as words apart and the eye sees them as a row of three.
  *
  * Neither line wraps. A latitude and a longitude are one value in two halves,
  * and breaking between them leaves a bare negative number on its own line
@@ -385,7 +379,7 @@ export function factsRow(
     ground,
   ].filter(Boolean)
   const line = (inner: string) => `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${inner}</div>`
-  return `${line(coords)}${facts.length ? line(facts.join(FACTS_DOT)) : ''}`
+  return `${line(coords)}${facts.length ? line(facts.join(FACTS_GAP)) : ''}`
 }
 
 /** A number in a facts line, in the face every value on a card wears. */
@@ -407,14 +401,195 @@ export function colorSwatch(color: string): string {
   return `<span aria-hidden="true" style="display:inline-block;width:0.8em;height:0.8em;vertical-align:-0.05em;border-radius:2px;margin-right:4px;background:${color};box-shadow:inset 0 0 0 1px var(--popup-swatch-edge)"></span>`
 }
 
-/** The light dot between two facts, which a screen reader skips. */
-const FACTS_DOT = `<span aria-hidden="true" style="color:${FINE_COLOR};padding:0 5px">${SEP}</span>`
+/**
+ * How strongly each loss's red stands over the band, largest loss first
+ * (record 0398): a step lighter each, so five segments side by side still
+ * part, and the lightest still reads off the band in both themes.
+ */
+const LOSS_SHADES = [100, 72, 52, 38, 28] as const
+/** The bar's height, and a row's under it. */
+const BREAKDOWN_BAR_PX = 18
+const BREAKDOWN_ROW_PX = 18
+/** From the bar to the first row, and between two rows: the lanes a line turns in. */
+const BREAKDOWN_TOP_PX = 12
+const BREAKDOWN_GAP_PX = 8
+/**
+ * A row's three cells at fixed widths, so every number ends at one x, which
+ * is where the lines run in: the swatch, the name (7em holds `Precipitation`
+ * at the body's 12px with room) and the points.
+ */
+const SWATCH_PX = 10
+const ROW_GAP_PX = 6
+const NAME_EM = 7
+const POINTS_EM = 2.25
+/** Where every row's points end, from the bar's left edge. */
+const POINTS_END = `(${SWATCH_PX + 2 * ROW_GAP_PX}px + ${NAME_EM + POINTS_EM}em)`
+/** The x a line turns down at when its segment stands over the names rather than past the points. */
+const PAST_POINTS = `(${POINTS_END} + 12px)`
+
+/**
+ * Where a score's points went (record 0398, replacing the line per factor of
+ * records 0361 and 0387): one bar a hundred wide, the score in its own colour
+ * and then a segment for each factor that took points, largest first, each a
+ * step lighter, so the bar is the sum the badge is. Under it one row per
+ * factor that took points, largest first, its swatch, its name and what it
+ * took (`-49`), and a thin line in the segment's colour from the segment down
+ * and into the right of its number, so the eye goes from a chunk of the bar to
+ * the number it is. A factor that cost nothing, or that the forecast never
+ * answered, has no row (TJ, PR 1048, 2026-12-11).
+ *
+ * The rows go largest first, as the segments do left to right, so a line only
+ * ever runs left of every line after it, and none cross. A segment whose
+ * middle stands over the names goes round by the lane above its row, past the
+ * points, and in from the right. Each line is up to four hairlines placed by
+ * `calc`, from the segment's middle (a share of the bar, less the 1px gaps
+ * before it) to the fixed end of the points, so nothing is measured. The
+ * score's number stands in its segment where it fits, in the badge's ink; a
+ * loss's number is its row's, because the red's lighter steps cannot carry a
+ * number at 4.5:1. The bar and the lines are hidden from a screen reader,
+ * which hears each row's name and points.
+ */
+export function scoreBreakdown(
+  score: number,
+  fill: string,
+  ink: string,
+  losses: readonly { label: string; points: number }[],
+  lossColor: string,
+): string {
+  const taken = losses
+    .filter((l) => l.points > 0)
+    .map((l, i) => ({ ...l, i }))
+    .sort((a, b) => b.points - a.points || a.i - b.i)
+  const shade = (j: number) => `color-mix(in srgb, ${lossColor} ${LOSS_SHADES[Math.min(j, LOSS_SHADES.length - 1)]}%, ${SECTION_BAND_COLOR})`
+  const segments = [
+    ...(score > 0 ? [{ share: score, color: fill, text: String(score) }] : []),
+    ...taken.map((l, j) => ({ share: l.points, color: shade(j), text: '' })),
+  ]
+  const gaps = segments.length - 1
+  // A number fits where its share of a bar at least 300px wide holds its digits.
+  const fits = (share: number, text: string) => share * 3 >= text.length * 7 + 8
+  const bar = segments
+    .map(
+      ({ share, color, text }) =>
+        `<span style="flex:${share} 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:${color};color:${ink};font-size:11px;${BOLD};${VALUE_FACE}">${text && fits(share, text) ? text : ''}</span>`,
+    )
+    .join('')
+  let before = score > 0 ? score : 0
+  let index = score > 0 ? 1 : 0
+  const lines: string[] = []
+  const rows: string[] = []
+  taken.forEach((l, j) => {
+    const color = shade(j)
+    // The segment's middle: its share of the bar less the gaps' share, plus the gaps before it.
+    const mid = before + l.points / 2
+    const x = `(${mid}% + ${index - (mid * gaps) / 100}px)`
+    before += l.points
+    index += 1
+    const top = BREAKDOWN_BAR_PX + BREAKDOWN_TOP_PX + j * (BREAKDOWN_ROW_PX + BREAKDOWN_GAP_PX)
+    const lane = top - (j === 0 ? BREAKDOWN_TOP_PX : BREAKDOWN_GAP_PX) / 2
+    const middle = top + BREAKDOWN_ROW_PX / 2
+    const turn = `max(${x}, ${PAST_POINTS})`
+    const line = (box: string, edge: 'left' | 'top') =>
+      `<span style="position:absolute;${box};border-${edge}:1px solid ${color}"></span>`
+    lines.push(
+      line(`left:calc${x};top:${BREAKDOWN_BAR_PX}px;height:${lane - BREAKDOWN_BAR_PX}px`, 'left') +
+        line(`left:calc${x};top:${lane}px;width:calc(${turn} - ${x})`, 'top') +
+        line(`left:${turn};top:${lane}px;height:${middle - lane}px`, 'left') +
+        line(`left:calc(${POINTS_END} + 4px);top:${middle}px;width:calc(${turn} - ${POINTS_END} - 4px)`, 'top'),
+    )
+    rows.push(
+      `<span aria-hidden="true" style="width:${SWATCH_PX}px;height:${SWATCH_PX}px;border-radius:2px;background:${color}"></span>` +
+        `<span style="${INK_COLOR};${ONE_LINE}">${l.label}</span>` +
+        `<span style="${VALUE_FACE};${INK_COLOR};${BOLD};text-align:right">-${l.points}</span>`,
+    )
+  })
+  const table = rows.length
+    ? `<div style="display:grid;grid-template-columns:${SWATCH_PX}px ${NAME_EM}em ${POINTS_EM}em;grid-auto-rows:${BREAKDOWN_ROW_PX}px;column-gap:${ROW_GAP_PX}px;row-gap:${BREAKDOWN_GAP_PX}px;align-items:center;padding-top:${BREAKDOWN_TOP_PX}px">${rows.join('')}</div>` +
+      `<div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">${lines.join('')}</div>`
+    : ''
+  return (
+    `<div style="position:relative;${POPUP_BODY_SIZE}">` +
+    `<div aria-hidden="true" style="display:flex;gap:1px;height:${BREAKDOWN_BAR_PX}px;border-radius:4px;overflow:hidden;background:${SECTION_BAND_COLOR}">${bar}</div>` +
+    table +
+    `</div>`
+  )
+}
+
+/** The score's badge number: a step over the title, so it is the first thing the section says. */
+const BADGE_SIZE = 'font-size:16px'
+
+/**
+ * A score as a badge in its own colour (record 0366), as the table's score
+ * cell is: `fill` is the score's colour and `ink` the black or white that
+ * reads better on it (`scoreBadgeInk`), both from `colors.ts`.
+ */
+export function scoreBadge(score: number, fill: string, ink: string): string {
+  return (
+    `<span style="display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:2.25em;height:1.75em;` +
+    `padding:0 6px;border-radius:6px;background:${fill};color:${ink};${BADGE_SIZE};${BOLD};${VALUE_FACE}">${score}</span>`
+  )
+}
+
+/**
+ * The head of the score section: the badge, then the best window's label over
+ * its day and hours, `Best window` / `Sat, Dec 12, 8 AM to 4 PM`. The two are a
+ * key and its value, so they step as a row's do (`row`): the key semibold in
+ * the ink, the value regular in the label's quieter colour. They stood the
+ * other way round, a grey key over a bold value, until TJ held every key and
+ * value to one rule on 2026-12-11 (record 0383). `when` is markup the caller
+ * escaped, or null where the score has no stretch to name.
+ */
+export function scoreHead(badge: string, label: string, when: string | null): string {
+  const window = when
+    ? `<div style="display:flex;flex-direction:column;min-width:0"><span style="${POPUP_FINE_SIZE};${BOLD};${INK_COLOR}">${label}</span>` +
+      `<span style="${LABEL_COLOR};${ONE_LINE}">${when}</span></div>`
+    : ''
+  return `<div style="display:flex;align-items:center;gap:10px;min-width:0">${badge}${window}</div>`
+}
+
+/** One hour on the score strip: its score, its colour, and whether it is in the best stretch. */
+export interface StripHour {
+  score: number
+  color: string
+  best: boolean
+}
+
+/** How tall the strip stands, the bars' full height. */
+const STRIP_HEIGHT_PX = 24
+
+/**
+ * Every daylight hour in the window as a bar, grouped by day (record 0366):
+ * each as tall as its score out of 100 and in its colour, and the best
+ * stretch underlined in the ink, so the reader sees where the badge's hours
+ * fall among the rest. Each day is as wide as its hours, so every bar is one
+ * width. Hidden from a screen reader, which hears the best window named in
+ * words above it.
+ */
+export function hourStrip(days: readonly (readonly StripHour[])[]): string {
+  const shown = days.filter((day) => day.length > 0)
+  if (shown.length === 0) return ''
+  const bar = ({ score, color, best }: StripHour) =>
+    `<span style="flex:1 1 0;min-width:1px;display:flex;flex-direction:column;justify-content:flex-end;height:100%">` +
+    `<span style="height:max(2px,${clamp(score, 0, 100)}%);border-radius:1px;background:${color}"></span>` +
+    `<span style="height:2px;margin-top:2px;background:${best ? 'var(--popup-ink)' : 'transparent'}"></span></span>`
+  const day = (hours: readonly StripHour[]) =>
+    `<span style="flex:${hours.length} 1 0;min-width:0;display:flex;gap:1px;height:100%">${hours.map(bar).join('')}</span>`
+  return `<div aria-hidden="true" style="display:flex;gap:4px;height:${STRIP_HEIGHT_PX + 4}px;margin:6px 0">${shown.map(day).join('')}</div>`
+}
+
+
+/**
+ * Between two facts: a space and a little more, with no mark in it (PR 1048,
+ * record 0366). The facts are each a word or a number, so the room alone
+ * parts them, and a screen reader hears the space.
+ */
+const FACTS_GAP = `<span style="padding:0 4px"> </span>`
 
 /**
  * An overlay's facts line: what kind of thing it is, in the Layers menu's own
- * word for it, and the one figure that identifies it, parted by the dot a
- * destination's facts wear (#738, TJ 2026-10-16). `Wildfire · 138,285 acres`
- * under a fire's name reads the way `Peak · 7,000 ft` does under a summit's.
+ * word for it, and the one figure that identifies it, parted by the gap a
+ * destination's facts wear (#738, TJ 2026-10-16). `Wildfire 138,285 acres`
+ * under a fire's name reads the way `Peak 7,000 ft` does under a summit's.
  *
  * Unlike a destination's it may be cut with an ellipsis: a route name or a
  * satellite is third-party text with no bound on its length, where a
@@ -422,7 +597,7 @@ const FACTS_DOT = `<span aria-hidden="true" style="color:${FINE_COLOR};padding:0
  * caller has escaped; an empty one is left off.
  */
 export function factsLine(parts: readonly (string | null | undefined)[]): string {
-  return `<div style="${ONE_LINE}">${parts.filter(Boolean).join(FACTS_DOT)}</div>`
+  return `<div style="${ONE_LINE}">${parts.filter(Boolean).join(FACTS_GAP)}</div>`
 }
 
 /**
@@ -448,8 +623,8 @@ export function bodyLines(lines: readonly (string | null | undefined)[]): string
  * number lands.
  *
  * `widthCh` is the widest value the bar stands for, in characters: a `ch` of
- * the face the bar stands in, which in a row is the values' mono face, where
- * a ch is exactly one character. A bar as wide as the widest answer keeps the
+ * the face the bar stands in, where a ch is one digit's width, since the
+ * values' figures are tabular. A bar as wide as the widest answer keeps the
  * card from widening when the answer lands (TJ, 2026-11-04), as `widestName`
  * keeps it for a name. With none it is 3.5em, for a bar whose room something
  * else keeps, a name in `widestName`'s cell.
@@ -483,10 +658,23 @@ export interface CardSection {
   layer: string
   /** What is there, after the layer and a colon: `Bolt Creek`. Markup the caller escaped; none for a heading that is the layer alone. */
   name?: string
+  /**
+   * What the section is set to, after the layer and a colon while it is
+   * folded and gone while it is open, as a section of the controls card
+   * reads (`PanelSection`, record 0417): the score, `15`, which the open
+   * body shows in full. A `name` stands either way: a layer's reading, which
+   * no body repeats, and the forecast's model. Markup the caller escaped.
+   */
+  summary?: string
   /** Whether it is a warning (`PointSection.warning`): the amber band and the warning mark. */
   warning?: boolean
   /** Where the name links out, and what a screen reader hears for the glyph. */
   link?: { href: string; label: string } | null
+  /**
+   * A button beside the name that explains the section (record 0366): the
+   * attribute the map finds it by, written whole, and its accessible name.
+   */
+  info?: { attr: string; label: string } | null
   /** Whether its body shows. */
   open: boolean
   /** The body under the name: the rows, the fine print, a grid. Drawn only while open. */
@@ -494,13 +682,17 @@ export interface CardSection {
 }
 
 /**
- * A section's heading text: the layer's word and its colon semibold, the
- * name after it regular, both in the ink (TJ, 2026-11-03), so the eye finds
- * which layer spoke before what it said. Exported for the tests that find a
- * heading in a card's markup. Both parts are markup the caller escaped.
+ * A section's heading text: the layer's word and its colon semibold in the
+ * ink, the name after it regular in the label's ink (TJ, 2026-11-03; the
+ * name took the quieter ink 2026-12-11, record 0387), so the eye finds which
+ * layer spoke before what it said, as every key and value does (record
+ * 0383). Exported for the tests that find a heading in a card's markup. Both
+ * parts are markup the caller escaped.
  */
 export function sectionHeading(layer: string, name?: string): string {
-  return name ? `<span style="${BOLD}">${layer}:</span> ${name}` : `<span style="${BOLD}">${layer}</span>`
+  return name
+    ? `<span class="${CARD_SECTION.name}">${layer}:</span> <span class="${TEXT.caption}">${name}</span>`
+    : `<span class="${CARD_SECTION.name}">${layer}</span>`
 }
 
 /**
@@ -530,20 +722,43 @@ export function sectionHeading(layer: string, name?: string): string {
  * rather than a word of the app's own; it wears the glyph ink the band's
  * link-out does and lights the same way under a pointer (`map.css`,
  * `data-popup-glyph`), and `CARD_FOLD` in `styles.ts` gives it its box and
- * its focus ring. A folded section is its heading and nothing under it.
+ * its focus ring. A folded section shows its heading alone, and keeps its
+ * body in the markup at no height, unseen and out of the reading order, so
+ * the card is as wide as its widest section folded or open: a card that
+ * opened with its forecast folded was the score's width, and its grid opened
+ * cut off at the right (the maintainer, 2026-12-11). The body stands between
+ * `FOLDED_START` and `FOLDED_END`, which a node test drops to read what is
+ * shown.
  */
-export function cardSection({ key, layer, name, warning = false, link = null, open, body }: CardSection): string {
+export function cardSection({ key, layer, name, summary, warning = false, link = null, info = null, open, body }: CardSection): string {
   const fill = warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR
   const mark = warning ? `<span style="${WARNING_SLOT}">${WARNING_MARK}</span>` : ''
-  const text = `<div style="flex:1;min-width:0;${INK_COLOR};${ONE_LINE}">${sectionHeading(layer, name)}</div>`
+  // With an info button the name keeps its own width and the button stands
+  // right after it, the fold still at the band's far edge. The button's box
+  // pulls back over the row's gap, so its glyph stands a space's width after
+  // the name, inside the box's own padding (record 0387).
+  const text = `<div style="${info ? 'flex:0 1 auto' : 'flex:1'};min-width:0;${ONE_LINE}">${sectionHeading(layer, name ?? (open ? undefined : summary))}</div>`
+  const about = info
+    ? `<button type="button" ${info.attr} data-popup-glyph class="${CARD_FOLD}" aria-label="${info.label}" ` +
+      `style="color:${HEADER_ICON_COLOR};margin-left:-6px;margin-right:auto">${infoMarkup()}</button>`
+    : ''
   const fold =
     `<button type="button" ${CARD_FOLD_ATTR}="${key}" data-popup-glyph class="${CARD_FOLD}" ` +
     `aria-expanded="${open}" aria-label="${layer}" style="color:${HEADER_ICON_COLOR}">${chevronMarkup(!open)}</button>`
+  // The controls card's section heading (`CARD_SECTION`, record 0416): the
+  // 32px row on the heading band, run over the body's sides to the card's
+  // edges, the name in its type.
   const heading =
-    `<div style="display:flex;align-items:center;gap:6px;min-height:24px;margin:0 -${BODY_SIDE};padding:0 ${BODY_SIDE};background:${fill}">` +
-    `${mark}${text}${link ? linkIcon(link) : ''}${fold}</div>`
-  return `${heading}${open ? `<div style="padding-top:${SECTION_BODY_GAP}">${body}</div>` : ''}`
+    `<div class="${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}" style="background:${fill}">` +
+    `${mark}${text}${about}${link ? linkIcon(link) : ''}${fold}</div>`
+  return open
+    ? `${heading}<div class="${CARD_SECTION.body}">${body}</div>`
+    : `${heading}<div aria-hidden="true" style="height:0;overflow:hidden;visibility:hidden">${FOLDED_START}${body}${FOLDED_END}</div>`
 }
+
+/** What brackets a folded section's unseen body (`cardSection`). */
+export const FOLDED_START = '<!--folded-->'
+export const FOLDED_END = '<!--/folded-->'
 
 /**
  * The fill under a section's heading: the header band's, so a heading reads
@@ -565,12 +780,6 @@ export const WARNING_BAND_COLOR = 'var(--popup-warn-band)'
  * warning heading whatever the name after it does.
  */
 const WARNING_SLOT = 'flex:none;width:1.5em;text-align:center;line-height:1'
-
-/** The body's sides, which a heading runs through to reach the card's edges. */
-const BODY_SIDE = '10px'
-
-/** Between a section's heading and the body under it. */
-const SECTION_BODY_GAP = '4px'
 
 /** Between one section and the next: the card's surface, which the two bands stand apart on. */
 export const SECTION_GAP = '8px'
@@ -620,7 +829,7 @@ export function widestName(shown: string, every: readonly string[]): string {
  * widest numbers (`RESULT_POPUP_MAX_WIDTH_PX`). A line with one value, a
  * family narrowed to a single column, may break its longer label rather than
  * push the card wider. Numbers never wrap and are right-aligned, so a column
- * lines up on its last digit in the mono face, the way the table's do.
+ * lines up on its last digit in tabular figures, the way the table's do.
  *
  * A number that links is underlined in the card's ink (`popupLink`), which
  * is how the results table marks the same number (`TABLE.valueLink`).
@@ -636,7 +845,7 @@ export function widestName(shown: string, every: readonly string[]): string {
  *
  * Key and value part as a section's row does (TJ, 2026-11-04): every head,
  * the families down the side and the aggregates across the top, is the ink
- * at 600, and every value the label grey at 400 in the mono face, where a
+ * at 600, and every value the label grey at 400 in tabular figures, where a
  * grey head over a value in the ink read as inverted. `compact` narrows every band's inset and the
  * label's gap to fit a map too narrow for the widest grid at full inset
  * (`compactGrid`).
@@ -758,11 +967,19 @@ export const GRID_COMPACT_LABEL_GAP_PX = 6
  * Compact, the same grid is 325.4px, and 318.2px with a two-digit total, which
  * is what a 360px phone's 320px of body holds. A change to the grid's
  * columns, insets or type re-measures these. `e2e/popupFit.spec.ts` holds the
- * built card to them with the Mac's wider fonts emulated.
+ * built card to them with the label at its widest.
+ *
+ * The numbers were measured in the monospace they wore until record 0360, at
+ * 7.225px a character. In the app's face with tabular figures each is a
+ * little narrower (`10,600` is 42.13px against 43.35px, `123.456` 49.91px
+ * against 50.57px, computed from the font file's advances 2026-12-08), so
+ * these stand as ceilings.
  */
 export const WIDEST_GRID_PX = 360
-/** The result card's body padding a side, `popupCard`'s 10px. */
-export const RESULT_CARD_PAD_PX = 10
+/** The result card's body padding a side, `CARD.side`'s 16px (record 0416). */
+export const RESULT_CARD_PAD_PX = 16
+/** The same on a map under 412px, where the grid takes its compact insets (`CARD.narrow`). */
+export const RESULT_CARD_NARROW_PAD_PX = 10
 
 /**
  * Whether a result card on a map this wide takes the compact insets: when its
@@ -883,7 +1100,8 @@ export function bodyContentHeight(body: HTMLElement): number {
  * Width is still set by the coordinate row — the longest line either popup can
  * hold and the one that must not wrap — but the data sets at 12px now rather
  * than 13, which buys back most of the room it was costing: "Coordinates: "
- * runs about 80px and a five-decimal pair in the monospace face about 144px,
+ * runs about 80px and a five-decimal pair about 144px in the monospace face
+ * the values wore until record 0360 (narrower in Inter),
  * so the text needs ~224px inside the card's padding and the lane kept clear
  * for the close button.
  *
@@ -898,18 +1116,19 @@ export function bodyContentHeight(body: HTMLElement): number {
  * held that a tall card was easier to live with than one scrolled inside a
  * map that itself scrolls; on a phone the tall card covered the controls.
  */
-export const POPUP_MAX_WIDTH_PX = 280
+export const POPUP_MAX_WIDTH_PX = 292
 
 /**
- * How wide a ranked destination's popup may get: 381px, or the map less 10px
+ * How wide a ranked destination's popup may get: 393px, or the map less 10px
  * a side where the map is narrower (TJ, 2026-10-08; 366px until the card took
- * the app's wider face, 2026-10-22, and 374px until its grid's row heads went
- * to 600). The last 7px are the bold heads' cost: `Precipitation (in/hr)`
- * measured 115.52px at 600 against 109.03px at 400 (Chrome on macOS,
- * 2026-11-04).
+ * the app's wider face, 2026-10-22, 374px until its grid's row heads went
+ * to 600, and 381px until the card's body took the controls card's 16px
+ * sides for its 10px, record 0416, 2026-12-11). The 7px before that are the
+ * bold heads' cost: `Precipitation (in/hr)` measured 115.52px at 600 against
+ * 109.03px at 400 (Chrome on macOS, 2026-11-04).
  *
  * Its grid is wider than any other popup's, `WIDEST_GRID_PX`, and the body
- * has the card less 10px a side. On a 360px phone the card is 340px, 94% of
+ * has the card less 16px a side. On a 360px phone the card is 340px, 94% of
  * the map, which reverses the four-fifths share `popupWidth` keeps for the
  * other popups; TJ accepted the cost for one grid over two. There the bands
  * take their compact insets (`compactGrid`) and a two-digit total fits; only
@@ -922,7 +1141,7 @@ export const POPUP_MAX_WIDTH_PX = 280
  * section's heading, and only a heading longer than the cap is cut with its
  * ellipsis (`popupCard`).
  */
-export const RESULT_POPUP_MAX_WIDTH_PX = 381
+export const RESULT_POPUP_MAX_WIDTH_PX = 393
 
 /**
  * The narrowest any card on the map is, whatever the map's width (#832, TJ
@@ -1010,6 +1229,14 @@ export interface PopupCard {
   body?: string
   /** One button (`cardButton`), at the end of the title row, left of the ×. */
   action?: string
+  /**
+   * The card's foot, under the body and outside its scroll, on a rule
+   * (`CARD.foot`, record 0416): a ranked card's `Analyzed:` line, which
+   * belongs to the score as much as to the forecast, so it stays whichever
+   * is folded (record 0366). Markup the caller escaped, usually an
+   * `updatedLine`.
+   */
+  foot?: string
 }
 
 /**
@@ -1073,24 +1300,28 @@ export interface PopupCard {
  * on the band's end on a card with no body, where the close lane keeps the
  * facts clear of it.
  */
-export function popupCard({ title, link = null, meta = '', body = '', action = '' }: PopupCard): string {
+export function popupCard({ title, link = null, meta = '', body = '', action = '', foot = '' }: PopupCard): string {
+  // The body's sides and the foot are the controls card's (`CARD`, record
+  // 0416). A card with a foot ends on it, the grip standing over the foot's
+  // end, so its body keeps no room of its own for the grip.
   const content = body
-    ? `<div ${POPUP_BODY_ATTR} class="${CARD_BODY_END}" style="${POPUP_BODY_SIZE};padding-top:8px;padding-left:${BODY_SIDE};padding-right:${BODY_SIDE};box-sizing:border-box;overflow-x:auto">${body}</div>`
+    ? `<div ${POPUP_BODY_ATTR} class="${CARD.side} ${CARD.narrow} pt-2 ${foot ? '' : CARD_BODY_END}" style="${POPUP_BODY_SIZE};box-sizing:border-box;overflow-x:auto">${body}</div>`
     : ''
+  const footer = foot ? `<div class="${CARD.foot} ${CARD.narrow}">${foot}</div>` : ''
   const button = action ? `<span style="display:flex;flex:none;margin-left:auto;margin-right:${ACTION_CLEAR}">${action}</span>` : ''
   // A band with a body under it ends on a rule and a shadow, its bottom
   // corners square against the body. A card with no body is its band alone,
   // rounded at every corner as the card is, with nothing under it to rule
   // off: square corners and an edge there read as a foot hanging off the
   // card (TJ, 2026-11-04).
-  const end = body
-    ? `border-bottom:1px solid ${HEADER_EDGE_COLOR};box-shadow:0 1px 3px ${HEADER_SHADOW_COLOR};border-radius:8px 8px 0 0`
-    : 'border-radius:8px'
+  // The head band (`CARD.head`), its corners the card's; a card with no body
+  // is its band alone, every corner rounded and nothing under it to rule off.
+  const head = body ? CARD.head : CARD.headAlone
   return `<div style="${POPUP_LEADING};position:relative;min-width:${POPUP_MIN_WIDTH_PX}px">
-    <div style="background:${HEADER_BAND_COLOR};${end};padding:${CLOSE_INSET} var(--popup-close-lane, 2rem) 8px 10px">
+    <div class="${head} pl-4 @max-[412px]:pl-2.5 pb-2" style="padding-top:${CLOSE_INSET};padding-right:var(--popup-close-lane, 2rem)">
       <div class="${CARD_TITLE_ROW}" style="${TITLE_ROW}"><strong style="${TITLE_TEXT}">${title}</strong>${link ? linkIcon(link) : ''}${button}</div>
       ${meta}
-    </div>${content}${resizeHandle()}
+    </div>${content}${footer}${resizeHandle()}
   </div>`
 }
 
@@ -1149,11 +1380,12 @@ const TITLE_TEXT = `min-width:0;${BOLD};${ONE_LINE}`
  * of the panel's rule and the shade the app's scroll shadows wear (TJ,
  * 2026-10-08, option H of eight). It replaced a sky-100 band, which was the
  * one light blue surface in an app of slate, and sky is the accent that says
- * a thing acts. Every text on it is pinned in `styles.test.ts`.
+ * a thing acts. Drawn by `CARD.head` since record 0416; these name its fill
+ * and edge for the measurements in `styles.test.ts`, which pin every text on
+ * it.
  */
 export const HEADER_BAND_COLOR = 'var(--popup-band)'
 export const HEADER_EDGE_COLOR = 'var(--popup-line)'
-const HEADER_SHADOW_COLOR = 'var(--popup-shadow)'
 
 /**
  * The link-out glyph on the band, in the label grey at rest, as the results

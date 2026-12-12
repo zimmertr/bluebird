@@ -137,3 +137,33 @@ export function gripMarkup(): string {
     `</svg>`
   )
 }
+
+/**
+ * The (i) that opens what the Bluebird score is (record 0366): a ring, its
+ * stem and its dot. Drawn twice for the chevron's reason, on a card's score
+ * heading as markup and wherever else the app explains itself as an element.
+ */
+export const INFO = {
+  viewBox: '0 0 24 24',
+  strokeWidth: 2,
+  linecap: 'round',
+  ring: { cx: 12, cy: 12, r: 9 },
+  stem: { x1: 12, y1: 11, x2: 12, y2: 16.5 },
+  dot: { x1: 12, y1: 7.5, x2: 12, y2: 7.5 },
+} as const
+
+/** The glyph's size on a card's heading: the chevron's, so the two read as one row of controls. */
+export const INFO_PX = 16
+
+export function infoMarkup(): string {
+  const { viewBox, strokeWidth, linecap, ring, stem, dot } = INFO
+  return (
+    `<svg viewBox="${viewBox}" fill="none" stroke="currentColor" ` +
+    `stroke-width="${strokeWidth}" stroke-linecap="${linecap}" ` +
+    `width="${INFO_PX}" height="${INFO_PX}" aria-hidden="true">` +
+    `<circle cx="${ring.cx}" cy="${ring.cy}" r="${ring.r}" />` +
+    `<line x1="${stem.x1}" y1="${stem.y1}" x2="${stem.x2}" y2="${stem.y2}" />` +
+    `<line x1="${dot.x1}" y1="${dot.y1}" x2="${dot.x2}" y2="${dot.y2}" />` +
+    `</svg>`
+  )
+}

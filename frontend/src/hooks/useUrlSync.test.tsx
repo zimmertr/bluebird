@@ -5,19 +5,22 @@ import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { DEFAULT_SELECTION } from '../utils/calendar/calendar'
 import { NO_CONSTRAINTS } from '../utils/constraints'
 import { DEFAULT_LIMIT, DEFAULT_SORT } from '../utils/urlState'
-import { metricsFor } from '../utils/chart/chartData'
+import { DEFAULT_CHART } from '../utils/chart/chartData'
 
+const NO_LISTS: UrlSyncInputs['presetLists'] = []
+const NO_AREAS: UrlSyncInputs['areas'] = []
+const NO_NAMES: string[] = []
 const NO_TYPES: UrlSyncInputs['destinationTypes'] = []
 const NO_MODELS: UrlSyncInputs['comparedModels'] = []
 const NO_PLACES: UrlSyncInputs['places'] = []
 const NO_KEYS: UrlSyncInputs['removedKeys'] = new Set()
 const DEBOUNCE_MS = 400
-const DEFAULT_CHART = metricsFor(DEFAULT_SORT)
 
 // Every input at its default, so the link is the bare path.
 function inputs(over: Partial<UrlSyncInputs> = {}): UrlSyncInputs {
   return {
-    polygon: null,
+    areas: NO_AREAS,
+    areaNames: NO_NAMES,
     destinationTypes: NO_TYPES,
     includeUnnamedPeaks: false,
     selection: DEFAULT_SELECTION,
@@ -25,11 +28,13 @@ function inputs(over: Partial<UrlSyncInputs> = {}): UrlSyncInputs {
     comparedModels: NO_MODELS,
     sortBy: DEFAULT_SORT,
     sortDesc: false,
+    byScore: true,
+    tripHours: 8,
     rowKeys: DEFAULT_FAMILY_KEY,
     constraints: NO_CONSTRAINTS,
     limit: DEFAULT_LIMIT,
     customCsv: '',
-    presetList: null,
+    presetLists: NO_LISTS,
     showWildfires: false,
     showAreaClosures: false,
     showTrailClosures: false,

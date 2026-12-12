@@ -222,7 +222,7 @@ export default function LayersPopover({
   const buttonRef = useRef<HTMLButtonElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const closing = useExit(open && !sheet, cardRef, buttonRef)
-  useTakeOrphanedFocus(buttonRef, !open)
+  useTakeOrphanedFocus(buttonRef, !open, true)
   // Watched while the card is going too, so its grey rows do not light up as
   // it fades.
   const outOfView = useLayerReach(mapRef, coverage, open || closing)
@@ -565,7 +565,7 @@ export default function LayersPopover({
         <div
           ref={cardRef}
           data-state={closing ? 'closing' : 'open'}
-          className={`${SURFACE_CHIP_CARD.menu} ${MAP_CHIP_MENU} ${CHIP_CARD_W.menu}`}
+          className={`${SURFACE_CHIP_CARD.menu} ${MAP_CHIP_MENU} ${CHIP_CARD_W.menu} overflow-y-auto overscroll-contain`}
           data-tour="layers-menu"
         >
           {rows}

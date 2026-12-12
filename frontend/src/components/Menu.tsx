@@ -1,7 +1,7 @@
 import { Fragment, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import type { PopoverBox } from '../utils/listbox'
-import { matchesSearch, nextActiveIndex, optionDomId } from '../utils/listbox'
+import { matchesSearch, nextActiveIndex, optionDomId, pointerMoved } from '../utils/listbox'
 import { usePopover } from '../hooks/usePopover'
 import { MENU, MENU_BROWSE, MENU_CHEVRON, MENU_TRIGGER, SR_ONLY } from '../styles'
 import BottomSheet from './BottomSheet'
@@ -117,7 +117,9 @@ interface MenuButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
  * record 0251). The shape is the one thing a call site picks; whatever it adds
  * in `className` is layout and width, never a colour or a state, which the
  * linter's `style-trigger-no-look` fails. Every button with `aria-expanded` in
- * the app is one of these but the message badge (`style-menu-trigger`).
+ * the app is one of these but Analyze's count half (record 0377) and a section's heading in a
+ * desk's controls card, which opens its section in place and no menu
+ * (`style-menu-trigger`).
  */
 export function MenuButton({ shape, open, chevron = true, chevronClassName, className, children, ref, ...rest }: MenuButtonProps) {
   return (
@@ -252,7 +254,7 @@ export function MenuSelect<V extends string>({
         // Centred, as the model picker centres its label: every field in the
         // panel's control column reads the same way. It was `text-left` until
         // 2026-11-03, which the aggregate's and the chart's fields never showed,
-        // each being sized to its longest label, and the Coordinate list field,
+        // each being sized to its longest label, and the Search by list menu,
         // then a `MenuSelect` at the column's width, did (the maintainer).
         className={`${className} text-center`}
       >
@@ -286,7 +288,7 @@ export function MenuSelect<V extends string>({
                 id={optionDomId(listId, option.value)}
                 role="option"
                 aria-selected={option.value === value}
-                onPointerEnter={() => setActive(i)}
+                onPointerMove={(e) => pointerMoved(e) && setActive(i)}
                 onClick={() => pick(i)}
                 className={`${MENU.option} ${option.icon ? MENU.glyphRow : ''} ${i === active ? MENU.active : ''} ${
                   option.value === value ? MENU.current : ''
@@ -336,12 +338,10 @@ interface MenuBrowseProps {
    * screen reader hears nothing the screen does not show.
    */
   labelledBy?: string
-  /** The picked row's id, `other`'s value, or anything else for neither. */
+  /** The picked row's id, or anything else for none. */
   value: string
   items: readonly BrowseItem[]
   groups: readonly BrowseGroup[]
-  /** The one row that is no item, last and under a rule: `Custom coordinates`. */
-  other: { value: string; label: string }
   onChange: (value: string) => void
   /** The starred rows' ids, in the order the Starred group shows them. */
   starred: readonly string[]
@@ -352,6 +352,13 @@ interface MenuBrowseProps {
   widthRef: React.RefObject<HTMLElement | null>
   /** A phone: the menu opens in a bottom sheet headed by `label` (record 0252). */
   sheet?: boolean
+  /**
+   * What the trigger shows in place of a field holding the pick: the
+   * Destinations section's `Search by list` (record 0355), a tile that adds a
+   * list rather than a field that holds one. It names the trigger, which
+   * wears the `tile` shape and no chevron.
+   */
+  face?: ReactNode
 }
 
 // The words on the menu itself, approved on 2026-11-05 (#848).
@@ -365,10 +372,10 @@ const BROWSE_ITEMS = '[data-browse-item]'
 
 /**
  * A choice of one row from dozens, as the one menu (#848, record 0281): the
- * Coordinate list field's. `MenuSelect` is a short list a reader scans; this
+ * Search by list menu's. `MenuSelect` is a short list a reader scans; this
  * is one they search and browse. A search box on top, the starred rows under
  * `Starred` once there are any, then each group as a heading that opens in
- * place, and `other` last under a rule. A group can stand
+ * place. A group can stand
  * inside another (#892): a continent opens to its countries and a country to
  * its regions, each level set in by `MENU_BROWSE.nest`, with its own rows
  * after the groups it holds. Any number of groups stand open at once, so a
@@ -403,13 +410,13 @@ export function MenuBrowse({
   value,
   items,
   groups,
-  other,
   onChange,
   starred,
   onToggleStar,
   className,
   widthRef,
   sheet = false,
+  face,
 }: MenuBrowseProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -458,8 +465,8 @@ export function MenuBrowse({
       return next
     })
   }
-  const fieldText = picked ? picked.name : value === other.value ? other.label : placeholder
-  const showsPlaceholder = !picked && value !== other.value
+  const fieldText = picked ? picked.name : placeholder
+  const showsPlaceholder = !picked
 
   function openMenu() {
     setQuery('')
@@ -600,15 +607,21 @@ export function MenuBrowse({
     <>
       <MenuButton
         ref={triggerRef}
-        shape="field"
+        shape={face === undefined ? 'field' : 'tile'}
+        chevron={face === undefined}
         open={open}
         aria-haspopup="dialog"
+        // A face's word is short ("List"); the name says what the press does
+        // and still holds that word (WCAG 2.5.3).
+        aria-label={face !== undefined ? label : undefined}
         aria-labelledby={
-          labelledBy !== undefined
-            ? `${labelledBy} ${valueId}`
-            : showsPlaceholder && placeholder === label
-              ? nameId
-              : `${nameId} ${valueId}`
+          face !== undefined
+            ? undefined
+            : labelledBy !== undefined
+              ? `${labelledBy} ${valueId}`
+              : showsPlaceholder && placeholder === label
+                ? nameId
+                : `${nameId} ${valueId}`
         }
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={(e) => {
@@ -617,14 +630,18 @@ export function MenuBrowse({
             openMenu()
           }
         }}
-        className={`${className} text-center`}
+        className={face === undefined ? `${className} text-center` : className}
       >
-        <span id={nameId} className={SR_ONLY}>
-          {label}
-        </span>
-        <span id={valueId} className="block min-w-0 truncate">
-          {fieldText}
-        </span>
+        {face ?? (
+          <>
+            <span id={nameId} className={SR_ONLY}>
+              {label}
+            </span>
+            <span id={valueId} className="block min-w-0 truncate">
+              {fieldText}
+            </span>
+          </>
+        )}
       </MenuButton>
       {(box || (sheet && open)) && (
         <Menu
@@ -681,16 +698,6 @@ export function MenuBrowse({
                   </>
                 )}
                 {kidsOf(undefined).map(branch)}
-                <div aria-hidden="true" className={MENU.divider} />
-                <button
-                  type="button"
-                  data-browse-item=""
-                  aria-current={value === other.value ? 'true' : undefined}
-                  onClick={() => pick(other.value)}
-                  className={`${MENU_BROWSE.other} ${value === other.value ? MENU.current : ''}`}
-                >
-                  {other.label}
-                </button>
               </>
             )}
           </div>

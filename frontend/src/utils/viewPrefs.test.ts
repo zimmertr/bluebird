@@ -60,6 +60,7 @@ describe('reading the stored view', () => {
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
+      playbackSpeed: null,
     })
   })
 
@@ -72,6 +73,15 @@ describe('reading the stored view', () => {
     expect(prefs.chartLayout).toBe('2x2')
     expect(prefs.showPlayer).toBe(false)
     expect(prefs.baseOpacity).toEqual({ satellite: 80, topo: 30, relief: 100, slope: 0 })
+  })
+
+  // The player's speed stays in this browser (TJ, 2026-12-11), and only a
+  // speed the button offers is read back.
+  it('returns a speed the player offers and nothing else', () => {
+    withStored({ playbackSpeed: 4 })
+    expect(readViewPrefs().playbackSpeed).toBe(4)
+    withStored({ playbackSpeed: 3 })
+    expect(readViewPrefs().playbackSpeed).toBeNull()
   })
 
   it('takes a known layout and a boolean player and nothing else', () => {
@@ -325,6 +335,7 @@ describe('writing a preference', () => {
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
+      playbackSpeed: null,
     })
   })
 })
@@ -365,6 +376,7 @@ describe('a storage that will not answer', () => {
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
+      playbackSpeed: null,
     })
     expect(hasWelcomed()).toBe(false)
     expect(() => writeViewPrefs({ modeChosen: 'both' })).not.toThrow()
@@ -402,6 +414,7 @@ describe('a storage that will not answer', () => {
         chartLayout: null,
         showPlayer: null,
         baseOpacity: null,
+        playbackSpeed: null,
       })
       expect(() => writeViewPrefs({ modeChosen: 'both' })).not.toThrow()
       expect(() => setWelcomed()).not.toThrow()

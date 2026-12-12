@@ -131,9 +131,17 @@ body {
   --color-raised: var(--ui-raised);
   --color-raised-hover: var(--ui-raised-hover);
   --color-band: var(--ui-band);
+  --color-heading-band: var(--ui-heading-band);
+  /* Every other results row, a step from the panel toward the well (PR 1048). */
+  --color-stripe: var(--ui-stripe);
   /* A list's highlighted row on a raised surface (the search results). */
   --color-highlight: var(--ui-highlight);
   --color-floating: var(--ui-floating);
+  /* A menu's card and the legend's, one step over whatever it opens on
+     (PR 1048). */
+  --color-menu: var(--ui-menu);
+  --shadow-overlay: var(--ui-shadow-overlay);
+  --inset-shadow-menu: var(--ui-menu-highlight);
   --color-recessed: var(--ui-recessed);
   /* Lines: the quiet rule, the outline round a surface, and the structural
      edge a boundary owes 3:1 with. `--ui-edge-lifted`, that edge re-derived
@@ -159,22 +167,30 @@ body {
   --color-range: var(--ui-range);
   --color-range-hover: var(--ui-range-hover);
   --color-on-fill: var(--ui-on-fill);
-  /* Status inks, and the notice boxes' tints and rules. */
+  /* Status inks. */
   --color-ok: var(--ui-ok);
   --color-warn: var(--ui-warn);
   --color-danger: var(--ui-danger);
   --color-info: var(--ui-info);
-  --color-warn-tint: var(--ui-warn-tint);
-  --color-danger-tint: var(--ui-danger-tint);
-  --color-info-tint: var(--ui-info-tint);
-  --color-warn-line: var(--ui-warn-line);
-  --color-danger-line: var(--ui-danger-line);
-  --color-info-line: var(--ui-info-line);
   /* The tint a hovered row lifts by, a range thumb, and the dim under a
      modal. */
   --color-lift: var(--ui-lift);
   --color-thumb: var(--ui-thumb);
   --color-scrim: var(--ui-scrim);
+}
+
+/* The bands a phone keeps for its own bars, read once, here (PR 1048, task 11;
+   record 0371). Everything that keeps clear of them reads these four rather
+   than env(), and the linter's `safe-area-one-home` check fails an env() read
+   anywhere else. One home because Firefox for Android 150 and later reports
+   its navigation bar as a bottom inset though the page already ends above it
+   (Mozilla bugs 2057232 and 2073972): public/viewport.js sets all four to 0px
+   on Android, and every surface follows. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
 
 /* The dark theme: today's palette, named. The browser is told the app is
@@ -190,8 +206,30 @@ body {
   --ui-raised: var(--color-slate-700);
   --ui-raised-hover: var(--color-slate-600);
   --ui-band: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
+  /* A section's heading band, on a marker card and the controls card alike
+     (record 0411): the band in dark. In light the band reads 1.06:1 on the
+     panel and all but vanishes, so the heading band stands half a step past
+     the raised step, which reads the dark band's 1.18:1 (TJ, 2026-11-03 for
+     the marker card, 2026-12-11 for the controls card). Spelled as the band's
+     own mix rather than through it, so `styles.test.ts` measures it. */
+  --ui-heading-band: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
+  --ui-stripe: color-mix(in oklab, var(--ui-recessed) 50%, var(--ui-panel));
   --ui-highlight: color-mix(in oklab, var(--color-slate-600) 50%, transparent);
   --ui-floating: var(--color-slate-800);
+  /* A menu stands a step lighter than the panel it opens over, the way a
+     higher surface does in a dark interface: the band's half step toward
+     raised rather than raised itself, where the soft ink a menu's headings
+     and descriptions wear reads 4.71:1 and on raised would fall under 4.5
+     (PR 1048; the maintainer, 2026-12-11). */
+  --ui-menu: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
+  /* The overlay depth (`ELEVATION.overlay`): a menu, a card over the map or
+     a sheet stands over other chrome, and on a dark ground a shadow has to be
+     near black to show at all. Tailwind's 2xl, one 50px blur at 25%, vanished
+     there, and the search list read as a pale patch of the card under it
+     (round five lab, the maintainer's pick, 2026-12-11; record 0408). */
+  --ui-shadow-overlay: 0 18px 40px -8px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
+  /* A menu's top edge catches the light, 1px inside its outline. */
+  --ui-menu-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
   --ui-recessed: var(--color-slate-900);
   --ui-rule: var(--color-slate-700);
   --ui-frame: var(--color-slate-600);
@@ -215,12 +253,6 @@ body {
   --ui-warn: var(--color-amber-300);
   --ui-danger: var(--color-red-400);
   --ui-info: var(--color-sky-300);
-  --ui-warn-tint: color-mix(in oklab, var(--color-amber-950) 40%, transparent);
-  --ui-danger-tint: color-mix(in oklab, var(--color-red-950) 40%, transparent);
-  --ui-info-tint: color-mix(in oklab, var(--color-sky-950) 40%, transparent);
-  --ui-warn-line: color-mix(in oklab, var(--color-amber-800) 60%, transparent);
-  --ui-danger-line: color-mix(in oklab, var(--color-red-800) 60%, transparent);
-  --ui-info-line: color-mix(in oklab, var(--color-sky-800) 60%, transparent);
   --ui-lift: var(--color-white);
   --ui-thumb: var(--color-white);
   --ui-scrim: var(--color-black);
@@ -238,9 +270,7 @@ body {
    spelled as given; the ones it left to derive are measured in
    `styles.test.ts` against the surfaces they land on: the middle ink, the
    faint ink (icons, 3:1), the outline halfway between the quiet rule and the
-   structural edge, the range band's hover, the shade and the thumb. The
-   notice rules are each ink at 38% over its own tint, the theme lab's
-   derivation.
+   structural edge, the range band's hover, the shade and the thumb.
 
    The accent fill and the checkbox mark are the dark theme's own sky-650
    (the maintainer's call on PR #733), so the accent is one colour in both
@@ -257,8 +287,15 @@ body {
   --ui-raised: #e1e6ee;
   --ui-raised-hover: #d4dae3;
   --ui-band: color-mix(in oklab, var(--ui-raised) 50%, var(--ui-panel));
+  --ui-heading-band: color-mix(in oklab, var(--ui-raised-hover) 50%, var(--ui-raised));
+  --ui-stripe: color-mix(in oklab, var(--ui-recessed) 50%, var(--ui-panel));
   --ui-highlight: #d4dae3;
   --ui-floating: #f8f9ff;
+  /* Already lighter than the panel it opens over, so the floating fill. */
+  --ui-menu: #f8f9ff;
+  /* On a light ground the shadow is the page's ink, softer, as the lab drew it. */
+  --ui-shadow-overlay: 0 18px 40px -10px rgb(15 23 42 / 0.28), 0 4px 10px rgb(15 23 42 / 0.12);
+  --ui-menu-highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
   --ui-recessed: #ffffff;
   --ui-rule: #c2c8d1;
   --ui-frame: #9aa0a8;
@@ -285,12 +322,6 @@ body {
   --ui-warn: #973c00;
   --ui-danger: #93000a;
   --ui-info: #0b4a73;
-  --ui-warn-tint: #fbe7c4;
-  --ui-danger-tint: #ffdad6;
-  --ui-info-tint: #d6e7fb;
-  --ui-warn-line: #d5a67a;
-  --ui-danger-line: #d68788;
-  --ui-info-line: #89abc7;
   --ui-lift: #181c21;
   --ui-thumb: #181c21;
   --ui-scrim: #000000;
@@ -326,10 +357,10 @@ body {
   animation: indeterminate-slide 1.2s ease-in-out infinite;
 }
 
-/* The message badge's arrival (#834, `MESSAGE_BADGE.arrivalOdd`/`arrivalEven`): the disc swells
-   and settles over 320ms while a ring of its colour spreads and fades over
-   700ms. Each is spelled twice under two names, because the badge alternates
-   them per arrival and a new animation name is what restarts one. */
+/* A message's arrival on Analyze's count (#834, `MESSAGE_MARK.arrivalOdd`/`arrivalEven`): the
+   mark swells and settles over 320ms while a ring of its colour spreads and
+   fades over 700ms. Each is spelled twice under two names, because the mark
+   alternates them per arrival and a new animation name is what restarts one. */
 @theme {
   --animate-badge-bump-a: badge-bump-a 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-badge-bump-b: badge-bump-b 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -442,9 +473,19 @@ body {
    unbroken band. Its timeline is still the table's scroll container, the
    nearest one above the cell. A sticky cell, the Name column's (record
    0142), is left as it is: sticky already holds its strip, and this rule,
-   unlayered, would beat the utility and pin the cell where it stands. */
+   unlayered, would beat the utility and pin the cell where it stands. So is
+   a cell that sticks at a desk alone, the chart box's, the rank's and the
+   score's (`lg:sticky`, record 0397), from the desk's width up: without it
+   this rule held those three heads still while their body cells stuck, the
+   measured offsets left them out, and Name stood over them (record 0413).
+   64rem is Tailwind's `lg`. */
 .scroll-shadow-head th:not(.sticky) {
   position: relative;
+}
+@media (width >= 64rem) {
+  .scroll-shadow-head th.lg\:sticky {
+    position: sticky;
+  }
 }
 .scroll-shadow-head th::after {
   content: "";

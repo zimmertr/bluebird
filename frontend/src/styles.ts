@@ -17,7 +17,7 @@
  *
  * Within a tier, roles separate by weight and color, not only by size: two
  * sizes cover the whole compact tier because `subheading` and `control` share
- * both a size and a color and let weight alone distinguish "Polygon search"
+ * both a size and a color and let weight alone distinguish "Find in areas"
  * from "Peaks". Roles that stand in that relationship are composed from
  * a shared constant below rather than spelled out twice, so the relationship
  * is something a test can assert instead of a comment that rots.
@@ -120,13 +120,17 @@ export const TEXT = {
    * capitals read dated beside Inter, so the heading holds its rank on size,
    * weight and the strongest ink instead. The words in the source never
    * changed; only the transform that capitalised them went.
+   *
+   * 16px since record 0360, a step over the 14px it kept until then: the
+   * rule that parted one section from the next went with that record, so
+   * the heading's size and the room over it are what part them now.
    */
-  section: 'text-sm font-semibold text-ink-strong',
+  section: 'text-base font-semibold text-ink-strong',
   /** The single call to action, deliberately a step up from the panel body. */
   cta: 'text-sm font-semibold',
   /** Panel identity in the header. Outside the body ramp on purpose. */
   appTitle: 'text-lg font-bold text-ink-strong leading-tight',
-  /** Named sub-blocks: Map search, Polygon search, a calendar's month. */
+  /** Named sub-blocks: Find in areas, a calendar's month. */
   subheading: 'text-xs font-semibold text-ink',
   /**
    * Anything you read or type in a control (radio labels, inputs, pickers)
@@ -170,8 +174,10 @@ export const CONTROL_SIZE = 'text-xs'
  * were set in the system monospace so a column of figures aligned; tabular
  * figures do the same in Inter, every digit one width, without dropping the
  * table into a typewriter face beside the names in the sans. The coordinate
- * box stays monospace, because what it holds is pasted text a reader edits
- * character by character, not figures read down a column.
+ * box was the one field left in monospace, as pasted text a reader edits
+ * character by character; it is the app's face too since record 0360 (TJ,
+ * 2026-12-08: Inter throughout the app), its gutter's numbers in these
+ * figures so they stand in a column.
  */
 export const FIGURES = 'tabular-nums'
 
@@ -201,6 +207,63 @@ export const PROSE = {
    */
   strong: 'font-semibold text-ink-strong',
   note: CAPTION,
+} as const
+
+/**
+ * The marker card's header band (record 0215), as the app's own cards draw
+ * it: the heading band's fill (`heading-band`, a step darker in light, where
+ * the plain band vanished; record 0411), over the panel's rule and the
+ * 0 1px 3px shade the scroll shadows wear, so a card the app draws and a card
+ * the map draws read as one family. The chart's hover card wears it
+ * (`CHART_CARD.head`), the score's info card (`SCORE_INFO_CARD.head`, TJ
+ * 2026-12-11; record 0386), and every card through `CARD.head` (record 0416).
+ */
+const CARD_HEAD_BAND = 'bg-heading-band border-b border-rule shadow-[0_1px_3px_var(--scroll-shade)]'
+
+/**
+ * The line over the results table naming the best window most rows share
+ * (record 0367), `Best windows mostly: Sat, 8 AM to 4 PM`, at the table's
+ * 12px. It follows the rule every "key: value" line follows, the marker
+ * card's rows first (`row` in `utils/popup/popupChrome.ts`, TJ 2026-11-03):
+ * the key semibold in the ink, then the colon, then the value regular in the
+ * caption's quieter ink. It stood the other way round for a day, a quiet key
+ * over a strong value, which read as inverted beside the results bar's title
+ * (TJ, 2026-12-11; record 0383).
+ */
+export const SHARED_WINDOW = {
+  line: `${TEXT.caption} px-2 pt-2 pb-1`,
+  key: 'font-semibold text-ink',
+} as const
+
+/**
+ * The Bluebird score's rule (`ScoreRule`, record 0366) in its two places: the
+ * Scoring page reads it at the reading tier, and the card an (i) opens on the
+ * map at the compact tier every map menu reads at (TJ, 2026-12-11). It read at
+ * the page's 14px in the card too, a size over the table and the link under
+ * it and over every other menu, because the one component took the page's
+ * roles wherever it stood. The card's name is a named sub-block's, the size
+ * of the words under it and set apart by its weight. The card ends on its
+ * way to the Scoring page as a footer in the italic helper's quieter ink,
+ * since it qualifies the card rather than adding to it (TJ, PR 1048,
+ * 2026-12-11; record 0394); the rule over it is the component's.
+ */
+export const SCORE_RULE = {
+  page: { body: PROSE.body },
+  card: { body: TEXT.control, heading: TEXT.subheading, footer: TEXT.helper },
+} as const
+
+/**
+ * The score's info card on a desk's map (record 0366), built like the marker
+ * card it explains (TJ, 2026-12-11; record 0386): a head band carrying the
+ * score's name and the framed ×, then the rule under it. The card clips to
+ * the menu card's corners, so the band's top corners follow them. A phone's
+ * sheet carries its own heading and close, so it takes the rule alone.
+ */
+export const SCORE_INFO_CARD = {
+  card: 'w-72 max-w-full overflow-hidden rounded-[inherit]',
+  head: `${CARD_HEAD_BAND} flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5`,
+  body: 'flex flex-col gap-2 p-3',
+  sheet: 'flex flex-col gap-2 w-full px-2',
 } as const
 
 /**
@@ -301,7 +364,7 @@ export const RADIUS = {
  * draws, because nothing above or below it is a target. A button that draws
  * no box of its own, a glyph or a word, takes 44px of width, which a row has
  * to give; a round or square button draws its own box and is no wider
- * (`HEADER_BUTTON`, `TRANSPORT_PLAY`).
+ * (`ICON_FRAMED`, `TRANSPORT_PLAY`).
  *
  * It does **not** reach into the results panel — not the table's rows, not the
  * two header bars, not the search field. Those are surfaces you read rather
@@ -321,7 +384,7 @@ export const RADIUS = {
  * The lesson of #159 was not "no touch sizing" — it was "not one control at a
  * time". A coarse-pointer padding on the ranking rows and nothing else is what
  * broke the panel's rhythm. So these compose into the shared recipes (BUTTON_*,
- * FIELD, CHOICE_ROW, SEGMENT_ITEM, ICON_BUTTON, DAY.cell) and a component
+ * FIELD, CHOICE_ROW, SEGMENT_ITEM, ICON_FRAMED, ICON_DISMISS, DAY.cell) and a component
  * never writes one: the linter (`tools/eslint/eslint.config.js`) fails any
  * source that spells a `touch:` utility of its own.
  *
@@ -367,21 +430,24 @@ export const TAP = {
  * - `raised` (`shadow-lg`): resting on the map, the chrome a reader reads
  *   past: the search field, the two map buttons, the legend, the player, the
  *   chart tooltip.
- * - `overlay` (`shadow-2xl`): opened above other chrome, the things a reader
- *   acts in and then closes: every menu, every card over a scrim, and a column
- *   being carried. `2xl` rather than `xl`, measured on the search list: `xl`
- *   is two layers at 0.1 black alpha and `2xl` one 50px blur at 0.25. Over
- *   the light basemap both register, but a menu can hang over the dark
- *   results sheet, where 0.1 alpha on a near-black surface is nothing at all.
+ * - `overlay` (`shadow-overlay`): opened above other chrome, the things a
+ *   reader acts in and then closes: every menu, every card over a scrim, and
+ *   a column being carried. A theme token (`--ui-shadow-overlay` in
+ *   `index.css`), because a shadow that shows on a near-black surface is too
+ *   heavy on a light one: in dark a 40px blur at 60% black over a 12px one at
+ *   35%, in light the same two in slate at 28% and 12%. It was Tailwind's
+ *   `2xl`, one 50px blur at 25%, which vanished on the dark controls card, so
+ *   the search list opened over it read as a pale patch of the card (round
+ *   five lab, the maintainer's pick, 2026-12-11; record 0408).
  *
- * The glows are not on this scale: `ACCENT_RING` and the tutorial's spotlight
- * point at something rather than lift it. Nor is the marker popup's header
+ * The glows are not on this scale: the tutorial's spotlight points at
+ * something rather than lifting it. Nor is the marker popup's header
  * band, whose faint shadow is the card's own (`popupChrome.ts`, record 0123).
  */
 export const ELEVATION = {
   none: 'shadow-none',
   raised: 'shadow-lg',
-  overlay: 'shadow-2xl',
+  overlay: 'shadow-overlay',
 } as const
 
 /**
@@ -460,6 +526,9 @@ export const SURFACE_SHEET =
  * goes; a card that had to open above its trigger (`data-side="above"`, which
  * `Menu` writes) rises from below instead and sinks back.
  */
+/** `MENU_MOTION`'s duration in milliseconds, which the chips' glide beside the controls card matches (record 0412). */
+export const MENU_MS = 150
+
 const MENU_MOTION =
   'transition-[opacity,translate] duration-150 ease-out starting:opacity-0 starting:-translate-y-1 ' +
   'data-[side=above]:starting:translate-y-1 data-[state=closing]:pointer-events-none ' +
@@ -479,25 +548,45 @@ const MENU_MOTION =
  * calendar the frosted 95% let the Analyze button show through, so every menu
  * and both chip cards went solid (TJ, 2026-10-20), and with nothing seen
  * through them the blur went too. The chips themselves keep the frosted fill.
- * The edge is the structural one, `PANEL_EDGE`'s slate-500, rather than the
- * quiet frame, because the Layers menu opens across the legend card and its
- * outline is what separates the two there: slate-500 reads 3.07:1 on the
- * slate-800 card and 4.24:1 on the light theme's, where the frame manages
- * 1.93:1 and 2.51:1. Both clear the 3:1 a boundary owes (WCAG 1.4.11), and the
- * segment and the coverage well inside the menu keep the recessed edge they
- * wear on the panel, which was derived against this same slate-800.
+ * The legend's edge is the structural one, `PANEL_EDGE`'s slate-500, which
+ * reads 3.07:1 on the map's chrome. A menu's is the quieter frame since the
+ * round five lab (the maintainer, 2026-12-11; record 0408): with the
+ * structural edge, a menu was a bright outline around a fill only half a step
+ * off the card's, and once its shadow shows, the depth is what parts it from
+ * the legend card it opens across, as it parts it from the controls card.
+ * The frame reads 1.93:1 on the slate-800 card and 2.51:1 on the light
+ * theme's, under the 3:1 WCAG 1.4.11 asks of a component's boundary; a menu's
+ * rows are named by their words rather than by the card's outline, so the
+ * maintainer took the quieter look. The segment and the coverage well inside
+ * the menu keep the recessed edge they wear on the panel.
  *
- * The shadow is what differs: the legend rests on the map with the chips
+ * The depth is what differs: the legend rests on the map with the chips
  * (`ELEVATION.raised`), and a menu stands over it (`ELEVATION.overlay`), the
- * step every menu takes. Two finished recipes rather than a base and a shadow
- * added at the call site, so the linter can hold each card to its own.
+ * step every menu takes. Since PR 1048 a menu also stands a step lighter
+ * (`bg-menu`): opened over the controls card, the search list and the Layers
+ * menu wore the card's own slate-800 and read as one layer with it, where a
+ * higher surface in a dark interface is a lighter one (the maintainer,
+ * 2026-12-11). The step is the band's half step toward raised, because on
+ * raised itself the soft ink a menu's headings and descriptions wear would
+ * fall under 4.5:1; the light theme's floating fill is already lighter than
+ * its panel, so the token is that there. The legend keeps the chips' fill: it
+ * opens beside the card rather than over it, and the Layers menu that opens
+ * across it needs the slate-800 under its outline for the 3:1 a boundary
+ * owes. Two finished recipes rather than a base and a depth added at the
+ * call site, so the linter can hold each card to its own.
  */
-const CHIP_CARD_FACE = `bg-floating border border-edge ${RADIUS.surface} ${MENU_MOTION}`
+const CHIP_CARD_FACE = `border ${RADIUS.surface} ${MENU_MOTION}`
 export const SURFACE_CHIP_CARD = {
   /** The legend card, which rests on the map like the chips. */
-  key: `${CHIP_CARD_FACE} ${ELEVATION.raised}`,
-  /** Every menu, which opens over whatever is under it. */
-  menu: `${CHIP_CARD_FACE} ${ELEVATION.overlay}`,
+  key: `bg-floating border-edge ${CHIP_CARD_FACE} ${ELEVATION.raised}`,
+  /**
+   * Every menu, which opens over whatever is under it: a step lighter, the
+   * overlay's depth, the quieter frame for its outline and a 1px light edge
+   * inside its top (`inset-shadow-menu`), the round five lab's pick
+   * (record 0408). The depth now parts it from the legend card it opens
+   * across, where the structural edge did.
+   */
+  menu: `bg-menu border-frame ${CHIP_CARD_FACE} ${ELEVATION.overlay} inset-shadow-menu`,
 } as const
 
 /**
@@ -515,6 +604,49 @@ export const SURFACE_CHIP_CARD = {
  * same line a card's border does.
  */
 export const POPUP_FACE = `ring-1 ring-edge ${RADIUS.surface} ${ELEVATION.overlay}`
+
+/**
+ * One card's anatomy, worn by the controls card at a desk and by every card
+ * on the map alike (record 0416), so the two cannot drift apart again: the
+ * maintainer found them close but not the same, on 2026-12-11, and asked
+ * for one interface. The controls card composes these classes in React and
+ * a map card writes the same ones into its markup (`popupCard`,
+ * `cardSection` in `utils/popup/popupChrome.ts`); neither spells a value of
+ * its own for any part named here. Only their content differs: the controls
+ * card's title is the app's name and its foot the document links, a map
+ * card's title a place and its foot the italic line that says when it was
+ * analyzed.
+ *
+ * - `frame`: 12px corners, the 1px edge as a ring outside the box (a ranked
+ *   card's grid is held to the pixel, `POPUP_FACE`), and the overlay step.
+ * - `head`: the head band from edge to edge, its corners the card's.
+ * - `headAlone`: the head band of a card that is its head alone, a map
+ *   label with no layer at its point: every corner the card's, and no rule
+ *   or shade under it, since nothing stands below.
+ * - `corner`: the head's top right, where a map card's × stands
+ *   (`map.css`, 0.375rem in) and the controls card's theme button.
+ * - `side`: 16px a side for the body, the head's title and the foot.
+ * - `narrow`: a map card's 10px sides on a map under 412px wide, the map
+ *   being a size container (`MAP_EDGE.publish`): there the ranked card is
+ *   the map less 10px a side, and 16px sides would leave its grid 308px on
+ *   a 360px phone, under the 318.2px a two-digit total needs, so it would
+ *   scroll sideways. 412px is where the widest grid stops fitting 16px
+ *   sides (`compactGrid`), so the sides narrow where the grid's insets do.
+ *   `narrowBleed` takes a section heading back over the narrower sides.
+ * - `foot`: a rule above, then the foot's one line at the sides.
+ *
+ * The section headings are `CARD_SECTION`'s.
+ */
+export const CARD = {
+  frame: POPUP_FACE,
+  head: `${CARD_HEAD_BAND} rounded-t-xl`,
+  headAlone: 'bg-heading-band rounded-xl',
+  corner: 'absolute top-1.5 right-1.5',
+  side: 'px-4',
+  narrow: '@max-[412px]:px-2.5',
+  narrowBleed: '@max-[412px]:-mx-2.5 @max-[412px]:px-2.5',
+  foot: 'border-t border-rule px-4 py-2',
+} as const
 
 /**
  * The accent, named by the jobs it does, because it does six.
@@ -705,7 +837,7 @@ const TRIGGER_STATE =
   `aria-expanded:border-accent ${DISABLED} ${FOCUS_RING}`
 
 /**
- * The full-width primary action: Analyze, and the modals' dismiss buttons.
+ * The full-width primary action: the modals' dismiss buttons.
  *
  * It had been written out three times and had drifted into two radii, with the
  * coarse-pointer padding on only one of the three. Call sites append their own
@@ -769,41 +901,6 @@ export const BUTTON_SECONDARY =
 export const BUTTON_ACCENT =
   `text-xs ${TAP.action} px-3 py-1.5 ${RADIUS.control} transition-colors ` +
   `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING}`
-
-/**
- * The Polygon row (#687): the mode button, Cancel and Clear, always the three,
- * a third of the panel each, so the row stands on the edges the coordinates
- * box above it does. The List search row shares it since #838: the
- * Coordinate list field across the first two cells and Clear in the third, on
- * the edge the Polygon row's Clear stands on (record 0263).
- *
- * The two button roles at a 4px inset rather than 12px, and nothing else
- * changed. In a third the cell sets the width and the label is centred in it,
- * so the inset is only the floor under the widest label, `Draw polygon`
- * (77.4px at 12px on a Mac): at 12px a side it needs 101.4px, where a third of
- * the row is 100.3px on a desktop and 93px on a 360px phone (the row is
- * 317px and 295px, less two 8px gaps), so the label would wrap; at 4px it
- * needs 85.4px and fits both. Derived from the roles rather than spelled
- * again, so the fill, the type and the tap target cannot drift from the
- * buttons everywhere else.
- */
-export const DRAW_ROW = {
-  row: 'grid grid-cols-3 gap-2',
-  secondary: BUTTON_SECONDARY.replace(' px-3 ', ' px-1 '),
-  accent: BUTTON_ACCENT.replace(' px-3 ', ' px-1 '),
-  /**
-   * The Coordinate list field (#838): what a `MenuSelect` adds to the field
-   * shape to stand in the first two cells. The trigger is the grid item
-   * itself, so the span is its own. Two cells because one leaves 72px of
-   * label beside the chevron at 12px and `The Bulger List` is 85px, so every
-   * name would truncate (measured 2026-11-03). The 5px is the button's 6px
-   * less the field's 1px border, so the field stands 28px beside a 28px Clear
-   * (16px of line each) where the Model row's 2px would leave it 22px; on
-   * touch both grow to `TAP`'s 32px, the field by `TAP.height` and the button
-   * by `TAP.action`.
-   */
-  field: 'col-span-2 px-2 py-[5px]',
-} as const
 
 /**
  * A word marking the row it sits in, not a control: "Recommended" on the
@@ -881,19 +978,24 @@ export const CHIP = {
    */
   label: `min-w-0 cursor-pointer truncate py-1 pl-2 ${FOCUS_RING}`,
   /**
-   * The × that deselects it: a 20x24 box, drawn on every chip whether or not
-   * it can act, so the row cannot resize when the highlight moves.
+   * The box of the × that deselects it, which wears the dismiss role
+   * (`ICON_DISMISS.button`, record 0369): 20x24, drawn on every chip whether
+   * or not it can act, so the row cannot resize when the highlight moves.
    *
    * 20 is narrower than the 24x24 WCAG 2.5.8 asks of a target, and the height
    * is what keeps the chip a chip — a 24px-wide box put ~16px of nothing
-   * between the last letter and the glyph. So the BOX stays 20 and the TARGET
-   * grows on a coarse pointer instead: `touch:w-6` takes it to 24 and the
-   * negative margin takes the four pixels back out of the layout, which is the
-   * one way to buy a target without moving anything around it.
+   * between the last letter and the glyph. So the BOX stays 20 and the role's
+   * invisible square makes the target 24. Under a finger `touch:w-6` takes the
+   * box to 24 too and the negative margin takes the four pixels back out of
+   * the layout.
    */
-  remove:
-    `flex h-6 w-5 flex-shrink-0 cursor-pointer items-center justify-center ` +
-    `touch:-mx-0.5 touch:w-6 ${FOCUS_RING}`,
+  remove: 'h-6 w-5 touch:-mx-0.5 touch:w-6',
+  /**
+   * A list's count or an area's size after its name in a Destinations chip
+   * (PR 1048), in the lifted caption's ink, measured on the raised fill a
+   * chip wears, where a middle dot used to stand between the two.
+   */
+  count: 'text-ink-mid',
 } as const
 
 /**
@@ -1071,31 +1173,75 @@ export const SWATCH_EDGE = 'var(--ui-swatch-edge)'
 export const ICON_ACTION = `text-ink-faint ${ACCENT.hoverText}`
 
 /**
- * An icon button inside a surface: a raised square with a frame (TJ
- * 2026-10-30). A button's shape says where it stands: a circle floats on the
- * map with nothing behind it (`MAP_ROUND_BUTTON`, the Legend and Layers
- * chips), and every control inside the panel, a sheet, a card or a popup is a
- * rounded rectangle, an icon-only one a square. The pinned chart card's ✕,
- * the panel header's buttons and, in `map.css`, the marker popup's ✕ wear it.
+ * The framed button's face: a raised square with a frame, the glyph centred
+ * in it (TJ 2026-10-30). A button's shape says where it stands: a circle
+ * floats on the map with nothing behind it (`MAP_ROUND_BUTTON`, the Legend
+ * and Layers chips), and every icon button that stands by itself inside the
+ * panel, a sheet, a card or a popup is a square. `map.css` draws the marker
+ * popup's × in the same face, since MapLibre injects that button.
  */
-const SQUARE_BUTTON =
-  `flex items-center justify-center ${RADIUS.control} border border-frame bg-raised text-ink-soft ` +
-  `transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`
+const FRAMED_FACE =
+  `flex flex-shrink-0 items-center justify-center ${RADIUS.control} border border-frame bg-raised text-ink-soft`
 
 /**
- * A bare icon button: the glyph alone, no surface. The results' collapse
- * chevrons wear it, and so does every × inside a card or a field (record
- * 0222): the tutorial card's, the search's clear (`ICON_CLOSE_BUTTON`), and
- * in their own markup a popup's (`map.css`) and a message's
- * (`NOTICE_DISMISS`). A round button is for a header's close alone.
+ * A press area of at least 24px whatever the box (WCAG 2.5.8), and 32px under
+ * a finger (record 0223): an invisible square centred on the glyph. A
+ * pseudo-element rather than a bigger box, so a 22px square still lines up
+ * with the 22px field beside it and a chip's × keeps the chip's width.
  */
-export const ICON_BUTTON = `px-1 text-ink-soft ${ACCENT.hoverText} transition-colors ${FOCUS_RING}`
+const PRESS_24 =
+  "relative before:absolute before:left-1/2 before:top-1/2 before:size-6 before:-translate-x-1/2 " +
+  "before:-translate-y-1/2 before:content-[''] touch:before:size-8"
+
+/**
+ * The two icon-button roles (PR 1048, task 9; record 0369). Where the × alone
+ * was drawn at 10, 12 and 16px in eleven looks, an icon button is now one of
+ * two things, and the linter's `icon-button-role` check fails a button
+ * around a close, plus or chevron glyph that names neither:
+ *
+ * - **Framed**: a button that stands by itself. A card's close, the chart's
+ *   add button and its pinned card's close, and the results' collapse
+ *   chevron; the chart's layout trigger and the footer's theme trigger wear
+ *   the face as menu triggers (`MENU_TRIGGER`). The glyph is 16px. `button`
+ *   is 22px, a field's height, so it stands level with the picker beside it.
+ *   The controls card's header close went in PR 1048, when the card took the
+ *   legend's way of shutting, from the button that opened it.
+ * - **Dismiss**: a bare × inside the thing it removes: a chip, a chart
+ *   panel's metric, the search's text, a message, the tutorial's card. The
+ *   glyph is 12px, in the soft ink, the accent under a pointer. The call site
+ *   adds the box its host needs (`CHIP.remove`, `CHART_PICKER.x`,
+ *   `MESSAGE_LIST.dismiss`); `segment` is the × that is a segment of a
+ *   field, whose focus ring is drawn inside it.
+ *
+ * Three buttons stay out on purpose: the × on a table row, shown on hover
+ * only (`TABLE.removeFace`), the map's round buttons, which are their own
+ * family, and the player's round play button (`TRANSPORT_PLAY`).
+ */
+export const ICON_FRAMED = {
+  button: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
+  // A framed button standing in a line of text, pulled into the line by its
+  // margins so the row stands no taller than the glyph's 16px did: the 22px
+  // square less 3px each way, the 32px touch square less 8. The results'
+  // collapse chevron and the pinned chart card's × (`CHART_CARD.unpin`).
+  inLine: '-my-[3px] touch:-my-2',
+  glyph: 'control',
+} as const
+
+const DISMISS_FACE =
+  `${PRESS_24} flex flex-shrink-0 cursor-pointer items-center justify-center leading-none text-ink-soft ` +
+  `transition-[color,opacity] ${ACCENT.hoverText}`
+
+export const ICON_DISMISS = {
+  button: `${DISMISS_FACE} ${FOCUS_RING}`,
+  segment: `${DISMISS_FACE} ${FOCUS_RING_INSET}`,
+  glyph: 'chip',
+} as const
 
 /**
  * The fold on each section of a card on the map (#832): a chevron in a 24px
  * box at the section's right edge, 32 under a finger, with the card's own
  * corner radius for its focus ring. Its ink is the card's glyph ink rather
- * than `ICON_BUTTON`'s, set in the markup (`cardSection` in
+ * than a role's, set in the markup (`cardSection` in
  * `utils/popup/popupChrome.ts`), because a card is a string handed to
  * MapLibre and its glyphs light under a pointer through `map.css`'s
  * `data-popup-glyph`, the way the band's link-out does; so this role gives
@@ -1168,18 +1314,6 @@ export const CARD_TITLE_ROW = 'min-h-5.5 touch:min-h-8'
 export const CARD_ACTION =
   `flex h-5.5 w-16 shrink-0 items-center justify-center whitespace-nowrap border border-accent-ink px-2 text-xs ` +
   `${RADIUS.control} transition-colors ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING} touch:h-8`
-
-/**
- * A bare × with free room around it, the tutorial card's and the search
- * field's, and a 44px press on a coarse pointer: an invisible box 10px
- * either side of the 24 by 16 button and 14px above and below it, the way
- * the chips take theirs (`CHIP_HIT`). The results' chevron keeps
- * `ICON_BUTTON` alone, because the phone's bar stands 5px under it and a
- * box that reached it would take the bar's presses.
- */
-export const ICON_CLOSE_BUTTON =
-  `${ICON_BUTTON} relative touch:before:absolute touch:before:-inset-x-2.5 touch:before:-inset-y-3.5 ` +
-  "touch:before:content-['']"
 
 /**
  * A glyph drawn inside a field rather than beside it: the chevron a field
@@ -1255,14 +1389,9 @@ export const ICON = {
   chip: 'h-3 w-3',
   /**
    * 10x10. What fits inside a DRAWN shape smaller than a control, where the
-   * fill around the glyph is the shape: the notice's 20px dismiss disc and the
-   * timeline's 28px play button.
-   *
-   * The disc sets it. At 10 its fill rings the cross by 5px and at 12 by 4,
-   * and that ring is all there is of the disc — `NOTICE_DISMISS.pill` is
-   * `white/5` at rest, deliberately the faintest fill in the app. The play
-   * button has the room either way (9px against 8) and takes the disc's step
-   * rather than standing alone at a fifth number.
+   * fill around the glyph is the shape: the timeline's 28px play button. The
+   * notice's dismiss set it, and wears the dismiss role's 12 since record
+   * 0369.
    */
   micro: 'h-2.5 w-2.5',
 }
@@ -1605,7 +1734,7 @@ export const CHART_PLOT_TOUCH = 'touch-pan-y'
  */
 export const CHART_CARD = {
   card: `bg-panel border border-frame ${RADIUS.surface} ${ELEVATION.overlay} overflow-hidden`,
-  head: 'bg-band border-b border-rule shadow-[0_1px_3px_var(--scroll-shade)] px-2.5 pt-2 pb-[7px] text-[13px] font-semibold text-ink-strong',
+  head: `${CARD_HEAD_BAND} px-2.5 pt-2 pb-[7px] text-[13px] font-semibold text-ink-strong`,
   body: 'px-2.5 pt-1.5 pb-2',
   // The heads in the results table's type (`TABLE.head`), one header style
   // across the table, the marker popup and the card (TJ 2026-10-30).
@@ -1627,10 +1756,11 @@ export const CHART_CARD = {
   // in the same foot. Its body clips rather than scrolls; the corner grip is
   // how it shows more.
   clip: 'min-h-0 overflow-hidden',
-  // The ✕ in the band, pulled into the title's line by its margins, so the
-  // band stands no taller than the hover card's: the 22px square, 32px on a
-  // touch screen, against a 13px title's 17.3px line (the card's 4/3 leading).
-  unpin: `${SQUARE_BUTTON} ml-auto size-5.5 -my-[3px] flex-shrink-0 font-normal touch:size-8 touch:-my-2`,
+  // Where the ✕ (`ICON_FRAMED.button`) stands in the band, pulled into the
+  // title's line by its margins, so the band stands no taller than the hover
+  // card's: the 22px square, 32px on a touch screen, against a 13px title's
+  // 17.3px line (the card's 4/3 leading).
+  unpin: 'ml-auto -my-[3px] font-normal touch:-my-2',
   // A pinned card moves by its band and sizes by its corner (TJ 2026-10-30);
   // its heads sort it, an arrow in the accent on the one that does, as the
   // results table's heads do.
@@ -1676,7 +1806,8 @@ export const CHART_CARD = {
  * One fixed width, because the card gains and loses sections as layers switch
  * and a card that changed width with them would jump under the reader's eye.
  * Measured in Chrome on macOS 2026-09-14 at the app's own type sizes: the
- * grid legend's wait line, "Forecast grid" against "Waiting · 99s", is
+ * grid legend's wait line, "Forecast grid" against "Waiting · 99s" (now
+ * `Waiting 99s`, a dot narrower), was
  * 74.7 + 8 + 74.1 = 156.8px of content, so 176.8px with the 20px of side
  * padding a card carries. The countdown switches to minutes past 99s, so that
  * row's widest case is bounded. 184 left 7.2px; at 176 (`w-44`) the wait line
@@ -1749,31 +1880,33 @@ export const MAP_EDGE = {
    * On a phone, where the app's two rows span the map's top (#696), the
    * vendor's stack, which is the compass alone there, starts one inset below
    * them rather than beside the pill: 88 + 12. While a ring is drawn the draw
-   * bar stands under the rows (`MAP_ROWS.drawBar`, 46px tall at 100), so the
-   * stack starts one inset under it instead: 100 + 46 + 12. `map.css` reads
+   * bar stands under the rows (`MAP_ROWS.drawBar`, at 100), 86px tall since
+   * the area's name took a line over its buttons (record 0384), so the stack
+   * starts one inset under it instead: 100 + 86 + 12. `map.css` reads
    * `--map-vendor-top` as the stack's top margin, and `styles.test.ts` holds
    * both numbers to the rows' geometry.
    */
   belowRows: '[--map-vendor-top:100px]',
-  belowDrawBar: '[--map-vendor-top:158px]',
+  belowDrawBar: '[--map-vendor-top:198px]',
 } as const
 
 /**
  * The draw bar on a phone (#687): while a ring is being drawn, the panel's
- * readout and its Done and Cancel stand on the map, because Draw polygon
+ * readout and its Done and Cancel stand on the map, because Search by area
  * closes the drawer on a phone and left the map with no way to finish but
  * reopening Controls.
  *
  * A floating box like the player it stands in place of, the map's own inset
  * off both sides, and as tall as its 32px buttons plus the box's padding:
- * 366 by 46 on a 390px phone. Its bottom is the player's (`transportBottomPx`),
+ * 366 by 46 on a 390px phone, with the area's name field a line over them
+ * (record 0384). Its bottom is the player's (`transportBottomPx`),
  * which puts it in the band above the scale bar that the legend stack already
  * clears. Phone only: a desk keeps Done and Cancel in the docked panel beside
  * the map, where they were never out of reach.
  */
 export const DRAW_BAR =
   `${SURFACE_FLOATING} ${LAYER.base} absolute ${MAP_EDGE.left} ${MAP_EDGE.right} ` +
-  'flex items-center gap-2 px-3 py-1.5'
+  'flex flex-wrap items-center gap-2 px-3 py-1.5'
 
 /**
  * On a box laid over the map: the box gives its empty area back to the map,
@@ -1816,17 +1949,32 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  */
 export const MAP_ROWS = {
   stack: `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none`,
-  row: `relative h-8 ${YIELD_EMPTY}`,
+  /**
+   * The search row and, at a desk while it is open, the controls card under
+   * it (PR 1048): one column, so the chip row stands beside the two as one
+   * box while the card is open (record 0389). The card hangs 4px
+   * under the bar, as every card hangs under the button that opens it
+   * (`MAP_CHIP_MENU`), since the bar's controls end opens it (record 0389).
+   */
+  lead: 'relative flex flex-col gap-1',
+  /**
+   * The search row, raised over everything after it in the stack, the card
+   * and the chip row included, so its list hangs over them whole: a
+   * positioned box inside the card (a section's sticky heading, the model
+   * picker) is in the same stacking context, and at the same `z-10` a later
+   * box paints over an earlier one (PR 1048, where the list sat under them).
+   */
+  row: `relative z-20 h-8 ${YIELD_EMPTY}`,
   /**
    * Where the pill stands: on a phone across the row less the 3D and locate
    * buttons and the 12px before each (`right-22`, 2 × (32 + 12)) at rest, and
    * across the whole row while the field has the keyboard or its list is
-   * open, over the buttons. At a desk 320px either way (`lg:w-80`), with no
-   * button beside it. Raised so its results list paints over the chip row and
-   * the map.
+   * open, over the buttons. At a desk the controls card's 392px either way
+   * (`DESK_CARD`), with no button beside it, so the bar and the card under
+   * it are one column. Raised over the 3D and locate buttons it widens over.
    */
-  pill: 'absolute inset-y-0 left-0 right-22 lg:right-auto lg:w-80 z-10',
-  pillWide: 'absolute inset-y-0 left-0 right-0 lg:right-auto lg:w-80 z-10',
+  pill: 'absolute inset-y-0 left-0 right-22 lg:right-auto lg:w-[392px] z-10',
+  pillWide: 'absolute inset-y-0 left-0 right-0 lg:right-auto lg:w-[392px] z-10',
   /**
    * The second row: one line of chips, 6px apart, never wrapping. The rows
    * stand 12px apart, and 3D 12px left of locate (`MAP_SLOT`), because a
@@ -1845,9 +1993,8 @@ export const MAP_ROWS = {
 /**
  * The search field as a pill (#696): the floating surface at the row's 32px,
  * fully rounded, its icon and its clear button inside the same 14px of
- * padding the mockup drew. The ring the panel's hover lights rides a wrapper
- * of the same radius (`ACCENT_RING`). `styles.test.ts` holds the fill, edge
- * and blur to `SURFACE_FLOATING`'s.
+ * padding the mockup drew. `styles.test.ts` holds the fill, edge and blur to
+ * `SURFACE_FLOATING`'s.
  */
 export const MAP_PILL =
   `bg-floating/95 border border-edge ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm ` +
@@ -1857,11 +2004,51 @@ export const MAP_PILL =
  * The pill's field on a coarse pointer: 32px seen, 44 pressed. The input is
  * transparent, so it stretches to the height inside the pill's 1px border
  * (30) and reaches 7px past that at each edge, 6px past the pill, which is a
- * target the reader cannot see. The clear button is
- * `ICON_BUTTON` with `TAP.action`: 44 wide and a finger's 32 tall, a glyph
- * with no box of its own, as tall as the pill.
+ * target the reader cannot see. The clear button is the dismiss role
+ * (`ICON_DISMISS`), a glyph with a 24px press, 32 under a finger.
  */
 export const MAP_PILL_FIELD = 'self-stretch touch:-my-[7px]'
+
+/**
+ * A desk's controls button, the search pill's left end (PR 1048, the
+ * maintainer, 2026-12-11): ☰, the window and the model, as the summary chip
+ * read, so the button and the card it drops stand on one left edge, where a
+ * chip after Legend and Layers would have opened a card left of itself. It
+ * reaches over the pill's padding and its 1px border to the pill's outer edge
+ * (`-ml-[15px]`, `-my-px`), so lit it is the accent the whole 32px a lit chip
+ * is, rather than 30px inside a grey rim (TJ, 2026-12-11). Its right padding
+ * runs to the rule (`pr-[18px]`, the 10px it had and the pill's 8px gap), so
+ * its fill stops at the rule's place, the one edge between the halves lit or
+ * not. The words keep the summary chip's roles (`MAP_CHIP_SUMMARY_TEXT`,
+ * `MAP_CHIP_SUMMARY_REST`).
+ */
+const PILL_LEAD =
+  `${CONTROL_SIZE} text-ink-strong -ml-[15px] -my-px self-stretch flex min-w-0 items-center gap-1.5 ` +
+  `pl-[13px] pr-[18px] rounded-l-full whitespace-nowrap ${TRIGGER_STATE}`
+
+/**
+ * The pill's two halves at a desk (PR 1048): a rule between the controls
+ * button and the field, the field's edge colour at the height of a glyph,
+ * standing against the button's right edge (`-ml-2` takes back the pill's
+ * gap, which the button's padding holds instead). While the button is lit
+ * its fill ends exactly there, so the fill's edge is the rule and the rule
+ * goes `invisible`, keeping its place so the field's words never slide (TJ,
+ * 2026-12-11).
+ */
+const RULE = 'h-4 w-px flex-shrink-0 -ml-2'
+export const MAP_PILL_RULE = { rest: `${RULE} bg-edge`, lit: `${RULE} invisible` } as const
+
+/**
+ * The room a desk's field keeps beside the controls button: the whole
+ * placeholder, `Search for a destination`, 134.9px in Inter at 12px
+ * (measured 2026-12-11), so the words never cut and the button's window
+ * gives way first. The search's magnifier stands between the two (TJ,
+ * 2026-12-11), and its 24px is why the pill and the card under it are 392px:
+ * the summary then has 155px, which holds every single day and same-month
+ * range with every model but Meteo-France ARPEGE, the widest being
+ * `Dec 22–28 · UK Met Office` at 151.3px (measured 2026-12-11 on the preview).
+ */
+export const MAP_PILL_ROOM = 'min-w-34'
 
 /**
  * A map button: the locate button and the compass, at both widths (TJ,
@@ -1994,6 +2181,18 @@ export const MAP_CREDIT = {
     `size-6 bg-floating/95 border border-edge ${RADIUS.pill} text-ink-mid transition-colors ` +
     `${ACCENT.hoverText} ${FOCUS_RING}`,
   card: `${SURFACE_FLOATING} text-ink-mid`,
+  /**
+   * The app's mark at the head of the line (PR 1048; the maintainer,
+   * 2026-12-11; record 0405): the logo and the name, ruled off from the
+   * credits after it. The name wears the subheading's type, the panel's 12px
+   * semibold in its body ink, where the credits are 11px in the middle ink and
+   * underlined, so it reads as the app's rather than one more provider. On
+   * the line's 20px, so it moves nothing. `credit-mark` is the hook `map.css`
+   * hides it under while a phone's line is folded behind its (i).
+   */
+  mark: 'credit-mark inline-flex h-5 items-center gap-1.5 mr-2 pr-2 align-top border-r border-rule',
+  logo: 'h-4 w-4 flex-shrink-0 object-cover',
+  word: `${TEXT.subheading} whitespace-nowrap`,
 } as const
 
 /**
@@ -2055,7 +2254,7 @@ const CHIP_FACE =
 export const MAP_CHIP_MENU = 'absolute left-0 top-full mt-1 px-2.5 py-2'
 
 /**
- * The summary chip's words, `☰ Current · NOAA GFS`: the chip that opens the
+ * The summary chip's words, `☰ Dec 9 to 13 NOAA GFS`: the chip that opens the
  * drawer is a `MenuButton` chip like Layers and Legend, the one member of the
  * row allowed to shrink (`min-w-0` at its call site), so a phone too narrow
  * for the row cuts its words with an ellipsis rather than pushing a chip off
@@ -2068,9 +2267,29 @@ export const MAP_CHIP_MENU = 'absolute left-0 top-full mt-1 px-2.5 py-2'
 export const MAP_CHIP_SUMMARY_TEXT = 'min-w-0 truncate'
 
 /**
+ * The rest of that chip's words after the window, `· NOAA GFS +1` (PR 1048).
+ * The model's name takes the window's ink, since the two are values of equal
+ * standing and only the dot between them steps back (TJ, 2026-12-11; record
+ * 0382). The dot is the caption's quieter ink at rest and the chip's own ink
+ * while lit, where the soft ink would sit on the accent fill.
+ *
+ * When the words run out of room the model's name is what gives way: it
+ * shrinks a thousand times faster than the window (`shrink-[1000]`), so the
+ * window, which every result describes, stays whole until the name is gone,
+ * and the compared count after the name (`more`) never shrinks, so a cut
+ * name still says `+1` (TJ, 2026-12-11). The window keeps its own ellipsis
+ * for a phone too narrow even for it.
+ */
+export const MAP_CHIP_SUMMARY_REST = {
+  dot: { rest: 'flex-shrink-0 text-ink-soft', open: 'flex-shrink-0' },
+  model: 'min-w-0 truncate shrink-[1000]',
+  more: 'flex-shrink-0',
+} as const
+
+/**
  * The button's pressed state, Material's for a floating button (TJ,
- * 2026-10-14): a state layer of the label's white at 12% over the whole
- * button, and the shadow dropping from `ELEVATION.overlay` to
+ * 2026-10-14): a state layer of the label's own ink at 12% over the whole
+ * button (white, the accent fill's label), and the shadow dropping from `ELEVATION.overlay` to
  * `ELEVATION.raised` while a finger or a mouse holds it down. A run that
  * reuses every forecast it holds finishes in a frame, so a press had nothing
  * on screen to show it landed; the press itself now does, and the button is
@@ -2084,96 +2303,107 @@ const MAP_FAB_PRESSED =
   'after:opacity-0 after:transition-opacity enabled:active:after:opacity-[0.12] enabled:active:shadow-lg'
 
 /**
- * The phone's Analyze (#696; record 0135): an extended floating action
- * button in Material's sense, the form for a screen's one primary action. 56px
- * tall (`FAB_PX` in `resultsSheet.ts`, which places it), a 16px corner rather
- * than the capsule the chips wear, and the label in the call to action's 14px
- * semibold. The accent fill is `BUTTON_PRIMARY`'s, `ACCENT.fill` on
- * `--color-sky-650`, so the white label keeps its 4.56:1 (record 0008); the
- * call site adds `DISABLED` and `BLOCKED`, the panel's grey, because the gate
- * is the panel's. The deepest shadow, since it stands over the map and over
- * the sheet's edge alike.
- *
- * It stands in `MAP_FAB_SLOT`, which is what is placed: 16px off the map's
- * right edge on the map chrome's layer, with the button's bottom set in
- * pixels by `fabBottomPx`. The slot rather than the button, so the count
- * badge the button wears (`MESSAGE_BADGE`, record 0208) can stand at its
- * corner as a sibling, outside the button's own grey when it is blocked. The
- * button is `relative` for its pressed state's layer.
- *
- * No icon: none of `icons.tsx` says "run this" without also meaning
- * something else on the same screen (the player's triangle plays the
- * timeline), so the button is its label.
+ * Where a phone's Analyze stands (#696; record 0135): 16px off the map's
+ * right edge on the map chrome's layer, with its bottom set in pixels by
+ * `fabBottomPx`. The slot is what is placed, so the split inside it
+ * (`ANALYZE_SPLIT.fab`) keeps its own shape.
  */
 export const MAP_FAB_SLOT = `absolute right-4 ${LAYER.mapControls}`
-export const MAP_FAB =
-  `relative h-14 rounded-2xl px-5 ${ELEVATION.overlay} ` +
-  `${TEXT.cta} transition-[color,background-color,box-shadow] ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING} ` +
-  MAP_FAB_PRESSED
 
+// The split's shell at either width: the chips' floating surface, the halves
+// clipped to its corners so a focus ring is drawn inside them
+// (`FOCUS_RING_INSET`), and 1px of that surface between them, the hairline
+// that parts the run half from the count half lit or not. Each half draws its
+// own edge: the run half's is its fill, so it is the accent the whole height
+// a lit chip is (TJ, 2026-12-11), and the count half's is a chip's.
+const SPLIT_SHELL = 'relative flex flex-shrink-0 items-stretch gap-px overflow-hidden bg-floating'
+
+// The run half's edge, its own fill's colour, so the accent reaches the
+// outside of the split; alone, with no count beside it, it closes its right
+// end too (`last-of-type`: the live region after it is no button).
+const SPLIT_RUN_EDGE = 'border border-r-0 border-accent last-of-type:border-r'
+
+// The count half's states: a trigger's (`TRIGGER_STATE`, record 0251) with the
+// ring drawn inside the shell's clip, its edge a chip's with no left side,
+// and a named group the mark reads to turn the fill's label colour while the
+// half is lit (`MESSAGE_MARK.count`).
+const SPLIT_COUNT_STATE =
+  `group/count border border-l-0 border-edge transition-colors ${ACCENT.hoverText} aria-expanded:bg-accent ` +
+  `aria-expanded:text-on-fill aria-expanded:border-accent ${FOCUS_RING_INSET}`
 
 /**
- * The button's words in one cell, the ones not showing kept invisible, so the
- * button is always as wide as the widest of `Analyze`, `Analyzing…` and `Try
- * again` (`ACTION_WORDS`, #736) and never resizes as a run starts, ends or
- * fails. A grid rather than a measured width: the cell is the words' own, in
- * whatever face the reader's system draws.
+ * Analyze and the message count as one split control (PR 1048, record 0377):
+ * the run half in the accent fill and the count half on the chips' surface,
+ * parted by a hairline, the way the search pill holds the controls button and
+ * the field. The run half runs, or opens the list while a blocker greys it
+ * (`BLOCKED`); the count half wears the worst message's mark and the count,
+ * and opens the list as a trigger does, lighting while it is out. With no
+ * message the count half is not drawn and Analyze stands alone.
+ *
+ * - `chip`, `runChip`, `countChip`: a desk's, the last member of the map's
+ *   chip row (`MapRows`), a chip's 32px capsule at the chips' resting shadow
+ *   and the control type. The run half is semibold, the call to action.
+ * - `fab`, `runFab`, `countFab`: a phone's, at the bottom right where the
+ *   floating action button stood (record 0135): 56px tall (`FAB_PX` in
+ *   `resultsSheet.ts`, which places it), a pill like the desk's, the call to
+ *   action's 14px type and the deepest shadow. It wore the 16px corner
+ *   Material gives an extended floating action button, the one radius in the
+ *   app off `RADIUS`'s three steps (TJ, PR 1048, 2026-12-11; record 0399), since it stands over the map and the sheet's edge alike.
+ *   The run half keeps the button's pressed state (`MAP_FAB_PRESSED`).
+ * - `words`, `wordHidden`: the run half's words in one cell, the ones not
+ *   showing kept invisible, so the half is always as wide as the widest of
+ *   `Analyze`, `Analyzing…` and `Try again` (`ACTION_WORDS`, #736) and never
+ *   resizes as a run starts, ends or fails.
+ * - `chevron`: a desk's count half ends in a trigger's chevron
+ *   (`MENU_CHEVRON.chip`); a phone's has none, its sheet rising from below.
  */
-export const MAP_FAB_WORDS = {
-  cell: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
-  hidden: 'invisible',
+export const ANALYZE_SPLIT = {
+  chip: `${SPLIT_SHELL} h-8 ${RADIUS.pill} ${ELEVATION.raised}`,
+  runChip:
+    `${CONTROL_SIZE} font-semibold px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} transition-colors ` +
+    `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET}`,
+  countChip:
+    `${CONTROL_SIZE} flex items-center gap-1.5 pl-2.5 pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+  fab: `${SPLIT_SHELL} h-14 ${RADIUS.pill} ${ELEVATION.overlay}`,
+  runFab:
+    `relative ${TEXT.cta} px-5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} transition-[color,background-color] ` +
+    `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ${MAP_FAB_PRESSED}`,
+  countFab: `${TEXT.cta} flex items-center gap-2 px-4 rounded-r-full tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+  words: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
+  wordHidden: 'invisible',
+  chevron: '-mr-1',
 } as const
 
 /**
- * The count the Analyze button wears while the panel has something to say
- * (#786; record 0208): a disc at the button's top-right corner, saying how
- * many messages are current in the colour of the worst of them, which opens
- * the list that holds them all. The same disc on the panel's button at a
- * desk and on the map's button on a phone, in a `relative` slot each, as a
- * sibling after the button rather than a child, so a blocked button's grey
- * (`BLOCKED`) does not fade the count.
+ * The mark a message wears, before its words in the list and on the Analyze
+ * button's count for the worst one current (PR 1048, record 0377): a 14px
+ * glyph (`ICON.inline`, `IconMessageMark`) in its kind's ink, so a kind is
+ * told by shape as well as colour (WCAG 1.4.1). An error, a warning and a
+ * note wear `STATUS`'s inks, spelled here because that role is declared
+ * further down and `styles.test.ts` holds the two equal, and a change the accent's
+ * ink, the colour the map's pending dots wear, since a change is a reason to
+ * run rather than a fault. On the count half lit while its list is out, the
+ * mark turns the fill's label colour with the count beside it (`lit`).
  *
- * The fill is the severity's ink (`STATUS`), with the panel's own colour as
- * the digit: the ink is the one colour of each severity that is solid, and
- * the tints and lines the boxes wear are translucent, which over the button's
- * accent fill would be a fourth colour nobody chose. Measured in `styles.test.ts`:
- * the panel on the danger ink is the tightest pair, and clears 4.5:1 in both
- * themes. A 2px edge in the panel colour parts the disc from the button it
- * overhangs, the way a badge is cut out of what it sits on.
- *
- * A 20px disc, the dismiss pill's size, and the floor's 11px type: a count a
- * reader presses. The edge is a border rather than a ring outside the box, so
- * the button is the 24px the disc and its edge draw, the least a target owes
- * (WCAG 2.5.8); as a 20px box with a ring it failed Lighthouse's target-size
- * audit on the cold load. On touch that is still no target, so it takes a
- * 44px hit area through an invisible box drawn 10px past its edge on every
- * side (the `before:` box, as `TAP` would size it), without growing the disc.
- * The box overhangs the button's corner, where the label is not.
- *
- * A message arriving moves it once (#834; the maintainer, 2026-10-30): the
- * disc swells and settles while a ring of its own colour spreads from it and
- * fades, because a digit that changed and nothing else was easy to miss. The
- * ring is the `after:` box, filled with whatever the disc is (`bg-inherit`)
- * and stacked under the digit (`isolate`, `-z-10`), so it follows the
- * severity with no colour of its own. `arrivalOdd` and `arrivalEven` are two
- * spellings of the one animation under two names: the badge wears one per
- * arrival, alternating,
- * because a change of name is what restarts a CSS animation, so the next
- * arrival plays again on the same element without remounting it or the
- * keyboard on it. Under reduced motion it does not move at all.
+ * A message arriving moves the mark once (#834): it swells and settles while
+ * a ring of its own ink spreads from it and fades, because a digit that
+ * changed and nothing else was easy to miss. The ring is the `after:` box,
+ * filled with the mark's own ink (`bg-current`) under the glyph (`isolate`,
+ * `-z-10`). `arrivalOdd` and `arrivalEven` are one animation under two
+ * names, worn in turn, because a change of name is what restarts a CSS
+ * animation. Under reduced motion it does not move at all.
  */
-export const MESSAGE_BADGE = {
-  /** The box the button and its badge share, which the badge's corner is placed in. */
-  slot: 'relative',
-  base:
-    `absolute -right-2.5 -top-2.5 flex h-6 min-w-6 items-center justify-center border-2 border-panel px-1 ${RADIUS.pill} ` +
-    `${MICRO_SIZE} font-bold leading-none tabular-nums transition-colors ` +
-    `touch:before:absolute touch:before:-inset-2.5 touch:before:content-[''] ${FOCUS_RING} ` +
-    `isolate after:pointer-events-none after:absolute after:-inset-0.5 after:-z-10 after:rounded-full ` +
-    `after:bg-inherit after:opacity-0 after:content-['']`,
-  error: 'bg-danger text-panel',
-  warn: 'bg-warn text-panel',
-  info: 'bg-info text-panel',
+export const MESSAGE_MARK = {
+  error: 'text-danger',
+  warn: 'text-warn',
+  pending: ACCENT.text,
+  info: 'text-info',
+  /** The mark's box in the list: on the first 16px line of its words. */
+  row: 'mt-px flex-shrink-0',
+  /** The mark's box on the count, which carries the arrival's ring. */
+  count:
+    "relative isolate inline-flex flex-shrink-0 group-aria-expanded/count:text-on-fill after:pointer-events-none after:absolute after:inset-0 after:-z-10 " +
+    "after:rounded-full after:bg-current after:opacity-0 after:content-['']",
   arrivalOdd: 'motion-safe:animate-badge-bump-a motion-safe:after:animate-badge-ripple-a',
   arrivalEven: 'motion-safe:animate-badge-bump-b motion-safe:after:animate-badge-ripple-b',
 } as const
@@ -2404,23 +2634,25 @@ export const ACTION_ITEM =
  * switch and all four buttons on one line with their words (#687); under that,
  * every control is its glyph alone and keeps the word as its accessible name,
  * as the switch's halves already did on a phone. A container rule, because the
- * bar's width is the viewport less the docked panel.
+ * bar's width was the viewport less the docked panel, and is a sheet's on a
+ * phone.
  *
  * 584px of the bar's content, measured 2026-10-13 at text-xs: the labelled
  * switch is 176.7px, the labelled group with `Removed (1)` showing 377.8px,
  * and the groups stand at least 16px apart (`gap-x-4`) on the folded line,
  * 570.5px; then two more digits of a Removed count, 13.4px, so a reader with
- * a hundred removals still gets one line. The bar beside the docked panel at
- * 1024 wide has 640px and keeps its words; a phone has 336px at 360 wide and
+ * a hundred removals still gets one line. A phone has 336px at 360 wide and
  * 406px at 430, and shows the switch and the glyphs on one line, Removed or
  * not. It replaces the switch's `sm:` viewport rule, so the bar's words come
  * and go together.
  *
  * At a desk the three menu buttons carry chevrons, which a phone's never do
  * (record 0201), and the labelled group is 437.8px, measured 2026-10-20. A
- * desk's bar is never under the 640px it has beside the docked panel at 1024,
- * which holds the line with a two-digit Removed count (637.2px); a
- * three-digit count wraps the group onto a line of its own there.
+ * desk's bar is the window's width since #825, the controls being a card
+ * over the map (record 0363): 1000px of content at 1024 wide, where it had
+ * 640 beside the docked panel, so it keeps its words and holds the line
+ * with a three-digit Removed count (644px), which used to wrap the group
+ * onto a line of its own there.
  */
 export const BAR_LABEL = 'hidden @min-[584px]:inline'
 
@@ -2477,12 +2709,13 @@ export const CHOICE_INPUT = `${ACCENT.input} flex-shrink-0 cursor-pointer align-
  * amber-300, amber-400 and amber-300/90 in one file, and the two the panel
  * shows next to each other were two different ambers.
  *
- * Every step here clears 4.5:1 on the slate-800 panel (8.3 to 10.5) and on the
- * tinted `NOTICE` fills below, so a status line is legible wherever it lands.
+ * Every step here clears 4.5:1 on the slate-800 panel (8.3 to 10.5), so a
+ * status line is legible wherever it lands. The message list's marks wear
+ * the same inks (`MESSAGE_MARK`).
  *
- * These set a color and no size, and `NOTICE` sets a size and no color, so the
- * two compose without the collision the file keeps warning about: two color
- * utilities in one class list resolve by stylesheet order, not by intent.
+ * These set a color and no size, so they compose with a size role without the
+ * collision the file keeps warning about: two color utilities in one class
+ * list resolve by stylesheet order, not by intent.
  */
 export const STATUS = {
   /** The polygon is closed, the thing you were building is ready. */
@@ -2496,176 +2729,7 @@ export const STATUS = {
 } as const
 
 /**
- * A transient outline drawn around a control to point at it from somewhere
- * else: hovering the panel's Map group rings the map's search box,
- * which is a control the panel names but does not contain.
- *
- * A ring rather than a border or a fill, for the same reason `DAY.today` is
- * one: it layers onto a control that already has both without displacing it or
- * restating its own treatment.
- *
- * It stays in the accent rather than reaching for amber, which was the other
- * candidate. Every hue in this app carries a meaning and amber's is "something
- * is off" — the window warnings, the over-limit refusal, the failed wildfire
- * check. A yellow ring would say the search box had a problem rather than that
- * it is the thing being pointed at, and sky already means "the app acts here"
- * (see LINK_ACTION). What it buys instead is weight: four pixels and a glow,
- * because this has to register in peripheral vision two thirds of a screen
- * away while the eye is still in the sidebar, and a hairline ring at that
- * distance reads as an edge rather than as an answer.
- *
- * The glow is the whole shadow for whatever wears this, so a call site must
- * apply it to an element that is not already carrying `SURFACE_FLOATING`'s
- * `ELEVATION.raised`: two shadow utilities on one element resolve by stylesheet order,
- * not by intent.
- *
- * Carries no radius, and that is load-bearing rather than an omission. A ring
- * is a box-shadow, so it fades out under `transition-shadow` while a corner
- * radius does not: bundling the radius in here meant that on un-hover the
- * corners squared off instantly and the still-visible ring spent the fade as a
- * rectangle standing off a rounded field. The element wearing this owns its
- * radius permanently, and only the ring toggles.
- */
-export const ACCENT_RING = 'ring-4 ring-accent-ink shadow-[0_0_18px_var(--ui-accent-glow)]'
-
-/**
- * The box a status line sits in when it is a block rather than a sentence: the
- * forecast-window warning, the AQI-coverage note, the refusal, the run error,
- * and the failed wildfire check.
- *
- * There is no unboxed alternative in the list. A `CUE` role used to hold the
- * centred, borderless variant, and the panel's footer showed both: a commit cue
- * as centred amber text directly above a blocker in an amber box, saying the
- * same kind of thing in two shapes for no reason a reader could act on. Every
- * message in the list is one of these three now, and severity is the only
- * thing that varies (`MessageBox` in `MessageList.tsx`, record 0208).
- *
- * Four boxes, and before this they were four recipes. Three had settled on a
- * `-950/40` fill with a `-800/60` border and the fourth — the error, the one
- * that matters most — ran a `/50` fill behind a fully opaque border, so the app
- * shouted in a slightly different shape than it warned in. These are that
- * majority spelling, and the error box joins it.
- *
- * The borders are ~1.5:1 on the panel and deliberately stay there. Unlike
- * `SURFACE_GROUP`, which needs 3:1 because its border is the *only* thing
- * grouping what it holds, here the tinted fill and the colored text already
- * carry the meaning; the border is trim on a box that is not hard to find.
- *
- * Carries the size but no text color, so it composes with `STATUS` above. A box
- * whose children color themselves individually wears this alone.
- */
-export const NOTICE = {
-  warn: `text-xs bg-warn-tint border border-warn-line ${RADIUS.control} p-2`,
-  error: `text-xs bg-danger-tint border border-danger-line ${RADIUS.control} p-2`,
-  info: `text-xs bg-info-tint border border-info-line ${RADIUS.control} p-2`,
-} as const
-
-/**
- * The stack of messages inside one notice box, and the rule between them.
- *
- * A box holding more than one message has to say where one ends and the next
- * begins. A bulleted list did that and cost the text column 16px of indent and
- * marker, which is more than the app's one-line message budget can spare: a
- * line written to fit a 360px phone wrapped as soon as a second message joined
- * it. A 1px rule separates them at no cost to the column.
- *
- * The rule is the box's OWN border tint, so the divider reads as part of the
- * box rather than as a second decision — which is why this is keyed by severity
- * beside `NOTICE` above, and why `styles.test.ts` fails a tint that stops
- * matching its border.
- *
- * The rule sits 6px clear on both sides. That space is padding on each row
- * (`NOTICE_DISMISS.row`) rather than a gap on this container: the rule is a
- * border on a row's own edge, so a margin between rows would put the whole gap
- * on one side of it. The negative margin here cancels the padding the first and
- * last rows would otherwise add to the box, so a box holding one message is
- * exactly as tall as it was.
- */
-export const NOTICE_DIVIDER = {
-  warn: '-my-1.5 divide-y divide-warn-line',
-  error: '-my-1.5 divide-y divide-danger-line',
-  info: '-my-1.5 divide-y divide-info-line',
-} as const
-
-/**
- * The X that dismisses one message in the list (#253). Every message but a
- * blocker carries its own — a box dismisses line by line, not whole (TJ,
- * 2026-08-22); which dismissal it triggers, and when that dismissal
- * expires, is `utils/notices.ts`'s business, not this recipe's.
- *
- * Three parts, because the touch target and the visible control must be
- * different sizes. The `row` is the message the X belongs to and the hover
- * surface that reveals it. The `button` carries `TAP.action`, 44 wide and 32
- * tall on touch. The `pill` inside it is the glyph's 20px box and nothing more:
- * the bare × every card and field wears (record 0222).
- *
- * A box with an X stands exactly as tall as one without (the maintainer,
- * 2026-10-21 on PR #789, where a phone's dismissable box stood nearly twice
- * the height of a blocker's beside it): the button's negative block margins
- * hand back everything past the 16px line of text, 2px each side of the
- * glyph's box on a mouse and 8px each side of the target on touch, so the row
- * is the line, its padding and nothing else. The target overhangs the line
- * into the row's padding instead, and a lone message's stays inside its box.
- * In a box of several dismissable messages two neighbouring targets overlap
- * by 3px, which leaves each 29px no other target covers, past the 24px WCAG
- * 2.5.8 asks, and the lower one takes a press in the overlap.
- *
- * The row centres its two members against each other, so the × sits level
- * with the text. Every message is written to fit one line, so there is no
- * first line for the X to align to.
- *
- * The glyph inherits its box's `STATUS` voice (a slate X would read as chrome
- * that escaped into a status message) and stands on the box's own tint.
- * Measured there over the panel, every voice clears the 3:1 a UI glyph owes;
- * the figures are pinned in styles.test.ts so a tint or `STATUS` change
- * forces a re-measurement.
- */
-export const NOTICE_DISMISS = {
-  /**
-   * One message inside a notice box, whether it is the box's only line or one
-   * of several. The named group (`group/notice`) is what reveals the X: the
-   * button's own `group` is already taken by the pill's hover, and an unnamed
-   * group here would hand the pill every row hover in the box.
-   *
-   * The lift (`white/[0.04]`) exists to bind the X to its row: in a stack of
-   * messages the X alone does not say which one it belongs to. Arbitrary
-   * rather than `white/5` so the row reads one step quieter than the pill
-   * resting on it.
-   *
-   * The padding is the 6px each side of the rule `NOTICE_DIVIDER` draws
-   * between two rows; the container cancels it at the box's own edges.
-   */
-  row: `group/notice flex items-center gap-2 py-1.5 ${RADIUS.control} hover:bg-lift/[0.04]`,
-  /**
-   * Hidden until asked for: the X appears when the pointer rests on its row,
-   * on keyboard focus, and is always on where hover does not exist (`touch:`)
-   * — a hover-only control on a phone is a control that does not exist (the
-   * tooltip rule, applied to a button). Opacity rather than `hidden`, so the
-   * reveal can fade and the row never reflows.
-   *
-   * On a coarse pointer the target is 44px wide and the glyph's box inside it
-   * is 20, and the difference used to come out of the message beside it: the
-   * text column was 257px on a 360px panel, where the longest commit cue needs
-   * 267. The negative left margin hands those 24px back. Nothing moves on
-   * screen — the button's box still ends at the row's right edge, so the
-   * centred × sits exactly where it did — and the target simply reaches further left, over
-   * the tail of the text. That costs nothing, because the text is not a target
-   * and a press on it has never done anything; what it buys is the one-line
-   * budget every message in this app is written to, which is measured against
-   * the column rather than against the box. `gap-2` on the row stays the
-   * visible distance from the × to the last word. The negative vertical
-   * margins hold the row at the glyph's height on either pointer: 2px of a
-   * fine pointer's 20px box, 8px of a finger's 32 (`TAP.action`).
-   */
-  button:
-    `group ${TAP.action} -my-0.5 touch:-my-2 touch:-ml-6 opacity-0 transition-[color,opacity] ` +
-    `group-hover/notice:opacity-100 focus-visible:opacity-100 touch:opacity-100 ` +
-    `${ACCENT.hoverText} ${FOCUS_RING}`,
-  pill: 'flex h-5 w-5 items-center justify-center',
-} as const
-
-/**
- * The three weights of rule in the app.
+ * The two weights of rule in the app.
  *
  * `PANEL_EDGE` closes the panel: the line under the app title, the one over
  * the Analyze button, and the panel's right edge where it meets the map and
@@ -2682,36 +2746,16 @@ export const NOTICE_DISMISS = {
  * declined beside it, and so was leaving the seam alone (the maintainer,
  * 2026-10-13).
  *
- * `PANEL_RULE` separates one numbered step from the next *inside* that body,
- * and is the whole recipe rather than a colour, because Tailwind scans source
- * as raw text: a variant assembled from a template at a call site is a class
- * name that never appears anywhere, so no CSS is generated for it. Spelling it
- * out here is what makes it exist, and it keeps the decision in the design
- * system where the rest of the panel's chrome lives.
+ * Between the panel's sections there is no rule since record 0360
+ * (`PANEL_SECTIONS` below). The stack drew one there until then, in
+ * `SURFACE_DIVIDER`'s colour, 16px of room either side of it.
  *
- * Three things it settles:
- *
- * - **The weight.** slate-600 at 1.93:1 read heavy once the gutters
- *   tightened, so it was half-opacity slate-600 for a while, compositing to
- *   1.37:1. That is `SURFACE_DIVIDER`'s 1.41:1 by eye, so since #687 it is
- *   that colour: one quiet line in the app rather than two that only a
- *   measurement could tell apart. The panel's structural edges stay above it
- *   at slate-500 (3.07:1), which is what keeps the two weights distinct.
- * - **The gap.** 16px on both sides, and equal is the part that matters. It
- *   was 20 and read as hugging the control above; 32/16 only moved the
- *   imbalance to the other side; 32/32 was balanced but left the panel mostly
- *   air. Symmetry does the separating, not size.
- * - **Where it is drawn.** From the stack, so a section added later cannot
- *   forget its line or draw a second one.
- *
- * `SURFACE_DIVIDER` is that same quiet line where the stack cannot draw it:
- * one rule a component places itself, between two blocks of one surface. The
+ * `SURFACE_DIVIDER` is the quiet line a component places itself, between
+ * two blocks of one surface. The
  * dialog's header over its body, the popover's overline strip over its rows,
  * the month navigation under the calendar's Hours row. On the slate-800 panel
- * and card it is 1.41:1, and `PANEL_RULE` draws the same colour, which is the
- * point: a surface that has to place its own rule should not look like a
- * different kind of rule. What splits them is only whether the stack or the
- * call site decides WHERE, so a bare colour is all this one carries.
+ * and card it is 1.41:1. The call site decides where it goes, so a bare
+ * colour is all it carries.
  *
  * It was a slate-700 border class at eleven call sites in eight files before it had a
  * name (#390), which is a third weight nothing had chosen and nothing could
@@ -2720,11 +2764,20 @@ export const NOTICE_DISMISS = {
  */
 export const PANEL_EDGE = 'border-edge'
 export const SURFACE_DIVIDER = 'border-rule'
-// SURFACE_DIVIDER's colour under the stack's variant, spelled because Tailwind
-// cannot compile an interpolated variant; `styles.test.ts` holds the two to
-// one colour (#687).
-export const PANEL_RULE =
-  '[&>*+*]:mt-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*+*]:pt-4'
+
+/**
+ * The room between the panel's sections (record 0360): 28px and no line. The
+ * stack drew a rule there until then, with 16px either side, and three ruled
+ * bands down a narrow panel read as a form. The section
+ * heading is a step larger instead (`TEXT.section`), so the heading and the
+ * room over it part the sections, and the panel's two structural edges, under
+ * the title and over Analyze, are the only lines it draws across itself.
+ * From the stack, as the rule was, so a section added later cannot forget
+ * its gap; the whole recipe rather than a number, because Tailwind scans
+ * source as raw text and a variant assembled at a call site would be a class
+ * that never appears anywhere.
+ */
+export const PANEL_SECTIONS = '[&>*+*]:mt-7'
 
 /**
  * The welcome dialog's actions, in a foot that stays in view while the body
@@ -2806,7 +2859,7 @@ export const SEARCH_LIST = `${SCROLL_BARS} max-h-[min(20rem,50dvh)] overflow-y-a
  * the home indicator on an iPhone (#336, #696; record 0145), which nothing a
  * finger presses may stand in. `index.html` asks for the whole screen
  * (`viewport-fit=cover`), so the browser draws the page under the band and
- * reports its height as `env(safe-area-inset-bottom)`, 34px on a 390x844
+ * reports its height as `var(--safe-bottom)`, 34px on a 390x844
  * iPhone and 0 on a desk.
  *
  * `pad` is for a surface that reaches the screen's foot and keeps its own
@@ -2826,8 +2879,8 @@ export const SEARCH_LIST = `${SCROLL_BARS} max-h-[min(20rem,50dvh)] overflow-y-a
  * screen's foot.
  */
 export const SAFE_AREA = {
-  pad: 'pb-[env(safe-area-inset-bottom)]',
-  probe: 'pointer-events-none invisible fixed bottom-0 left-0 w-0 h-[env(safe-area-inset-bottom)]',
+  pad: 'pb-[var(--safe-bottom)]',
+  probe: 'pointer-events-none invisible fixed bottom-0 left-0 w-0 h-[var(--safe-bottom)]',
 } as const
 
 // The hairline between a phone sheet's rows, which a group of rows inside the
@@ -2852,16 +2905,16 @@ export const BOTTOM_SHEET = {
    * rather than a number, so a rotation clamps a held sheet to the screen it
    * now has and its grip stays on it.
    */
-  ceiling: 'max-h-[calc(100%-env(safe-area-inset-top))]',
+  ceiling: 'max-h-[calc(100%-var(--safe-top))]',
   /** A sheet let go at the top: as tall as the ceiling, whatever the screen turns to. */
-  full: 'h-[calc(100%-env(safe-area-inset-top))]',
+  full: 'h-[calc(100%-var(--safe-top))]',
   /**
    * A sheet a drag held between its own height and the top: its share of the
    * ceiling, which the card carries as `--sheet-share` (record 0291). CSS
    * rather than px, so a turned screen gives it the same share of the room it
    * now has.
    */
-  held: 'h-[calc(var(--sheet-share)*(100%-env(safe-area-inset-top)))]',
+  held: 'h-[calc(var(--sheet-share)*(100%-var(--safe-top)))]',
   grip: 'flex h-5 flex-shrink-0 touch-none items-center justify-center [&>span]:h-1 [&>span]:w-9 [&>span]:rounded-full [&>span]:bg-edge',
   /**
    * 8px under the title row, the same 8px the grip keeps between its bar and
@@ -2886,12 +2939,12 @@ export const BOTTOM_SHEET = {
     `${SHEET_RULES} [&>*]:min-h-8`,
   /**
    * An invisible box as tall as the status bar's band at the screen's top,
-   * `env(safe-area-inset-top)`, which every sheet reads when a drag begins
+   * `var(--safe-top)`, which every sheet reads when a drag begins
    * (record 0291): a sheet rises to the screen's top less that band, so its
    * grip never stands under an iPhone's clock. 0 where the browser reports
    * none. The probe `SAFE_AREA` keeps for the foot, turned over.
    */
-  topBand: 'pointer-events-none invisible absolute top-0 left-0 w-0 h-[env(safe-area-inset-top)]',
+  topBand: 'pointer-events-none invisible absolute top-0 left-0 w-0 h-[var(--safe-top)]',
 } as const
 
 /**
@@ -2955,9 +3008,10 @@ export const SCROLL_SHADOW = {
  * width in `styles.test.ts`. The bleed tells the scroll shadows to reach across
  * the `px-4` to both edges.
  */
-export const PANEL_BODY =
-  `flex-1 overflow-y-auto px-4 py-4 [scrollbar-gutter:stable] [--scroll-shadow-bleed:1rem] ` +
+const panelBody = (pad: string) =>
+  `flex-1 overflow-y-auto px-4 ${pad} [scrollbar-gutter:stable] [--scroll-shadow-bleed:1rem] ` +
   `${SCROLL_BARS} ${SCROLL_SHADOW.both}`
+export const PANEL_BODY = panelBody('py-4')
 
 /**
  * The panel's header: the logo and the title block beside it (#687).
@@ -2975,31 +3029,19 @@ export const PANEL_BODY =
 export const PANEL_HEADER = {
   logo: 'm-2 h-10 w-10 flex-shrink-0 object-cover',
   title: 'flex flex-col justify-center px-3 py-2',
-  /**
-   * Where the header's round buttons stand: the theme switch and the close
-   * button, at the top right, 8px apart (#706). 12px down, so a 32px circle's
-   * centre stands at 28px, on the logo's and the title block's in the 56px
-   * header (#801).
-   */
-  actions: 'absolute top-3 right-2 z-10 flex gap-2',
 } as const
 
 /**
- * A button in a panel's header: the desk panel's close button and the theme
- * menu's trigger beside it, and the trigger again in a phone's Controls sheet
- * beside Done (#706, #843). A 32px square on either pointer, a finger's
- * height (`TAP`, record 0223), and no wider: `TAP.action`'s 44px width would
- * draw it as a bar. `SQUARE_BUTTON`'s shape without its frame.
- *
- * `HEADER_FACE` is the shape alone, which the close button wears with a
- * plain button's hover and focus and the theme menu's trigger wears as
- * `MENU_TRIGGER.header`, with the one trigger's states.
+ * The face of the theme menu's trigger, in the controls card's head where a
+ * map card's × stands (`CARD.corner`; the maintainer, 2026-12-11; record
+ * 0416), and the face of that ×: the framed role (record 0369) at 22px, 32px
+ * under a finger, its glyph 16px in the framed ink, as `ICON_FRAMED.button`
+ * draws the app's own ×. It stood at the end of the footer at 24px with the
+ * links' 14px glyph until then (record 0407). `PRESS_24` keeps the press 24px
+ * on a mouse and 32 under a finger, and its `relative` holds the words the
+ * button hides for a screen reader inside it.
  */
-// No frame (TJ 2026-10-30): the header's two stand in chrome rather than among
-// the panel's fields, and the frame drew them as form controls; the square
-// keeps the shape rule, the raised fill at 80% the quiet they had as circles.
-const HEADER_FACE = `flex h-8 w-8 items-center justify-center ${TEXT.control} ${RADIUS.control} bg-raised/80`
-export const HEADER_BUTTON = `${HEADER_FACE} transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`
+const HEADER_FACE = `${FRAMED_FACE} size-5.5 touch:size-8 [&>svg]:size-4 ${PRESS_24}`
 
 /**
  * Movement that answers a reader's action, at two speeds, and stops where
@@ -3029,33 +3071,119 @@ export const MOTION = {
   menu: MENU_MOTION,
   /** A phone sheet rising and falling. */
   slide: 'transform transition-transform duration-300 ease-in-out motion-reduce:transition-none',
-  /** The desk panel moving the map's edge as it leaves and returns (`DESK_PANEL`). */
-  push: 'transition-[margin-left] duration-300 ease-in-out motion-reduce:transition-none',
   /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
   progress: 'transition-all duration-300 ease-out motion-reduce:transition-none',
 } as const
 
-/** The duration `MOTION.slide`, `MOTION.push` and `MOTION.pane` share, in milliseconds. */
+/** The duration `MOTION.slide` and `MOTION.pane` share, in milliseconds. */
 export const PANEL_MS = 300
 
 /**
- * The controls panel at a desk (#714; record 0202): a column in the page's
- * row beside the map, 360px wide, that stays in the row while it is shut.
- * Shut, its left margin takes its own width back, so it slides off the left
- * edge and the map's column widens in the same frames; open, the margin
- * returns and the column narrows as the panel comes in. One property moves,
- * and the map's edge is the panel's edge in every frame, so nothing is
- * painted over anything.
+ * The controls at a desk (#825; record 0363): a card over the map's top
+ * left, with the map running on under it and the results docked across the
+ * whole window. It was a column beside the map (record 0202), 360px with one
+ * edge on its right; the card is 392px (TJ, 2026-12-11), the width the search
+ * pill over it needs for the controls summary beside the magnifier,
+ * `Dec 12–13 · UK Met Office` included (`MAP_PILL_ROOM`). Every control keeps
+ * the width it was measured at, since each measured budget is a phone's
+ * 327px of content, which the card's 358px only exceeds: the labels take the
+ * rest.
  *
- * `relative` because the header's buttons stand absolutely in its top right
- * (`PANEL_HEADER.actions`). `LAYER.base` is a docked panel's layer.
+ * The card stands under the map's search bar (`MAP_ROWS.lead`, PR 1048),
+ * the two one column at the card's width. While it is open the stack turns
+ * to a row and the chips stand beside the column (`stackOpen`), whatever
+ * the card's height, so opening a section or running an analysis never
+ * moves them (TJ, 2026-12-11; record 0389). Shut, the card is hidden and the
+ * chip row stands under the search bar, at the map's left edge.
+ *
+ * Never taller than the map less one inset over and under it and the search
+ * row with its gap (12 + 12 + 32 + 4 = 60px): the map's wrapper is a size
+ * container (`MAP_EDGE.publish`), and past that the card's body scrolls. The
+ * panel's own fill, so every ratio measured on the panel holds, with the
+ * edge, corners and shadow of a box floating on the map
+ * (`SURFACE_FLOATING`). It comes and goes the way every menu does, a fade
+ * and a 4px slide over 150ms (`MENU_MOTION`, `useExit`), because the button
+ * that opens it is a menu's trigger like Legend's and Layers' (PR 1048; the
+ * maintainer, 2026-12-11). No clip, because a menu opened in it may hang past
+ * a short card's foot.
  */
-export const DESK_PANEL = {
-  card: `relative ${LAYER.base} flex w-90 flex-shrink-0 flex-col overflow-hidden bg-panel border-r ${PANEL_EDGE} ${MOTION.push}`,
-  shut: '-ml-90',
+export const DESK_CARD = {
+  stackOpen: 'lg:flex-row lg:items-start',
+  card:
+    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem)] ` +
+    `bg-panel ${CARD.frame} ${MENU_MOTION} ` +
+    // Out of the column while it fades (record 0412), where it stood: the bar's
+    // 32px and the column's 4px under it. The chip row turns to stand under
+    // the bar the moment the card shuts, and glides there over the fade.
+    'data-[state=closing]:absolute data-[state=closing]:top-9 data-[state=closing]:left-0',
+  /**
+   * The card's scrolling body: the panel's, with the 8px between two
+   * sections' bands over the first and under the last (`CARD_SECTION`).
+   */
+  body: panelBody('py-2'),
 } as const
+
+/**
+ * A section in a desk's card (record 0363). Its heading is a 32px button
+ * that opens the section and collapses it again. Collapsed, the section's
+ * name ends in a colon and its summary follows in the caption's ink, cut
+ * where the row ends, as a marker card's `Smoke: Light` reads, and the fold
+ * points right; open, the fold points down and the summary is gone, because
+ * the controls under it say the same thing.
+ *
+ * The heading is drawn the way the marker card draws its sections'
+ * (`cardSection` in `utils/popup/popupChrome.ts`; record 0411, from the
+ * maintainer's lab pick of 2026-12-11): the same heading band
+ * (`heading-band`, which stands a step darker in light, where the plain band
+ * vanished) run from the card's edge to its edge (`bleed` pulls the heading
+ * over the body's 16px sides), the name 12px bold in the strongest ink, the
+ * name and the fold 16px inside the band, and 8px of the card's surface
+ * between one band and the next (`stack`). The body keeps the same 8px over
+ * the first band and under the last (`DESK_CARD.body`), so three collapsed
+ * sections are 128px. On the band the name reads 12.39:1 dark and 12.88:1
+ * light, the summary and the fold 4.71:1 and 7.05:1, and `Clear all` 5.69:1
+ * and 4.85:1. The controls stand 12px under the band and 12px over the next
+ * section's 8px. The ring is drawn inside the row, where the scrolling body
+ * cannot clip it.
+ */
+export const CARD_SECTION = {
+  stack: '[&>*+*]:mt-2',
+  bleed: '-mx-4',
+  /**
+   * The heading's row, which a map card's section heading wears too (record
+   * 0416): 32px, the name and its marks 8px apart, 16px inside the band.
+   */
+  row: 'flex h-8 items-center gap-2 px-4',
+  head: `flex h-8 items-center gap-2 px-4 w-full text-left bg-heading-band ${FOCUS_RING_INSET}`,
+  name: 'text-xs font-bold text-ink-strong',
+  body: 'pt-3 pb-3',
+  summary: `${CAPTION} min-w-0 flex-1 truncate`,
+  /**
+   * A summary that lists names (Destinations, PR 1048): the names joined while
+   * they fit, then the first name cut with an ellipsis and `and N more` kept
+   * whole. `relative` so the measuring copy (`measure`) stands inside it and
+   * adds nothing to the card's overflow.
+   */
+  names: `${CAPTION} relative flex min-w-0 flex-1 overflow-hidden whitespace-nowrap`,
+  first: 'min-w-0 truncate',
+  more: 'flex-shrink-0 whitespace-pre',
+  measure: 'invisible absolute left-0 top-0 whitespace-nowrap',
+  fold: 'ml-auto flex-shrink-0 text-ink-soft',
+  /**
+   * A command on the heading row of an open section, `Clear all` on
+   * Destinations (TJ, 2026-12-11): over the 32px row's right end, centred on
+   * it and 8px left of the 12px fold (`ICON.chip`), so it costs the section no line.
+   * `anchor` is the section it is placed in. Only while the section is open:
+   * folded, what it would act on is out of sight.
+   */
+  anchor: 'relative',
+  action: 'absolute right-5 top-4 -translate-y-1/2',
+} as const
+
+/** The same command on a phone's section heading, at the heading row's right end. */
+export const SECTION_HEAD_ROW = 'flex items-center justify-between gap-2 mb-2.5'
 
 /**
  * A results pane at a desk, the chart or the table with its grip, as a frame
@@ -3103,40 +3231,18 @@ export const CHART_LEGEND = {
  * `useLayoutMotion`), so a frame of the move shifts boxes rather than
  * resizing a map canvas or laying out a table of a thousand rows.
  *
- * The map's box is the window's width while the panel moves and the window's
- * height while a pane moves, centred on the map's column, which clips it
- * (`clip`). MapLibre keeps the centre on a resize, so the map draws the way
- * it would at every width in between and is resized only where the box
- * changes: at the start of a close and the end of an open, the closed width
- * being the window's. `rest` is the box the rest of the time.
- *
- * The panes' bodies hold a width while the panel moves. The table's box takes
- * the window's, the widest it will be, so a close lays it out once at the
- * start and an open once at the end, with the spare width in its filler
- * column. The chart keeps the width it had (`chartClosing` is the window less
- * the panel), because drawing it is the costliest thing on the page, and is
- * drawn once at the end.
- *
- * While the panel moves, what moves with it stands on a layer of its own
- * (`layer`): the panel, the map's column, the results and each pane's body
- * (record 0216). A frame of the move then shifts layers the GPU already holds
- * rather than painting the panel, the table and the chart again where they
- * now stand, which was 185 ms of painting across a 300 ms close of a 200-row
- * report, and 35 ms on layers (2026-10-22). Only while it moves, because a
- * layer is a containing block for anything fixed inside it, and the table's
- * column-drag ghost is. Not while the panes move: the table stands still on
- * the screen then, the chart is cheap to paint where it now stands, and
- * lifting both onto layers at the press cost more than the frames saved.
+ * The map's box is the window's height while a pane moves, centred on the
+ * map's column, which clips it (`clip`). MapLibre keeps the centre on a
+ * resize, so the map draws the way it would at every height in between and
+ * is resized only where the box changes. `rest` is the box the rest of the
+ * time. The controls move no edge: they are a card over the map (record
+ * 0363), where they were a panel that pushed it and held the map, the table
+ * and the chart to one width meanwhile (record 0216).
  */
 export const LAYOUT_HOLD = {
   rest: 'absolute inset-0',
-  mapPush: 'absolute inset-y-0 left-[calc(50%-50vw)] w-screen',
   mapPanes: 'absolute inset-x-0 top-[calc(50%-50dvh)] h-dvh',
   clip: 'overflow-clip',
-  layer: 'will-change-transform',
-  table: 'w-screen',
-  chartClosing: 'w-[calc(100vw-22.5rem)]',
-  chartOpening: 'w-screen',
 } as const
 
 /**
@@ -3169,7 +3275,7 @@ export const CONTROLS_SHEET = {
    * scrolled to. The end shade is told the band, since it stands on the
    * scroller's padding.
    */
-  body: 'pb-[calc(1rem+env(safe-area-inset-bottom))] [--scroll-shadow-end-inset:env(safe-area-inset-bottom)]',
+  body: 'pb-[calc(1rem+var(--safe-bottom))] [--scroll-shadow-end-inset:var(--safe-bottom)]',
 } as const
 
 /**
@@ -3189,6 +3295,17 @@ export const CONTROLS_SHEET = {
  * only spend height.
  */
 export const METRIC_LABEL_PITCH = 'my-[5px] touch:my-0'
+
+/**
+ * The score row's (i) in the Metrics grid, which stands in a 16px label line
+ * (record 0410). Its 24px press made the score's row 8px taller than every
+ * metric's under it, so the score read as set apart from AQI. 4px off above
+ * and below lays it out in the line's 16px and leaves the press 24px: the
+ * circle reaches 4px past the label, inside `METRIC_LABEL_PITCH`'s 5px, as a
+ * radio's does. On a touch screen the label is already a finger's 32px,
+ * which the (i)'s 32px matches, so nothing comes off there.
+ */
+export const METRIC_INFO_IN_LINE = '-my-1 touch:my-0'
 
 /**
  * Step number badge in the welcome modal.
@@ -3310,7 +3427,7 @@ export const FIELD =
   'focus:outline-none focus:border-mark placeholder-ink-soft'
 
 /**
- * The coordinates box under List search (#838, record
+ * The coordinates box for the reader's own rows (#838, record
  * [0265](../../docs/architectural-decision-records/0265-coordinate-box-numbers-and-flags-its-lines.md)):
  * a field whose lines are numbered in a gutter, with each line the parse
  * drops flagged there.
@@ -3349,15 +3466,91 @@ export const FIELD =
  */
 export const COORD_BOX = {
   frame: `${FIELD_LOOK} grid grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
-  gutter: `${TEXT.caption} h-0 min-h-full overflow-hidden select-none border-r ${SURFACE_DIVIDER} pt-2 pb-8 pl-3 pr-1.5 text-right font-mono`,
+  /**
+   * The box inside the Destinations field's frame (TJ, 2026-12-11): the
+   * frame draws the edge and lights it, so the box draws only the rule over
+   * itself, and reaches the frame's edges past its 6px inset.
+   */
+  embedded: `grid grid-cols-[auto_minmax(0,1fr)] -mx-1.5 -mb-1.5 border-t ${SURFACE_DIVIDER}`,
+  gutter: `${TEXT.caption} h-0 min-h-full overflow-hidden select-none border-r ${SURFACE_DIVIDER} pt-2 pb-8 pl-3 pr-1.5 text-right ${FIGURES}`,
   line: 'block',
   flagged:
     `relative ${STATUS.error} before:absolute before:top-1/2 before:-translate-y-1/2 before:-ml-1.5 ` +
     'before:size-1 before:rounded-full before:bg-current',
   area:
-    'w-full min-w-0 bg-transparent p-2 font-mono resize-y whitespace-pre overflow-x-auto ' +
+    'w-full min-w-0 bg-transparent p-2 resize-y whitespace-pre overflow-x-auto ' +
     'focus:outline-none placeholder-ink-soft',
 } as const
+
+/**
+ * The Destinations section's box of chips (record 0355): every list, area and
+ * place the reader added, each a `CHIP.rest` with its ×, in one recessed box
+ * with the field's look, so what the analysis covers reads as one thing. It
+ * stands only once there is a chip (TJ, 2026-12-09); the search by name it
+ * held moved to the map's bar (PR 1048), so it lights no edge of its own.
+ *
+ * - `frame`: the field's fill, edge and radius.
+ * - `chips`: the wrapping row; 6px between chips, the gap the frame's inset is.
+ * - `glyph`: a chip's kind, before its label, in the chip's ink.
+ */
+export const DESTINATION_FIELD = {
+  frame: `${FIELD_LOOK} p-1.5`,
+  /**
+   * The frame while it holds the coordinates box too (TJ, 2026-12-11): the
+   * box's own edge lit while it has the keyboard, so the frame does.
+   */
+  frameEditing: `${FIELD_LOOK} p-1.5 focus-within:border-mark`,
+  /**
+   * The coordinates' part of the frame, under the chips: its name and its ×
+   * on one row, then the box. `editorAfterChips` parts it from chips above it.
+   */
+  editor: 'flex flex-col',
+  editorAfterChips: 'mt-1.5',
+  editorHead: `${TEXT.caption} flex items-center justify-between gap-2 pb-1 pl-1.5`,
+  chips: 'flex flex-wrap gap-1.5',
+  glyph: 'mr-1.5 inline-block flex-shrink-0 align-[-1px]',
+  /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
+  text: 'min-w-0 truncate py-1 pl-2',
+  /**
+   * `Clear all`, with two or more chips, on the section's heading row
+   * (`CARD_SECTION.action`, TJ 2026-12-11) rather than in the box, where it
+   * wrapped onto a line of its own whenever the last line of chips was full:
+   * the results bar's text action (`ColumnsPicker`'s `Reset`).
+   */
+  clear: `${CONTROL_SIZE} ${LINK_ACTION} ${FOCUS_RING} px-1 py-1 cursor-pointer`,
+} as const
+
+/**
+ * The Destinations section's three add buttons (record 0355), `List`, which
+ * opens the lists' menu (`MENU_TRIGGER.tile`), `Area`, which starts an area,
+ * and `Coordinates`, which opens the box for the reader's own rows (TJ,
+ * 2026-12-11): one row, wearing one look, so the three read as ways to do one
+ * thing. The two short ones share the room equally and `Coordinates` keeps
+ * its own 114.7px, which a third of a phone's 327px (103.7px) could not hold.
+ *
+ * Each is the app's ordinary secondary button, `BUTTON_SECONDARY`'s fill,
+ * inset, type and control height, its glyph and its name centred, the same
+ * before anything is added and after (PR 1048): the line under each name
+ * that said what it did, and the taller tile it made, went, so nothing in
+ * the section moves when the first chip arrives. A trigger's states rather
+ * than a button's hover fill, because one of them is a menu trigger and a
+ * row that lit two different ways would not read as one; the others never
+ * wear `aria-expanded`, so their open state never shows.
+ */
+const DESTINATION_ADD_FACE = `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised`
+export const DESTINATION_ADD = {
+  row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
+  tile: `${DESTINATION_ADD_FACE} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
+} as const
+
+/**
+ * An area's name, typed while the area is open for editing (record 0384):
+ * the panel's text field across the section's width, over Done and Cancel in
+ * the panel and over the draw bar's readout and buttons on a phone's map.
+ */
+export const AREA_NAME_FIELD = `${FIELD} w-full px-2 py-1.5`
+/** The same field on a phone's draw bar, a line of its own over the readout, Done and Cancel. */
+export const DRAW_BAR_NAME = `${AREA_NAME_FIELD} basis-full`
 
 /**
  * A numeric field with the browser's spinner arrows suppressed.
@@ -3435,7 +3628,15 @@ const TRIGGER_FIELD = `${FIELD_LOOK} ${TAP.height} appearance-none pr-6 relative
  */
 export const MENU_TRIGGER = {
   chip: CHIP_FACE,
+  /** A desk's controls button, the left end of the search pill (`PILL_LEAD`). */
+  lead: PILL_LEAD,
   field: TRIGGER_FIELD,
+  /**
+   * `Search by list` in the Destinations section (record 0355): the add
+   * buttons' tile (`DESTINATION_ADD`), so it and `Search by area` beside it
+   * are one pair. It wears no chevron; its name says it opens something.
+   */
+  tile: DESTINATION_ADD.tile,
   /**
    * A field's left segment inside `CHART_PICKER`'s group (#499): the field's
    * type and arrow room with no edge or radius of its own, because the group
@@ -3444,24 +3645,19 @@ export const MENU_TRIGGER = {
   segment: `${TEXT.control} appearance-none pr-6 group relative ${TRIGGER_STATE}`,
   bar: ACTION_ITEM,
   /**
-   * The chart's Panel layout button (#499): the + square's look, the field's
-   * fill, edge and radius around the quiet icon ink, 22px at a desk, and the
-   * one trigger's states. It wears no chevron; the miniature of the layout
+   * The chart's Panel layout button (#499): the + square's look, the framed
+   * role's face (`ICON_FRAMED`, record 0369), 22px at a desk, and the one
+   * trigger's states. It wears no chevron; the miniature of the layout
    * inside it is the glyph.
    */
-  square:
-    `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} text-ink-faint ` +
-    `flex size-5.5 flex-shrink-0 items-center justify-center touch:size-8 ${TRIGGER_STATE}`,
+  square: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 ${TRIGGER_STATE}`,
   /**
-   * The theme menu's trigger (#843): the header's round button
-   * (`HEADER_FACE`) beside the close button, wearing the chosen theme's
-   * glyph, and the one trigger's states, so it lights while its menu is out
-   * as every trigger does. It wears no chevron: the close button beside it
-   * has none, and the pair would stand uneven. `relative`, so the words it
-   * hides for a screen reader stand inside it rather than in whatever box
-   * holds it, where they could stretch a scroll box.
+   * The theme menu's trigger (#843): the footer's framed button
+   * (`HEADER_FACE`), wearing the chosen theme's glyph, and the one trigger's
+   * states, so it lights while its menu is out as every trigger does. It
+   * wears no chevron: its glyph says what it holds.
    */
-  header: `${HEADER_FACE} relative ${TRIGGER_STATE}`,
+  header: `${HEADER_FACE} ${TRIGGER_STATE}`,
 } as const
 
 /**
@@ -3480,6 +3676,8 @@ export const MENU_TRIGGER = {
  */
 export const MENU_CHEVRON = {
   chip: '-mr-1',
+  lead: '',
+  tile: '',
   bar: '-mr-0.5',
   field: ICON_ADORNMENT,
   segment: ICON_ADORNMENT,
@@ -3503,9 +3701,9 @@ const MENU_ROW = 'rounded px-1.5 py-0.5 whitespace-nowrap'
  *   groups of rows inside its card, which is a different job.
  * - `divider`: a hairline between two runs of options inside a `list`, in
  *   the foot's rule colour and pulled out to the card's sides as the foot's
- *   rule runs. `Custom coordinates` stands under one in the Coordinate list
- *   field, apart from the lists (#838, record 0263). A rule rather than a
- *   `heading`: one option set apart names itself. Hidden from a screen
+ *   rule runs. The starred lists stand over one in the Search by list menu,
+ *   apart from the regions. A rule rather than a `heading` where one run of
+ *   options set apart names itself. Hidden from a screen
  *   reader, because a listbox holds options and nothing else.
  * - `list`: the scrolling list, 4px in from the card's sides and 6px from its
  *   top and bottom, so a row's words stand 10px from the edge and the first
@@ -3542,20 +3740,20 @@ const MENU_ROW = 'rounded px-1.5 py-0.5 whitespace-nowrap'
  *   The caption step in semibold, sentence case: the maintainer chose it over
  *   the panel's small caps (`TEXT.section`, `TEXT.overline`), which shout
  *   over a list of thirteen short rows. The size is the rows' own 12px and
- *   the ink a step quieter (`text-ink-soft`: 5.56:1 on the dark card, 8.91:1
+ *   the ink a step quieter (`text-ink-soft`: 4.71:1 on the dark card since PR 1048, 8.91:1
  *   on the light), so weight and ink part a heading from the rows under it
  *   and its size does not. 12px is the size the lab drew it at; the 11px
  *   step would be allowed, since nothing presses a heading, and was not
  *   needed.
  * - `description`: the sentence under a row's name that says what the row
  *   is: a model's summary in the model list, a list's description in the
- *   Coordinate list field's menu. Italic at the 11px step in the caption's
+ *   Search by list menu's menu. Italic at the 11px step in the caption's
  *   soft ink, in every menu, so a sentence never reads as a second name: the
  *   maintainer chose it in a lab over upright type and over a recessed, a
  *   tinted and a ruled ground (record
  *   [0283](../../docs/architectural-decision-records/0283-a-menu-rows-description-is-italic.md)).
  *   A step under the name's 12px, which the floor allows a line that is read
- *   and never pressed (record 0131), and 5.56:1 on the dark card, 8.91:1 on
+ *   and never pressed (record 0131), and 4.71:1 on the dark card, 8.91:1 on
  *   the light. Each menu's own row role composes it
  *   (`MODEL_ROW.description`, `MENU_BROWSE.description`), `styles.test.ts`
  *   holds each of them to it, and the linter's `style-menu-description`
@@ -3612,14 +3810,14 @@ export const MENU_GROUP = {
  * A menu a reader searches and browses, where `MenuSelect`'s short list is
  * one they scan (#848, record
  * [0281](../../docs/architectural-decision-records/0281-coordinate-lists-in-a-manifest-and-a-browsing-menu.md)):
- * the Coordinate list field's, which holds well over a hundred lists under
+ * the Search by list menu's, which holds well over a hundred lists under
  * headings that stand inside one another (#892). A search box on top, then
  * the starred lists, then each heading, which opens in place to the headings
  * or the lists under it, on the one card at a desk and in a sheet on a phone.
  *
  * - `top`: the strip the search box stands in, over a hairline, so the box
  *   stays put while the rows scroll under it.
- * - `input`: the search box, the panel's field at the Coordinate list field's
+ * - `input`: the search box, the panel's field at the Search by list menu's
  *   own inset, so it stands 28px at a desk and 32 under a finger.
  * - `heading`: `MENU.heading` at a row's inset, over the starred rows and
  *   over each region's matches in a search. Read and never pressed.
@@ -3644,33 +3842,33 @@ export const MENU_GROUP = {
  *   as its row and 22px wide, 32 under a finger: two more targets beside the
  *   name, so they take a phone control's 32 rather than a lone button's 44
  *   (record 0223).
- * - `markOff` and `markOn`: the faint glyph that lights in the accent under
+ * - `markOff` and `markOn`: the soft glyph that lights in the accent under
  *   the pointer, and the accent ink a starred list's star and an open info
  *   button hold. Two roles rather than one colour over another, because two
- *   colour utilities on one element resolve by stylesheet order.
+ *   colour utilities on one element resolve by stylesheet order. The glyph
+ *   and `fold` wear the soft ink rather than `ICON_ACTION`'s faint one since
+ *   the menu stood a step lighter (record 0406): faint reads 2.6:1 on the
+ *   dark menu, under the 3:1 a glyph owes, and soft reads 4.71:1.
  * - `description`: what a list is, under its row: the one italic every
  *   menu sets a row's sentence in (`MENU.description`), wrapping, and set in
  *   under the name, clear of the star's 22px. Read, never pressed.
  * - `empty`: the line a search with no match leaves.
- * - `other`: the one row that is not a list, `Custom coordinates`, under the
- *   rule (`MENU.divider`).
  */
 export const MENU_BROWSE = {
   top: `border-b ${SURFACE_DIVIDER} p-2`,
   input: `${FIELD} w-full px-2 py-[5px]`,
   heading: `${MENU.heading} px-1.5 pt-1 pb-0.5`,
   region: `${TEXT.control} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left font-semibold`,
-  fold: 'flex-shrink-0 text-ink-faint',
+  fold: 'flex-shrink-0 text-ink-soft',
   count: `${TEXT.caption} flex-shrink-0 tabular-nums`,
   nest: 'pl-2',
   row: `${TAP.row} ${RADIUS.control} ${MENU.hover}`,
   pick: `${TEXT.control} ${FOCUS_RING_INSET} flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch py-0.5 pr-1.5 text-left`,
   mark: `${FOCUS_RING_INSET} flex flex-shrink-0 cursor-pointer items-center justify-center self-stretch ${RADIUS.control} px-1 touch:min-w-8 transition-colors`,
-  markOff: ICON_ACTION,
+  markOff: `text-ink-soft ${ACCENT.hoverText}`,
   markOn: ACCENT.text,
   description: `${MENU.description} whitespace-normal pb-1 pl-[22px] pr-1.5`,
   empty: `${TEXT.caption} px-1.5 py-3`,
-  other: `${MENU.option} ${MENU.hover} ${FOCUS_RING_INSET} w-full text-left`,
 } as const
 
 /**
@@ -3738,19 +3936,54 @@ export const MODEL_ROW = {
   keys: 'group-focus-visible/list:bg-raised',
   name: TEXT.subheading,
   description: MENU.description,
+  /**
+   * A model's grid and reach as two right-aligned columns, headed `Resolution`
+   * and `Range` (PR 1048, task 9), where a middle dot used to join them. The
+   * range column is as wide as its widest value, `16 days`, so its edge and
+   * the resolution column's both line up down the list; the resolution
+   * column sizes to its value, which keeps the card's widest first line,
+   * `NOAA GFS` beside its badge and its figures, inside 317px.
+   */
+  figures: 'flex flex-shrink-0 gap-1.5 tabular-nums',
+  reach: 'w-[7ch] text-right',
 } as const
 
 /**
- * The message list the Analyze button's badge opens (record 0208): the
- * severity boxes in a column, 8px apart, on the one menu's card at a desk,
- * where they stand in `MENU.list`'s inset and scroll in it when the card is
- * capped, and in a bottom sheet headed Messages on a phone, where the
- * sheet's body carries the side inset and the column takes 8px top and
- * bottom.
+ * The message list the Analyze button's count opens (PR 1048, record 0377),
+ * drawn the way the Layers menu draws its groups: a soft heading over each
+ * group (`MENU_GROUP`), the rule between groups and none between the rows of
+ * one (TJ, 2026-12-11: a line there read oddly once the groups were
+ * parted), and each row a
+ * mark (`MESSAGE_MARK`), the words in the control type and the ordinary ink,
+ * and a dismiss × at its end unless the row stops a run. No box, tint or
+ * border of a kind's own: the mark carries the kind, and the heading the
+ * group.
+ *
+ * - `card`: at a desk, the menu's list at 340px, a long sentence wrapping
+ *   inside it rather than running the card across the map, and never wider
+ *   than the room the card is given.
+ * - `sheet`: on a phone, in a bottom sheet headed Messages, whose body carries
+ *   the side inset and is the one scroller, so the list adds no scroll box of
+ *   its own.
+ * - `group`, `heading`: a group set off from the one over it, and its heading,
+ *   the Layers menu's at either width, at a row's inset at a desk.
+ * - `row`: the mark, the words and the ×, the words wrapping under
+ *   themselves; at a row's 10px inset from the card's edge at a desk, and 10px
+ *   over and under its words under a finger, the 36px a phone's two-line
+ *   menu row stands at.
+ * - `words`: the control type in the ordinary ink, taking the room left.
+ * - `dismiss`: the 2px that sets the dismiss role's 12px × (`ICON_DISMISS`,
+ *   which the call site names) down so it centres on the first 16px line; its 24px press (32 under a finger) is drawn around it
+ *   and takes no room, so a row with an × stands as tall as a row without.
  */
 export const MESSAGE_LIST = {
-  card: `${MENU.list} space-y-2`,
-  sheet: 'space-y-2 py-2',
+  card: `${MENU.list} w-85 max-w-full`,
+  sheet: 'py-1',
+  group: { card: MENU_GROUP.card, sheet: '' },
+  heading: { card: `${MENU_GROUP.cardHeading} px-1.5`, sheet: MENU_GROUP.sheetHeading },
+  row: { card: 'flex items-start gap-2 px-1.5 py-1.5', sheet: 'flex items-start gap-2 py-2.5' },
+  words: `${TEXT.control} min-w-0 flex-1`,
+  dismiss: 'mt-0.5',
 } as const
 
 /**
@@ -4068,6 +4301,18 @@ export const TRANSPORT_AXIS_ITEM = `${segmentHalf('flex-none')} px-3 whitespace-
 export const TRANSPORT_PLAY = 'flex h-7 w-7 touch:h-8 touch:w-8 flex-shrink-0 items-center justify-center'
 
 /**
+ * The player's speed button, beside play (TJ, 2026-12-11): the secondary
+ * button's fill and ink, in tabular figures, as tall as play on every key and
+ * 36px wide on every key, the least that holds its widest face, `0.5×` (about
+ * 26px of figures), so the bar does not shift as it steps. Composed rather
+ * than `BUTTON_SECONDARY` itself, whose `TAP.action` and inset would widen it
+ * past play's square (TJ, 2026-12-11).
+ */
+export const TRANSPORT_SPEED =
+  `${TEXT.control} ${FIGURES} flex h-7 w-9 touch:h-8 flex-shrink-0 items-center justify-center px-1 ` +
+  `${RADIUS.control} transition-colors bg-raised hover:bg-raised-hover ${FOCUS_RING}`
+
+/**
  * The results grid's two cell insets, which had been spelled out ten times
  * across one file.
  *
@@ -4077,13 +4322,53 @@ export const TRANSPORT_PLAY = 'flex h-7 w-7 touch:h-8 touch:w-8 flex-shrink-0 it
  * of 21. The controls living in a cell — the remove ×, the chart checkbox, the
  * destination link — get the floor; the row keeps its density.
  */
+/**
+ * A stuck results cell's fill (record 0142): opaque, or the columns under it
+ * show through, the panel's on a plain row and the stripe's on a banded one,
+ * with the row's hover tint laid over it as a gradient, since a translucent
+ * fill cannot tint an opaque one from underneath; one layer over the columns
+ * that scroll and under the header, which stands above every body cell.
+ */
+const STICKY_CELL_FILL =
+  'z-[1] bg-panel group-even:bg-stripe bg-linear-to-r group-hover:from-raised/30 group-hover:to-raised/30'
+
 export const TABLE = {
-  cell: 'px-2 py-1.5',
+  /**
+   * A body cell: 8px over and under since record 0360, so a row stands 32px
+   * where 6px made it 28, and rows part by their own height now that no rule
+   * is drawn between them (`row`).
+   */
+  cell: 'px-2 py-2',
+  /**
+   * The two cells a reader's eye goes to first (record 0360): the name in the
+   * strong ink at 600, where it was 500 in the table's ink, and the score at
+   * 600 on its tint. Every other number keeps the table's ink at 400, so a
+   * row reads name, verdict, then the figures behind it, where every cell at
+   * one weight read as a spreadsheet's.
+   */
+  name: 'font-semibold text-ink-strong',
+  score: 'font-semibold',
+  /**
+   * The score cell (PR 1048, task 8): the card's badge, then the strip of the
+   * window's daylight hours. The badge's fill and ink are the score's own
+   * (`colorOnScale`, `scoreBadgeInk`), laid inline as every ranked cell's
+   * colour is, so this sets the shape alone.
+   */
+  scoreCell: 'inline-flex items-center gap-2 align-middle',
+  scoreBadge: `inline-flex h-5 min-w-7 items-center justify-center px-1 ${RADIUS.control} font-semibold`,
+  /** The strip: a day a group 2px apart, an hour a 2px bar 1px apart, 20px tall with its mark. */
+  strip: 'flex h-5 gap-0.5',
+  stripDay: 'flex gap-px',
+  stripHour: 'flex w-0.5 flex-col justify-end',
+  stripBar: 'w-full',
+  /** The mark under an hour of the best stretch, in the ink, as the card underlines it; and its empty twin. */
+  stripBest: 'mt-px h-px w-full bg-ink',
+  stripRest: 'mt-px h-px w-full',
   /**
    * A header cell stands at the row's top edge (#825; record 0304): a
-   * metric's header is two lines, its name over its unit (`headUnit`), and a
-   * one-line header beside it (Name, Type, AQI) shares the first line with
-   * every other name. Bottom aligned, which this first shipped as, a one-line
+   * metric's header is two lines, its heading over its columns' names, and a
+   * one-line header beside it (Name, Type, `Elevation (ft)`) shares the first
+   * line with every other name. Bottom aligned, which this first shipped as, a one-line
    * name stood level with the units instead (TJ, 2026-11-16). 4px over and
    * under and the two lines set at 1.2 keep the two-line row near 36px, where
    * the one-line header's 8px and 16px lines made it 49.
@@ -4098,14 +4383,40 @@ export const TABLE = {
    */
   headNumber: `${TEXT.subheading} px-2 py-1 text-right align-top leading-[1.2]`,
   /**
-   * A column's unit, on its own line under the metric's name (#825; record
-   * 0304). In one line, `Freezing level · Min (ft)` was the widest thing in its
-   * column by twice its five digits, so every metric column was as wide as its
-   * header and a phone showed two of them; on two lines the column is as wide
-   * as its name's longest line. The micro step in the field-label weight, so
-   * the unit reads as the name's qualifier rather than a second heading.
+   * A column's unit, on its name's line in its parentheses: the heading over
+   * a metric's run, `Cloud deck (ft)`, a column under it whose unit differs
+   * from its neighbours', `Total (in)` (PR 1048; record 0388), and a column
+   * that stands alone, `Elevation (ft)` and `Wildfire (mi)` (TJ, 2026-12-11;
+   * record 0396). It stood on a line of its own under the name while every
+   * metric was a column of its own (record 0304); since the runs took the
+   * long names over their columns, a lone column's unit under its name was
+   * the one header still in two lines. The micro step in the field-label
+   * weight, so the unit reads as the name's qualifier rather than a second
+   * heading.
    */
-  headUnit: `block ${TEXT.micro} font-normal`,
+  headUnit: `${TEXT.micro} font-normal`,
+  /**
+   * A metric's heading over its columns (PR 1048, task 8): `Cloud deck (ft)`
+   * across `Avg`, `Min` and `Max`, on one line. Centred over the run, with
+   * a rule under it (`groupRule`) that stops 8px short of each end, so two
+   * runs side by side show two rules with a gap between, where one rule
+   * across the cell's whole width ran into the next and read as one
+   * (2026-12-11; record 0388). The columns' own headers under it keep
+   * `headNumber`'s end alignment.
+   */
+  headGroup: `${TEXT.subheading} px-2 pt-1 pb-1 text-center align-top leading-[1.2]`,
+  groupRule: 'pointer-events-none absolute inset-x-2 bottom-0 h-px bg-rule',
+  /**
+   * The line down a run's edges, through the header and every row (record
+   * 0388), in the edge ink, so it reads above the resize grips' faint lines
+   * between the columns inside a run. A pseudo-element, not a border: a
+   * collapsed border on a sticky header cell stays behind when the header
+   * sticks.
+   */
+  groupEdge: {
+    start: "relative before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-edge before:content-['']",
+    end: "relative after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-edge after:content-['']",
+  },
   number: 'text-right',
   /**
    * One data row: the rule above it and what it does under the pointer.
@@ -4114,14 +4425,21 @@ export const TABLE = {
    * the ranked results under them — and they had spelled it separately, which
    * is how a hover could have come to mean two things in one table.
    *
-   * Half-opacity slate-700 rather than `SURFACE_DIVIDER` itself: a rule
-   * between two blocks of a card is drawn once, and this one is drawn twenty
-   * times down a screen, where the full weight reads as a grid. `group` is
-   * load-bearing rather than decorative — the rank cell's remove × appears on
-   * `group-hover`, so a row that forgets it is a row that cannot be removed
-   * with a pointer.
+   * No rule above a row since record 0360. It drew one at half-opacity
+   * slate-700, twenty times down a screen, and with the header's column
+   * edges that was a grid; the taller cell (`cell`) and the hover's fill
+   * part the rows instead. `group` is load-bearing rather than decorative:
+   * the rank cell's remove × appears on `group-hover`, so a row that forgets
+   * it is a row that cannot be removed with a pointer.
+   *
+   * Every other row is banded a step from the panel toward the well
+   * (`stripe`, PR 1048 task 8), so a long row of numbers is followed by eye
+   * without a rule. Toward the well rather than toward `raised`, because the
+   * hover lifts a row toward `raised`, and a band the same way would leave a
+   * hovered banded row barely different from its neighbours. The marker
+   * card's table and the chart's card of readings keep their thin lines.
    */
-  row: 'group border-t border-rule/50 hover:bg-raised/30 transition-colors',
+  row: 'group even:bg-stripe hover:bg-raised/30 transition-colors',
   /**
    * A ranked row a press opens the marker popup from (#696; record 0143):
    * the pointer says the whole row answers, where it said so over the name
@@ -4132,9 +4450,14 @@ export const TABLE = {
    * The Name column stands still while the rest of the table scrolls
    * sideways under it, at both widths (#696; record 0142): on a phone the
    * table is three or four columns of a dozen wide, and a number read two
-   * swipes from its name was a number with no destination. Left 0, so the
-   * chart box and the rank scroll away under it like any other column
-   * rather than sticking at offsets the rank's digits would move.
+   * swipes from its name was a number with no destination. On a phone it is
+   * the one column that stands, at the left edge; at a desk the chart box,
+   * the rank and the score stand with it (TJ, PR 1048, 2026-12-11; record
+   * 0397), so a row keeps its box, its place, its name and its score in view
+   * however far the metrics scroll. Each stands at the summed widths of the
+   * stuck columns before it, which `ResultsTable` measures into
+   * `--stick-rank`, `--stick-name` and `--stick-score` (`stickOffsets`), so a
+   * Name column a reader widens moves the score with it.
    *
    * A sticky cell must be opaque or the columns under it show through, so
    * the body cell lays the panel's slate-800 and the header cell the
@@ -4144,11 +4467,23 @@ export const TABLE = {
    * columns that scroll and under the header, which stands above every
    * body cell as it does now.
    */
-  stickyNameCell:
-    'sticky left-0 z-[1] bg-panel bg-linear-to-r ' +
-    'group-hover:from-raised/30 group-hover:to-raised/30',
+  stickyNameCell: `sticky left-(--stick-name) ${STICKY_CELL_FILL}`,
   /** The same column's header cell, on the header's fill. */
-  stickyNameHead: 'sticky left-0 z-[1] bg-raised',
+  stickyNameHead: 'sticky left-(--stick-name) z-[1] bg-raised',
+  /**
+   * The columns that stand with the name at a desk alone (record 0397): the
+   * chart box at the left edge, the rank and the score at their measured
+   * offsets. `lg` is the desk's own width (`useIsDesktop`'s 1024px). The fill
+   * is the name cell's at both widths, since a cell on the row's own fill
+   * reads the same where it does not stick.
+   */
+  stickyDesk: {
+    cell: `lg:sticky ${STICKY_CELL_FILL}`,
+    head: 'lg:sticky z-[1] bg-raised',
+    box: 'lg:left-0',
+    rank: 'lg:left-(--stick-rank)',
+    score: 'lg:left-(--stick-score)',
+  },
   /**
    * The most a phone's Name column takes before a reader sizes it (#696;
    * record 0142, narrowed by record 0304): its widest name and the cell's
@@ -4173,7 +4508,7 @@ export const TABLE = {
    * of as `Bears Brea…`. A name that needs a third line ends in an ellipsis
    * on the second, and the popup a row tap opens shows it whole.
    */
-  nameText: 'min-w-0 text-left truncate max-lg:whitespace-normal max-lg:line-clamp-2',
+  nameText: 'min-w-0 flex-1 text-left truncate max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:leading-tight',
   /**
    * The rank cell's two faces, the number and the remove ×, laid in ONE grid
    * cell so the column is as wide as the wider face at all times and a hover
@@ -4265,32 +4600,20 @@ export const TOUR = {
 }
 
 /**
- * The chart's panel controls (#499; TJ 2026-10-29).
- *
- * `add` is the + after the last picker, in
- * the field's fill, edge and radius so the row reads as one set of controls,
- * with the bare icon's ink and its accent on hover, greyed at the ceiling.
- * The × is a segment of its picker (`CHART_PICKER`). The + is a square as
- * tall as what it stands beside (TJ's review, 2026-10-29: the + read as a
- * sliver): `square` beside a desk's picker, 22px, which is the picker's own
- * height (`TEXT.control`'s 16px line, `py-0.5`'s 4px and a 1px edge top and
- * bottom), and 32px under a finger, the picker's `touch:min-h-8`.
- */
-/**
  * A removable chart picker (#499; TJ's review 2026-10-29, option A): one
  * field in two segments, the picker on the left (`MENU_TRIGGER.segment`) and the × on the right, under one outline.
  * The group wears the field's fill, edge and radius, and takes the accent
  * edge while the picker is hovered or open and the focus edge while it has
  * the keyboard, which the field's own edge did before. The × is a segment
- * behind a 1px `edge` divider, its glyph the quiet `ICON_ACTION` ink with the
- * accent on hover and its focus ring drawn inside it (`FOCUS_RING_INSET`).
+ * behind a 1px `edge` divider (`remove`), the dismiss role's segment
+ * (`ICON_DISMISS.segment`, record 0369), its focus ring drawn inside it.
  * `x` is 22px, the picker's height (32px under a finger), so
  * the picker keeps `CHART_METRIC_W` and the group is that plus the segment.
  */
 export const CHART_PICKER = {
   group:
     `${FIELD_LOOK} flex flex-shrink-0 items-stretch touch:min-h-8`,
-  remove: `${ICON_ACTION} ${FOCUS_RING_INSET} flex flex-shrink-0 items-center justify-center border-l border-edge leading-none`,
+  remove: 'border-l border-edge',
   x: 'w-5.5 touch:w-8',
   // The grip that moves a panel (#499; TJ 2026-10-30): the left segment of
   // every picker but the first, the ×'s twin across the field, so the field
@@ -4350,7 +4673,7 @@ export const CHART_PANEL_TITLE = {
 
 /**
  * The Panel layout button's shape and its menu (#499; TJ 2026-10-30): the
- * button is `CHART_PANEL_BUTTON`'s square wearing a 16 by 12 miniature of the
+ * button is `MENU_TRIGGER.square` wearing a 16 by 12 miniature of the
  * current layout (`thumb`, twelve tracks so every row's blocks share its
  * width), and the menu is one row of 34 by 26 squares, each a layout, the
  * current one in the accent edge (`current`). The blocks are the icon ink at
@@ -4365,11 +4688,6 @@ export const CHART_LAYOUT = {
   option: `${RECESSED_FILL} ${RADIUS.control} ${FOCUS_RING} flex h-6.5 w-8.5 items-center justify-center`,
   idle: `${RECESSED_EDGE} ${ICON_ACTION}`,
   current: 'border border-accent-ink text-accent-ink',
-} as const
-
-export const CHART_PANEL_BUTTON = {
-  add: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} ${ICON_ACTION} ${FOCUS_RING} ${DISABLED} flex flex-shrink-0 items-center justify-center`,
-  square: 'size-5.5 touch:size-8',
 } as const
 
 /**
@@ -4416,3 +4734,4 @@ export const CHART_GUTTER = {
   crossIdle: 'bg-panel group-hover:bg-accent',
   crossActive: 'bg-accent',
 } as const
+

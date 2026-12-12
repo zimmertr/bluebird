@@ -1,10 +1,11 @@
 import { test, expect } from './fixtures'
 import type { Page, Route } from '@playwright/test'
 
-// #803: a run that fails opens the message list itself (M1), at a desk and on
-// a phone, and a desk's panel the reader closed while the run was up opens
-// again around it (M2). A refused run is a blocker: Analyze greys, and a
-// second press opens the list rather than asking the pod the same question.
+// #803: a run that fails opens the message list itself, at a desk and on a
+// phone. The list hangs from Analyze on the map (record 0377), so a desk's
+// panel the reader closed while the run was up stays shut. A refused run is a
+// blocker: Analyze greys, and a second press opens the list rather than
+// asking the pod the same question.
 
 const RING = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
 const OVER_CAP = 'This search covers 2,613 destinations. The analysis limit is 1,500 destinations.'
@@ -62,29 +63,24 @@ test.describe('at a desk', () => {
     await expect(analyze).not.toHaveAttribute('aria-disabled')
   })
 
-  test('a panel closed while the run is up opens again, with the list open in it', async ({ page }) => {
+  test('a panel closed while the run is up stays shut, and the list opens under Analyze on the map', async ({ page }) => {
     let answer!: () => void
     await refuseDiscovery(page, new Promise<void>((resolve) => (answer = resolve)))
     await page.goto(RING)
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: 'Analyze', exact: true }).click()
     // Dispatched rather than clicked: the run's overlay may stand over it.
-    await page.getByRole('button', { name: 'Close controls' }).dispatchEvent('click')
-    await expect(page.getByRole('button', { name: 'Close controls' })).not.toBeInViewport()
+    await page.getByRole('button', { name: /^Open controls/ }).dispatchEvent('click')
+    await expect(page.locator('aside')).toBeHidden()
     answer()
 
-    await expect(page.getByRole('button', { name: 'Close controls' })).toBeInViewport()
     await expect(list(page).getByText(OVER_CAP)).toBeVisible()
-    // The card stands over the button it opened from, on the screen. Polled,
-    // because the panel slides back in: a box read the moment the button
-    // enters the viewport can catch the card partway, off the left edge.
-    await expect
-      .poll(async () => {
-        const card = (await list(page).locator('..').boundingBox())!
-        const button = (await page.getByRole('button', { name: 'Analyze', exact: true }).boundingBox())!
-        return card.x >= 0 && Math.abs(card.x - button.x) < button.width
-      })
-      .toBe(true)
+    await expect(page.locator('aside')).toBeHidden()
+    // The list stands under the split it opened from, from its left edge.
+    const card = (await list(page).locator('..').boundingBox())!
+    const split = (await page.getByRole('button', { name: 'Analyze', exact: true }).locator('..').boundingBox())!
+    expect(Math.abs(card.x - split.x)).toBeLessThan(1)
+    expect(card.y).toBeGreaterThan(split.y + split.height - 0.5)
   })
 })
 

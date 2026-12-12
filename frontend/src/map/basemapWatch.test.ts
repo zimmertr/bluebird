@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { FALLBACK_AFTER_RETRIES, STYLE_RETRY_S, watchBasemap } from './basemapWatch'
-import { creditBasemap } from '../utils/basemapCredit'
+import { BASEMAP_STYLE_OPTIONS } from '../utils/basemapCredit'
 import { stubMap } from '../testSupport/stubMap'
 
 const STYLE = 'https://tiles.example/style'
@@ -25,11 +25,11 @@ describe('watchBasemap', () => {
     online.dispatchEvent(new Event('online'))
     await new Promise((r) => setTimeout(r, 0))
     // The failed style is dropped first, or MapLibre would hold the reload
-    // for a load that never comes; the reload rewrites the credit as the
-    // first load did.
+    // for a load that never comes; the reload rewrites the style as the
+    // first load did, its credit and its label fonts.
     expect(reloads()).toEqual([
       ['setStyle', null, undefined],
-      ['setStyle', STYLE, { diff: false, transformStyle: creditBasemap }],
+      ['setStyle', STYLE, { diff: false, ...BASEMAP_STYLE_OPTIONS }],
     ])
   })
 

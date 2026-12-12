@@ -5,7 +5,8 @@
  * the component sources as text and fails an anchor that appears nowhere, or
  * twice. The copy is TJ's, verbatim (2026-09-29; the Chart card 2026-10-14;
  * the Messages card 2026-10-21; the Panels, Panel layout and Pinned hours
- * cards 2026-11-03).
+ * cards 2026-11-03; the Metrics card's new text and the Bluebird score card
+ * 2026-12-09, PR 1048).
  *
  * One card per panel section rather than one per control. A card per control
  * was built and cut the same day: numbered cards read as steps to take in
@@ -17,6 +18,8 @@
  * (`tour/demoMessages.ts`): a reader's own messages may be none, and the
  * maintainer wants every tour to explain them, so the card always runs.
  */
+
+import { PANEL_SECTIONS, type PanelSectionId } from './controlsSummary'
 
 /** The attribute a component marks its control with. */
 export const TOUR_ATTR = 'data-tour'
@@ -34,7 +37,8 @@ type TourPlace = 'panel' | 'map'
  * What a step has to bring on screen before it can point at it. `layers`
  * opens the Layers menu, so the card frames the choices rather than a button.
  * `results` shows the results sheet over a demonstration report, because a
- * first-visit tour runs before any analysis and the sheet is otherwise empty.
+ * first-visit tour runs before any analysis and the sheet is otherwise empty;
+ * the Bluebird score card keeps it, to point at the score's heading.
  * `chart` turns that sheet to its chart with the readout standing on the
  * window's middle hour, as a resting finger shows it (#696).
  * `marker` flies to one of that report's markers and opens its popup.
@@ -114,16 +118,17 @@ export const TOUR_STEPS: readonly TourStep[] = [
     anchor: 'metrics',
     spot: 'section',
     title: 'Metrics',
-    text: 'Pick the metric to rank by. Set a lowest or highest value to hide destinations outside it.',
+    text: 'Destinations rank by their Bluebird score unless you pick a metric. Set a lowest or highest value to hide destinations outside it.',
     place: 'panel',
   },
   {
     anchor: 'analyze',
+    spot: 'control',
     title: 'Analyze',
     text: 'Fetch the forecast for every destination and rank them.',
-    // The whole footer at a desk, rule to edge, so it lights up like the
-    // sections above. A phone's Analyze is the map's button, which the
-    // Controls sheet stands over, so the step lowers the sheet.
+    // Analyze stands on the map at either width (record 0377): the end of a
+    // desk's chip row, and a phone's button, which the Controls sheet stands
+    // over, so the step lowers the sheet.
     place: 'map',
   },
   {
@@ -131,7 +136,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     spot: 'control',
     title: 'Messages',
     text: 'The number on Analyze counts messages about your settings. Select it to read them. While Analyze is greyed out, something must be fixed before it can run, and the messages say what.',
-    // On the Analyze button at either width, so it lives where that step does.
+    // On Analyze's count at either width, so it lives where that step does.
     place: 'map',
     reveal: 'messages',
     frames: ['messages-list'],
@@ -149,6 +154,17 @@ export const TOUR_STEPS: readonly TourStep[] = [
     anchor: 'results',
     title: 'Results',
     text: 'After analysis, the selected destinations are ranked by your chosen metric and constraints.',
+    place: 'map',
+    reveal: 'results',
+  },
+  {
+    // The score's heading in the demonstration's table, which is scored like
+    // a real report (PR 1048), so the card is read beside the numbers it
+    // explains.
+    anchor: 'score',
+    spot: 'control',
+    title: 'Bluebird score',
+    text: 'Every destination starts at 100 and loses points for cloud, wind, precipitation, poor air and cold or heat during its best stretch of daylight. Select a marker to see where its points went.',
     place: 'map',
     reveal: 'results',
   },
@@ -202,14 +218,28 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 ]
 
+// What a desk's controls card holds (record 0363): its three sections.
+// Analyze and its count stand on the map (record 0377).
+const DESK_CARD_ANCHORS: ReadonlySet<string> = new Set(PANEL_SECTIONS)
+
 /**
- * What a step needs of the drawer. On desktop the panel is docked, so nothing
- * moves: `null`. On a phone the panel is a drawer that covers the map, so a
- * panel step needs it open and a map step needs it closed.
+ * What a step needs of the controls. At a desk they are a card over the map
+ * that the reader may have shut, so a step whose target stands in it needs it
+ * open, and every other step leaves it as it is: `null`. On a phone they are
+ * a sheet that covers the map, so a panel step needs it open and a map step
+ * needs it closed.
  */
 export function stepLayout(step: TourStep, isDesktop: boolean): { drawerOpen: boolean | null } {
-  if (isDesktop) return { drawerOpen: null }
+  if (isDesktop) return { drawerOpen: DESK_CARD_ANCHORS.has(step.anchor) ? true : null }
   return { drawerOpen: step.place === 'panel' }
+}
+
+/**
+ * The section of a desk's controls card a step lights, which the card shows
+ * open for the step (record 0363), or null for a step that lights none.
+ */
+export function stepSection(step: TourStep): PanelSectionId | null {
+  return PANEL_SECTIONS.find((id) => id === step.anchor) ?? null
 }
 
 /** The selector that finds a step's target. */

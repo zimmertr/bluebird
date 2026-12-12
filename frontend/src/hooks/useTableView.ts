@@ -32,8 +32,11 @@ import {
   applyColumnOrder,
   displayedColumns,
   moveColumn,
+  moveGroup,
   visibleColumns,
   withModelColumn,
+  withScoreColumn,
+  SCORE_KEY,
 } from '../utils/tableColumns'
 import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
 
@@ -52,6 +55,8 @@ export interface TableViewInputs {
   detailSort: { key: SortKey; dir: SortDir }
   /** The ranking, whose metric group leads the columns. */
   sortBy: SortBy
+  /** The Bluebird score ranks, so no metric group leads, whatever `sortBy` holds (`rankedGroup`). */
+  byScore: boolean
   /** The ranking's direction: with `sortBy`, the order the rows arrive in. */
   sortDesc: boolean
   /** Whether the window is a single hour, which relabels every metric column. */
@@ -102,6 +107,7 @@ export function useTableView({
   results,
   detailSort,
   sortBy,
+  byScore,
   sortDesc,
   pointSample,
   analyzed,
@@ -117,6 +123,9 @@ export function useTableView({
   fire,
   closure,
 }: TableViewInputs) {
+  // Whether the report's rows carry a score (record 0359), which stands the
+  // Score column after the name. The tutorial's demonstration carries none.
+  const scored = useMemo(() => results.some((r) => r.score != null), [results])
   // Which columns the table displays (null = use default narrowed set, Set = user choice).
   // The CSV export always gets the full displayedColumns set regardless.
   const [columnVisibility, setColumnVisibility] = useState<Set<string> | null>(
@@ -183,7 +192,9 @@ export function useTableView({
     )
   }, [pointSample])
 
-  const csvColumns = useMemo(() => displayedColumns(pointSample, sortBy), [pointSample, sortBy])
+  // The metric whose columns lead and stay shown, or null while the score ranks.
+  const rankedBy = byScore ? null : sortBy
+  const csvColumns = useMemo(() => displayedColumns(pointSample, rankedBy), [pointSample, rankedBy])
   // Every column is on by default: the table scrolls sideways rather than
   // opening narrowed (TJ's call in the #242 review). A stored choice from the
   // Columns picker still wins; null means "all of them".
@@ -236,7 +247,7 @@ export function useTableView({
       return
     }
     setColumnOrder(null)
-  }, [sortBy])
+  }, [rankedBy])
 
   // The model every row came from when only one did, so the column says
   // something rather than a dash on a report with no comparison. The ANALYZED
@@ -312,7 +323,10 @@ export function useTableView({
   // ranking at best for one row per place, and under a comparison it pulled
   // each place's models apart (ranks reading 1, 1, 1, 2, 1, 2, 3), where
   // `modelRowsFor` hands them over grouped with the report's row first.
-  const rankingOrder = isRankingOrder(detailSort, sortBy, sortDesc)
+  // Under the score the ranking is the score, best first, whatever `sortBy`
+  // still holds, or every scored report was re-sorted and a comparison's
+  // models pulled apart (TJ, 2026-12-11).
+  const rankingOrder = byScore ? isRankingOrder(detailSort, SCORE_KEY, true) : isRankingOrder(detailSort, sortBy, sortDesc)
   const tableRows = useMemo(() => {
     const value = (r: DestinationResult) =>
       detailSort.key === RANK_KEY
@@ -348,13 +362,13 @@ export function useTableView({
   // from either device. Record: 0239.
   const rankedFirst = !isDesktop
   const tableColumns = useMemo(() => {
-    const cols = visibleColumns(pointSample, sortBy, effectiveVisibleKeys, rankedFirst)
+    const cols = visibleColumns(pointSample, rankedBy, effectiveVisibleKeys, rankedFirst)
     const flags = FLAG_COLS.filter((c) => effectiveVisibleKeys.has(c.key as string))
-    return applyColumnOrder(
-      withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? sortBy : null),
-      columnOrder,
+    return withScoreColumn(
+      applyColumnOrder(withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? rankedBy : null), columnOrder),
+      scored,
     )
-  }, [pointSample, sortBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst])
+  }, [pointSample, rankedBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst, scored])
 
   // Every column there is, in the reader's order: what the Columns picker
   // lists, and the list a move is made within.
@@ -369,21 +383,22 @@ export function useTableView({
     () =>
       applyColumnOrder(
         [
-          ...withModelColumn(rankedFirst ? displayedColumns(pointSample, sortBy, true) : csvColumns, true, rankedFirst ? sortBy : null),
+          ...withModelColumn(rankedFirst ? displayedColumns(pointSample, rankedBy, true) : csvColumns, true, rankedFirst ? rankedBy : null),
           ...FLAG_COLS,
         ],
         columnOrder,
       ),
-    [csvColumns, columnOrder, rankedFirst, pointSample, sortBy],
+    [csvColumns, columnOrder, rankedFirst, pointSample, rankedBy],
   )
 
-  // Both surfaces move a column by naming the column and the one it lands on.
+  // Both surfaces move a column by naming the column and the one it lands on,
+  // and a metric's columns move as one (`moveGroup`, PR 1048 task 8).
   // The key list is what is stored, so the move is made on that rather than on
   // a pair of indices each surface would have to derive the same way.
   const handleColumnMove = useCallback(
     (fromKey: string, toKey: string) => {
       const base = allColumns.map((c) => c.key as string)
-      setColumnOrder((prev) => moveColumn(prev ?? base, fromKey, toKey))
+      setColumnOrder((prev) => moveGroup(prev ?? base, fromKey, toKey))
     },
     [allColumns],
   )
@@ -439,7 +454,7 @@ export function useTableView({
   const closureUncovered = closure.uncovered
   // A point sample's file keeps every aggregate too, the same hour's number
   // repeated, so a file's header never depends on the window.
-  const fileColumns = useMemo(() => displayedColumns(false, sortBy), [sortBy])
+  const fileColumns = useMemo(() => displayedColumns(false, rankedBy), [rankedBy])
   const handleDownloadCsv = useCallback(() => {
     const csv = reportCsv({
       rows: tableRows,

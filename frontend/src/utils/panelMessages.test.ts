@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   AQI_NOTE_KEY,
   AQI_PARTIAL_KEY,
-  CLOUD_UNAVAILABLE_KEY,
   LIST_OPENING_KEYS,
   panelMessages,
   type PanelMessageInputs,
@@ -108,16 +107,18 @@ describe('panelMessages', () => {
   })
 
   describe('the commit cues', () => {
-    const CUES: [CommitReason, string][] = [
-      ['window-changed', 'A new forecast range requires a new analysis.'],
-      ['model-changed', 'A new forecast model requires a new analysis.'],
-      ['polygon-changed', 'A new search area requires a new analysis.'],
-      ['types-changed', 'A new destination type requires a new analysis.'],
-      ['destination-added', 'A new destination requires a new analysis.'],
+    // The sentence a screen reader hears, and the subject the list draws
+    // under its heading (record 0377).
+    const CUES: [CommitReason, string, string][] = [
+      ['window-changed', 'A new forecast range requires a new analysis.', 'Forecast range'],
+      ['model-changed', 'A new forecast model requires a new analysis.', 'Forecast model'],
+      ['polygon-changed', 'A new search area requires a new analysis.', 'Search area'],
+      ['types-changed', 'A new destination type requires a new analysis.', 'Destination types'],
+      ['destination-added', 'A new destination requires a new analysis.', 'Destinations'],
     ]
 
-    it.each(CUES)('warns %s with its own sentence', (reason, text) => {
-      expect(only({ commitReasons: [reason] })).toEqual({ key: `cue:${reason}`, text, severity: 'warn' })
+    it.each(CUES)('says %s as a pending change, in its sentence and its short words', (reason, text, label) => {
+      expect(only({ commitReasons: [reason] })).toEqual({ key: `cue:${reason}`, text, label, severity: 'pending' })
     })
 
     it('says every reason, in the order it was given', () => {
@@ -367,10 +368,9 @@ describe('panelMessages', () => {
   // #834: the lines whose arrival opens the list are the two checks and the
   // basemap, by the keys this module gives them, and nothing else.
   describe('the lines that open the list', () => {
-    it('are the keys the check, basemap, preset list, cloud column and layer failures carry', () => {
+    it('are the keys the check, basemap, preset list and layer failures carry', () => {
       const failing = keys({
         hasReport: true,
-        cloudFailed: true,
         wildfireCheckFailed: true,
         closureCheckFailed: true,
         basemapFailed: true,
@@ -454,28 +454,6 @@ describe('panelMessages', () => {
     })
   })
 
-  // Record 0350: the cloud column failed and the run landed without it.
-  describe('a cloud column that failed', () => {
-    const failed = { hasReport: true, cloudFailed: true }
-
-    it('warns in the approved sentence, and opens the list', () => {
-      expect(only(failed)).toEqual({
-        key: CLOUD_UNAVAILABLE_KEY,
-        text: 'Cloud data unavailable. Try again later.',
-        severity: 'warn',
-      })
-      expect(LIST_OPENING_KEYS.has(CLOUD_UNAVAILABLE_KEY)).toBe(true)
-    })
-
-    it.each([
-      ['there is no report', { hasReport: false }],
-      ['an analysis runs', { loading: true }],
-      ['the run failed', { error: { message: 'boom' } }],
-    ] as [string, Partial<PanelMessageInputs>][])('stays quiet when %s', (_case, over) => {
-      expect(keys({ ...failed, ...over })).not.toContain(CLOUD_UNAVAILABLE_KEY)
-    })
-  })
-
   // #803, D5: one refused air-quality batch nulls every batch after it, so a
   // field can rank on air quality with holes in it.
   describe('air quality that failed for part of the field', () => {
@@ -520,8 +498,8 @@ describe('panelMessages', () => {
 
   // The fixed order within the list: why the last run failed, why the report
   // is stale, what the window costs, why the button is disabled, then what a
-  // delivered report is missing. `noticeBoxes` then splits it by severity and
-  // keeps this order inside each box.
+  // delivered report is missing. `messageGroups` then stands it in its groups
+  // and keeps this order inside each.
   it('puts every line in one fixed order', () => {
     expect(
       keys({

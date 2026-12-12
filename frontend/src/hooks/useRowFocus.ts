@@ -8,6 +8,8 @@ interface RowFocusInputs {
   resultsCollapsed: boolean
   /** Lowers them to it. */
   collapse: () => void
+  /** Raises them from it. */
+  expand: () => void
   mapRef: RefObject<MapViewHandle | null>
 }
 
@@ -17,12 +19,15 @@ interface RowFocusInputs {
  * card (TJ, 2026-11-04). On a phone the sheet first drops to its bar, so the
  * card has the map to stand on, and the card opens in the commit after, once
  * the sheet's resting lift (the camera's bottom pad) is the bar's; framed in
- * the same commit, the card was placed for a sheet that was about to go. A
- * hook of its own because it holds that one effect, and `useResultsView`
- * runs none.
+ * the same commit, the card was placed for a sheet that was about to go. The
+ * other way too: a phone's Add to analysis raises the sheet so the row it
+ * adds is seen, and the card that stays open is fitted again above it in the
+ * commit after (TJ, 2026-12-11; record 0392). A hook of its own because it
+ * holds that one effect, and `useResultsView` runs none.
  */
-export function useRowFocus({ isDesktop, resultsCollapsed, collapse, mapRef }: RowFocusInputs) {
+export function useRowFocus({ isDesktop, resultsCollapsed, collapse, expand, mapRef }: RowFocusInputs) {
   const waiting = useRef<(() => void) | null>(null)
+  const raising = useRef<(() => void) | null>(null)
   // Keyed on what the press does, so a desk's chevron leaves the callbacks,
   // and every table row they reach, as they were: the table stays drawn
   // while its pane shuts (record 0202), and a new callback there drew 946
@@ -41,6 +46,18 @@ export function useRowFocus({ isDesktop, resultsCollapsed, collapse, mapRef }: R
     },
     [lowerFirst, collapse],
   )
+  // Raises a phone's folded sheet and does `then` once it is up; nothing
+  // where there is no sheet to raise, since a desk's results stand beside the
+  // card and a phone's open sheet already leaves the card its room.
+  const raiseFolded = !isDesktop && resultsCollapsed
+  const raiseSheetThen = useCallback(
+    (then: () => void) => {
+      if (!raiseFolded) return
+      raising.current = then
+      expand()
+    },
+    [raiseFolded, expand],
+  )
   const onFocusResult = useCallback(
     (row: DestinationResult) => lowerSheetFirst(() => mapRef.current?.focusResult(row)),
     [lowerSheetFirst, mapRef],
@@ -50,10 +67,17 @@ export function useRowFocus({ isDesktop, resultsCollapsed, collapse, mapRef }: R
     [lowerSheetFirst, mapRef],
   )
   useEffect(() => {
-    const then = waiting.current
-    if (then === null || !resultsCollapsed) return
-    waiting.current = null
+    if (resultsCollapsed) {
+      const then = waiting.current
+      if (then === null) return
+      waiting.current = null
+      then()
+      return
+    }
+    const then = raising.current
+    if (then === null) return
+    raising.current = null
     then()
   }, [resultsCollapsed])
-  return { onFocusResult, onFocusPending, lowerSheetFirst }
+  return { onFocusResult, onFocusPending, lowerSheetFirst, raiseSheetThen }
 }

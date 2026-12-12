@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEMO_HOURS, demoReport } from './demoReport'
 import { CLOUD_DECK_CEILING_FT, roundHalfEven } from '../utils/openMeteoAggregate'
 import type { DestinationResult } from '../types'
+import { byScore, scoreRows } from '../utils/score/windowScore'
 
 const NOW = Date.UTC(2026, 8, 29, 17, 20)
 const HOUR = 3_600_000
@@ -77,17 +78,22 @@ describe('the tutorial report', () => {
   })
 
   // One summit per line colour (#850, record 0228), each its own place,
-  // ranked by the highest average temperature (the maintainer, 2026-11-04),
-  // the order the marker card flies to `universe[0]` in.
-  it('ranks twenty distinct summits by the highest average temperature, Mount Si first', () => {
-    const { universe, analyzed } = demoReport(NOW)
+  // scored by the app's own scoring and ranked by the score, best first, as
+  // a reader's report is (PR 1048), the order the marker card flies to
+  // `universe[0]` in.
+  it('scores twenty distinct summits and ranks them by the score', () => {
+    const { universe, analyzed, response } = demoReport(NOW)
     expect(universe).toHaveLength(20)
-    expect(analyzed.sortBy).toBe('temp_avg_f')
-    expect(analyzed.sortDesc).toBe(true)
-    const avg = universe.map((r) => r.temp_avg_f)
-    expect(avg).toEqual([...avg].sort((a, b) => b - a))
-    expect(new Set(avg).size).toBe(20)
-    expect(universe[0].name).toBe('Mount Si')
+    expect(analyzed.byScore).toBe(true)
+    for (const r of universe) {
+      expect(typeof r.score, r.name).toBe('number')
+      expect(r.series?.score, r.name).toHaveLength(DEMO_HOURS)
+    }
+    expect([...universe].sort(byScore)).toEqual(universe)
+    expect(new Set(universe.map((r) => r.score)).size).toBeGreaterThan(1)
+    // The same scores the app lays on a real report's rows.
+    const unscored = universe.map((r) => ({ ...r, score: undefined }))
+    expect(scoreRows(unscored, response.times!).map((r) => r.score)).toEqual(universe.map((r) => r.score))
     expect(new Set(universe.map((r) => r.name)).size).toBe(20)
     expect(new Set(universe.map((r) => `${r.latitude},${r.longitude}`)).size).toBe(20)
   })

@@ -277,16 +277,6 @@ export const AGGREGATE = {
 } as const
 
 /**
- * Separates a metric from its aggregate in a table header.
- *
- * A header is two facts — which metric, and how it was reduced — and left as
- * "Precipitation Total (in)" the eye has to find the seam itself. The popup
- * already spends this character separating two stats on one line, so it writes
- * its labels as prose instead of borrowing this form.
- */
-export const SEP = '·'
-
-/**
  * The metric behind a ranking key or a result field: `temp_min_f` is
  * temperature, `precip_avg_in_hr` is precipitation, `snowfall_total_in` is
  * snowfall.
@@ -338,6 +328,13 @@ export function windowAggregate(sortBy: SortBy): string {
 }
 
 /**
+ * The score's name, wherever it is named: the Metrics row, the column, the
+ * results title, the legend and the card (record 0361). One of the two
+ * phrases that say "Bluebird" without "Forecast", with "Bluebird day".
+ */
+export const SCORE_NOUN = 'Bluebird score'
+
+/**
  * The ranked metric as the results header names it: "Total Precipitation" over
  * a window, plain "Precipitation" for a single hour.
  *
@@ -349,6 +346,22 @@ export function windowAggregate(sortBy: SortBy): string {
 export function rankedNoun(sortBy: SortBy, pointSample: boolean): string {
   const noun = NOUN[familyOf(sortBy)]
   return pointSample ? noun : `${windowAggregate(sortBy)} ${noun}`
+}
+
+/**
+ * What ranks the field, in the words the results bar's title opens with:
+ * "Highest Bluebird score", "Lowest Total Precipitation". The collapsed
+ * Metrics heading says the same words, so the two cannot drift (PR 1048).
+ */
+export function rankingTitle(
+  sortBy: SortBy,
+  sortDesc: boolean,
+  pointSample: boolean,
+  // The score ranks the field, best first (record 0359).
+  byScore = false,
+): string {
+  if (byScore) return `Highest ${SCORE_NOUN}`
+  return `${sortDesc ? 'Highest' : 'Lowest'} ${rankedNoun(sortBy, pointSample)}`
 }
 
 /**
@@ -366,13 +379,19 @@ export function resultsHeading(
   pointSample: boolean,
   rowCount: string | null,
   pendingCount: number,
+  byScore = false,
 ): string {
-  return `${sortDesc ? 'Highest' : 'Lowest'} ${rankedNoun(sortBy, pointSample)} (${rowCount ?? `0 of ${pendingCount}`})`
+  const count = rowCount ?? `0 of ${pendingCount}`
+  return `${rankingTitle(sortBy, sortDesc, pointSample, byScore)} (${count})`
 }
 
 /**
  * A metric named alongside its unit, for the surfaces that tabulate rather
- * than rank: "Precipitation · Total (in)", "AQI · Avg", "Wind (mph)".
+ * than rank: "Precipitation total (in)", "AQI avg", "Wind (mph)". One phrase,
+ * the aggregate in lower case after the noun, with no separator glyph (PR
+ * 1048, task 9): the table's two-row header shows the aggregate on a line of
+ * its own, and everywhere else, a file's heading, a lone column, the Columns
+ * menu, the phrase reads as words.
  *
  * The aggregate is optional because two callers have none. A point-sample
  * analysis collapses its avg/min/max triplets to one column — they would be
@@ -397,6 +416,6 @@ export function metricLabel(
   unit: string = UNIT[family],
 ): string {
   const noun = NOUN[family]
-  const named = aggregate ? `${noun} ${SEP} ${aggregate}` : noun
+  const named = aggregate ? `${noun} ${aggregate.toLowerCase()}` : noun
   return unit ? `${named} (${unit})` : named
 }

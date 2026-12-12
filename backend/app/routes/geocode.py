@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from app.error_codes import ApiError, ErrorCode
 from app.models import ErrorResponse
 from app.ratelimit import shared
 from app.services import cache
+from app.services.bbox import parse_bbox
 from app.services.errors import classify_http_error, log_reason, retry_after_header
 from app.services.http import USER_AGENT
 
@@ -125,6 +127,25 @@ async def _remember(key: tuple, rows: list[Any]) -> None:
     cache.GEOCODE_CACHE.put(key, rows)
 
 
+# A view box is rounded outward to a tenth of a degree, about 11 km, before
+# it is forwarded or keyed: a box only biases the search, so the bias is the
+# same, and a reader panning a little asks the cache the same question.
+VIEW_STEP_DEG = 0.1
+
+
+def view_box(raw: str) -> tuple[float, float, float, float]:
+    """The map's view, ``west,south,east,north``, rounded outward to ``VIEW_STEP_DEG``."""
+    west, south, east, north = parse_bbox(raw)
+
+    def down(v: float, lo: float) -> float:
+        return max(lo, round(math.floor(v / VIEW_STEP_DEG) * VIEW_STEP_DEG, 1))
+
+    def up(v: float, hi: float) -> float:
+        return min(hi, round(math.ceil(v / VIEW_STEP_DEG) * VIEW_STEP_DEG, 1))
+
+    return down(west, -180), down(south, -90), up(east, 180), up(north, 90)
+
+
 @router.get(
     "/geocode",
     tags=["search"],
@@ -137,7 +158,9 @@ async def _remember(key: tuple, rows: list[Any]) -> None:
         "This exists because Nominatim's usage policy asks callers to identify "
         "themselves with a real User-Agent, which a browser fetch cannot set. "
         "That same policy forbids autocomplete, so call this on an explicit "
-        "search action rather than on every keystroke."
+        "search action rather than on every keystroke.\n\n"
+        "`bbox` is optional: the map's view, which Nominatim prefers places "
+        "inside without limiting the search to it."
     ),
     response_description="Matching places, in Nominatim's `jsonv2` format.",
     # Explicit, because FastAPI otherwise builds a response model from the
@@ -175,11 +198,22 @@ async def geocode(
         description="Place name to search for, such as `Mount Rainier`.",
     ),
     limit: int = Query(5, ge=1, le=10, description="Maximum places to return."),
+    bbox: str | None = Query(
+        None,
+        max_length=100,
+        description=(
+            "The map's view as `west,south,east,north` in decimal degrees. "
+            "Nominatim ranks places inside it first without leaving out the "
+            "rest; it is rounded outward to a tenth of a degree."
+        ),
+    ),
 ) -> list[Any]:
     log.info("Geocode query: %r", q)
+    # Read before the cache, so a malformed box is a 422 and never a miss.
+    view = view_box(bbox) if bbox is not None else None
     # Checked before the gate, so a repeat search neither calls Nominatim nor
     # waits in the queue behind other visitors' searches.
-    cache_key = cache.geocode_key(q, limit)
+    cache_key = cache.geocode_key(q, limit, view)
     cached = await _cached(cache_key)
     if cached is not None:
         log.debug("Geocode query %r served from cache", q)
@@ -207,7 +241,20 @@ async def geocode(
                 # extratags carries the raw OSM tags — notably `ele`, which is
                 # how pinned search rows get the same summit elevation an
                 # Overpass-sourced analysis row would show.
-                params={"format": "jsonv2", "limit": limit, "extratags": 1, "q": q},
+                params={
+                    "format": "jsonv2",
+                    "limit": limit,
+                    "extratags": 1,
+                    "q": q,
+                    # Two corners, any two: Nominatim's `viewbox` is
+                    # x1,y1,x2,y2. Without `bounded` it prefers the box and
+                    # still answers from outside it.
+                    **(
+                        {"viewbox": f"{view[0]},{view[3]},{view[2]},{view[1]}"}
+                        if view is not None
+                        else {}
+                    ),
+                },
                 headers={"User-Agent": USER_AGENT},
             )
             resp.raise_for_status()

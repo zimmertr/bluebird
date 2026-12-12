@@ -220,7 +220,7 @@ export const SNOW_TITLES: readonly string[] = [...SNOW_WORDS.map((w) => w.word),
  */
 export const SNOW_WIDEST_IN = 9_999
 
-/** The width of a depth or a water equivalent's bar, in the mono face's characters. */
+/** The width of a depth or a water equivalent's bar, in characters. */
 export const SNOW_INCHES_CH = formatInches(SNOW_WIDEST_IN).length
 
 /**

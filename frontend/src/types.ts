@@ -165,6 +165,9 @@ export interface HourlySeries {
   // Feet above sea level (#670). Absent when the cloud request answered
   // nothing for the row; every analysis asks it (#683).
   cloud_deck_ft?: (number | null)[] | null
+  // The top of the deck's layer, feet above sea level, from the same walk
+  // (record 0357). Absent with the deck; the score's sky reads it.
+  cloud_top_ft?: (number | null)[] | null
   // Wind bearing in degrees clockwise from north, the direction the wind blows
   // FROM. Client-populated only: the backend does not fetch it, because nothing
   // it computes uses it, so a report from the SSE fallback carries none and the
@@ -176,6 +179,10 @@ export interface HourlySeries {
   // `wind_dir_deg`. Null after the newest day analyzed, so a chart line stops
   // where the measurements do.
   snow_depth_in?: (number | null)[]
+  // Every hour's Bluebird score, unrounded, on the series' own grid: the
+  // row's `score_hours`, laid here by `scoreRows` so the chart reads it like
+  // any other hourly series (PR 1048). Client-populated, as the bearings are.
+  score?: (number | null)[] | null
 }
 
 // POST /api/reports (record 0339): how one run or one map load ended, the
@@ -287,6 +294,33 @@ export interface DestinationResult {
   // Null once a lookup has placed the row. Client-populated; the API never
   // sends it.
   terrain_ft?: number | null
+  // The row's Bluebird score, 0 to 100, and its best stretch of hours (record
+  // 0361). Client-populated over the held field by `scoreRows`; the API never
+  // sends them.
+  score?: number | null
+  best_start_ms?: number | null
+  best_end_ms?: number | null
+  // The stretch's average before rounding, and what its factors would have
+  // taken an hour on average, which passes 100 in a storm: what `byScore`
+  // ranks two level rows by.
+  score_exact?: number | null
+  score_raw_lost?: number | null
+  // Every hour's score, unrounded, on the row's grid: what a marker is
+  // coloured by during playback while the score ranks the field, and which of
+  // those hours are daylight ones the score could read.
+  score_hours?: (number | null)[] | null
+  score_lit?: boolean[] | null
+  // What each of the score's five factors took over the best stretch, in
+  // whole points that add up to 100 minus the score, or null where the
+  // forecast never answered it: the lines of a card (`SCORE_PARTS` in
+  // `utils/score/windowScore.ts`).
+  score_lost?: {
+    visibility: number | null
+    wind: number | null
+    temperature: number | null
+    precipitation: number | null
+    air: number | null
+  } | null
   // Hourly series backing the comparison chart, aligned to AnalyzeResponse.times.
   series?: HourlySeries | null
   // Timestamps for `series` when the row came from its own analyze response

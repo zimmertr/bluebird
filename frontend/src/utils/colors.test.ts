@@ -11,6 +11,10 @@ import {
   markerColor,
   rankedScale,
   scaleFor,
+  SCORE_SCALE,
+  BADGE_INK,
+  colorOnScale,
+  scoreBadgeInk,
 } from './colors'
 import { COLUMNS } from './tableColumns'
 import { scaleTicks } from './legendRamp'
@@ -855,6 +859,71 @@ describe('the light theme\'s cell ink (#706)', () => {
     expect(g).toBeGreaterThan(75)
     expect(b).toBeLessThan(48)
     expect(b).toBeGreaterThan(0)
+  })
+})
+
+// The Bluebird score's ramp (record 0361): the verdict hues with the good end
+// high and no purple, anchored where the score's arithmetic puts them.
+describe('the score ramp', () => {
+  it('runs maroon, red, orange, yellow and green, and holds green from 85', () => {
+    expect(SCORE_SCALE.thresholds).toEqual([0, 20, 40, 60, 85])
+    expect(SCORE_SCALE.colors).toEqual([MAROON, RED, ORANGE, YELLOW, GREEN, GREEN])
+    expect(SCORE_SCALE.colors).not.toContain(PURPLE)
+    expect(SCORE_SCALE.unit).toBe('')
+  })
+
+  it('hits each anchor at its score', () => {
+    expect(colorOnScale(0, SCORE_SCALE)).toBe(MAROON)
+    expect(colorOnScale(20, SCORE_SCALE)).toBe(RED)
+    expect(colorOnScale(40, SCORE_SCALE)).toBe(ORANGE)
+    expect(colorOnScale(60, SCORE_SCALE)).toBe(YELLOW)
+    expect(colorOnScale(85, SCORE_SCALE)).toBe(GREEN)
+    expect(colorOnScale(100, SCORE_SCALE)).toBe(GREEN)
+  })
+
+  // A 52 was red on the ramp the score borrowed from the AQI, which is what
+  // the maintainer saw on 2026-12-09.
+  it('reads a 52 between orange and yellow', () => {
+    const [r, g] = hexToRgb(colorOnScale(52, SCORE_SCALE))
+    expect(r).toBeGreaterThan(230)
+    expect(g).toBeGreaterThan(115)
+    expect(g).toBeLessThan(179)
+  })
+
+  it('prints 0, 40 and 85 under its strip', () => {
+    expect(labelsOf(SCORE_SCALE)).toEqual(['0', '40', '85'])
+  })
+
+  it('wears each hue\'s own light ink', () => {
+    expect(SCORE_SCALE.ink).toEqual([
+      METRIC_SCALE.aqi.ink[5],
+      METRIC_SCALE.aqi.ink[3],
+      METRIC_SCALE.aqi.ink[2],
+      METRIC_SCALE.aqi.ink[1],
+      METRIC_SCALE.aqi.ink[0],
+      METRIC_SCALE.aqi.ink[0],
+    ])
+  })
+
+  // The badge's number is black or white, whichever reads better, and the
+  // better one clears AA for text at every whole score.
+  it('gives a badge an ink that clears 4.5:1 at every whole score', () => {
+    let worst = Infinity
+    for (let score = 0; score <= 100; score++) {
+      const fill = colorOnScale(score, SCORE_SCALE)
+      const ink = scoreBadgeInk(score)
+      const other = ink === BADGE_INK.dark ? BADGE_INK.light : BADGE_INK.dark
+      expect(contrast(ink, fill), `score ${score}`).toBeGreaterThanOrEqual(contrast(other, fill))
+      worst = Math.min(worst, contrast(ink, fill))
+    }
+    expect(round2(worst)).toBe(4.65)
+  })
+
+  it('reads white on the maroon end and black from the red up', () => {
+    expect(scoreBadgeInk(0)).toBe(BADGE_INK.light)
+    expect(scoreBadgeInk(10)).toBe(BADGE_INK.light)
+    expect(scoreBadgeInk(30)).toBe(BADGE_INK.dark)
+    expect(scoreBadgeInk(100)).toBe(BADGE_INK.dark)
   })
 })
 

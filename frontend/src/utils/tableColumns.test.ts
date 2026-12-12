@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { resultRow } from '../testSupport/fixtures'
 import {
+  columnFamily,
+  groupEdges,
+  headerGroups,
+  moveGroup,
+  stepGroup,
+  stepTarget,
+  subHeaderCol,
   CLOSURE_COL,
   CLOSURE_KEY,
   COLUMNS,
@@ -23,11 +30,13 @@ import {
   readAtTerrainHeight,
   isNumberColumn,
   headerLines,
+  stickOffsets,
   ELEVATION_COL,
   MODEL_COL,
+  SCORE_COL,
   TYPE_COL,
 } from './tableColumns'
-import { FAMILY_KEYS, RANKED_FAMILIES, familyOf, NOUN, SEP } from '../metrics'
+import { FAMILY_KEYS, RANKED_FAMILIES, familyOf, NOUN } from '../metrics'
 import { UNAVAILABLE } from './unavailableCell'
 import { SortBy } from '../types'
 
@@ -41,18 +50,19 @@ const LEAD = new Set(['name', 'type', 'elevation_ft'])
 // export writes the same columns), so the fixture can be the thing itself.
 const KEYS = COLUMNS.map((c) => c.key)
 // Each family's columns, in the order the canonical list holds the families:
-// the panel's, alphabetical by noun (record 0222).
+// the panel's, alphabetical by noun (record 0222), and inside each family
+// Avg, Min, Max, then a Total (record 0395).
 const AQI_KEYS = ['aqi_avg', 'aqi_min', 'aqi_max']
 // The cloud deck's three columns (#670).
-const CLOUD_KEYS = ['cloud_deck_min_ft', 'cloud_deck_max_ft', 'cloud_deck_avg_ft']
-const FREEZE_KEYS = ['freeze_min_ft', 'freeze_max_ft', 'freeze_avg_ft']
-const PRECIP_KEYS = ['precip_total_in', 'precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr']
+const CLOUD_KEYS = ['cloud_deck_avg_ft', 'cloud_deck_min_ft', 'cloud_deck_max_ft']
+const FREEZE_KEYS = ['freeze_avg_ft', 'freeze_min_ft', 'freeze_max_ft']
+const PRECIP_KEYS = ['precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr', 'precip_total_in']
 // Snowfall's four (#678), in precipitation's shape.
-const SNOWFALL_KEYS = ['snowfall_total_in', 'snowfall_avg_in_hr', 'snowfall_min_in_hr', 'snowfall_max_in_hr'] as const
+const SNOWFALL_KEYS = ['snowfall_avg_in_hr', 'snowfall_min_in_hr', 'snowfall_max_in_hr', 'snowfall_total_in'] as const
 // Snow depth's three (#849), in temperature's shape.
-const SNOW_DEPTH_KEYS = ['snow_depth_min_in', 'snow_depth_max_in', 'snow_depth_avg_in'] as const
-const TEMP_KEYS = ['temp_min_f', 'temp_max_f', 'temp_avg_f']
-const WIND_KEYS = ['wind_min_mph', 'wind_max_mph', 'wind_avg_mph']
+const SNOW_DEPTH_KEYS = ['snow_depth_avg_in', 'snow_depth_min_in', 'snow_depth_max_in'] as const
+const TEMP_KEYS = ['temp_avg_f', 'temp_min_f', 'temp_max_f']
+const WIND_KEYS = ['wind_avg_mph', 'wind_min_mph', 'wind_max_mph']
 
 const keys = (sortBy: SortBy) => orderColumns(COLUMNS, sortBy).map((c) => c.key)
 
@@ -88,8 +98,8 @@ describe('COLUMNS', () => {
   // for a column with no unit.
   it('splits a header into its name and its unit', () => {
     const col = (key: string) => COLUMNS.find((c) => c.key === key)!
-    expect(headerLines(col('freeze_min_ft'))).toEqual({ name: `${NOUN.freeze} ${SEP} Min`, unit: 'ft' })
-    expect(headerLines(col('precip_avg_in_hr'))).toEqual({ name: `${NOUN.precip} ${SEP} Avg`, unit: 'in/hr' })
+    expect(headerLines(col('freeze_min_ft'))).toEqual({ name: `${NOUN.freeze} min`, unit: 'ft' })
+    expect(headerLines(col('precip_avg_in_hr'))).toEqual({ name: `${NOUN.precip} avg`, unit: 'in/hr' })
     expect(headerLines(ELEVATION_COL)).toEqual({ name: 'Elevation', unit: 'ft' })
     expect(headerLines(WILDFIRE_COL)).toEqual({ name: 'Wildfire', unit: 'mi' })
     expect(headerLines(TYPE_COL)).toEqual({ name: 'Type', unit: null })
@@ -105,12 +115,12 @@ describe('COLUMNS', () => {
   // screen uses and nothing else does.
   it('declares a file mark for exactly the columns that can be unavailable', () => {
     expect(COLUMNS.filter((c) => c.csvNull).map((c) => c.key)).toEqual([
+      'cloud_deck_avg_ft',
       'cloud_deck_min_ft',
       'cloud_deck_max_ft',
-      'cloud_deck_avg_ft',
+      'freeze_avg_ft',
       'freeze_min_ft',
       'freeze_max_ft',
-      'freeze_avg_ft',
       ...SNOW_DEPTH_KEYS,
     ])
     for (const col of COLUMNS.filter((c) => c.csvNull)) {
@@ -142,10 +152,10 @@ describe('COLUMNS', () => {
 describe('the snowfall headers', () => {
   it('reads a total in inches and three rates in inches per hour', () => {
     const labels = new Map(COLUMNS.map((c) => [c.key, c.label]))
-    expect(labels.get('snowfall_total_in')).toBe(`Snowfall ${SEP} Total (in)`)
-    expect(labels.get('snowfall_avg_in_hr')).toBe(`Snowfall ${SEP} Avg (in/hr)`)
-    expect(labels.get('snowfall_min_in_hr')).toBe(`Snowfall ${SEP} Min (in/hr)`)
-    expect(labels.get('snowfall_max_in_hr')).toBe(`Snowfall ${SEP} Max (in/hr)`)
+    expect(labels.get('snowfall_total_in')).toBe('Snowfall total (in)')
+    expect(labels.get('snowfall_avg_in_hr')).toBe('Snowfall avg (in/hr)')
+    expect(labels.get('snowfall_min_in_hr')).toBe('Snowfall min (in/hr)')
+    expect(labels.get('snowfall_max_in_hr')).toBe('Snowfall max (in/hr)')
   })
 })
 
@@ -206,9 +216,9 @@ describe('orderColumns', () => {
       'name',
       'type',
       'elevation_ft',
+      'freeze_avg_ft',
       'freeze_min_ft',
       'freeze_max_ft',
-      'freeze_avg_ft',
     ])
     expect(keys('freeze_min_ft')).toHaveLength(KEYS.length)
   })
@@ -311,7 +321,7 @@ describe('pointModeColumns', () => {
     expect(labels.get('aqi_avg')).toBe('AQI')
     expect(labels.get('cloud_deck_avg_ft')).toBe('Cloud deck (ft)')
     // No aggregate means no separator to hang one off.
-    for (const label of labels.values()) expect(label).not.toContain(SEP)
+    for (const label of labels.values()) expect(label).not.toContain('·')
     // Identity columns keep their labels untouched.
     expect(labels.get('name')).toBe('Name')
   })
@@ -357,7 +367,7 @@ describe('displayedColumns', () => {
     expect(keysOf).toHaveLength(KEYS.length)
     for (const key of CLOUD_KEYS) expect(keysOf).toContain(key)
     const ranked = displayedColumns(false, 'cloud_deck_min_ft').map((c) => c.key)
-    expect(ranked.slice(3, 6)).toEqual(['cloud_deck_min_ft', 'cloud_deck_max_ft', 'cloud_deck_avg_ft'])
+    expect(ranked.slice(3, 6)).toEqual(CLOUD_KEYS)
   })
 })
 
@@ -375,10 +385,10 @@ describe('visibleColumns', () => {
     expect(visible.map((c) => c.key)).toEqual([
       'name',
       'elevation_ft',
-      'precip_total_in',
       'precip_avg_in_hr',
       'precip_min_in_hr',
       'precip_max_in_hr',
+      'precip_total_in',
     ])
   })
 
@@ -423,7 +433,9 @@ describe('isNumberColumn', () => {
     for (const col of COLUMNS.filter((c) => metricKeys.has(c.key as string))) {
       expect(isNumberColumn(col), col.key).toBe(true)
     }
-    for (const col of [TYPE_COL, MODEL_COL, CLOSURE_COL, COLUMNS.find((c) => c.key === 'name')!]) {
+    // The score's badge leads a strip that can be shorter on one row than the
+    // next, so it stands at the cell's start (TJ, 2026-12-11).
+    for (const col of [TYPE_COL, MODEL_COL, CLOSURE_COL, SCORE_COL, COLUMNS.find((c) => c.key === 'name')!]) {
       expect(isNumberColumn(col), col.key).toBe(false)
     }
   })
@@ -692,5 +704,114 @@ describe('the terrain height mark', () => {
     expect(TERRAIN_HEIGHT_MARK).toBe('†')
     expect(TERRAIN_HEIGHT_NOTE.startsWith(`${TERRAIN_HEIGHT_MARK} `)).toBe(true)
     expect(TERRAIN_HEIGHT_NOTE).not.toMatch(/[—–]/)
+  })
+})
+
+// A metric's columns under one heading (PR 1048, task 8).
+describe('header groups', () => {
+  const COLS = displayedColumns(false, 'wind_avg_mph')
+  const groups = headerGroups(COLS)
+
+  it('names each metric once over its columns, and lets every other column stand alone', () => {
+    expect(groups.find((g) => g.family === 'cloud_deck')!.label).toBe('Cloud deck (ft)')
+    expect(groups.find((g) => g.family === 'cloud_deck')!.cols).toHaveLength(3)
+    expect(groups.filter((g) => g.family === null).map((g) => g.label)).toEqual(['Name', 'Type', 'Elevation (ft)'])
+    expect(groups.flatMap((g) => g.cols)).toEqual(COLS)
+  })
+
+  it('names the aggregate under a metric, with the unit where the metric\'s units differ', () => {
+    const cloud = groups.find((g) => g.family === 'cloud_deck')!
+    expect(cloud.cols.map((c) => subHeaderCol(c, cloud).label)).toEqual(['Avg', 'Min', 'Max'])
+    const precip = groups.find((g) => g.family === 'precip')!
+    expect(precip.label).toBe('Precipitation')
+    expect(precip.cols.map((c) => subHeaderCol(c, precip).label)).toEqual(['Avg (in/hr)', 'Min (in/hr)', 'Max (in/hr)', 'Total (in)'])
+  })
+
+  it('stands a metric with one column alone under its own label', () => {
+    const point = headerGroups(displayedColumns(true, 'wind_avg_mph'))
+    expect(point.every((g) => g.cols.length === 1 && g.label === g.cols[0].label)).toBe(true)
+  })
+
+  // A line down each run's edges (record 0388): its first column's left and
+  // its last column's right, the right left out where the next run draws
+  // its own left, and nothing on a column that stands alone.
+  it('marks where each run starts and ends', () => {
+    const edges = groupEdges(COLS)
+    for (const group of groups) {
+      const keys = group.cols.map((c) => c.key as string)
+      if (keys.length < 2) {
+        expect(keys.every((k) => !edges.has(k))).toBe(true)
+        continue
+      }
+      expect(edges.get(keys[0])).toBe('start')
+      const next = groups[groups.indexOf(group) + 1]
+      expect(edges.get(keys[keys.length - 1])).toBe(next && next.cols.length > 1 ? undefined : 'end')
+      expect(keys.slice(1, -1).every((k) => !edges.has(k))).toBe(true)
+    }
+    expect([...edges.values()]).toContain('end')
+  })
+
+  it('heads each part of a parted metric', () => {
+    const parted = headerGroups([COLS.find((c) => c.key === 'wind_avg_mph')!, COLS[0], COLS.find((c) => c.key === 'wind_max_mph')!])
+    expect(parted.map((g) => g.family)).toEqual(['wind', null, 'wind'])
+  })
+
+  it('knows no family for a column that stands alone', () => {
+    expect(columnFamily('name')).toBeNull()
+    expect(columnFamily('score')).toBeNull()
+    expect(columnFamily('aqi_max')).toBe('aqi')
+  })
+})
+
+describe('moveGroup', () => {
+  const ORDER = ['name', 'type', 'wind_avg_mph', 'wind_max_mph', 'wind_min_mph', 'aqi_avg', 'aqi_max', 'aqi_min', 'elevation_ft']
+
+  it('carries a metric\'s columns past the next metric to the right', () => {
+    expect(moveGroup(ORDER, 'wind_avg_mph', 'aqi_max')).toEqual([
+      'name', 'type', 'aqi_avg', 'aqi_max', 'aqi_min', 'wind_avg_mph', 'wind_max_mph', 'wind_min_mph', 'elevation_ft',
+    ])
+  })
+
+  it('stands a column moved left before the metric it lands on', () => {
+    expect(moveGroup(ORDER, 'elevation_ft', 'aqi_min')).toEqual([
+      'name', 'type', 'wind_avg_mph', 'wind_max_mph', 'wind_min_mph', 'elevation_ft', 'aqi_avg', 'aqi_max', 'aqi_min',
+    ])
+  })
+
+  it('joins a parted metric where it lands', () => {
+    const parted = ['wind_avg_mph', 'name', 'wind_max_mph', 'type']
+    expect(moveGroup(parted, 'wind_avg_mph', 'type')).toEqual(['name', 'type', 'wind_avg_mph', 'wind_max_mph'])
+  })
+
+  it('is no move onto its own metric, and hands back the same list', () => {
+    expect(moveGroup(ORDER, 'wind_avg_mph', 'wind_min_mph')).toBe(ORDER)
+    expect(moveGroup(ORDER, 'name', 'nowhere')).toBe(ORDER)
+  })
+
+  it('steps one column or metric at a time, and nowhere past either end', () => {
+    expect(stepTarget(ORDER, 'type', 1)).toBe('wind_avg_mph')
+    expect(stepGroup(ORDER, 'type', 1)).toEqual([
+      'name', 'wind_avg_mph', 'wind_max_mph', 'wind_min_mph', 'type', 'aqi_avg', 'aqi_max', 'aqi_min', 'elevation_ft',
+    ])
+    expect(stepTarget(ORDER, 'aqi_max', -1)).toBe('wind_min_mph')
+    expect(stepGroup(ORDER, 'name', -1)).toBe(ORDER)
+    expect(stepGroup(ORDER, 'elevation_ft', 1)).toBe(ORDER)
+  })
+})
+
+// A stuck column stands at the summed widths of the stuck ones before it
+// (record 0397): a desk's box, rank, name and score, a phone's name alone.
+describe('stickOffsets', () => {
+  it('stands each stuck column after the ones before it', () => {
+    expect(
+      stickOffsets([
+        { kind: 'box', width: 28 },
+        { kind: 'rank', width: 32 },
+        { kind: 'name', width: 140 },
+        { kind: 'score', width: 90 },
+      ]),
+    ).toEqual({ box: 0, rank: 28, name: 60, score: 200 })
+    expect(stickOffsets([{ kind: 'name', width: 122 }])).toEqual({ name: 0 })
+    expect(stickOffsets([])).toEqual({})
   })
 })

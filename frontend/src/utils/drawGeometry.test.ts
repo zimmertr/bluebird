@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { GeoPolygon } from '../types'
 import {
+  areaLabel,
+  areasData,
   bboxAreaKm2,
   insertOnSegment,
   makeDrawData,
@@ -316,5 +318,38 @@ describe('the ring edits', () => {
     removeVertex(tri, 0)
     insertOnSegment(tri, 0, [9, 9])
     expect(tri).toEqual(copy)
+  })
+})
+
+// What an area is called, and what the map draws for each (record 0384).
+describe('areaLabel and areasData', () => {
+  const square = (x: number): GeoPolygon => ({
+    type: 'Polygon',
+    coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]],
+  })
+
+  it('names an area by the name it was given, or by its place from 1', () => {
+    expect(areaLabel([], 0)).toBe('Area 1')
+    expect(areaLabel(['Foobar', ''], 0)).toBe('Foobar')
+    expect(areaLabel(['Foobar', ''], 1)).toBe('Area 2')
+    // A name of spaces is no name.
+    expect(areaLabel(['   '], 0)).toBe('Area 1')
+    expect(areaLabel([' Foobar '], 0)).toBe('Foobar')
+  })
+
+  it('draws each area and its label under one id, leaving out the one edited', () => {
+    const data = areasData([square(0), square(2), square(4)], 1, ['Foobar']) as {
+      features: { id: number; properties: { kind: string; n: number; label?: string } }[]
+    }
+    expect(data.features.map((f) => [f.properties.kind, f.id])).toEqual([
+      ['area', 1],
+      ['label', 1],
+      ['area', 3],
+      ['label', 3],
+    ])
+    expect(data.features.filter((f) => f.properties.kind === 'label').map((f) => f.properties.label)).toEqual([
+      'Foobar',
+      'Area 3',
+    ])
   })
 })

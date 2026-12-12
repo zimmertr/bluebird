@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { useId, type ComponentProps } from 'react'
 import MapLegend, { LegendSections, legendSections, type LegendInputs } from './MapLegend'
 import { render } from '../testSupport/render'
-import { rankedScale } from '../utils/colors'
+import { rankedScale, SCORE_SCALE } from '../utils/colors'
 import { SMOKE_DENSITIES } from '../utils/smoke'
 import { legendMaxCss } from '../utils/results/resultsSheet'
 import { readViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
@@ -152,6 +152,16 @@ describe('MapLegend', () => {
     expect(snowfall.container.textContent).toContain('Snowfall (in)')
   })
 
+  // Under the score the grid paints each cell's score (record 0370), so the
+  // legend keys the score's ramp with the grid's line under it.
+  it('keeps the grid row under the score', () => {
+    const PAINTED = { ...NO_GRID, gridPainted: true, gridLegend: { label: 'Forecast grid', value: '3 km', kind: 'pitch' as const } }
+    const { container } = render(<Legend {...BASE} byScore markerScale={SCORE_SCALE} grid={PAINTED} />)
+    expect(container.textContent).toContain('Bluebird score')
+    expect(container.textContent).toContain('Forecast grid')
+    expect(container.textContent!.indexOf('Bluebird score')).toBeLessThan(container.textContent!.indexOf('Forecast grid'))
+  })
+
   // The style's name in the grid's line is a quiet button that switches it.
   it("switches the grid's style from its name in the legend", () => {
     const setGridStyle = vi.fn()
@@ -162,7 +172,7 @@ describe('MapLegend', () => {
       gridLegend: { label: 'Forecast grid', value: '3 km', kind: 'pitch' as const, styleName: 'Smooth' },
     }
     const { container } = render(<Legend {...BASE} grid={PAINTED} />)
-    expect(container.textContent).toContain('3 km · ')
+    expect(container.textContent).not.toContain('·')
     fireEvent.click(screen.getByRole('button', { name: 'Grid style: Smooth' }))
     expect(setGridStyle).toHaveBeenCalledWith('blocks')
   })
@@ -400,5 +410,16 @@ describe('the phone\'s Legend chip', () => {
     expect((screen.getByRole('button', { name: 'Legend' }) as HTMLButtonElement).disabled).toBe(true)
     rerender(<Legend {...PHONE} overlays={SMOKE_AND_RADAR} />)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  // The score's (i) stands beside its key's name (record 0366), and only
+  // under the score.
+  it("puts the score's (i) beside the key's name under the score alone", () => {
+    const info = <button>About the Bluebird score</button>
+    const { rerender } = render(<Legend {...BASE} hasColoredMarkers byScore scoreInfo={info} />)
+    expect(screen.getByText('Bluebird score')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'About the Bluebird score' })).toBeTruthy()
+    rerender(<Legend {...BASE} hasColoredMarkers scoreInfo={info} />)
+    expect(screen.queryByRole('button', { name: 'About the Bluebird score' })).toBeNull()
   })
 })

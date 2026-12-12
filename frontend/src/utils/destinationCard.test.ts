@@ -8,11 +8,16 @@ import {
   CARD_ACTION_ATTR,
   type CardView,
   FORECAST_SECTION,
+  SCORE_INFO_ATTR,
+  SCORE_INFO_LABEL,
+  SCORE_PART_LABEL,
+  SCORE_SECTION,
   SPOT_GROUND_CH,
   cardAction,
   destinationPopupHtml,
   sectionOpen,
   spotPlace,
+  placeSubject,
   subjectPlace,
   subjectPoint,
   subjectType,
@@ -28,6 +33,7 @@ import {
   cardButton,
   pendingValue,
   row as valueRow,
+  scoreBreakdown,
   sectionHeading,
   updatedAt,
   updatedLine,
@@ -36,23 +42,27 @@ import {
 } from './popup/popupChrome'
 import { cellTint } from './results/resultsCells'
 import type { ModelRow } from './model/modelCompare'
-import { FAMILY_KEYS, NOUN, SEP } from '../metrics'
+import { FAMILY_KEYS, NOUN } from '../metrics'
+import { CARD } from '../styles'
 import {
   GRID_COMPACT_INSET_PX,
   GRID_INSET_PX,
   GRID_RANKED_COLOR,
-  HEADER_BAND_COLOR,
   INK_COLOR,
   LABEL_COLOR,
   SECTION_GAP,
   WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from './popup/popupChrome'
+import { SCORE_LOSS_COLOR, SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
+import { bestWindowLabel } from './score/bestWindow'
 import { WARNING_MARK } from './fireProximity'
 import { SLOPE_BANDS } from './slopeAngle'
 import { ELEVATION_COL, MODEL_COL, displayedColumns } from './tableColumns'
+import { UNAVAILABLE } from './unavailableCell'
 import { resultRow, series } from '../testSupport/fixtures'
 import { markupText } from '../testSupport/markupText'
+import { shownMarkup } from '../testSupport/shownMarkup'
 import outlines from './usStateOutlines.json'
 import { decodeUsStates, type UsStateOutlines } from './usStates'
 
@@ -214,7 +224,7 @@ describe('a ranked card: mirrors the table', () => {
     // The table drops the aggregate word because every aggregate is the same
     // hour, and the popup follows it. (The facts line under the title joins
     // its parts with the same dot, so the labels alone are read.)
-    for (const label of html.match(/<th scope="row"[^>]*>[^<]*</g) ?? []) expect(label).not.toContain(SEP)
+    for (const label of html.match(/<th scope="row"[^>]*>[^<]*</g) ?? []) expect(label).not.toContain('·')
     expect(html).toContain(`${NOUN.temp} (°F)`)
     // One line per family, each a label and its value, and no aggregate
     // columns to head, because every family is one number.
@@ -293,7 +303,7 @@ describe('a ranked card: identity band', () => {
     const html = rankedHtml({ ...base })
     const body = html.indexOf('data-popup-body')
     expect(html).not.toContain('<hr')
-    expect(html.indexOf(HEADER_BAND_COLOR)).toBeLessThan(html.indexOf('Peak'))
+    expect(html.indexOf(CARD.head)).toBeLessThan(html.indexOf('Peak'))
     expect(html.indexOf('Peak')).toBeLessThan(body)
     expect(html.indexOf('46.85173, -121.76040')).toBeLessThan(body)
   })
@@ -305,7 +315,7 @@ describe('a ranked card: identity band', () => {
   // like a third figure.
   it('puts the coordinates, then the type and elevation, on unlabelled lines', () => {
     const html = rankedHtml({ ...base })
-    expect(factsText(html)).toBe('46.85173, -121.76040 / Peak · 14,406 ft')
+    expect(factsText(html)).toBe('46.85173, -121.76040 / Peak 14,406 ft')
     expect(html).not.toContain('Coordinates')
     expect(html).not.toContain('Elevation (ft)')
   })
@@ -318,7 +328,7 @@ describe('a ranked card: identity band', () => {
   // The slope at the marker's point, after its elevation (#832).
   it('says the slope and the way the ground falls after the elevation', () => {
     const ground = { kind: 'read', reading: { elevationM: 4391, degrees: 12.3, aspect: 90 } } as const
-    expect(factsText(rankedHtml({ ...base, ground }))).toBe('46.85173, -121.76040 / Peak · 14,406 ft · 12° E')
+    expect(factsText(rankedHtml({ ...base, ground }))).toBe('46.85173, -121.76040 / Peak 14,406 ft 12° E')
   })
 
   // The pair links to CalTopo centred on the point, one level above the
@@ -337,12 +347,13 @@ describe('a ranked card: identity band', () => {
 })
 
 // The label/value split is carried on three axes since TJ's 2026-11-04 call,
-// as a section row's is: the label the ink at 600, the value monospace at 400
-// in the label's grey.
+// as a section row's is: the label the ink at 600, the value at 400 in the
+// label's grey, in the card's own face with tabular figures (record 0360).
 describe('a ranked card: type', () => {
-  it('sets values in a monospace face in the grey and labels in the ink', () => {
+  it('sets values in tabular figures in the grey and labels in the ink, in one face', () => {
     const html = rankedHtml({ ...base })
-    const values = html.match(/<span style="font-family:ui-monospace[^"]*">[^<]*<\/span>/g) ?? []
+    expect(html).not.toContain('font-family')
+    const values = html.match(/<span style="font-variant-numeric:tabular-nums[^"]*">[^<]*<\/span>/g) ?? []
     // Twenty-six metric values, the elevation and the coordinates.
     expect(values).toHaveLength(28)
     // A label that wandered inside a value span would read as part of the
@@ -526,16 +537,16 @@ describe('a pending card', () => {
     const ground = { kind: 'read', reading: { elevationM: 3072, degrees: 21.5, aspect: 180 } } as const
     const html = pendingHtml({ pending: { ...at, source: 'csv' }, ground })
     expect(html).toContain('Camp Muir')
-    expect(factsText(html)).toBe('46.83545, -121.73231 / 10,080 ft · 21° S')
+    expect(factsText(html)).toBe('46.83545, -121.73231 / 10,080 ft 21° S')
     expect(html).not.toContain('<table')
   })
 
   it("names a found or searched destination's type in the Type column's word", () => {
     expect(factsText(pendingHtml({ pending: { ...at, kind: 'peak', source: 'polygon' } }))).toBe(
-      '46.83545, -121.73231 / Peak · 10,080 ft',
+      '46.83545, -121.73231 / Peak 10,080 ft',
     )
     expect(factsText(pendingHtml({ pending: { ...at, kind: 'volcano', source: 'search' } }))).toBe(
-      '46.83545, -121.73231 / Peak · 10,080 ft',
+      '46.83545, -121.73231 / Peak 10,080 ft',
     )
   })
 
@@ -571,7 +582,7 @@ describe('a pending card', () => {
       expect(markupText(html).split('48.07030, -121.07337')).toHaveLength(3)
       expect(html).toContain('aria-label="Open in CalTopo"')
       expect(html).toContain('href="https://caltopo.com/map.html#ll=48.07030,-121.07337"')
-      expect(markupText(html)).toMatch(/Coordinates\s*·\s*5,906 ft\s*·\s*14° NE/)
+      expect(markupText(html)).toMatch(/Coordinates\s+5,906 ft\s+14° NE/)
     }
   })
 
@@ -580,7 +591,7 @@ describe('a pending card', () => {
     const ground = { kind: 'read', reading: { elevationM: 1800, degrees: 14.2, aspect: 45 } } as const
     const spot = { name: '48.07030, -121.07337', latitude: 48.0703, longitude: -121.07337, kind: 'coordinates' }
     const html = pendingHtml({ pending: { ...spot, source: 'search', elevation_ft: 6100 }, ground })
-    expect(markupText(html)).toMatch(/Coordinates\s*·\s*6,100 ft\s*·\s*14° NE/)
+    expect(markupText(html)).toMatch(/Coordinates\s+6,100 ft\s+14° NE/)
   })
 
   it('escapes the name', () => {
@@ -616,7 +627,7 @@ describe('a label card', () => {
   it("says what the feature is on the facts line, in the Type column's word", () => {
     const html = labelHtml(RAINIER, false)
     expect(html).toContain('Mount Rainier')
-    expect(factsText(html)).toBe('46.85290, -121.76040 / Peak · 14,410 ft')
+    expect(factsText(html)).toBe('46.85290, -121.76040 / Peak 14,410 ft')
     expect(html).not.toContain('volcano')
     expect(html).not.toContain(ELEVATION_COL.label)
   })
@@ -644,7 +655,7 @@ describe('a label card', () => {
   // at its point is its band alone.
   it('wears the result card, band and all, with the button beside the name', () => {
     const html = labelHtml(RAINIER, false)
-    expect(html).toContain(HEADER_BAND_COLOR)
+    expect(html).toContain(CARD.headAlone)
     expect(html).not.toContain('<hr')
     expect(html).toContain('peakbagger.com')
     expect(html).toMatch(inTitleRow('add'))
@@ -713,7 +724,7 @@ describe('a label card', () => {
   // The slope at the place's point, after its elevation (#832, TJ 2026-10-31).
   it('says the slope and the way the ground falls after the elevation', () => {
     const ground = { kind: 'read', reading: { elevationM: 2198, degrees: 33.1, aspect: 315 } } as const
-    expect(factsText(labelHtml(RAINIER, false, { ground }))).toBe('46.85290, -121.76040 / Peak · 14,410 ft · 33° NW')
+    expect(factsText(labelHtml(RAINIER, false, { ground }))).toBe('46.85290, -121.76040 / Peak 14,410 ft 33° NW')
   })
 
   // OSM names are third-party text reaching setHTML, same as the NIFC incident
@@ -751,7 +762,7 @@ describe('a spot card', () => {
   })
 })
 
-// The ground under a spot's title, layout 1 (TJ, 2026-10-30): `8,412 ft · [swatch] 38° NE`.
+// The ground under a spot's title, layout 1 (TJ, 2026-10-30): `8,412 ft [swatch] 38° NE`.
 describe("a spot card's ground", () => {
   const read = (degrees: number, aspect: number | null) =>
     spotHtml(48.79012, -121.83211, [], {
@@ -760,7 +771,7 @@ describe("a spot card's ground", () => {
 
   it('says the height, the slope in its band and the way it faces', () => {
     const html = read(38.7, 40)
-    expect(markupText(html)).toMatch(/Coordinates\s*·\s*8,412 ft\s*·\s*38° NE/)
+    expect(markupText(html)).toMatch(/Coordinates\s+8,412 ft\s+38° NE/)
     expect(html).toContain(colorSwatch(SLOPE_BANDS[3].color))
   })
 
@@ -773,7 +784,7 @@ describe("a spot card's ground", () => {
   })
 
   it('names no direction for ground with no fall', () => {
-    expect(markupText(read(0, null))).toMatch(/8,412 ft\s*·\s*0°/)
+    expect(markupText(read(0, null))).toMatch(/8,412 ft\s+0°/)
     expect(markupText(read(0, null))).not.toMatch(/0° [NESW]/)
   })
 
@@ -840,7 +851,7 @@ describe("a spot card's sections", () => {
   // 2026-11-04), as a ranked card's does.
   it('puts the button in the title row, ahead of the sections', () => {
     const html = spotHtml(48.79012, -121.83211, [rain])
-    expect(html.indexOf(`${CARD_ACTION_ATTR}="add"`)).toBeLessThan(html.indexOf('NEXRAD radar: 10 min ago'))
+    expect(html.indexOf(`${CARD_ACTION_ATTR}="add"`)).toBeLessThan(html.indexOf(updatedLine('10 min ago', 'NEXRAD radar')))
     expect(html).toMatch(inTitleRow('add'))
   })
 
@@ -903,7 +914,7 @@ describe("a card's sections", () => {
   it('ends a section on its source and time, and leaves the line off without a time', () => {
     const html = pendingWith([FIRE, CLOSURE])
     expect(html).toContain(updatedLine('Jul 17, 2026, 5:00 AM', 'NIFC'))
-    expect(html.indexOf('10 acres')).toBeLessThan(html.indexOf('NIFC: Jul 17'))
+    expect(html.indexOf('10 acres')).toBeLessThan(html.indexOf(updatedLine('Jul 17, 2026, 5:00 AM', 'NIFC')))
     expect(html).not.toContain('US Forest Service')
   })
 
@@ -930,17 +941,23 @@ describe("a card's sections", () => {
     }
   })
 
-  // Once an analysis exists a card opens on its forecast alone, and folds
-  // every layer to its heading, a warning's too (TJ, 2026-11-04): the heading
-  // still names the fire, on its amber band.
-  it('opens only the forecast once an analysis exists, and folds every layer, warnings included', () => {
+  // Once an analysis exists a card opens on its score alone, and folds the
+  // forecast and every layer to its heading, a warning's too (TJ, 2026-11-04
+  // and 2026-12-11; record 0393): the heading still names the fire, on its
+  // amber band.
+  it('opens only the score once an analysis exists, and folds the forecast and every layer', () => {
     const html = rankedHtml({ ...base, sections: [FIRE, CLOSURE, RADAR], analyzedAtMs: Date.UTC(2026, 10, 3, 21, 36) })
     expect([FIRE, CLOSURE, RADAR].map((s) => foldOf(html, s.kind))).toEqual(['false', 'false', 'false'])
-    expect(foldOf(html, FORECAST_SECTION)).toBe('true')
+    expect(foldOf(html, FORECAST_SECTION)).toBe('false')
     expect(html).toContain(heading('Active wildfire', 'Bolt Creek'))
-    expect(html).not.toContain('3.2 mi NW')
-    expect(html).not.toContain('~0.02 in/h')
+    const shown = shownMarkup(html)
+    expect(shown).not.toContain('3.2 mi NW')
+    expect(shown).not.toContain('~0.02 in/h')
+    expect(shown).not.toContain('<table')
+    // Each folded body stays in the markup, unseen at no height, so the card
+    // is as wide as its forecast grid before the grid is opened.
     expect(html).toContain('<table')
+    expect(html).toContain('aria-hidden="true" style="height:0;overflow:hidden;visibility:hidden"><!--folded-->')
   })
 
   // A fold the reader made holds on every card, whichever way it went.
@@ -952,12 +969,12 @@ describe("a card's sections", () => {
     ])
     const ranked = rankedHtml({ ...base, sections: [FIRE, RADAR], folds })
     expect([foldOf(ranked, 'fire'), foldOf(ranked, 'radar'), foldOf(ranked, FORECAST_SECTION)]).toEqual(['false', 'true', 'false'])
-    expect(ranked).not.toContain('3.2 mi NW')
-    expect(ranked).toContain('~0.02 in/h')
-    expect(ranked).not.toContain('<table')
+    expect(shownMarkup(ranked)).not.toContain('3.2 mi NW')
+    expect(shownMarkup(ranked)).toContain('~0.02 in/h')
+    expect(shownMarkup(ranked)).not.toContain('<table')
     const pending = pendingWith([FIRE, RADAR], { folds: new Map([['radar', false]]) })
     expect([foldOf(pending, 'fire'), foldOf(pending, 'radar')]).toEqual(['true', 'false'])
-    expect(pending).not.toContain('~0.02 in/h')
+    expect(shownMarkup(pending)).not.toContain('~0.02 in/h')
   })
 
   // The hazards are what a reader weighs the forecast against, so they come
@@ -975,10 +992,17 @@ describe("a card's sections", () => {
 describe("a ranked card's forecast section", () => {
   const heading = (layer: string, name?: string) => `>${sectionHeading(layer, name)}</div>`
 
-  it("names a comparison row's own model, or the one model that answered every row", () => {
+  // The model stands on the heading open or folded (record 0417).
+  const shut = new Map([[FORECAST_SECTION, false]])
+  it("names a comparison row's own model, or the one model that answered every row, open or folded", () => {
     const compared = { ...row, modelId: 'ecmwf_ifs025', modelLabel: 'ECMWF IFS' } as ModelRow
-    expect(rankedHtml({ ...base, row: compared, modelFallbackLabel: 'GFS Seamless' })).toContain(heading('Forecast', 'ECMWF IFS'))
-    expect(rankedHtml({ ...base, modelFallbackLabel: 'GFS Seamless' })).toContain(heading('Forecast', 'GFS Seamless'))
+    expect(rankedHtml({ ...base, row: compared, modelFallbackLabel: 'GFS Seamless', folds: shut })).toContain(heading('Forecast', 'ECMWF IFS'))
+    expect(rankedHtml({ ...base, modelFallbackLabel: 'GFS Seamless', folds: shut })).toContain(heading('Forecast', 'GFS Seamless'))
+  })
+
+  it('names the model while open too', () => {
+    const html = rankedHtml({ ...base, modelFallbackLabel: 'GFS Seamless', folds: new Map([[FORECAST_SECTION, true]]) })
+    expect(html).toContain(heading('Forecast', 'GFS Seamless'))
   })
 
   // A comparison shows the Model column, whose label used to stand on the
@@ -988,9 +1012,11 @@ describe("a ranked card's forecast section", () => {
   it("says a comparison row's model once, in the forecast heading, and on the band only without one", () => {
     const compared = { ...row, modelId: 'ecmwf_ifs025', modelLabel: 'ECMWF IFS' } as ModelRow
     const columns = [...WINDOW_COLS, MODEL_COL]
-    const html = rankedHtml({ ...base, row: compared, columns })
-    expect(html.slice(0, html.indexOf(POPUP_BODY_ATTR))).not.toContain('ECMWF IFS')
-    expect(html).toContain(heading('Forecast', 'ECMWF IFS'))
+    for (const folds of [shut, new Map([[FORECAST_SECTION, true]])]) {
+      const html = rankedHtml({ ...base, row: compared, columns, folds })
+      expect(html.slice(0, html.indexOf(POPUP_BODY_ATTR))).not.toContain('ECMWF IFS')
+      expect(html).toContain(heading('Forecast', 'ECMWF IFS'))
+    }
     const bare = rankedHtml({ ...base, row: compared, columns: [MODEL_COL] })
     expect(bare).toContain('<div>ECMWF IFS</div>')
     expect(bare).not.toContain('Forecast')
@@ -1011,12 +1037,21 @@ describe("a ranked card's forecast section", () => {
 
   it('says when the report was analyzed, under the grid, and nothing without the time', () => {
     const analyzed = Date.UTC(2026, 10, 3, 21, 36)
-    const html = rankedHtml({ ...base, analyzedAtMs: analyzed })
+    const html = rankedHtml({ ...base, analyzedAtMs: analyzed, folds: new Map([[FORECAST_SECTION, true]]) })
     const line = updatedLine(escapeHtml(updatedAt(analyzed)!), 'Analyzed')
     expect(html).toContain(line)
     expect(html.indexOf('</table>')).toBeLessThan(html.indexOf(line))
     expect(rankedHtml({ ...base })).not.toContain('Analyzed:')
     expect(rankedHtml({ ...base, analyzedAtMs: null })).not.toContain('Analyzed:')
+  })
+
+  // The card's footer since record 0366: it belongs to the score as much as
+  // to the forecast, so folding either leaves it standing.
+  it('keeps the analyzed line as the footer when the forecast is folded', () => {
+    const analyzed = Date.UTC(2026, 10, 3, 21, 36)
+    const html = rankedHtml({ ...base, analyzedAtMs: analyzed })
+    expect(shownMarkup(html)).not.toContain('</table>')
+    expect(html).toContain(updatedLine(escapeHtml(updatedAt(analyzed)!), 'Analyzed'))
   })
 
   // With no column to show there is no forecast to section, and with no
@@ -1036,6 +1071,167 @@ describe("a ranked card's forecast section", () => {
   })
 })
 
+// A ranked row's score and where its points went (records 0361, 0366 and
+// 0398): one section over the forecast, the badge and the best window, the
+// hours, and the bar the score and its lost points share, with a row for
+// each factor that took any.
+describe('a ranked card: the score', () => {
+  const lost = { visibility: 28, wind: 21, temperature: 5, precipitation: 0, air: null }
+  // Two days of three hours, all lit; the best stretch is the second day's
+  // first two hours.
+  const day1 = Date.UTC(2026, 11, 12, 18)
+  const day2 = Date.UTC(2026, 11, 13, 18)
+  const HOUR = 3_600_000
+  const times = [day1, day1 + HOUR, day1 + 2 * HOUR, day2, day2 + HOUR, day2 + 2 * HOUR]
+  const scored = {
+    ...row,
+    series_times: times,
+    score: 46,
+    score_lost: lost,
+    best_start_ms: day2,
+    best_end_ms: day2 + 2 * HOUR,
+    score_hours: [10, 20, 30, 50, 42, 15],
+    score_lit: times.map(() => true),
+  }
+
+  // Open the heading is the score's name alone and folded the score follows
+  // it after a colon, as a section of the controls card reads (record 0417).
+  it('says the score after the name while folded', () => {
+    const shut = rankedHtml({ ...base, row: scored, folds: new Map([[SCORE_SECTION, false]]) })
+    expect(shut).toContain(`>${sectionHeading('Bluebird score', '46')}</div>`)
+    const open = rankedHtml({ ...base, row: scored, folds: new Map([[SCORE_SECTION, true]]) })
+    expect(open).toContain(`>${sectionHeading('Bluebird score')}</div>`)
+    expect(open).not.toContain('Bluebird score:')
+  })
+
+  it('heads a section with the score, over the forecast', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html).toContain(`>${sectionHeading('Bluebird score')}</div>`)
+    expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeGreaterThan(-1)
+    expect(html.indexOf(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)).toBeLessThan(
+      html.indexOf(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"`),
+    )
+  })
+
+  it('puts the score in a badge in its own colour, beside the best window', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html).toContain(`background:${colorOnScale(46, SCORE_SCALE)};color:${scoreBadgeInk(46)}`)
+    expect(markupText(html)).toContain(`46Best window${bestWindowLabel(day2, day2 + 2 * HOUR)}`)
+    // A key and its value, stepped as every row's are: the key semibold in
+    // the ink, the window regular in the label's colour (TJ, 2026-12-11).
+    expect(html).toContain('font-size:11px;font-weight:600;color:var(--popup-ink)">Best window</span>')
+    expect(html).toContain(`<span style="color:var(--popup-label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${bestWindowLabel(day2, day2 + 2 * HOUR)}`)
+  })
+
+  it('stands an info button beside the name, named for what it opens', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html).toMatch(new RegExp(`<button type="button" ${SCORE_INFO_ATTR}[^>]*aria-label="${SCORE_INFO_LABEL}"`))
+    expect(SCORE_INFO_LABEL).toBe('About the Bluebird score')
+  })
+
+  // Every lit hour with a score, grouped by day, the best stretch underlined.
+  it('draws a bar per daylight hour and underlines the best stretch', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html.match(/height:max\(2px,/g)).toHaveLength(6)
+    expect(html.match(/margin-top:2px;background:var\(--popup-ink\)/g)).toHaveLength(2)
+  })
+
+  it('leaves the dark hours off the strip', () => {
+    const html = rankedHtml({ ...base, row: { ...scored, score_lit: [true, true, false, true, true, false] } })
+    expect(html.match(/height:max\(2px,/g)).toHaveLength(4)
+  })
+
+  it('names each factor by the name its column wears, visibility for the sky', () => {
+    expect(SCORE_PART_LABEL).toEqual({
+      visibility: 'Visibility',
+      wind: NOUN.wind,
+      temperature: NOUN.temp,
+      precipitation: NOUN.precip,
+      air: NOUN.aqi,
+    })
+  })
+
+  // A row for each factor that took points, largest first, and none for one
+  // that cost nothing or was never read (TJ, 2026-12-11; record 0398).
+  it('lists what each factor took, largest first, and leaves the rest off', () => {
+    // The score's section alone: the forecast grid below it names every metric.
+    const all = markupText(shownMarkup(rankedHtml({ ...base, row: scored })))
+    const text = all.slice(0, all.indexOf('Forecast'))
+    expect(text).toContain('Visibility-28Wind-21Temperature-5')
+    expect(text).not.toContain(NOUN.precip)
+    expect(text).not.toContain(NOUN.aqi)
+    expect(text).not.toContain(UNAVAILABLE)
+  })
+
+  // One bar a hundred wide: the score in its own colour, then the losses in
+  // the scale's red, a step lighter each (record 0398).
+  it('shares one bar between the score and its losses', () => {
+    const html = rankedHtml({ ...base, row: scored })
+    expect(html).toContain(`flex:46 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:${colorOnScale(46, SCORE_SCALE)}`)
+    expect(html).toContain(`flex:28 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, ${SCORE_LOSS_COLOR} 100%`)
+    expect(html).toContain(`flex:21 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, ${SCORE_LOSS_COLOR} 72%`)
+    expect(html).toContain(`flex:5 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, ${SCORE_LOSS_COLOR} 52%`)
+  })
+
+  it('folds like any section and keeps the choice', () => {
+    const shut = rankedHtml({ ...base, row: scored, folds: new Map([[SCORE_SECTION, false]]) })
+    expect(shut).toContain(`${CARD_FOLD_ATTR}="${SCORE_SECTION}" data-popup-glyph`)
+    expect(markupText(shownMarkup(shut))).not.toContain('Visibility')
+  })
+
+  it('is on no card whose row carries no score', () => {
+    const plain = rankedHtml({ ...base })
+    expect(plain).not.toContain(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"`)
+    expect(pendingHtml({ pending: { name: 'Mount Rainier', latitude: 46.85, longitude: -121.76, source: 'search' } })).not.toContain(
+      `${CARD_FOLD_ATTR}="${SCORE_SECTION}"`,
+    )
+  })
+})
+
+describe('scoreBreakdown', () => {
+  const losses = [
+    { label: 'Visibility', points: 0 },
+    { label: 'Wind', points: 49 },
+    { label: 'Temperature', points: 44 },
+  ]
+  const html = scoreBreakdown(7, 'var(--s)', '#fff', losses, '#e00')
+
+  it('draws a row per factor that took points, largest first, with what it took', () => {
+    expect(markupText(html)).toBe('7Wind-49Temperature-44')
+  })
+
+  it('draws one bar of the score and each loss, the score first', () => {
+    expect(html.indexOf('flex:7 1 0')).toBeLessThan(html.indexOf('flex:49 1 0'))
+    expect(html.indexOf('flex:49 1 0')).toBeLessThan(html.indexOf('flex:44 1 0'))
+    expect(html).not.toContain('flex:0 1 0')
+  })
+
+  // A line from each segment into its row's number: four hairlines each, in
+  // the segment's colour, turning past the points where the segment stands
+  // over the names.
+  it('joins each loss to its row with a line in its colour', () => {
+    expect(html.match(/border-left:1px solid color-mix\(in srgb, #e00 100%/g)).toHaveLength(2)
+    expect(html.match(/border-top:1px solid color-mix\(in srgb, #e00 72%/g)).toHaveLength(2)
+    expect(html).toContain('max((')
+  })
+
+  it('hides the bar, the swatches and the lines from a screen reader', () => {
+    expect(html.match(/aria-hidden="true"/g)).toHaveLength(4)
+  })
+
+  // A perfect window is the bar alone: nothing took a point.
+  it('draws the bar alone where nothing was lost', () => {
+    const perfect = scoreBreakdown(100, 'var(--s)', '#000', [{ label: 'Wind', points: 0 }], '#e00')
+    expect(markupText(perfect)).toBe('100')
+    expect(perfect).not.toContain('border-left')
+  })
+
+  // A score of nothing has no segment of its own.
+  it('gives a zero score no segment', () => {
+    expect(scoreBreakdown(0, 'var(--s)', '#fff', [{ label: 'Wind', points: 100 }], '#e00')).not.toContain('var(--s)')
+  })
+})
+
 describe('sectionOpen', () => {
   const LAYERS = ['fire', 'fire-activity', 'closure-area', 'closure-trail', 'smoke', 'radar', 'snow']
 
@@ -1044,10 +1240,11 @@ describe('sectionOpen', () => {
     for (const key of [...LAYERS, FORECAST_SECTION]) expect(sectionOpen(key, undefined, false)).toBe(true)
   })
 
-  // After one, the forecast alone, whatever the card and whatever the layer,
-  // a warning folded with the rest.
-  it('opens only the forecast once an analysis exists', () => {
-    expect(sectionOpen(FORECAST_SECTION, undefined, true)).toBe(true)
+  // After one, the score alone (record 0393), whatever the card and whatever
+  // the layer, the forecast and a warning folded with the rest.
+  it('opens only the score once an analysis exists', () => {
+    expect(sectionOpen(FORECAST_SECTION, undefined, true)).toBe(false)
+    expect(sectionOpen(SCORE_SECTION, undefined, true)).toBe(true)
     for (const key of LAYERS) expect(sectionOpen(key, undefined, true)).toBe(false)
   })
 
@@ -1066,8 +1263,8 @@ describe('sectionOpen', () => {
 
   // The card draws what `sectionOpen` says, read off the analysis's time: a
   // label card stands its fire open before an analysis and folded after one,
-  // and a ranked card its forecast open.
-  it('draws a card whole before an analysis and on its forecast after one', () => {
+  // and a ranked card its forecast folded.
+  it('draws a card whole before an analysis and on its score after one', () => {
     const analyzedAtMs = Date.UTC(2026, 10, 3, 21, 36)
     expect(destinationPopupHtml({ kind: 'label', poi: RAINIER }, { sections: [FIRE] })).toMatch(
       new RegExp(`${CARD_FOLD_ATTR}="fire"[^>]*aria-expanded="true"`),
@@ -1079,9 +1276,9 @@ describe('sectionOpen', () => {
       { kind: 'ranked', row, rank: 1 },
       { columns: displayedColumns(false, 'aqi_avg'), sections: [FIRE], analyzedAtMs },
     )
-    expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"[^>]*aria-expanded="true"`))
+    expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"[^>]*aria-expanded="false"`))
     expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="fire"[^>]*aria-expanded="false"`))
-    expect(html).toContain('</table>')
+    expect(shownMarkup(html)).not.toContain('</table>')
   })
 })
 
@@ -1115,6 +1312,32 @@ describe('what a subject is', () => {
     expect(subjectPlace({ kind: 'ranked', row: resultRow(), rank: 1 })).toBeNull()
   })
 
+  // A pick in the search bar opens a card and adds nothing (PR 1048): a named
+  // place its label's card, whose Add registers the place as the search found
+  // it, its disambiguation line included; a pasted coordinate a bare spot's.
+  it("opens a searched place's card, which registers the place as found", () => {
+    const found = {
+      label: 'Mount Si',
+      description: 'Mount Si, King County, Washington, United States',
+      kind: 'peak',
+      lat: 47.488,
+      lon: -121.723,
+      elevationFt: 4167,
+      osmId: 'node/123',
+    }
+    const subject = placeSubject(found)
+    expect(subject).toEqual({
+      kind: 'label',
+      poi: { name: 'Mount Si', kind: 'peak', lat: 47.488, lon: -121.723, elevationFt: 4167, osmId: 'node/123' },
+      place: found,
+    })
+    expect(subjectPlace(subject)).toBe(found)
+    expect(cardAction(subject, {})).toBe('add')
+    const pasted = spotPlace(48.79012, -121.83211)
+    expect(placeSubject(pasted)).toEqual({ kind: 'spot', lat: 48.79012, lon: -121.83211 })
+    expect(subjectPlace(placeSubject(pasted))).toEqual(pasted)
+  })
+
   // A row in the analysis offers its way out; a place outside it its way in,
   // or its way back out once added.
   it('gives every card one button, and a ranked card one only on a map', () => {
@@ -1135,14 +1358,13 @@ describe('what a subject is', () => {
 
 
 /**
- * The facts lines' text as a reader sees it, a slash between lines and each hidden dot spaced the
- * way the eye reads it. Read from the text runs between tags rather than by
+ * The facts lines' text as a reader sees it, a slash between lines. Read from the text runs between tags rather than by
  * deleting tags, so nothing here looks like a sanitizer to CodeQL.
  */
 function factsText(html: string): string {
   return [...html.matchAll(/<div style="white-space:nowrap[^"]*">(.*?)<\/div>/g)]
     .map(([, line]) =>
-      [...`>${line}<`.matchAll(/>([^<]*)</g)].map((m) => (m[1] === '·' ? ' · ' : m[1])).join(''),
+      [...`>${line}<`.matchAll(/>([^<]*)</g)].map((m) => m[1]).join(''),
     )
     .join(' / ')
 }

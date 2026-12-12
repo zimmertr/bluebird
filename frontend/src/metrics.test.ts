@@ -7,7 +7,6 @@ import {
   NOUN,
   RANKED_FAMILIES,
   RANKING_KEYS,
-  SEP,
   UNIT,
   aggregateToken,
   familyOf,
@@ -15,6 +14,7 @@ import {
   formatPrecipTotal,
   metricLabel,
   rankedNoun,
+  rankingTitle,
   resultsHeading,
   windowAggregate,
 } from './metrics'
@@ -262,10 +262,21 @@ describe('resultsHeading', () => {
   it('names the direction, the ranked metric and the count', () => {
     expect(resultsHeading('precip_total_in', false, false, '5 of 5', 0)).toBe('Lowest Total Precipitation (5 of 5)')
     expect(resultsHeading('wind_max_mph', true, false, '3 of 9', 0)).toBe('Highest Max Wind (3 of 9)')
+    // Under the score (record 0361), whatever the metric and its direction say.
+    expect(resultsHeading('wind_max_mph', false, false, '3 of 9', 0, true)).toBe('Highest Bluebird score (3 of 9)')
+    expect(resultsHeading('wind_max_mph', false, false, null, 4, true)).toBe('Highest Bluebird score (0 of 4)')
   })
 
   it('counts zero over the destinations waiting before any report', () => {
     expect(resultsHeading('temp_avg_f', false, false, null, 2)).toBe('Lowest Avg Temperature (0 of 2)')
+  })
+})
+
+// The collapsed Metrics heading says the bar's title without its count (PR 1048).
+describe('rankingTitle', () => {
+  it('is the results title without the count', () => {
+    expect(rankingTitle('precip_total_in', false, false)).toBe('Lowest Total Precipitation')
+    expect(rankingTitle('wind_max_mph', false, false, true)).toBe('Highest Bluebird score')
   })
 })
 
@@ -286,25 +297,24 @@ describe('rankedNoun', () => {
 })
 
 describe('metricLabel', () => {
-  it('separates the metric from its aggregate and appends the unit', () => {
-    expect(metricLabel('precip', AGGREGATE.total)).toBe(`Precipitation ${SEP} Total (in)`)
-    expect(metricLabel('temp', AGGREGATE.minimum)).toBe(`Temperature ${SEP} Min (°F)`)
-    expect(metricLabel('wind', AGGREGATE.average)).toBe(`Wind ${SEP} Avg (mph)`)
+  it('names the metric, then its aggregate in lower case, then the unit', () => {
+    expect(metricLabel('precip', AGGREGATE.total)).toBe('Precipitation total (in)')
+    expect(metricLabel('temp', AGGREGATE.minimum)).toBe('Temperature min (°F)')
+    expect(metricLabel('wind', AGGREGATE.average)).toBe('Wind avg (mph)')
   })
 
   it('omits the parentheses for a metric with no unit', () => {
-    expect(metricLabel('aqi', AGGREGATE.average)).toBe(`AQI ${SEP} Avg`)
+    expect(metricLabel('aqi', AGGREGATE.average)).toBe('AQI avg')
     expect(metricLabel('aqi')).toBe('AQI')
   })
 
-  it('drops the separator when there is no aggregate to separate', () => {
+  it('is the noun and the unit where there is no aggregate', () => {
     expect(metricLabel('temp')).toBe('Temperature (°F)')
-    expect(metricLabel('temp')).not.toContain(SEP)
   })
 
   it('takes an overriding unit for the columns reporting a rate', () => {
     expect(metricLabel('precip', AGGREGATE.average, 'in/hr')).toBe(
-      `Precipitation ${SEP} Avg (in/hr)`,
+      'Precipitation avg (in/hr)',
     )
     expect(metricLabel('precip', undefined, 'in/hr')).toBe('Precipitation (in/hr)')
   })

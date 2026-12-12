@@ -11,7 +11,12 @@ import {
   isNumberColumn,
   readAtTerrainHeight,
   type ColDef,
+  type GroupEdge,
+  SCORE_KEY,
+  BEST_WINDOW_KEY,
 } from '../utils/tableColumns'
+import { bestWindowShort, longerThanAWeek } from '../utils/score/bestWindow'
+import ScoreCell from './ScoreCell'
 import {
   checkRunning,
   fireLoadingFrame,
@@ -62,7 +67,7 @@ import { grouped } from '../utils/numbers'
 // shows as the row's own keyboard focus does, the way it shows on hover.
 function RankRemoveCell({ rank, name, onRemove }: { rank: string; name: string; onRemove?: () => void }) {
   return (
-    <td className={`${TABLE.cell} tabular-nums whitespace-nowrap`}>
+    <td className={`${TABLE.cell} tabular-nums whitespace-nowrap ${TABLE.stickyDesk.cell} ${TABLE.stickyDesk.rank}`}>
       {onRemove ? (
         <span className={TABLE.rankStack}>
           <span className={`${TEXT.caption} ${TABLE.rankFace} ${TABLE.rankIdleFace}`}>{rank}</span>
@@ -100,7 +105,7 @@ function ChartToggle({
 }) {
   const tinted = on && color
   return (
-    <td className={TABLE.cell}>
+    <td className={`${TABLE.cell} ${TABLE.stickyDesk.cell} ${TABLE.stickyDesk.box}`}>
       <input
         type="checkbox"
         checked={on}
@@ -203,7 +208,9 @@ function NameTd({ cellClass, widths, label, name, onCenter, link }: NameTdProps)
       {sized(
         widths,
         'name',
-        <span className={`flex min-w-0 items-center gap-1.5 ${widths.name === undefined ? TABLE.nameCap : ''}`}>
+        // As wide as the cell, so the link out stands at its right edge and
+        // the links form a column down the table at every width.
+        <span className={`flex w-full min-w-0 items-center gap-1.5 ${widths.name === undefined ? TABLE.nameCap : ''}`}>
           <button
             onClick={onCenter}
             // Where the keyboard lands when a restore brings the row back (`ResultsSheet`).
@@ -228,8 +235,13 @@ function NameTd({ cellClass, widths, label, name, onCenter, link }: NameTdProps)
   )
 }
 
+// The score's cell at a desk, which stands with the name (record 0397).
+const SCORE_STUCK = `${TABLE.stickyDesk.cell} ${TABLE.stickyDesk.score}`
+
 interface CellContext {
   widths: Record<string, number>
+  // Where each metric's run starts and ends (record 0388).
+  edges: ReadonlyMap<string, GroupEdge>
   coloredGroup: ReadonlySet<string>
   pointSample: boolean
   modelFallbackLabel?: string | null
@@ -361,8 +373,13 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
 function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: CellContext }) {
   const key = col.key as string
   const frame = useContext(FireFrame)
-  // Elevation and every metric stand at the cell's end (record 0222).
-  const align = isNumberColumn(col) ? ` ${TABLE.number}` : ''
+  // Elevation and every metric stand at the cell's end (record 0222). A
+  // metric's run draws a line down its edges (record 0388); every cell a run
+  // can hold carries `align`, so the line rides with it.
+  const edge = ctx.edges.get(key)
+  // The score's cell stands with the name at a desk, on every path below
+  // (record 0397).
+  const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}${key === SCORE_KEY ? ` ${SCORE_STUCK}` : ''}`
   if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
   if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
   // A row whose elevation is still being looked up has a forecast, but its
@@ -448,8 +465,22 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   // inline color beats the inherited one either way.
   // Words as words, numbers in tabular figures (record 0304): the name and
   // the type are words (record 0222), the type in the table's own weight.
-  const face = key === 'name' ? 'font-medium' : key === 'type' ? '' : FIGURES
+  const face =
+    key === 'name' ? TABLE.name : key === 'type' ? '' : key === SCORE_KEY ? `${FIGURES} ${TABLE.score}` : FIGURES
   const cellClass = `${TABLE.cell}${align} whitespace-nowrap ${face}`.trimEnd()
+  // The score as the card's badge with the strip of its hours, and the
+  // stretch it was made from beside it (PR 1048, task 8).
+  const rowTimes = row.series_times ?? ctx.times ?? []
+  if (key === SCORE_KEY) {
+    return <td className={cellClass}>{sized(ctx.widths, key, <ScoreCell row={row} times={rowTimes} />)}</td>
+  }
+  if (key === BEST_WINDOW_KEY && row.best_end_ms != null) {
+    return (
+      <td className={cellClass}>
+        {sized(ctx.widths, key, bestWindowShort(Number(raw), row.best_end_ms, longerThanAWeek(rowTimes)))}
+      </td>
+    )
+  }
   if (key === 'name') {
     return <NameTd cellClass={cellClass} widths={ctx.widths} label={display} name={row.name} onCenter={ctx.onCenter} link={row} />
   }
@@ -495,6 +526,7 @@ interface RowProps {
   row: DestinationResult
   rank: string
   columns: ColDef[]
+  edges: ReadonlyMap<string, GroupEdge>
   widths: Record<string, number>
   coloredGroup: ReadonlySet<string>
   pointSample: boolean
@@ -520,6 +552,7 @@ function ResultsTableRow({
   row,
   rank,
   columns,
+  edges,
   widths,
   coloredGroup,
   pointSample,
@@ -542,6 +575,7 @@ function ResultsTableRow({
   const rowId = useId()
   const ctx: CellContext = {
     widths,
+    edges,
     coloredGroup,
     pointSample,
     modelFallbackLabel,
@@ -592,6 +626,7 @@ function ResultsTableRow({
 interface PendingProps {
   destination: PendingDestination
   columns: ColDef[]
+  edges: ReadonlyMap<string, GroupEdge>
   widths: Record<string, number>
   chartBox?: ChartBox
   charted: boolean
@@ -607,6 +642,7 @@ interface PendingProps {
 function PendingTableRow({
   destination: d,
   columns,
+  edges,
   widths,
   chartBox,
   charted,
@@ -632,10 +668,11 @@ function PendingTableRow({
       {columns.map((col) => {
         const key = col.key as string
         if (key === 'name') {
-          const cellClass = `${TABLE.cell} whitespace-nowrap font-sans font-medium`
+          const cellClass = `${TABLE.cell} whitespace-nowrap ${TABLE.name}`
           return <NameTd key={key} cellClass={cellClass} widths={widths} label={d.name} name={d.name} onCenter={center} link={pendingLinkRow(d)} />
         }
-        const align = isNumberColumn(col) ? ` ${TABLE.number}` : ''
+        const edge = edges.get(key)
+        const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}`
         if (key === 'elevation_ft') {
           return (
             <td key={key} className={`${TABLE.cell}${align} whitespace-nowrap ${FIGURES}`}>
@@ -644,7 +681,10 @@ function PendingTableRow({
           )
         }
         return (
-          <td key={key} className={`${TABLE.cell}${align} whitespace-nowrap ${FIGURES} ${TEXT.caption}`}>
+          <td
+            key={key}
+            className={`${TABLE.cell}${align} whitespace-nowrap ${FIGURES} ${TEXT.caption}${key === SCORE_KEY ? ` ${SCORE_STUCK}` : ''}`}
+          >
             {sized(widths, key, NO_VALUE_MARK)}
           </td>
         )

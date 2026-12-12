@@ -58,7 +58,7 @@ for (const [name, width, height] of [
       })
       .toBe('pointer')
     await page.mouse.click(at.x, at.y)
-    const card = page.locator('.maplibregl-popup')
+    const card = page.locator('.maplibregl-popup:not([data-popup-leaving])')
     await expect(card).toHaveCount(1)
     // The pair at five decimals, read off the star the map drew, which can sit
     // a metre off the fixture's own numbers.
@@ -85,10 +85,11 @@ for (const [name, width, height] of [
     await fold.click()
     await expect(card.getByRole('button', { name: 'Fire activity', exact: true })).toHaveAttribute('aria-expanded', 'false')
     await expect(body.getByText('Fire activity: Hotspot', { exact: true })).toBeVisible()
-    await expect(body.getByText('Detected', { exact: true })).toHaveCount(0)
+    await expect(body.getByText('Detected', { exact: true })).toBeHidden()
     // A click on bare map clears it, as it clears every card: at the
-    // canvas's left edge, clear of the card over the star and of the chips.
-    await page.mouse.click(box.x + 30, box.y + box.height / 2)
+    // canvas's right edge, clear of the card over the star, of a desk's
+    // controls card at the left and of the buttons in the corner under it.
+    await page.mouse.click(box.x + box.width - 30, box.y + box.height / 2)
     await expect(card).toHaveCount(0)
   })
 }

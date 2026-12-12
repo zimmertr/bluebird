@@ -2,14 +2,15 @@ import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import ColumnsPicker from './ColumnsPicker'
-import { displayedColumns } from '../utils/tableColumns'
+import type { SortBy } from '../types'
+import { displayedColumns, headerGroups } from '../utils/tableColumns'
 import { DRAG_THRESHOLD_PX } from '../utils/columnDrag'
 import { placeAt, render } from '../testSupport/render'
 import { MENU } from '../styles'
 
 // The real column list, ranked by the total precipitation, so the ranked group
 // is the four precipitation columns and everything else is free to hide.
-const SORT_BY = 'precip_total_in'
+const SORT_BY: SortBy = 'precip_total_in'
 const COLUMNS = displayedColumns(false, SORT_BY)
 const ALL = new Set(COLUMNS.map((c) => c.key as string))
 
@@ -21,6 +22,7 @@ function Picker(props: {
   atDefault?: boolean
   sheet?: boolean
   onOpenChange?: (open: boolean) => void
+  rankedBy?: SortBy | null
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   return (
@@ -30,7 +32,7 @@ function Picker(props: {
         open={props.open ?? true}
         onOpenChange={props.onOpenChange ?? (() => {})}
         columns={COLUMNS}
-        sortBy={SORT_BY}
+        rankedBy={props.rankedBy === undefined ? SORT_BY : props.rankedBy}
         visibleKeys={ALL}
         onVisibilityChange={props.onVisibilityChange ?? (() => {})}
         onColumnMove={props.onColumnMove}
@@ -43,6 +45,10 @@ function Picker(props: {
   )
 }
 
+const placeRows = () =>
+  [...screen.getByRole('group', { name: 'Columns' }).children].forEach((row, i) =>
+    placeAt(row, { left: 0, top: i * 24, width: 200, height: 24 }),
+  )
 const box = (label: string) => screen.getByRole('checkbox', { name: `${label} column` })
 const grip = (label: string) =>
   screen.getByRole('button', { name: `Move the ${label} column. Use the arrow keys.` })
@@ -69,6 +75,16 @@ describe('visibility', () => {
     expect(ranked.length).toBeGreaterThan(0)
     for (const col of ranked) expect((box(col.label as string) as HTMLInputElement).disabled).toBe(true)
     expect((box('Name') as HTMLInputElement).disabled).toBe(false)
+  })
+
+  // The score ranks with the last metric picked still in `sortBy`, AQI by
+  // default, whose columns were held on (TJ, 2026-12-11): under the score no
+  // metric's box is.
+  it('holds no metric on screen while the score ranks', () => {
+    render(<Picker rankedBy={null} />)
+    for (const col of COLUMNS.filter((c) => (c.key as string).startsWith('precip_'))) {
+      expect((box(col.label as string) as HTMLInputElement).disabled).toBe(false)
+    }
   })
 
   // Disabled says a box cannot be unticked and never why, so each ranked box
@@ -183,7 +199,8 @@ describe('reordering', () => {
     const { user } = render(<Picker onColumnMove={onColumnMove} />)
     grip(COLUMNS[0].label as string).focus()
     await user.keyboard('{ArrowUp}')
-    grip(COLUMNS[COLUMNS.length - 1].label as string).focus()
+    // The last row is a metric's heading, whose grip carries its columns.
+    grip(headerGroups(COLUMNS).slice(-1)[0].label).focus()
     await user.keyboard('{ArrowDown}')
     expect(onColumnMove).not.toHaveBeenCalled()
   })
@@ -191,10 +208,9 @@ describe('reordering', () => {
   it('moves a column to the row a drag is released over', () => {
     const onColumnMove = vi.fn()
     render(<Picker onColumnMove={onColumnMove} />)
-    // One 24px row per column, top to bottom in list order.
-    COLUMNS.forEach((col, i) => {
-      placeAt(box(col.label as string).closest('label') as Element, { left: 0, top: i * 24, width: 200, height: 24 })
-    })
+    // One 24px row per row of the list, top to bottom: a column that stands
+    // alone, a metric's heading, and each column under it.
+    placeRows()
     const from = grip('Name')
     const target = COLUMNS[3]
     fireEvent.pointerDown(from, { clientX: 190, clientY: 12, pointerId: 1, pointerType: 'mouse' })
@@ -209,9 +225,7 @@ describe('reordering', () => {
   it('treats a press that barely moves as no drag at all', () => {
     const onColumnMove = vi.fn()
     render(<Picker onColumnMove={onColumnMove} />)
-    COLUMNS.forEach((col, i) => {
-      placeAt(box(col.label as string).closest('label') as Element, { left: 0, top: i * 24, width: 200, height: 24 })
-    })
+    placeRows()
     const from = grip('Name')
     fireEvent.pointerDown(from, { clientX: 190, clientY: 12, pointerId: 1, pointerType: 'mouse' })
     fireEvent.pointerMove(from, { clientX: 190, clientY: 12 + DRAG_THRESHOLD_PX - 1, pointerType: 'mouse' })
