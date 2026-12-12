@@ -39,13 +39,16 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   await (await typeCell(page, resultRows(page).first())).click()
   const popup = page.locator('.maplibregl-popup')
   await expect(popup).toHaveCount(1)
-  // Its badge, its info button, and the five factors with what each left,
-  // with no total under them (records 0366 and 0387).
+  // Its badge, its info button, and a row for each factor that took points
+  // with what it took, which with the badge make a hundred (records 0366 and
+  // 0398).
   await expect(popup.getByText(String(ranked[0]), { exact: true }).first()).toBeVisible()
   await expect(popup.getByRole('button', { name: 'About the Bluebird score' })).toBeVisible()
-  for (const part of ['Best window', 'Visibility', 'Wind', 'Temperature', 'Precipitation', 'AQI']) {
-    await expect(popup.getByText(part, { exact: true }).first()).toBeVisible()
-  }
+  await expect(popup.getByText('Best window', { exact: true })).toBeVisible()
+  const taken = await popup.evaluate((card) =>
+    [...card.querySelectorAll('span')].map((s) => s.textContent ?? '').filter((t) => /^-\d+$/.test(t)).map(Number),
+  )
+  expect(ranked[0] - taken.reduce((sum, n) => sum + n, 0)).toBe(100)
   await expect(popup.getByText('Points lost')).toHaveCount(0)
 
   // A metric's radio takes the ranking; the column stays, and the link says so.
