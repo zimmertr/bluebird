@@ -29,20 +29,16 @@ import { ACCENT, CHOICE_INPUT, COLUMN_GRIP, DRAG, FOCUS_RING_INSET, SCROLL_SHADO
 // each frame to those cells through a context. The two gestures are hooks (useColumnDrag, useColumnResize) and
 // what they measure is utils/columnMeasure.ts; this file draws.
 
-// A header in two lines when its label names a unit: the name over the unit
-// in its parentheses (record 0304). The space the label had stands between
-// the two, where the line break swallows it on screen, so the text is the
-// label itself and a screen reader, voice control and every query by name
-// still hear `Elevation (ft)` as one phrase. Inside a metric's run the unit
-// stays on the name's line (`inline`, record 0388), since the run is wide
-// enough to hold it and the header is then two lines in all.
-function HeaderLabel({ col, inline = false }: { col: ColDef; inline?: boolean }) {
+// A header's unit stands on its name's line in its parentheses, a step
+// smaller (records 0388 and 0396). The text is the label itself, so a screen
+// reader, voice control and every query by name still hear `Elevation (ft)`
+// as one phrase.
+function HeaderLabel({ col }: { col: ColDef }) {
   const { name, unit } = headerLines(col)
   if (unit === null) return <>{col.label}</>
   return (
     <>
-      {name}{' '}
-      <span className={inline ? TABLE.headUnitInline : TABLE.headUnit}>({unit})</span>
+      {name} <span className={TABLE.headUnit}>({unit})</span>
     </>
   )
 }
@@ -302,7 +298,7 @@ function ResultsTableHeader({
                 onPointerDown={(e) => drag.begin(e, key, group.label)}
                 className={`${TABLE.headGroup} ${TABLE.groupEdge.start} ${edges.has(group.cols[group.cols.length - 1].key as string) ? TABLE.groupEdge.end : ''} whitespace-nowrap select-none ${onColumnMove ? 'touch-none cursor-grab' : ''} ${carried(key)}`}
               >
-                <HeaderLabel inline col={{ key: first.key, label: group.label, unit: group.sharedUnit ? first.unit : undefined }} />
+                <HeaderLabel col={{ key: first.key, label: group.label, unit: group.sharedUnit ? first.unit : undefined }} />
                 <span aria-hidden="true" className={TABLE.groupRule} />
               </th>
             )
@@ -330,7 +326,7 @@ function ResultsTableHeader({
                 group.cols.map((col) =>
                   sortHeader(
                     col.key,
-                    sized(widths, col.key as string, <HeaderLabel inline col={subHeaderCol(col, group)} />, 'inline'),
+                    sized(widths, col.key as string, <HeaderLabel col={subHeaderCol(col, group)} />, 'inline'),
                     `relative ${edgeOf(col.key as string)}`,
                     {
                       number: isNumberColumn(col),

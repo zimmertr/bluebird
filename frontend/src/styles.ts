@@ -4252,9 +4252,9 @@ export const TABLE = {
   stripRest: 'mt-px h-px w-full',
   /**
    * A header cell stands at the row's top edge (#825; record 0304): a
-   * metric's header is two lines, its name over its unit (`headUnit`), and a
-   * one-line header beside it (Name, Type, AQI) shares the first line with
-   * every other name. Bottom aligned, which this first shipped as, a one-line
+   * metric's header is two lines, its heading over its columns' names, and a
+   * one-line header beside it (Name, Type, `Elevation (ft)`) shares the first
+   * line with every other name. Bottom aligned, which this first shipped as, a one-line
    * name stood level with the units instead (TJ, 2026-11-16). 4px over and
    * under and the two lines set at 1.2 keep the two-line row near 36px, where
    * the one-line header's 8px and 16px lines made it 49.
@@ -4269,22 +4269,18 @@ export const TABLE = {
    */
   headNumber: `${TEXT.subheading} px-2 py-1 text-right align-top leading-[1.2]`,
   /**
-   * A column's unit, on its own line under the metric's name (#825; record
-   * 0304). In one line, `Freezing level · Min (ft)` was the widest thing in its
-   * column by twice its five digits, so every metric column was as wide as its
-   * header and a phone showed two of them; on two lines the column is as wide
-   * as its name's longest line. The micro step in the field-label weight, so
-   * the unit reads as the name's qualifier rather than a second heading.
+   * A column's unit, on its name's line in its parentheses: the heading over
+   * a metric's run, `Cloud deck (ft)`, a column under it whose unit differs
+   * from its neighbours', `Total (in)` (PR 1048; record 0388), and a column
+   * that stands alone, `Elevation (ft)` and `Wildfire (mi)` (TJ, 2026-12-11;
+   * record 0396). It stood on a line of its own under the name while every
+   * metric was a column of its own (record 0304); since the runs took the
+   * long names over their columns, a lone column's unit under its name was
+   * the one header still in two lines. The micro step in the field-label
+   * weight, so the unit reads as the name's qualifier rather than a second
+   * heading.
    */
-  headUnit: `block ${TEXT.micro} font-normal`,
-  /**
-   * The same unit on the name's line, inside a metric's run (PR 1048,
-   * 2026-12-11; record 0388): the heading over the run, `Cloud deck (ft)`, and
-   * a column under it whose unit differs from its neighbours', `Total (in)`.
-   * A run is as wide as its columns, so the heading has the room, and the
-   * whole header is two lines where a unit under each name made it four.
-   */
-  headUnitInline: `${TEXT.micro} font-normal`,
+  headUnit: `${TEXT.micro} font-normal`,
   /**
    * A metric's heading over its columns (PR 1048, task 8): `Cloud deck (ft)`
    * across `Avg`, `Min` and `Max`, on one line. Centred over the run, with

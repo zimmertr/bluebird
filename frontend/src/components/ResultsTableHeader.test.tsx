@@ -420,7 +420,7 @@ describe('a metric heading', () => {
   it('keeps its unit on its own line and draws the run\'s edges', () => {
     renderHeader(props({ columns: GROUPED }))
     const heading = screen.getByRole('columnheader', { name: 'Wind (mph)' })
-    expect(heading.querySelector('span')!.className).toBe(TABLE.headUnitInline)
+    expect(heading.querySelector('span')!.className).toBe(TABLE.headUnit)
     expect(heading.className).toContain(TABLE.groupEdge.start)
     expect(heading.className).toContain(TABLE.groupEdge.end)
     const under = GROUPED.filter((c) => c.key.toString().startsWith('wind_'))

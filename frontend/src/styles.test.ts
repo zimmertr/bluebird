@@ -2362,7 +2362,6 @@ describe('the refreshed look', () => {
     }
     // The two lines and the padding: 12px and 11px at 1.2, and 4px twice.
     expect(Math.round(12 * 1.2 + 11 * 1.2 + 2 * 4)).toBe(36)
-    expect(STYLES.TABLE.headUnit.split(' ')).toEqual(['block', ...TEXT.micro.split(' '), 'font-normal'])
   })
 
   // A metric's heading spans its columns, centred, on one line with its
@@ -2373,7 +2372,8 @@ describe('the refreshed look', () => {
     expect(STYLES.TABLE.headGroup.split(' ')).toEqual(expect.arrayContaining([...TEXT.subheading.split(' '), 'text-center', 'align-top']))
     expect(STYLES.TABLE.headGroup).not.toMatch(/\bborder-b\b/)
     expect(STYLES.TABLE.groupRule.split(' ')).toEqual(expect.arrayContaining(['absolute', 'inset-x-2', 'bottom-0', 'h-px', 'bg-rule']))
-    expect(STYLES.TABLE.headUnitInline.split(' ')).toEqual([...TEXT.micro.split(' '), 'font-normal'])
+    // Every unit on its name's line, a lone column's too (record 0396).
+    expect(STYLES.TABLE.headUnit.split(' ')).toEqual([...TEXT.micro.split(' '), 'font-normal'])
     expect(STYLES.TABLE.groupEdge.start.split(' ')).toEqual(expect.arrayContaining(['relative', 'before:left-0', 'before:w-px', 'before:bg-edge']))
     expect(STYLES.TABLE.groupEdge.end.split(' ')).toEqual(expect.arrayContaining(['relative', 'after:right-0', 'after:w-px', 'after:bg-edge']))
   })
