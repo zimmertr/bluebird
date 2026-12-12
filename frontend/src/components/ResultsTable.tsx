@@ -9,6 +9,7 @@ import type { PendingDestination } from '../utils/customList'
 import { geoKey } from '../utils/points'
 import { pendingChartRow, rankText, rowKeys } from '../utils/results/resultsCells'
 import { useChartBox } from '../hooks/useChartBox'
+import { useStickyColumns } from '../hooks/useStickyColumns'
 import { SHARED_WINDOW, TEXT } from '../styles'
 import { longerThanAWeek, sharedBestWindow } from '../utils/score/bestWindow'
 import ResultsTableHeader from './ResultsTableHeader'
@@ -229,6 +230,8 @@ function ResultsTable({
   // Every data cell is sized by the same widths the header resizes.
   const widths = columnWidths ?? NO_WIDTHS
   const tableRef = useRef<HTMLTableElement>(null)
+  // The stuck columns' offsets, measured off the header (record 0397).
+  useStickyColumns(tableRef, `${showChartCol}|${orderedColumns.map((c) => c.key).join(',')}`)
   const chartBox = useChartBox({ results, isCharted, onChartRange, onToggleChart })
   // Memoized with the rows: a key per destination, so a sort moves rows
   // rather than handing each position a different destination.

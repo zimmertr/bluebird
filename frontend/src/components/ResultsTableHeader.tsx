@@ -5,6 +5,8 @@ import { DestinationResult } from '../types'
 import {
   RANK_KEY,
   SCORE_KEY,
+  STICK_ATTR,
+  type StickKind,
   groupEdges,
   headerGroups,
   headerLines,
@@ -76,7 +78,7 @@ function SelectAllCell({
   rowSpan?: number
 }) {
   return (
-    <th rowSpan={rowSpan} className={`${TABLE.head} w-6`}>
+    <th rowSpan={rowSpan} {...{ [STICK_ATTR]: 'box' }} className={`${TABLE.head} w-6 ${TABLE.stickyDesk.head} ${TABLE.stickyDesk.box}`}>
       {onChartRange && rows.length > 0 && (
         <input
           type="checkbox"
@@ -190,6 +192,7 @@ function ResultsTableHeader({
       name?: string
     },
     rowSpan?: number,
+    stick?: StickKind,
   ) {
     const sorted = detailSortKey === key
     return (
@@ -197,6 +200,7 @@ function ResultsTableHeader({
         key={key}
         scope="col"
         rowSpan={rowSpan}
+        {...(stick ? { [STICK_ATTR]: stick } : {})}
         aria-label={column?.name}
         data-col={column?.onPointerDown ? key : undefined}
         data-at={column?.at}
@@ -246,6 +250,12 @@ function ResultsTableHeader({
   const lead = (showChartCol ? 1 : 0) + 1
   const atOf = new Map(orderedColumns.map((c, i) => [c.key as string, lead + i]))
   const carried = (key: string) => (drag.carry?.key === key ? `${DRAG.carried} ${DRAG.gripActive}` : '')
+  const stuckHead = (key: string) =>
+    key === 'name'
+      ? TABLE.stickyNameHead
+      : key === SCORE_KEY
+        ? `relative ${TABLE.stickyDesk.head} ${TABLE.stickyDesk.score}`
+        : 'relative'
   // The drag handle owns the header's right edge; its clicks stop here so a
   // resize or an auto-fit never doubles as a sort. Its line is the visible
   // affordance.
@@ -267,7 +277,7 @@ function ResultsTableHeader({
           {showChartCol && (
             <SelectAllCell rows={chartableRows} headState={headState} onChartRange={onChartRange} rowSpan={span} />
           )}
-          {sortHeader(RANK_KEY, '#', 'w-6', undefined, span)}
+          {sortHeader(RANK_KEY, '#', `w-6 ${TABLE.stickyDesk.head} ${TABLE.stickyDesk.rank}`, undefined, span, 'rank')}
           {groups.map((group) => {
             const first = group.cols[0]
             const key = first.key as string
@@ -275,9 +285,10 @@ function ResultsTableHeader({
               return sortHeader(
                 first.key,
                 sized(widths, key, <HeaderLabel col={first} />, 'inline'),
-                // The Name header stands with its column (record 0142); sticky
-                // is positioned, so the resize grip still hangs off its edge.
-                `${key === 'name' ? TABLE.stickyNameHead : 'relative'} ${onColumnMove ? 'touch-none' : ''} ${carried(key)}`,
+                // The Name header stands with its column (record 0142), and at
+                // a desk the score's does too (record 0397); sticky is
+                // positioned, so the resize grip still hangs off its edge.
+                `${stuckHead(key)} ${onColumnMove ? 'touch-none' : ''} ${carried(key)}`,
                 {
                   onPointerDown: (e) => drag.begin(e, key, first.label),
                   number: isNumberColumn(first),
@@ -285,6 +296,7 @@ function ResultsTableHeader({
                   at: atOf.get(key)!,
                 },
                 span,
+                key === 'name' ? 'name' : key === SCORE_KEY ? 'score' : undefined,
               )
             // The metric's heading is what a drag takes hold of, and it carries
             // every column under it (`moveGroup`). It sorts nothing: each

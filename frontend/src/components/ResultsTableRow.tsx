@@ -67,7 +67,7 @@ import { grouped } from '../utils/numbers'
 // shows as the row's own keyboard focus does, the way it shows on hover.
 function RankRemoveCell({ rank, name, onRemove }: { rank: string; name: string; onRemove?: () => void }) {
   return (
-    <td className={`${TABLE.cell} tabular-nums whitespace-nowrap`}>
+    <td className={`${TABLE.cell} tabular-nums whitespace-nowrap ${TABLE.stickyDesk.cell} ${TABLE.stickyDesk.rank}`}>
       {onRemove ? (
         <span className={TABLE.rankStack}>
           <span className={`${TEXT.caption} ${TABLE.rankFace} ${TABLE.rankIdleFace}`}>{rank}</span>
@@ -105,7 +105,7 @@ function ChartToggle({
 }) {
   const tinted = on && color
   return (
-    <td className={TABLE.cell}>
+    <td className={`${TABLE.cell} ${TABLE.stickyDesk.cell} ${TABLE.stickyDesk.box}`}>
       <input
         type="checkbox"
         checked={on}
@@ -234,6 +234,9 @@ function NameTd({ cellClass, widths, label, name, onCenter, link }: NameTdProps)
     </td>
   )
 }
+
+// The score's cell at a desk, which stands with the name (record 0397).
+const SCORE_STUCK = `${TABLE.stickyDesk.cell} ${TABLE.stickyDesk.score}`
 
 interface CellContext {
   widths: Record<string, number>
@@ -374,7 +377,9 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   // metric's run draws a line down its edges (record 0388); every cell a run
   // can hold carries `align`, so the line rides with it.
   const edge = ctx.edges.get(key)
-  const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}`
+  // The score's cell stands with the name at a desk, on every path below
+  // (record 0397).
+  const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}${key === SCORE_KEY ? ` ${SCORE_STUCK}` : ''}`
   if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
   if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
   // A row whose elevation is still being looked up has a forecast, but its
@@ -676,7 +681,10 @@ function PendingTableRow({
           )
         }
         return (
-          <td key={key} className={`${TABLE.cell}${align} whitespace-nowrap ${FIGURES} ${TEXT.caption}`}>
+          <td
+            key={key}
+            className={`${TABLE.cell}${align} whitespace-nowrap ${FIGURES} ${TEXT.caption}${key === SCORE_KEY ? ` ${SCORE_STUCK}` : ''}`}
+          >
             {sized(widths, key, NO_VALUE_MARK)}
           </td>
         )

@@ -707,3 +707,25 @@ export function stepTarget(order: readonly string[], key: string, delta: -1 | 1)
   if (at.includes(-1)) return null
   return order[(delta === 1 ? Math.max(...at) : Math.min(...at)) + delta] ?? null
 }
+
+/** The attribute a stuck header cell carries, naming which column it is (record 0397). */
+export const STICK_ATTR = 'data-stick'
+
+/** The columns that can stand while the table scrolls sideways, in their order across it. */
+export type StickKind = 'box' | 'rank' | 'name' | 'score'
+
+/**
+ * Where each stuck column stands: the summed widths of the stuck columns
+ * before it, in the order they are handed over, which is their order across
+ * the table (record 0397). A column that does not stick at this width is left
+ * out by the caller, so a phone's name, the one column it sticks, stands at 0.
+ */
+export function stickOffsets(cells: readonly { kind: StickKind; width: number }[]): Partial<Record<StickKind, number>> {
+  const out: Partial<Record<StickKind, number>> = {}
+  let at = 0
+  for (const { kind, width } of cells) {
+    out[kind] = at
+    at += width
+  }
+  return out
+}

@@ -4218,6 +4218,16 @@ export const TRANSPORT_SPEED =
  * of 21. The controls living in a cell — the remove ×, the chart checkbox, the
  * destination link — get the floor; the row keeps its density.
  */
+/**
+ * A stuck results cell's fill (record 0142): opaque, or the columns under it
+ * show through, the panel's on a plain row and the stripe's on a banded one,
+ * with the row's hover tint laid over it as a gradient, since a translucent
+ * fill cannot tint an opaque one from underneath; one layer over the columns
+ * that scroll and under the header, which stands above every body cell.
+ */
+const STICKY_CELL_FILL =
+  'z-[1] bg-panel group-even:bg-stripe bg-linear-to-r group-hover:from-raised/30 group-hover:to-raised/30'
+
 export const TABLE = {
   /**
    * A body cell: 8px over and under since record 0360, so a row stands 32px
@@ -4336,9 +4346,14 @@ export const TABLE = {
    * The Name column stands still while the rest of the table scrolls
    * sideways under it, at both widths (#696; record 0142): on a phone the
    * table is three or four columns of a dozen wide, and a number read two
-   * swipes from its name was a number with no destination. Left 0, so the
-   * chart box and the rank scroll away under it like any other column
-   * rather than sticking at offsets the rank's digits would move.
+   * swipes from its name was a number with no destination. On a phone it is
+   * the one column that stands, at the left edge; at a desk the chart box,
+   * the rank and the score stand with it (TJ, PR 1048, 2026-12-11; record
+   * 0397), so a row keeps its box, its place, its name and its score in view
+   * however far the metrics scroll. Each stands at the summed widths of the
+   * stuck columns before it, which `ResultsTable` measures into
+   * `--stick-rank`, `--stick-name` and `--stick-score` (`stickOffsets`), so a
+   * Name column a reader widens moves the score with it.
    *
    * A sticky cell must be opaque or the columns under it show through, so
    * the body cell lays the panel's slate-800 and the header cell the
@@ -4348,11 +4363,23 @@ export const TABLE = {
    * columns that scroll and under the header, which stands above every
    * body cell as it does now.
    */
-  stickyNameCell:
-    'sticky left-0 z-[1] bg-panel group-even:bg-stripe bg-linear-to-r ' +
-    'group-hover:from-raised/30 group-hover:to-raised/30',
+  stickyNameCell: `sticky left-(--stick-name) ${STICKY_CELL_FILL}`,
   /** The same column's header cell, on the header's fill. */
-  stickyNameHead: 'sticky left-0 z-[1] bg-raised',
+  stickyNameHead: 'sticky left-(--stick-name) z-[1] bg-raised',
+  /**
+   * The columns that stand with the name at a desk alone (record 0397): the
+   * chart box at the left edge, the rank and the score at their measured
+   * offsets. `lg` is the desk's own width (`useIsDesktop`'s 1024px). The fill
+   * is the name cell's at both widths, since a cell on the row's own fill
+   * reads the same where it does not stick.
+   */
+  stickyDesk: {
+    cell: `lg:sticky ${STICKY_CELL_FILL}`,
+    head: 'lg:sticky z-[1] bg-raised',
+    box: 'lg:left-0',
+    rank: 'lg:left-(--stick-rank)',
+    score: 'lg:left-(--stick-score)',
+  },
   /**
    * The most a phone's Name column takes before a reader sizes it (#696;
    * record 0142, narrowed by record 0304): its widest name and the cell's

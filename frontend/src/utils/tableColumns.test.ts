@@ -30,6 +30,7 @@ import {
   readAtTerrainHeight,
   isNumberColumn,
   headerLines,
+  stickOffsets,
   ELEVATION_COL,
   MODEL_COL,
   SCORE_COL,
@@ -795,5 +796,22 @@ describe('moveGroup', () => {
     expect(stepTarget(ORDER, 'aqi_max', -1)).toBe('wind_min_mph')
     expect(stepGroup(ORDER, 'name', -1)).toBe(ORDER)
     expect(stepGroup(ORDER, 'elevation_ft', 1)).toBe(ORDER)
+  })
+})
+
+// A stuck column stands at the summed widths of the stuck ones before it
+// (record 0397): a desk's box, rank, name and score, a phone's name alone.
+describe('stickOffsets', () => {
+  it('stands each stuck column after the ones before it', () => {
+    expect(
+      stickOffsets([
+        { kind: 'box', width: 28 },
+        { kind: 'rank', width: 32 },
+        { kind: 'name', width: 140 },
+        { kind: 'score', width: 90 },
+      ]),
+    ).toEqual({ box: 0, rank: 28, name: 60, score: 200 })
+    expect(stickOffsets([{ kind: 'name', width: 122 }])).toEqual({ name: 0 })
+    expect(stickOffsets([])).toEqual({})
   })
 })

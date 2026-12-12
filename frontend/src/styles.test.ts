@@ -3343,11 +3343,12 @@ describe('the Controls sheet', () => {
 })
 
 // The results table's Name column stands still (#696; record 0142), on an
-// opaque fill so the columns under it do not show through.
+// opaque fill so the columns under it do not show through, and at a desk
+// the box, the rank and the score stand with it (record 0397).
 describe('the sticky Name column', () => {
-  it('sticks at the left edge on the fill of the surface it stands on', () => {
+  it('sticks at its measured offset on the fill of the surface it stands on', () => {
     for (const recipe of [STYLES.TABLE.stickyNameCell, STYLES.TABLE.stickyNameHead]) {
-      expect(words(recipe)).toEqual(expect.arrayContaining(['sticky', 'left-0', 'z-[1]']))
+      expect(words(recipe)).toEqual(expect.arrayContaining(['sticky', 'left-(--stick-name)', 'z-[1]']))
     }
     expect(darkStep(token(STYLES.TABLE.stickyNameCell, 'bg'))).toBe('slate-800')
     expect(darkStep(token(STYLES.TABLE.stickyNameHead, 'bg'))).toBe('slate-700')
@@ -3359,6 +3360,18 @@ describe('the sticky Name column', () => {
       expect.arrayContaining([`group-hover:from-${hover}`, `group-hover:to-${hover}`]),
     )
     expect(STYLES.TABLE.rowOpens).toBe('cursor-pointer')
+  })
+
+  it('sticks the box, the rank and the score at a desk alone, on the name cell\'s fill', () => {
+    const desk = STYLES.TABLE.stickyDesk
+    expect(words(desk.cell)).toContain('lg:sticky')
+    expect(words(desk.cell)).not.toContain('sticky')
+    expect(words(desk.head)).toEqual(expect.arrayContaining(['lg:sticky', 'z-[1]', 'bg-raised']))
+    // The fill is the name cell's, so a stuck row reads as one band.
+    expect(words(desk.cell).filter((w) => w !== 'lg:sticky')).toEqual(
+      words(STYLES.TABLE.stickyNameCell).filter((w) => !['sticky', 'left-(--stick-name)'].includes(w)),
+    )
+    expect([desk.box, desk.rank, desk.score]).toEqual(['lg:left-0', 'lg:left-(--stick-rank)', 'lg:left-(--stick-score)'])
   })
 })
 
