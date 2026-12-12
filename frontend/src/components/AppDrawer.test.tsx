@@ -31,7 +31,7 @@ vi.mock('./ControlPanel', () => ({
           : 'none'
       }
     >
-      {props.pointSample ? 'point' : 'window'}
+      <span data-testid="sample">{props.pointSample ? 'point' : 'window'}</span>
       {props.card && <button onClick={() => props.card?.onSection('metrics')}>open metrics</button>}
       <footer data-testid="footer">{props.theme}</footer>
     </div>
@@ -220,7 +220,7 @@ describe('AppDrawer', () => {
       </>
     )
     const { rerender } = render(page(true))
-    screen.getByRole('button', { name: 'open metrics' }).focus()
+    screen.getByRole('button', { name: 'Theme System' }).focus()
     rerender(page(false))
     expect(document.activeElement).toBe(returnRef.current)
   })
@@ -228,7 +228,7 @@ describe('AppDrawer', () => {
   // The Metrics table follows the When selection, not the report.
   it("hands the panel the selection's own point-sample flag", () => {
     render(drawer(true))
-    expect(screen.getByTestId('panel').textContent).toBe('point')
+    expect(screen.getByTestId('sample').textContent).toBe('point')
   })
 
   // The messages are App's (record 0377), derived once for the panel and
@@ -343,10 +343,13 @@ describe('AppDrawer', () => {
       chip.focus()
       rerender(page(true))
       expect(document.activeElement).toBe(sheet())
-      const done = screen.getByRole('button', { name: 'Done' })
-      done.focus()
+      // The theme menu ends the panel's footer (PR 1048), the sheet's last
+      // stop, so Tab from it wraps inside the sheet rather than leaving it.
+      const theme = screen.getByRole('button', { name: 'Theme System' })
+      theme.focus()
       expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(false)
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Theme System' }))
+      expect(document.activeElement).not.toBe(theme)
+      expect(sheet().contains(document.activeElement)).toBe(true)
       rerender(page(false))
       expect(document.activeElement).toBe(chip)
       expect(onClose).not.toHaveBeenCalled()

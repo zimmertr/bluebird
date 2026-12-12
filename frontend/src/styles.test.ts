@@ -5544,7 +5544,7 @@ describe('the browsing menu', () => {
     for (const recipe of [MENU_BROWSE.fold, MENU_BROWSE.markOff, MENU_BROWSE.markOn]) {
       for (const measured of onCard(token(recipe, 'text'))) expect(measured, recipe).toBeGreaterThanOrEqual(3)
     }
-    expect(MENU_BROWSE.markOff).toBe(ICON_ACTION)
+    expect(MENU_BROWSE.markOff).toBe(ICON_ACTION.replace('text-ink-faint', 'text-ink-soft'))
     expect(MENU_BROWSE.markOn).toBe(ACCENT.text)
   })
 
@@ -5552,7 +5552,7 @@ describe('the browsing menu', () => {
   // mark's shape names no colour and each state brings exactly one.
   it('colours a mark through one state role, never through its shape', () => {
     expect(() => token(MENU_BROWSE.mark, 'text')).toThrow()
-    expect(token(MENU_BROWSE.markOff, 'text')).toBe('ink-faint')
+    expect(token(MENU_BROWSE.markOff, 'text')).toBe('ink-soft')
     expect(token(MENU_BROWSE.markOn, 'text')).toBe('accent-ink')
   })
 

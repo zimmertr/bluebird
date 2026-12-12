@@ -142,7 +142,10 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   // A window of days, because a single hour has no aggregate to choose.
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
 
-  const metric = page.getByRole('button', { name: /^Chart metric / })
+  // The first panel is the ranked metric's and held (record 0400), so the
+  // pick is a second panel's.
+  await page.getByRole('button', { name: 'Add a panel' }).click()
+  const metric = page.getByRole('button', { name: /^Chart metric / }).last()
   await metric.click()
   const list = page.getByRole('listbox', { name: 'Chart metric' })
   await expect(list).toBeVisible()
@@ -261,6 +264,9 @@ test.describe('a long Removed count at 1024', () => {
 test('every trigger lights the one way while open and rests as it was after', async ({ page }) => {
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
   await page.getByRole('button', { name: 'Show both chart and table' }).click()
+  // The first panel is the ranked metric's and held (record 0400), so the
+  // chart's trigger is a second panel's.
+  await page.getByRole('button', { name: 'Add a panel' }).click()
   const away = () => page.mouse.move(1, 1)
   const look = (l: Locator) =>
     l.evaluate((el) => {
@@ -285,7 +291,7 @@ test('every trigger lights the one way while open and rests as it was after', as
     ['model picker', page.getByRole('button', { name: /^Forecast model:/ }), null],
     ['calendar', page.getByRole('button', { name: /^When\b/ }), null],
     ['aggregate', page.getByRole('button', { name: /^Temperature aggregate / }), pick('Temperature aggregate')],
-    ['chart metric', page.getByRole('button', { name: /^Chart metric / }), pick('Chart metric')],
+    ['chart metric', page.getByRole('button', { name: /^Chart metric / }).last(), pick('Chart metric')],
   ]
   const lit = new Set<string>()
   const lifted = new Set<string>()

@@ -3769,10 +3769,13 @@ export const MENU_GROUP = {
  *   as its row and 22px wide, 32 under a finger: two more targets beside the
  *   name, so they take a phone control's 32 rather than a lone button's 44
  *   (record 0223).
- * - `markOff` and `markOn`: the faint glyph that lights in the accent under
+ * - `markOff` and `markOn`: the soft glyph that lights in the accent under
  *   the pointer, and the accent ink a starred list's star and an open info
  *   button hold. Two roles rather than one colour over another, because two
- *   colour utilities on one element resolve by stylesheet order.
+ *   colour utilities on one element resolve by stylesheet order. The glyph
+ *   and `fold` wear the soft ink rather than `ICON_ACTION`'s faint one since
+ *   the menu stood a step lighter (record 0406): faint reads 2.6:1 on the
+ *   dark menu, under the 3:1 a glyph owes, and soft reads 4.71:1.
  * - `description`: what a list is, under its row: the one italic every
  *   menu sets a row's sentence in (`MENU.description`), wrapping, and set in
  *   under the name, clear of the star's 22px. Read, never pressed.
@@ -3783,13 +3786,13 @@ export const MENU_BROWSE = {
   input: `${FIELD} w-full px-2 py-[5px]`,
   heading: `${MENU.heading} px-1.5 pt-1 pb-0.5`,
   region: `${TEXT.control} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left font-semibold`,
-  fold: 'flex-shrink-0 text-ink-faint',
+  fold: 'flex-shrink-0 text-ink-soft',
   count: `${TEXT.caption} flex-shrink-0 tabular-nums`,
   nest: 'pl-2',
   row: `${TAP.row} ${RADIUS.control} ${MENU.hover}`,
   pick: `${TEXT.control} ${FOCUS_RING_INSET} flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch py-0.5 pr-1.5 text-left`,
   mark: `${FOCUS_RING_INSET} flex flex-shrink-0 cursor-pointer items-center justify-center self-stretch ${RADIUS.control} px-1 touch:min-w-8 transition-colors`,
-  markOff: ICON_ACTION,
+  markOff: `text-ink-soft ${ACCENT.hoverText}`,
   markOn: ACCENT.text,
   description: `${MENU.description} whitespace-normal pb-1 pl-[22px] pr-1.5`,
   empty: `${TEXT.caption} px-1.5 py-3`,

@@ -490,9 +490,12 @@ test.describe('on a phone with a report', () => {
       expect(light.right - fab.right).toBeCloseTo(8, 0)
       expect(fab.top - light.top).toBeCloseTo(8, 0)
       expect(light.bottom - fab.bottom).toBeCloseTo(8, 0)
-      const radius = await page.locator(SPOTLIGHT).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius)
-      const own = await page.locator('[data-tour="analyze"]').evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))
-      expect(radius).toBe(`${own + 8}px`)
+      // The button is a pill (record 0399), so the light rounds as a pill
+      // too: both radii are far past half their heights, where a sum of 8 is
+      // lost in the float the browser prints.
+      const radius = await page.locator(SPOTLIGHT).first().evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))
+      expect(radius).toBeGreaterThanOrEqual((light.bottom - light.top) / 2)
+      expect(radius).toBeGreaterThanOrEqual((fab.bottom - fab.top) / 2)
     }).toPass({ timeout: 5_000 })
 
     // The Messages card holds its sheet open over the demonstration, whatever
