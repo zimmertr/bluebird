@@ -1,6 +1,6 @@
 # 0378. A desk's search pill is 392px, with a magnifier and a shorter summary
 
-- Status: Accepted; amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the card is 392px, not 361px), [0375](0375-the-controls-open-from-the-search-bars-left-end.md) (the magnifier stands beside the controls button) and [0377](0377-analyze-is-a-split-on-the-map-and-the-messages-a-menu.md) (no line between the rows of a message group)
+- Status: Accepted; amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the card is 392px, not 361px), [0375](0375-the-controls-open-from-the-search-bars-left-end.md) (the magnifier stands beside the controls button) and [0377](0377-analyze-is-a-split-on-the-map-and-the-messages-a-menu.md) (no line between the rows of a message group); amended by the summary's inks and what it cuts, record [0382](0382-the-summarys-model-gives-way-and-shares-the-windows-ink.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, from a mockups page: the magnifier with the summary cutting "when needed, but cutting should be rare"; the window spelt `Dec 12–13` with a dot before the model rather than a pipe; a 392px pill with the card widened to match; and no line between the rows of a message group, which "looks strange now that the sections are partitioned"
 - Issues and PRs: PR #1048

@@ -304,12 +304,14 @@ export function useResultsLayout({
   // folded one left its only way back in the small chevron at the bar's end,
   // which a reader who folded it a while ago may not remember. Map apps raise
   // their results the same way for a new search. On the run's start rather
-  // than its end, so the rows arriving are seen arriving.
-  const ranRef = useRef(running)
-  useEffect(() => {
-    if (running && !ranRef.current) setResultsCollapsed(false)
-    ranRef.current = running
-  }, [running])
+  // than its end, so the rows arriving are seen arriving. Adjusted while
+  // rendering, against the last value seen, rather than in an effect, so the
+  // results open in the render the run starts in.
+  const [ranBefore, setRanBefore] = useState(running)
+  if (running !== ranBefore) {
+    setRanBefore(running)
+    if (running) setResultsCollapsed(false)
+  }
   const resultsCollapsed = collapsedOverride ?? collapsedChoice
   // A layout effect, so the open sheet is drawn in the commit the step opens
   // in and the tour's spotlight, which measures before every paint, never
