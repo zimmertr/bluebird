@@ -55,11 +55,16 @@ test.describe('on a phone', () => {
     await page.goto(LINK)
     await page.getByRole('button', { name: 'Analyze' }).click()
     await expectRanked(page)
-    const at = await stuckAfter(page, 0)
-    const { stuck, moved } = await stuckAfter(page, 200)
+    // The name starts after the columns before it, which scroll away under
+    // it, so it is compared between two scrolled positions: once it has
+    // reached the edge it stays there.
+    const at = await stuckAfter(page, 200)
+    const { stuck, moved } = await stuckAfter(page, 100)
+    expect(at.moved).toBeGreaterThan(0)
     expect(moved).toBeGreaterThan(0)
     expect(stuck.map((s) => s.kind)).toEqual(['name'])
     expect(stuck).toEqual(at.stuck)
+    expect(stuck[0].head[0]).toBe(0)
     expect(stuck[0].cell).toEqual(stuck[0].head)
   })
 })

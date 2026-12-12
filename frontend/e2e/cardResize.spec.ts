@@ -193,7 +193,7 @@ test('a drag on a card’s corner sizes it, and the next card opens at its own s
 
   // The size was that card's alone: the same row's card opens at the size it
   // first opened at, as a pinned chart card does.
-  await card.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button').click()
+  await card.locator('.maplibregl-popup-close-button').click()
   const next = await measure(await centredCard(page, DESTINATION_NAMES[0]))
   expect(Math.abs(next.card.width - before.card.width)).toBeLessThanOrEqual(1)
   expect(Math.abs(next.body.height - before.body.height)).toBeLessThanOrEqual(1)
@@ -227,7 +227,7 @@ test('a double click on a card’s corner puts it back at its opening size', asy
   expect(reset.cut).toEqual(before.cut)
 
   // The same row's card again opens at the size it first opened at.
-  await card.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button').click()
+  await card.locator('.maplibregl-popup-close-button').click()
   const again = await measure(await centredCard(page, DESTINATION_NAMES[0]))
   expect(Math.abs(again.card.width - before.card.width)).toBeLessThanOrEqual(1)
   expect(Math.abs(again.body.height - before.body.height)).toBeLessThanOrEqual(1)

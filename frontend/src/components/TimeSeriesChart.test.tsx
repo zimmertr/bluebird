@@ -694,7 +694,7 @@ describe('TimeSeriesChart with more than one metric', () => {
     // The popup's anatomy: the hour on the band, one rule across every column
     // under the heads, and no footer when every row is listed.
     const shell = card.getByText('Sahale Mountain').closest('.overflow-hidden') as HTMLElement
-    expect(shell.firstElementChild!.className).toContain('bg-band')
+    expect(shell.firstElementChild!.className).toContain('bg-heading-band')
     const rule = shell.querySelector('[data-card-rule]') as HTMLElement
     expect(rule.className).toContain('col-span-full')
     expect(card.queryByText(/more$/)).toBeNull()
@@ -708,7 +708,7 @@ describe('TimeSeriesChart with more than one metric', () => {
     const shown = within(render(<>{card({ active: true, payload: [{ dataKey: 'x', value: 1 }], label: TIMES[T] })}</>).container)
     const foot = shown.getByText(/^\+\d+ more$/)
     expect(foot.className).toContain('border-t')
-    expect(foot.parentElement!.firstElementChild!.className).toContain('bg-band')
+    expect(foot.parentElement!.firstElementChild!.className).toContain('bg-heading-band')
   })
 
   it('lets the card over a grid leave its panel and keeps it inside the chart area', () => {

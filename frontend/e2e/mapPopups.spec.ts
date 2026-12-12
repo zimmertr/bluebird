@@ -42,7 +42,7 @@ const FIRE = {
 async function markerUnder(card: Locator) {
   const read = async () => {
     const below = await card.evaluate((el) => el.classList.contains('maplibregl-popup-anchor-top'))
-    const tip = await card.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-tip').boundingBox()
+    const tip = await card.locator('.maplibregl-popup-tip').boundingBox()
     expect(tip).not.toBeNull()
     return { x: Math.round(tip!.x + tip!.width / 2), y: Math.round(below ? tip!.y : tip!.y + tip!.height) }
   }
@@ -109,7 +109,7 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   const card = popups.filter({ hasText: DESTINATION_NAMES[0] })
   await expect(card).toHaveCount(1)
   const marker = await markerUnder(card)
-  await card.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button').click()
+  await card.locator('.maplibregl-popup-close-button').click()
   await expect(popups).toHaveCount(0)
   // Clear of every marker: they stand within a kilometre of the ring's middle.
   const bare = { x: marker.x + 220, y: marker.y }
@@ -281,7 +281,7 @@ test.describe('on a phone', () => {
 
     // Read once the pan has settled.
     await page.waitForTimeout(600)
-    const card = (await popups.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content').boundingBox())!
+    const card = (await popups.locator('.maplibregl-popup-content').boundingBox())!
     for (const r of overlays) {
       const overlaps = card.x < r.right && card.x + card.width > r.left && card.y < r.bottom && card.y + card.height > r.top
       expect(overlaps).toBe(false)

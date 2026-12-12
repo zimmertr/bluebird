@@ -4897,7 +4897,8 @@ describe('the panel frame', () => {
       page: ratio(edge, dark('page')),
       wasBefore: ratio(dark(token(SURFACE_DIVIDER, 'border')), dark('panel')),
     }).toEqual(MEASURED)
-    expect(words(DESK_CARD.card)).toEqual(expect.arrayContaining(['border', PANEL_EDGE]))
+    // The edge is now the map card's ring in the same ink (`CARD.frame`, record 0416).
+    expect(words(DESK_CARD.card)).toEqual(expect.arrayContaining(['ring-1', PANEL_EDGE.replace('border-', 'ring-')]))
     expect(appDrawerSource).toContain('DESK_CARD.card')
     expect(appDrawerSource).not.toMatch(/SURFACE_DIVIDER/)
     expect(Math.min(MEASURED.panel, MEASURED.page)).toBeGreaterThanOrEqual(3)
@@ -5298,7 +5299,7 @@ describe('the chart card', () => {
     // the card keeps one width as the hour moves.
     expect(cls(CHART_CARD.name)).toEqual(['min-w-0', 'w-40', 'truncate'])
     expect(cls(CHART_CARD.value)).toEqual(['min-w-[6ch]', 'text-right', 'tabular-nums'])
-    expect(cls(CHART_CARD.head)).toEqual(expect.arrayContaining(['bg-band', 'border-rule', 'text-ink-strong', 'font-semibold']))
+    expect(cls(CHART_CARD.head)).toEqual(expect.arrayContaining(['bg-heading-band', 'border-rule', 'text-ink-strong', 'font-semibold']))
     expect(cls(CHART_CARD.rule)).toEqual(expect.arrayContaining(['col-span-full', 'bg-frame']))
     expect(cls(CHART_CARD.foot)).toEqual(expect.arrayContaining(['border-t', 'border-rule', 'text-ink-soft']))
     expect(mapCss).toContain('--popup-band: var(--ui-heading-band);')

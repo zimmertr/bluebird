@@ -925,12 +925,12 @@
    there is more: `scrollbar-color` gives Chrome and Firefox a classic bar and
    the -webkit-* rules cover Safari, as `.surface-scrollbars` does for the
    dark surfaces. The track is the card's band, and the thumb clears the 3:1 a
-   UI boundary owes on it in both themes (`styles.test.ts`). The gutter
-   keeps the right-aligned numbers clear of it. */
+   UI boundary owes on it in both themes (`styles.test.ts`). The card's own
+   side (`CARD.side`, record 0416) keeps the right-aligned numbers clear of
+   it; a padding here would beat that utility, since this rule is unlayered. */
 .popup-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 6px;
   scrollbar-width: thin;
   scrollbar-color: var(--popup-thumb) var(--popup-band);
 }

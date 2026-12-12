@@ -620,6 +620,9 @@ export const POPUP_FACE = `ring-1 ring-edge ${RADIUS.surface} ${ELEVATION.overla
  * - `frame`: 12px corners, the 1px edge as a ring outside the box (a ranked
  *   card's grid is held to the pixel, `POPUP_FACE`), and the overlay step.
  * - `head`: the head band from edge to edge, its corners the card's.
+ * - `headAlone`: the head band of a card that is its head alone, a map
+ *   label with no layer at its point: every corner the card's, and no rule
+ *   or shade under it, since nothing stands below.
  * - `corner`: the head's top right, where a map card's × stands
  *   (`map.css`, 0.375rem in) and the controls card's theme button.
  * - `side`: 16px a side for the body, the head's title and the foot.
@@ -637,6 +640,7 @@ export const POPUP_FACE = `ring-1 ring-edge ${RADIUS.surface} ${ELEVATION.overla
 export const CARD = {
   frame: POPUP_FACE,
   head: `${CARD_HEAD_BAND} rounded-t-xl`,
+  headAlone: 'bg-heading-band rounded-xl',
   corner: 'absolute top-1.5 right-1.5',
   side: 'px-4',
   narrow: '@max-[412px]:px-2.5',

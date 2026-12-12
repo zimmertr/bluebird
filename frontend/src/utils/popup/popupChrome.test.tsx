@@ -301,7 +301,7 @@ describe('the header band', () => {
     const html = popupCard({ title: 'Title', link: { href: 'https://example.com', label: 'Open' } })
     // The controls card's head band and sides (`CARD`, record 0416).
     const head = mount(html).querySelector('strong')!.parentElement!.parentElement!
-    expect(head.getAttribute('class')).toBe(`${CARD.head} pl-4 @max-[412px]:pl-2.5 pb-2`)
+    expect(head.getAttribute('class')).toBe(`${CARD.headAlone} pl-4 @max-[412px]:pl-2.5 pb-2`)
     expect(head.getAttribute('style')).toBe('padding-top:0.375rem;padding-right:var(--popup-close-lane, 2rem)')
     cleanup()
     expect(mount(html).querySelector('strong')!.parentElement!.getAttribute('class')).toBe(CARD_TITLE_ROW)

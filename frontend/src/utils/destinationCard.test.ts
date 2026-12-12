@@ -43,11 +43,11 @@ import {
 import { cellTint } from './results/resultsCells'
 import type { ModelRow } from './model/modelCompare'
 import { FAMILY_KEYS, NOUN } from '../metrics'
+import { CARD } from '../styles'
 import {
   GRID_COMPACT_INSET_PX,
   GRID_INSET_PX,
   GRID_RANKED_COLOR,
-  HEADER_BAND_COLOR,
   INK_COLOR,
   LABEL_COLOR,
   SECTION_GAP,
@@ -303,7 +303,7 @@ describe('a ranked card: identity band', () => {
     const html = rankedHtml({ ...base })
     const body = html.indexOf('data-popup-body')
     expect(html).not.toContain('<hr')
-    expect(html.indexOf(HEADER_BAND_COLOR)).toBeLessThan(html.indexOf('Peak'))
+    expect(html.indexOf(CARD.head)).toBeLessThan(html.indexOf('Peak'))
     expect(html.indexOf('Peak')).toBeLessThan(body)
     expect(html.indexOf('46.85173, -121.76040')).toBeLessThan(body)
   })
@@ -655,7 +655,7 @@ describe('a label card', () => {
   // at its point is its band alone.
   it('wears the result card, band and all, with the button beside the name', () => {
     const html = labelHtml(RAINIER, false)
-    expect(html).toContain(HEADER_BAND_COLOR)
+    expect(html).toContain(CARD.headAlone)
     expect(html).not.toContain('<hr')
     expect(html).toContain('peakbagger.com')
     expect(html).toMatch(inTitleRow('add'))

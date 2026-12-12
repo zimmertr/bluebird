@@ -1308,7 +1308,7 @@ export function popupCard({ title, link = null, meta = '', body = '', action = '
   // card (TJ, 2026-11-04).
   // The head band (`CARD.head`), its corners the card's; a card with no body
   // is its band alone, every corner rounded and nothing under it to rule off.
-  const head = body ? CARD.head : 'bg-heading-band rounded-xl'
+  const head = body ? CARD.head : CARD.headAlone
   return `<div style="${POPUP_LEADING};position:relative;min-width:${POPUP_MIN_WIDTH_PX}px">
     <div class="${head} pl-4 @max-[412px]:pl-2.5 pb-2" style="padding-top:${CLOSE_INSET};padding-right:var(--popup-close-lane, 2rem)">
       <div class="${CARD_TITLE_ROW}" style="${TITLE_ROW}"><strong style="${TITLE_TEXT}">${title}</strong>${link ? linkIcon(link) : ''}${button}</div>
