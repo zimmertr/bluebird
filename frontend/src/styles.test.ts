@@ -4984,12 +4984,12 @@ describe('the panel frame', () => {
     const rowPx = (Number(CARD_SECTION.head.match(/(?:^|\s)h-(\d+)(?=\s|$)/)![1]) / 4) * 16
     expect(rowPx).toBe(40)
     expect(3 * rowPx + 2).toBe(122)
-    // The 20px name is centred, so the controls start 10px under it, as
-    // they do under a phone's heading.
-    expect((rowPx - 20) / 2).toBe(10)
     expect(CARD_SECTION.rule).toBe('[&>*+*]:border-t [&>*+*]:border-rule')
     expect(token(CARD_SECTION.rule, '[&>*+*]:border')).toBe(token(SURFACE_DIVIDER, 'border'))
-    expect(CARD_SECTION.body).toBe('pb-4')
+    // The controls start 10px under the band, as they do under a phone's
+    // heading (`SECTION_HEAD_ROW`'s mb-2.5).
+    expect(CARD_SECTION.body).toBe('pt-2.5 pb-4')
+    expect(stepPx(CARD_SECTION.body, 'pt')).toBe(10)
     // A section's command (Clear all, TJ 2026-12-11) centred on the 40px row,
     // 8px left of the 12px fold at its end, so it costs the section no line.
     expect(CARD_SECTION.anchor).toBe('relative')
@@ -5235,6 +5235,22 @@ describe('the chart card', () => {
     expect(CHART_CARD.row).not.toMatch(/border-t/)
     expect(cls(CHART_CARD.clip)).toContain('overflow-hidden')
   })
+  // The controls card's section heads stand on the same band (PR 1048), its
+  // name, its summary and fold, and its Clear all on it, dark then light.
+  it("bands a card section's heading, every ink on it above AA in both themes", () => {
+    expect(token(CARD_SECTION.head, 'bg')).toBe('band')
+    expect(TEXT.section).toContain('text-ink-strong')
+    expect(token(CARD_SECTION.summary, 'text')).toBe('ink-soft')
+    expect(token(CARD_SECTION.fold, 'text')).toBe('ink-soft')
+    expect(token(DESTINATION_FIELD.clear, 'text')).toBe('accent-ink')
+    const on = (ink: string) => [ratio(dark(ink), dark('band')), ratio(light(ink), light('band'))]
+    expect([on('ink-strong'), on('ink-soft'), on('accent-ink')]).toEqual([
+      [12.39, 14.42],
+      [4.71, 7.89],
+      [5.69, 5.43],
+    ])
+  })
+
   it('reads the title and the label ink on the band above AA in both themes', () => {
     const on = (ink: string) => [ratio(dark(ink), dark('band')), ratio(light(ink), light('band'))]
     expect([on('ink-strong'), on('ink-soft')]).toEqual([

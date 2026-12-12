@@ -3052,15 +3052,20 @@ export const DESK_CARD = {
  * Collapsed, the section's summary stands beside its name in the caption's
  * ink, cut where the row ends, and the fold points right; open, the fold
  * points down and the summary is gone, because the controls under it say the
- * same thing. The 20px name is centred in the row, so the controls start
- * 10px under it, as they do under a phone's heading, and `body` closes an
- * open section with the 16px the panel's stack gives it. The ring is drawn
- * inside the row, where the scrolling body cannot clip it.
+ * same thing. The row stands on the band the marker card's and the chart
+ * card's heads wear (`CARD_HEAD_BAND`'s fill), so a section's name reads as
+ * a heading across the card rather than one more line in it (PR 1048; the
+ * maintainer, 2026-12-11). On it the name reads 12.39:1 dark and 14.42:1
+ * light, the summary and the fold 4.71:1 and 7.89:1, and `Clear all` 5.69:1
+ * and 5.43:1. The controls start 10px under the band, the room a phone's
+ * heading leaves under it, and `body` closes an open section with the 16px
+ * the panel's stack gives it. The ring is drawn inside the row, where the
+ * scrolling body cannot clip it.
  */
 export const CARD_SECTION = {
   rule: '[&>*+*]:border-t [&>*+*]:border-rule',
-  head: `flex h-10 w-full items-center gap-2 text-left ${FOCUS_RING_INSET}`,
-  body: 'pb-4',
+  head: `flex h-10 w-full items-center gap-2 text-left bg-band ${FOCUS_RING_INSET}`,
+  body: 'pt-2.5 pb-4',
   summary: `${CAPTION} min-w-0 flex-1 truncate`,
   /**
    * A summary that lists names (Destinations, PR 1048): the names joined while
