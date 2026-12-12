@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type RefObject,
 } from 'react'
 import type { MapViewHandle } from './components/MapView'
 import AppDrawer from './components/AppDrawer'
@@ -808,9 +809,10 @@ export default function App() {
   // `MapStage` hands the search field it stands around. A function built in
   // this render, which is sound here and nowhere else on `MapStage`: the
   // rows call it and it never reaches the memoized `MapView`.
-  const drawer = () => (
+  const drawer = (returnRef?: RefObject<HTMLButtonElement | null>) => (
     <AppDrawer
       open={sidebarOpen}
+      returnRef={returnRef}
       isDesktop={isDesktop}
       sheetHeld={controlsHeld}
       sheetRestPx={controlsSheetPx(layout.mapPx)}

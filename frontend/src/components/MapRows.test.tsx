@@ -197,6 +197,9 @@ describe('MapRows at a desk', () => {
     expect(button.className).toBe(MENU_TRIGGER.lead)
     expect(screen.getByTestId('pill').contains(button)).toBe(true)
     expect(button.getAttribute('aria-expanded')).toBe('false')
+    // A chevron after the words, as Legend's and Layers' chips carry: the
+    // button is the card's one way open and shut (PR 1048).
+    expect(button.querySelectorAll('svg')).toHaveLength(2)
     // The rule between the pill's halves shows while the button is not lit,
     // and keeps its place while it is, so the field never moves.
     const rule = screen.getByTestId('pill').querySelector(`[class="${MAP_PILL_RULE.rest}"]`)
@@ -222,6 +225,7 @@ describe('MapRows at a desk', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     const folded = screen.getByRole('button', { name: 'Controls' })
     expect(folded.textContent).toBe('')
+    expect(folded.querySelectorAll('svg')).toHaveLength(1)
     expect(screen.queryByText('NOAA GFS')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
     expect(screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })).toBe(folded)
@@ -309,19 +313,19 @@ describe('MapRows at a desk', () => {
     expect(onCompassSlot).not.toHaveBeenCalledWith(expect.any(HTMLDivElement))
   })
 
-  // Closing the panel makes it inert under the keyboard that pressed its
-  // Close, and the chip that replaces it takes the focus (#576).
+  // Closing the panel makes it inert under a keyboard inside it, and the
+  // button that opens it takes the focus (#576).
   it('takes the keyboard when the panel it reopens closes under it', () => {
     const page = (open: boolean) => (
       <>
         <aside inert={!open}>
-          <button>Close controls</button>
+          <button>Forecast</button>
         </aside>
         {rows({ desk: true, sidebarOpen: open })}
       </>
     )
     const { rerender } = render(page(true))
-    screen.getByRole('button', { name: 'Close controls' }).focus()
+    screen.getByRole('button', { name: 'Forecast' }).focus()
     rerender(page(false))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Open controls/ }))
   })

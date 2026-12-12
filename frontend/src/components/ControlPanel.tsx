@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { SortBy } from '../types'
 import DestinationsSection, { type DestinationsInputs } from './DestinationsSection'
 import ForecastSection from './ForecastSection'
@@ -93,6 +93,8 @@ interface Props {
   onAutoAnalyze: (step: Exclude<AutoAnalyzeStep, 'wait'>) => void
   onTutorial: () => void
   tutorialWaits?: boolean
+  /** The theme menu, which stands in the footer beside the links. */
+  theme?: ReactNode
   maxLimit: number
   // Live polygon-area gate from /api/capabilities, same contract as maxLimit
   // above: the deployment's number, with a compiled fallback behind it. The
@@ -147,6 +149,7 @@ export default function ControlPanel({
   onAutoAnalyze,
   onTutorial,
   tutorialWaits,
+  theme,
   maxLimit,
   maxAreaKm2,
   archiveDays,
@@ -189,11 +192,11 @@ export default function ControlPanel({
 
   // At a desk the footer is fixed under the scrolling body; on a phone it is
   // the body's last child (#696; record 0141).
-  const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} />
+  const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} theme={theme} />
 
   // A shut card draws nothing; its parts stay mounted. Each hidden part is
-  // inert too, which is how the focus hand-off knows the pressed Close
-  // button can no longer hold the keyboard (`useFocusHandoff`): the browser
+  // inert too, which is how the focus hand-off knows a control inside can no
+  // longer hold the keyboard (`useFocusHandoff`): the browser
   // moves the focus off a hidden element only at its next frame.
   const shut = card !== undefined && !card.open
   const fold = (id: PanelSectionId): SectionFold | undefined =>

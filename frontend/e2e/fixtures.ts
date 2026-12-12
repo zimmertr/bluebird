@@ -373,8 +373,8 @@ export async function drawRing(page: Page) {
  */
 export async function openControls(page: Page) {
   await page.getByRole('button', { name: /^Open controls/ }).click()
-  await expect(page.getByRole('button', { name: 'Close controls' })).toBeVisible()
   const panel = page.locator('aside')
+  await expect(panel).toBeVisible()
   let last = ''
   await expect
     .poll(async () => {

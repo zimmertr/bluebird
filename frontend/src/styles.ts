@@ -1131,12 +1131,12 @@ const PRESS_24 =
  * around a close, plus or chevron glyph that names neither:
  *
  * - **Framed**: a button that stands by itself. A card's close, the chart's
- *   add button and its pinned card's close, the results' collapse chevron,
- *   and the card header's close; the chart's layout trigger and the header's
- *   theme trigger wear the face as menu triggers (`MENU_TRIGGER`). The glyph
- *   is 16px. `button` is 22px, a field's height, so it stands level with the
- *   picker beside it; `header` is 32px, the card header's, where it lines up
- *   with the logo.
+ *   add button and its pinned card's close, and the results' collapse
+ *   chevron; the chart's layout trigger and the footer's theme trigger wear
+ *   the face as menu triggers (`MENU_TRIGGER`). The glyph is 16px. `button`
+ *   is 22px, a field's height, so it stands level with the picker beside it.
+ *   The controls card's header close went in PR 1048, when the card took the
+ *   legend's way of shutting, from the button that opened it.
  * - **Dismiss**: a bare × inside the thing it removes: a chip, a chart
  *   panel's metric, the search's text, a message, the tutorial's card. The
  *   glyph is 12px, in the soft ink, the accent under a pointer. The call site
@@ -1150,7 +1150,6 @@ const PRESS_24 =
  */
 export const ICON_FRAMED = {
   button: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
-  header: `${FRAMED_FACE} h-8 w-8 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
   // A framed button standing in a line of text, pulled into the line by its
   // margins so the row stands no taller than the glyph's 16px did: the 22px
   // square less 3px each way, the 32px touch square less 8. The results'
@@ -2949,19 +2948,12 @@ export const PANEL_BODY = panelBody('py-4')
 export const PANEL_HEADER = {
   logo: 'm-2 h-10 w-10 flex-shrink-0 object-cover',
   title: 'flex flex-col justify-center px-3 py-2',
-  /**
-   * Where the header's round buttons stand: the theme switch and the close
-   * button, at the top right, 8px apart (#706). 12px down, so a 32px circle's
-   * centre stands at 28px, on the logo's and the title block's in the 56px
-   * header (#801).
-   */
-  actions: 'absolute top-3 right-2 z-10 flex gap-2',
 } as const
 
 /**
- * The face of a button in a panel's header: the desk panel's close button
- * (`ICON_FRAMED.header`) and the theme menu's trigger beside it, and the
- * trigger again in a phone's Controls sheet beside Done (#706, #843). A 32px
+ * The face of the theme menu's trigger, which stood in the panel's header
+ * beside its close button and in a phone's Controls sheet beside Done (#706,
+ * #843), and since PR 1048 stands at the end of the panel's footer. A 32px
  * square on either pointer, a finger's height (`TAP`, record 0223), and no
  * wider: `TAP.action`'s 44px width would draw it as a bar. Framed since PR
  * 1048 (task 9; record 0369), the framed role's face, where TJ had taken the
@@ -3029,15 +3021,17 @@ export const PANEL_MS = 300
  * container (`MAP_EDGE.publish`), and past that the card's body scrolls. The
  * panel's own fill, so every ratio measured on the panel holds, with the
  * edge, corners and shadow of a box floating on the map
- * (`SURFACE_FLOATING`). `relative` because the header's buttons stand
- * absolutely in its top right (`PANEL_HEADER.actions`). No clip, because a
- * menu opened in it may hang past a short card's foot.
+ * (`SURFACE_FLOATING`). It comes and goes the way every menu does, a fade
+ * and a 4px slide over 150ms (`MENU_MOTION`, `useExit`), because the button
+ * that opens it is a menu's trigger like Legend's and Layers' (PR 1048; the
+ * maintainer, 2026-12-11). No clip, because a menu opened in it may hang past
+ * a short card's foot.
  */
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
     `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem)] ` +
-    `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised}`,
+    `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised} ${MENU_MOTION}`,
   /**
    * The card's scrolling body: the panel's, with no padding over or under
    * it, because each section's 40px heading row carries its own

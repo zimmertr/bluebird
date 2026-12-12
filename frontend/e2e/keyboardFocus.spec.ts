@@ -62,20 +62,26 @@ test('the drawer leaves the Tab order when it closes, and each way through hands
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  const close = page.getByRole('button', { name: 'Close controls' })
-  await close.focus()
+  // The card shuts from the button that opened it, the search pill's left
+  // end, which stays and keeps the keyboard as a disclosure does (PR 1048).
+  const card = page.locator('aside')
+  const open = page.getByRole('button', { name: /^Open controls/ })
+  await open.focus()
   await page.keyboard.press('Enter')
   // Shut, the card hides everything, so none of it is a Tab stop (record
   // 0363).
-  await expect(close).toBeHidden()
-  const open = page.getByRole('button', { name: /^Open controls/ })
+  await expect(card).toBeHidden()
   await expect(open).toBeFocused()
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
   await page.keyboard.press('Enter')
-  await expect(close).toBeVisible()
-  // The button is the search pill's left end and stays, so it keeps the
-  // keyboard as a disclosure does, and says the card is open (PR 1048).
+  await expect(card).toBeVisible()
   await expect(open).toBeFocused()
   await expect(open).toHaveAttribute('aria-expanded', 'true')
+  // A keyboard inside the card goes back to the button as it shuts.
+  await card.getByRole('button', { name: /^Metrics/ }).focus()
+  await open.dispatchEvent('click')
+  await expect(card).toBeHidden()
+  await expect(open).toBeFocused()
 })
 
 test('the first Tab offers the skip link, which shows and lands on the main landmark', async ({ page }) => {

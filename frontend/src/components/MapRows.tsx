@@ -29,9 +29,10 @@ interface MapRowsProps {
   sidebarOpen: boolean
   /**
    * A desk's controls card (record 0363; `AppDrawer`), which stands where a
-   * phone's first row does. Absent on a phone.
+   * phone's first row does, handed the button that opens it, where the
+   * keyboard goes back when it shuts. Absent on a phone.
    */
-  card?: () => ReactNode
+  card?: (returnRef: RefObject<HTMLButtonElement | null>) => ReactNode
   /** Opens the controls: raises the Controls sheet (record 0141) or opens the desk's card. */
   onOpenControls: () => void
   /** Lowers a phone's Controls sheet, from the chip that raised it. */
@@ -96,8 +97,8 @@ export default function MapRows({
   const [searching, setSearching] = useState(false)
   const cardOpen = card !== undefined && sidebarOpen
 
-  // Stands in for the Controls sheet's Done, or the desk panel's Close, so it
-  // takes the keyboard when that button goes inert under it (#576).
+  // Stands in for the Controls sheet's Done, or a control inside a desk's
+  // card, so it takes the keyboard when that goes inert under it (#576).
   const controlsRef = useRef<HTMLButtonElement>(null)
   useTakeOrphanedFocus(controlsRef, !sidebarOpen)
 
@@ -127,8 +128,10 @@ export default function MapRows({
   // A desk's controls button is the search pill's left end (PR 1048, the
   // maintainer, 2026-12-11), so it and the card it drops share the map's left
   // edge, and it stands whether the card is open or shut, lit while it is
-  // open. While the field has the keyboard or its list is out, it folds to
-  // its ☰, which leaves the search the pill's width; lit, the button's fill
+  // open. It carries a chevron as Legend's and Layers' chips do, since it is
+  // the card's one way open and shut (the maintainer, 2026-12-11). While the
+  // field has the keyboard or its list is out, it folds to its ☰ alone,
+  // which leaves the search the pill's width; lit, the button's fill
   // runs to the rule between the two halves, which goes unseen and keeps its
   // place so the field does not move.
   const lead = desk ? (
@@ -137,7 +140,7 @@ export default function MapRows({
         ref={controlsRef}
         shape="lead"
         open={sidebarOpen}
-        chevron={false}
+        chevron={!searching}
         onClick={toggleControls}
         aria-label={searching ? 'Controls' : summaryName}
       >
@@ -191,7 +194,7 @@ export default function MapRows({
           stands beside while the card is open (record 0389). */}
       <div className={MAP_ROWS.lead}>
         {search}
-        {card?.()}
+        {card?.(controlsRef)}
       </div>
       {/* Stands whatever the search is doing: the bar's list hangs over
           the chips as it does over the card (`MAP_ROWS.row`), so a pick

@@ -70,12 +70,12 @@ test.describe('at a desk', () => {
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: 'Analyze', exact: true }).click()
     // Dispatched rather than clicked: the run's overlay may stand over it.
-    await page.getByRole('button', { name: 'Close controls' }).dispatchEvent('click')
-    await expect(page.getByRole('button', { name: 'Close controls' })).not.toBeInViewport()
+    await page.getByRole('button', { name: /^Open controls/ }).dispatchEvent('click')
+    await expect(page.locator('aside')).toBeHidden()
     answer()
 
     await expect(list(page).getByText(OVER_CAP)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Close controls' })).not.toBeInViewport()
+    await expect(page.locator('aside')).toBeHidden()
     // The list stands under the split it opened from, from its left edge.
     const card = (await list(page).locator('..').boundingBox())!
     const split = (await page.getByRole('button', { name: 'Analyze', exact: true }).locator('..').boundingBox())!

@@ -14,9 +14,9 @@ const CHOICES = [
 ] as const satisfies readonly { value: ThemeChoice; label: string; icon: ReactNode }[]
 
 /**
- * The theme menu (#843; record 0303): the round button in the panel's header
- * at a desk, beside the close button, and in the Controls sheet's title row
- * on a phone, beside Done. It wears the glyph of the current choice, a sun
+ * The theme menu (#843; record 0303): the round button at the end of the
+ * panel's footer, beside the document links, at a desk and on a phone alike
+ * (PR 1048). It wears the glyph of the current choice, a sun
  * and a moon split by a diagonal for System, a sun for Light and a moon for
  * Dark, and opens the
  * app's one menu with the three, each row leading with its glyph so a reader

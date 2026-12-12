@@ -78,7 +78,7 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   // bar's left end, reaching over its 1px edge to the outer one so a lit
   // button fills the whole 32px (PR 1048), Legend leads the row
   // under the bar, and the map never moved.
-  const closing = await framesAfter(page, 'button[aria-label="Close controls"]', 400)
+  const closing = await framesAfter(page, 'button[aria-label^="Open controls"]', 400)
   for (const f of closing) expect({ left: f.mapLeft, width: f.mapWidth }).toEqual({ left: 0, width })
   expect(canvasSizes(closing)).toBe(1)
   await expect(card).toBeHidden()
@@ -103,7 +103,8 @@ test('the search field is the same field when the card closes and opens', async 
   await expect(page.locator('aside').getByRole('combobox', { name: 'Search for a place', includeHidden: true })).toHaveCount(0)
   const kept = () => field.evaluate((el) => (el as HTMLElement & { kept?: boolean }).kept === true)
   await field.evaluate((el) => ((el as HTMLElement & { kept?: boolean }).kept = true))
-  await page.getByRole('button', { name: 'Close controls' }).click()
+  await page.getByRole('button', { name: /^Open controls/ }).click()
+  await expect(page.locator('aside')).toBeHidden()
   expect(await kept()).toBe(true)
   await page.getByRole('button', { name: /^Open controls/ }).click()
   expect(await kept()).toBe(true)
@@ -176,7 +177,7 @@ test('the chips stand beside the open card at every height, and under the bar wh
   expect(keyBox.x).toBeGreaterThan(shut.x + shut.width)
 
   // Shut, the chips stand under the search bar, at the map's left edge.
-  await page.getByRole('button', { name: 'Close controls' }).click()
+  await page.getByRole('button', { name: /^Open controls/ }).click()
   await expect(card).toBeHidden()
   await expect.poll(async () => (await layers.boundingBox())!.y).toBeGreaterThan(MAP_INSET_PX)
   const bar = (await page.getByRole('button', { name: /^Open controls/ }).boundingBox())!

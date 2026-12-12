@@ -3,9 +3,8 @@ import BottomSheet from './BottomSheet'
 import type { SheetHeight } from '../utils/sheetDrag'
 import ControlPanel from './ControlPanel'
 import type { MapViewHandle } from './MapView'
-import { IconClose } from './icons'
 import ThemeMenu from './ThemeMenu'
-import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
+import { useExit } from '../hooks/useExit'
 import type { LiveCapabilities } from '../hooks/useCapabilities'
 import type { DestinationInputs } from '../hooks/useDestinationInputs'
 import type { DrawMode } from '../hooks/useDrawMode'
@@ -13,7 +12,7 @@ import type { ForecastSelectionState } from '../hooks/useForecastSelection'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import type { RankingKnobs } from '../hooks/useRankingKnobs'
 import type { ChartMetricsState } from '../hooks/useChartMetrics'
-import { DESK_CARD, ICON_FRAMED, PANEL_HEADER } from '../styles'
+import { DESK_CARD } from '../styles'
 import type { PanelSectionId } from '../utils/controlsSummary'
 import type { ThemeChoice } from '../utils/viewPrefs'
 import type { Place } from '../utils/geocode'
@@ -33,8 +32,13 @@ interface AppDrawerProps {
   sheetRestPx: number
   /** Holds it at a dragged height, or null for its own share. */
   onSheetHeld: (held: SheetHeight | null) => void
-  /** Closes it: its close button at a desk, and on a phone Done, Escape or a press on the dim. */
+  /** Closes a phone's sheet: Done, Escape or a press on the dim. A desk's card is shut from the button that opened it. */
   onClose: () => void
+  /**
+   * A desk's controls button, the search pill's left end, which the keyboard
+   * goes back to when the card shuts with it inside (`useExit`).
+   */
+  returnRef?: RefObject<HTMLElement | null>
   /**
    * The tutorial runs, and its card has the keyboard: a phone's Controls
    * sheet, which a panel step holds open, then takes neither it nor Tab.
@@ -124,7 +128,7 @@ interface AppDrawerProps {
   onTutorial: () => void
   /** The tour cannot start now (a draw or a run is under way), so the footer's link is inert. */
   tutorialWaits?: boolean
-  /** The theme choice, and the setter the header's theme menu calls (`useTheme`, #843). */
+  /** The theme choice, and the setter the footer's theme menu calls (`useTheme`, #843). */
   themeChoice: ThemeChoice
   onThemeChoice: (choice: ThemeChoice) => void
 }
@@ -148,6 +152,7 @@ export default function AppDrawer({
   sheetRestPx,
   onSheetHeld,
   onClose,
+  returnRef,
   tourRuns = false,
   drawMode,
   destinationInputs,
@@ -193,12 +198,17 @@ export default function AppDrawer({
     setLimit,
     clearFilters,
   } = rankingKnobs
-  // Should the keyboard be lost as the card opens, it lands on the card's
-  // own way back out (#576). A desk's card is opened from the search pill's
-  // left end, which stays and keeps the keyboard, as a disclosure does (PR
-  // 1048). A phone's sheet takes the keyboard itself, as a menu sheet does.
-  const closeRef = useRef<HTMLButtonElement>(null)
-  useTakeOrphanedFocus(closeRef, open)
+  // A desk's card is opened and shut from the search pill's left end, which
+  // stays and keeps the keyboard, as a disclosure does, so the card carries
+  // no close button of its own, as the legend's carries none (PR 1048; the
+  // maintainer, 2026-12-11). It folds the way it opened, over the menus'
+  // 150ms (`MENU_MOTION`, `useExit`). A phone's sheet takes the keyboard
+  // itself, as a menu sheet does.
+  const cardRef = useRef<HTMLElement>(null)
+  const closing = useExit(open && isDesktop, cardRef, returnRef ?? cardRef)
+  // The theme menu stands in the footer at either width, beside the
+  // document links (PR 1048; the maintainer, 2026-12-11).
+  const theme = <ThemeMenu choice={themeChoice} onChoice={onThemeChoice} sheet={!isDesktop} />
   const panel = (
     <ControlPanel
       phone={!isDesktop}
@@ -264,9 +274,10 @@ export default function AppDrawer({
       onAutoAnalyze={onAutoAnalyze}
       onTutorial={onTutorial}
       tutorialWaits={tutorialWaits}
+      theme={theme}
       charted={chartMetrics.metrics}
       onChart={chartMetrics.chart}
-      card={isDesktop && onSection && isSectionOpen ? { open, isOpen: isSectionOpen, onSection } : undefined}
+      card={isDesktop && onSection && isSectionOpen ? { open: open || closing, isOpen: isSectionOpen, onSection } : undefined}
     />
   )
 
@@ -286,7 +297,6 @@ export default function AppDrawer({
           held: sheetHeld,
           restPx: sheetRestPx,
           onHeld: onSheetHeld,
-          actions: <ThemeMenu choice={themeChoice} onChoice={onThemeChoice} sheet />,
         }}
       >
         {panel}
@@ -297,24 +307,17 @@ export default function AppDrawer({
     // The desk's card (record 0363), in the map's stack. Shut, it is hidden
     // and stays mounted, so the panel's state, and a link's run on open,
     // outlive a close. A hidden card takes no Tab stop (#576) and is read by
-    // no screen reader. A popup keeps clear of it as it does of the map's
-    // rows, which it is one of (`data-map-overlay`).
-    <aside data-map-overlay="" className={open ? DESK_CARD.card : 'hidden'}>
-      {/* The header's buttons: the theme menu, then the close button, which
-          shuts the card. */}
-      <div inert={!open} className={open ? PANEL_HEADER.actions : 'hidden'}>
-        <ThemeMenu choice={themeChoice} onChoice={onThemeChoice} />
-        <button
-          ref={closeRef}
-          onClick={onClose}
-          aria-label="Close controls"
-          // Flex centres the drawn cross in the square; why the cross is
-          // drawn rather than typed is `IconClose`'s own comment.
-          className={ICON_FRAMED.header}
-        >
-          <IconClose size={ICON_FRAMED.glyph} />
-        </button>
-      </div>
+    // no screen reader, and while it fades out it is inert, so the keyboard
+    // and a screen reader leave it on the close's first frame. A popup keeps
+    // clear of it as it does of the map's rows, which it is one of
+    // (`data-map-overlay`).
+    <aside
+      ref={cardRef}
+      data-map-overlay=""
+      data-state={closing ? 'closing' : undefined}
+      inert={!open}
+      className={open || closing ? DESK_CARD.card : 'hidden'}
+    >
       {panel}
     </aside>
   )

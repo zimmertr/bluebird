@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { TUTORIAL_PATH } from '../utils/tourSteps'
 import { LINK, LINK_INERT, PANEL_EDGE, TEXT } from '../styles'
 import { SCORING_PATH } from './ScoreRule'
@@ -11,14 +11,18 @@ interface Props {
   // A phone, where the footer is the last thing in the Controls sheet's
   // scrolling body, under the rule the sheet's stack draws between sections.
   phone?: boolean
+  /** The theme menu, at the row's end (PR 1048; the maintainer, 2026-12-11). */
+  theme?: ReactNode
 }
 
 /**
- * The panel's footer: the four document links. Analyze and its messages
- * stand on the map at either width (`AnalyzeSplit`, record 0377), so the
- * panel ends in the pages a reader may want beside it.
+ * The panel's footer: the four document links, and the theme menu at the
+ * row's end. Analyze and its messages stand on the map at either width
+ * (`AnalyzeSplit`, record 0377), so the panel ends in the pages a reader may
+ * want beside it. The theme left the card's header with its close button
+ * (PR 1048), so the header is the name alone.
  */
-export default function PanelFooter({ onTutorial, tutorialWaits = false, phone = false }: Props) {
+export default function PanelFooter({ onTutorial, tutorialWaits = false, phone = false, theme }: Props) {
   // A plain click starts the tour over this page; a modified click or a
   // middle click is the browser's, and opens the path like any link. While
   // the tour waits the link answers no click at all, the new-tab ones
@@ -34,14 +38,14 @@ export default function PanelFooter({ onTutorial, tutorialWaits = false, phone =
   }
 
   return (
-    <div className={phone ? undefined : `px-4 py-3 border-t ${PANEL_EDGE}`}>
+    <div className={`flex items-center gap-3 ${phone ? '' : `px-4 py-2 border-t ${PANEL_EDGE}`}`}>
       {/* Each label goes to its own page. The privacy copy used to open a
           dialog here, which meant it had no URL and the Terms link next to it
           pointed at the privacy page anyway. The pages open in a new tab so
           reading one never costs you a drawn polygon and its results.
           Scoring joined them with the score (record 0366), and since then the
           four stand apart on space alone, with no dot between them. */}
-      <p className={`${TEXT.caption} flex flex-wrap justify-center gap-x-4`}>
+      <p className={`${TEXT.caption} flex flex-1 flex-wrap justify-center gap-x-4`}>
         {/* A real link to the tour's path, so it can be copied or opened in
             a new tab like the two beside it; a plain click starts the tour
             over this page instead of reloading it, and the tour writes the
@@ -64,6 +68,7 @@ export default function PanelFooter({ onTutorial, tutorialWaits = false, phone =
           Terms
         </a>
       </p>
+      {theme}
     </div>
   )
 }

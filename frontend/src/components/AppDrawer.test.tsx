@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
-import { type ComponentProps, createRef } from 'react'
+import { type ComponentProps, type ReactNode, createRef } from 'react'
 import AppDrawer from './AppDrawer'
 import type { MapViewHandle } from './MapView'
 import { render } from '../testSupport/render'
@@ -9,7 +9,7 @@ import { DEFAULT_SELECTION } from '../utils/calendar/calendar'
 import { NO_CONSTRAINTS } from '../utils/constraints'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import type { PanelMessages } from '../hooks/usePanelMessages'
-import { DESK_CARD, PANEL_HEADER } from '../styles'
+import { DESK_CARD } from '../styles'
 
 vi.mock('./ControlPanel', () => ({
   default: (props: {
@@ -18,6 +18,7 @@ vi.mock('./ControlPanel', () => ({
     phone?: boolean
     destinations: object
     card?: { open: boolean; isOpen: (id: string) => boolean; onSection: (id: string) => void }
+    theme?: ReactNode
   }) => (
     <div
       data-testid="panel"
@@ -32,6 +33,7 @@ vi.mock('./ControlPanel', () => ({
     >
       {props.pointSample ? 'point' : 'window'}
       {props.card && <button onClick={() => props.card?.onSection('metrics')}>open metrics</button>}
+      <footer data-testid="footer">{props.theme}</footer>
     </div>
   ),
 }))
@@ -134,15 +136,13 @@ describe('AppDrawer', () => {
     expect(screen.getByTestId('panel').dataset.search).toBe('false')
   })
 
-  // The theme menu at a desk (#843): in the header, beside the close button
-  // and in its box, named by the choice it holds, and a pick reaches App.
-  it('carries the theme menu beside its close button at a desk', () => {
+  // The theme menu at a desk (#843): in the panel's footer since PR 1048,
+  // named by the choice it holds, and a pick reaches App.
+  it("hands the theme menu to the panel's footer at a desk", () => {
     const onThemeChoice = vi.fn()
     render(drawer(true, NOOP, { onThemeChoice }))
     const theme = screen.getByRole('button', { name: 'Theme System' })
-    const close = screen.getByRole('button', { name: 'Close controls' })
-    expect(theme.parentElement).toBe(close.parentElement)
-    expect(theme.nextElementSibling).toBe(close)
+    expect(screen.getByTestId('footer').contains(theme)).toBe(true)
     fireEvent.click(theme)
     fireEvent.click(screen.getByRole('option', { name: 'Light' }))
     expect(onThemeChoice).toHaveBeenCalledExactlyOnceWith('light')
@@ -153,11 +153,11 @@ describe('AppDrawer', () => {
     expect(screen.getByRole('button', { name: 'Theme Dark' })).toBeTruthy()
   })
 
-  it('closes from its own button', () => {
-    const onClose = vi.fn()
-    render(drawer(true, onClose))
-    fireEvent.click(screen.getByRole('button', { name: 'Close controls' }))
-    expect(onClose).toHaveBeenCalledOnce()
+  // The card shuts from the button that opened it, as the legend's does,
+  // and carries no close button of its own (PR 1048).
+  it('carries no close button of its own at a desk', () => {
+    render(drawer(true))
+    expect(screen.queryByRole('button', { name: 'Close controls' })).toBeNull()
   })
 
   // A desk's controls are a card (record 0363) with nothing drawn behind it.
@@ -181,17 +181,13 @@ describe('AppDrawer', () => {
   })
 
   // Hidden is out of the Tab order: closed, the drawer once kept some 45
-  // stops a keyboard walked through blind (#576). Inert as well, which is
-  // what tells the focus hand-off that the pressed Close button has lost the
-  // keyboard before the browser moves it.
-  it('hides its header buttons while closed, inert', () => {
-    const { rerender } = render(drawer(true))
-    const actions = () => screen.getByRole('button', { name: 'Close controls', hidden: true }).parentElement
-    expect(actions()?.className).toBe(PANEL_HEADER.actions)
-    expect(actions()?.hasAttribute('inert')).toBe(false)
+  // stops a keyboard walked through blind (#576). Inert as well, from the
+  // close's first frame, so nothing in it holds the keyboard while it fades.
+  it('goes inert while closed', () => {
+    const { container, rerender } = render(drawer(true))
+    expect(container.querySelector('aside')?.hasAttribute('inert')).toBe(false)
     rerender(drawer(false))
-    expect(actions()?.className).toBe('hidden')
-    expect(actions()?.hasAttribute('inert')).toBe(true)
+    expect(container.querySelector('aside')?.hasAttribute('inert')).toBe(true)
   })
 
   // The card hands the panel whether it is open, which sections are, and
@@ -213,19 +209,20 @@ describe('AppDrawer', () => {
     expect(screen.getByTestId('panel').dataset.card).toBe('none')
   })
 
-  // The map's Controls button unmounts as the drawer opens, so the drawer's
-  // own Close button takes the keyboard rather than the body (#576).
-  it('takes the keyboard when the button that opened it goes', () => {
+  // Shut with the keyboard inside, the card hands it back to the button
+  // that opened it (`useExit`), which stands on the map open or shut.
+  it('gives the keyboard back to the button that opened it as it shuts', () => {
+    const returnRef = createRef<HTMLButtonElement>()
     const page = (open: boolean) => (
       <>
-        {drawer(open)}
-        {!open && <button>Open controls</button>}
+        <button ref={returnRef}>Controls</button>
+        {drawer(open, NOOP, { returnRef })}
       </>
     )
-    const { rerender } = render(page(false))
-    screen.getByRole('button', { name: /^Open controls/ }).focus()
-    rerender(page(true))
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close controls' }))
+    const { rerender } = render(page(true))
+    screen.getByRole('button', { name: 'open metrics' }).focus()
+    rerender(page(false))
+    expect(document.activeElement).toBe(returnRef.current)
   })
 
   // The Metrics table follows the When selection, not the report.
@@ -269,14 +266,13 @@ describe('AppDrawer', () => {
       expect(container.contains(sheet())).toBe(true)
     })
 
-    // On a phone the menu is the Controls sheet's alone, in its title row
-    // beside Done (#706), and its rows open in a sheet headed Theme (#843).
-    it('carries the theme menu in its title row, beside Done', () => {
+    // On a phone the menu stands in the panel's footer too (PR 1048), and
+    // its rows open in a sheet headed Theme (#843).
+    it("hands the theme menu to the panel's footer, its rows in a sheet", () => {
       const onThemeChoice = vi.fn()
       render(drawer(true, NOOP, { isDesktop: false, sheetRestPx: 540, onThemeChoice }))
       const theme = screen.getByRole('button', { name: 'Theme System' })
-      const done = screen.getByRole('button', { name: 'Done' })
-      expect(theme.nextElementSibling).toBe(done)
+      expect(screen.getByTestId('footer').contains(theme)).toBe(true)
       expect(theme.getAttribute('aria-haspopup')).toBe('dialog')
       expect(screen.queryByRole('button', { name: 'Close controls' })).toBeNull()
       fireEvent.click(theme)

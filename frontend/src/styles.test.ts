@@ -1505,7 +1505,6 @@ describe('shared recipes', () => {
     ['BUTTON_FLOATING', BUTTON_FLOATING],
     ['SEGMENT_ITEM', SEGMENT_ITEM],
     ['ICON_FRAMED.button', ICON_FRAMED.button],
-    ['ICON_FRAMED.header', ICON_FRAMED.header],
     ['ICON_DISMISS.button', ICON_DISMISS.button],
     ['CARD_FOLD', CARD_FOLD],
     ['CARD_ACTION', CARD_ACTION],
@@ -1862,12 +1861,6 @@ describe('tap targets', () => {
   // A round or square button draws its own box, so `TAP.action`'s 44px width
   // would stretch it into a capsule or a bar: it stays as wide as it is tall.
   it('keeps a round or square button as wide as it is tall', () => {
-    expect(ICON_FRAMED.header).not.toContain(TAP.action)
-    expect(ICON_FRAMED.header).not.toContain('touch:')
-    expect(px(ICON_FRAMED.header, 'h')).toBe(32)
-    expect(px(ICON_FRAMED.header, 'w')).toBe(32)
-    // The theme menu's trigger stands beside the close button in the same
-    // box (#843), so the pair stays even.
     expect(MENU_TRIGGER.header).not.toContain(TAP.action)
     expect(MENU_TRIGGER.header).not.toContain('touch:')
     expect(px(MENU_TRIGGER.header, 'h')).toBe(32)
@@ -1907,7 +1900,7 @@ describe('tap targets', () => {
   // first and 12 in the second, and each is drawn by `IconClose` at the
   // role's step, never a size of its own.
   it('draws the framed role as a raised square and the dismiss role bare', () => {
-    for (const recipe of [ICON_FRAMED.button, ICON_FRAMED.header, MENU_TRIGGER.square, MENU_TRIGGER.header]) {
+    for (const recipe of [ICON_FRAMED.button, MENU_TRIGGER.square, MENU_TRIGGER.header]) {
       expect(words(recipe)).toEqual(expect.arrayContaining(['border', 'border-frame', 'bg-raised', RADIUS.control]))
     }
     expect(words(ICON_FRAMED.button)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
@@ -4833,7 +4826,9 @@ describe('the one menu', () => {
       .toEqual(entrance.map((w) => w.replace('starting:', '')))
     // And a press during the fade lands on what is under the card.
     expect(words(MOTION.menu)).toContain('data-[state=closing]:pointer-events-none')
-    for (const card of [SURFACE_CHIP_CARD.key, SURFACE_CHIP_CARD.menu, MENU.card]) {
+    // The desk's controls card too, which its trigger opens as Legend's
+    // opens the key (PR 1048).
+    for (const card of [SURFACE_CHIP_CARD.key, SURFACE_CHIP_CARD.menu, MENU.card, DESK_CARD.card]) {
       expect(card).toContain(MOTION.menu)
     }
   })
@@ -4873,12 +4868,10 @@ describe('the panel frame', () => {
     expect(controlPanelSource).toContain('PANEL_HEADER.title')
   })
 
-  // The round buttons centre where the logo and the title block do (#801):
-  // measured 2026-10-22, all three at 28px once the buttons stand 12px down,
-  // where at 8px the buttons' centre was 24.
-  it('centres the header buttons on the logo', () => {
-    const logo = stepPx(PANEL_HEADER.logo, 'h') + 2 * stepPx(PANEL_HEADER.logo, 'm')
-    expect(stepPx(PANEL_HEADER.actions, 'top') + stepPx(ICON_FRAMED.header, 'h') / 2).toBe(logo / 2)
+  // The title block centres on the logo (#801). The round buttons that
+  // stood beside it left in PR 1048: the close with the card's ×, the theme
+  // for the footer.
+  it('centres the title block on the logo', () => {
     expect(PANEL_HEADER.title).toContain('justify-center')
   })
 
