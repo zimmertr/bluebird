@@ -72,15 +72,29 @@ export function rankedChartMetric(sortBy: SortBy, byScore: boolean): ChartMetric
 }
 
 /**
- * The ranking's chart leads (TJ, PR 1048, 2026-12-11; record 0400, as record
- * 0290 had it in production): `ranked` moves to the first slot, or is drawn
- * there, the last slot giving way at `MAX_CHART_PANELS`. A list it already
- * leads comes back as it was.
+ * A link's slots under the ranking it opens on (record 0400): `ranked` moves
+ * to the first slot, or is drawn there, the last slot giving way at
+ * `MAX_CHART_PANELS`, so an old link that named another first still opens
+ * with the ranking's chart leading. A list it already leads comes back as it
+ * was. A ranking that changes later takes the slot (`followRanking`).
  */
 export function leadWith(metrics: ChartMetrics, ranked: ChartMetric): ChartMetrics {
   if (metrics[0] === ranked) return metrics
   const rest = metrics.filter((m) => m !== ranked)
   return [ranked, ...rest].slice(0, MAX_CHART_PANELS)
+}
+
+/**
+ * A new ranking takes the first slot from the one before it, as production
+ * has it (record 0290): the old ranking's chart goes, and where the reader
+ * had already drawn the new one elsewhere the two trade places (`pickMetric`),
+ * so a change of ranking moves the chart rather than adding one (the
+ * maintainer, 2026-12-11). A list it already leads comes back as it was.
+ */
+export function followRanking(metrics: ChartMetrics, ranked: ChartMetric): ChartMetrics {
+  if (metrics[0] === ranked) return metrics
+  if (metrics.length === 0) return [ranked]
+  return pickMetric(metrics, 0, ranked)
 }
 
 /**

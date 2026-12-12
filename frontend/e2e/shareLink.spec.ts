@@ -65,10 +65,9 @@ test('the address bar keeps the readable link the app writes, and writes it once
   // camera is where the opening fit left it, so both are read as a shape and
   // the rest of the query compared exactly.
   // A link that names its `sort` is one from before the score, read as a
-  // metric ranking (record 0359), so the rewrite says so. Ranked by AQI, the
-  // chart leads with AQI's panel ahead of the score's (record 0400), and the
-  // link carries the chart it shows.
-  const readable = `?type=peak&rank=metric&model=M&chart=aqi,score&mode=days&d1=${d1}&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55&pins=${pin}&view=V`
+  // metric ranking (record 0359), so the rewrite says so. Its chart is the
+  // ranking's alone, which a link leaves out.
+  const readable = `?type=peak&rank=metric&model=M&mode=days&d1=${d1}&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55&pins=${pin}&view=V`
   const shape = (search: string) =>
     search.replace(/model=[a-z0-9_]+/, 'model=M').replace(/&view=-?\d+(\.\d+)?,-?\d+(\.\d+)?,\d+(\.\d+)?$/, '&view=V')
   await expect.poll(async () => shape(await page.evaluate(() => location.search))).toBe(readable)

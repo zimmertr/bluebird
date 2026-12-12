@@ -25,13 +25,14 @@ describe('useChartMetrics', () => {
     expect(result.current.metrics).toEqual(['score'])
   })
 
-  // A chart always has one (record 0390), so an empty list opens on the score,
-  // and the ranking's chart leads a link's slots (record 0400).
-  it("keeps a link's slots behind the ranking's, and opens on the score where there are none", () => {
+  // A chart always has one (record 0390), so an empty list opens on the
+  // ranking's, and the ranking's chart leads a link's slots (record 0400).
+  it("keeps a link's slots behind the ranking's, and opens on the ranking's alone where there are none", () => {
     expect(setup(['temp', 'aqi', 'wind', 'freeze'], null, 'temp').result.current.metrics).toEqual(['temp', 'aqi', 'wind', 'freeze'])
     expect(setup(['aqi', 'temp'], null, 'temp').result.current.metrics).toEqual(['temp', 'aqi'])
     expect(setup(['temp', 'aqi', 'wind', 'freeze']).result.current.metrics).toEqual(['score', 'temp', 'aqi', 'wind'])
     expect(setup([]).result.current.metrics).toEqual(['score'])
+    expect(setup(undefined, null, 'aqi').result.current.metrics).toEqual(['aqi'])
   })
 
   // The ranking's panel leads and is held (record 0400); every other is free.
@@ -59,16 +60,20 @@ describe('useChartMetrics', () => {
     expect(result.current.move).toBe(move)
   })
 
-  // A new ranking's chart leads, moved up where it is drawn and drawn first
-  // where it is not (record 0400).
-  it("leads with a new ranking's chart", () => {
-    const { result, rerender } = setup(['score', 'temp', 'wind'])
-    rerender({ ranked: 'wind' })
-    expect(result.current.metrics).toEqual(['wind', 'score', 'temp'])
+  // A new ranking moves the first panel to its chart, as production does,
+  // rather than adding one: the old ranking's goes, or trades places with
+  // the new one where the reader had drawn it (the maintainer, 2026-12-11).
+  it("moves the first panel to a new ranking's chart", () => {
+    const { result, rerender } = setup(undefined)
     rerender({ ranked: 'aqi' })
-    expect(result.current.metrics).toEqual(['aqi', 'wind', 'score', 'temp'])
-    rerender({ ranked: 'freeze' })
-    expect(result.current.metrics).toEqual(['freeze', 'aqi', 'wind', 'score'])
+    expect(result.current.metrics).toEqual(['aqi'])
+    rerender({ ranked: 'score' })
+    expect(result.current.metrics).toEqual(['score'])
+    const drawn = setup(['score', 'temp', 'wind'])
+    drawn.rerender({ ranked: 'wind' })
+    expect(drawn.result.current.metrics).toEqual(['wind', 'temp', 'score'])
+    drawn.rerender({ ranked: 'aqi' })
+    expect(drawn.result.current.metrics).toEqual(['aqi', 'temp', 'score'])
   })
 
   // The Metrics table's chart toggles (record 0290) move the same list the

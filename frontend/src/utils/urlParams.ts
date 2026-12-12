@@ -25,7 +25,7 @@ import { isSortKey } from './tableColumns'
 import { parseCustomCsv } from './customDestinations'
 import type { DecodeLimits, ShareableState } from './urlState'
 import { clamp, roundTo } from './numbers'
-import { DEFAULT_CHART, MAX_CHART_PANELS, isChartMetric } from './chart/chartData'
+import { MAX_CHART_PANELS, isChartMetric, rankedChartMetric } from './chart/chartData'
 import { presetListById } from './presetLists'
 import { AREA_NAME_MAX, MAX_AREAS } from './drawGeometry'
 import { DEFAULT_TRIP_HOURS, TRIP_HOURS, type TripHours } from './score/windowScore'
@@ -146,10 +146,11 @@ const round = (n: number): number => roundTo(n, POLY_PRECISION)
 
 /**
  * Whether the chart shows something other than a fresh session's (#499): any
- * list but the score alone (PR 1048).
+ * list but the ranking's chart alone, as production writes it, so a link
+ * ranked by a metric and charting only that metric names no chart.
  */
 export function chartDiffers(state: ShareableState): boolean {
-  return state.chart.length !== DEFAULT_CHART.length || state.chart.some((m, i) => m !== DEFAULT_CHART[i])
+  return state.chart.length > 1 || state.chart[0] !== rankedChartMetric(state.sortBy, state.byScore !== false)
 }
 
 /** Whether a ring is worth writing: three corners at least. */

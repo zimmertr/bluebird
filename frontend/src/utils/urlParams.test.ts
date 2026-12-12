@@ -262,11 +262,16 @@ describe('the chart param', () => {
     expect(encodeChart(['temp'])).toBe('temp')
   })
 
-  // The score alone is a fresh session's chart (PR 1048).
-  it('leaves the param out for the score alone', () => {
-    expect(encodeChart(['score'])).toBeNull()
-    expect(encodeChart(['wind'])).toBe('wind')
-    expect(encodeChart(['score', 'aqi'])).toBe('score,aqi')
+  // The ranking's chart alone is a fresh session's chart, the score's for a
+  // score ranking and the metric's for a metric ranking, as production has it.
+  it("leaves the param out for the ranking's chart alone", () => {
+    const byScore = (chart: ShareableState['chart']) =>
+      encodeState({ ...full, byScore: true, chart }, DEFAULT_MODEL).match(/(?:^|&)chart=([^&]*)/)?.[1] ?? null
+    expect(byScore(['score'])).toBeNull()
+    expect(byScore(['wind'])).toBe('wind')
+    expect(byScore(['score', 'aqi'])).toBe('score,aqi')
+    expect(encodeState({ ...full, byScore: false, sortBy: 'wind_max_mph', chart: ['wind'] }, DEFAULT_MODEL)).not.toMatch(/(?:^|&)chart=/)
+    expect(encodeState({ ...full, byScore: false, sortBy: 'wind_max_mph', chart: ['score'] }, DEFAULT_MODEL)).toMatch(/(?:^|&)chart=score(&|$)/)
   })
 
   it('makes a link by itself', () => {

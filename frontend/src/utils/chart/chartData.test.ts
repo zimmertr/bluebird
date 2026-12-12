@@ -17,6 +17,7 @@ import {
   MAX_CHART_PANELS,
   addMetric,
   chartFamilies,
+  followRanking,
   leadWith,
   rankedChartMetric,
   cardCells,
@@ -752,6 +753,17 @@ describe('the chart metric slots', () => {
     expect(leadWith(['precip', 'temp', 'wind', 'freeze'], 'aqi')).toEqual(['aqi', 'precip', 'temp', 'wind'])
     expect(rankedChartMetric('temp_min_f', false)).toBe('temp')
     expect(rankedChartMetric('temp_min_f', true)).toBe('score')
+  })
+
+  // A new ranking takes the first slot from the old one, as production does:
+  // it moves the chart rather than adding one (the maintainer, 2026-12-11).
+  it("hands a new ranking the first slot, trading places where it is drawn", () => {
+    const one: ChartMetrics = ['score']
+    expect(followRanking(one, 'score')).toBe(one)
+    expect(followRanking(one, 'aqi')).toEqual(['aqi'])
+    expect(followRanking(['score', 'temp', 'wind'], 'wind')).toEqual(['wind', 'temp', 'score'])
+    expect(followRanking(['score', 'temp'], 'aqi')).toEqual(['aqi', 'temp'])
+    expect(followRanking([], 'aqi')).toEqual(['aqi'])
   })
 
   it("never removes, swaps out or moves the ranking's panel", () => {

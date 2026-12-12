@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   type ChartMetric,
   type ChartMetrics,
-  DEFAULT_CHART,
   addMetric,
+  followRanking,
   leadWith,
   pickMetric,
   moveMetric, removeMetric,
@@ -22,11 +22,11 @@ import { writeViewPrefs } from '../utils/viewPrefs'
  * in `utils/chart/chartData.ts` (`pickMetric`, `addMetric`, `removeMetric`,
  * `moveMetric`, and `chartFamilies` for the Metrics table's chart toggles).
  *
- * `restored` is a link's list, which the session opens on, and `DEFAULT_CHART`,
- * the score alone, otherwise. The ranking's chart leads and is held while it
+ * `restored` is a link's list, which the session opens on, and the ranking's
+ * chart alone otherwise. The ranking's chart leads and is held while it
  * ranks (`ranked`, TJ, PR 1048, 2026-12-11; record 0400, as record 0290 had
- * it): a new ranking moves its chart to the first slot, or draws it there,
- * and no press removes it, swaps it out or moves it. Every other panel is the
+ * it): a new ranking takes the first slot from the old one, as production
+ * does (`followRanking`), and no press removes it, swaps it out or moves it. Every other panel is the
  * reader's, from the Metrics table's chart buttons and the chart's own
  * pickers.
  *
@@ -40,14 +40,14 @@ export function useChartMetrics(
   ranked: ChartMetric,
 ) {
   const [metrics, setMetrics] = useState<ChartMetrics>(() =>
-    leadWith(restored && restored.length > 0 ? restored : DEFAULT_CHART, ranked),
+    restored && restored.length > 0 ? leadWith(restored, ranked) : [ranked],
   )
-  // A new ranking leads, in the render it changes in, against the last value
-  // seen, so the chart never draws a frame without it.
+  // A new ranking takes the first slot, in the render it changes in, against
+  // the last value seen, so the chart never draws a frame without it.
   const [leading, setLeading] = useState(ranked)
   if (leading !== ranked) {
     setLeading(ranked)
-    setMetrics((list) => leadWith(list, ranked))
+    setMetrics((list) => followRanking(list, ranked))
   }
   // The arrangement the reader picked from the Panel layout menu, or null for
   // the panel count's own (#499). Kept while panels come and go, and drawn
