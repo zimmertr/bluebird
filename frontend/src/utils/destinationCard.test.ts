@@ -850,7 +850,7 @@ describe("a spot card's sections", () => {
   // 2026-11-04), as a ranked card's does.
   it('puts the button in the title row, ahead of the sections', () => {
     const html = spotHtml(48.79012, -121.83211, [rain])
-    expect(html.indexOf(`${CARD_ACTION_ATTR}="add"`)).toBeLessThan(html.indexOf('NEXRAD radar: 10 min ago'))
+    expect(html.indexOf(`${CARD_ACTION_ATTR}="add"`)).toBeLessThan(html.indexOf(updatedLine('10 min ago', 'NEXRAD radar')))
     expect(html).toMatch(inTitleRow('add'))
   })
 
@@ -913,7 +913,7 @@ describe("a card's sections", () => {
   it('ends a section on its source and time, and leaves the line off without a time', () => {
     const html = pendingWith([FIRE, CLOSURE])
     expect(html).toContain(updatedLine('Jul 17, 2026, 5:00 AM', 'NIFC'))
-    expect(html.indexOf('10 acres')).toBeLessThan(html.indexOf('NIFC: Jul 17'))
+    expect(html.indexOf('10 acres')).toBeLessThan(html.indexOf(updatedLine('Jul 17, 2026, 5:00 AM', 'NIFC')))
     expect(html).not.toContain('US Forest Service')
   })
 

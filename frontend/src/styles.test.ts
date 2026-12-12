@@ -4962,7 +4962,7 @@ describe('the panel frame', () => {
     )
     // Never taller than the map less one inset over and under it and the
     // search row over it with its gap (PR 1048).
-    expect(card).toContain(`max-h-[calc(100cqh-${(2 * MAP_EDGE_INSET_PX + 32 + 12) / 16}rem)]`)
+    expect(card).toContain(`max-h-[calc(100cqh-${(2 * MAP_EDGE_INSET_PX + 32 + 4) / 16}rem)]`)
     // No clip: a menu opened in it hangs past a short card's foot.
     expect(card.some((w) => w.startsWith('overflow'))).toBe(false)
     // Open, the chip row stands beside the card rather than under it.
