@@ -977,6 +977,10 @@ laid over it as a gradient. At a desk the checkbox, rank and score columns
 stick beside it on the same fill (`TABLE.stickyDesk`), each at the offset
 `useStickyColumns` measures; on a phone Name sticks alone (record
 [0397](architectural-decision-records/0397-sticky-columns-by-width.md)).
+The top shade's unlayered rule in `index.css` makes every other header cell
+`relative`, so it gives a desk-only head (`lg:sticky`) its `sticky` back from
+64rem up, or the head stands still under its stuck cells (record
+[0413](architectural-decision-records/0413-desk-only-sticky-heads-stick.md)).
 Every header sets its unit beside its name in the micro step
 (`TABLE.headUnit`, record
 [0396](architectural-decision-records/0396-every-header-keeps-its-unit-inline.md)).

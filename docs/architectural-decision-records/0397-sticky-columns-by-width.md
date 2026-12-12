@@ -1,6 +1,6 @@
 # 0397. The checkbox, rank, name and score stay put at a desk; the name alone on a phone
 
-- Status: Accepted; amends [0142](0142-sticky-name-column.md) (more columns stay put at a desk)
+- Status: Accepted; amends [0142](0142-sticky-name-column.md) (more columns stay put at a desk); amended by the desk-only heads sticking past the top shade's rule, record [0413](0413-desk-only-sticky-heads-stick.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 13: "On desk, Box, #, name, score. On mobile, only name"
 - Issues and PRs: PR #1048

@@ -473,9 +473,19 @@ body {
    unbroken band. Its timeline is still the table's scroll container, the
    nearest one above the cell. A sticky cell, the Name column's (record
    0142), is left as it is: sticky already holds its strip, and this rule,
-   unlayered, would beat the utility and pin the cell where it stands. */
+   unlayered, would beat the utility and pin the cell where it stands. So is
+   a cell that sticks at a desk alone, the chart box's, the rank's and the
+   score's (`lg:sticky`, record 0397), from the desk's width up: without it
+   this rule held those three heads still while their body cells stuck, the
+   measured offsets left them out, and Name stood over them (record 0413).
+   64rem is Tailwind's `lg`. */
 .scroll-shadow-head th:not(.sticky) {
   position: relative;
+}
+@media (width >= 64rem) {
+  .scroll-shadow-head th.lg\:sticky {
+    position: sticky;
+  }
 }
 .scroll-shadow-head th::after {
   content: "";
