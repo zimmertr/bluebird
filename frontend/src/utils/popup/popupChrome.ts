@@ -454,13 +454,17 @@ export function scoreBadge(score: number, fill: string, ink: string): string {
 
 /**
  * The head of the score section: the badge, then the best window's label over
- * its day and hours, `Best window` / `Sat, Dec 12, 8 AM to 4 PM`. `when` is
- * markup the caller escaped, or null where the score has no stretch to name.
+ * its day and hours, `Best window` / `Sat, Dec 12, 8 AM to 4 PM`. The two are a
+ * key and its value, so they step as a row's do (`row`): the key semibold in
+ * the ink, the value regular in the label's quieter colour. They stood the
+ * other way round, a grey key over a bold value, until TJ held every key and
+ * value to one rule on 2026-12-11 (record 0383). `when` is markup the caller
+ * escaped, or null where the score has no stretch to name.
  */
 export function scoreHead(badge: string, label: string, when: string | null): string {
   const window = when
-    ? `<div style="display:flex;flex-direction:column;min-width:0"><span style="${POPUP_FINE_SIZE};${LABEL_COLOR}">${label}</span>` +
-      `<span style="${BOLD};${INK_COLOR};${ONE_LINE}">${when}</span></div>`
+    ? `<div style="display:flex;flex-direction:column;min-width:0"><span style="${POPUP_FINE_SIZE};${BOLD};${INK_COLOR}">${label}</span>` +
+      `<span style="${LABEL_COLOR};${ONE_LINE}">${when}</span></div>`
     : ''
   return `<div style="display:flex;align-items:center;gap:10px;min-width:0">${badge}${window}</div>`
 }

@@ -210,6 +210,21 @@ export const PROSE = {
 } as const
 
 /**
+ * The line over the results table naming the best window most rows share
+ * (record 0367), `Best windows mostly: Sat, 8 AM to 4 PM`, at the table's
+ * 12px. It follows the rule every "key: value" line follows, the marker
+ * card's rows first (`row` in `utils/popup/popupChrome.ts`, TJ 2026-11-03):
+ * the key semibold in the ink, then the colon, then the value regular in the
+ * caption's quieter ink. It stood the other way round for a day, a quiet key
+ * over a strong value, which read as inverted beside the results bar's title
+ * (TJ, 2026-12-11; record 0383).
+ */
+export const SHARED_WINDOW = {
+  line: `${TEXT.caption} px-2 pt-2 pb-1`,
+  key: 'font-semibold text-ink',
+} as const
+
+/**
  * The Bluebird score's rule (`ScoreRule`, record 0366) in its two places: the
  * Scoring page reads it at the reading tier, and the card an (i) opens on the
  * map at the compact tier every map menu reads at (TJ, 2026-12-11). It read at
@@ -218,17 +233,6 @@ export const PROSE = {
  * roles wherever it stood. The card's name is a named sub-block's, the size
  * of the words under it and set apart by its weight.
  */
-/**
- * The line over the results table naming the best window most rows share
- * (record 0367): the label in the caption's quieter ink, then a colon, then
- * the window in the strong ink, so the label and the value no longer run
- * together as one phrase (TJ, 2026-12-11). Both at the table's 12px.
- */
-export const SHARED_WINDOW = {
-  line: `${TEXT.caption} px-2 pt-2 pb-1`,
-  value: 'text-ink-strong',
-} as const
-
 export const SCORE_RULE = {
   page: { body: PROSE.body },
   card: { body: TEXT.control, heading: TEXT.subheading },
@@ -1916,7 +1920,7 @@ export const MAP_PILL_FIELD = 'self-stretch touch:-my-[7px]'
  * runs to the rule (`pr-[18px]`, the 10px it had and the pill's 8px gap), so
  * its fill stops at the rule's place, the one edge between the halves lit or
  * not. The words keep the summary chip's roles (`MAP_CHIP_SUMMARY_TEXT`,
- * `MAP_CHIP_SUMMARY_MODEL`).
+ * `MAP_CHIP_SUMMARY_REST`).
  */
 const PILL_LEAD =
   `${CONTROL_SIZE} text-ink-strong -ml-[15px] -my-px self-stretch flex min-w-0 items-center gap-1.5 ` +
@@ -2151,12 +2155,24 @@ export const MAP_CHIP_MENU = 'absolute left-0 top-full mt-1 px-2.5 py-2'
 export const MAP_CHIP_SUMMARY_TEXT = 'min-w-0 truncate'
 
 /**
- * The model's name after the window on that chip, `Dec 9 to 13 NOAA GFS`, in
- * the caption's quieter ink (PR 1048) while the card is shut, which is the
- * only time a desk shows the chip. Lit with the chip's own ink while a
- * phone's sheet is up, where the soft ink would sit on the accent fill.
+ * The rest of that chip's words after the window, `· NOAA GFS +1` (PR 1048).
+ * The model's name takes the window's ink, since the two are values of equal
+ * standing and only the dot between them steps back (TJ, 2026-12-11; record
+ * 0382). The dot is the caption's quieter ink at rest and the chip's own ink
+ * while lit, where the soft ink would sit on the accent fill.
+ *
+ * When the words run out of room the model's name is what gives way: it
+ * shrinks a thousand times faster than the window (`shrink-[1000]`), so the
+ * window, which every result describes, stays whole until the name is gone,
+ * and the compared count after the name (`more`) never shrinks, so a cut
+ * name still says `+1` (TJ, 2026-12-11). The window keeps its own ellipsis
+ * for a phone too narrow even for it.
  */
-export const MAP_CHIP_SUMMARY_MODEL = { rest: 'flex-shrink-0 text-ink-soft', open: 'flex-shrink-0' } as const
+export const MAP_CHIP_SUMMARY_REST = {
+  dot: { rest: 'flex-shrink-0 text-ink-soft', open: 'flex-shrink-0' },
+  model: 'min-w-0 truncate shrink-[1000]',
+  more: 'flex-shrink-0',
+} as const
 
 /**
  * The button's pressed state, Material's for a floating button (TJ,

@@ -426,11 +426,12 @@ describe('the shared best window', () => {
 
   it('names the stretch most rows share', () => {
     render(<ResultsTable {...props({ results: [place(1, 8, 16), place(2, 8, 16)] })} />)
-    // The label quieter, a colon, the window stronger (TJ, 2026-12-11).
-    const value = screen.getByText('Sat, 8 AM to 4 PM')
-    expect(value.className).toBe(SHARED_WINDOW.value)
-    expect(value.parentElement!.className).toBe(SHARED_WINDOW.line)
-    expect(value.parentElement!.textContent).toBe('Best windows mostly: Sat, 8 AM to 4 PM')
+    // The key semibold in the ink with its colon, the window regular in the
+    // line's quieter ink, as every key and value (TJ, 2026-11-03 and 2026-12-11).
+    const key = screen.getByText('Best windows mostly:')
+    expect(key.className).toBe(SHARED_WINDOW.key)
+    expect(key.parentElement!.className).toBe(SHARED_WINDOW.line)
+    expect(key.parentElement!.textContent).toBe('Best windows mostly: Sat, 8 AM to 4 PM')
   })
 
   it('names none where the rows share none, or for a single hour', () => {

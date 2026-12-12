@@ -496,7 +496,7 @@ describe('in a desk\'s card', () => {
 
   it('says the window and the model while Forecast is collapsed', () => {
     render(<Panel card={card([])} />)
-    expect(head('forecast').textContent).toBe('Forecast Current, NOAA GFS')
+    expect(head('forecast').textContent).toBe('Forecast Current · NOAA GFS')
     expect(within(bodyOf('forecast')).getByText('Model')).toBeTruthy()
   })
 

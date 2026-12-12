@@ -4,7 +4,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
-import { DESK_CARD, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_TRIGGER } from '../styles'
+import { DESK_CARD, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_TRIGGER } from '../styles'
 import type { CardChips } from '../utils/results/resultsSheet'
 
 // Where the chip row stands around an open card is measured off the built
@@ -45,7 +45,7 @@ function rows(over: Partial<Parameters<typeof MapRows>[0]> = {}) {
       sidebarOpen={false}
       onOpenControls={() => {}}
       onCloseControls={() => {}}
-      controlsSummary={{ window: 'Current', model: 'NOAA GFS' }}
+      controlsSummary={{ window: 'Current', model: 'NOAA GFS', more: '' }}
       layers={<button>Layers</button>}
       legend={<button>Legend</button>}
       {...over}
@@ -60,17 +60,29 @@ describe('MapRows', () => {
     const onOpenControls = vi.fn()
     render(rows({ onOpenControls }))
     const chip = screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })
-    // The window, a dot, then the model, the two in quieter ink (PR 1048).
-    // The dot is hidden from a screen reader, which hears the button's name.
+    // The window, a dot, then the model, the dot alone in quieter ink (PR
+    // 1048; TJ, 2026-12-11). The dot is hidden from a screen reader, which
+    // hears the button's name.
     expect(screen.getByText('Current').className).toBe(MAP_CHIP_SUMMARY_TEXT)
-    expect(screen.getByText('NOAA GFS').className).toBe(MAP_CHIP_SUMMARY_MODEL.rest)
+    expect(screen.getByText('NOAA GFS').className).toBe(MAP_CHIP_SUMMARY_REST.model)
     const dot = screen.getByText('NOAA GFS').previousElementSibling!
     expect(dot.textContent).toBe('·')
     expect(dot.getAttribute('aria-hidden')).toBe('true')
-    expect(dot.className).toBe(MAP_CHIP_SUMMARY_MODEL.rest)
+    expect(dot.className).toBe(MAP_CHIP_SUMMARY_REST.dot.rest)
     expect(dot.previousElementSibling).toBe(screen.getByText('Current'))
     fireEvent.click(chip)
     expect(onOpenControls).toHaveBeenCalledOnce()
+  })
+
+  // A long model's name is what gives way, and the compared count after it
+  // stays whole, so a cut name still says `+1` (TJ, 2026-12-11).
+  it('keeps the compared count apart from the name the words cut', () => {
+    render(rows({ controlsSummary: { window: 'Dec 11–13', model: 'Meteo-France ARPEGE', more: '+1' } }))
+    screen.getByRole('button', { name: 'Open controls: Dec 11–13 Meteo-France ARPEGE +1' })
+    const name = screen.getByText('Meteo-France ARPEGE')
+    expect(name.className).toBe(MAP_CHIP_SUMMARY_REST.model)
+    expect(name.nextElementSibling!.textContent).toBe('+1')
+    expect(name.nextElementSibling!.className).toBe(MAP_CHIP_SUMMARY_REST.more)
   })
 
   // A phone's chip lowers the Controls sheet it raised, lit while it is up.
@@ -202,7 +214,7 @@ describe('MapRows at a desk', () => {
     expect(onOpenControls).toHaveBeenCalledOnce()
     rerender(rows({ desk: true, sidebarOpen: true, onOpenControls, onCloseControls }))
     expect(button.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('NOAA GFS').className).toBe(MAP_CHIP_SUMMARY_MODEL.open)
+    expect(screen.getByText('NOAA GFS').previousElementSibling!.className).toBe(MAP_CHIP_SUMMARY_REST.dot.open)
     expect(rule!.className).toBe(MAP_PILL_RULE.lit)
     fireEvent.click(button)
     expect(onCloseControls).toHaveBeenCalledOnce()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WHEN_ARM_LABEL, controlsSummary, forecastSummary } from './controlsSummary'
+import { WHEN_ARM_LABEL, controlsSummary, forecastSummary, modelWords } from './controlsSummary'
 import { forecastModel } from '../testSupport/fixtures'
 import calendarSource from '../components/ForecastCalendar.tsx?raw'
 import metricsTableSource from '../components/MetricsTable.tsx?raw'
@@ -12,12 +12,12 @@ const NOW = new Date(2026, 11, 9, 10, 27)
 // words the maintainer approved on 2026-12-09.
 describe('controlsSummary', () => {
   it('says Current and the model for the current hour', () => {
-    expect(controlsSummary({ kind: 'now' }, MODELS, 'gfs_seamless', 0, NOW)).toEqual({ window: 'Current', model: 'NOAA GFS' })
+    expect(controlsSummary({ kind: 'now' }, MODELS, 'gfs_seamless', 0, NOW)).toEqual({ window: 'Current', model: 'NOAA GFS', more: '' })
   })
 
   it('says the chosen days, the month once when both ends share it', () => {
     const days = { kind: 'days' as const, startDate: '2026-12-09', endDate: '2026-12-13' }
-    expect(controlsSummary(days, MODELS, 'ukmo_seamless', 0, NOW)).toEqual({ window: 'Dec 9–13', model: 'UK Met Office' })
+    expect(controlsSummary(days, MODELS, 'ukmo_seamless', 0, NOW)).toEqual({ window: 'Dec 9–13', model: 'UK Met Office', more: '' })
     const across = { kind: 'days' as const, startDate: '2026-12-30', endDate: '2027-01-02' }
     expect(controlsSummary(across, MODELS, 'gfs_seamless', 0, new Date(2026, 11, 29)).window).toBe('Dec 30 2026–Jan 2 2027')
     const one = { kind: 'days' as const, startDate: '2026-12-12', endDate: '2026-12-12' }
@@ -43,8 +43,10 @@ describe('controlsSummary', () => {
     expect(controlsSummary({ kind: 'now' }, MODELS, 'gone_model', 0, NOW).model).toBe('gone_model')
   })
 
-  it('joins the two with a comma for the collapsed Forecast heading', () => {
-    expect(forecastSummary({ window: 'Dec 9–13', model: 'NOAA GFS' })).toBe('Dec 9–13, NOAA GFS')
+  // The same words as the bar, with the bar's dot (TJ, 2026-12-11).
+  it('joins the two with the dot for the collapsed Forecast heading', () => {
+    expect(forecastSummary({ window: 'Dec 9–13', model: 'NOAA GFS', more: '' })).toBe('Dec 9–13 · NOAA GFS')
+    expect(forecastSummary({ window: 'Dec 9–13', model: 'NOAA GFS', more: '+1' })).toBe('Dec 9–13 · NOAA GFS +1')
   })
 
   // One spelling of each arm's word: the calendar's segment reads it rather
@@ -67,8 +69,11 @@ describe('the Metrics summary', () => {
   // The models compared beside the ranking one follow its name, as the
   // model picker's closed field says them (TJ, 2026-12-11).
   it('counts the compared models after the model', () => {
-    expect(controlsSummary({ kind: 'now' }, MODELS, 'gfs_seamless', 1, NOW).model).toBe('NOAA GFS +1')
-    expect(forecastSummary(controlsSummary({ kind: 'now' }, MODELS, 'gfs_seamless', 2, NOW))).toBe('Current, NOAA GFS +2')
+    const summary = controlsSummary({ kind: 'now' }, MODELS, 'gfs_seamless', 1, NOW)
+    // The count is a part of its own, so the bar can cut a long name and keep it.
+    expect(summary).toMatchObject({ model: 'NOAA GFS', more: '+1' })
+    expect(modelWords(summary)).toBe('NOAA GFS +1')
+    expect(forecastSummary(controlsSummary({ kind: 'now' }, MODELS, 'gfs_seamless', 2, NOW))).toBe('Current · NOAA GFS +2')
     expect(controlsSummary({ kind: 'now' }, MODELS, 'gfs_seamless', 0, NOW).model).toBe('NOAA GFS')
   })
 })

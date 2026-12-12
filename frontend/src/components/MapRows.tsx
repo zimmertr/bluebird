@@ -4,8 +4,8 @@ import { IconMenu } from './icons'
 import { MenuButton } from './Menu'
 import { useCardChips } from '../hooks/useCardChips'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_MODEL, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MAP_SLOT } from '../styles'
-import { SUMMARY_DOT, type ControlsSummary } from '../utils/controlsSummary'
+import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MAP_SLOT } from '../styles'
+import { SUMMARY_DOT, modelWords, type ControlsSummary } from '../utils/controlsSummary'
 import type { Place, SearchView } from '../utils/geocode'
 import { legendRowVars } from '../utils/results/resultsSheet'
 
@@ -106,25 +106,26 @@ export default function MapRows({
   useTakeOrphanedFocus(controlsRef, !sidebarOpen)
 
   // The words the controls button shows after its ☰: the window, a middle
-  // dot, then the model, the dot and the model in quieter ink while the
-  // button is not lit (PR 1048; the dot TJ's, 2026-12-11). The button is
-  // named by `summaryName`, which says the window and the model without the
+  // dot, the model and the count of models compared beside it, the dot alone
+  // in quieter ink while the button is not lit (PR 1048; TJ, 2026-12-11). A
+  // long name is what gives way, and the count stays (`MAP_CHIP_SUMMARY_REST`).
+  // The button is named by `summaryName`, which says the words without the
   // dot, a mark a screen reader would only read out.
-  const modelInk = sidebarOpen ? MAP_CHIP_SUMMARY_MODEL.open : MAP_CHIP_SUMMARY_MODEL.rest
   const words = (
     <>
-      <span className={MAP_CHIP_SUMMARY_TEXT}>{controlsSummary.window}</span>{' '}
-      <span aria-hidden="true" className={modelInk}>
+      <span className={MAP_CHIP_SUMMARY_TEXT}>{controlsSummary.window}</span>
+      <span aria-hidden="true" className={sidebarOpen ? MAP_CHIP_SUMMARY_REST.dot.open : MAP_CHIP_SUMMARY_REST.dot.rest}>
         {SUMMARY_DOT}
-      </span>{' '}
-      <span className={modelInk}>{controlsSummary.model}</span>
+      </span>
+      <span className={MAP_CHIP_SUMMARY_REST.model}>{controlsSummary.model}</span>
+      {controlsSummary.more && <span className={MAP_CHIP_SUMMARY_REST.more}>{controlsSummary.more}</span>}
     </>
   )
   // Named with the words it shows after its verb, so the name a screen
   // reader hears holds the text a sighted reader sees (WCAG 2.5.3), which an
   // audit of a desk with the panel shut asks for now that a finished run
   // shuts it (record 0356).
-  const summaryName = `Open controls: ${controlsSummary.window} ${controlsSummary.model}`
+  const summaryName = `Open controls: ${controlsSummary.window} ${modelWords(controlsSummary)}`
   const toggleControls = sidebarOpen ? onCloseControls : onOpenControls
 
   // A desk's controls button is the search pill's left end (PR 1048, the

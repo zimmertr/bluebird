@@ -237,7 +237,7 @@ function ResultsTable({
     <div>
       {sharedWindow && (
         <p className={SHARED_WINDOW.line}>
-          Best windows mostly: <span className={SHARED_WINDOW.value}>{sharedWindow}</span>
+          <span className={SHARED_WINDOW.key}>Best windows mostly:</span> {sharedWindow}
         </p>
       )}
       {/* The table's base type is set once here so every cell inherits it and

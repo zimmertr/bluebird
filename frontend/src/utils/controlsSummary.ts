@@ -25,10 +25,15 @@ export const WHEN_ARM_LABEL: Readonly<Record<SelectionKind, string>> = {
  */
 export const SUMMARY_DOT = '·'
 
-/** What the controls are set to ask about, in two parts: the window and the model's name. */
+/**
+ * What the controls are set to ask about: the window, the model's name, and
+ * the count of models compared beside it (`+1`, or empty). The count is its
+ * own part so the bar can cut a long name and still show it (TJ, 2026-12-11).
+ */
 export interface ControlsSummary {
   window: string
   model: string
+  more: string
 }
 
 /**
@@ -49,18 +54,26 @@ export function controlsSummary(
   extra = 0,
   now: Date = new Date(),
 ): ControlsSummary {
-  const name = models.find((m) => m.id === modelId)?.label ?? modelId
-  const model = extra > 0 ? `${name} +${extra}` : name
+  const model = models.find((m) => m.id === modelId)?.label ?? modelId
+  const more = extra > 0 ? `+${extra}` : ''
   const local = selection.kind === 'days' ? selectionLocalWindow(selection, now) : null
-  if (local === null) return { window: WHEN_ARM_LABEL[selection.kind], model }
+  if (local === null) return { window: WHEN_ARM_LABEL[selection.kind], model, more }
   const startMs = Date.parse(local.start)
   const endMs = Date.parse(local.end)
-  return { window: shortWindow(startMs, endMs, isPointSample(startMs, endMs), now), model }
+  return { window: shortWindow(startMs, endMs, isPointSample(startMs, endMs), now), model, more }
 }
 
-/** The collapsed Forecast heading's line: the chip's two parts joined, `Dec 9–13, NOAA GFS`. */
+/** The model's name with its compared count, `NOAA GFS +1`, as the model picker's closed field reads. */
+export function modelWords(summary: ControlsSummary): string {
+  return summary.more ? `${summary.model} ${summary.more}` : summary.model
+}
+
+/**
+ * The collapsed Forecast heading's line, `Dec 9–13 · NOAA GFS`: the bar's
+ * words with the bar's dot, since it is the same summary (TJ, 2026-12-11).
+ */
 export function forecastSummary(summary: ControlsSummary): string {
-  return `${summary.window}, ${summary.model}`
+  return `${summary.window} ${SUMMARY_DOT} ${modelWords(summary)}`
 }
 
 /**

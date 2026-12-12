@@ -101,7 +101,7 @@ import {
   MENU_CHEVRON,
   MENU_TRIGGER,
   MAP_CHIP_MENU,
-  MAP_CHIP_SUMMARY_MODEL,
+  MAP_CHIP_SUMMARY_REST,
   MAP_CHIP_SUMMARY_TEXT,
   MAP_FAB_SLOT,
   ANALYZE_SPLIT,
@@ -5291,15 +5291,19 @@ describe('the light theme', () => {
     expect(MAP_CHIP_SUMMARY_TEXT).not.toMatch(/(^|[\s:])text-(?!left|right|center)/)
   })
 
-  // The model's name after the window on the summary chip (PR 1048) is the
-  // caption's quieter ink at rest, which clears 4.5:1 on the floating ground
-  // the chip stands on (the every-surface test below), and the chip's own ink
-  // while lit, where the soft ink would sit on the accent fill.
-  it("sets the summary chip's model in the caption's ink at rest and the chip's ink lit", () => {
-    expect(hex(MAP_CHIP_SUMMARY_MODEL.rest, 'text')).toBe(hex(TEXT.caption, 'text'))
-    expect(contrast(hex(MAP_CHIP_SUMMARY_MODEL.rest, 'text'), FLOATING)).toBeGreaterThanOrEqual(4.5)
-    expect(MAP_CHIP_SUMMARY_MODEL.open).not.toMatch(/(^|[\s:])text-(?!left|right|center)/)
-    expect(words(MAP_CHIP_SUMMARY_MODEL.rest)).toContain('flex-shrink-0')
+  // The summary's model takes the window's ink and only the dot between them
+  // steps back (TJ, 2026-12-11): the caption's quieter ink at rest, which
+  // clears 4.5:1 on the floating ground the chip stands on, and the chip's own
+  // ink while lit, where the soft ink would sit on the accent fill. The name
+  // gives way before the window, and the compared count never does.
+  it("sets the summary's dot alone in the caption's ink, and cuts the model's name first", () => {
+    expect(hex(MAP_CHIP_SUMMARY_REST.dot.rest, 'text')).toBe(hex(TEXT.caption, 'text'))
+    expect(contrast(hex(MAP_CHIP_SUMMARY_REST.dot.rest, 'text'), FLOATING)).toBeGreaterThanOrEqual(4.5)
+    expect(MAP_CHIP_SUMMARY_REST.dot.open).not.toMatch(/(^|[\s:])text-(?!left|right|center)/)
+    expect(MAP_CHIP_SUMMARY_REST.model).not.toMatch(/(^|[\s:])text-(?!left|right|center)/)
+    expect(words(MAP_CHIP_SUMMARY_REST.model)).toEqual(expect.arrayContaining(['min-w-0', 'truncate', 'shrink-[1000]']))
+    expect(words(MAP_CHIP_SUMMARY_REST.more)).toContain('flex-shrink-0')
+    expect(words(MAP_CHIP_SUMMARY_TEXT)).not.toContain('flex-shrink-0')
   })
 
   // Every text role on every surface it lands on, past 4.5:1.

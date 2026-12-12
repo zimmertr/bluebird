@@ -1090,6 +1090,10 @@ describe('a ranked card: the score', () => {
     const html = rankedHtml({ ...base, row: scored })
     expect(html).toContain(`background:${colorOnScale(46, SCORE_SCALE)};color:${scoreBadgeInk(46)}`)
     expect(markupText(html)).toContain(`46Best window${bestWindowLabel(day2, day2 + 2 * HOUR)}`)
+    // A key and its value, stepped as every row's are: the key semibold in
+    // the ink, the window regular in the label's colour (TJ, 2026-12-11).
+    expect(html).toContain('font-size:11px;font-weight:600;color:var(--popup-ink)">Best window</span>')
+    expect(html).toContain(`<span style="color:var(--popup-label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${bestWindowLabel(day2, day2 + 2 * HOUR)}`)
   })
 
   it('stands an info button beside the name, named for what it opens', () => {
