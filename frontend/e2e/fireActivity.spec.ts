@@ -58,7 +58,7 @@ for (const [name, width, height] of [
       })
       .toBe('pointer')
     await page.mouse.click(at.x, at.y)
-    const card = page.locator('.maplibregl-popup')
+    const card = page.locator('.maplibregl-popup:not([data-popup-leaving])')
     await expect(card).toHaveCount(1)
     // The pair at five decimals, read off the star the map drew, which can sit
     // a metre off the fixture's own numbers.

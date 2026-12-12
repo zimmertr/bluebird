@@ -22,7 +22,7 @@ const RING = '-121.9,47.4;-121.7,47.4;-121.7,47.55'
 // row flies the map and then pans it for the card, and the card rides along.
 async function centredCard(page: Page, name: string): Promise<Locator> {
   await page.getByRole('button', { name: `Center map on ${name}` }).click()
-  const card = page.locator('.maplibregl-popup').filter({ hasText: name })
+  const card = page.locator('.maplibregl-popup:not([data-popup-leaving])').filter({ hasText: name })
   await expect(card).toHaveCount(1)
   let last = ''
   await expect
@@ -74,11 +74,11 @@ async function measure(card: Locator) {
     const canvas = document.querySelector<HTMLElement>('.maplibregl-canvas')!
     const last = body.lastElementChild!.getBoundingClientRect()
     const isCut = (e: Element) => getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1
-    const title = el.querySelector('.maplibregl-popup-content strong')!
+    const title = el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content strong')!
     return {
-      card: box(el.querySelector('.maplibregl-popup-content')),
+      card: box(el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content')),
       body: box(body),
-      tip: box(el.querySelector('.maplibregl-popup-tip')),
+      tip: box(el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-tip')),
       map: box(canvas),
       scrolls: body.scrollHeight > body.clientHeight + 1,
       emptyBelow: body.getBoundingClientRect().bottom - last.bottom,
@@ -91,7 +91,7 @@ async function measure(card: Locator) {
       // The same for a surface under the card, across from its foot within
       // its width.
       under: (() => {
-        const card = el.querySelector('.maplibregl-popup-content')!.getBoundingClientRect()
+        const card = el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content')!.getBoundingClientRect()
         const gaps = [...document.querySelectorAll('[data-map-overlay]')]
           .map((o) => o.getBoundingClientRect())
           .filter((r) => r.width > 0 && r.height > 0 && r.left < card.right + 8 && r.right > card.left - 8 && r.top >= card.bottom)
@@ -99,7 +99,7 @@ async function measure(card: Locator) {
         return gaps.length ? Math.min(...gaps) : null
       })(),
       beside: (() => {
-        const card = el.querySelector('.maplibregl-popup-content')!.getBoundingClientRect()
+        const card = el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content')!.getBoundingClientRect()
         const gaps = [...document.querySelectorAll('[data-map-overlay]')]
           .map((o) => o.getBoundingClientRect())
           .filter((r) => r.width > 0 && r.height > 0 && r.top < card.bottom + 8 && r.bottom > card.top - 8)
@@ -108,9 +108,9 @@ async function measure(card: Locator) {
         return gaps.length ? Math.min(...gaps) : null
       })(),
       room: (() => {
-        const content = el.querySelector('.maplibregl-popup-content')!.getBoundingClientRect()
+        const content = el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content')!.getBoundingClientRect()
         const map = canvas.getBoundingClientRect()
-        const tip = el.querySelector('.maplibregl-popup-tip')!.getBoundingClientRect()
+        const tip = el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-tip')!.getBoundingClientRect()
         const header = content.height - body.getBoundingClientRect().height
         const below = tip.top < content.top
         return (below ? map.bottom - 8 - content.top : content.bottom - (map.top + 8)) - header
@@ -151,7 +151,7 @@ function widened(before: Awaited<ReturnType<typeof measure>>, after: Awaited<Ret
 // rows, the legend, the scale and the credits) the card's box reaches under.
 async function overlaid(card: Locator): Promise<number> {
   return card.evaluate((el) => {
-    const box = el.querySelector('.maplibregl-popup-content')!.getBoundingClientRect()
+    const box = el.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content')!.getBoundingClientRect()
     return [...document.querySelectorAll('[data-map-overlay]')]
       .map((o) => o.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0)
@@ -193,7 +193,7 @@ test('a drag on a card’s corner sizes it, and the next card opens at its own s
 
   // The size was that card's alone: the same row's card opens at the size it
   // first opened at, as a pinned chart card does.
-  await card.locator('.maplibregl-popup-close-button').click()
+  await card.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button').click()
   const next = await measure(await centredCard(page, DESTINATION_NAMES[0]))
   expect(Math.abs(next.card.width - before.card.width)).toBeLessThanOrEqual(1)
   expect(Math.abs(next.body.height - before.body.height)).toBeLessThanOrEqual(1)
@@ -227,7 +227,7 @@ test('a double click on a card’s corner puts it back at its opening size', asy
   expect(reset.cut).toEqual(before.cut)
 
   // The same row's card again opens at the size it first opened at.
-  await card.locator('.maplibregl-popup-close-button').click()
+  await card.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button').click()
   const again = await measure(await centredCard(page, DESTINATION_NAMES[0]))
   expect(Math.abs(again.card.width - before.card.width)).toBeLessThanOrEqual(1)
   expect(Math.abs(again.body.height - before.body.height)).toBeLessThanOrEqual(1)
@@ -345,7 +345,7 @@ test('a short card dragged down stands taller than what it holds', async ({ page
     })
     .toBe('pointer')
   await page.mouse.click(at.x, at.y)
-  const card = page.locator('.maplibregl-popup')
+  const card = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(card.getByText('Fire activity: Hotspot', { exact: true })).toBeVisible()
   // Read once the open's pan has settled.
   await page.waitForTimeout(600)

@@ -37,9 +37,9 @@ async function openMarkerCard(page: Page) {
   // The forecast folds once an analysis exists (record 0393): its grid is
   // what this measures, so it is opened first. Dispatched, because the
   // tutorial's spotlight stands over the map.
-  const fold = page.locator('.maplibregl-popup [data-card-fold="forecast"]')
+  const fold = page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-card-fold="forecast"]')
   if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.dispatchEvent('click')
-  await expect(page.locator('.maplibregl-popup [data-popup-body] table')).toBeVisible()
+  await expect(page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-popup-body] table')).toBeVisible()
   await groundLanded(page)
 }
 
@@ -47,14 +47,14 @@ async function openMarkerCard(page: Page) {
 // (#832), which would undo the widening below: wait until no bar stands in
 // the card for it (`pendingValue` in popupChrome.ts, whatever width it keeps).
 async function groundLanded(page: Page) {
-  await expect(page.locator('.maplibregl-popup [data-pending]')).toHaveCount(0)
+  await expect(page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-pending]')).toHaveCount(0)
 }
 
 /** Make the labels measure their widest, and put the widest numbers in. */
 async function widenToMac(page: Page, total: string) {
   await page.evaluate(
     ({ label, labelPx, widest, total }) => {
-      const body = document.querySelector<HTMLElement>('.maplibregl-popup [data-popup-body]')!
+      const body = document.querySelector<HTMLElement>('.maplibregl-popup:not([data-popup-leaving]) [data-popup-body]')!
       const probe = (text: string, style: string) => {
         const span = document.createElement('span')
         span.style.cssText = style
@@ -81,7 +81,7 @@ async function widenToMac(page: Page, total: string) {
       // A card keeps the width it opened at (TJ, 2026-11-04), and this one
       // opened on the demonstration's numbers: the hold comes off, so the
       // card measures as one that opened on the widest would, under its cap.
-      document.querySelector<HTMLElement>('.maplibregl-popup .maplibregl-popup-content')!.style.width = ''
+      document.querySelector<HTMLElement>('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content')!.style.width = ''
     },
     { label: MAC_WIDEST_LABEL, labelPx: MAC_WIDEST_LABEL_PX, widest: WIDEST, total },
   )
@@ -89,14 +89,14 @@ async function widenToMac(page: Page, total: string) {
 
 async function expectFits(page: Page) {
   const fit = await page.evaluate(({ label, labelPx }) => {
-    const body = document.querySelector<HTMLElement>('.maplibregl-popup [data-popup-body]')!
+    const body = document.querySelector<HTMLElement>('.maplibregl-popup:not([data-popup-leaving]) [data-popup-body]')!
     // The emulation took: the widest label now measures the Mac's width.
     const widest = [...body.querySelectorAll('th[scope="row"]')].find((th) => th.textContent === label)!
     const range = document.createRange()
     range.selectNodeContents(widest)
     const labelWidth = range.getBoundingClientRect().width
     const table = body.querySelector('table')!
-    const popup = document.querySelector<HTMLElement>('.maplibregl-popup')!
+    const popup = document.querySelector<HTMLElement>('.maplibregl-popup:not([data-popup-leaving])')!
     const pad = parseFloat(getComputedStyle(body).paddingLeft) + parseFloat(getComputedStyle(body).paddingRight)
     const wrapped = [...body.querySelectorAll('th[scope="row"]')]
       .filter((th) => {
@@ -136,7 +136,7 @@ test.describe('on a desktop', () => {
     await expect(cells).toHaveCount(0)
     await page.evaluate(() => {
       // The first row with a total: a metric with none leaves that cell empty.
-      const span = [...document.querySelectorAll('.maplibregl-popup [data-popup-body] tr')]
+      const span = [...document.querySelectorAll('.maplibregl-popup:not([data-popup-leaving]) [data-popup-body] tr')]
         .filter((tr) => tr.querySelector('th[scope="row"]') && tr.querySelectorAll('td').length === 4)
         .map((tr) => tr.querySelectorAll('td')[3].querySelector('span'))
         .find((s) => s !== null)

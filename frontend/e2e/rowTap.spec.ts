@@ -18,7 +18,7 @@ async function analyze(page: Page, phone: boolean) {
 test('a click on a row opens its popup, and its chart box does not, at 1280 px', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await analyze(page, false)
-  const popups = page.locator('.maplibregl-popup')
+  const popups = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   const row = resultRows(page).nth(1)
   await row.getByRole('checkbox').click()
   await expect(popups).toHaveCount(0)
@@ -39,7 +39,7 @@ test.describe('on a phone', () => {
     const name = (await row.getByRole('button', { name: /^Center map on / }).textContent())!.trim()
     await (await typeCell(page, row)).tap()
     await expect(page.getByRole('button', { name: 'Expand results' }).first()).toBeVisible()
-    await expect(page.locator('.maplibregl-popup')).toContainText(name)
+    await expect(page.locator('.maplibregl-popup:not([data-popup-leaving])')).toContainText(name)
   })
 
   // A finger has no hover to show the × beside the rank, so the row's remove
@@ -51,7 +51,7 @@ test.describe('on a phone', () => {
     const name = (await row.getByRole('button', { name: /^Center map on / }).textContent())!.trim()
     await expect(row.getByRole('button', { name: `Remove ${name}` })).toBeHidden()
     await (await typeCell(page, row)).tap()
-    const popup = page.locator('.maplibregl-popup')
+    const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
     // The card is the row's, or the remove below takes another one out.
     await expect(popup).toHaveCount(1)
     await expect(popup).toContainText(name)

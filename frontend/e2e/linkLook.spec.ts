@@ -18,7 +18,7 @@ async function analyze(page: Page) {
 // (`pendingValue` in popupChrome.ts, whatever width it keeps) before holding
 // on to a link.
 const groundLanded = (page: Page) =>
-  expect(page.locator('.maplibregl-popup [data-pending]')).toHaveCount(0)
+  expect(page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-pending]')).toHaveCount(0)
 
 const look = (el: Locator) =>
   el.evaluate((node) => {
@@ -54,7 +54,7 @@ test('at a desk a link is its text\'s colour and underlines on hover alone', asy
   // rests in a grey and takes the accent under the pointer, as its forecast
   // section's fold does (#832).
   await row.locator('td').nth(3).click()
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
   await groundLanded(page)
   const link = popup.locator('[data-popup-link]').first()
@@ -72,7 +72,7 @@ test('at a desk a link is its text\'s colour and underlines on hover alone', asy
   // The forecast's heading stands on the band the header wears (TJ,
   // 2026-11-03), and its fold rests in the same grey there.
   const backdrop = (el: Locator) => el.evaluate((node) => getComputedStyle(node).backgroundColor)
-  expect(await backdrop(fold.locator('..'))).toBe(await backdrop(popup.locator('.maplibregl-popup-content > div > div').first()))
+  expect(await backdrop(fold.locator('..'))).toBe(await backdrop(popup.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content > div > div').first()))
   await page.mouse.move(0, 0)
   const grey = await paint(page, 'var(--popup-label)')
   expect((await look(glyph)).color).toBe(grey)
@@ -96,7 +96,7 @@ test.describe('on a phone', () => {
     expect(await look(name)).toMatchObject({ line: 'underline', decoration: await paint(page, 'var(--ui-ink-soft)') })
     await (await typeCell(page, row)).tap()
     await groundLanded(page)
-    const link = page.locator('.maplibregl-popup [data-popup-link]').first()
+    const link = page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-popup-link]').first()
     await expect(link).toBeAttached()
     expect(await look(link)).toMatchObject({ line: 'underline', decoration: await paint(page, 'var(--popup-label)') })
   })

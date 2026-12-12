@@ -74,7 +74,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Analyze', exact: true }).click()
     await expectRanked(page)
     await resultRows(page).nth(1).locator('td').nth(3).click()
-    const popup = page.locator('.maplibregl-popup')
+    const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
     await expect(popup).toHaveCount(1)
 
     // The card's surface and ink are the panel's. Polled, because the map
@@ -90,7 +90,7 @@ for (const theme of ['dark', 'light'] as const) {
       probe.remove()
       return color
     })
-    const content = popup.locator('.maplibregl-popup-content')
+    const content = popup.locator('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content')
     await expect.poll(() => content.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(panel)
     const ink = await paint(page, 'var(--ui-ink)')
     await expect.poll(() => popup.evaluate((el) => getComputedStyle(el).color)).toBe(ink)
@@ -105,8 +105,8 @@ for (const theme of ['dark', 'light'] as const) {
     const place = () =>
       button.evaluate((el) => {
         const own = el.getBoundingClientRect()
-        const close = el.closest('.maplibregl-popup')!.querySelector('.maplibregl-popup-close-button')!.getBoundingClientRect()
-        const title = el.closest('.maplibregl-popup')!.querySelector('strong')!.getBoundingClientRect()
+        const close = el.closest('.maplibregl-popup:not([data-popup-leaving])')!.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button')!.getBoundingClientRect()
+        const title = el.closest('.maplibregl-popup:not([data-popup-leaving])')!.querySelector('strong')!.getBoundingClientRect()
         return {
           gap: Math.round(close.left - own.right),
           height: Math.round(own.height) === Math.round(close.height),

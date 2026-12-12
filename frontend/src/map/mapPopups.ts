@@ -45,6 +45,7 @@
  * is how this stays the one place, the way `styles.ts` is for the app's looks.
  */
 import { Popup } from 'maplibre-gl'
+import { enterPopup, leaveOnRemove, removeInstantly } from './popupMotion'
 import type * as maplibregl from 'maplibre-gl'
 import { mapCursor, pointTargetsToAsk, rankedTargets, type MapTarget } from '../utils/mapClick'
 import {
@@ -587,6 +588,9 @@ export function mountMapPopups(
     popup.getElement()?.querySelector('.maplibregl-popup-content')?.classList.add(...POPUP_FACE.split(' '))
     // Optional: a test's stub element takes no listeners.
     popup.getElement()?.addEventListener?.('wheel', wheelOver, { passive: false })
+    // It comes and goes as a menu does (record 0415).
+    enterPopup(popup.getElement())
+    leaveOnRemove(popup)
     board.track(popup, owner)
     return popup
   }
@@ -823,7 +827,8 @@ export function mountMapPopups(
       if (capped !== null) card = measure()
       const placed = placePopup(point, card, region, standing)
       if (placed.anchor !== 'top') {
-        popup.remove()
+        // Built again on its other side, not closed: nothing fades.
+        removeInstantly(popup)
         popup = build('bottom')
         applyCap()
       }

@@ -37,7 +37,7 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
 
   // The card of the first row says where its points went.
   await (await typeCell(page, resultRows(page).first())).click()
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
   // Its badge, its info button, and a row for each factor that took points
   // with what it took, which with the badge make a hundred (records 0366 and
@@ -89,7 +89,7 @@ test('a press on bare map stands a marker under its card', async ({ page }) => {
   const box = (await page.locator('.maplibregl-canvas').boundingBox())!
   const at = { x: box.x + box.width * 0.6, y: box.y + box.height * 0.5 }
   await page.mouse.click(at.x, at.y)
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
   await expect(popup.locator('strong').first()).toHaveText(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/)
   await expect.poll(spots).toBe(1)

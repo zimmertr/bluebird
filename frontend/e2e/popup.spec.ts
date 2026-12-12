@@ -34,7 +34,7 @@ test('a popup clears the forecast player, and the next analysis closes it', asyn
   await expect(bar).toBeVisible()
 
   await page.getByRole('button', { name: /^Center map on / }).first().click()
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
   // The camera flies and then pans for the card, so the boxes are read once
   // they have settled.
@@ -62,7 +62,7 @@ test('an open popup marks whichever number the panel ranks by', async ({ page })
   await page.getByRole('button', { name: 'Analyze' }).click()
   await expectRanked(page)
   await page.getByRole('button', { name: /^Center map on / }).first().click()
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
   // The forecast folds once an analysis exists (record 0393); its grid is
   // what this reads.
