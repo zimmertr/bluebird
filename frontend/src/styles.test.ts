@@ -129,6 +129,7 @@ import {
   PANEL_SECTIONS,
   MAP_EDGE,
   PROSE,
+  SCORE_INFO_CARD,
   SCORE_RULE,
   RADIUS,
   SURFACE_CARD,
@@ -491,6 +492,15 @@ describe('the reading tier', () => {
     expect(SCORE_RULE.card.heading).toBe(TEXT.subheading)
     expect(sizes(SCORE_RULE.card.body)).toEqual(sizes(TEXT.caption))
     expect(sizes(SCORE_RULE.card.heading)).toEqual(sizes(TEXT.control))
+  })
+
+  // The score's info card wears the marker card's head band, as the chart's
+  // card does (TJ, 2026-12-11; record 0386): the same fill, rule and shade,
+  // and it clips to the menu card's corners so the band follows them.
+  it("heads the score's info card with the chart card's band", () => {
+    const band = ['bg-band', 'border-b', 'border-rule', 'shadow-[0_1px_3px_var(--scroll-shade)]']
+    for (const recipe of [CHART_CARD.head, SCORE_INFO_CARD.head]) expect(words(recipe)).toEqual(expect.arrayContaining(band))
+    expect(words(SCORE_INFO_CARD.card)).toEqual(expect.arrayContaining(['overflow-hidden', 'rounded-[inherit]']))
   })
 
   it('gives each role at most one size, and no two roles the same recipe', () => {

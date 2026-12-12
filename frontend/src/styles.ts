@@ -210,6 +210,17 @@ export const PROSE = {
 } as const
 
 /**
+ * The marker card's header band (record 0215), as the app's own cards draw
+ * it: the band fill halfway from the panel to the raised step, over the
+ * panel's rule and the 0 1px 3px shade the scroll shadows wear, so a card
+ * the app draws and a card the map draws read as one family. The chart's
+ * hover card wears it (`CHART_CARD.head`), and so does the score's info card
+ * (`SCORE_INFO_CARD.head`, TJ 2026-12-11; record 0386), which was flat until
+ * then beside the marker card it explains.
+ */
+const CARD_HEAD_BAND = 'bg-band border-b border-rule shadow-[0_1px_3px_var(--scroll-shade)]'
+
+/**
  * The line over the results table naming the best window most rows share
  * (record 0367), `Best windows mostly: Sat, 8 AM to 4 PM`, at the table's
  * 12px. It follows the rule every "key: value" line follows, the marker
@@ -236,6 +247,20 @@ export const SHARED_WINDOW = {
 export const SCORE_RULE = {
   page: { body: PROSE.body },
   card: { body: TEXT.control, heading: TEXT.subheading },
+} as const
+
+/**
+ * The score's info card on a desk's map (record 0366), built like the marker
+ * card it explains (TJ, 2026-12-11; record 0386): a head band carrying the
+ * score's name and the framed ×, then the rule under it. The card clips to
+ * the menu card's corners, so the band's top corners follow them. A phone's
+ * sheet carries its own heading and close, so it takes the rule alone.
+ */
+export const SCORE_INFO_CARD = {
+  card: 'w-72 max-w-full overflow-hidden rounded-[inherit]',
+  head: `${CARD_HEAD_BAND} flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5`,
+  body: 'flex flex-col gap-2 p-3',
+  sheet: 'flex flex-col gap-2 w-full px-2',
 } as const
 
 /**
@@ -1638,7 +1663,7 @@ export const CHART_PLOT_TOUCH = 'touch-pan-y'
  */
 export const CHART_CARD = {
   card: `bg-panel border border-frame ${RADIUS.surface} ${ELEVATION.overlay} overflow-hidden`,
-  head: 'bg-band border-b border-rule shadow-[0_1px_3px_var(--scroll-shade)] px-2.5 pt-2 pb-[7px] text-[13px] font-semibold text-ink-strong',
+  head: `${CARD_HEAD_BAND} px-2.5 pt-2 pb-[7px] text-[13px] font-semibold text-ink-strong`,
   body: 'px-2.5 pt-1.5 pb-2',
   // The heads in the results table's type (`TABLE.head`), one header style
   // across the table, the marker popup and the card (TJ 2026-10-30).

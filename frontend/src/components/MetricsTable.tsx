@@ -442,14 +442,17 @@ export default function MetricsTable({
             columns of the grid in step; it is what tells the two wide
             controls above from the table below now that no rule may (TJ,
             2026-09-14). */}
-        {/* What the score is, over the score's row in the cell the box
-            headings leave empty: the row itself has no room beside
-            `Bluebird score` (the maintainer, 2026-12-10; record 0366). The
-            glyph stands over the radio. */}
+        {/* What the score is. At a desk it stands beside `Bluebird score`,
+            where the 392px card left room for it (TJ, 2026-12-11; record
+            0386); a phone's panel, at most 360px, has none, so there it
+            stands over the radio in the cell the box headings leave empty
+            (the maintainer, 2026-12-10; record 0366). */}
         <div className={`flex col-span-2 ${METRIC_HEAD_GAP}`}>
-          <span className="-ml-1">
-            <ScoreInfoButton sheet={phone} />
-          </span>
+          {phone && (
+            <span className="-ml-1">
+              <ScoreInfoButton sheet />
+            </span>
+          )}
         </div>
         {EDGES.map(([edge, aggregate]) => (
           <span
@@ -468,16 +471,21 @@ export default function MetricsTable({
             picks the trip length, which re-scores the held hours and fetches
             nothing. */}
         <div className={`flex min-w-0 items-center ${METRIC_LABEL_PITCH} ${pointSample ? 'col-span-2' : ''}`}>
-          <label className={`${CHOICE_ROW} min-w-0 flex-1`}>
-            <input
-              type="radio"
-              name="sort_metric"
-              checked={byScore}
-              onChange={onRankByScore}
-              className={CHOICE_INPUT}
-            />
-            <span className="truncate">{SCORE_COL.label}</span>
-          </label>
+          {/* The (i) beside the name and outside its label, so a press on it
+              never picks the score. */}
+          <span className="flex min-w-0 flex-1 items-center gap-1">
+            <label className={`${CHOICE_ROW} min-w-0`}>
+              <input
+                type="radio"
+                name="sort_metric"
+                checked={byScore}
+                onChange={onRankByScore}
+                className={CHOICE_INPUT}
+              />
+              <span className="truncate">{SCORE_COL.label}</span>
+            </label>
+            {!phone && <ScoreInfoButton />}
+          </span>
           {chartToggle('score', SCORE_COL.label, false)}
         </div>
         {!pointSample && (

@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { SCORE_NOUN } from '../metrics'
-import { CARD_FOLD, ICON_ACTION, ICON_FRAMED, SCORE_RULE } from '../styles'
+import { CARD_FOLD, ICON_ACTION, ICON_FRAMED, SCORE_INFO_CARD, SCORE_RULE } from '../styles'
 import Menu from './Menu'
 import ScoreRule from './ScoreRule'
 import { SCORE_INFO_LABEL } from '../utils/destinationCard'
@@ -46,17 +46,24 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
       closing={closing}
       sheet={sheet ? { heading: SCORE_NOUN, onClose: () => onOpenChange(false) } : undefined}
     >
-      <div className={`flex flex-col gap-2 ${sheet ? 'w-full px-2' : 'w-72 max-w-full p-3'}`}>
-        {!sheet && (
-          <div className="flex items-center justify-between gap-2">
+      {sheet ? (
+        <div className={SCORE_INFO_CARD.sheet}>
+          <ScoreRule tier="card" link />
+        </div>
+      ) : (
+        // The marker card's head band, its name and × on it (record 0386).
+        <div className={SCORE_INFO_CARD.card}>
+          <div className={SCORE_INFO_CARD.head}>
             <p className={SCORE_RULE.card.heading}>{SCORE_NOUN}</p>
             <button type="button" aria-label="Close" onClick={close} className={ICON_FRAMED.button}>
               <IconClose size={ICON_FRAMED.glyph} />
             </button>
           </div>
-        )}
-        <ScoreRule tier="card" link />
-      </div>
+          <div className={SCORE_INFO_CARD.body}>
+            <ScoreRule tier="card" link />
+          </div>
+        </div>
+      )}
     </Menu>
   )
 }

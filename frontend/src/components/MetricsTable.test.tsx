@@ -87,13 +87,24 @@ describe('MetricsTable', () => {
 
   // A desk picks the aggregate from the one menu's card (record 0201), and a
   // phone from the same menu's sheet (record 0252). Both name the choice alike.
-  // The score's (i) stands over the score's row, in the cell the box
-  // headings leave empty (record 0366): the row has no room for it beside
-  // the score's name.
-  it("opens the score's rule from the (i) over the score's row", async () => {
+  // The score's (i) stands beside the score's name at a desk (record 0386),
+  // outside the radio's label, and over the score's row on a phone, whose
+  // narrower panel has no room beside the name (record 0366).
+  it("opens the score's rule from the (i) beside the score's name at a desk", async () => {
     const { user } = render(<MetricsTable {...props()} />)
-    await user.click(screen.getByRole('button', { name: 'About the Bluebird score' }))
+    const info = screen.getByRole('button', { name: 'About the Bluebird score' })
+    const name = screen.getByRole('radio', { name: 'Bluebird score' }).closest('label')!
+    expect(name.nextElementSibling).toBe(info)
+    expect(name.contains(info)).toBe(false)
+    await user.click(info)
     expect(screen.getByRole('link', { name: 'Scoring page' })).toBeTruthy()
+  })
+
+  it("stands the score's (i) over its row on a phone", () => {
+    render(<MetricsTable {...props({ phone: true })} />)
+    const info = screen.getByRole('button', { name: 'About the Bluebird score' })
+    const name = screen.getByRole('radio', { name: 'Bluebird score' }).closest('label')!
+    expect(name.nextElementSibling).not.toBe(info)
   })
 
   it('ranks by a new aggregate from the menu', async () => {
