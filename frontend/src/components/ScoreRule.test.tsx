@@ -23,17 +23,29 @@ describe('ScoreRule', () => {
     expect(screen.getByRole('link', { name: 'Scoring page' }).getAttribute('href')).toBe(SCORING_PATH)
   })
 
-  // The card says what the score cannot see, where every score's (i) opens
-  // it; the page lists each in a section of its own (record 0387).
-  it('says what the score does not read on the card, and leaves it to the page there', () => {
+  // The card says what the score cannot see, over its table, where every
+  // score's (i) opens it; the page lists each in a section of its own
+  // (records 0387 and 0394).
+  it('says what the score does not read over the card\'s table, and leaves it to the page there', () => {
     const { unmount } = render(<ScoreRule />)
     expect(screen.queryByText(SCORE_LIMITS_TEXT)).toBeNull()
     unmount()
     render(<ScoreRule tier="card" link />)
-    expect(screen.getByText(SCORE_LIMITS_TEXT).className).toBe(SCORE_RULE.card.body)
+    const line = screen.getByText(SCORE_LIMITS_TEXT)
+    expect(line.className).toBe(SCORE_RULE.card.body)
+    expect(line.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(SCORE_LIMITS_TEXT).toBe(
-      'The score reads the weather alone, not avalanche danger, snow on the ground or trail conditions.',
+      'The Bluebird score is based solely on weather. Before entering the backcountry, evaluate avalanche danger, trail conditions and snow coverage.',
     )
+  })
+
+  // The way to the page is the card's footer, italic in the quieter ink,
+  // under the table (record 0394).
+  it('ends the card on the way to the page as an italic footer', () => {
+    render(<ScoreRule tier="card" link />)
+    const footer = screen.getByRole('link', { name: 'Scoring page' }).parentElement!
+    expect(footer.className).toContain(SCORE_RULE.card.footer)
+    expect(screen.getByRole('table').compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   // The page reads at its own size, the (i)'s card at a map menu's (TJ,

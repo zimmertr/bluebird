@@ -490,6 +490,7 @@ describe('the reading tier', () => {
     expect(SCORE_RULE.page.body).toBe(PROSE.body)
     expect(SCORE_RULE.card.body).toBe(TEXT.control)
     expect(SCORE_RULE.card.heading).toBe(TEXT.subheading)
+    expect(SCORE_RULE.card.footer).toBe(TEXT.helper)
     expect(sizes(SCORE_RULE.card.body)).toEqual(sizes(TEXT.caption))
     expect(sizes(SCORE_RULE.card.heading)).toEqual(sizes(TEXT.control))
   })

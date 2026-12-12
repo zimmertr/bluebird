@@ -10,16 +10,16 @@ export const SCORE_RULE_TEXT =
   'A score of 100 is a Bluebird day: clear, calm, dry, mild, and with clean air. If your destination is cloudy, windy, rainy, snowy, smoky, too cold or too hot, points are taken away. The score averages the best stretch of daylight in your forecast window.'
 
 /**
- * What the score cannot see, said wherever the score is explained (TJ,
- * 2026-12-11; record 0387). The Scoring page lists each one in full; the
- * card says it in one line, because a score that reads 95 on the first clear
- * day after a storm is the day avalanche danger is often highest, and a
- * reader who never opens the page must still hear it. `avalanche danger`
- * leaves the line once the score reads it (#1062), and `snow on the ground`
- * once an activity's score does (#1055).
+ * What the score cannot see, as a safety line over the card's table, in the
+ * maintainer's words (TJ, 2026-12-11; records 0387 and 0394). The Scoring
+ * page lists each one in full; the card says it in one line, because a score
+ * that reads 95 on the first clear day after a storm is the day avalanche
+ * danger is often highest, and a reader who never opens the page must still
+ * hear it. `avalanche danger` leaves the line once the score reads it
+ * (#1062), and `snow coverage` once an activity's score does (#1055).
  */
 export const SCORE_LIMITS_TEXT =
-  'The score reads the weather alone, not avalanche danger, snow on the ground or trail conditions.'
+  'The Bluebird score is based solely on weather. Before entering the backcountry, evaluate avalanche danger, trail conditions and snow coverage.'
 
 /** The three columns of the table, from what costs nothing to what costs everything. */
 const HEADS = ['Fine', 'Serious', 'Dangerous'] as const
@@ -43,6 +43,7 @@ export default function ScoreRule({ tier = 'page', link = false }: { tier?: 'pag
       <p className={body}>
         A serious problem takes {SERIOUS_LOSS} points from an hour. A dangerous one takes all {DANGEROUS_LOSS}.
       </p>
+      {link && <p className={body}>{SCORE_LIMITS_TEXT}</p>}
       <table className={`w-full ${TEXT.caption}`}>
         <thead>
           <tr className={`border-b ${SURFACE_DIVIDER}`}>
@@ -67,13 +68,13 @@ export default function ScoreRule({ tier = 'page', link = false }: { tier?: 'pag
           ))}
         </tbody>
       </table>
-      {link && <p className={body}>{SCORE_LIMITS_TEXT}</p>}
       {link && (
         // A sentence with its link inside it, the maintainer's words
         // (2026-12-11), so the link wears the in-sentence role, underlined at
-        // rest. A new tab, as the footer's pages open, so reading it never
-        // costs the reader their report.
-        <p className={TEXT.control}>
+        // rest, standing as the card's footer under a rule (record 0394). A
+        // new tab, as the footer's pages open, so reading it never costs the
+        // reader their report.
+        <p className={`border-t ${SURFACE_DIVIDER} pt-2 ${SCORE_RULE.card.footer}`}>
           More on the{' '}
           <a href={SCORING_PATH} target="_blank" rel="noreferrer" className={LINK}>
             Scoring page

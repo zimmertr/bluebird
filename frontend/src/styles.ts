@@ -242,11 +242,14 @@ export const SHARED_WINDOW = {
  * the page's 14px in the card too, a size over the table and the link under
  * it and over every other menu, because the one component took the page's
  * roles wherever it stood. The card's name is a named sub-block's, the size
- * of the words under it and set apart by its weight.
+ * of the words under it and set apart by its weight. The card ends on its
+ * way to the Scoring page as a footer in the italic helper's quieter ink,
+ * since it qualifies the card rather than adding to it (TJ, PR 1048,
+ * 2026-12-11; record 0394); the rule over it is the component's.
  */
 export const SCORE_RULE = {
   page: { body: PROSE.body },
-  card: { body: TEXT.control, heading: TEXT.subheading },
+  card: { body: TEXT.control, heading: TEXT.subheading, footer: TEXT.helper },
 } as const
 
 /**
