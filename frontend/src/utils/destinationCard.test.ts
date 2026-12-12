@@ -54,7 +54,7 @@ import {
   WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from './popup/popupChrome'
-import { SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
+import { SCORE_LOSS_COLOR, SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
 import { bestWindowLabel } from './score/bestWindow'
 import { WARNING_MARK } from './fireProximity'
 import { SLOPE_BANDS } from './slopeAngle'

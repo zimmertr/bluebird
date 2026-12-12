@@ -43,7 +43,6 @@ import { SCORE_LOSS_COLOR, SCORE_SCALE, colorOnScale, scoreBadgeInk } from './co
 import { BEST_WINDOW, bestWindowLabel } from './score/bestWindow'
 import { stripDays } from './score/scoreStrip'
 import { SCORE_PARTS } from './score/windowScore'
-import { UNAVAILABLE } from './unavailableCell'
 import { type BasemapPoi, FEET_PER_METER, placeToPoi, poiToPlace } from './basemapPoi'
 import { caltopoUrl } from './caltopoUrl'
 import type { PendingDestination } from './customList'
