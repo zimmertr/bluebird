@@ -658,6 +658,15 @@ export interface CardSection {
   layer: string
   /** What is there, after the layer and a colon: `Bolt Creek`. Markup the caller escaped; none for a heading that is the layer alone. */
   name?: string
+  /**
+   * What the section is set to, after the layer and a colon while it is
+   * folded and gone while it is open, as a section of the controls card
+   * reads (`PanelSection`, record 0417): the score, `15`, and the model,
+   * `NOAA GFS`, which the open body shows in full. A layer's `name` is the
+   * reading itself, which no body repeats, so it stands either way. Markup
+   * the caller escaped.
+   */
+  summary?: string
   /** Whether it is a warning (`PointSection.warning`): the amber band and the warning mark. */
   warning?: boolean
   /** Where the name links out, and what a screen reader hears for the glyph. */
@@ -722,14 +731,14 @@ export function sectionHeading(layer: string, name?: string): string {
  * `FOLDED_START` and `FOLDED_END`, which a node test drops to read what is
  * shown.
  */
-export function cardSection({ key, layer, name, warning = false, link = null, info = null, open, body }: CardSection): string {
+export function cardSection({ key, layer, name, summary, warning = false, link = null, info = null, open, body }: CardSection): string {
   const fill = warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR
   const mark = warning ? `<span style="${WARNING_SLOT}">${WARNING_MARK}</span>` : ''
   // With an info button the name keeps its own width and the button stands
   // right after it, the fold still at the band's far edge. The button's box
   // pulls back over the row's gap, so its glyph stands a space's width after
   // the name, inside the box's own padding (record 0387).
-  const text = `<div style="${info ? 'flex:0 1 auto' : 'flex:1'};min-width:0;${ONE_LINE}">${sectionHeading(layer, name)}</div>`
+  const text = `<div style="${info ? 'flex:0 1 auto' : 'flex:1'};min-width:0;${ONE_LINE}">${sectionHeading(layer, name ?? (open ? undefined : summary))}</div>`
   const about = info
     ? `<button type="button" ${info.attr} data-popup-glyph class="${CARD_FOLD}" aria-label="${info.label}" ` +
       `style="color:${HEADER_ICON_COLOR};margin-left:-6px;margin-right:auto">${infoMarkup()}</button>`

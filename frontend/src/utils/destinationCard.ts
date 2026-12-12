@@ -232,8 +232,8 @@ function spotNamed(name: string, lat: number, lon: number): boolean {
 /**
  * The name, its link out, and the facts under it, for every subject but a
  * spot. `modelOnBand` keeps a comparison row's model line on the band only
- * while no forecast section names the model under it, so a card never says
- * the model twice.
+ * while no folded forecast section names the model under it, so a card
+ * never says the model twice and always says it once (record 0417).
  */
 function placeHeader(s: Exclude<CardSubject, { kind: 'spot' }>, view: CardView, modelOnBand = true) {
   const states = view.usStates ?? null
@@ -352,7 +352,8 @@ export const SCORE_INFO_LABEL = 'About the Bluebird score'
 
 /**
  * A ranked row's score and where its points went, over its forecast (records
- * 0361 and 0366). The heading is the score's name with its info button. The
+ * 0361 and 0366). The heading is the score's name with its info button, and
+ * folded the score after a colon (record 0417). The
  * body opens on the score as a badge in its own colour beside the best
  * window, then a strip of every daylight hour with that stretch underlined,
  * then the bar a hundred wide that the score and each factor's lost points
@@ -372,6 +373,7 @@ function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardVie
   return cardSection({
     key: SCORE_SECTION,
     layer: SCORE_NOUN,
+    summary: String(score),
     info: { attr: SCORE_INFO_ATTR, label: SCORE_INFO_LABEL },
     open: sectionOpen(SCORE_SECTION, view.folds, view.analyzedAtMs != null),
     body:
@@ -406,9 +408,10 @@ function rankedGrid(row: DestinationResult, view: CardView): string {
 }
 
 /**
- * A ranked row's forecast as the card's last section: `Forecast: GFS
- * Seamless`, the model the numbers came from (a comparison row's own, or the
- * one model that answered every row), and the grid. When the report was
+ * A ranked row's forecast as the card's last section: `Forecast`, and
+ * folded `Forecast: GFS Seamless`, the model the numbers came from (a
+ * comparison row's own, or the one model that answered every row), and the
+ * grid. When the report was
  * analyzed is the card's footer since record 0366, under this section and the
  * score's. Nothing with no column to show.
  */
@@ -419,7 +422,7 @@ function forecastSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: Card
   return cardSection({
     key: FORECAST_SECTION,
     layer: FORECAST_HEADING,
-    ...(model ? { name: escapeHtml(model) } : {}),
+    ...(model ? { summary: escapeHtml(model) } : {}),
     open: sectionOpen(FORECAST_SECTION, view.folds, view.analyzedAtMs != null),
     body: grid,
   })
@@ -514,7 +517,7 @@ export function destinationPopupHtml(s: CardSubject, view: CardView = {}): strin
           link: { href: caltopoUrl(at.lat, at.lon, view.mapZoom), label: 'Open in CalTopo' },
           meta: metaBand([pointFacts(String(TYPE_COL.format!(SPOT_KIND)), at.lat, at.lon, GROUND, view)]),
         }
-      : placeHeader(s, view, forecast === null)
+      : placeHeader(s, view, forecast === null || sectionOpen(FORECAST_SECTION, view.folds, view.analyzedAtMs != null))
   // The score stands over the forecast it was made from (record 0359), under
   // whatever the layers say about the point.
   const score = s.kind === 'ranked' ? scoreSection(s, view) : null

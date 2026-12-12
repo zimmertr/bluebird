@@ -752,6 +752,20 @@ describe('cardSection', () => {
   const band = (popup: HTMLElement) => popup.firstElementChild as HTMLElement
   const headingText = (popup: HTMLElement) => fold(popup).parentElement!.querySelector('div') as HTMLElement
 
+  // A summary is what the section holds, said only while it is folded, as a
+  // section of the controls card reads; a name is the reading itself and
+  // stands either way (record 0417).
+  it('says a summary after a colon while folded and nothing of it while open', () => {
+    const summed = (open: boolean) => {
+      cleanup()
+      return mount(cardSection({ key: 'forecast', layer: 'Forecast', summary: 'NOAA GFS', open, body: '' }))
+    }
+    expect(headingText(summed(false)).textContent).toBe('Forecast: NOAA GFS')
+    expect(headingText(summed(true)).textContent).toBe('Forecast')
+    expect(headingText(section({ open: false })).textContent).toBe('Active wildfire: Bolt Creek')
+    expect(headingText(section({ open: true })).textContent).toBe('Active wildfire: Bolt Creek')
+  })
+
   // The layer's word and its colon at the heading weight, the name after it
   // regular, both in the ink, on one line cut with an ellipsis (TJ,
   // 2026-11-03).

@@ -992,22 +992,35 @@ describe("a card's sections", () => {
 describe("a ranked card's forecast section", () => {
   const heading = (layer: string, name?: string) => `>${sectionHeading(layer, name)}</div>`
 
-  it("names a comparison row's own model, or the one model that answered every row", () => {
+  // Folded, the heading says what the section holds after a colon, and open
+  // it is the word alone, as a section of the controls card reads (record
+  // 0417).
+  const shut = new Map([[FORECAST_SECTION, false]])
+  it("names a comparison row's own model, or the one model that answered every row, while folded", () => {
     const compared = { ...row, modelId: 'ecmwf_ifs025', modelLabel: 'ECMWF IFS' } as ModelRow
-    expect(rankedHtml({ ...base, row: compared, modelFallbackLabel: 'GFS Seamless' })).toContain(heading('Forecast', 'ECMWF IFS'))
-    expect(rankedHtml({ ...base, modelFallbackLabel: 'GFS Seamless' })).toContain(heading('Forecast', 'GFS Seamless'))
+    expect(rankedHtml({ ...base, row: compared, modelFallbackLabel: 'GFS Seamless', folds: shut })).toContain(heading('Forecast', 'ECMWF IFS'))
+    expect(rankedHtml({ ...base, modelFallbackLabel: 'GFS Seamless', folds: shut })).toContain(heading('Forecast', 'GFS Seamless'))
+  })
+
+  it('is the word alone while open', () => {
+    const html = rankedHtml({ ...base, modelFallbackLabel: 'GFS Seamless', folds: new Map([[FORECAST_SECTION, true]]) })
+    expect(html).toContain(heading('Forecast'))
+    expect(html).not.toContain('Forecast:')
   })
 
   // A comparison shows the Model column, whose label used to stand on the
   // band; the forecast heading names it now, so the band drops it rather
   // than say the model twice (#832). With no forecast section to name it,
   // the band keeps the line.
-  it("says a comparison row's model once, in the forecast heading, and on the band only without one", () => {
+  it("says a comparison row's model once, in the folded forecast heading, and on the band otherwise", () => {
     const compared = { ...row, modelId: 'ecmwf_ifs025', modelLabel: 'ECMWF IFS' } as ModelRow
     const columns = [...WINDOW_COLS, MODEL_COL]
-    const html = rankedHtml({ ...base, row: compared, columns })
+    const html = rankedHtml({ ...base, row: compared, columns, folds: shut })
     expect(html.slice(0, html.indexOf(POPUP_BODY_ATTR))).not.toContain('ECMWF IFS')
     expect(html).toContain(heading('Forecast', 'ECMWF IFS'))
+    const open = rankedHtml({ ...base, row: compared, columns, folds: new Map([[FORECAST_SECTION, true]]) })
+    expect(open).toContain('<div>ECMWF IFS</div>')
+    expect(open).not.toContain('Forecast:')
     const bare = rankedHtml({ ...base, row: compared, columns: [MODEL_COL] })
     expect(bare).toContain('<div>ECMWF IFS</div>')
     expect(bare).not.toContain('Forecast')
@@ -1084,6 +1097,16 @@ describe('a ranked card: the score', () => {
     score_hours: [10, 20, 30, 50, 42, 15],
     score_lit: times.map(() => true),
   }
+
+  // Open the heading is the score's name alone and folded the score follows
+  // it after a colon, as a section of the controls card reads (record 0417).
+  it('says the score after the name while folded', () => {
+    const shut = rankedHtml({ ...base, row: scored, folds: new Map([[SCORE_SECTION, false]]) })
+    expect(shut).toContain(`>${sectionHeading('Bluebird score', '46')}</div>`)
+    const open = rankedHtml({ ...base, row: scored, folds: new Map([[SCORE_SECTION, true]]) })
+    expect(open).toContain(`>${sectionHeading('Bluebird score')}</div>`)
+    expect(open).not.toContain('Bluebird score:')
+  })
 
   it('heads a section with the score, over the forecast', () => {
     const html = rankedHtml({ ...base, row: scored })

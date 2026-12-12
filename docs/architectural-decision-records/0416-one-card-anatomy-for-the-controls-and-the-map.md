@@ -1,6 +1,6 @@
 # 0416. One card anatomy for the controls and the map
 
-- Status: Accepted; amends [0407](0407-the-theme-button-sits-with-the-footer-links.md) (where a desk's theme button stands), [0222](0222-one-card-one-close-one-type-ramp.md) and [0266](0266-every-card-is-a-stack-of-foldable-layer-sections.md) (a map card's sides, section headings and foot)
+- Status: Accepted; amends [0407](0407-the-theme-button-sits-with-the-footer-links.md) (where a desk's theme button stands), [0222](0222-one-card-one-close-one-type-ramp.md) and [0266](0266-every-card-is-a-stack-of-foldable-layer-sections.md) (a map card's sides, section headings and foot); amended by a map card's section says what it holds while folded, record [0417](0417-a-map-card-section-says-what-it-holds-while-folded.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: the controls card and a marker's card "are close, but not the same", which read as careless. Bring the marker card's header background and edging to the controls card's header, keep the controls card's larger bold title and its subtitle, move the theme button to where a marker card's × stands, bring the controls card's section heading decisions (record 0411) to the marker cards, 16px sides and 12px corners on both, a ruled foot on both, and one interface in code. Asked whether a single React component was the better design, he chose one style object now and the React component later
 - Issues and PRs: PR #1048
