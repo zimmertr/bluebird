@@ -87,9 +87,8 @@ describe('MetricsTable', () => {
 
   // A desk picks the aggregate from the one menu's card (record 0201), and a
   // phone from the same menu's sheet (record 0252). Both name the choice alike.
-  // The score's (i) stands beside the score's name at a desk (record 0386),
-  // outside the radio's label, and over the score's row on a phone, whose
-  // narrower panel has no room beside the name (record 0366).
+  // The score's (i) stands beside the score's name at both widths (records
+  // 0386 and 0414), outside the radio's label.
   it("opens the score's rule from the (i) beside the score's name at a desk", async () => {
     const { user } = render(<MetricsTable {...props()} />)
     const info = screen.getByRole('button', { name: 'About the Bluebird score' })
@@ -100,11 +99,12 @@ describe('MetricsTable', () => {
     expect(screen.getByRole('link', { name: 'Scoring page' })).toBeTruthy()
   })
 
-  it("stands the score's (i) over its row on a phone", () => {
+  it("stands the score's (i) beside its name on a phone too", () => {
     render(<MetricsTable {...props({ phone: true })} />)
     const info = screen.getByRole('button', { name: 'About the Bluebird score' })
     const name = screen.getByRole('radio', { name: 'Bluebird score' }).closest('label')!
-    expect(name.nextElementSibling).not.toBe(info)
+    expect(name.nextElementSibling).toBe(info)
+    expect(screen.getAllByRole('button', { name: 'About the Bluebird score' })).toHaveLength(1)
   })
 
   it('ranks by a new aggregate from the menu', async () => {

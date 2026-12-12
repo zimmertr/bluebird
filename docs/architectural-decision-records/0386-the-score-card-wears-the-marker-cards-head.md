@@ -1,6 +1,6 @@
 # 0386. The score's info card wears the marker card's head, and its (i) stands beside the name at a desk
 
-- Status: Accepted; amends [0366](0366-the-card-explains-the-score-and-a-scoring-page-has-the-rule.md) (the info card's look and the Metrics (i)'s place)
+- Status: Accepted; amends [0366](0366-the-card-explains-the-score-and-a-scoring-page-has-the-rule.md) (the info card's look and the Metrics (i)'s place); amended by the phone's (i) standing beside the name, record [0414](0414-the-phones-score-i-stands-beside-the-name.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, from the round two plan page: the head band on the score's info card only, and the (i) beside `Bluebird score`
 - Issues and PRs: PR #1048

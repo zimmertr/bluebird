@@ -70,10 +70,10 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
 
 /**
  * An (i) that opens the score's explanation by itself (record 0366): beside
- * the Metrics section's heading and the map legend's score key, where a reader
+ * the score's name in Metrics and the map legend's score key, where a reader
  * meets the score before any card. It holds its own open state; a card's (i)
  * is markup in a map popup, so `MapStage` holds that one's. `inLine` is the
- * score's row in the Metrics grid at a desk, where the (i) must not stand
+ * score's row in the Metrics grid, where the (i) must not stand
  * taller than the label line beside it (`METRIC_INFO_IN_LINE`, record 0410).
  */
 export function ScoreInfoButton({ sheet = false, inLine = false }: { sheet?: boolean; inLine?: boolean }) {
