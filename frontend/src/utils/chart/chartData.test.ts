@@ -17,6 +17,8 @@ import {
   MAX_CHART_PANELS,
   addMetric,
   chartFamilies,
+  leadWith,
+  rankedChartMetric,
   cardCells,
   isChartMetric,
   DEFAULT_CHART,
@@ -739,6 +741,30 @@ describe('the chart metric slots', () => {
 
   it('holds four panels at most', () => {
     expect(MAX_CHART_PANELS).toBe(4)
+  })
+
+  // The ranking's chart leads and is held while it ranks (record 0400).
+  it("leads with the ranking's chart, the last slot giving way at the cap", () => {
+    const PTW: ChartMetrics = ['precip', 'temp', 'wind']
+    expect(leadWith(PTW, 'precip')).toBe(PTW)
+    expect(leadWith(PTW, 'wind')).toEqual(['wind', 'precip', 'temp'])
+    expect(leadWith(PTW, 'aqi')).toEqual(['aqi', 'precip', 'temp', 'wind'])
+    expect(leadWith(['precip', 'temp', 'wind', 'freeze'], 'aqi')).toEqual(['aqi', 'precip', 'temp', 'wind'])
+    expect(rankedChartMetric('temp_min_f', false)).toBe('temp')
+    expect(rankedChartMetric('temp_min_f', true)).toBe('score')
+  })
+
+  it("never removes, swaps out or moves the ranking's panel", () => {
+    const PTW: ChartMetrics = ['precip', 'temp', 'wind']
+    expect(removeMetric(PTW, 0, 'precip')).toBe(PTW)
+    expect(removeMetric(PTW, 1, 'precip')).toEqual(['precip', 'wind'])
+    expect(pickMetric(PTW, 0, 'aqi', 'precip')).toBe(PTW)
+    expect(pickMetric(PTW, 1, 'precip', 'precip')).toBe(PTW)
+    expect(pickMetric(PTW, 1, 'wind', 'precip')).toEqual(['precip', 'wind', 'temp'])
+    expect(moveMetric(PTW, 0, 2, 'precip')).toBe(PTW)
+    expect(moveMetric(PTW, 2, 0, 'precip')).toBe(PTW)
+    expect(moveMetric(PTW, 2, 1, 'precip')).toEqual(['precip', 'wind', 'temp'])
+    expect(chartFamilies(PTW, ['precip', 'temp'], false, 'precip')).toEqual(['precip', 'wind'])
   })
 
   it('knows its own names', () => {

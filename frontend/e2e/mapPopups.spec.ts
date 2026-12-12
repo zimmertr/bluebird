@@ -128,16 +128,16 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   await expect(popups).toHaveCount(0)
 
   // The marker inside the fire takes the click. Its card carries the fire as
-  // a section over the forecast, folded to its heading since an analysis
-  // exists (TJ, 2026-11-04), on the amber band behind the table's mark, a
-  // fire at a destination being a warning.
+  // a section over the forecast, both folded to their headings since an
+  // analysis exists (TJ, 2026-11-04; record 0393), the fire on the amber band
+  // behind the table's mark, a fire at a destination being a warning.
   await page.mouse.click(marker.x, marker.y)
   await expect(card).toHaveCount(1)
   await expect(card).toContainText(DESTINATION_NAMES[0])
   await expect(popups).toHaveCount(1)
   await expect(card.getByText('Active wildfire: Probe Fire', { exact: true })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'false')
-  await expect(card.getByRole('button', { name: 'Forecast', exact: true })).toHaveAttribute('aria-expanded', 'true')
+  await expect(card.getByRole('button', { name: 'Forecast', exact: true })).toHaveAttribute('aria-expanded', 'false')
   const heading = card.getByRole('button', { name: 'Active wildfire', exact: true }).locator('..')
   await expect(heading).toContainText('⚠️')
   // The warning band is the amber laid over the plain band the forecast's

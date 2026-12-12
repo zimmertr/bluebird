@@ -436,7 +436,7 @@ describe('MapStage', () => {
         })}
       />,
     )
-    const onAddPoi = seen.mapView.at(-1)!.onAddPoi as (place: typeof PLACE) => void
+    const onAddPoi = seen.mapView[seen.mapView.length - 1].onAddPoi as (place: typeof PLACE) => void
     act(() => onAddPoi(PLACE))
     expect(registerPlace).toHaveBeenCalledWith(PLACE)
     expect(raised).toHaveLength(1)

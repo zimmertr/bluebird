@@ -28,7 +28,7 @@ import { IconChart } from './icons'
 import { useShiftRange } from '../hooks/useShiftRange'
 import { SCORE_COL } from '../utils/tableColumns'
 import { shiftHeld } from '../utils/rangeSelect'
-import { MAX_CHART_PANELS, type ChartMetric, type ChartMetrics } from '../utils/chart/chartData'
+import { MAX_CHART_PANELS, rankedChartMetric, type ChartMetric, type ChartMetrics } from '../utils/chart/chartData'
 import {
   AGGREGATE,
   FAMILY_KEYS,
@@ -314,10 +314,11 @@ export default function MetricsTable({
 
   // A chart toggle's press, with Shift reaching every row between it and the
   // last one pressed (record 0209). A greyed row a range crosses is left out;
-  // past the chart's cap a range draws what fits (`chartFamilies`). No row is
-  // held on for the ranking (record 0365), but the last one charted is held,
-  // since a chart always has one (record 0390). The table is always open, so
-  // the anchor lives as long as the panel does.
+  // past the chart's cap a range draws what fits (`chartFamilies`). The ranked
+  // row's chart is held on while it ranks (record 0400, as record 0290 had
+  // it), and so is the last one charted, since a chart always has one (record
+  // 0390). The table is always open, so the anchor lives as long as the panel
+  // does.
   const pressRange = useShiftRange(true)
   const full = charted.length >= MAX_CHART_PANELS
   const greyed = (key: ChartMetric) => key !== 'score' && unanswered.has(key)
@@ -330,12 +331,12 @@ export default function MetricsTable({
     )
   }
   // One row's chart toggle. No title: a tooltip does not exist on touch, and
-  // the pressed state is announced. The last row charted stays lit and takes
-  // no press (record 0390), as the ranked row's did before record 0365: the
-  // chart's own picker swaps it.
+  // the pressed state is announced. The ranked row's and the last row charted
+  // stay lit and take no press (records 0390 and 0400).
+  const ranked = rankedChartMetric(sortBy, byScore)
   function chartToggle(key: ChartMetric, name: string, inert: boolean) {
     const drawn = charted.includes(key)
-    const held = drawn && charted.length <= 1
+    const held = drawn && (key === ranked || charted.length <= 1)
     return (
       <button
         type="button"

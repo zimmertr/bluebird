@@ -64,6 +64,10 @@ test('an open popup marks whichever number the panel ranks by', async ({ page })
   await page.getByRole('button', { name: /^Center map on / }).first().click()
   const popup = page.locator('.maplibregl-popup')
   await expect(popup).toHaveCount(1)
+  // The forecast folds once an analysis exists (record 0393); its grid is
+  // what this reads.
+  await popup.getByRole('button', { name: 'Forecast', exact: true }).click()
+  await expect(popup.locator('[data-popup-body] table')).toBeVisible()
 
   // Which family and which column the bold number stands in.
   const marked = () =>

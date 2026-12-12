@@ -55,6 +55,7 @@ import { useRunOnOpen } from './hooks/useRunOnOpen'
 import { useLinkDrops } from './hooks/useLinkDrops'
 import { useUrlSync } from './hooks/useUrlSync'
 import { useChartMetrics } from './hooks/useChartMetrics'
+import { rankedChartMetric } from './utils/chart/chartData'
 import { useFireProximity } from './hooks/useFireProximity'
 import { useClosureProximity } from './hooks/useClosureProximity'
 import { useGridLayer } from './hooks/useGridLayer'
@@ -423,8 +424,9 @@ export default function App() {
   const preview = usePreview()
   // The chart's metric slots (#499), here rather than in the results view
   // because the address bar's sync below carries them. The reader's ranking,
-  // never the demonstration's, so the tour moves none of the reader's slots.
-  const chartMetrics = useChartMetrics(restored?.chart, storedView.chartLayout)
+  // never the demonstration's, so the tour moves none of the reader's slots;
+  // its chart leads and is held (record 0400).
+  const chartMetrics = useChartMetrics(restored?.chart, storedView.chartLayout, rankedChartMetric(sortBy, byScore))
 
   const report = usePresentedReport({
     universe: shownUniverse,

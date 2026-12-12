@@ -4,6 +4,7 @@ import {
   type ChartMetrics,
   DEFAULT_CHART,
   addMetric,
+  leadWith,
   pickMetric,
   moveMetric, removeMetric,
   chartFamilies,
@@ -22,17 +23,32 @@ import { writeViewPrefs } from '../utils/viewPrefs'
  * `moveMetric`, and `chartFamilies` for the Metrics table's chart toggles).
  *
  * `restored` is a link's list, which the session opens on, and `DEFAULT_CHART`,
- * the score alone, otherwise. No slot follows the ranking (PR 1048): what is
- * charted is the reader's, from the Metrics table's chart buttons and the
- * chart's own pickers, so any chart can be turned off but the last one left
- * (record 0390), which can be swapped for another.
+ * the score alone, otherwise. The ranking's chart leads and is held while it
+ * ranks (`ranked`, TJ, PR 1048, 2026-12-11; record 0400, as record 0290 had
+ * it): a new ranking moves its chart to the first slot, or draws it there,
+ * and no press removes it, swaps it out or moves it. Every other panel is the
+ * reader's, from the Metrics table's chart buttons and the chart's own
+ * pickers.
  *
  * `storedLayout` is the arrangement this browser kept. It is a habit of the
  * browser's and never a link's (#864): a phone always stacks the panels, and
  * column choice and order, the same kind of setting, already live there.
  */
-export function useChartMetrics(restored: ChartMetrics | undefined, storedLayout: ChartLayout | null) {
-  const [metrics, setMetrics] = useState<ChartMetrics>(() => (restored && restored.length > 0 ? restored : DEFAULT_CHART))
+export function useChartMetrics(
+  restored: ChartMetrics | undefined,
+  storedLayout: ChartLayout | null,
+  ranked: ChartMetric,
+) {
+  const [metrics, setMetrics] = useState<ChartMetrics>(() =>
+    leadWith(restored && restored.length > 0 ? restored : DEFAULT_CHART, ranked),
+  )
+  // A new ranking leads, in the render it changes in, against the last value
+  // seen, so the chart never draws a frame without it.
+  const [leading, setLeading] = useState(ranked)
+  if (leading !== ranked) {
+    setLeading(ranked)
+    setMetrics((list) => leadWith(list, ranked))
+  }
   // The arrangement the reader picked from the Panel layout menu, or null for
   // the panel count's own (#499). Kept while panels come and go, and drawn
   // whenever the count offers it (`layoutFor`).
@@ -42,15 +58,22 @@ export function useChartMetrics(restored: ChartMetrics | undefined, storedLayout
   }, [layout])
 
   // Props of the memoized chart, so each keeps one identity (#337).
-  const pick = useCallback((index: number, m: ChartMetric) => setMetrics((list) => pickMetric(list, index, m)), [])
+  // New ones when the ranking changes, which a hand rarely does.
+  const pick = useCallback(
+    (index: number, m: ChartMetric) => setMetrics((list) => pickMetric(list, index, m, ranked)),
+    [ranked],
+  )
   const add = useCallback(() => setMetrics(addMetric), [])
-  const remove = useCallback((index: number) => setMetrics((list) => removeMetric(list, index)), [])
-  const move = useCallback((from: number, to: number) => setMetrics((list) => moveMetric(list, from, to)), [])
+  const remove = useCallback((index: number) => setMetrics((list) => removeMetric(list, index, ranked)), [ranked])
+  const move = useCallback(
+    (from: number, to: number) => setMetrics((list) => moveMetric(list, from, to, ranked)),
+    [ranked],
+  )
   // The Metrics table's chart toggles (record 0290): the same list, so a
   // panel the table draws is one the chart's own pickers can move or remove.
   const chart = useCallback(
-    (keys: readonly ChartMetric[], on: boolean) => setMetrics((list) => chartFamilies(list, keys, on)),
-    [],
+    (keys: readonly ChartMetric[], on: boolean) => setMetrics((list) => chartFamilies(list, keys, on, ranked)),
+    [ranked],
   )
 
   return { metrics, pick, add, remove, move, chart, layout, setLayout }
