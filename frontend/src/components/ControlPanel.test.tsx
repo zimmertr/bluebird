@@ -493,14 +493,14 @@ describe('in a desk\'s card', () => {
     )
     // The results title's words without the count (PR 1048).
     expect(head('metrics').getAttribute('aria-expanded')).toBe('false')
-    expect(head('metrics').textContent).toBe(`Metrics ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, false)}`)
+    expect(head('metrics').textContent).toBe(`Metrics: ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, false)}`)
     // Collapsed, a section's controls stay mounted, so a field keeps its text.
     expect(bodyOf('metrics').className).toBe('hidden')
   })
 
   it('says the window and the model while Forecast is collapsed', () => {
     render(<Panel card={card([])} />)
-    expect(head('forecast').textContent).toBe('Forecast Current · NOAA GFS')
+    expect(head('forecast').textContent).toBe('Forecast: Current · NOAA GFS')
     expect(within(bodyOf('forecast')).getByText('Model')).toBeTruthy()
   })
 
@@ -510,7 +510,7 @@ describe('in a desk\'s card', () => {
     expect(screen.getByRole('button', { name: 'Destinations: None yet' })).toBe(head('destinations'))
     unmount()
     render(<Panel card={card([])} places={[place({ label: 'Mount Baker' }), place({ label: 'Mount Shuksan', lat: 48.83 })]} />)
-    expect(screen.getByRole('button', { name: 'Destinations Mount Baker, Mount Shuksan' })).toBe(head('destinations'))
+    expect(screen.getByRole('button', { name: 'Destinations: Mount Baker, Mount Shuksan' })).toBe(head('destinations'))
   })
 
   it('opens or collapses the section whose heading is pressed', async () => {

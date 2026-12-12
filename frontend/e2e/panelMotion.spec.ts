@@ -133,7 +133,7 @@ test('the card opens each section on its own, and a collapsed one says what it i
   await head('Destinations').click()
   await head('Forecast').click()
   await expect(head('Destinations')).toHaveAccessibleName('Destinations: None yet')
-  await expect(head('Forecast')).toHaveAccessibleName('Forecast Current · NOAA GFS')
+  await expect(head('Forecast')).toHaveAccessibleName('Forecast: Current · NOAA GFS')
   await expect(page.locator('aside').getByRole('button', { name: /^Search by area/ })).toBeHidden()
 
   // With all three open the card scrolls inside itself, never taller than the

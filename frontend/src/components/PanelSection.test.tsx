@@ -104,7 +104,7 @@ describe('PanelSection', () => {
     it('keeps one name whole however long, cut by its row', () => {
       widths(300, 240)
       shut(['A list with a very long name indeed'])
-      expect(screen.getByRole('button', { name: 'Destinations A list with a very long name indeed' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Destinations: A list with a very long name indeed' })).toBeTruthy()
     })
   })
 })
