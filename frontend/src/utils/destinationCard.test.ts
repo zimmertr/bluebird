@@ -992,35 +992,31 @@ describe("a card's sections", () => {
 describe("a ranked card's forecast section", () => {
   const heading = (layer: string, name?: string) => `>${sectionHeading(layer, name)}</div>`
 
-  // Folded, the heading says what the section holds after a colon, and open
-  // it is the word alone, as a section of the controls card reads (record
-  // 0417).
+  // The model stands on the heading open or folded (record 0417).
   const shut = new Map([[FORECAST_SECTION, false]])
-  it("names a comparison row's own model, or the one model that answered every row, while folded", () => {
+  it("names a comparison row's own model, or the one model that answered every row, open or folded", () => {
     const compared = { ...row, modelId: 'ecmwf_ifs025', modelLabel: 'ECMWF IFS' } as ModelRow
     expect(rankedHtml({ ...base, row: compared, modelFallbackLabel: 'GFS Seamless', folds: shut })).toContain(heading('Forecast', 'ECMWF IFS'))
     expect(rankedHtml({ ...base, modelFallbackLabel: 'GFS Seamless', folds: shut })).toContain(heading('Forecast', 'GFS Seamless'))
   })
 
-  it('is the word alone while open', () => {
+  it('names the model while open too', () => {
     const html = rankedHtml({ ...base, modelFallbackLabel: 'GFS Seamless', folds: new Map([[FORECAST_SECTION, true]]) })
-    expect(html).toContain(heading('Forecast'))
-    expect(html).not.toContain('Forecast:')
+    expect(html).toContain(heading('Forecast', 'GFS Seamless'))
   })
 
   // A comparison shows the Model column, whose label used to stand on the
   // band; the forecast heading names it now, so the band drops it rather
   // than say the model twice (#832). With no forecast section to name it,
   // the band keeps the line.
-  it("says a comparison row's model once, in the folded forecast heading, and on the band otherwise", () => {
+  it("says a comparison row's model once, in the forecast heading, and on the band only without one", () => {
     const compared = { ...row, modelId: 'ecmwf_ifs025', modelLabel: 'ECMWF IFS' } as ModelRow
     const columns = [...WINDOW_COLS, MODEL_COL]
-    const html = rankedHtml({ ...base, row: compared, columns, folds: shut })
-    expect(html.slice(0, html.indexOf(POPUP_BODY_ATTR))).not.toContain('ECMWF IFS')
-    expect(html).toContain(heading('Forecast', 'ECMWF IFS'))
-    const open = rankedHtml({ ...base, row: compared, columns, folds: new Map([[FORECAST_SECTION, true]]) })
-    expect(open).toContain('<div>ECMWF IFS</div>')
-    expect(open).not.toContain('Forecast:')
+    for (const folds of [shut, new Map([[FORECAST_SECTION, true]])]) {
+      const html = rankedHtml({ ...base, row: compared, columns, folds })
+      expect(html.slice(0, html.indexOf(POPUP_BODY_ATTR))).not.toContain('ECMWF IFS')
+      expect(html).toContain(heading('Forecast', 'ECMWF IFS'))
+    }
     const bare = rankedHtml({ ...base, row: compared, columns: [MODEL_COL] })
     expect(bare).toContain('<div>ECMWF IFS</div>')
     expect(bare).not.toContain('Forecast')

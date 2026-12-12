@@ -758,10 +758,10 @@ describe('cardSection', () => {
   it('says a summary after a colon while folded and nothing of it while open', () => {
     const summed = (open: boolean) => {
       cleanup()
-      return mount(cardSection({ key: 'forecast', layer: 'Forecast', summary: 'NOAA GFS', open, body: '' }))
+      return mount(cardSection({ key: 'score', layer: 'Bluebird score', summary: '15', open, body: '' }))
     }
-    expect(headingText(summed(false)).textContent).toBe('Forecast: NOAA GFS')
-    expect(headingText(summed(true)).textContent).toBe('Forecast')
+    expect(headingText(summed(false)).textContent).toBe('Bluebird score: 15')
+    expect(headingText(summed(true)).textContent).toBe('Bluebird score')
     expect(headingText(section({ open: false })).textContent).toBe('Active wildfire: Bolt Creek')
     expect(headingText(section({ open: true })).textContent).toBe('Active wildfire: Bolt Creek')
   })

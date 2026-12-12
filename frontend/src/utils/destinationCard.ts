@@ -232,8 +232,8 @@ function spotNamed(name: string, lat: number, lon: number): boolean {
 /**
  * The name, its link out, and the facts under it, for every subject but a
  * spot. `modelOnBand` keeps a comparison row's model line on the band only
- * while no folded forecast section names the model under it, so a card
- * never says the model twice and always says it once (record 0417).
+ * while no forecast section names the model under it, so a card never says
+ * the model twice.
  */
 function placeHeader(s: Exclude<CardSubject, { kind: 'spot' }>, view: CardView, modelOnBand = true) {
   const states = view.usStates ?? null
@@ -408,10 +408,9 @@ function rankedGrid(row: DestinationResult, view: CardView): string {
 }
 
 /**
- * A ranked row's forecast as the card's last section: `Forecast`, and
- * folded `Forecast: GFS Seamless`, the model the numbers came from (a
- * comparison row's own, or the one model that answered every row), and the
- * grid. When the report was
+ * A ranked row's forecast as the card's last section: `Forecast: GFS
+ * Seamless`, open or folded, the model the numbers came from (a comparison
+ * row's own, or the one model that answered every row), and the grid. When the report was
  * analyzed is the card's footer since record 0366, under this section and the
  * score's. Nothing with no column to show.
  */
@@ -422,7 +421,7 @@ function forecastSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: Card
   return cardSection({
     key: FORECAST_SECTION,
     layer: FORECAST_HEADING,
-    ...(model ? { summary: escapeHtml(model) } : {}),
+    ...(model ? { name: escapeHtml(model) } : {}),
     open: sectionOpen(FORECAST_SECTION, view.folds, view.analyzedAtMs != null),
     body: grid,
   })
@@ -517,7 +516,7 @@ export function destinationPopupHtml(s: CardSubject, view: CardView = {}): strin
           link: { href: caltopoUrl(at.lat, at.lon, view.mapZoom), label: 'Open in CalTopo' },
           meta: metaBand([pointFacts(String(TYPE_COL.format!(SPOT_KIND)), at.lat, at.lon, GROUND, view)]),
         }
-      : placeHeader(s, view, forecast === null || sectionOpen(FORECAST_SECTION, view.folds, view.analyzedAtMs != null))
+      : placeHeader(s, view, forecast === null)
   // The score stands over the forecast it was made from (record 0359), under
   // whatever the layers say about the point.
   const score = s.kind === 'ranked' ? scoreSection(s, view) : null

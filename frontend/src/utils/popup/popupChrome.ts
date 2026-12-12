@@ -661,10 +661,9 @@ export interface CardSection {
   /**
    * What the section is set to, after the layer and a colon while it is
    * folded and gone while it is open, as a section of the controls card
-   * reads (`PanelSection`, record 0417): the score, `15`, and the model,
-   * `NOAA GFS`, which the open body shows in full. A layer's `name` is the
-   * reading itself, which no body repeats, so it stands either way. Markup
-   * the caller escaped.
+   * reads (`PanelSection`, record 0417): the score, `15`, which the open
+   * body shows in full. A `name` stands either way: a layer's reading, which
+   * no body repeats, and the forecast's model. Markup the caller escaped.
    */
   summary?: string
   /** Whether it is a warning (`PointSection.warning`): the amber band and the warning mark. */
