@@ -210,6 +210,31 @@ export const PROSE = {
 } as const
 
 /**
+ * The Bluebird score's rule (`ScoreRule`, record 0366) in its two places: the
+ * Scoring page reads it at the reading tier, and the card an (i) opens on the
+ * map at the compact tier every map menu reads at (TJ, 2026-12-11). It read at
+ * the page's 14px in the card too, a size over the table and the link under
+ * it and over every other menu, because the one component took the page's
+ * roles wherever it stood. The card's name is a named sub-block's, the size
+ * of the words under it and set apart by its weight.
+ */
+/**
+ * The line over the results table naming the best window most rows share
+ * (record 0367): the label in the caption's quieter ink, then a colon, then
+ * the window in the strong ink, so the label and the value no longer run
+ * together as one phrase (TJ, 2026-12-11). Both at the table's 12px.
+ */
+export const SHARED_WINDOW = {
+  line: `${TEXT.caption} px-2 pt-2 pb-1`,
+  value: 'text-ink-strong',
+} as const
+
+export const SCORE_RULE = {
+  page: { body: PROSE.body },
+  card: { body: TEXT.control, heading: TEXT.subheading },
+} as const
+
+/**
  * Links, split by whether they are part of the content or part of the chrome.
  *
  * The app had five spellings of "underlined link", differing in resting color,

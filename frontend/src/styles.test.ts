@@ -128,6 +128,7 @@ import {
   PANEL_SECTIONS,
   MAP_EDGE,
   PROSE,
+  SCORE_RULE,
   RADIUS,
   SURFACE_CARD,
   SURFACE_DIVIDER,
@@ -480,6 +481,17 @@ describe('the compact tier', () => {
 })
 
 describe('the reading tier', () => {
+  // The score's rule reads at the page's tier on the Scoring page and at the
+  // compact tier in the (i)'s card, the size of every map menu (TJ,
+  // 2026-12-11): the card's words match the table and the link under them.
+  it("sets the score's rule at the page's size on the page and the menu's in the card", () => {
+    expect(SCORE_RULE.page.body).toBe(PROSE.body)
+    expect(SCORE_RULE.card.body).toBe(TEXT.control)
+    expect(SCORE_RULE.card.heading).toBe(TEXT.subheading)
+    expect(sizes(SCORE_RULE.card.body)).toEqual(sizes(TEXT.caption))
+    expect(sizes(SCORE_RULE.card.heading)).toEqual(sizes(TEXT.control))
+  })
+
   it('gives each role at most one size, and no two roles the same recipe', () => {
     for (const [role, classes] of Object.entries(PROSE)) {
       expect(sizes(classes).length, `${role} must not set two sizes`).toBeLessThanOrEqual(1)

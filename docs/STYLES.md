@@ -22,9 +22,11 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `PROSE.title` | Dialog heading, at `TEXT.appTitle`'s 18px so a dialog and the panel name things at one size |
 | `PROSE.subtitle` | Line under dialog heading |
 | `PROSE.heading` | Heading inside body copy |
-| `PROSE.body` | Reading-tier body copy |
+| `PROSE.body` | Reading-tier body copy, on the dialogs, the analysis overlay and the pages alone: the linter's `style-prose-reading-tier` fails `PROSE` anywhere else (record [0379](architectural-decision-records/0379-the-reading-size-is-for-reading-surfaces.md)) |
 | `PROSE.strong` | Inline emphasis (no size, modifies its container) |
 | `PROSE.note` | Same as `TEXT.caption`, shared between densities |
+| `SCORE_RULE` | The score's rule in its two places: `page`, the Scoring page's reading tier, and `card`, the (i)'s card on the map at a menu's 12px, with its name a named sub-block's (record 0379) |
+| `SHARED_WINDOW` | The line over the results table, `Best windows mostly: Sat, 8 AM to 4 PM`: the label in the caption's ink, the window in the strong ink (record 0379) |
 
 **Links**
 

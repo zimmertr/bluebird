@@ -1,4 +1,4 @@
-import { LINK, PROSE, SURFACE_DIVIDER, TEXT } from '../styles'
+import { LINK, SCORE_RULE, SURFACE_DIVIDER, TEXT } from '../styles'
 import { DANGEROUS_LOSS, SERIOUS_LOSS } from '../utils/score/factors'
 import { scoreMarks } from '../utils/score/scoreMarks'
 
@@ -19,14 +19,16 @@ const HEADS = ['Fine', 'Serious', 'Dangerous'] as const
  * and the Scoring page, and every number in it read from the scoring code
  * (`scoreMarks`, `SERIOUS_LOSS`, `DANGEROUS_LOSS`), so neither can state a
  * number the score does not use. Free of the app's tree, since the page is an
- * entry of its own. `link` adds the way to the page, which the page itself
- * leaves off.
+ * entry of its own. `tier` sets the words' size: the page's reading tier, or
+ * the card's compact one, the size of every map menu (`SCORE_RULE`). `link`
+ * adds the way to the page, which the page itself leaves off.
  */
-export default function ScoreRule({ link = false }: { link?: boolean }) {
+export default function ScoreRule({ tier = 'page', link = false }: { tier?: 'page' | 'card'; link?: boolean }) {
+  const body = SCORE_RULE[tier].body
   return (
     <div className="flex flex-col gap-3">
-      <p className={PROSE.body}>{SCORE_RULE_TEXT}</p>
-      <p className={PROSE.body}>
+      <p className={body}>{SCORE_RULE_TEXT}</p>
+      <p className={body}>
         A serious problem takes {SERIOUS_LOSS} points from an hour. A dangerous one takes all {DANGEROUS_LOSS}.
       </p>
       <table className={`w-full ${TEXT.caption}`}>

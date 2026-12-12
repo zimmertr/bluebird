@@ -357,6 +357,36 @@ export const STYLES = [
     ],
   },
   {
+    // The reading tier is for surfaces wide enough to hold a paragraph: the
+    // dialogs, the analysis overlay and the pages. A menu, a card or the
+    // panel reads at TEXT's compact tier. The score's (i) card read at the
+    // Scoring page's 14px, a size over every other map menu, because the one
+    // component took PROSE wherever it stood (TJ, 2026-12-11); it now takes
+    // its tier from `SCORE_RULE`, and nothing else may reach for PROSE.
+    name: 'style-prose-reading-tier',
+    files: ['src/App.tsx', 'src/components/*.tsx', 'src/hooks/*.ts', 'src/map/**/*.{ts,tsx}', 'src/utils/**/*.ts'],
+    ignores: [
+      ...TESTS,
+      'src/components/AnalysisOverlay.tsx',
+      'src/components/ContactBody.tsx',
+      'src/components/DataSourceList.tsx',
+      'src/components/ErrorBoundary.tsx',
+      'src/components/PageShell.tsx',
+      'src/components/PrivacyPage.tsx',
+      'src/components/ScoreDiagrams.tsx',
+      'src/components/ScoringPage.tsx',
+      'src/components/TermsPage.tsx',
+      'src/components/WelcomeModal.tsx',
+    ],
+    probe: 'src/components/ScoreInfo.tsx',
+    ban: [
+      {
+        selector: role('PROSE'),
+        message: 'Read PROSE only on a dialog, the overlay or a page; a menu, a card or the panel reads at TEXT.',
+      },
+    ],
+  },
+  {
     // The placement is wired from a hook, so the files a second caller could
     // hide in are wider than the components.
     name: 'style-one-placement',

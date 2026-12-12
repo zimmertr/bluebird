@@ -7,7 +7,7 @@ import { fireLoadingFrame } from '../utils/fireProximity'
 import { resultRow, series } from '../testSupport/fixtures'
 import { geoKey } from '../utils/points'
 import { render } from '../testSupport/render'
-import { TABLE, TEXT } from '../styles'
+import { TABLE, TEXT, SHARED_WINDOW } from '../styles'
 
 // Every ranked row the table draws, by name, in render order. The mock keeps
 // the real row and its real memo: it wraps the row's inner component in a
@@ -426,7 +426,11 @@ describe('the shared best window', () => {
 
   it('names the stretch most rows share', () => {
     render(<ResultsTable {...props({ results: [place(1, 8, 16), place(2, 8, 16)] })} />)
-    expect(screen.getByText('Best windows mostly Sat, 8 AM to 4 PM')).toBeTruthy()
+    // The label quieter, a colon, the window stronger (TJ, 2026-12-11).
+    const value = screen.getByText('Sat, 8 AM to 4 PM')
+    expect(value.className).toBe(SHARED_WINDOW.value)
+    expect(value.parentElement!.className).toBe(SHARED_WINDOW.line)
+    expect(value.parentElement!.textContent).toBe('Best windows mostly: Sat, 8 AM to 4 PM')
   })
 
   it('names none where the rows share none, or for a single hour', () => {

@@ -9,7 +9,7 @@ import type { PendingDestination } from '../utils/customList'
 import { geoKey } from '../utils/points'
 import { pendingChartRow, rankText, rowKeys } from '../utils/results/resultsCells'
 import { useChartBox } from '../hooks/useChartBox'
-import { TEXT } from '../styles'
+import { SHARED_WINDOW, TEXT } from '../styles'
 import { longerThanAWeek, sharedBestWindow } from '../utils/score/bestWindow'
 import ResultsTableHeader from './ResultsTableHeader'
 import ResultsTableRow, { FireClock, NoteTargetsContext, type NoteTargets, PendingRow } from './ResultsTableRow'
@@ -235,7 +235,11 @@ function ResultsTable({
     // No overflow here — the panel's scroll container in ResultsPanels.tsx owns both
     // axes so the horizontal scrollbar stays pinned to the visible bottom.
     <div>
-      {sharedWindow && <p className={`${TEXT.control} px-2 pt-2 pb-1`}>Best windows mostly {sharedWindow}</p>}
+      {sharedWindow && (
+        <p className={SHARED_WINDOW.line}>
+          Best windows mostly: <span className={SHARED_WINDOW.value}>{sharedWindow}</span>
+        </p>
+      )}
       {/* The table's base type is set once here so every cell inherits it and
           only the ranked columns' inline colors override. */}
       {/* The browser suite finds the results by this rather than as the page's
