@@ -333,6 +333,7 @@ describe('the codec table', () => {
       'maxclouddeck',
       'minscore',
       'maxscore',
+      'polyname',
       'poly',
       'customz',
       'list',

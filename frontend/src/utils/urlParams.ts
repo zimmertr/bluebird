@@ -858,6 +858,7 @@ export const URL_PARAMS: readonly ParamCodec[] = [
 // suite checks that each key named here is a row of the table.
 export const FIELD_PARAMS = {
   areas: ['poly'],
+  areaNames: ['polyname'],
   destinationTypes: ['type'],
   includeUnnamedPeaks: ['unnamed'],
   // Read back together by `decodeSelection`.

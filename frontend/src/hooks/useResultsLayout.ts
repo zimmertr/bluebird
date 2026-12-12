@@ -100,6 +100,11 @@ export interface ResultsLayoutInputs {
   ownResponse?: unknown
   analysisSeq: number
   /**
+   * A run the reader started is under way, from the press of Analyze to its
+   * end. Its start opens results the reader folded (record 0385).
+   */
+  running?: boolean
+  /**
    * Collapse the sheet to its bar regardless of the chevron, or null to leave
    * it to the reader. The tutorial's marker step sets it on a phone, where the
    * open sheet leaves no room for a marker's popup (#536).
@@ -175,6 +180,7 @@ export function useResultsLayout({
   response,
   ownResponse = response,
   analysisSeq,
+  running = false,
   collapsedOverride = null,
   restView = null,
   fullOverride = false,
@@ -293,6 +299,17 @@ export function useResultsLayout({
   // A phone's row tap lowers the sheet to its bar so the popup it opens has
   // the map (record 0143).
   const collapse = useCallback(() => setResultsCollapsed(true), [])
+  // A run the reader starts opens the results they folded, at the height they
+  // had (TJ, 2026-12-11; record 0385): a new run is a new report, and a
+  // folded one left its only way back in the small chevron at the bar's end,
+  // which a reader who folded it a while ago may not remember. Map apps raise
+  // their results the same way for a new search. On the run's start rather
+  // than its end, so the rows arriving are seen arriving.
+  const ranRef = useRef(running)
+  useEffect(() => {
+    if (running && !ranRef.current) setResultsCollapsed(false)
+    ranRef.current = running
+  }, [running])
   const resultsCollapsed = collapsedOverride ?? collapsedChoice
   // A layout effect, so the open sheet is drawn in the commit the step opens
   // in and the tour's spotlight, which measures before every paint, never

@@ -700,6 +700,26 @@ describe('useResultsLayout', () => {
     expect(result.current.chartShowing).toBe(false)
   })
 
+  // A run the reader starts opens results they folded (record 0385), at
+  // either width, and nothing else does: the run going on, or ending, leaves a
+  // fold made during it alone.
+  it('opens folded results when a run starts', () => {
+    for (const isDesktop of [true, false]) {
+      const { result, rerender } = renderHook((props: ResultsLayoutInputs) => useResultsLayout(props), {
+        initialProps: { ...DESKTOP, isDesktop, running: false },
+      })
+      act(() => result.current.toggleCollapsed())
+      expect(result.current.resultsCollapsed).toBe(true)
+      rerender({ ...DESKTOP, isDesktop, running: true })
+      expect(result.current.resultsCollapsed).toBe(false)
+      act(() => result.current.toggleCollapsed())
+      rerender({ ...DESKTOP, isDesktop, running: true })
+      expect(result.current.resultsCollapsed).toBe(true)
+      rerender({ ...DESKTOP, isDesktop, running: false })
+      expect(result.current.resultsCollapsed).toBe(true)
+    }
+  })
+
   // Docked below the map, the results cover none of it, so nothing on the map
   // rides up and the camera keeps no room for a sheet.
   it('lifts nothing on a desktop', () => {

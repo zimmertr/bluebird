@@ -132,6 +132,7 @@ export function useResultsView({
     response,
     ownResponse,
     analysisSeq,
+    running: arriving,
     collapsedOverride,
     restView,
     fullOverride,
