@@ -23,7 +23,8 @@ import type { ResultsLayout } from '../hooks/useResultsLayout'
 import type { TableView } from '../hooks/useTableView'
 import type { Timeline } from '../hooks/useTimeline'
 import type { SortBy } from '../types'
-import { LAYOUT_HOLD, MAP_EDGE } from '../styles'
+import { LAYOUT_HOLD, MAP_BRAND, MAP_EDGE } from '../styles'
+import { logoUrl } from '../logo'
 import type { LayoutMotion } from '../hooks/useLayoutMotion'
 import { NOUN, SCORE_NOUN, familyOf } from '../metrics'
 import { SCORE_SCALE, hourlyScale, rankedScale } from '../utils/colors'
@@ -492,6 +493,15 @@ export default function MapStage({
       {/* A desk's map buttons, credit line and scale, in the map's
           bottom-right corner (record 0174). */}
       {isDesktop && <MapCorner onSlots={setCornerSlots} />}
+      {/* The app's mark in the opposite corner (PR 1048), so the name stays
+          on screen with the controls card shut. Hidden from a screen reader,
+          which hears the name from the page's title and the card's heading. */}
+      {isDesktop && (
+        <p aria-hidden="true" className={MAP_BRAND.box}>
+          <img src={logoUrl} alt="" width={256} height={256} className={MAP_BRAND.logo} />
+          <span className={MAP_BRAND.word}>Bluebird Forecast</span>
+        </p>
+      )}
       {/* The foot of a phone's map: Analyze and its message count (record
           0135, record 0377). */}
       {!isDesktop && (

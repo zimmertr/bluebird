@@ -8,7 +8,7 @@ import { panelMessages, place, resultRow } from '../testSupport/fixtures'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { MAX_POLYGON_POINTS } from '../utils/drawGeometry'
 import { DRAGGED_MAP_PX, FAB_INSET_PX, phoneCornerLiftPx, transportStandPx } from '../utils/results/resultsSheet'
-import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE } from '../styles'
+import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_BRAND, MAP_EDGE } from '../styles'
 import { DESK_CARD_REACH_PX } from '../utils/results/resultsSheet'
 import type { Place } from '../utils/geocode'
 
@@ -303,6 +303,18 @@ describe('MapStage', () => {
     expect(column().className).not.toContain(LAYOUT_HOLD.clip)
     rerender(<MapStage {...props({ layoutMotion: 'panes' })} />)
     expect(column().className).toContain(LAYOUT_HOLD.clip)
+  })
+
+  // The app's mark stands in a desk's bottom-left corner whatever the card
+  // is doing (PR 1048), and a phone, whose corner holds its scale and credit,
+  // has none.
+  it("stands the app's mark in a desk's map corner and none on a phone", () => {
+    const { container, rerender } = render(<MapStage {...props({ isDesktop: true, sidebarOpen: false })} />)
+    const mark = () => container.querySelector(`p[class="${MAP_BRAND.box}"]`)
+    expect(mark()?.textContent).toBe('Bluebird Forecast')
+    expect(mark()?.getAttribute('aria-hidden')).toBe('true')
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
+    expect(mark()).toBeNull()
   })
 
   // A desk's controls card stands in the rows (record 0363). While it is
