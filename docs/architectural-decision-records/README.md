@@ -385,5 +385,5 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0402](0402-the-theme-menu-stands-in-the-footer.md) | The theme menu stands in the panel's footer | 2026-12-11 | Accepted; amends 0303 | `components/` guide: `PanelFooter.tsx`, `ThemeMenu.tsx`, `AppDrawer.tsx` |
 | [0403](0403-the-controls-card-moves-like-a-menu.md) | The controls card fades in and out like a menu | 2026-12-11 | Accepted; amends 0363 | `components/` guide: `AppDrawer.tsx`; `STYLES.md` |
 | [0404](0404-the-cards-section-headings-stand-on-the-band.md) | The controls card's section headings stand on the band | 2026-12-11 | Accepted; amends 0363 | `components/` guide: `PanelSection.tsx`; `STYLES.md` |
-| [0405](0405-the-apps-mark-stands-in-a-desk-maps-corner.md) | The app's mark stands in a desk map's bottom-left corner | 2026-12-11 | Accepted; amends 0174 | `components/` guide: `MapStage.tsx`; `STYLES.md` |
+| [0405](0405-the-apps-mark-leads-the-credit-line.md) | The app's mark leads the credit line | 2026-12-11 | Accepted; amends 0174 | `map/` guide: `controls.ts`; `STYLES.md` |
 | [0406](0406-a-menu-stands-a-step-lighter.md) | A menu stands a step lighter than the surface it opens over | 2026-12-11 | Accepted; amends 0201, 0174 | `STYLES.md` |

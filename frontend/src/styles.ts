@@ -2088,24 +2088,6 @@ export const MAP_CORNER = {
 } as const
 
 /**
- * The app's mark at a desk: its logo and name in the map's bottom-left
- * corner, so the brand stays on screen with the controls card shut, the way
- * Google Maps and Windy keep theirs (PR 1048; the maintainer, 2026-12-11).
- * The credit banner's twin across the map (`MAP_CORNER.credit`): flush in the
- * corner, the same frosted fill and edge, rounded on its one free corner,
- * and lifted with it over whatever stands at the map's foot. It takes no
- * press, so a drag that starts on it moves the map. The name wears the
- * subheading's type, the panel's 12px semibold in its body ink.
- */
-export const MAP_BRAND = {
-  box:
-    `absolute left-0 bottom-[var(--map-corner-lift,0px)] ${LAYER.base} pointer-events-none flex items-center ` +
-    'gap-1.5 py-0.5 pl-1.5 pr-2.5 leading-5 bg-floating/95 border-t border-r border-edge rounded-tr-xl backdrop-blur-sm',
-  logo: 'h-4 w-4 flex-shrink-0 object-cover',
-  word: `${TEXT.subheading} whitespace-nowrap`,
-} as const
-
-/**
  * A desk's zoom buttons, joined into one capsule with a rule between them, as
  * Google Maps draws its own (TJ, 2026-10-20; record 0174): each half is a
  * 32px map button with the capsule's end for its outer edge and no edge where
@@ -2140,6 +2122,18 @@ export const MAP_CREDIT = {
     `size-6 bg-floating/95 border border-edge ${RADIUS.pill} text-ink-mid transition-colors ` +
     `${ACCENT.hoverText} ${FOCUS_RING}`,
   card: `${SURFACE_FLOATING} text-ink-mid`,
+  /**
+   * The app's mark at the head of the line (PR 1048; the maintainer,
+   * 2026-12-11; record 0405): the logo and the name, ruled off from the
+   * credits after it. The name wears the subheading's type, the panel's 12px
+   * semibold in its body ink, where the credits are 11px in the middle ink and
+   * underlined, so it reads as the app's rather than one more provider. On
+   * the line's 20px, so it moves nothing. `credit-mark` is the hook `map.css`
+   * hides it under while a phone's line is folded behind its (i).
+   */
+  mark: 'credit-mark inline-flex h-5 items-center gap-1.5 mr-2 pr-2 align-top border-r border-rule',
+  logo: 'h-4 w-4 flex-shrink-0 object-cover',
+  word: `${TEXT.subheading} whitespace-nowrap`,
 } as const
 
 /**

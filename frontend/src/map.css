@@ -623,6 +623,12 @@
   backdrop-filter: none;
 }
 
+/* The app's mark leads the credit line (`MAP_CREDIT.mark`, record 0405), and
+ * on a phone it folds with the line behind the (i), shut until pressed. */
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .credit-mark {
+  display: none;
+}
+
 .maplibregl-ctrl-attrib a {
   color: var(--ui-ink-mid);
   text-decoration: underline;

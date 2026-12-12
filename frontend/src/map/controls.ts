@@ -29,6 +29,7 @@ import {
 } from 'maplibre-gl'
 import type * as maplibregl from 'maplibre-gl'
 import { DISABLED, MAP_CREDIT, MAP_ROUND_BUTTON, MAP_TERRAIN_BUTTON, MAP_ZOOM_PAIR } from '../styles'
+import { logoUrl } from '../logo'
 
 /** The controls `MapView` stands in slots: a phone's rows and a desk's corner. */
 export interface MapControls {
@@ -266,6 +267,32 @@ export function withOpenMeteo(custom: string | string[] | undefined): string[] {
 }
 
 /**
+ * The app's mark, which leads the credit line (record 0405): the logo and
+ * `Bluebird Forecast`, so the name stays on the map with the controls card
+ * shut, the way Google Maps keeps its own at the head of its credits. In the
+ * library's control rather than beside it, so it stands on the one line at a
+ * desk and opens and folds with a phone's (i), which is shut until pressed.
+ * Hidden from a screen reader, which hears the name from the page's title and
+ * the card's heading.
+ */
+export function creditMark(doc: Document): HTMLElement {
+  const mark = doc.createElement('span')
+  mark.setAttribute('aria-hidden', 'true')
+  dress(mark, MAP_CREDIT.mark)
+  const logo = doc.createElement('img')
+  logo.setAttribute('src', logoUrl)
+  logo.setAttribute('alt', '')
+  logo.setAttribute('width', '256')
+  logo.setAttribute('height', '256')
+  dress(logo, MAP_CREDIT.logo)
+  const word = doc.createElement('span')
+  word.textContent = 'Bluebird Forecast'
+  dress(word, MAP_CREDIT.word)
+  mark.append(logo, word)
+  return mark
+}
+
+/**
  * The attribution, collapsed behind the library's own (i) on a phone and
  * spelled out at a desk. Both are what the OpenStreetMap attribution guideline
  * allows. Returns the control, so the caller can take it down when the width
@@ -290,6 +317,10 @@ export function addAttribution(map: maplibregl.Map, compact: boolean): Attributi
   // round dark button. `map.css` takes the box off a folded line.
   dress(control._container, MAP_CREDIT.card)
   dress(control._compactButton, MAP_CREDIT.button)
+  // Before the credits rather than in them: the library rewrites the inner
+  // line whenever a source's credit changes, and would drop the mark.
+  const inner = control._innerContainer
+  inner?.before(creditMark(inner.ownerDocument))
   // The library adds a compact attribution OPEN and folds it on the first
   // drag (maplibre-gl 6.8, `_updateCompact` and `_updateCompactMinimize`
   // in attribution_control.ts), so until the reader moved the map the

@@ -112,7 +112,6 @@ import {
   MAP_ROUND_BUTTON,
   MAP_TERRAIN_BUTTON,
   MAP_SLOT,
-  MAP_BRAND,
   MAP_CORNER,
   MAP_ZOOM_PAIR,
   MAP_CREDIT,
@@ -4064,24 +4063,21 @@ describe('a desk\'s map corner', () => {
     expect(credit.filter((t) => t.startsWith('shadow'))).toEqual([])
   })
 
-  // The app's mark is the credit line's twin across the map (PR 1048): flush
-  // in the bottom-left corner on the same lift, the same frosted fill and
-  // edge, rounded on its one free corner, taking no press, and its name in
-  // the subheading's type, readable on the fill in both themes.
-  it("draws the app's mark as the credit line's twin in the opposite corner", () => {
-    const mark = tokens(MAP_BRAND.box)
-    expect(mark).toEqual(
-      expect.arrayContaining(['absolute', 'left-0', 'bottom-[var(--map-corner-lift,0px)]', 'pointer-events-none', LAYER.base, 'leading-5']),
-    )
-    for (const t of tokens(MAP_CORNER.credit).filter((t) => t.startsWith('bg-') || t.startsWith('backdrop-') || t === 'border-edge')) {
-      expect(mark, t).toContain(t)
-    }
-    expect(mark).toEqual(expect.arrayContaining(['border-t', 'border-r', RADIUS.surface.replace('rounded-', 'rounded-tr-')]))
-    expect(mark.filter((t) => t.startsWith('shadow'))).toEqual([])
-    expect(MAP_BRAND.word).toContain(TEXT.subheading)
+  // The app's mark leads the credit line (record 0405): on the line's 20px,
+  // ruled off from the credits, its name in the subheading's type where the
+  // credits are the micro size in the middle ink, readable on the line's fill
+  // in both themes, and folded with a phone's line behind its (i).
+  it("leads the credit line with the app's mark, set apart from the credits", () => {
+    const mark = tokens(MAP_CREDIT.mark)
+    expect(mark).toEqual(expect.arrayContaining(['credit-mark', 'inline-flex', 'h-5', 'border-r', 'border-rule']))
+    expect(MAP_CREDIT.word).toContain(TEXT.subheading)
     const ink = token(TEXT.subheading, 'text')
+    expect(ink).not.toBe(token(MAP_CREDIT.card, 'text'))
     expect(ratio(dark(ink), dark('floating'))).toBeGreaterThanOrEqual(4.5)
     expect(ratio(light(ink), light('floating'))).toBeGreaterThanOrEqual(4.5)
+    expect(mapCss).toMatch(
+      /\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \.credit-mark \{\s*display: none;/,
+    )
   })
 
   // The map's container gives the library's controls a 20px line, and the

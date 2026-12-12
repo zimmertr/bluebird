@@ -781,11 +781,11 @@ sees one banner and expects a press anywhere on it to select its text rather
 than drag the map (record [0268](architectural-decision-records/0268-the-corner-credits-the-basemap-in-each-providers-words.md)). The line sets the
 library's 20px line (`leading-5`), which its controls lose outside the map's
 container, so the scale keeps its 22px box and the line is 27px tall
-(measured 2026-10-21, `e2e/deskCorner.spec.ts`). Its twin stands in the
-opposite corner: the app's logo and name (`MAP_BRAND`), flush, frosted,
-rounded on its free corner and on the same lift, so the name stays on screen
-with the controls card shut; it takes no press (record
-[0405](architectural-decision-records/0405-the-apps-mark-stands-in-a-desk-maps-corner.md)). The zoom pair is one
+(measured 2026-10-21, `e2e/deskCorner.spec.ts`). The app's logo and name lead the
+line (`MAP_CREDIT.mark`), the name in the subheading's type and ruled off
+from the credits, so it stays on screen with the controls card shut; on a
+phone it folds with the line behind the (i) (record
+[0405](architectural-decision-records/0405-the-apps-mark-leads-the-credit-line.md)). The zoom pair is one
 capsule (`MAP_ZOOM_PAIR`), whose halves light their glyph in the accent under
 the pointer, as every map button does (record
 [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)). The chip row holds Legend and then Layers at both
