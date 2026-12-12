@@ -128,7 +128,7 @@ export interface MapStageProps {
   /** Whether the controls are open: a desk's card, a phone's sheet. */
   sidebarOpen: boolean
   /** A desk's controls card around the search field, which the map's rows stand at their head (record 0363). */
-  controlsCard?: (returnRef: RefObject<HTMLButtonElement | null>, onShown: (shown: boolean) => void) => ReactNode
+  controlsCard?: (returnRef: RefObject<HTMLButtonElement | null>) => ReactNode
   /** Which edge of a desk's layout is moving, which the map's box holds still for (record 0202). */
   layoutMotion?: LayoutMotion
   /** Whether a desk's legend card opens unfolded (`viewPrefs.legendOpen`). */

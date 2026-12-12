@@ -1,6 +1,6 @@
 # 0389. The chips move only when the controls card opens or shuts, and the card hangs 4px under the bar
 
-- Status: Accepted; supersedes [0381](0381-chips-stand-beside-the-card-unless-half-the-layers-menu-fits.md); amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (where the chip row stands around an open card, and the card's gap under the bar)
+- Status: Accepted; supersedes [0381](0381-chips-stand-beside-the-card-unless-half-the-layers-menu-fits.md); amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (where the chip row stands around an open card, and the card's gap under the bar); amended by the chips gliding with the card rather than jumping, record [0412](0412-the-chips-glide-with-the-controls-card.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: the chips stand beside the search bar whenever the card is open, and under it while it is shut, rather than in the bar's row at all times, which would leave the legend's card hanging in the middle of the map; and one gap under the bar and under a chip
 - Issues and PRs: PR #1048

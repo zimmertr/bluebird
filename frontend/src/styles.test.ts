@@ -101,6 +101,7 @@ import {
   SHEET_ASIDE,
   MODEL_ROW,
   MENU_CHEVRON,
+  MENU_MS,
   MENU_TRIGGER,
   MAP_CHIP_MENU,
   MAP_CHIP_SUMMARY_REST,
@@ -5026,6 +5027,15 @@ describe('the panel frame', () => {
     expect(card.some((w) => w.startsWith('overflow'))).toBe(false)
     // Open, the chip row stands beside the card rather than under it.
     expect(DESK_CARD.stackOpen).toBe('lg:flex-row lg:items-start')
+    // Shutting, the card leaves the column where it stood, under the 32px bar
+    // and the column's 4px, so the chip row lands under the bar while the
+    // card fades, gliding over the fade's own time (record 0412).
+    expect(card).toEqual(
+      expect.arrayContaining(['data-[state=closing]:absolute', 'data-[state=closing]:top-9', 'data-[state=closing]:left-0']),
+    )
+    expect(MAP_ROWS.lead.split(/\s+/)).toEqual(expect.arrayContaining(['relative', 'gap-1']))
+    expect(stepPx(MAP_ROWS.row, 'h') + stepPx(MAP_ROWS.lead, 'gap')).toBe(36)
+    expect(MOTION.menu).toContain(`duration-${MENU_MS}`)
   })
 
   // A section's heading in the card is the marker card's: a 32px band of the

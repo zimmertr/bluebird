@@ -392,3 +392,4 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0409](0409-a-fold-fits-the-card-again.md) | A fold fits the card again | 2026-12-11 | Accepted; amends 0266 | `map/` guide: `destinationCards.ts` |
 | [0410](0410-the-score-row-sits-like-every-metric-row.md) | The score row sits like every metric row | 2026-12-11 | Accepted; amends 0366 | `STYLES.md` |
 | [0411](0411-the-cards-section-headings-wear-the-marker-cards.md) | The controls card's section headings wear the marker card's | 2026-12-11 | Accepted; supersedes 0404 | `components/` guide: `PanelSection.tsx`; `STYLES.md` |
+| [0412](0412-the-chips-glide-with-the-controls-card.md) | The chips glide with the controls card | 2026-12-11 | Accepted; amends 0389 | `hooks/` guide: `useGlide.ts`; `STYLES.md` |

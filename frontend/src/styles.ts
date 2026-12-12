@@ -526,6 +526,9 @@ export const SURFACE_SHEET =
  * goes; a card that had to open above its trigger (`data-side="above"`, which
  * `Menu` writes) rises from below instead and sinks back.
  */
+/** `MENU_MOTION`'s duration in milliseconds, which the chips' glide beside the controls card matches (record 0412). */
+export const MENU_MS = 150
+
 const MENU_MOTION =
   'transition-[opacity,translate] duration-150 ease-out starting:opacity-0 starting:-translate-y-1 ' +
   'data-[side=above]:starting:translate-y-1 data-[state=closing]:pointer-events-none ' +
@@ -1910,7 +1913,7 @@ export const MAP_ROWS = {
    * under the bar, as every card hangs under the button that opens it
    * (`MAP_CHIP_MENU`), since the bar's controls end opens it (record 0389).
    */
-  lead: 'flex flex-col gap-1',
+  lead: 'relative flex flex-col gap-1',
   /**
    * The search row, raised over everything after it in the stack, the card
    * and the chip row included, so its list hangs over them whole: a
@@ -3071,7 +3074,11 @@ export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
     `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem)] ` +
-    `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised} ${MENU_MOTION}`,
+    `bg-panel border ${PANEL_EDGE} ${RADIUS.surface} ${ELEVATION.raised} ${MENU_MOTION} ` +
+    // Out of the column while it fades (record 0412), where it stood: the bar's
+    // 32px and the column's 4px under it. The chip row turns to stand under
+    // the bar the moment the card shuts, and glides there over the fade.
+    'data-[state=closing]:absolute data-[state=closing]:top-9 data-[state=closing]:left-0',
   /**
    * The card's scrolling body: the panel's, with the 8px between two
    * sections' bands over the first and under the last (`CARD_SECTION`).

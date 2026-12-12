@@ -1,9 +1,10 @@
 import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useGlide } from '../hooks/useGlide'
 import SearchBox, { type SearchBoxHandle } from './SearchBox'
 import { IconMenu } from './icons'
 import { MenuButton } from './Menu'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MAP_SLOT } from '../styles'
+import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MAP_SLOT, MENU_MS } from '../styles'
 import { SUMMARY_DOT, modelWords, type ControlsSummary } from '../utils/controlsSummary'
 import type { Place, SearchView } from '../utils/geocode'
 import { CARD_OPEN_ROW_VARS } from '../utils/results/resultsSheet'
@@ -32,7 +33,7 @@ interface MapRowsProps {
    * phone's first row does, handed the button that opens it, where the
    * keyboard goes back when it shuts. Absent on a phone.
    */
-  card?: (returnRef: RefObject<HTMLButtonElement | null>, onShown: (shown: boolean) => void) => ReactNode
+  card?: (returnRef: RefObject<HTMLButtonElement | null>) => ReactNode
   /** Opens the controls: raises the Controls sheet (record 0141) or opens the desk's card. */
   onOpenControls: () => void
   /** Lowers a phone's Controls sheet, from the chip that raised it. */
@@ -95,10 +96,14 @@ export default function MapRows({
   covered = false,
 }: MapRowsProps) {
   const [searching, setSearching] = useState(false)
-  // Whether the card is on screen, which outlasts `sidebarOpen` by its fade:
-  // the chips stand beside it until it has gone, and never under it (PR 1048).
-  const [cardShown, setCardShown] = useState(false)
-  const cardOpen = card !== undefined && (sidebarOpen || cardShown)
+  const cardOpen = card !== undefined && sidebarOpen
+  // The chip row moves as the card opens or shuts, over the card's own fade,
+  // rather than jumping once it has gone (record 0412): the row turns from
+  // beside the card to under the bar at once, and the glide draws the chips
+  // from the one place to the other. A shutting card stands out of the
+  // column while it fades (`DESK_CARD.card`), so the row lands under the bar.
+  const chipsRef = useRef<HTMLDivElement>(null)
+  useGlide(chipsRef, cardOpen, MENU_MS)
 
   // Stands in for the Controls sheet's Done, or a control inside a desk's
   // card, so it takes the keyboard when that goes inert under it (#576).
@@ -197,13 +202,13 @@ export default function MapRows({
           stands beside while the card is open (record 0389). */}
       <div className={MAP_ROWS.lead}>
         {search}
-        {card?.(controlsRef, setCardShown)}
+        {card?.(controlsRef)}
       </div>
       {/* Stands whatever the search is doing: the bar's list hangs over
           the chips as it does over the card (`MAP_ROWS.row`), so a pick
           leaves Legend and Layers where they were (PR 1048, the maintainer,
           2026-12-10). */}
-      <div data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
+      <div ref={chipsRef} data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
         {/* A phone's controls chip, first in the row: its sheet rises from
             the foot, so no card hangs from it. A chip like Layers and Legend
             beside it, so it answers the pointer and lights while its sheet

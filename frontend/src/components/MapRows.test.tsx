@@ -1,10 +1,10 @@
 import { createRef, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
-import { DESK_CARD, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_TRIGGER } from '../styles'
+import { DESK_CARD, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_MS, MENU_TRIGGER } from '../styles'
 
 // The search has a suite of its own; what this one needs from it is the
 // report that the field has the keyboard, which steps the chip row aside, and
@@ -274,21 +274,40 @@ describe('MapRows at a desk', () => {
     expect(searchRow!.contains(screen.getByRole('button', { name: /^Open controls/ }))).toBe(true)
   })
 
-  // A shut card fades out over 150ms, and the chips hold their place beside
-  // it until it says it has gone, never drawn under it on the way (PR 1048).
-  it('keeps the chips beside a card still fading out, and moves them once it has gone', () => {
-    let report: (shown: boolean) => void = () => {}
-    const card = (_: unknown, onShown: (shown: boolean) => void) => {
-      report = onShown
-      return <aside data-testid="card" />
+  // The chips move the moment the card opens or shuts, and glide from where
+  // they stood over the card's own 150ms rather than jumping (record 0412).
+  it('glides the chips to their new place as the card opens and shuts', () => {
+    const card = () => <aside data-testid="card" />
+    const animate = vi.fn()
+    const place = { left: 0, top: 44 }
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => ({ left: place.left, top: place.top }) as DOMRect,
+    )
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate })
+    try {
+      const { container, rerender } = render(rows({ desk: true, sidebarOpen: false, card }))
+      const stack = container.firstElementChild as HTMLElement
+      expect(animate).not.toHaveBeenCalled()
+      Object.assign(place, { left: 404, top: 0 })
+      rerender(rows({ desk: true, sidebarOpen: true, card }))
+      expect(stack.className).toContain(DESK_CARD.stackOpen)
+      expect(animate).toHaveBeenLastCalledWith(
+        [{ transform: 'translate(-404px, 44px)' }, { transform: 'none' }],
+        { duration: MENU_MS, easing: 'ease-out' },
+      )
+      // Shut, the row turns at once, with no wait for the card's fade.
+      Object.assign(place, { left: 0, top: 44 })
+      rerender(rows({ desk: true, sidebarOpen: false, card }))
+      expect(stack.className).not.toContain(DESK_CARD.stackOpen)
+      expect(animate).toHaveBeenLastCalledWith(
+        [{ transform: 'translate(404px, -44px)' }, { transform: 'none' }],
+        { duration: MENU_MS, easing: 'ease-out' },
+      )
+      expect(animate).toHaveBeenCalledTimes(2)
+    } finally {
+      delete (HTMLElement.prototype as { animate?: unknown }).animate
+      vi.restoreAllMocks()
     }
-    const { container, rerender } = render(rows({ desk: true, sidebarOpen: true, card }))
-    const stack = container.firstElementChild as HTMLElement
-    act(() => report(true))
-    rerender(rows({ desk: true, sidebarOpen: false, card }))
-    expect(stack.className).toContain(DESK_CARD.stackOpen)
-    act(() => report(false))
-    expect(stack.className).not.toContain(DESK_CARD.stackOpen)
   })
 
   // With no card the rows are one surface, as on a phone.
