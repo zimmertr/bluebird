@@ -66,12 +66,13 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const card = page.locator('aside')
 
   // Open: the search bar stands one inset in from the map's top left at the
-  // card's 392px, and the card under it one row and one gap down (PR 1048).
+  // card's 392px, and the card hangs 4px under it, as a chip's card hangs
+  // under its chip (PR 1048; record 0389).
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
   const bar = (await page.getByRole('combobox', { name: 'Search for a place' }).locator('..').boundingBox())!
   expect({ x: bar.x, y: bar.y, width: bar.width }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX, width: CARD_PX })
   const open = (await card.boundingBox())!
-  expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX + SEARCH_ROW_PX })
+  expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: bar.y + bar.height + 4 })
 
   // Shut: the card is gone, the button that opens it again is the search
   // bar's left end, reaching over its 1px edge to the outer one so a lit
