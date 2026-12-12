@@ -85,7 +85,7 @@ for (const [name, width, height] of [
     await fold.click()
     await expect(card.getByRole('button', { name: 'Fire activity', exact: true })).toHaveAttribute('aria-expanded', 'false')
     await expect(body.getByText('Fire activity: Hotspot', { exact: true })).toBeVisible()
-    await expect(body.getByText('Detected', { exact: true })).toHaveCount(0)
+    await expect(body.getByText('Detected', { exact: true })).toBeHidden()
     // A click on bare map clears it, as it clears every card: at the
     // canvas's right edge, clear of the card over the star, of a desk's
     // controls card at the left and of the buttons in the corner under it.

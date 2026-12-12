@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import BottomSheet from './BottomSheet'
 import type { SheetHeight } from '../utils/sheetDrag'
 import ControlPanel from './ControlPanel'
@@ -39,6 +39,11 @@ interface AppDrawerProps {
    * goes back to when the card shuts with it inside (`useExit`).
    */
   returnRef?: RefObject<HTMLElement | null>
+  /**
+   * Hears whether a desk's card is on screen, open or still fading out, so
+   * the chips beside it hold their place until it has gone.
+   */
+  onShown?: (shown: boolean) => void
   /**
    * The tutorial runs, and its card has the keyboard: a phone's Controls
    * sheet, which a panel step holds open, then takes neither it nor Tab.
@@ -153,6 +158,7 @@ export default function AppDrawer({
   onSheetHeld,
   onClose,
   returnRef,
+  onShown,
   tourRuns = false,
   drawMode,
   destinationInputs,
@@ -206,6 +212,12 @@ export default function AppDrawer({
   // itself, as a menu sheet does.
   const cardRef = useRef<HTMLElement>(null)
   const closing = useExit(open && isDesktop, cardRef, returnRef ?? cardRef)
+  // Before the paint, so no frame draws the chips under a card that is still
+  // fading: they move beside the bar once it has gone (PR 1048).
+  const shown = isDesktop && (open || closing)
+  useLayoutEffect(() => {
+    onShown?.(shown)
+  }, [onShown, shown])
   // The theme menu stands in the footer at either width, beside the
   // document links (PR 1048; the maintainer, 2026-12-11).
   const theme = <ThemeMenu choice={themeChoice} onChoice={onThemeChoice} sheet={!isDesktop} />

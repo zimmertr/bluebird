@@ -809,10 +809,11 @@ export default function App() {
   // `MapStage` hands the search field it stands around. A function built in
   // this render, which is sound here and nowhere else on `MapStage`: the
   // rows call it and it never reaches the memoized `MapView`.
-  const drawer = (returnRef?: RefObject<HTMLButtonElement | null>) => (
+  const drawer = (returnRef?: RefObject<HTMLButtonElement | null>, onShown?: (shown: boolean) => void) => (
     <AppDrawer
       open={sidebarOpen}
       returnRef={returnRef}
+      onShown={onShown}
       isDesktop={isDesktop}
       sheetHeld={controlsHeld}
       sheetRestPx={controlsSheetPx(layout.mapPx)}

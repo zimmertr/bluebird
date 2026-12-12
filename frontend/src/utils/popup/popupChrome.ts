@@ -722,7 +722,13 @@ export function sectionHeading(layer: string, name?: string): string {
  * rather than a word of the app's own; it wears the glyph ink the band's
  * link-out does and lights the same way under a pointer (`map.css`,
  * `data-popup-glyph`), and `CARD_FOLD` in `styles.ts` gives it its box and
- * its focus ring. A folded section is its heading and nothing under it.
+ * its focus ring. A folded section shows its heading alone, and keeps its
+ * body in the markup at no height, unseen and out of the reading order, so
+ * the card is as wide as its widest section folded or open: a card that
+ * opened with its forecast folded was the score's width, and its grid opened
+ * cut off at the right (the maintainer, 2026-12-11). The body stands between
+ * `FOLDED_START` and `FOLDED_END`, which a node test drops to read what is
+ * shown.
  */
 export function cardSection({ key, layer, name, warning = false, link = null, info = null, open, body }: CardSection): string {
   const fill = warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR
@@ -742,8 +748,14 @@ export function cardSection({ key, layer, name, warning = false, link = null, in
   const heading =
     `<div style="display:flex;align-items:center;gap:6px;min-height:24px;margin:0 -${BODY_SIDE};padding:0 ${BODY_SIDE};background:${fill}">` +
     `${mark}${text}${about}${link ? linkIcon(link) : ''}${fold}</div>`
-  return `${heading}${open ? `<div style="padding-top:${SECTION_BODY_GAP}">${body}</div>` : ''}`
+  return open
+    ? `${heading}<div style="padding-top:${SECTION_BODY_GAP}">${body}</div>`
+    : `${heading}<div aria-hidden="true" style="height:0;overflow:hidden;visibility:hidden">${FOLDED_START}${body}${FOLDED_END}</div>`
 }
+
+/** What brackets a folded section's unseen body (`cardSection`). */
+export const FOLDED_START = '<!--folded-->'
+export const FOLDED_END = '<!--/folded-->'
 
 /**
  * The fill under a section's heading: the header band's, so a heading reads

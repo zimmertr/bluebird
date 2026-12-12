@@ -32,7 +32,7 @@ interface MapRowsProps {
    * phone's first row does, handed the button that opens it, where the
    * keyboard goes back when it shuts. Absent on a phone.
    */
-  card?: (returnRef: RefObject<HTMLButtonElement | null>) => ReactNode
+  card?: (returnRef: RefObject<HTMLButtonElement | null>, onShown: (shown: boolean) => void) => ReactNode
   /** Opens the controls: raises the Controls sheet (record 0141) or opens the desk's card. */
   onOpenControls: () => void
   /** Lowers a phone's Controls sheet, from the chip that raised it. */
@@ -95,7 +95,10 @@ export default function MapRows({
   covered = false,
 }: MapRowsProps) {
   const [searching, setSearching] = useState(false)
-  const cardOpen = card !== undefined && sidebarOpen
+  // Whether the card is on screen, which outlasts `sidebarOpen` by its fade:
+  // the chips stand beside it until it has gone, and never under it (PR 1048).
+  const [cardShown, setCardShown] = useState(false)
+  const cardOpen = card !== undefined && (sidebarOpen || cardShown)
 
   // Stands in for the Controls sheet's Done, or a control inside a desk's
   // card, so it takes the keyboard when that goes inert under it (#576).
@@ -194,7 +197,7 @@ export default function MapRows({
           stands beside while the card is open (record 0389). */}
       <div className={MAP_ROWS.lead}>
         {search}
-        {card?.(controlsRef)}
+        {card?.(controlsRef, setCardShown)}
       </div>
       {/* Stands whatever the search is doing: the bar's list hangs over
           the chips as it does over the card (`MAP_ROWS.row`), so a pick

@@ -1,6 +1,6 @@
 import { createRef, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
@@ -272,6 +272,23 @@ describe('MapRows at a desk', () => {
     expect(stack.style.getPropertyValue('--legend-rows')).toBe('')
     expect(chips.firstElementChild).toBe(screen.getByRole('button', { name: 'Legend' }))
     expect(searchRow!.contains(screen.getByRole('button', { name: /^Open controls/ }))).toBe(true)
+  })
+
+  // A shut card fades out over 150ms, and the chips hold their place beside
+  // it until it says it has gone, never drawn under it on the way (PR 1048).
+  it('keeps the chips beside a card still fading out, and moves them once it has gone', () => {
+    let report: (shown: boolean) => void = () => {}
+    const card = (_: unknown, onShown: (shown: boolean) => void) => {
+      report = onShown
+      return <aside data-testid="card" />
+    }
+    const { container, rerender } = render(rows({ desk: true, sidebarOpen: true, card }))
+    const stack = container.firstElementChild as HTMLElement
+    act(() => report(true))
+    rerender(rows({ desk: true, sidebarOpen: false, card }))
+    expect(stack.className).toContain(DESK_CARD.stackOpen)
+    act(() => report(false))
+    expect(stack.className).not.toContain(DESK_CARD.stackOpen)
   })
 
   // With no card the rows are one surface, as on a phone.

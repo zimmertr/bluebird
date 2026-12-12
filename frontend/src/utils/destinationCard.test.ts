@@ -62,6 +62,7 @@ import { ELEVATION_COL, MODEL_COL, displayedColumns } from './tableColumns'
 import { UNAVAILABLE } from './unavailableCell'
 import { resultRow, series } from '../testSupport/fixtures'
 import { markupText } from '../testSupport/markupText'
+import { shownMarkup } from '../testSupport/shownMarkup'
 import outlines from './usStateOutlines.json'
 import { decodeUsStates, type UsStateOutlines } from './usStates'
 
@@ -949,9 +950,14 @@ describe("a card's sections", () => {
     expect([FIRE, CLOSURE, RADAR].map((s) => foldOf(html, s.kind))).toEqual(['false', 'false', 'false'])
     expect(foldOf(html, FORECAST_SECTION)).toBe('false')
     expect(html).toContain(heading('Active wildfire', 'Bolt Creek'))
-    expect(html).not.toContain('3.2 mi NW')
-    expect(html).not.toContain('~0.02 in/h')
-    expect(html).not.toContain('<table')
+    const shown = shownMarkup(html)
+    expect(shown).not.toContain('3.2 mi NW')
+    expect(shown).not.toContain('~0.02 in/h')
+    expect(shown).not.toContain('<table')
+    // Each folded body stays in the markup, unseen at no height, so the card
+    // is as wide as its forecast grid before the grid is opened.
+    expect(html).toContain('<table')
+    expect(html).toContain('aria-hidden="true" style="height:0;overflow:hidden;visibility:hidden"><!--folded-->')
   })
 
   // A fold the reader made holds on every card, whichever way it went.
@@ -963,12 +969,12 @@ describe("a card's sections", () => {
     ])
     const ranked = rankedHtml({ ...base, sections: [FIRE, RADAR], folds })
     expect([foldOf(ranked, 'fire'), foldOf(ranked, 'radar'), foldOf(ranked, FORECAST_SECTION)]).toEqual(['false', 'true', 'false'])
-    expect(ranked).not.toContain('3.2 mi NW')
-    expect(ranked).toContain('~0.02 in/h')
-    expect(ranked).not.toContain('<table')
+    expect(shownMarkup(ranked)).not.toContain('3.2 mi NW')
+    expect(shownMarkup(ranked)).toContain('~0.02 in/h')
+    expect(shownMarkup(ranked)).not.toContain('<table')
     const pending = pendingWith([FIRE, RADAR], { folds: new Map([['radar', false]]) })
     expect([foldOf(pending, 'fire'), foldOf(pending, 'radar')]).toEqual(['true', 'false'])
-    expect(pending).not.toContain('~0.02 in/h')
+    expect(shownMarkup(pending)).not.toContain('~0.02 in/h')
   })
 
   // The hazards are what a reader weighs the forecast against, so they come
@@ -1130,7 +1136,7 @@ describe('a ranked card: the score', () => {
   // that cost nothing or was never read (TJ, 2026-12-11; record 0398).
   it('lists what each factor took, largest first, and leaves the rest off', () => {
     // The score's section alone: the forecast grid below it names every metric.
-    const all = markupText(rankedHtml({ ...base, row: scored }))
+    const all = markupText(shownMarkup(rankedHtml({ ...base, row: scored })))
     const text = all.slice(0, all.indexOf('Forecast'))
     expect(text).toContain('Visibility-28Wind-21Temperature-5')
     expect(text).not.toContain(NOUN.precip)
@@ -1151,7 +1157,7 @@ describe('a ranked card: the score', () => {
   it('folds like any section and keeps the choice', () => {
     const shut = rankedHtml({ ...base, row: scored, folds: new Map([[SCORE_SECTION, false]]) })
     expect(shut).toContain(`${CARD_FOLD_ATTR}="${SCORE_SECTION}" data-popup-glyph`)
-    expect(markupText(shut)).not.toContain('Visibility')
+    expect(markupText(shownMarkup(shut))).not.toContain('Visibility')
   })
 
   it('is on no card whose row carries no score', () => {

@@ -180,6 +180,16 @@ describe('AppDrawer', () => {
     expect(screen.getByTestId('panel')).toBeTruthy()
   })
 
+  // The card says whether it is on screen, open or still fading, so the
+  // chips beside it hold their place until it has gone (PR 1048).
+  it('tells the rows whether the card is on screen', () => {
+    const onShown = vi.fn()
+    const { rerender } = render(drawer(true, NOOP, { onShown }))
+    expect(onShown).toHaveBeenLastCalledWith(true)
+    rerender(drawer(false, NOOP, { onShown }))
+    expect(onShown).toHaveBeenLastCalledWith(false)
+  })
+
   // Hidden is out of the Tab order: closed, the drawer once kept some 45
   // stops a keyboard walked through blind (#576). Inert as well, from the
   // close's first frame, so nothing in it holds the keyboard while it fades.

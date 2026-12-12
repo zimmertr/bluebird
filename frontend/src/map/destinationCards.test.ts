@@ -175,6 +175,7 @@ import type { GroundReadings } from './groundReadings'
 import { createMapController } from './controller'
 import { mountTestPopups } from '../testSupport/mapPopups'
 import { markupText } from '../testSupport/markupText'
+import { shownMarkup } from '../testSupport/shownMarkup'
 import { mapInputs, resultRow } from '../testSupport/fixtures'
 import { stubMap } from '../testSupport/stubMap'
 import { AGGREGATE } from '../metrics'
@@ -701,7 +702,7 @@ describe('sections', () => {
     expect(popups.map((p) => expanded(p.html, 'radar'))).toEqual(['true', 'true'])
     popups[0].folds.find((b) => b.key === 'radar')!.press()
     expect(popups.map((p) => expanded(p.html, 'radar'))).toEqual(['false', 'false'])
-    expect(markupText(popups[0].html)).not.toContain('Rate: 0.1 in/hr')
+    expect(markupText(shownMarkup(popups[0].html))).not.toContain('Rate: 0.1 in/hr')
     expect(popups.map((p) => p.folds.find((b) => b.key === 'radar')!.focused)).toEqual([true, false])
     // Every write was a redraw, so MapLibre moved focus for none of them.
     expect(popups[1].sets[popups[1].sets.length - 1].focus).toBe(false)
