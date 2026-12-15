@@ -1,3 +1,5 @@
+import { OPENSTREETMAP } from './openStreetMap'
+
 /**
  * Every third-party service Bluebird Forecast's data comes from, in one list.
  *
@@ -58,7 +60,7 @@ export interface DataSource {
 export const DATA_SOURCES: readonly DataSource[] = [
   {
     name: 'OpenStreetMap',
-    href: 'https://www.openstreetmap.org/copyright',
+    href: OPENSTREETMAP.href,
     provides:
       'Destination names, coordinates, and elevations, from a copy the server keeps current daily, or the Overpass API when that copy cannot answer.',
     license: 'ODbL',

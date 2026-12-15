@@ -63,6 +63,14 @@ interface Props {
    * The Layers sheet, while a finger drags one of its opacity sliders.
    */
   aside?: boolean
+  /**
+   * The map over the sheet stays lit and takes every press (record 0431): no
+   * dim and no modality, for the legend, which is read against the map. The
+   * sheet closes by its own Done, the chip that opened it, its grip or
+   * Escape, and wears the cards' head band, as the desk's card it stands for
+   * does.
+   */
+  besideMap?: boolean
 }
 
 /**
@@ -88,10 +96,10 @@ interface Props {
  * opened from inside it (`CONTROLS_SHEET`). And its height is its caller's,
  * because `MapStage` stands the band on its edge.
  */
-export default function BottomSheet({ heading, onClose, children, outside, tourAnchor, kept, aside = false }: Props) {
+export default function BottomSheet({ heading, onClose, children, outside, tourAnchor, kept, aside = false, besideMap = false }: Props) {
   const headingId = useId()
   const open = kept ? kept.open : true
-  const panelRef = useDialog(onClose, open && (kept ? !kept.tourRuns : tourAnchor === undefined))
+  const panelRef = useDialog(onClose, open && (kept ? !kept.tourRuns : tourAnchor === undefined), !besideMap)
   // The height a drag left a menu sheet at, or null for its rows' own (#696;
   // record 0146). Every sheet rises as high as the screen, under the status
   // bar's band (record 0291): the ceiling is read when a drag begins, off the
@@ -142,7 +150,7 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
           the search row and the chips included. No name and out of the tree:
           the sheet's own Done is the way out a keyboard and a screen reader
           use. */}
-      {open && (
+      {open && !besideMap && (
         <div className={kept ? CONTROLS_SHEET.scrim : BOTTOM_SHEET.scrim} onClick={onClose} aria-hidden="true">
           <div className={`${BOTTOM_SHEET.dim}${aside ? ` ${SHEET_ASIDE.dim}` : ''}`} />
         </div>
@@ -150,10 +158,13 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
       <div
         ref={panelRef}
         role="dialog"
-        aria-modal="true"
+        aria-modal={besideMap ? undefined : true}
         aria-labelledby={headingId}
         tabIndex={-1}
         inert={!open}
+        // A card on the map stands clear of a sheet the map is used beside
+        // (`map/mapPopups.ts` finds every `data-map-overlay`).
+        data-map-overlay={besideMap ? '' : undefined}
         className={
           kept
             ? `${CONTROLS_SHEET.card} ${BOTTOM_SHEET.ceiling}${heldClass(held)} ${open ? '' : CONTROLS_SHEET.shut}`
@@ -168,6 +179,7 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
           onClose={onClose}
           onGripDown={onGripDown}
           head={kept?.head}
+          banded={besideMap}
         />
         <div className={kept ? CONTROLS_SHEET.panel : BOTTOM_SHEET.body}>{children}</div>
         {outside}
@@ -224,6 +236,8 @@ interface SheetTopProps {
   onGripDown: (e: PointerEvent) => void
   /** Drawn in the title's place, on the cards' head band: the Controls sheet's tabs (`KeptSheet.head`). */
   head?: ReactNode
+  /** The title row on that band too, for a sheet that stands for a desk's card. */
+  banded?: boolean
 }
 
 /**
@@ -232,7 +246,7 @@ interface SheetTopProps {
  * title row but a button drags the sheet (#696; record 0146): the row is the
  * bigger target, and the grip alone is 20px tall.
  */
-function SheetTop({ heading, headingId, onClose, onGripDown, head }: SheetTopProps) {
+function SheetTop({ heading, headingId, onClose, onGripDown, head, banded = false }: SheetTopProps) {
   const top = (
     <>
       <div className={BOTTOM_SHEET.grip} aria-hidden="true" onPointerDown={onGripDown}>
@@ -256,5 +270,5 @@ function SheetTop({ heading, headingId, onClose, onGripDown, head }: SheetTopPro
       </div>
     </>
   )
-  return head ? <div className={BOTTOM_SHEET.band}>{top}</div> : top
+  return head || banded ? <div className={BOTTOM_SHEET.band}>{top}</div> : top
 }

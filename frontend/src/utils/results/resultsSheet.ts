@@ -82,8 +82,15 @@ export const FAB_GAP_PX = 8
  */
 export const LEGEND_STACK_PX = 182
 
-/** The gap the legend keeps below itself when no timeline is on. */
-export const LEGEND_GAP_PX = 32
+/**
+ * A desk's credit strip along the map's foot (`MAP_CORNER.credit`, record
+ * 0432): the library's 22px scale box, 2px over and under it and the 1px rule
+ * on the strip's top edge.
+ */
+export const CREDIT_STRIP_PX = 27
+
+/** The gap the legend keeps below itself when no timeline is on: the map's 12px inset over the credit strip. */
+export const LEGEND_GAP_PX = CREDIT_STRIP_PX + 12
 
 /**
  * The gap between the top of the results and the bottom of the forecast player:
@@ -604,6 +611,35 @@ export function transportStandPx(fabBottom: number): number {
 export function transportFits(fabBottom: number, mapPx: number): boolean {
   const top = fabBottom + FAB_PX + FAB_GAP_PX + TRANSPORT_HEIGHT_PX
   return top <= mapPx - MAP_ROWS_PX - FAB_INSET_PX
+}
+
+/**
+ * A phone's map buttons (record 0433): 3D and locate, with the compass over
+ * them while the map is turned or tilted, 12px apart, which is where two 44px
+ * presses meet on 32px buttons (record 0254), and the same 12px over what
+ * they stand on.
+ */
+const MAP_BUTTON_PX = 32
+export const MAP_BUTTON_GAP_PX = 12
+
+/**
+ * Where the lowest of them stands: over the player while it is up, and over
+ * the Analyze button otherwise, so they rise with the results sheet as both
+ * of those do.
+ */
+export function mapButtonsBottomPx(fabBottom: number, playerShown: boolean): number {
+  return fabBottom + FAB_PX + (playerShown ? FAB_GAP_PX + TRANSPORT_HEIGHT_PX : 0) + MAP_BUTTON_GAP_PX
+}
+
+/**
+ * Whether the map has room for them under its rows. A sheet dragged high
+ * takes it, and they step off as the player does (`transportFits`) rather than
+ * cover the chips. Measured with the compass, so a turn of the map cannot
+ * take the other two away.
+ */
+export function mapButtonsFit(bottomPx: number, mapPx: number): boolean {
+  const top = bottomPx + 3 * MAP_BUTTON_PX + 2 * MAP_BUTTON_GAP_PX
+  return top <= mapPx - MAP_ROWS_PX - MAP_BUTTON_GAP_PX
 }
 
 /** Where the timeline transport's bottom edge goes, on the same terms. */

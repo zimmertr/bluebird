@@ -393,6 +393,18 @@ describe('the phone\'s Legend chip', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  // Nothing dims or blocks the map under it (record 0431), so the search and
+  // the controls can be reached with it open, and it gives way to either.
+  it('leaves the map in use, and gives way to the search and the controls', () => {
+    const { rerender } = render(<Legend {...PHONE} overlays={SMOKE_AND_RADAR} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Legend' }))
+    expect(screen.getByRole('dialog', { name: 'Legend' }).hasAttribute('aria-modal')).toBe(false)
+    rerender(<Legend {...PHONE} overlays={SMOKE_AND_RADAR} stepsAside />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    rerender(<Legend {...PHONE} overlays={SMOKE_AND_RADAR} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('does not write the desk\'s fold', () => {
     writeViewPrefs({ legendOpen: true })
     render(<Legend {...PHONE} overlays={SMOKE_AND_RADAR} />)

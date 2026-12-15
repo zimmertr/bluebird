@@ -66,8 +66,8 @@ test('a phone keeps its keys in the Legend sheet, and the row\'s empty end is th
   await expect(legend).toBeEnabled()
   await expect(page.getByText('Active wildfires')).toHaveCount(0)
 
-  // About 20px at 360 wide, where the three chips take 316 of 336. Layers is
-  // the row's last chip, after Legend (TJ, 2026-10-18).
+  // Layers is the row's last chip, after Legend (TJ, 2026-10-18), and the
+  // controls button is in the search bar (record 0433).
   const end = await page.getByRole('button', { name: 'Layers', exact: true }).evaluate((chip) => {
     const row = chip.parentElement!.getBoundingClientRect()
     const right = chip.getBoundingClientRect().right
@@ -82,6 +82,14 @@ test('a phone keeps its keys in the Legend sheet, and the row\'s empty end is th
   const sheet = page.getByRole('dialog', { name: 'Legend' })
   await expect(sheet.getByText('Active wildfires')).toBeVisible()
   await expect(legend).toHaveAttribute('aria-expanded', 'true')
+  // Nothing dims or covers the map over the sheet (record 0431), so a press
+  // there is the map's and the legend stays open under it.
+  const over = (await sheet.boundingBox())!.y
+  const spot = { x: 180, y: Math.round((100 + over) / 2) }
+  const hit = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.maplibregl-canvas-container'), spot)
+  expect(hit).toBe(true)
+  await page.mouse.click(spot.x, spot.y)
+  await expect(sheet).toBeVisible()
   await sheet.getByRole('button', { name: 'Done' }).click()
   await expect(sheet).toHaveCount(0)
 })
@@ -140,8 +148,8 @@ for (const [width, side] of [
         return { maxHeight: parseFloat(getComputedStyle(box).maxHeight), mapW: map.clientWidth, mapH: map.clientHeight }
       })
     // The chip row beside the card (44) and the gap under the chip (4), then
-    // the plain gap (32) or the player's band (112).
-    const floor = side === 'wide' ? 32 : 112
+    // the plain gap (the 27px credit strip and 12) or the player's band (112).
+    const floor = side === 'wide' ? 39 : 112
     await expect
       .poll(async () => {
         const at = await read()

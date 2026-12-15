@@ -50,6 +50,10 @@ import {
   sheetChromePx,
   sheetHeightPx,
   transportBottomPx,
+  CREDIT_STRIP_PX,
+  MAP_BUTTON_GAP_PX,
+  mapButtonsBottomPx,
+  mapButtonsFit,
 } from './resultsSheet'
 import { SHEET_SNAP_PX } from '../sheetDrag'
 // `?raw` reads the sources as text, so the offsets the anchors here mirror can be
@@ -83,6 +87,31 @@ describe('sheetHeightPx', () => {
     expect(sheetHeightPx({ collapsed: false, gripCount: 2, panelsPx: 400 })).toBe(
       SHEET_HEADER_PX + 2 * grip + 400,
     )
+  })
+})
+
+// A phone's 3D, locate and compass (record 0433).
+describe("a phone's map buttons", () => {
+  const mapPx = 700
+  it('stand over Analyze, or over the player while it is up, and rise with both', () => {
+    const fab = fabBottomPx(0, mapPx)
+    expect(mapButtonsBottomPx(fab, false)).toBe(FAB_INSET_PX + FAB_PX + MAP_BUTTON_GAP_PX)
+    expect(mapButtonsBottomPx(fab, true) - mapButtonsBottomPx(fab, false)).toBe(PLAYER_ROOM_PX)
+    expect(mapButtonsBottomPx(fabBottomPx(200, mapPx), false) - mapButtonsBottomPx(fab, false)).toBe(200)
+  })
+
+  it('have room with the results at rest, the player and the compass up', () => {
+    // At rest the sheet leaves `RESTING_MAP_PX` of map, whatever the screen.
+    const fab = fabBottomPx(mapPx - RESTING_MAP_PX, mapPx)
+    expect(mapButtonsFit(mapButtonsBottomPx(fab, true), mapPx)).toBe(true)
+  })
+
+  it('step off where a sheet dragged high would stand them on the chips', () => {
+    const fab = fabBottomPx(mapPx - DRAGGED_MAP_PX, mapPx)
+    expect(mapButtonsFit(mapButtonsBottomPx(fab, false), mapPx)).toBe(false)
+    // The last room that holds them: an inset under the rows.
+    const last = mapPx - MAP_ROWS_PX - MAP_BUTTON_GAP_PX - 3 * 32 - 2 * MAP_BUTTON_GAP_PX
+    expect([mapButtonsFit(last, mapPx), mapButtonsFit(last + 1, mapPx)]).toEqual([true, false])
   })
 })
 
@@ -124,6 +153,13 @@ describe('the map chrome anchors', () => {
     expect(CHIP_MENU_GAP_PX).toBe(4)
     expect(legendMaxCss(0, false)).toBe(`calc(100cqh - ${ROWS} - ${CHIP_MENU_GAP_PX + LEGEND_GAP_PX}px)`)
     expect(stylesSource).toContain('[container-type:size]')
+  })
+
+  // The credits run the map's whole foot (record 0432), so a legend stops its
+  // own inset over them.
+  it("stops a desk's legend card an inset over the credits", () => {
+    expect(LEGEND_GAP_PX - CREDIT_STRIP_PX).toBe(MAP_EDGE_INSET_PX)
+    expect(TRANSPORT_GAP_PX).toBeGreaterThan(CREDIT_STRIP_PX)
   })
 
   // With the player on, the card clears its band only on a map narrow enough

@@ -11,6 +11,7 @@ import {
   SURFACE_DIVIDER,
 } from '../styles'
 import { logoUrl } from '../logo'
+import { OPENSTREETMAP } from '../utils/openStreetMap'
 
 interface Props {
   onDismiss: () => void
@@ -117,6 +118,13 @@ export default function WelcomeModal({ onDismiss, onTutorial, tutorialWaits = fa
           >
             Take the tutorial
           </button>
+          {/* A phone folds the map's credits behind its (i) from the first
+              paint, which OpenStreetMap's guideline allows where a splash
+              screen carries its credit (record 0432). In view at every size,
+              since this foot does not scroll. */}
+          <a href={OPENSTREETMAP.href} target="_blank" rel="noopener noreferrer" className={DIALOG_FOOT.credit}>
+            {OPENSTREETMAP.credit}
+          </a>
         </div>
       </div>
     </div>

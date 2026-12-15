@@ -565,6 +565,12 @@ interface MapLegendProps {
   timelineShown: boolean
   /** Whether a desk's card opens unfolded: the reader's last answer (`viewPrefs.legendOpen`), or open. */
   initiallyOpen: boolean
+  /**
+   * The reader turned to the controls or the search, which a phone's sheet
+   * gives way to: with no dim over the map it can be open under either, and
+   * the tutorial starts from the controls.
+   */
+  stepsAside?: boolean
 }
 
 /**
@@ -577,7 +583,9 @@ interface MapLegendProps {
  * until the reader folds it, and folded or open again on their next visit
  * (`viewPrefs.legendOpen`), because a key belongs on the map beside the
  * markers it explains. On a phone it is a bottom sheet (record 0136), shut
- * until asked for and never remembered, because a sheet covers the map.
+ * until asked for and never remembered, because a sheet covers the map. The
+ * map over it stays lit and usable (record 0431), since a key is read against
+ * the markers.
  */
 export default function MapLegend({
   sections,
@@ -585,6 +593,7 @@ export default function MapLegend({
   sheetLiftPx,
   timelineShown,
   initiallyOpen,
+  stepsAside = false,
 }: MapLegendProps) {
   const [deskOpen, setDeskOpen] = useState(initiallyOpen)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -594,8 +603,8 @@ export default function MapLegend({
   // rather than coming back by itself with the next key. A desk's card keeps
   // the reader's answer instead: it is a setting, not a gesture.
   useEffect(() => {
-    if (!shown) setSheetOpen(false)
-  }, [shown])
+    if (!shown || stepsAside) setSheetOpen(false)
+  }, [shown, stepsAside])
   const open = (sheet ? sheetOpen : deskOpen) && shown
   // A desk's card folds the way it opened, over `MOTION.menu`'s 150ms.
   const chipRef = useRef<HTMLButtonElement>(null)
@@ -627,7 +636,7 @@ export default function MapLegend({
       <>
         {chip}
         {open && (
-          <BottomSheet heading="Legend" onClose={() => setSheetOpen(false)}>
+          <BottomSheet heading="Legend" onClose={() => setSheetOpen(false)} besideMap>
             <LegendSections sections={sections} />
           </BottomSheet>
         )}

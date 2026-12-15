@@ -401,9 +401,9 @@
   }
 }
 
-/* The slots at the right of a phone's two rows (`MAP_SLOT`, #696): the
- * locate button beside the search pill and the compass under it. The group
- * takes the slot's place, so the library's margin goes. */
+/* The slots over a phone's Analyze button (`MAP_SLOT`, record 0433): the
+ * compass, 3D and the locate button. The group takes the slot's place, so the
+ * library's margin goes. */
 .map-slot .maplibregl-ctrl-group {
   margin: 0;
 }
@@ -432,9 +432,9 @@
 /* The compass while the map is north-up and flat, when pressing it would do
    nothing (#687): `idleCompassWhileNorthUp` in map/controls.ts keeps the
    class on the button in step with the bearing and the pitch, on the button
-   because a phone's rows stand it outside the map's container. In a phone's
-   slot it is hidden, because a greyed button in the chip row still asks to
-   be read. In a desk's corner it stays, disabled and greyed by `DISABLED`, so
+   because a phone's foot stands it outside the map's container. In a phone's
+   slot it is hidden, because a greyed button still asks to be read, and the
+   slot goes with it (`MAP_SLOT.slot`). In a desk's corner it stays, disabled and greyed by `DISABLED`, so
    the column keeps one shape (record 0174). The library's own fade of a
    disabled button's glyph goes from it, and from a zoom half the library
    disables at either end of the zoom, which `DISABLED` greys the same way, so
@@ -615,22 +615,16 @@
   padding: 0;
 }
 
-/* The credit line in the app's chrome (record 0147): `map/controls.ts` hands
- * the line `MAP_CREDIT.card`, the floating box, and its (i) `MAP_CREDIT.button`,
- * a round dark button at the library's 24px. A folded line is its button
- * alone, so the box comes off it here. The links are the library's to
- * rewrite whenever a source's credit changes, so they are dressed here the
- * way `LINK` dresses the app's: slate-300, underlined, sky-400 under a
- * pointer, both over 4.5:1 on the box's slate-800. The line's own text is
- * the card's slate-300 too, which the light scheme the map's white surfaces
- * keep (above) would otherwise turn black. All of it reads the theme's
- * tokens (#706), so in light the line is the middle ink on the light
- * floating box and its links take the light accent. The (i)'s glyph is the library's
- * own drawing filled light, and it keeps a 44px rim under a finger. The
- * scale bar is not a control and does not wear this chrome (below). */
+/* The credits in the app's chrome (record 0147): `map/controls.ts` hands the
+ * library's control `MAP_CREDIT.card`, the floating box, and its (i)
+ * `MAP_CREDIT.button`, a round dark button at the library's 24px. A folded
+ * card is its button alone, so the box comes off it here. All of it reads the
+ * theme's tokens (#706). The (i)'s glyph is the library's own drawing filled
+ * light, and it keeps a 44px rim under a finger. The scale bar is not a
+ * control and does not wear this chrome (below). */
 .maplibregl-ctrl.maplibregl-ctrl-attrib {
   color-scheme: dark;
-  color: var(--ui-ink-mid);
+  color: var(--ui-ink-soft);
 }
 
 :root[data-theme="light"] .maplibregl-ctrl.maplibregl-ctrl-attrib {
@@ -644,27 +638,88 @@
   backdrop-filter: none;
 }
 
-/* The app's mark leads the credit line (`MAP_CREDIT.mark`, record 0405), and
- * on a phone it folds with the line behind the (i), shut until pressed. The
- * library draws the credits as a block, which stood them on a line of their
- * own under the mark; inline, they run on after it, and a phone's opened line
- * wraps under both. */
+/* The app's mark leads the credits (`MAP_CREDIT.mark`, record 0405), and on a
+ * phone it folds with them behind the (i), shut until pressed. */
 .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .credit-mark {
   display: none;
 }
 
-.maplibregl-ctrl-attrib:not(.maplibregl-compact) .credit-mark + .maplibregl-ctrl-attrib-inner,
-.maplibregl-ctrl-attrib.maplibregl-compact-show .credit-mark + .maplibregl-ctrl-attrib-inner {
-  display: inline;
+/* The credits stand apart on space (record 0432). The library writes a pipe
+ * between every two, in text of its own that it rewrites whenever a source
+ * comes or goes, so the pipes are drawn at no size and each credit, always a
+ * link, takes the type back: `--map-credit-size` is `MICRO_SIZE` in
+ * styles.ts, published on the map wrapper by `MAP_EDGE.publish` the way the
+ * inset above is. `basemapCredit.test.ts` and `controls.test.ts` hold every
+ * credit to being a link, since one that was not would vanish here. Not
+ * underlined: nothing in the strip is anything but a link, and the accent
+ * under a pointer says the rest. */
+.maplibregl-ctrl-attrib-inner {
+  font-size: 0;
+  line-height: 0;
 }
 
 .maplibregl-ctrl-attrib a {
-  color: var(--ui-ink-mid);
-  text-decoration: underline;
+  font-size: var(--map-credit-size);
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--ui-ink-soft);
+  text-decoration: none;
+  transition: color 150ms;
 }
 
 .maplibregl-ctrl-attrib a:hover {
   color: var(--ui-accent-ink);
+}
+
+/* A desk's strip: the mark floated to its left (`MAP_CREDIT.mark.strip`) and
+ * the credits at its right, before the scale. A float rather than a flex row,
+ * because the library's element is a `details`, whose contents a browser may
+ * keep in a box of its own that no flex on the `details` reaches. */
+.map-corner .maplibregl-ctrl-attrib {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: right;
+}
+
+.map-corner .maplibregl-ctrl-attrib a {
+  margin-left: 14px;
+}
+
+/* A phone's card (record 0432): one credit a line under the app's name on the
+ * head band, solid, since it is read rather than glanced past. It stands where
+ * the scale and the (i) did, which go while it is open, its bottom on the
+ * Analyze button's. `--map-credit-beside` lifts it over the player while that
+ * is up, and on a map too narrow for the card and Analyze side by side
+ * `--map-credit-over` lifts it over Analyze's row as well; `MapStage`
+ * publishes both. The card is 180px or so and Analyze, with a count, as wide,
+ * so under 412px the two would touch. */
+.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 0;
+  background: var(--ui-panel);
+  overflow: hidden auto;
+  max-height: calc(100cqh - var(--map-corner-lift, 0px) - var(--credit-rise) - 110px);
+  --credit-rise: var(--map-credit-beside, 0px);
+}
+
+@container (width < 412px) {
+  .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    --credit-rise: var(--map-credit-over, 0px);
+  }
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button,
+.maplibregl-ctrl-bottom-left:has(.maplibregl-compact-show) .maplibregl-ctrl-scale {
+  display: none;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner {
+  padding: 5px 0;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show a {
+  display: block;
+  padding: 0 12px;
+  line-height: 26px;
 }
 
 .maplibregl-ctrl-attrib-button,
@@ -810,18 +865,6 @@
   content: none;
 }
 
-/* The attribution's type, one step down the app's ramp from the vendor's 12px:
- * `--map-credit-size` is `MICRO_SIZE` in styles.ts, the size the app's own
- * credit lines wear (`TEXT.micro`), published on the map wrapper by
- * `MAP_EDGE.publish` the way the inset above is. The line-height stays the
- * vendor's 20px, so the control's box stays `CORNER_CONTROL_PX` tall and the
- * band above the results does not move. Smaller because on a phone the opened
- * credit line and the scale bar at its widest share one edge, and at 12px they
- * met (#249 review, round four). */
-.maplibregl-ctrl-attrib {
-  font-size: var(--map-credit-size);
-}
-
 /* Where the library's own bottom controls go, which is not always the bottom.
  *
  * maplibre anchors the scale bar and the attribution to the map container's
@@ -851,16 +894,13 @@
  * Unlayered like the rules above, so it beats the vendor's own `bottom: 0` and
  * its margins in @layer base. */
 /* A control taller than the band grows UP, over the map, rather than down
- * behind the results: the opened credit line takes three lines at 360px wide
- * since Open-Meteo joined it (#687), and its last line, the OpenStreetMap
- * credit, stood behind the sheet. Each control is centred by auto margins
+ * behind the results. Each control is centred by auto margins
  * (below) rather than by `justify-content`, because auto margins fall to zero
  * when the control overflows and leave it at the main start, which a reversed
  * column puts at the band's bottom edge; a `safe` centre falls back to the
  * writing mode's start instead, the top, and grew it down. One control per
  * corner, so the reversal reorders nothing. Kept at their own height
- * (`flex-shrink: 0`): the compact attribution's explicit min-height would
- * otherwise let the band squeeze it to two lines and clip the third. */
+ * (`flex-shrink: 0`), which the band would otherwise squeeze. */
 .maplibregl-ctrl-bottom-left,
 .maplibregl-ctrl-bottom-right {
   bottom: var(--map-corner-lift, 0px);
@@ -880,14 +920,6 @@
 
 .maplibregl-ctrl-bottom-right {
   align-items: flex-end;
-  /* The credit line never reaches the scale bar (#687). Opened on a phone it
-   * ran the map's whole width once Open-Meteo joined it and covered the
-   * scale, so the corner is capped where the scale's room ends and the line
-   * wraps inside it. The room: the scale's 10px vendor margin and its widest
-   * draw (`SCALE_MAX_WIDTH_PX`, 120px), then 8px clear of it, less the
-   * attribution's own 10px left margin, which stands inside this box. Held to
-   * those numbers by `styles.test.ts`. */
-  max-width: calc(100% - 128px);
 }
 
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl,
@@ -903,30 +935,18 @@
  * control, standing on the library's 10px margin in the band, has its bottom
  * on the button's.
  *
- * On a phone the attribution joins the scale at the bottom left (#696), at
- * its native size, so the right of the map's foot is map: `addAttribution`
+ * On a phone the attribution joins the scale at the bottom left (#696), so
+ * the right of the map's foot is Analyze's: `addAttribution`
  * puts it there whenever it is compact. The corner turns into a row, the scale
  * first (`order`, since the library inserts a bottom control before the ones
  * already there) and the (i) beside it, the library's own bottom-left form of
- * the button. The row spans the map to the Analyze button (below), so the
- * opened credit line wraps short of it rather than running under it, the corner keeping the
- * vendor's `pointer-events: none` so the span takes no press; it may shrink,
- * which in a row is what wraps it. A line taller than the band grows UP from
- * the band's bottom edge, for the reason the column above reverses: in a row
+ * the button. The opened card grows UP from the band's bottom edge, for the
+ * reason the column above reverses: in a row
  * the band is the cross axis, where an auto top margin would anchor an
  * overflowing item to the top and grow it down behind the sheet, so each
  * control stands on the library's own 10px bottom margin instead
  * (`CORNER_MARGIN_PX`), which the lift puts on the button's bottom edge. */
-/* The row stops short of the Analyze button (#696): the button's measured
- * width (`--map-fab-w`, published on the map wrapper by `MapStage` from
- * `PhoneFoot`), its 16px off the map's right edge (`FAB_INSET_PX`) and 8px
- * clear of it, less the compact credit's own 10px right margin, which stands
- * inside this row. So an opened credit line wraps 8px before the button, the
- * way the scale's cap above keeps it off the scale. Measured 2026-10-14 at
- * 360, 390 and 430 wide with the button at its reserved 120.1px: the row ends
- * 134.1px from the map's right edge and the line 8px short of the button. */
 .maplibregl-ctrl-bottom-left:has(> .maplibregl-ctrl-attrib) {
-  right: calc(var(--map-fab-w, 0px) + 14px);
   flex-direction: row;
   align-items: flex-end;
 }
@@ -938,8 +958,10 @@
 
 .maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib {
   order: 1;
-  flex-shrink: 1;
-  min-width: 0;
+}
+
+.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  margin-bottom: calc(10px + var(--credit-rise));
 }
 
 /* A marker popup too tall for the free map area scrolls its body under its

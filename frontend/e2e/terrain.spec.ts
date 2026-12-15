@@ -216,12 +216,12 @@ test('a link carrying terrain and no camera opens tilted, with the button presse
   await expect(page.locator('.maplibregl-ctrl-compass')).toBeEnabled()
 })
 
-// On a phone the 3D button stands in the search row, left of the locate
-// button, the same round button 8px from it, and the pill ends 8px short of
-// it. The chip row keeps its own end for the map (`legendClickThrough`). The
-// pill still holds its placeholder whole at the narrowest phone.
+// On a phone the 3D button stands over the locate button, the same round
+// button 12px from it, and the two over Analyze on its right edge (record
+// 0433). The pill runs the map's width, with the controls button in its left
+// end, and still holds its placeholder whole at the narrowest phone.
 for (const width of [360, 390]) {
-  test(`a phone stands the 3D button beside the locate button at ${width} px`, async ({ page }) => {
+  test(`a phone stands the 3D and locate buttons over Analyze at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/?view=-121.76,46.853,11')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -238,17 +238,23 @@ for (const width of [360, 390]) {
         pill: box(pill).toJSON(),
         field: input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
         words: ctx.measureText(input.placeholder).width,
-        chipRow: box(document.querySelector('button[aria-label^="Open controls"]')!.parentElement!).toJSON(),
+        controls: box(document.querySelector('button[aria-label^="Open controls"]')!).toJSON(),
+        fab: box(document.querySelector('[data-tour="analyze"]')!.parentElement!).toJSON(),
       }
     })
     test.info().annotations.push({ type: `search row ${width} px`, description: JSON.stringify(at) })
     expect(at.terrain.width).toBe(32)
     expect(at.terrain.height).toBe(at.locate.height)
-    expect(at.terrain.top).toBe(at.locate.top)
-    expect(Math.round(at.locate.left - at.terrain.right)).toBe(12)
-    expect(Math.round(at.terrain.left - at.pill.right)).toBe(12)
-    // Not in the chip row.
-    expect(at.terrain.bottom).toBeLessThanOrEqual(at.chipRow.top)
+    expect(at.terrain.left).toBe(at.locate.left)
+    expect(Math.round(at.locate.top - at.terrain.bottom)).toBe(12)
+    expect(Math.round(at.fab.top - at.locate.bottom)).toBe(12)
+    expect(Math.round(at.locate.right)).toBe(width - 16)
+    // The pill from edge to edge, 12px in, the controls in its left end.
+    expect([Math.round(at.pill.left), Math.round(at.pill.right)]).toEqual([12, width - 12])
+    expect(Math.round(at.controls.left - at.pill.left)).toBeLessThanOrEqual(1)
+    // Both map buttons are up while the map is level; the compass joins
+    // them, over 3D, once it turns.
+    await expect(page.locator('.maplibregl-ctrl-compass')).toBeHidden()
     expect(at.words).toBeLessThanOrEqual(at.field)
   })
 }

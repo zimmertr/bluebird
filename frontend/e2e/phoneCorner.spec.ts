@@ -1,29 +1,35 @@
 import { test, expect, expectRanked } from './fixtures'
 import type { Page } from '@playwright/test'
 
-// A phone's scale, its credit's (i) and the opened credit line stand on the
-// Analyze button's row with their bottoms on the button's bottom edge (TJ,
-// 2026-10-14), and the opened line grows up from it, short of the button.
+// A phone's scale and its credits' (i) stand on the Analyze button's row with
+// their bottoms on the button's bottom edge (TJ, 2026-10-14). The (i) opens a
+// card in their place (record 0432): the app's name and one credit a line,
+// its bottom on that edge where the two fit side by side, and clear over the
+// button where the map is too narrow.
 
-async function bottoms(page: Page) {
+async function corner(page: Page) {
   return page.evaluate(() => {
-    const at = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-    // The split's shell, whose left edge the opened credit line stops short of.
+    const box = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect
+    const at = (selector: string) => box(document.querySelector(selector)!)
+    // The split's shell, which is what the card keeps clear of.
     const fab = document.querySelector('[data-tour="analyze"]')!.parentElement!
     return {
-      fab: fab.getBoundingClientRect().bottom,
-      fabLeft: fab.getBoundingClientRect().left,
-      scale: at('.maplibregl-ctrl-scale').bottom,
-      button: at('.maplibregl-ctrl-attrib-button').bottom,
-      credit: at('.maplibregl-ctrl-attrib').bottom,
-      creditTop: at('.maplibregl-ctrl-attrib').top,
-      creditRight: at('.maplibregl-ctrl-attrib').right,
+      map: at('.maplibregl-map'),
+      fab: box(fab),
+      scale: at('.maplibregl-ctrl-scale'),
+      info: at('.maplibregl-ctrl-attrib-button'),
+      card: at('.maplibregl-ctrl-attrib'),
+      lines: [...document.querySelectorAll('.maplibregl-ctrl-attrib a')].map((a) => ({ text: a.textContent, ...box(a) })),
     }
   })
 }
 
-for (const width of [360, 390]) {
-  test(`the map's corner stands on the Analyze button's bottom edge at ${width} px`, async ({ page }) => {
+for (const [width, place] of [
+  [360, 'over'],
+  [390, 'over'],
+  [430, 'beside'],
+] as const) {
+  test(`the credits open as a card ${place} the Analyze button at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -32,20 +38,51 @@ for (const width of [360, 390]) {
     // corner under the reading.
     await expectRanked(page)
 
-    const folded = await bottoms(page)
+    const folded = await corner(page)
     test.info().annotations.push({ type: `corner ${width} px folded`, description: JSON.stringify(folded) })
-    expect(Math.abs(folded.scale - folded.fab)).toBeLessThanOrEqual(1)
-    expect(Math.abs(folded.button - folded.fab)).toBeLessThanOrEqual(1)
+    expect(Math.abs(folded.scale.bottom - folded.fab.bottom)).toBeLessThanOrEqual(1)
+    expect(Math.abs(folded.info.bottom - folded.fab.bottom)).toBeLessThanOrEqual(1)
+    // Nothing of the credits shows until the (i) is pressed.
+    await expect(page.getByRole('link', { name: '© MapLibre' })).toBeHidden()
 
-    await page.locator('.maplibregl-ctrl-attrib-button').click()
-    await expect(page.locator('.maplibregl-ctrl-attrib.maplibregl-compact-show')).toHaveCount(1)
-    const opened = await bottoms(page)
-    test.info().annotations.push({ type: `corner ${width} px opened`, description: JSON.stringify(opened) })
-    expect(Math.abs(opened.credit - opened.fab)).toBeLessThanOrEqual(1)
-    // Taller than the row, so it grew up from the shared edge, and it stops
-    // 8px short of the button.
-    expect(opened.creditTop).toBeLessThan(opened.credit - 24)
-    expect(Math.round(opened.fabLeft - opened.creditRight)).toBe(8)
+    const info = page.locator('.maplibregl-ctrl-attrib-button')
+    const shown = page.locator('.maplibregl-ctrl-attrib.maplibregl-compact-show')
+    await info.click()
+    await expect(shown).toHaveCount(1)
+    const open = await corner(page)
+    test.info().annotations.push({ type: `corner ${width} px open`, description: JSON.stringify(open) })
+    // The scale and the (i) go, and the card stands whole on the map.
+    expect([open.scale.width, open.info.width]).toEqual([0, 0])
+    expect(open.card.left).toBeGreaterThanOrEqual(open.map.left)
+    expect(open.card.top).toBeGreaterThan(open.map.top + 88)
+    if (place === 'beside') {
+      expect(Math.abs(open.card.bottom - open.fab.bottom)).toBeLessThanOrEqual(1)
+      expect(open.card.right).toBeLessThanOrEqual(open.fab.left - 8)
+    } else {
+      expect(open.card.bottom).toBeLessThanOrEqual(open.fab.top - 8)
+    }
+    // One credit a line, each with its mark, and none cut by the card.
+    expect(open.lines.map((l) => l.text)).toEqual([
+      '© MapLibre',
+      '© Open-Meteo.com',
+      '© OpenFreeMap',
+      '© OpenMapTiles',
+      '© OpenStreetMap contributors',
+    ])
+    for (const [n, line] of open.lines.entries()) {
+      expect(line.left).toBeGreaterThanOrEqual(open.card.left)
+      expect(line.right).toBeLessThanOrEqual(open.card.right)
+      if (n > 0) expect(line.top).toBeGreaterThanOrEqual(open.lines[n - 1].bottom)
+    }
+
+    // A press anywhere else folds it, and Escape does.
+    await page.mouse.click(width / 2, 200)
+    await expect(shown).toHaveCount(0)
+    await info.click()
+    await expect(shown).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(shown).toHaveCount(0)
+    await expect(info).toBeFocused()
   })
 }
 

@@ -53,6 +53,31 @@ describe('BottomSheet', () => {
     expect(screen.getByRole('heading', { name: 'Layers' })).toBeTruthy()
   })
 
+  // The legend's sheet (record 0431): the map over it is lit and takes every
+  // press, so nothing dims it and the dialog is not modal, and its head wears
+  // the cards' band.
+  it('stands beside a map in use with no dim and no modality', () => {
+    const onClose = vi.fn()
+    const { container } = render(
+      <BottomSheet heading="Legend" onClose={onClose} besideMap>
+        <div>AQI</div>
+      </BottomSheet>,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Legend' })
+    expect(dialog.hasAttribute('aria-modal')).toBe(false)
+    expect(dialog.hasAttribute('data-map-overlay')).toBe(true)
+    expect(container.ownerDocument.querySelector(`[class="${BOTTOM_SHEET.scrim}"]`)).toBeNull()
+    expect(dialog.firstElementChild!.className).toBe(BOTTOM_SHEET.band)
+    expect(screen.getByRole('heading', { name: 'Legend' }).className).toBe(BOTTOM_SHEET.title)
+    // Escape closes it; Enter and Tab are the page's.
+    expect(document.activeElement).toBe(dialog)
+    fireEvent.keyDown(document, { key: 'Enter' })
+    expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
   // The title row's slot beside Done is the Controls sheet's alone (#706):
   // a menu sheet's row is its title and Done, as it was.
   it('keeps a menu sheet\'s title row to its title and Done', () => {

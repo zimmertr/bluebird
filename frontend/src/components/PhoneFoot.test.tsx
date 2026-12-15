@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
 import PhoneFoot from './PhoneFoot'
 import BottomSheet from './BottomSheet'
-import { render, placeAt } from '../testSupport/render'
+import { render } from '../testSupport/render'
 import { panelMessages } from '../testSupport/fixtures'
-import { ANALYZE_SPLIT, MAP_FAB_SLOT } from '../styles'
+import { ANALYZE_SPLIT, MAP_FAB_SLOT, MAP_SLOT } from '../styles'
 import type { FooterMessage } from '../utils/notices'
 
 // The foot of a phone's map (#696): where the Analyze split stands (record
@@ -14,7 +14,11 @@ function foot(over: Partial<Parameters<typeof PhoneFoot>[0]> = {}) {
   return (
     <PhoneFoot
       fabBottomPx={120}
-      onFabPx={() => {}}
+      mapButtonsPx={188}
+      mapButtonsShown
+      onCompassSlot={() => {}}
+      onTerrainSlot={() => {}}
+      onLocateSlot={() => {}}
       analyzeEnabled
       word="Analyze"
       onAnalyze={() => {}}
@@ -27,29 +31,9 @@ const MESSAGES: FooterMessage[] = [
   { key: 'window:aqi-horizon', text: 'Info line.', severity: 'info' },
   { key: 'cue:model-changed', text: 'A new forecast model requires a new analysis.', label: 'Forecast model', severity: 'pending' },
 ]
-// The slot's observer, fired by hand.
-function stubResizeObserver() {
-  const callbacks: (() => void)[] = []
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(cb: () => void) {
-        callbacks.push(cb)
-      }
-      observe() {}
-      disconnect() {}
-    },
-  )
-  return () => callbacks.forEach((cb) => cb())
-}
 const button = () => screen.getByRole('button', { name: /^(Analyz|Try again)/ }) as HTMLButtonElement
 const count = () => screen.getByRole('button', { name: /^\d+ messages?$/ })
 const slotOf = () => button().parentElement!.parentElement!
-
-// In an afterEach so a failed assertion cannot leave the fake observer behind.
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 describe('PhoneFoot', () => {
   // A card a tap opens keeps clear of the split, as it does of the rows and
@@ -60,7 +44,8 @@ describe('PhoneFoot', () => {
     expect(slotOf().className).toBe(MAP_FAB_SLOT)
     expect(slotOf().hasAttribute('data-map-overlay')).toBe(true)
     expect(slotOf().contains(count())).toBe(true)
-    expect(document.querySelectorAll('[data-map-overlay]')).toHaveLength(1)
+    // And the map's buttons over it, the other surface at the foot.
+    expect(document.querySelectorAll('[data-map-overlay]')).toHaveLength(2)
     // The split at a phone's size, its run half the tour's Analyze step.
     expect(button().parentElement!.className).toBe(ANALYZE_SPLIT.fab)
     expect(button().dataset.tour).toBe('analyze')
@@ -86,15 +71,29 @@ describe('PhoneFoot', () => {
     expect(slotOf().style.bottom).toBe('120px')
   })
 
-  // The opened credit line stops short of the split, so its width, count
-  // half and all, is reported.
-  it("reports the split's width", () => {
-    const fire = stubResizeObserver()
-    const onFabPx = vi.fn()
-    render(foot({ onFabPx }))
-    placeAt(slotOf(), { left: 254, top: 674, width: 120.1, height: 56 })
-    act(() => fire())
-    expect(onFabPx).toHaveBeenLastCalledWith(120.1)
+  // The map's own buttons over Analyze (record 0433), in a desk's order and
+  // each in a slot the map stands it in. They ride the sheet as Analyze does,
+  // go out of reach under a full one, and step off, keeping their slots, where
+  // a sheet dragged high leaves them no room.
+  it('hands up a slot for each map button, compass over 3D over locate', () => {
+    const [onCompassSlot, onTerrainSlot, onLocateSlot] = [vi.fn(), vi.fn(), vi.fn()]
+    const slots = { onCompassSlot, onTerrainSlot, onLocateSlot }
+    const { rerender } = render(foot(slots))
+    const [compass, terrain, locate] = [onCompassSlot, onTerrainSlot, onLocateSlot].map((f) => f.mock.calls[0][0] as HTMLElement)
+    const column = compass.parentElement!
+    expect([...column.children]).toEqual([compass, terrain, locate])
+    for (const slot of column.children) expect(slot.className).toBe(MAP_SLOT.slot)
+    expect(column.className).toBe(MAP_SLOT.stack)
+    expect(column.style.bottom).toBe('188px')
+    expect(column.style.transform).toBe('translateY(var(--sheet-shift, 0px))')
+    expect([column.hasAttribute('data-map-overlay'), column.hasAttribute('inert')]).toEqual([true, false])
+
+    rerender(foot({ ...slots, covered: true }))
+    expect(column.hasAttribute('inert')).toBe(true)
+    rerender(foot({ ...slots, mapButtonsShown: false }))
+    expect(column.className.split(' ')).toContain(MAP_SLOT.away)
+    expect([column.hasAttribute('data-map-overlay'), column.hasAttribute('inert')]).toEqual([false, true])
+    expect(onLocateSlot).toHaveBeenCalledTimes(1)
   })
 
   // Every phone sheet opens over the button and leaves it alone (TJ,

@@ -84,9 +84,14 @@ vi.mock('maplibre-gl', () => {
   }
 })
 
+// The card's ways shut are its own suite's (`creditCard.test.tsx`).
+const { wireCreditCard } = vi.hoisted(() => ({ wireCreditCard: vi.fn() }))
+vi.mock('./creditCard', () => ({ wireCreditCard }))
+
 import type * as maplibregl from 'maplibre-gl'
 import {
   COMPASS_IDLE_CLASS,
+  MAPLIBRE_ATTRIBUTION,
   OPEN_METEO_ATTRIBUTION,
   SCALE_MAX_WIDTH_PX,
   TerrainControl,
@@ -94,7 +99,6 @@ import {
   addControls,
   creditMark,
   placeControl,
-  withOpenMeteo,
 } from './controls'
 import { DISABLED, MAP_CREDIT, MAP_ROUND_BUTTON, MAP_TERRAIN_BUTTON, MAP_ZOOM_PAIR, RADIUS } from '../styles'
 
@@ -233,10 +237,15 @@ describe('the compass while north-up', () => {
 })
 
 describe('addAttribution', () => {
-  it('keeps the library credit, adds Open-Meteo, decides compact alone, and folds it on add', () => {
+  it('credits MapLibre and Open-Meteo, and folds a phone\'s on add', () => {
     const { map, added, removed } = stub()
-    const control = addAttribution(map, true) as unknown as { options: Record<string, unknown> }
-    expect(control.options).toEqual({ customAttribution: ['MapLibre', OPEN_METEO_ATTRIBUTION], compact: true })
+    wireCreditCard.mockClear()
+    const control = addAttribution(map, true) as unknown as { options: Record<string, unknown>; _container: Fake; _compactButton: Fake }
+    expect(control.options).toEqual({ customAttribution: [MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION], compact: true })
+    // The opened card folds at a press elsewhere; a desk's strip never folds.
+    expect(wireCreditCard.mock.calls).toEqual([[control._container, control._compactButton]])
+    addAttribution(stub().map, false)
+    expect(wireCreditCard).toHaveBeenCalledTimes(1)
     // Compact is a phone's, where the credit stands beside the scale (#696).
     expect(added.map(([, , at]) => at)).toEqual(['bottom-left'])
     expect(removed).toEqual(['maplibregl-compact-show'])
@@ -259,7 +268,7 @@ describe('addAttribution', () => {
       const { map } = stub()
       const control = addAttribution(map, compact) as unknown as { _innerContainer: { ahead: { classes: Set<string> }[] } }
       expect(control._innerContainer.ahead).toHaveLength(1)
-      for (const c of roleOf(MAP_CREDIT.mark)) expect(control._innerContainer.ahead[0].classes.has(c), c).toBe(true)
+      for (const c of roleOf(MAP_CREDIT.mark[compact ? 'card' : 'strip'])) expect(control._innerContainer.ahead[0].classes.has(c), c).toBe(true)
     }
   })
 
@@ -277,14 +286,16 @@ describe('addAttribution', () => {
 describe('creditMark', () => {
   it('builds the logo and the name, hidden from a screen reader', () => {
     type Node = { tag: string; attrs: Record<string, string>; classes: Set<string>; textContent: string; children: Node[] }
-    const mark = creditMark(fakeDocument() as unknown as Document) as unknown as Node
-    expect(mark.attrs['aria-hidden']).toBe('true')
-    const [logo, word] = mark.children
-    expect(logo.tag).toBe('img')
-    expect(logo.attrs.alt).toBe('')
-    for (const c of roleOf(MAP_CREDIT.logo)) expect(logo.classes.has(c), c).toBe(true)
-    expect(word.textContent).toBe('Bluebird Forecast')
-    for (const c of roleOf(MAP_CREDIT.word)) expect(word.classes.has(c), c).toBe(true)
+    for (const shape of ['strip', 'card'] as const) {
+      const mark = creditMark(fakeDocument() as unknown as Document, shape === 'card') as unknown as Node
+      expect(mark.attrs['aria-hidden']).toBe('true')
+      const [logo, word] = mark.children
+      expect(logo.tag).toBe('img')
+      expect(logo.attrs.alt).toBe('')
+      for (const c of roleOf(MAP_CREDIT.logo[shape])) expect(logo.classes.has(c), c).toBe(true)
+      expect(word.textContent).toBe('Bluebird Forecast')
+      for (const c of roleOf(MAP_CREDIT.word)) expect(word.classes.has(c), c).toBe(true)
+    }
   })
 })
 
@@ -400,17 +411,14 @@ describe('the Open-Meteo credit on the attribution line', () => {
     expect(OPEN_METEO_ATTRIBUTION).toMatch(/rel="noopener noreferrer"/)
     // The whole string is the one link and its words, read off the raw string
     // rather than by stripping tags, which is no way to read HTML.
-    expect(OPEN_METEO_ATTRIBUTION).toMatch(/^<a [^<>]*>Open-Meteo\.com<\/a>$/)
+    expect(OPEN_METEO_ATTRIBUTION).toMatch(/^<a [^<>]*>© Open-Meteo\.com<\/a>$/)
   })
 
-  it('joins the library credit once, after it, whatever shape it comes in', () => {
-    const line = (custom: string | string[] | undefined) => withOpenMeteo(custom).join(' | ')
-    for (const custom of ['MapLibre', ['MapLibre'], undefined]) {
-      const credits = withOpenMeteo(custom)
-      expect(credits[credits.length - 1]).toBe(OPEN_METEO_ATTRIBUTION)
-      expect(line(custom).split('Open-Meteo.com')).toHaveLength(2)
-    }
-    expect(withOpenMeteo('MapLibre')).toEqual(['MapLibre', OPEN_METEO_ATTRIBUTION])
+  // The library's own credit with the mark the others wear (record 0432). One
+  // link and nothing else, as every credit must be: `map.css` draws what
+  // stands between the links at no size.
+  it('credits MapLibre the same way', () => {
+    expect(MAPLIBRE_ATTRIBUTION).toMatch(/^<a href="https:\/\/maplibre\.org\/" target="_blank" rel="noopener noreferrer">© MapLibre<\/a>$/)
   })
 })
 

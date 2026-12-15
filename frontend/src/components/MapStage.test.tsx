@@ -7,7 +7,7 @@ import { render } from '../testSupport/render'
 import { panelMessages, place, resultRow } from '../testSupport/fixtures'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { MAX_POLYGON_POINTS } from '../utils/drawGeometry'
-import { DRAGGED_MAP_PX, FAB_INSET_PX, phoneCornerLiftPx, transportStandPx } from '../utils/results/resultsSheet'
+import { DRAGGED_MAP_PX, FAB_INSET_PX, phoneCornerLiftPx, mapButtonsBottomPx, transportStandPx } from '../utils/results/resultsSheet'
 import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE } from '../styles'
 import { DESK_CARD_REACH_PX } from '../utils/results/resultsSheet'
 import type { Place } from '../utils/geocode'
@@ -23,11 +23,12 @@ vi.mock('./MapView', () => ({
 }))
 vi.mock('./MapLegend', async (original) => ({
   ...(await original<typeof import('./MapLegend')>()),
-  default: (props: { sections: readonly unknown[]; sheet: boolean }) => (
+  default: (props: { sections: readonly unknown[]; sheet: boolean; stepsAside: boolean }) => (
     <div
       data-testid="legend"
       data-sections={String(props.sections.length)}
       data-sheet={String(props.sheet)}
+      data-aside={String(props.stepsAside)}
     />
   ),
 }))
@@ -42,7 +43,11 @@ vi.mock('./TimelineTransport', () => ({
 vi.mock('./PhoneFoot', () => ({
   default: (props: {
     fabBottomPx: number
-    onFabPx: (px: number) => void
+    mapButtonsPx: number
+    mapButtonsShown: boolean
+    onLocateSlot: (slot: HTMLDivElement | null) => void
+    onCompassSlot: (slot: HTMLDivElement | null) => void
+    onTerrainSlot: (slot: HTMLDivElement | null) => void
     analyzeEnabled: boolean
     word: string
     onAnalyze: () => void
@@ -52,11 +57,14 @@ vi.mock('./PhoneFoot', () => ({
     <div
       data-testid="foot"
       data-fab={String(props.fabBottomPx)}
+      data-buttons={props.mapButtonsShown ? String(props.mapButtonsPx) : 'away'}
       data-word={props.word}
       data-count={String(props.messages.count)}
       data-covered={String(props.covered)}
     >
-      <button onClick={() => props.onFabPx(120)}>Fab</button>
+      <div data-testid="compass" ref={props.onCompassSlot} />
+      <div data-testid="terrain" ref={props.onTerrainSlot} />
+      <div data-testid="locate" ref={props.onLocateSlot} />
       <button onClick={props.onAnalyze} disabled={!props.analyzeEnabled}>
         Analyze
       </button>
@@ -77,9 +85,7 @@ vi.mock('./MapRows', () => ({
     desk: boolean
     onOpenControls: () => void
     onSearchSelect: (place: Place) => void
-    onLocateSlot: (slot: HTMLDivElement | null) => void
-    onCompassSlot: (slot: HTMLDivElement | null) => void
-    onTerrainSlot: (slot: HTMLDivElement | null) => void
+    onSearching: (searching: boolean) => void
     controlsSummary: { window: string; model: string }
     layers: ReactNode
     legend: ReactNode
@@ -96,12 +102,10 @@ vi.mock('./MapRows', () => ({
     >
       <button onClick={props.onOpenControls}>Controls</button>
       <button onClick={() => props.onSearchSelect(PLACE)}>Pick</button>
-      <div data-testid="terrain" ref={props.onTerrainSlot} />
-      <div data-testid="locate" ref={props.onLocateSlot} />
+      <button onClick={() => props.onSearching(true)}>Search</button>
       {props.layers}
       {props.analyze}
       {props.legend}
-      <div data-testid="compass" ref={props.onCompassSlot} />
     </div>
   ),
 }))
@@ -469,19 +473,17 @@ describe('MapStage', () => {
     expect(legend().sheet).toBe('true')
   })
 
-  // Whatever slot the rows hand up reaches the map, which stands its own
-  // button in it (record 0147). Which width has slots is the rows' to say
-  // (`MapRows.test.tsx`): a phone's, and none at a desk (record 0174).
-  it('hands the map the slots the rows hand up', () => {
-    for (const desk of [true, false]) {
-      seen.mapView.length = 0
-      const { unmount } = render(<MapStage {...props({ isDesktop: desk, sidebarOpen: desk })} />)
-      const last = seen.mapView[seen.mapView.length - 1]
-      expect(last.locateSlot).toBe(screen.getByTestId('locate'))
-      expect(last.compassSlot).toBe(screen.getByTestId('compass'))
-      expect(last.terrainSlot).toBe(screen.getByTestId('terrain'))
-      unmount()
-    }
+  // Whatever slot a phone's foot hands up reaches the map, which stands its
+  // own button in it (records 0147 and 0433); a desk has no foot and none.
+  it('hands the map the slots a phone\'s foot hands up, and none at a desk', () => {
+    seen.mapView.length = 0
+    const { rerender } = render(<MapStage {...props()} />)
+    const last = () => seen.mapView[seen.mapView.length - 1]
+    expect([last().locateSlot, last().compassSlot, last().terrainSlot]).toEqual([null, null, null])
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
+    expect(last().locateSlot).toBe(screen.getByTestId('locate'))
+    expect(last().compassSlot).toBe(screen.getByTestId('compass'))
+    expect(last().terrainSlot).toBe(screen.getByTestId('terrain'))
   })
 
   // A desk's buttons, credit line and scale stand in the map's bottom-right
@@ -549,6 +551,8 @@ describe('MapStage', () => {
     const fab = 104 + FAB_INSET_PX
     expect(screen.getByTestId('foot').dataset.fab).toBe(String(fab))
     expect(screen.getByTestId('transport').dataset.lift).toBe(String(transportStandPx(fab)))
+    // And the map's own buttons stand on the player (record 0433).
+    expect(screen.getByTestId('foot').dataset.buttons).toBe(String(mapButtonsBottomPx(fab, true)))
   })
 
   // A full-screen sheet (#837) covers the rows and the button, which the
@@ -566,16 +570,33 @@ describe('MapStage', () => {
     expect(screen.getByTestId('foot').dataset.covered).toBe('true')
   })
 
-  // The opened credit line stops short of the button (map.css), so a phone
-  // publishes the width it measured; a desk has no button.
-  it('publishes the button\'s width on a phone', () => {
+  // A phone's opened credits stand on Analyze's row, or over it on a narrow
+  // map (map.css), and over the player either way while it is up (record
+  // 0432). A desk's are a strip and lift for nothing.
+  it('publishes how far a phone\'s credits stand over the foot', () => {
     const { container, rerender } = render(<MapStage {...props()} />)
-    const stage = () => container.firstElementChild as HTMLElement
-    expect(stage().style.getPropertyValue('--map-fab-w')).toBe('')
+    const lifts = () =>
+      ['--map-credit-beside', '--map-credit-over'].map((v) => (container.firstElementChild as HTMLElement).style.getPropertyValue(v))
+    expect(lifts()).toEqual(['', ''])
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
-    expect(stage().style.getPropertyValue('--map-fab-w')).toBe('0px')
-    fireEvent.click(screen.getByRole('button', { name: 'Fab' }))
-    expect(stage().style.getPropertyValue('--map-fab-w')).toBe('120px')
+    expect(lifts()).toEqual(['0px', '68px'])
+    const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, timeline })} />)
+    expect(lifts()).toEqual(['144px', '144px'])
+  })
+
+  // The search and the controls each take a phone's screen, so its legend
+  // sheet, which nothing dims or blocks, gives way to either (record 0431).
+  it('tells the legend to step aside for the search and the controls', () => {
+    const { rerender } = render(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
+    const aside = () => screen.getByTestId('legend').dataset.aside
+    expect(aside()).toBe('false')
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: true })} />)
+    expect(aside()).toBe('true')
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
+    expect(aside()).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(aside()).toBe('true')
   })
 
   // A sheet at its highest leaves the button its strip and no room for the
@@ -586,6 +607,7 @@ describe('MapStage', () => {
     render(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout, timeline })} />)
     expect(screen.queryByTestId('transport')).toBeNull()
     expect(screen.getByTestId('foot').dataset.fab).toBe(String(800 - DRAGGED_MAP_PX + FAB_INSET_PX))
+    expect(screen.getByTestId('foot').dataset.buttons).toBe('away')
   })
 
   // The Controls sheet opens over the foot (record 0207): the button, the

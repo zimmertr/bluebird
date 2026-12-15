@@ -30,6 +30,8 @@ import { SCORE_SCALE, hourlyScale, rankedScale } from '../utils/colors'
 import {
   TRANSPORT_GAP_PX,
   fabBottomPx,
+  mapButtonsBottomPx,
+  mapButtonsFit,
   phoneCornerLiftPx,
   transportFits,
   transportStandPx,
@@ -217,21 +219,18 @@ export default function MapStage({
   raiseSheetThen,
 }: MapStageProps) {
   const searchBoxRef = useRef<SearchBoxHandle>(null)
-  // The round slot at the right of a phone's search pill, which the map
-  // stands its own locate button in (#696). State rather than a ref, so the
-  // map hears the slot arrive and go; at a desk there is none, and the button
-  // stands in the map's corner (`cornerSlots`).
+  // The slots over a phone's Analyze, which the map stands its own buttons in
+  // (#696; record 0433). State rather than a ref, so the map hears a slot
+  // arrive and go; at a desk there are none, and the buttons stand in the
+  // map's corner (`cornerSlots`).
   const [locateSlot, setLocateSlot] = useState<HTMLDivElement | null>(null)
-  // The compass's, under it at a phone's chip row's end (record 0147).
   const [compassSlot, setCompassSlot] = useState<HTMLDivElement | null>(null)
   const [terrainSlot, setTerrainSlot] = useState<HTMLDivElement | null>(null)
   // A desk's corner (`MapCorner`, record 0174), which stands the compass, the
-  // locate button, the zoom pair, the credit line and the scale.
+  // locate button, the zoom pair, the credits and the scale.
   const [cornerSlots, setCornerSlots] = useState<CornerSlots | null>(null)
-  // The Analyze button's width, which a phone's opened credit line stops
-  // short of (`--map-fab-w`, read by map.css); `PhoneFoot` measures it,
-  // since it is the wider word's in whatever face the phone draws.
-  const [fabPx, setFabPx] = useState(0)
+  // The search has the keyboard or its list out, which folds a phone's legend.
+  const [searching, setSearching] = useState(false)
   const smokeId = useId()
   const { registerPlace, removeResult } = removals
   const { removePlace } = destinationInputs
@@ -325,6 +324,13 @@ export default function MapStage({
   const footLift = layout.sheetLiftPx
   const fabBottom = fabBottomPx(footLift, layout.mapPx)
   const timelineShown = timelineAxis !== null && !drawBarShown && (isDesktop || transportFits(fabBottom, layout.mapPx))
+  // A phone's map buttons stand on the player, or on Analyze where there is
+  // none (record 0433).
+  const mapButtonsPx = mapButtonsBottomPx(fabBottom, timelineShown)
+  // How far over Analyze's row a phone's opened credits stand (record 0432):
+  // clear of the player while it is up, and of Analyze itself on a map too
+  // narrow for the two side by side (map.css).
+  const creditOverPx = mapButtonsPx - fabBottom
 
   // Legend and Layers are chips in the row under the search pill at both
   // widths, each with its menu a card joined to the chip at a desk (#714) and
@@ -351,6 +357,7 @@ export default function MapStage({
       sheetLiftPx={layout.sheetLiftPx}
       timelineShown={timelineShown}
       initiallyOpen={legendInitiallyOpen}
+      stepsAside={searching || sidebarOpen}
     />
   )
 
@@ -385,7 +392,9 @@ export default function MapStage({
           // (record 0140), a desk's on the results' edge.
           '--map-corner-lift': `${isDesktop ? layout.mapCornerLift : phoneCornerLiftPx(fabBottom)}px`,
           '--map-corner-band': `${TRANSPORT_GAP_PX}px`,
-          ...(isDesktop ? {} : { '--map-fab-w': `${fabPx}px` }),
+          ...(isDesktop
+            ? {}
+            : { '--map-credit-over': `${creditOverPx}px`, '--map-credit-beside': `${timelineShown ? creditOverPx : 0}px` }),
         } as React.CSSProperties
       }
     >
@@ -465,9 +474,7 @@ export default function MapStage({
         onSearchSelect={handleSearchSelect}
         searchLists={searchLists}
         searchView={searchView}
-        onLocateSlot={setLocateSlot}
-        onCompassSlot={setCompassSlot}
-        onTerrainSlot={setTerrainSlot}
+        onSearching={setSearching}
         desk={isDesktop}
         sidebarOpen={sidebarOpen}
         card={isDesktop ? controlsCard : undefined}
@@ -489,15 +496,19 @@ export default function MapStage({
         }
         covered={layout.overMapRows}
       />
-      {/* A desk's map buttons, credit line and scale, in the map's
-          bottom-right corner (record 0174). */}
+      {/* A desk's map buttons over the strip of credits and the scale along
+          the map's foot (record 0174, record 0432). */}
       {isDesktop && <MapCorner onSlots={setCornerSlots} />}
       {/* The foot of a phone's map: Analyze and its message count (record
-          0135, record 0377). */}
+          0135, record 0377), under the map's buttons (record 0433). */}
       {!isDesktop && (
         <PhoneFoot
           fabBottomPx={fabBottom}
-          onFabPx={setFabPx}
+          mapButtonsPx={mapButtonsPx}
+          mapButtonsShown={mapButtonsFit(mapButtonsPx, layout.mapPx)}
+          onCompassSlot={setCompassSlot}
+          onTerrainSlot={setTerrainSlot}
+          onLocateSlot={setLocateSlot}
           analyzeEnabled={messages.analyzeEnabled}
           word={actionWord}
           onAnalyze={onAnalyze}

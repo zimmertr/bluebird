@@ -1911,9 +1911,9 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
 
 /**
  * The map's two rows across its top (#696; record 0135, the maintainer's
- * approved mockup, 2026-10-14): the search pill, with the locate button at its
- * right on a phone, and under it the chip row, the controls summary, Legend
- * and Layers.
+ * approved mockup, 2026-10-14): the search pill, the controls button at its
+ * left end, and under it the chip row, Legend and Layers, with Analyze after
+ * them at a desk.
  * A desk has worn them too since #714 (record 0174), where they replaced a
  * column of boxed buttons so a reader meets one map at both widths.
  *
@@ -1934,8 +1934,8 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  * members (`YIELD_EMPTY`), so the map under the gaps, and under the chip
  * row's empty right end, stays the map's. The stack cannot wear
  * `YIELD_EMPTY` too: its `[&>*]` rule would hand the rows their presses
- * back, a child selector outranking their own by stylesheet order. `row` is the first row: the pill
- * hangs from its left edge and the locate button from its right.
+ * back, a child selector outranking their own by stylesheet order. `row` is
+ * the first row, which the pill hangs from.
  */
 export const MAP_ROWS = {
   stack: `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none`,
@@ -1956,18 +1956,14 @@ export const MAP_ROWS = {
    */
   row: `relative z-20 h-8 ${YIELD_EMPTY}`,
   /**
-   * Where the pill stands: on a phone across the row less the 3D and locate
-   * buttons and the 12px before each (`right-22`, 2 × (32 + 12)) at rest, and
-   * across the whole row while the field has the keyboard or its list is
-   * open, over the buttons. At a desk the controls card's 392px either way
-   * (`DESK_CARD`), with no button beside it, so the bar and the card under
-   * it are one column. Raised over the 3D and locate buttons it widens over.
+   * Where the pill stands: across a phone's whole row, the controls button at
+   * its left end (record 0433), and at a desk the controls card's 392px
+   * (`DESK_CARD`), so the bar and the card under it are one column.
    */
-  pill: 'absolute inset-y-0 left-0 right-22 lg:right-auto lg:w-[392px] z-10',
-  pillWide: 'absolute inset-y-0 left-0 right-0 lg:right-auto lg:w-[392px] z-10',
+  pill: 'absolute inset-0 lg:right-auto lg:w-[392px] z-10',
   /**
    * The second row: one line of chips, 6px apart, never wrapping. The rows
-   * stand 12px apart, and 3D 12px left of locate (`MAP_SLOT`), because a
+   * stand 12px apart, as a phone's map buttons do (`MAP_SLOT`), because a
    * finger's press reaches 6px past each 32px control (44 in all), so 12px
    * is where two presses meet without one taking the other's (record 0254).
    */
@@ -2012,8 +2008,8 @@ export const MAP_PILL =
 export const MAP_PILL_FIELD = 'self-stretch touch:-my-[6px]'
 
 /**
- * A desk's controls button, the search pill's left end (PR 1048, the
- * maintainer, 2026-12-11): ☰, the window and the model, as the summary chip
+ * The controls button, the search pill's left end at a desk (PR 1048, the
+ * maintainer, 2026-12-11) and on a phone (record 0433): ☰, the window and the model, as the summary chip
  * read, so the button and the card it drops stand on one left edge, where a
  * chip after Legend and Layers would have opened a card left of itself. It
  * reaches over the pill's padding to its outer edge (`-ml-[15px]`) and is as
@@ -2022,14 +2018,16 @@ export const MAP_PILL_FIELD = 'self-stretch touch:-my-[6px]'
  * runs to the rule (`pr-[18px]`, the 10px it had and the pill's 8px gap), so
  * its fill stops at the rule's place, the one edge between the halves lit or
  * not. The words keep the summary chip's roles (`MAP_CHIP_SUMMARY_TEXT`,
- * `MAP_CHIP_SUMMARY_REST`).
+ * `MAP_CHIP_SUMMARY_REST`). Under a finger it presses 44px, 6px past the pill
+ * at each edge as the field beside it does (`MAP_PILL_FIELD`).
  */
 const PILL_LEAD =
   `${CONTROL_SIZE} text-ink-strong -ml-[15px] self-stretch flex min-w-0 items-center gap-1.5 ` +
-  `pl-[13px] pr-[18px] rounded-l-full whitespace-nowrap ${TRIGGER_STATE}`
+  `pl-[13px] pr-[18px] rounded-l-full whitespace-nowrap ${TRIGGER_STATE} ` +
+  "relative touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-1.5 touch:before:content-['']"
 
 /**
- * The pill's two halves at a desk (PR 1048): a rule between the controls
+ * The pill's two halves (PR 1048): a rule between the controls
  * button and the field, the field's edge colour at the height of a glyph,
  * standing against the button's right edge (`-ml-2` takes back the pill's
  * gap, which the button's padding holds instead). While the button is lit
@@ -2041,7 +2039,7 @@ const RULE = 'h-4 w-px flex-shrink-0 -ml-2'
 export const MAP_PILL_RULE = { rest: `${RULE} bg-edge`, lit: `${RULE} invisible` } as const
 
 /**
- * The room a desk's field keeps beside the controls button: the whole
+ * The room the field keeps beside the controls button: the whole
  * placeholder, `Search for a destination`, 134.9px in Inter at 12px
  * (measured 2026-12-11), so the words never cut and the button's window
  * gives way first. The search's magnifier stands between the two (TJ,
@@ -2087,35 +2085,32 @@ export const MAP_ROUND_BUTTON =
 export const MAP_TERRAIN_BUTTON = `map-terrain ${MAP_ROUND_BUTTON} ${TEXT.control} font-bold`
 
 /**
- * Where a phone stands one of those buttons at a row's right end (#696): the
- * map moves its own control into the slot (`placeControl`), so the button
- * keeps the library's states and its permission prompt, and `map.css`, keyed
- * on `map-slot`, takes the library's margin off it. A desk's rows have no
- * slots: its buttons stand in the map's bottom-right corner (`MAP_CORNER`).
+ * Where a phone stands its map buttons (record 0433): a column at the map's
+ * right edge over the Analyze button, in a thumb's reach, in a desk's order,
+ * the compass over 3D over locate, 12px apart (`MAP_BUTTON_GAP_PX`). Its
+ * bottom is a style in pixels (`mapButtonsBottomPx`), on Analyze's own 16px
+ * from the edge (`MAP_FAB_SLOT`). They stood at the right of the two rows.
  *
- * `locate` is a 32px box at the search pill's right, and `terrain` the same
- * box 12px left of it, for the 3D button (#799), so the pill's row ends in
- * two round buttons the way a desk's column stacks them. `compass` is the
- * chip row's last member, under the locate button (record 0147), and takes no
- * room of its own: while the map is north-up the compass is hidden and the
- * slot is nothing, so the row's empty end stays the map's, about 20px at 360
- * wide. While it shows, the slot is the button's 32px and the summary chip,
- * the one member that gives way, gives it up; the button is the row's height.
+ * The map moves its own control into each slot (`placeControl`), so a button
+ * keeps the library's states and its permission prompt, and `map.css`, keyed
+ * on `map-slot`, takes the library's margin off it. While the map is north-up
+ * the compass is hidden and its slot goes with it, gap and all. `away` hides
+ * the column where a sheet dragged high leaves it no room.
  */
 export const MAP_SLOT = {
-  locate: 'map-slot absolute right-0 top-0 size-8',
-  terrain: 'map-slot absolute right-11 top-0 size-8',
-  compass: 'map-slot ml-auto flex-shrink-0',
+  stack: `absolute right-4 flex flex-col gap-3 ${LAYER.mapControls}`,
+  slot: 'map-slot has-[.compass-idle]:hidden',
+  away: 'invisible',
 } as const
 
 /**
  * A desk's map corner (record 0174), laid out as Google Maps lays out its own
- * (TJ, 2026-10-20): the credit line flush in the map's bottom-right corner,
- * on the results' edge, with the scale at its end, and over it a column of
+ * (TJ, 2026-10-20): the credits along the map's foot, on the results' edge,
+ * with the scale at their end, and over them at the right a column of
  * the compass, the locate button and the zoom pair, 24px in from the map's
- * right edge, 6px apart and 10px above the line, 12px apart on a touch
- * screen, where each press reaches 6px past its button (record 0254). A phone keeps its two
- * buttons in its rows (`MAP_SLOT`) and has no zoom pair.
+ * right edge, 6px apart and 10px above the credits, 12px apart on a touch
+ * screen, where each press reaches 6px past its button (record 0254). A phone keeps its
+ * buttons over Analyze (`MAP_SLOT`) and has no zoom pair.
  *
  * Each piece is the library's own control, moved into a slot here
  * (`placeControl`), so it keeps the library's states. `box` rides the lift
@@ -2123,16 +2118,17 @@ export const MAP_SLOT = {
  * own. `stack` is the column and `credit` the line, each a surface a popup
  * stands clear of (`MapCorner` marks them), and each keyed `map-corner` for
  * `map.css`, which takes the library's margins off what stands in them and
- * the floating box off the credit line inside this one. The line is the
- * floating box's fill, edge and blur, its two outer edges off and its one
- * inner corner rounded because it stands against two edges, with no shadow,
- * which would fall on the results under it. `slot` holds a control in its
+ * the floating box off the credit line inside this one. The credits are a
+ * strip the map's whole width (record 0432), `CREDIT_STRIP_PX` tall, in the
+ * floating box's fill and blur with one rule along its top: a status bar
+ * rather than a box in the corner, whose one rounded corner matched nothing
+ * beside it. No shadow, which would fall on the results under it. `slot` holds a control in its
  * row as if the slot were not there. `scale` is a box as wide as the bar can
  * draw (`SCALE_MAX_WIDTH_PX`), the bar flush at its right, so the credits
  * stay put while the bar grows and shrinks with the zoom.
  */
 export const MAP_CORNER = {
-  box: `absolute right-0 bottom-[var(--map-corner-lift,0px)] flex flex-col items-end gap-2.5 pointer-events-none ${LAYER.base}`,
+  box: `absolute inset-x-0 bottom-[var(--map-corner-lift,0px)] flex flex-col items-end gap-2.5 pointer-events-none ${LAYER.base}`,
   stack: 'map-corner mr-6 flex flex-col items-end gap-1.5 touch:gap-3',
   // `leading-5` is the library's own 20px line, which the map's container
   // gives its controls and the corner, outside it, does not: without it the
@@ -2142,8 +2138,8 @@ export const MAP_CORNER = {
   // the gap beside the scale dragged the map while the text beside it could
   // be selected (TJ, 2026-11-03).
   credit:
-    'map-corner pointer-events-auto flex items-center gap-2.5 py-0.5 pl-2.5 pr-2 leading-5 ' +
-    'bg-floating/95 border-t border-l border-edge rounded-tl-xl backdrop-blur-sm',
+    'map-corner pointer-events-auto flex w-full items-center gap-2.5 py-0.5 pl-3.5 pr-2 leading-5 ' +
+    'bg-floating/95 border-t border-edge backdrop-blur-sm',
   slot: 'contents',
   scale: 'flex w-30 justify-end',
 } as const
@@ -2167,14 +2163,14 @@ export const MAP_ZOOM_PAIR = {
 } as const
 
 /**
- * The map's credit line in the app's chrome (record 0147): its (i) a round
- * dark button, smaller than the others at the library's 24px so it stands in
- * the corner band with the scale (`CORNER_CONTROL_PX`), with the same 44px
- * rim under a finger; and the line, folded out on a phone and always out at
- * a desk, on the floating box's surface, edge and radius. `map/controls.ts`
- * hands these to the library's markup; `map.css` takes the surface off a
- * folded line, so only the button shows, and dresses the links, which the
- * library rewrites whenever a source's credit changes, the way `LINK` would.
+ * The map's credits in the app's chrome (record 0147): on a phone a round
+ * dark (i), smaller than the map's buttons at the library's 24px so it stands
+ * in the corner band with the scale (`CORNER_CONTROL_PX`), with the same 44px
+ * rim under a finger, and the card it opens (record 0432), one credit a line
+ * under the app's name; and a desk's strip (`MAP_CORNER.credit`), always out.
+ * `map/controls.ts` hands these to the library's markup; `map.css` takes the
+ * surface off a folded card, so only the button shows, and dresses the links,
+ * which the library rewrites whenever a source's credit changes.
  * The scale bar keeps the library's own look: it is a measurement drawn on
  * the map, like the labels, rather than a control.
  */
@@ -2182,19 +2178,22 @@ export const MAP_CREDIT = {
   button:
     `size-6 bg-floating/95 border border-edge ${RADIUS.pill} text-ink-mid transition-colors ` +
     `${ACCENT.hoverText} ${FOCUS_RING}`,
-  card: `${SURFACE_FLOATING} text-ink-mid`,
+  card: `${SURFACE_FLOATING} text-ink-soft`,
   /**
-   * The app's mark at the head of the line (PR 1048; the maintainer,
-   * 2026-12-11; record 0405): the logo and the name, ruled off from the
-   * credits after it. The name wears the subheading's type, the panel's 12px
-   * semibold in its body ink, where the credits are 11px in the middle ink and
-   * underlined, so it reads as the app's rather than one more provider. On
-   * the line's 20px, so it moves nothing. `credit-mark` is the hook `map.css`
-   * hides it under while a phone's line is folded behind its (i).
+   * The app's mark at the head of the credits (PR 1048; the maintainer,
+   * 2026-12-11; records 0405 and 0432): the logo and the name, in a section
+   * heading's 14px bold where the credits are 11px in the soft ink, so the
+   * two weights tell the app's name from its providers'. `strip` stands it at
+   * the left of a desk's strip, on the strip's 20px line; `card` heads a
+   * phone's card on the head band every card wears. `credit-mark` is the hook
+   * `map.css` hides it under while a phone's card is folded behind its (i).
    */
-  mark: 'credit-mark inline-flex h-5 items-center gap-1.5 mr-2 pr-2 align-top border-r border-rule',
-  logo: 'h-4 w-4 flex-shrink-0 object-cover',
-  word: `${TEXT.subheading} whitespace-nowrap`,
+  mark: {
+    strip: 'credit-mark float-left mr-6 flex h-5 items-center gap-1.5',
+    card: `credit-mark flex items-center gap-2 px-3 py-2 ${CARD_HEAD_BAND}`,
+  },
+  logo: { strip: 'size-4.5 flex-shrink-0 object-cover', card: 'size-5 flex-shrink-0 object-cover' },
+  word: 'text-sm font-bold text-ink-strong whitespace-nowrap',
 } as const
 
 /**
@@ -2536,7 +2535,7 @@ export const SEGMENT_FLUID = `${SEGMENT_FLUID_SHAPE} ${RECESSED_EDGE}`
  * which is how the old Ranking row shipped `Freezing le…` (#341).
  */
 export const METRICS_GRID =
-  'grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-1.5 gap-y-1.5'
+  'grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-1.5 gap-y-[var(--metric-gap,0.375rem)]'
 /**
  * The one deliberate break inside the Metrics grid: the space above the two box
  * headings, separating the controls that order the list from the table of
@@ -2791,6 +2790,8 @@ export const DIALOG_FOOT = {
   secondary:
     `${TEXT.cta} text-ink ${TAP.action} w-full py-2.5 ${RADIUS.surface} transition-colors ` +
     `bg-raised hover:bg-raised-hover ${FOCUS_RING}`,
+  /** OpenStreetMap's credit under the two, small and quiet but in view (record 0432). 24px to press. */
+  credit: `${TEXT.micro} ${LINK_QUIET} block py-1 text-center`,
 } as const
 
 /**
@@ -3093,7 +3094,7 @@ export const PANEL_MS = 300
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem)] ` +
+    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem-27px)] ` +
     `bg-panel ${CARD.frame} ${MENU_MOTION} ` +
     // Out of the column while it fades (record 0412), where it stood: the bar's
     // 32px and the column's 4px under it. The chip row turns to stand under
@@ -3324,10 +3325,12 @@ export const CONTROLS_SHEET = {
    * Forecast's and Metrics' tabs (record 0430), whose controls draw 24px in
    * rows that stay 32px apart: a finger has the same row to land on, the
    * spacing WCAG 2.2 SC 2.5.8 asks of a 24px target is there, and the boxes
-   * stand apart rather than in one block. A menu opened from one is drawn on
-   * the page and keeps its 32px rows.
+   * stand apart rather than in one block: `--metric-gap` is the 8px the
+   * Metrics grid keeps between its rows here, where `CALENDAR_INLINE.row`
+   * does it for Forecast's. A menu opened from one is drawn on the page and
+   * keeps its 32px rows.
    */
-  dense: '[--tap:1.5rem]',
+  dense: '[--tap:1.5rem] [--metric-gap:0.5rem]',
   /**
    * The document links and the theme button under the tabs, in view whatever
    * is scrolled (record 0427), with the home indicator band under them
@@ -3348,10 +3351,11 @@ export const CONTROLS_SHEET = {
  * spacing rather than by growing. 24px targets at a 30px pitch were mocked
  * beside it and declined. The Metrics section grows from 359 to 387px.
  *
- * On a touch screen the label is the tab's 24px (`CONTROLS_SHEET.dense`), so
- * 1px above and below makes the same 26px row and the same pitch.
+ * Fine pointer only: on a touch screen the label is as tall as the row's
+ * other controls (`TAP.row`), and a phone's rows take the same 32px pitch
+ * from the grid's gap (`CONTROLS_SHEET.dense`).
  */
-export const METRIC_LABEL_PITCH = 'my-[5px] touch:my-px'
+export const METRIC_LABEL_PITCH = 'my-[5px] touch:my-0'
 
 /**
  * The score row's (i) in the Metrics grid, which stands in a 16px label line

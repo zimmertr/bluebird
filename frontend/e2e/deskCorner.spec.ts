@@ -2,9 +2,9 @@ import { test, expect, resultRows, DESTINATION_NAMES, openControls } from './fix
 import type { Page } from '@playwright/test'
 
 // A desk's map corner (record 0174), laid out as Google Maps lays out its own
-// (TJ, 2026-10-20): the credit line flush in the map's bottom-right corner on
-// the results' edge, with the scale at its end, and over it the compass, the
-// 3D button (#799), the locate button and the zoom pair, 24px in from the
+// (TJ, 2026-10-20): the credits in a strip along the map's whole foot, on the
+// results' edge, the app's name at its left and the scale at its right
+// (record 0432), and over it the compass, the 3D button (#799), the locate button and the zoom pair, 24px in from the
 // map's right edge, 6px apart and 10px above the line. Measured on the live controls, since jsdom
 // lays nothing out.
 
@@ -26,7 +26,8 @@ async function corner(page: Page) {
       zoomIn: box(q('.maplibregl-ctrl-zoom-in')),
       zoomOut: box(q('.maplibregl-ctrl-zoom-out')),
       line: box(line),
-      credits: box(q('.maplibregl-ctrl-attrib')),
+      mark: box(q('.credit-mark')),
+      credits: [...document.querySelectorAll('.maplibregl-ctrl-attrib a')].map(box),
       scale: box(q('.maplibregl-ctrl-scale')),
       scaleLabel: q('.maplibregl-ctrl-scale')!.textContent,
       compassDisabled: compass.disabled,
@@ -47,7 +48,7 @@ for (const [width, height, panel] of [
   [1440, 900, 'shut'],
   [1024, 768, 'open'],
 ] as const) {
-  test(`a desk's map buttons stand over the credit line in the corner at ${width} px, panel ${panel}`, async ({ page }) => {
+  test(`a desk's map buttons stand over the credit strip at ${width} px, panel ${panel}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -66,11 +67,21 @@ for (const [width, height, panel] of [
     const at = await corner(page)
     test.info().annotations.push({ type: `desk corner ${width} px`, description: JSON.stringify(at) })
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(0.5)
-    // The line flush in the corner, the scale at its end inside its 8px.
+    // The strip runs the map's whole foot, the name at its left inside 14px
+    // and the scale at its right inside 8px.
+    near(at.line.left, at.map.left)
     near(at.line.right, at.map.right)
+    near(at.mark.left, at.line.left + 14)
     near(at.line.bottom, at.map.bottom)
     near(at.scale.right, at.line.right - 8)
-    expect(at.credits.right).toBeLessThanOrEqual(at.scale.left)
+    // Every credit on the one line between the two, 14px apart.
+    expect(at.credits).toHaveLength(5)
+    expect(at.credits[0].left).toBeGreaterThan(at.mark.right)
+    for (const [n, credit] of at.credits.entries()) {
+      near(credit.top, at.credits[0].top)
+      if (n > 0) near(credit.left - at.credits[n - 1].right, 14)
+    }
+    expect(at.credits[4].right).toBeLessThanOrEqual(at.scale.left)
     // The scale keeps the vendor's 22px box on the line's 20px line, so the
     // line is 27px tall with its 2px padding and its 1px top edge.
     near(at.scale.height, 22)
@@ -98,7 +109,7 @@ for (const [width, height, panel] of [
     // + zooms, and the credits keep their place while the scale changes.
     await page.locator('.maplibregl-ctrl-zoom-in').click()
     await expect.poll(async () => (await corner(page)).scaleLabel).not.toBe(at.scaleLabel)
-    near((await corner(page)).credits.left, at.credits.left)
+    near((await corner(page)).credits[0].left, at.credits[0].left)
   })
 }
 

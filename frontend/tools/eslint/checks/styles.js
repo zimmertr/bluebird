@@ -604,16 +604,22 @@ export const STYLES = [
     ],
   },
   {
-    // The two rows: the pill and the locate button, then the chips and the
-    // compass. A stacking context orders only its own children, so the layer
+    // The two rows: the pill, then the chips. A stacking context orders only its own children, so the layer
     // is useless unless the stack itself wears it.
     name: 'style-map-rows',
     files: ['src/components/MapRows.tsx'],
     require: [
       { selector: role('MAP_ROWS') + '[property.name="stack"]', message: 'The rows stand in MAP_ROWS.stack.' },
       { selector: role('LAYER') + '[property.name="mapControls"]', message: 'The rows wear LAYER.mapControls.' },
-      { selector: role('MAP_SLOT') + '[property.name="locate"]', message: 'The pill row ends in MAP_SLOT.locate.' },
-      { selector: role('MAP_SLOT') + '[property.name="compass"]', message: 'The chip row ends in MAP_SLOT.compass.' },
+    ],
+  },
+  {
+    // A phone's map buttons stand over its Analyze (record 0433).
+    name: 'style-map-buttons',
+    files: ['src/components/PhoneFoot.tsx'],
+    require: [
+      { selector: role('MAP_SLOT') + '[property.name="stack"]', message: 'The map buttons stand in MAP_SLOT.stack.' },
+      { selector: role('MAP_SLOT') + '[property.name="slot"]', count: 3, message: 'The compass, 3D and the locate button each stand in a MAP_SLOT.slot.' },
     ],
   },
   {

@@ -16,7 +16,11 @@ const open: object[] = []
 // `active` false leaves the keyboard where it is and listens for nothing: a
 // sheet the tutorial holds open behind its own card, which has the keyboard
 // (#696), and the Controls sheet while it is shut, since it never unmounts.
-export function useDialog(onClose: () => void, active = true) {
+//
+// `modal` false is for a panel the page behind it stays usable beside (a
+// phone's legend, record 0431): it takes the keyboard as it opens and closes
+// on Escape, and Tab leaves it and Enter is the page's.
+export function useDialog(onClose: () => void, active = true, modal = true) {
   const panelRef = useRef<HTMLDivElement>(null)
   // Latest-close ref so the effect never re-runs on a new callback (re-running
   // would steal focus back to the panel on every parent render).
@@ -48,6 +52,7 @@ export function useDialog(onClose: () => void, active = true) {
         onCloseRef.current()
         return
       }
+      if (!modal) return
       // Enter dismisses too. The panel itself takes focus when a dialog opens,
       // so without this the most obvious key on the keyboard does nothing at
       // all to a dialog that is purely something to read.
@@ -104,8 +109,9 @@ export function useDialog(onClose: () => void, active = true) {
     }
     // Keyed on `active` alone: a menu sheet does not change hands while open,
     // and the Controls sheet, which stays mounted, turns modal as it opens and
-    // stops as it shuts or as the tutorial takes the keyboard.
-  }, [active])
+    // stops as it shuts or as the tutorial takes the keyboard. `modal` is the
+    // same for as long as a panel is mounted.
+  }, [active, modal])
 
   return panelRef
 }
