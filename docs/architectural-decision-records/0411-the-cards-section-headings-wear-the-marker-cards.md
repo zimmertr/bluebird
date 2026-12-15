@@ -1,6 +1,6 @@
 # 0411. The controls card's section headings wear the marker card's
 
-- Status: Accepted; supersedes [0404](0404-the-cards-section-headings-stand-on-the-band.md); amended by a map card's section says what it holds while folded, record [0417](0417-a-map-card-section-says-what-it-holds-while-folded.md)
+- Status: Accepted; supersedes [0404](0404-the-cards-section-headings-stand-on-the-band.md); amended by a map card's section says what it holds while folded, record [0417](0417-a-map-card-section-says-what-it-holds-while-folded.md); amended by a card's section heading says it presses, record [0420](0420-a-cards-section-heading-says-it-presses.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, from the headings lab: 12px bold headings in the strongest ink on the marker card's band, 32px rows edge to edge, 8px apart with no rule, the folded summary after a colon, and 12px over and under an open section's controls
 - Issues and PRs: PR #1048

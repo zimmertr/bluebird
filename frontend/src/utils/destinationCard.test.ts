@@ -1175,7 +1175,7 @@ describe('a ranked card: the score', () => {
 
   it('folds like any section and keeps the choice', () => {
     const shut = rankedHtml({ ...base, row: scored, folds: new Map([[SCORE_SECTION, false]]) })
-    expect(shut).toContain(`${CARD_FOLD_ATTR}="${SCORE_SECTION}" data-popup-glyph`)
+    expect(shut).toMatch(new RegExp(`${CARD_FOLD_ATTR}="${SCORE_SECTION}"[^>]*aria-expanded="false"`))
     expect(markupText(shownMarkup(shut))).not.toContain('Visibility')
   })
 

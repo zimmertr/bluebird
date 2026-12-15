@@ -24,7 +24,7 @@
 // the popup bodies that compose it, because a string module is unit-testable
 // without pulling maplibre-gl into a node test.
 import { chevronMarkup, externalLinkMarkup, gripMarkup, infoMarkup } from '../../iconPaths'
-import { BUTTON_ACCENT, CARD, CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, TEXT } from '../../styles'
+import { BUTTON_ACCENT, CARD, CARD_ACTION, CARD_BODY_END, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, INFO_BUTTON, TEXT } from '../../styles'
 import { AGGREGATE } from '../../metrics'
 import type { PopupGrid, PopupGridCell } from './popupRows'
 import { clamp, isFiniteNumber } from '../numbers'
@@ -647,6 +647,15 @@ export function pendingValue(widthCh?: number): string {
  */
 export const CARD_FOLD_ATTR = 'data-card-fold'
 
+/**
+ * The attribute on a section's body, with the section's key in its value, so
+ * a fold can slide it (`map/sectionSlide.ts`, record 0420).
+ */
+export const SECTION_BODY_ATTR = 'data-section-body'
+
+/** The attribute on a section's heading, whose quiet ink `map.css` brightens while the fold is hovered. */
+const SECTION_HEAD_ATTR = 'data-section-head'
+
 /** What a section of a card is made of; the layer alone is required. */
 export interface CardSection {
   /** The key its fold is kept under: a layer's target, or `forecast`. */
@@ -706,10 +715,11 @@ export function sectionHeading(layer: string, name?: string): string {
  * next, where a hairline ruled them off before and read as one more line of
  * the grid. The heading keeps one line and cuts the name with an ellipsis, as
  * the band's title does, with the link out beside it where the thing has a
- * page and the fold's chevron at the right edge: down while the body shows,
- * up while it is folded, as the results bar's reads. The band is at least
- * 24px tall, the fold's box at a desk, and grows to the 32px box under a
- * finger, so the fold never overhangs its band.
+ * page and the fold at the right edge: the controls card's mark, a chevron in
+ * the ×'s frame, down while the body is folded and up while it shows, as
+ * every dropdown's reads (record 0420). The whole heading presses: the fold's
+ * button covers the row with a layer of its own, and the link and the (i)
+ * stand over it.
  *
  * A warning section (`warning`) lays the amber over the band
  * (`WARNING_BAND_COLOR`) and stands the warning mark the results table's
@@ -719,10 +729,9 @@ export function sectionHeading(layer: string, name?: string): string {
  *
  * The button is named for the layer and says whether it is open through
  * `aria-expanded`, so a screen reader hears "Active wildfire, expanded"
- * rather than a word of the app's own; it wears the glyph ink the band's
- * link-out does and lights the same way under a pointer (`map.css`,
- * `data-popup-glyph`), and `CARD_FOLD` in `styles.ts` gives it its box and
- * its focus ring. A folded section shows its heading alone, and keeps its
+ * rather than a word of the app's own; `CARD_SECTION.press` in `styles.ts`
+ * gives it its mark, its tint under a pointer and its focus ring round the
+ * row. A folded section shows its heading alone, and keeps its
  * body in the markup at no height, unseen and out of the reading order, so
  * the card is as wide as its widest section folded or open: a card that
  * opened with its forecast folded was the score's width, and its grid opened
@@ -739,21 +748,24 @@ export function cardSection({ key, layer, name, summary, warning = false, link =
   // the name, inside the box's own padding (record 0387).
   const text = `<div style="${info ? 'flex:0 1 auto' : 'flex:1'};min-width:0;${ONE_LINE}">${sectionHeading(layer, name ?? (open ? undefined : summary))}</div>`
   const about = info
-    ? `<button type="button" ${info.attr} data-popup-glyph class="${CARD_FOLD}" aria-label="${info.label}" ` +
+    ? `<button type="button" ${info.attr} data-popup-glyph class="${INFO_BUTTON} ${CARD_SECTION.over}" aria-label="${info.label}" ` +
       `style="color:${HEADER_ICON_COLOR};margin-left:-6px;margin-right:auto">${infoMarkup()}</button>`
     : ''
   const fold =
-    `<button type="button" ${CARD_FOLD_ATTR}="${key}" data-popup-glyph class="${CARD_FOLD}" ` +
-    `aria-expanded="${open}" aria-label="${layer}" style="color:${HEADER_ICON_COLOR}">${chevronMarkup(!open)}</button>`
+    `<button type="button" ${CARD_FOLD_ATTR}="${key}" class="${CARD_SECTION.press}" ` +
+    `aria-expanded="${open}" aria-label="${layer}">${chevronMarkup(open)}</button>`
   // The controls card's section heading (`CARD_SECTION`, record 0416): the
-  // 32px row on the heading band, run over the body's sides to the card's
+  // 36px row on the heading band, run over the body's sides to the card's
   // edges, the name in its type.
   const heading =
-    `<div class="${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}" style="background:${fill}">` +
-    `${mark}${text}${about}${link ? linkIcon(link) : ''}${fold}</div>`
+    `<div ${SECTION_HEAD_ATTR} class="${CARD_SECTION.held} ${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}" style="background:${fill}">` +
+    `${mark}${text}${about}${link ? linkIcon(link, CARD_SECTION.over) : ''}${fold}</div>`
+  // One box in both states, so a fold has a height to slide from and to.
+  const box = `<div ${SECTION_BODY_ATTR}="${key}"`
   return open
-    ? `${heading}<div class="${CARD_SECTION.body}">${body}</div>`
-    : `${heading}<div aria-hidden="true" style="height:0;overflow:hidden;visibility:hidden">${FOLDED_START}${body}${FOLDED_END}</div>`
+    ? `${heading}${box}><div class="${CARD_SECTION.body}">${body}</div></div>`
+    : `${heading}${box} aria-hidden="true" style="height:0;overflow:hidden;visibility:hidden">` +
+        `${FOLDED_START}<div class="${CARD_SECTION.body}">${body}</div>${FOLDED_END}</div>`
 }
 
 /** What brackets a folded section's unseen body (`cardSection`). */
@@ -1201,8 +1213,8 @@ export function popupWidth(canvasWidthPx: number): string {
  * from numbers and OSM's own `type/id`, but a pin restored from a share link
  * carries its id from the link's text, and so does a place the geocoder named.
  */
-function linkIcon({ href, label }: PopupCardLink): string {
-  return `<a data-popup-glyph href="${escapeHtml(href)}" aria-label="${escapeHtml(label)}" target="_blank" rel="noopener noreferrer" style="color:${HEADER_ICON_COLOR};flex-shrink:0;display:inline-flex">${externalLinkMarkup()}</a>`
+function linkIcon({ href, label }: PopupCardLink, className = ''): string {
+  return `<a ${className && `class="${className}" `}data-popup-glyph href="${escapeHtml(href)}" aria-label="${escapeHtml(label)}" target="_blank" rel="noopener noreferrer" style="color:${HEADER_ICON_COLOR};flex-shrink:0;display:inline-flex">${externalLinkMarkup()}</a>`
 }
 
 /**

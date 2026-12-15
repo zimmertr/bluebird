@@ -45,9 +45,9 @@ import {
   ICON_ACTION,
   ICON_DISMISS,
   ICON_FRAMED,
+  INFO_BUTTON,
   CARD_ACTION,
   CARD_BODY_END,
-  CARD_FOLD,
   CARD_RESIZE,
   CARD,
   CARD_SECTION,
@@ -1509,7 +1509,7 @@ describe('shared recipes', () => {
     ['SEGMENT_ITEM', SEGMENT_ITEM],
     ['ICON_FRAMED.button', ICON_FRAMED.button],
     ['ICON_DISMISS.button', ICON_DISMISS.button],
-    ['CARD_FOLD', CARD_FOLD],
+    ['INFO_BUTTON', INFO_BUTTON],
     ['CARD_ACTION', CARD_ACTION],
     ['CHIP.label', CHIP.label],
   ])('%s composes the keyboard focus ring', (_name, recipe) => {
@@ -1941,14 +1941,14 @@ describe('tap targets', () => {
     expect(stepPx(ICON[ICON_DISMISS.glyph], 'h')).toBe(12)
   })
 
-  // The fold on a card's sections (#832): a 24px box, 32 under a finger, with
-  // the card's own corner for its ring. Its ink is the card's glyph ink, set
-  // in the popup's markup, so the role names no colour of its own.
-  it('gives the card fold its box, its ring and no colour', () => {
-    const fold = words(CARD_FOLD)
-    expect(CARD_FOLD).toContain(FOCUS_RING)
+  // The (i) beside a name: a 24px box, 32 under a finger, with the control
+  // corner for its ring. On a card on the map its ink is the card's glyph
+  // ink, set in the popup's markup, so the role names no colour of its own.
+  it('gives the (i) its box, its ring and no colour', () => {
+    const fold = words(INFO_BUTTON)
+    expect(INFO_BUTTON).toContain(FOCUS_RING)
     expect(fold).toContain(RADIUS.control)
-    expect(CARD_FOLD).toContain('h-6 w-6')
+    expect(INFO_BUTTON).toContain('h-6 w-6')
     expect(fold).toEqual(expect.arrayContaining(['touch:h-8', 'touch:w-8']))
     expect(fold.filter((w) => /^(?:[\w-]+:)*text-/.test(w))).toEqual([])
   })
@@ -5042,18 +5042,18 @@ describe('the panel frame', () => {
     expect(MOTION.menu).toContain(`duration-${MENU_MS}`)
   })
 
-  // A section's heading in the card is the marker card's: a 32px band of the
-  // heading band run from the card's edge to its edge, the name 12px bold in
-  // the strongest ink (record 0411, the maintainer's lab pick of 2026-12-11),
+  // A section's heading in the card is the marker card's: a 36px band of the
+  // heading band run from the card's edge to its edge, the name 14px bold in
+  // the strongest ink (record 0420, the maintainer's lab pick of 2026-12-15),
   // with 8px of the card between bands and over the first and under the last,
-  // so three collapsed sections are 128px.
+  // so three collapsed sections are 140px.
   it('draws a card section\'s heading as the marker card\'s band across the card, 8px apart', () => {
     const rowPx = (Number(CARD_SECTION.head.match(/(?:^|\s)h-(\d+)(?=\s|$)/)![1]) / 4) * 16
-    expect(rowPx).toBe(32)
+    expect(rowPx).toBe(36)
     expect(CARD_SECTION.stack).toBe('[&>*+*]:mt-2')
     expect(stepPx(DESK_CARD.body, 'py')).toBe(8)
-    expect(3 * rowPx + 2 * 8 + 2 * stepPx(DESK_CARD.body, 'py')).toBe(128)
-    expect(words(CARD_SECTION.name)).toEqual(['text-xs', 'font-bold', 'text-ink-strong'])
+    expect(3 * rowPx + 2 * 8 + 2 * stepPx(DESK_CARD.body, 'py')).toBe(140)
+    expect(words(CARD_SECTION.name)).toEqual(['text-sm', 'font-bold', 'text-ink-strong'])
     expect(panelSectionSource).toContain('<span className={CARD_SECTION.name}>')
     // The band reaches over the body's 16px sides and keeps them inside it,
     // so the name and the fold stand where the controls under them do.
@@ -5062,17 +5062,18 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.head)).toContain('px-4')
     // A map card's section heading wears the same row (record 0416).
     expect(words(CARD_SECTION.head)).toEqual(expect.arrayContaining(words(CARD_SECTION.row)))
-    expect(panelSectionSource).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
+    expect(panelSectionSource).toContain('<h2 id={headingId} className={`${CARD_SECTION.bleed} ${CARD_SECTION.peer}`}>')
     // The controls stand 12px under the band and 12px over the 8px to the
     // next band.
     expect(stepPx(CARD_SECTION.body, 'pt')).toBe(12)
     expect(stepPx(CARD_SECTION.body, 'pb')).toBe(12)
-    // A section's command (Clear all, TJ 2026-12-11) centred on the 32px row,
-    // 8px left of the 12px fold at its end, so it costs the section no line.
+    // A section's command (Clear all, TJ 2026-12-11) centred on the 36px row,
+    // 8px left of the 22px mark at its end, so it costs the section no line.
     expect(CARD_SECTION.anchor).toBe('relative')
-    expect(CARD_SECTION.action).toBe('absolute right-5 top-4 -translate-y-1/2')
-    expect((5 * 4) - 12).toBe(8)
-    expect(4 * 4 * 2).toBe(rowPx)
+    expect(CARD_SECTION.action).toContain('absolute right-7.5 top-4.5 -translate-y-1/2')
+    expect(words(CARD_SECTION.mark)).toContain('size-5.5')
+    expect(7.5 * 4 - 5.5 * 4).toBe(8)
+    expect(4.5 * 4 * 2).toBe(rowPx)
     // On a phone the same command ends the heading's row, with the 10px the
     // bare heading keeps under it.
     expect(SECTION_HEAD_ROW).toContain('justify-between')
@@ -5092,6 +5093,40 @@ describe('the panel frame', () => {
     // The card's body is the panel's with the 8px between bands over and under.
     expect(DESK_CARD.body).toBe(PANEL_BODY.replace(' py-4 ', ' py-2 '))
     expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.stack}`')
+  })
+
+  // The heading says it presses (record 0420): the ×'s framed square round a
+  // 16px chevron, the hand, and a tint over the whole row. A map card's fold
+  // wears the same two, its tint layer covering a heading it shares with an
+  // (i) or a link, which stand over it.
+  it("marks a section's heading as a button, on the controls card and a map card alike", () => {
+    for (const w of words(ICON_FRAMED.button).filter((w) => /^(border|border-frame|bg-raised|size-5\.5)$/.test(w))) {
+      expect(words(CARD_SECTION.mark)).toContain(w)
+    }
+    expect(words(CARD_SECTION.press)).toEqual(expect.arrayContaining(words(CARD_SECTION.mark)))
+    for (const recipe of [CARD_SECTION.head, CARD_SECTION.press]) {
+      expect(words(recipe)).toEqual(expect.arrayContaining(['cursor-pointer', 'after:absolute', 'after:inset-0', 'hover:after:bg-lift/12']))
+    }
+    // The layer fills the nearest positioned box: the button itself on the
+    // controls card, the whole heading on a map card, so the mark is not one.
+    expect(words(CARD_SECTION.head)).toContain('relative')
+    expect(words(CARD_SECTION.press)).not.toContain('relative')
+    expect(words(CARD_SECTION.held)).toEqual(['relative', 'isolate'])
+    expect(words(CARD_SECTION.over)).toEqual(['relative', 'z-1'])
+    expect(words(CARD_SECTION.press)).toEqual(
+      expect.arrayContaining(['focus-visible:after:outline-2', 'focus-visible:after:-outline-offset-2', 'focus-visible:after:outline-accent-ink']),
+    )
+  })
+
+  // The body slides by its grid row at the card's own speed, and not at all
+  // for a reader who asked for less motion (record 0420).
+  it("slides a section's body over the card's 150ms", () => {
+    expect(CARD_SECTION.frame).toContain(MOTION.section)
+    expect(MOTION.section).toContain(`duration-${MENU_MS}`)
+    expect(MOTION.section).toContain('motion-reduce:transition-none')
+    expect(CARD_SECTION.open).toBe(RESULTS_PANE.open)
+    expect(CARD_SECTION.shut).toBe(RESULTS_PANE.shut)
+    expect(words(CARD_SECTION.clip)).toEqual(['min-h-0', 'overflow-hidden'])
   })
 
   // While a desk's results panes move, the map holds one size (record
@@ -5159,11 +5194,11 @@ describe('the panel frame', () => {
   // tall as every metric's row. Touch keeps it at the label's 32px.
   it('lays the score row (i) out in the label line', () => {
     const LABEL_PX = 16
-    const press = Number(CARD_FOLD.match(/(?:^|\s)h-(\d+)(?:\s|$)/)![1]) * 4
+    const press = Number(INFO_BUTTON.match(/(?:^|\s)h-(\d+)(?:\s|$)/)![1]) * 4
     const pull = Number(METRIC_INFO_IN_LINE.match(/(?:^|\s)-my-(\d+)(?:\s|$)/)![1]) * 4
     expect(press - 2 * pull).toBe(LABEL_PX)
     expect(METRIC_INFO_IN_LINE).toContain('touch:my-0')
-    expect(CARD_FOLD).toContain('touch:h-8')
+    expect(INFO_BUTTON).toContain('touch:h-8')
   })
 })
 
@@ -5332,7 +5367,7 @@ describe('the chart card', () => {
     expect(token(CARD_SECTION.head, 'bg')).toBe('heading-band')
     expect(token(CARD_SECTION.name, 'text')).toBe('ink-strong')
     expect(token(CARD_SECTION.summary, 'text')).toBe('ink-soft')
-    expect(token(CARD_SECTION.fold, 'text')).toBe('ink-soft')
+    expect(token(CARD_SECTION.mark, 'text')).toBe('ink-strong')
     expect(token(DESTINATION_FIELD.clear, 'text')).toBe('accent-ink')
     const on = (ink: string) => [ratio(dark(ink), dark('heading-band')), ratio(light(ink), light('heading-band'))]
     expect([on('ink-strong'), on('ink-soft'), on('accent-ink')]).toEqual([
@@ -5341,6 +5376,25 @@ describe('the chart card', () => {
       [5.69, 4.85],
     ])
     expect([ratio(dark('heading-band'), dark('panel')), ratio(light('heading-band'), light('panel'))]).toEqual([1.18, 1.18])
+  })
+
+  // Under a pointer the row takes a 12% tint of the lift, over the text as
+  // well as the band (record 0420). The summary's soft ink would read under
+  // 4.5:1 there, so it steps to the ink, on the controls card by its group
+  // and on a map card through `map.css`. `Clear all` stands over the tint,
+  // and steps to the accent's brighter ink.
+  it('keeps every ink on a hovered section heading above AA in both themes', () => {
+    expect(words(CARD_SECTION.summary)).toContain('group-hover/head:text-ink')
+    expect(words(CARD_SECTION.names)).toContain('group-hover/head:text-ink')
+    expect(words(CARD_SECTION.head)).toContain('group/head')
+    expect(words(CARD_SECTION.action)).toContain('peer-hover/head:[&_button]:text-accent-ink-hover')
+    expect(mapCss).toMatch(/\[data-section-head\]:has\(\[data-card-fold\]:hover\) \{\s*--ui-ink-soft: var\(--ui-ink\);/)
+    for (const of of [dark, light]) {
+      const tint = (under: string) => over(of('lift'), 0.12, under)
+      const ground = tint(of('heading-band'))
+      for (const ink of ['ink-strong', 'ink']) expect(ratio(tint(of(ink)), ground)).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(of('accent-ink-hover'), ground)).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   // On the heading band since record 0416, a step darker in light.

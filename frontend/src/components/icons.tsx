@@ -74,7 +74,8 @@ export function IconClose({
  * The collapse affordance on the results panels' header bars, and every menu
  * trigger's open or shut cue (`MENU_CHEVRON`, record 0201): a chip's, a
  * results-bar button's and a field's, where it took the filled select
- * arrow's place, so one glyph says "this opens" everywhere.
+ * arrow's place, so one glyph says "this opens" everywhere. A section of the
+ * controls card wears it too (record 0420).
  */
 export function IconChevron({ up, className }: IconProps & { up: boolean }): ReactNode {
   return (

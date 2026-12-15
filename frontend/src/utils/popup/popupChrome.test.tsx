@@ -4,6 +4,7 @@ import { render } from '../../testSupport/render'
 import { resultRow } from '../../testSupport/fixtures'
 import {
   CARD_FOLD_ATTR,
+  SECTION_BODY_ATTR,
   CARD_RESIZE_ATTR,
   HEADER_ICON_COLOR,
   POPUP_MIN_WIDTH_PX,
@@ -53,7 +54,7 @@ import {
 } from './popupChrome'
 import { AGGREGATE } from '../../metrics'
 import { CHEVRON, GRIP, GRIP_PX } from '../../iconPaths'
-import { CARD, CARD_ACTION, CARD_BODY_END, CARD_FOLD, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, TEXT } from '../../styles'
+import { CARD, CARD_ACTION, CARD_BODY_END, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, TEXT } from '../../styles'
 import { destinationPopupHtml } from '../destinationCard'
 import { WARNING_MARK } from '../fireProximity'
 import type { PointSection } from '../pointReadout'
@@ -785,12 +786,14 @@ describe('cardSection', () => {
   })
 
   // The controls card's section heading (record 0416): the band fill, run
-  // through the body's sides to the card's edges, its 32px row.
+  // through the body's sides to the card's edges, its 36px row.
   it('draws the heading on the band, edge to edge, as the controls card does', () => {
     const head = band(section())
     expect(head.getAttribute('style')).toBe(`background:${SECTION_BAND_COLOR}`)
     expect(SECTION_BAND_COLOR).toBe(HEADER_BAND_COLOR)
-    expect(head.getAttribute('class')).toBe(`${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}`)
+    expect(head.getAttribute('class')).toBe(
+      `${CARD_SECTION.held} ${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}`,
+    )
   })
 
   // A warning lays the amber over the band and stands the table's own mark
@@ -823,15 +826,18 @@ describe('cardSection', () => {
     expect(body.parentElement!.getAttribute('class')).toBe(CARD_SECTION.body)
     // Folded, the body stays in the markup at no height, unseen and out of the
     // reading order, so the card keeps its widest section's width.
-    const folded = within(section({ open: false })).getByTestId('body').parentElement!
+    const folded = within(section({ open: false })).getByTestId('body').parentElement!.parentElement!
     expect(folded.getAttribute('aria-hidden')).toBe('true')
     expect(folded.getAttribute('style')).toBe('height:0;overflow:hidden;visibility:hidden')
+    // One box in both states, found by its section's key, which the slide moves.
+    expect(folded.getAttribute(SECTION_BODY_ATTR)).toBe('fire')
+    expect(section().querySelector(`[${SECTION_BODY_ATTR}="fire"]`)!.hasAttribute('style')).toBe(false)
   })
 
-  // Down while the body shows, up while it is folded, as the results bar reads.
-  it('points the chevron down while open and up while folded', () => {
-    expect(fold(section()).querySelector('polyline')!.getAttribute('points')).toBe(CHEVRON.down)
-    expect(fold(section({ open: false })).querySelector('polyline')!.getAttribute('points')).toBe(CHEVRON.up)
+  // As every dropdown's and the controls card's sections read (record 0420).
+  it('points the chevron up while open and down while folded', () => {
+    expect(fold(section()).querySelector('polyline')!.getAttribute('points')).toBe(CHEVRON.up)
+    expect(fold(section({ open: false })).querySelector('polyline')!.getAttribute('points')).toBe(CHEVRON.down)
   })
 
   // Named for the layer, so a screen reader hears the layer and whether it is
@@ -846,11 +852,15 @@ describe('cardSection', () => {
     expect(fold(section({ open: false })).getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('wears the fold role and lights as a glyph', () => {
-    const button = fold(section())
-    expect(button.getAttribute('class')).toBe(CARD_FOLD)
-    expect(button.hasAttribute('data-popup-glyph')).toBe(true)
-    expect(button.getAttribute('style')).toContain('color:var(--popup-glyph)')
+  // The fold's button covers the whole heading, and what presses on its own
+  // stands over it (record 0420).
+  it('presses anywhere on the heading but on the link and the (i)', () => {
+    const popup = section({ link: { href: 'https://nifc.example/', label: 'View on NIFC map' }, info: { attr: 'data-info', label: 'About' } })
+    expect(fold(popup).getAttribute('class')).toBe(CARD_SECTION.press)
+    expect(band(popup).getAttribute('class')).toContain(CARD_SECTION.held)
+    for (const own of [popup.querySelector('a')!, popup.querySelector('[data-info]')!]) {
+      expect(own.getAttribute('class')).toContain(CARD_SECTION.over)
+    }
   })
 
   it('carries the link-out glyph only with a link, named for a screen reader', () => {

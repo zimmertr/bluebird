@@ -118,6 +118,12 @@
   --popup-glyph: var(--popup-glyph-hover);
 }
 @media (hover: hover) {
+  /* The tint a section's heading takes under a pointer would take the name
+     after its colon to 3.2:1 in dark, so it steps to the ink, as the controls
+     card's summary does (record 0420). */
+  .maplibregl-popup [data-section-head]:has([data-card-fold]:hover) {
+    --ui-ink-soft: var(--ui-ink);
+  }
   .maplibregl-popup [data-popup-link]:hover {
     text-decoration: underline;
   }

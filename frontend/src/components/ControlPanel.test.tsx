@@ -496,8 +496,8 @@ describe('in a desk\'s card', () => {
     expect(head('destinations').getAttribute('aria-expanded')).toBe('true')
     expect(head('destinations').textContent).toBe('Destinations')
     expect(head('forecast').getAttribute('aria-expanded')).toBe('true')
-    expect(bodyOf('destinations').className).toBe(CARD_SECTION.body)
-    // The card's own body: a collapsed section is one 32px row.
+    expect(bodyOf('destinations').className.split(' ')).toContain(CARD_SECTION.open)
+    // The card's own body: a collapsed section is one 36px row.
     expect(bodyOf('destinations').closest('section')?.parentElement?.className).toBe(
       `${DESK_CARD.body} ${CARD_SECTION.stack}`,
     )
@@ -505,7 +505,7 @@ describe('in a desk\'s card', () => {
     expect(head('metrics').getAttribute('aria-expanded')).toBe('false')
     expect(head('metrics').textContent).toBe(`Metrics: ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, false)}`)
     // Collapsed, a section's controls stay mounted, so a field keeps its text.
-    expect(bodyOf('metrics').className).toBe('hidden')
+    expect(bodyOf('metrics').className.split(' ')).toEqual(expect.arrayContaining([CARD_SECTION.shut, CARD_SECTION.unseen]))
   })
 
   it('says the window and the model while Forecast is collapsed', () => {

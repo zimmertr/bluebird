@@ -1180,8 +1180,8 @@ export const ICON_ACTION = `text-ink-faint ${ACCENT.hoverText}`
  * panel, a sheet, a card or a popup is a square. `map.css` draws the marker
  * popup's × in the same face, since MapLibre injects that button.
  */
-const FRAMED_FACE =
-  `flex flex-shrink-0 items-center justify-center ${RADIUS.control} border border-frame bg-raised text-ink-soft`
+const FRAMED_BOX = `flex flex-shrink-0 items-center justify-center ${RADIUS.control} border border-frame bg-raised`
+const FRAMED_FACE = `${FRAMED_BOX} text-ink-soft`
 
 /**
  * A press area of at least 24px whatever the box (WCAG 2.5.8), and 32px under
@@ -1238,17 +1238,17 @@ export const ICON_DISMISS = {
 } as const
 
 /**
- * The fold on each section of a card on the map (#832): a chevron in a 24px
- * box at the section's right edge, 32 under a finger, with the card's own
- * corner radius for its focus ring. Its ink is the card's glyph ink rather
- * than a role's, set in the markup (`cardSection` in
- * `utils/popup/popupChrome.ts`), because a card is a string handed to
- * MapLibre and its glyphs light under a pointer through `map.css`'s
- * `data-popup-glyph`, the way the band's link-out does; so this role gives
- * the box, the ring and the transition and names no colour. The `touch:`
- * utilities are allowed here and nowhere a component spells one.
+ * The (i) beside a name: a 24px box, 32 under a finger, with the control
+ * radius for its focus ring. It names no colour. In the app the call site
+ * adds one (`ICON_ACTION`). On a card on the map the ink is the card's glyph
+ * ink, set in the markup (`cardSection` in `utils/popup/popupChrome.ts`),
+ * because a card is a string handed to MapLibre and its glyphs light under a
+ * pointer through `map.css`'s `data-popup-glyph`, the way the band's link-out
+ * does. The `touch:` utilities are allowed here and nowhere a component
+ * spells one. It was `CARD_FOLD`, the box a section's chevron stood in too,
+ * until that took the ×'s frame (`CARD_SECTION.press`, record 0420).
  */
-export const CARD_FOLD = `flex h-6 w-6 shrink-0 items-center justify-center ${RADIUS.control} transition-colors ${FOCUS_RING} touch:h-8 touch:w-8`
+export const INFO_BUTTON = `flex h-6 w-6 shrink-0 items-center justify-center ${RADIUS.control} transition-colors ${FOCUS_RING} touch:h-8 touch:w-8`
 
 /**
  * The resize handle in a card's bottom-right corner (#832, TJ 2026-11-03): a
@@ -1257,7 +1257,7 @@ export const CARD_FOLD = `flex h-6 w-6 shrink-0 items-center justify-center ${RA
  * and to the left so it never reaches past the card: over the body's last
  * corner by 16px each way, since the body ends on the grip's 16px alone
  * (`CARD_BODY_END`, TJ 2026-11-04). It names no colour, for
- * `CARD_FOLD`'s reason: its ink is the card's glyph grey, set in the markup
+ * `INFO_BUTTON`'s reason: its ink is the card's glyph grey, set in the markup
  * (`popupCard` in `utils/popup/popupChrome.ts`), lit under a pointer through
  * `map.css`'s `data-popup-glyph`. No focus ring, because it is pointer-only
  * and never focused. `touch-none` keeps a finger's drag from scrolling or
@@ -3071,6 +3071,8 @@ export const MOTION = {
   menu: MENU_MOTION,
   /** A phone sheet rising and falling. */
   slide: 'transform transition-transform duration-300 ease-in-out motion-reduce:transition-none',
+  /** A card's section opening or folding on its heading's press (`CARD_SECTION.frame`, record 0420), at the card's own speed. */
+  section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
   /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
@@ -3126,60 +3128,107 @@ export const DESK_CARD = {
 } as const
 
 /**
- * A section in a desk's card (record 0363). Its heading is a 32px button
+ * What says a section's heading presses (record 0420): a tint of the theme's
+ * lift over the whole row under a pointer. A layer over the row rather than a
+ * second fill, so it reads the same on the heading band and on a warning's
+ * amber, and so a map card's one button can wear it and take every press on
+ * the row.
+ */
+const SECTION_HOVER =
+  "cursor-pointer after:absolute after:inset-0 after:transition-colors after:content-[''] hover:after:bg-lift/12"
+
+/** The fold's mark: a 16px chevron in the ×'s 22px frame, in the strongest ink. */
+const SECTION_MARK = `ml-auto size-5.5 ${FRAMED_BOX} text-ink-strong`
+
+/**
+ * A section in a desk's card (record 0363). Its heading is a 36px button
  * that opens the section and collapses it again. Collapsed, the section's
  * name ends in a colon and its summary follows in the caption's ink, cut
- * where the row ends, as a marker card's `Smoke: Light` reads, and the fold
- * points right; open, the fold points down and the summary is gone, because
- * the controls under it say the same thing.
+ * where the row ends, as a marker card's `Smoke: Light` reads; open, the
+ * summary is gone, because the controls under it say the same thing.
  *
- * The heading is drawn the way the marker card draws its sections'
- * (`cardSection` in `utils/popup/popupChrome.ts`; record 0411, from the
- * maintainer's lab pick of 2026-12-11): the same heading band
- * (`heading-band`, which stands a step darker in light, where the plain band
- * vanished) run from the card's edge to its edge (`bleed` pulls the heading
- * over the body's 16px sides), the name 12px bold in the strongest ink, the
- * name and the fold 16px inside the band, and 8px of the card's surface
- * between one band and the next (`stack`). The body keeps the same 8px over
- * the first band and under the last (`DESK_CARD.body`), so three collapsed
- * sections are 128px. On the band the name reads 12.39:1 dark and 12.88:1
- * light, the summary and the fold 4.71:1 and 7.05:1, and `Clear all` 5.69:1
- * and 4.85:1. The controls stand 12px under the band and 12px over the next
- * section's 8px. The ring is drawn inside the row, where the scrolling body
- * cannot clip it.
+ * The heading says it presses in five ways (record 0420, the maintainer's
+ * lab pick of 2026-12-15, because nobody could tell the three sections fold).
+ * Its chevron points the way every dropdown's does, down while shut and up
+ * while open. It stands in the ×'s frame at 16px in the strongest ink. The
+ * name is 14px, over the 12px labels under it. The row tints and shows the
+ * hand under a pointer (`SECTION_HOVER`). And the body slides over the 150ms
+ * the card itself moves in (`frame`).
+ *
+ * The marker card draws its sections' headings the same way (`cardSection`
+ * in `utils/popup/popupChrome.ts`; records 0411 and 0416): the same heading
+ * band (`heading-band`, which stands a step darker in light, where the plain
+ * band vanished) run from the card's edge to its edge (`bleed` pulls the
+ * heading over the body's 16px sides), the name and the mark 16px inside the
+ * band, and 8px of the card's surface between one band and the next
+ * (`stack`). The body keeps the same 8px over the first band and under the
+ * last (`DESK_CARD.body`), so three collapsed sections are 140px. On the band
+ * the name reads 12.39:1 dark and 12.88:1 light, the summary 4.71:1 and
+ * 7.05:1, and `Clear all` 5.69:1 and 4.85:1. The tint would take the summary
+ * and `Clear all` under 4.5:1, so each steps to its brighter ink while the
+ * heading is hovered. The controls stand 12px under the band and 12px over
+ * the next section's 8px. The ring is drawn inside the row, where the
+ * scrolling body cannot clip it.
  */
 export const CARD_SECTION = {
   stack: '[&>*+*]:mt-2',
   bleed: '-mx-4',
   /**
    * The heading's row, which a map card's section heading wears too (record
-   * 0416): 32px, the name and its marks 8px apart, 16px inside the band.
+   * 0416): 36px, the name and its marks 8px apart, 16px inside the band.
    */
-  row: 'flex h-8 items-center gap-2 px-4',
-  head: `flex h-8 items-center gap-2 px-4 w-full text-left bg-heading-band ${FOCUS_RING_INSET}`,
-  name: 'text-xs font-bold text-ink-strong',
-  body: 'pt-3 pb-3',
-  summary: `${CAPTION} min-w-0 flex-1 truncate`,
+  row: 'flex h-9 items-center gap-2 px-4',
+  head: `group/head relative flex h-9 items-center gap-2 px-4 w-full text-left bg-heading-band ${SECTION_HOVER} ${FOCUS_RING_INSET}`,
+  name: 'text-sm font-bold text-ink-strong',
+  summary: `${CAPTION} min-w-0 flex-1 truncate group-hover/head:text-ink`,
   /**
    * A summary that lists names (Destinations, PR 1048): the names joined while
    * they fit, then the first name cut with an ellipsis and `and N more` kept
    * whole. `relative` so the measuring copy (`measure`) stands inside it and
    * adds nothing to the card's overflow.
    */
-  names: `${CAPTION} relative flex min-w-0 flex-1 overflow-hidden whitespace-nowrap`,
+  names: `${CAPTION} relative flex min-w-0 flex-1 overflow-hidden whitespace-nowrap group-hover/head:text-ink`,
   first: 'min-w-0 truncate',
   more: 'flex-shrink-0 whitespace-pre',
   measure: 'invisible absolute left-0 top-0 whitespace-nowrap',
-  fold: 'ml-auto flex-shrink-0 text-ink-soft',
+  mark: SECTION_MARK,
+  /**
+   * A map card's heading, which holds an (i) or a link beside the fold, so it
+   * cannot be one button. Its fold is the mark, and the mark's tint layer
+   * covers the row and takes every press on it (`press`), with the ring drawn
+   * round the row too. What presses on its own stands over that layer
+   * (`over`), inside the heading's own stacking (`held`).
+   */
+  held: 'relative isolate',
+  press:
+    `${SECTION_MARK} ${SECTION_HOVER} focus-visible:outline-none focus-visible:after:outline-2 ` +
+    'focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink',
+  over: 'relative z-1',
+  /**
+   * The body's slide: one grid row, `0fr` folded and `1fr` open, so it runs
+   * to the body's own height without being told it. `clip` cuts the body
+   * while it moves and while it is folded, and comes off once it stands open,
+   * because a menu opened in a section hangs past its foot. `unseen` takes a
+   * folded body out of the reading order and the Tab order once the slide is
+   * over.
+   */
+  frame: `grid grid-cols-1 ${MOTION.section}`,
+  open: 'grid-rows-[1fr]',
+  shut: 'grid-rows-[0fr]',
+  clip: 'min-h-0 overflow-hidden',
+  unseen: 'invisible',
+  body: 'pt-3 pb-3',
   /**
    * A command on the heading row of an open section, `Clear all` on
-   * Destinations (TJ, 2026-12-11): over the 32px row's right end, centred on
-   * it and 8px left of the 12px fold (`ICON.chip`), so it costs the section no line.
-   * `anchor` is the section it is placed in. Only while the section is open:
-   * folded, what it would act on is out of sight.
+   * Destinations (TJ, 2026-12-11): over the 36px row's right end, centred on
+   * it and 8px left of the 22px mark, so it costs the section no line.
+   * `anchor` is the section it is placed in, and the heading it follows is
+   * its `peer`. Only while the section is open: folded, what it would act on
+   * is out of sight.
    */
   anchor: 'relative',
-  action: 'absolute right-5 top-4 -translate-y-1/2',
+  peer: 'peer/head',
+  action: 'absolute right-7.5 top-4.5 -translate-y-1/2 peer-hover/head:[&_button]:text-accent-ink-hover',
 } as const
 
 /** The same command on a phone's section heading, at the heading row's right end. */

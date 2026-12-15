@@ -96,6 +96,7 @@ import type { MapController } from './controller'
 import type { GridHeads } from './gridHeads'
 import type { GroundReadings } from './groundReadings'
 import { CARD_FIT_MOVE, type MapPopups } from './mapPopups'
+import { sectionHeight, slideSection } from './sectionSlide'
 import type { SpotMarkers } from './spotMarkers'
 
 /** Where a card opens, beyond its point. */
@@ -399,13 +400,17 @@ export function mountDestinationCards(
   // it opened at and scrolled an opened grid inside it (the maintainer,
   // 2026-12-11). The card pressed pans the map where it must to stand whole,
   // as opening does; the others fit where they stand, so one press never
-  // moves the map twice. A card the reader sized keeps their height.
+  // moves the map twice. A card the reader sized keeps their height. The fit
+  // reads each card at its final size, and the section slides to it after.
   function fold(card: Card, key: string) {
     folds.set(key, !sectionOpen(key, folds, controller.inputs.analyzedAtMs != null))
     for (const c of cards) {
       const before = c.html
+      const from = sectionHeight(c.popup.getElement(), key)
       write(c)
-      if (c.html !== before) refit(c, c === card)
+      if (c.html === before) continue
+      refit(c, c === card)
+      slideSection(c.popup.getElement(), key, from, c === card ? bodyOf(c) : null)
     }
     card.popup.getElement()?.querySelector?.<HTMLButtonElement>(`[${CARD_FOLD_ATTR}="${key}"]`)?.focus?.()
   }

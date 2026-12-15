@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { SCORE_NOUN } from '../metrics'
-import { CARD_FOLD, ICON_ACTION, ICON_FRAMED, METRIC_INFO_IN_LINE, SCORE_INFO_CARD, SCORE_RULE } from '../styles'
+import { ICON_ACTION, ICON_FRAMED, INFO_BUTTON, METRIC_INFO_IN_LINE, SCORE_INFO_CARD, SCORE_RULE } from '../styles'
 import Menu from './Menu'
 import ScoreRule from './ScoreRule'
 import { SCORE_INFO_LABEL } from '../utils/destinationCard'
@@ -86,7 +86,7 @@ export function ScoreInfoButton({ sheet = false, inLine = false }: { sheet?: boo
         type="button"
         aria-label={SCORE_INFO_LABEL}
         onClick={() => setOpen((o) => !o)}
-        className={`${CARD_FOLD} ${ICON_ACTION} ${inLine ? METRIC_INFO_IN_LINE : ''}`}
+        className={`${INFO_BUTTON} ${ICON_ACTION} ${inLine ? METRIC_INFO_IN_LINE : ''}`}
       >
         <IconInfo />
       </button>

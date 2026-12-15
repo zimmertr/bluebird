@@ -69,8 +69,9 @@ export function externalLinkMarkup(): string {
  * collapse, every menu trigger's cue (`IconChevron`), and since #832 the fold
  * on each section of a card on the map, which is markup handed to setHTML
  * and so draws it from here, the way the link-out glyph is drawn. Each is the
- * polyline's points, down for a thing that is open and up for one that is
- * shut, as the results bar reads them.
+ * polyline's points. On everything that opens in place or drops a menu, a
+ * card's section included (record 0420), down says shut and up says open; the
+ * results bar's collapse points where its sheet goes.
  */
 export const CHEVRON = {
   viewBox: '0 0 24 24',

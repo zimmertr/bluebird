@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import PanelSection from './PanelSection'
 import { render } from '../testSupport/render'
+import { CHEVRON } from '../iconPaths'
 import { CARD_SECTION, SECTION_HEAD_ROW, TEXT } from '../styles'
 
 // One of the controls' three sections under its heading (#825; record 0363):
@@ -38,7 +39,12 @@ describe('PanelSection', () => {
     expect(head.parentElement?.tagName).toBe('H2')
     // The controls stay mounted, hidden, under the id the button names.
     const body = document.getElementById(head.getAttribute('aria-controls')!)!
-    expect(body.className).toBe('hidden')
+    expect(body.className).toBe(`${CARD_SECTION.frame} ${CARD_SECTION.shut} ${CARD_SECTION.unseen}`)
+    expect(body.firstElementChild!.className).toBe(CARD_SECTION.clip)
+    // The chevron says what a dropdown's does: down while shut (record 0420).
+    const mark = head.lastElementChild!
+    expect(mark.className).toBe(CARD_SECTION.mark)
+    expect(mark.querySelector('polyline')!.getAttribute('points')).toBe(CHEVRON.down)
     expect(body.querySelector('input')).toBeTruthy()
     await user.click(head)
     expect(onToggle).toHaveBeenCalledOnce()
@@ -59,7 +65,12 @@ describe('PanelSection', () => {
     expect(head.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('Metrics').className).toBe(CARD_SECTION.name)
     expect(screen.queryByText('AQI · Lowest · 200')).toBeNull()
-    expect(document.getElementById(head.getAttribute('aria-controls')!)?.className).toBe(CARD_SECTION.body)
+    expect(head.querySelector('polyline')!.getAttribute('points')).toBe(CHEVRON.up)
+    // Unclipped, so a menu opened in the section can hang past its foot.
+    const frame = document.getElementById(head.getAttribute('aria-controls')!)!
+    expect(frame.className.trim()).toBe(`${CARD_SECTION.frame} ${CARD_SECTION.open}`)
+    expect(frame.firstElementChild!.className).toBe('')
+    expect(frame.firstElementChild!.firstElementChild!.className).toBe(CARD_SECTION.body)
     expect(screen.getByRole('textbox', { name: 'Rows' })).toBeTruthy()
   })
 
