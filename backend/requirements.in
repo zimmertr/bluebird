@@ -10,4 +10,4 @@ httpx==0.29.0
 pydantic==2.14.4
 prometheus-client==0.26.0
 psycopg[binary]==3.3.10
-psycopg-pool==3.3.3
+psycopg-pool==3.3.4
