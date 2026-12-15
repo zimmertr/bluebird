@@ -250,12 +250,7 @@ function ResultsTableHeader({
   const lead = (showChartCol ? 1 : 0) + 1
   const atOf = new Map(orderedColumns.map((c, i) => [c.key as string, lead + i]))
   const carried = (key: string) => (drag.carry?.key === key ? `${DRAG.carried} ${DRAG.gripActive}` : '')
-  const stuckHead = (key: string) =>
-    key === 'name'
-      ? TABLE.stickyNameHead
-      : key === SCORE_KEY
-        ? `relative ${TABLE.stickyDesk.head} ${TABLE.stickyDesk.score}`
-        : 'relative'
+  const stuckHead = (key: string) => (key === 'name' ? TABLE.stickyNameHead : 'relative')
   // The drag handle owns the header's right edge; its clicks stop here so a
   // resize or an auto-fit never doubles as a sort. Its line is the visible
   // affordance.
@@ -285,9 +280,9 @@ function ResultsTableHeader({
               return sortHeader(
                 first.key,
                 sized(widths, key, <HeaderLabel col={first} />, 'inline'),
-                // The Name header stands with its column (record 0142), and at
-                // a desk the score's does too (record 0397); sticky is
-                // positioned, so the resize grip still hangs off its edge.
+                // The Name header stands with its column (record 0142);
+                // sticky is positioned, so the resize grip still hangs off
+                // its edge. The score scrolls with the rest (record 0419).
                 `${stuckHead(key)} ${onColumnMove ? 'touch-none' : ''} ${carried(key)}`,
                 {
                   onPointerDown: (e) => drag.begin(e, key, first.label),
@@ -296,7 +291,7 @@ function ResultsTableHeader({
                   at: atOf.get(key)!,
                 },
                 span,
-                key === 'name' ? 'name' : key === SCORE_KEY ? 'score' : undefined,
+                key === 'name' ? 'name' : undefined,
               )
             // The metric's heading is what a drag takes hold of, and it carries
             // every column under it (`moveGroup`). It sorts nothing: each

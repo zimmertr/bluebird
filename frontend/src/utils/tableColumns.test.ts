@@ -800,7 +800,7 @@ describe('moveGroup', () => {
 })
 
 // A stuck column stands at the summed widths of the stuck ones before it
-// (record 0397): a desk's box, rank, name and score, a phone's name alone.
+// (record 0397): a desk's box, rank and name, a phone's name alone.
 describe('stickOffsets', () => {
   it('stands each stuck column after the ones before it', () => {
     expect(
@@ -808,9 +808,8 @@ describe('stickOffsets', () => {
         { kind: 'box', width: 28 },
         { kind: 'rank', width: 32 },
         { kind: 'name', width: 140 },
-        { kind: 'score', width: 90 },
       ]),
-    ).toEqual({ box: 0, rank: 28, name: 60, score: 200 })
+    ).toEqual({ box: 0, rank: 28, name: 60 })
     expect(stickOffsets([{ kind: 'name', width: 122 }])).toEqual({ name: 0 })
     expect(stickOffsets([])).toEqual({})
   })

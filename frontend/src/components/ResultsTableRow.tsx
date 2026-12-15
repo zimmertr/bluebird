@@ -235,9 +235,6 @@ function NameTd({ cellClass, widths, label, name, onCenter, link }: NameTdProps)
   )
 }
 
-// The score's cell at a desk, which stands with the name (record 0397).
-const SCORE_STUCK = `${TABLE.stickyDesk.cell} ${TABLE.stickyDesk.score}`
-
 interface CellContext {
   widths: Record<string, number>
   // Where each metric's run starts and ends (record 0388).
@@ -379,7 +376,7 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   const edge = ctx.edges.get(key)
   // The score's cell stands with the name at a desk, on every path below
   // (record 0397).
-  const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}${key === SCORE_KEY ? ` ${SCORE_STUCK}` : ''}`
+  const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}`
   if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
   if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
   // A row whose elevation is still being looked up has a forecast, but its
@@ -683,7 +680,7 @@ function PendingTableRow({
         return (
           <td
             key={key}
-            className={`${TABLE.cell}${align} whitespace-nowrap ${FIGURES} ${TEXT.caption}${key === SCORE_KEY ? ` ${SCORE_STUCK}` : ''}`}
+            className={`${TABLE.cell}${align} whitespace-nowrap ${FIGURES} ${TEXT.caption}`}
           >
             {sized(widths, key, NO_VALUE_MARK)}
           </td>

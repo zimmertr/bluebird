@@ -38,14 +38,12 @@ describe('useStickyColumns', () => {
           { kind: 'box', width: 28, sticky: true },
           { kind: 'rank', width: 32, sticky: true },
           { kind: 'name', width: 140, sticky: true },
-          { kind: 'score', width: 90, sticky: true },
         ]}
       />,
     )
     const table = container.querySelector('table')!
     expect(table.style.getPropertyValue('--stick-rank')).toBe('28px')
     expect(table.style.getPropertyValue('--stick-name')).toBe('60px')
-    expect(table.style.getPropertyValue('--stick-score')).toBe('200px')
   })
 
   // A phone sticks the name alone, so it stands at the left edge.
@@ -56,7 +54,6 @@ describe('useStickyColumns', () => {
           { kind: 'box', width: 28, sticky: false },
           { kind: 'rank', width: 32, sticky: false },
           { kind: 'name', width: 122, sticky: true },
-          { kind: 'score', width: 90, sticky: false },
         ]}
       />,
     )

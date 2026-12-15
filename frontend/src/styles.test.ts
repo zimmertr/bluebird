@@ -3382,7 +3382,7 @@ describe('the sticky Name column', () => {
     expect(STYLES.TABLE.rowOpens).toBe('cursor-pointer')
   })
 
-  it('sticks the box, the rank and the score at a desk alone, on the name cell\'s fill', () => {
+  it('sticks the box and the rank at a desk alone, on the name cell\'s fill', () => {
     const desk = STYLES.TABLE.stickyDesk
     expect(words(desk.cell)).toContain('lg:sticky')
     expect(words(desk.cell)).not.toContain('sticky')
@@ -3391,7 +3391,9 @@ describe('the sticky Name column', () => {
     expect(words(desk.cell).filter((w) => w !== 'lg:sticky')).toEqual(
       words(STYLES.TABLE.stickyNameCell).filter((w) => !['sticky', 'left-(--stick-name)'].includes(w)),
     )
-    expect([desk.box, desk.rank, desk.score]).toEqual(['lg:left-0', 'lg:left-(--stick-rank)', 'lg:left-(--stick-score)'])
+    expect([desk.box, desk.rank]).toEqual(['lg:left-0', 'lg:left-(--stick-rank)'])
+    // The score scrolls with the metrics (record 0419).
+    expect(Object.keys(desk)).not.toContain('score')
   })
 })
 

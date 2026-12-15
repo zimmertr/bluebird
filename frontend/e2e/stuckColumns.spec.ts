@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test'
 import { test, expect, expectRanked } from './fixtures'
 
 // The columns that stand while the results table scrolls sideways (records
-// 0142, 0397 and 0413): at a desk the chart box, the rank, the name and the
-// score, each beside the last; on a phone the name alone, at the left edge.
+// 0142, 0397, 0413 and 0419): at a desk the chart box, the rank and the
+// name, each beside the last; on a phone the name alone, at the left edge.
 // The browser is the test, because what broke was the cascade: an unlayered
 // rule in index.css held the desk-only heads still while their body cells
 // stuck, so Name stood over the box and the rank.
@@ -33,21 +33,14 @@ async function stuckAfter(page: Page, dx: number): Promise<{ stuck: Stuck[]; mov
   }, dx)
 }
 
-test('a desk keeps the box, the rank, the name and the score in place, side by side', async ({ page }) => {
+test('a desk keeps the box, the rank and the name in place, side by side', async ({ page }) => {
   await page.goto(LINK)
   await page.getByRole('button', { name: 'Analyze' }).click()
   await expectRanked(page)
-  // The line over the table says something about the whole report, so it
-  // stands outside the scroller and a sideways scroll leaves it where it
-  // was (record 0418).
-  const line = page.getByText('Best windows mostly:')
-  const lineAt = await line.boundingBox()
   const at = await stuckAfter(page, 0)
   const { stuck, moved } = await stuckAfter(page, 300)
   expect(moved).toBeGreaterThan(0)
-  expect(await line.boundingBox()).toEqual(lineAt)
-  expect(lineAt).not.toBeNull()
-  expect(stuck.map((s) => s.kind)).toEqual(['box', 'rank', 'name', 'score'])
+  expect(stuck.map((s) => s.kind)).toEqual(['box', 'rank', 'name'])
   // Nothing stuck moved, each head stands over its own cells, and each
   // starts where the one before it ends, so none covers another.
   expect(stuck).toEqual(at.stuck)

@@ -712,7 +712,7 @@ export function stepTarget(order: readonly string[], key: string, delta: -1 | 1)
 export const STICK_ATTR = 'data-stick'
 
 /** The columns that can stand while the table scrolls sideways, in their order across it. */
-export type StickKind = 'box' | 'rank' | 'name' | 'score'
+export type StickKind = 'box' | 'rank' | 'name'
 
 /**
  * Where each stuck column stands: the summed widths of the stuck columns

@@ -4451,13 +4451,13 @@ export const TABLE = {
    * sideways under it, at both widths (#696; record 0142): on a phone the
    * table is three or four columns of a dozen wide, and a number read two
    * swipes from its name was a number with no destination. On a phone it is
-   * the one column that stands, at the left edge; at a desk the chart box,
-   * the rank and the score stand with it (TJ, PR 1048, 2026-12-11; record
-   * 0397), so a row keeps its box, its place, its name and its score in view
-   * however far the metrics scroll. Each stands at the summed widths of the
-   * stuck columns before it, which `ResultsTable` measures into
-   * `--stick-rank`, `--stick-name` and `--stick-score` (`stickOffsets`), so a
-   * Name column a reader widens moves the score with it.
+   * the one column that stands, at the left edge; at a desk the chart box
+   * and the rank stand with it (TJ, PR 1048, 2026-12-11; record 0397), so a
+   * row keeps its box, its place and its name in view however far the
+   * metrics scroll. The score stood with them until 2026-12-15 and scrolls
+   * now, so the room it took is the reader's (record 0419). Each stands at
+   * the summed widths of the stuck columns before it, which `ResultsTable`
+   * measures into `--stick-rank` and `--stick-name` (`stickOffsets`).
    *
    * A sticky cell must be opaque or the columns under it show through, so
    * the body cell lays the panel's slate-800 and the header cell the
@@ -4472,8 +4472,7 @@ export const TABLE = {
   stickyNameHead: 'sticky left-(--stick-name) z-[1] bg-raised',
   /**
    * The columns that stand with the name at a desk alone (record 0397): the
-   * chart box at the left edge, the rank and the score at their measured
-   * offsets. `lg` is the desk's own width (`useIsDesktop`'s 1024px). The fill
+   * chart box at the left edge and the rank at its measured offset. `lg` is the desk's own width (`useIsDesktop`'s 1024px). The fill
    * is the name cell's at both widths, since a cell on the row's own fill
    * reads the same where it does not stick.
    */
@@ -4482,7 +4481,6 @@ export const TABLE = {
     head: 'lg:sticky z-[1] bg-raised',
     box: 'lg:left-0',
     rank: 'lg:left-(--stick-rank)',
-    score: 'lg:left-(--stick-score)',
   },
   /**
    * The most a phone's Name column takes before a reader sizes it (#696;
