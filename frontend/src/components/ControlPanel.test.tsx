@@ -12,7 +12,7 @@ import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { DEFAULT_LIMIT } from '../utils/urlState'
 import { forecastModel, place, refusalPanel } from '../testSupport/fixtures'
 import { render } from '../testSupport/render'
-import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_MARK, PANEL_BODY, PANEL_SECTIONS } from '../styles'
+import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_MARK } from '../styles'
 import type { ActionWord } from '../utils/analysis/analyzeGate'
 
 // The panel's contract with its reader (record 0377): Analyze, which stands
@@ -453,18 +453,22 @@ describe('the messages', () => {
   })
 })
 
-// On a phone the body is the Controls sheet's scroller (#696; record 0141),
-// which takes the home indicator band at its end (record 0152): the Terms
-// line is its last content, and Analyze with its count is the map's (record
-// 0135, record 0377), so the sheet draws neither.
+// On a phone each section is a tab's panel with a scroll of its own (record
+// 0427), over one foot that stays in view; Analyze with its count is the map's
+// (record 0135, record 0377), so the sheet draws neither.
 describe('the body on a phone', () => {
-  it('pads its scrolling end for the home indicator, and only on a phone', () => {
-    const { unmount } = render(<Panel phone />)
-    const body = screen.getByRole('link', { name: 'Terms' }).closest<HTMLElement>('[class*="overflow-y-auto"]')
-    expect(body?.className).toBe(`${PANEL_BODY} ${PANEL_SECTIONS} ${CONTROLS_SHEET.body}`)
-    expect(body?.lastElementChild?.contains(screen.getByRole('link', { name: 'Terms' }))).toBe(true)
+  it('draws the section whose tab is up, the others mounted behind it, over a foot that does not scroll', () => {
+    const { rerender } = render(<Panel phone tab="forecast" />)
+    const panel = screen.getByRole('tabpanel')
+    expect(panel.getAttribute('aria-label')).toBe('Forecast')
+    expect(panel.className).toBe(CONTROLS_SHEET.body)
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(3)
+    const terms = screen.getByRole('link', { name: 'Terms' })
+    expect(terms.closest('[class*="overflow-y-auto"]')).toBeNull()
     expect(screen.queryByRole('button', { name: /^(Analyze|\d+ messages?)$/ })).toBeNull()
-    unmount()
+    rerender(<Panel phone tab="metrics" />)
+    expect(screen.getByRole('tabpanel').getAttribute('aria-label')).toBe('Metrics')
+    expect(screen.getByRole('link', { name: 'Terms' })).toBe(terms)
   })
 })
 
@@ -548,11 +552,10 @@ describe('in a desk\'s card', () => {
     expect(onAutoAnalyze).toHaveBeenCalledExactlyOnceWith('run')
   })
 
-  // With no card (a phone's sheet), a section is its heading and its
-  // controls, as it always was.
-  it('draws plain headings where there is no card', () => {
+  // With no card (a phone's sheet), the tabs carry the names.
+  it('draws no headings where there is no card', () => {
     render(<Panel phone />)
     expect(head('destinations')).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Forecast' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Forecast' })).toBeNull()
   })
 })

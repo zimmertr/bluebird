@@ -77,7 +77,8 @@ export function useDialog(onClose: () => void, active = true) {
       }
       if (e.key !== 'Tab' || !panel) return
       const focusables = panel.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+        // A tab that is not up takes no Tab stop (record 0427).
+        'a[href], button:not([disabled]):not([tabindex="-1"]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
       )
       if (focusables.length === 0) return
       const first = focusables[0]

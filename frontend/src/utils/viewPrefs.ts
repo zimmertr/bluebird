@@ -2,7 +2,7 @@
 // opens with, which columns the table carries, in which order, how a desk
 // arranges the chart's panels, whether the forecast player shows, how faded
 // each base map draws, whether a desk's legend is folded, which sections of a
-// desk's controls are open, whether the welcome modal has been seen, and which
+// desk's controls are open, which tab a phone's controls were last on, whether the welcome modal has been seen, and which
 // theme it reads in.
 //
 // One module rather than the six inline reads App.tsx used to carry, because
@@ -87,6 +87,7 @@ interface StoredView {
   columnOrder?: string[]
   legendOpen?: boolean
   sectionsOpen?: Partial<Record<string, boolean>>
+  controlsTab?: string
   chartLayout?: string
   showPlayer?: boolean
   baseOpacity?: Partial<Record<string, number>>
@@ -106,6 +107,8 @@ export interface ViewPrefs {
   legendOpen: boolean | null
   /** The controls' sections as the reader left them, the pressed ones alone, or null while none has been (record 0424). */
   sectionsOpen: SectionsOpen | null
+  /** The tab a phone's controls were last turned to, or null while none has been pressed (record 0427). */
+  controlsTab: PanelSectionId | null
   /** The arrangement picked from the chart's Panel layout menu, or null for the panel count's own (#864). */
   chartLayout: ChartLayout | null
   /** The forecast player's switch as the reader left it, or null for the device's default (#864). */
@@ -227,6 +230,7 @@ export function readViewPrefs(): ViewPrefs {
     columnOrder: Array.isArray(stored.columnOrder) ? stored.columnOrder : null,
     legendOpen: typeof stored.legendOpen === 'boolean' ? stored.legendOpen : null,
     sectionsOpen: storedSections(stored),
+    controlsTab: PANEL_SECTIONS.find((id) => id === stored.controlsTab) ?? null,
     chartLayout: typeof stored.chartLayout === 'string' && isChartLayout(stored.chartLayout) ? stored.chartLayout : null,
     showPlayer: typeof stored.showPlayer === 'boolean' ? stored.showPlayer : null,
     baseOpacity: storedOpacity(stored),
@@ -251,6 +255,7 @@ export function writeViewPrefs(patch: Partial<ViewPrefs>): void {
     if ('modelColumn' in patch) stored.modelColumn = patch.modelColumn ?? undefined
     if ('legendOpen' in patch) stored.legendOpen = patch.legendOpen ?? undefined
     if ('sectionsOpen' in patch) stored.sectionsOpen = patch.sectionsOpen ? { ...patch.sectionsOpen } : undefined
+    if ('controlsTab' in patch) stored.controlsTab = patch.controlsTab ?? undefined
     if ('chartLayout' in patch) stored.chartLayout = patch.chartLayout ?? undefined
     if ('showPlayer' in patch) stored.showPlayer = patch.showPlayer ?? undefined
     if ('playbackSpeed' in patch) stored.playbackSpeed = patch.playbackSpeed ?? undefined

@@ -116,7 +116,8 @@ async function expectSectionInPanel(page: Page, anchor: string) {
   await expect(async () => {
     const fit = await page.evaluate((a) => {
       const el = document.querySelector(`[data-tour="${a}"]`)
-      let box = el?.parentElement ?? null
+      // A phone's section is a tab that scrolls itself (record 0427).
+      let box = el
       while (box && !['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) box = box.parentElement
       if (!el || !box) return null
       const s = el.getBoundingClientRect()
@@ -475,7 +476,6 @@ test.describe('on a phone with a report', () => {
 
     await page.getByRole('button', { name: /^Open controls/ }).tap()
     const link = page.getByRole('dialog', { name: 'Controls' }).getByRole('link', { name: 'Tutorial' })
-    await link.scrollIntoViewIfNeeded()
     await link.tap()
     await expect(heading(page)).toHaveText('Destinations')
 

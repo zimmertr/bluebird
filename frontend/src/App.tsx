@@ -65,6 +65,7 @@ import { useIsDesktop } from './hooks/useIsDesktop'
 import { useTheme } from './hooks/useTheme'
 import { useDrawer } from './hooks/useDrawer'
 import { useCardSections } from './hooks/useCardSections'
+import { useControlsTab } from './hooks/useControlsTab'
 import { useSafeAreaBottom } from './hooks/useSafeAreaBottom'
 import { controlsSheetPx } from './utils/results/resultsSheet'
 import { useHeldSheetPx } from './hooks/useHeldSheetPx'
@@ -807,6 +808,8 @@ export default function App() {
     held: tour.panelSection ?? (drawing ? 'destinations' : null),
     stored: storedView.sectionsOpen,
   })
+  // And which one a phone's sheet shows, as a tab (record 0427).
+  const controlsTab = useControlsTab({ held: tour.panelSection, drawing, stored: storedView.controlsTab })
 
   // The controls: on a phone the Controls sheet, drawn here over the whole
   // column; at a desk a card in the map's own rows (#825; record 0363), which
@@ -843,6 +846,8 @@ export default function App() {
       tutorialWaits={tourWaits}
       isSectionOpen={cardSections.isOpen}
       onSection={cardSections.toggle}
+      tab={controlsTab.tab}
+      onTab={controlsTab.pick}
     />
   )
 

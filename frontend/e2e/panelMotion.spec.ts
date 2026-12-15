@@ -146,16 +146,18 @@ test('the card opens each section on its own, and a collapsed one says what it i
   await expect(head('Destinations')).toHaveAttribute('aria-expanded', 'true')
   await expect(head('Forecast')).toHaveAttribute('aria-expanded', 'true')
 
-  await head('Destinations').click()
+  // The lower one first, here and below: a heading rides along with the
+  // section over it, and a press on it while it moves can land beside it.
   await head('Forecast').click()
+  await head('Destinations').click()
   await expect(head('Destinations')).toHaveAccessibleName('Destinations: None yet')
   await expect(head('Forecast')).toHaveAccessibleName('Forecast: Current · NOAA GFS')
   await expect(page.locator('aside').getByRole('button', { name: /^Search by area/ })).toBeHidden()
 
   // With all three open the card scrolls inside itself, never taller than the
   // map less an inset over and under it.
-  await head('Destinations').click()
   await head('Forecast').click()
+  await head('Destinations').click()
   const card = (await page.locator('aside').boundingBox())!
   const map = (await page.locator('main > div').first().boundingBox())!
   expect(card.y + card.height).toBeLessThanOrEqual(map.y + map.height - MAP_INSET_PX)

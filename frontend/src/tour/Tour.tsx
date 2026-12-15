@@ -136,7 +136,10 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
       const el = document.querySelector<HTMLElement>(anchorSelector(anchor))
       const own = rect(el)
       if (!el || !own || step.spot !== 'section' || !el.parentElement) return own
-      return sectionBox(own, rect(el.previousElementSibling), rect(el.nextElementSibling), rect(el.parentElement)!)
+      // A phone's sections are tabs (record 0427): the two behind the one that
+      // is up are drawn nowhere, so they bound nothing and it has the column.
+      const drawn = (beside: Element | null) => (beside && beside.getClientRects().length > 0 ? rect(beside) : null)
+      return sectionBox(own, drawn(el.previousElementSibling), drawn(el.nextElementSibling), rect(el.parentElement)!)
     }
     const anchors = [step.anchor, ...(step.frames ?? [])]
     const whole = unionBox(anchors.map(boxOf))

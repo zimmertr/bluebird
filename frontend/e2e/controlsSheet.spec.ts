@@ -75,7 +75,7 @@ for (const [width, height] of [
       await expect(sheet).toHaveAttribute('aria-modal', 'true')
       await expect(sheet).not.toHaveAttribute('inert')
       // Once the slide has landed: its top where its share of the map puts it.
-      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(256)
+      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(194)
 
       // A cue arriving while a control changes joins the live region at once
       // and the count, with no list open and nothing on the sheet.

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import PanelFooter from './PanelFooter'
 import { render } from '../testSupport/render'
+import { CARD, CONTROLS_SHEET } from '../styles'
 
 // The footer is the four document links: Analyze and its messages stand on
 // the map at either width (record 0377).
@@ -56,12 +57,13 @@ describe('PanelFooter', () => {
 
   // No Analyze, no count and no live region at either width: those are the
   // map's.
-  it('draws the links alone at either width', () => {
+  it('draws the links alone at either width, as the foot of its card or its sheet', () => {
     for (const phone of [false, true]) {
       const { container, unmount } = render(<PanelFooter {...props({ phone })} />)
       expect(screen.queryByRole('button')).toBeNull()
       expect(screen.queryByRole('status')).toBeNull()
       expect(container.textContent).toBe('TutorialScoringPrivacyTerms')
+      expect((container.firstElementChild as HTMLElement).className).toContain(phone ? CONTROLS_SHEET.foot : CARD.foot)
       unmount()
     }
   })

@@ -264,6 +264,8 @@ interface Props {
   onChart: (keys: readonly ChartMetric[], on: boolean) => void
   // A desk's card opens and collapses the section under its heading (record 0363).
   fold?: SectionFold
+  /** On a phone, whether the section's tab is up (record 0427). */
+  shown?: boolean
 }
 
 /**
@@ -292,6 +294,7 @@ export default function MetricsTable({
   charted,
   onChart,
   fold,
+  shown,
 }: Props) {
   // What Clear filters offers to undo, and therefore whether it is enabled.
   // The button is always drawn: a control that appears and disappears moves
@@ -377,6 +380,7 @@ export default function MetricsTable({
       data-tour="metrics"
       heading="Metrics"
       fold={fold}
+      shown={shown}
       summary={rankingTitle(sortBy, sortDesc, pointSample, byScore)}
     >
       <div className={METRICS_GRID}>

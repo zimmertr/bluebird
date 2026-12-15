@@ -36,6 +36,8 @@ interface Props {
   phone?: boolean
   // A desk's card opens and collapses the section under its heading (record 0363).
   fold?: SectionFold
+  /** On a phone, whether the section's tab is up (record 0427). */
+  shown?: boolean
 }
 
 /**
@@ -57,6 +59,7 @@ export default function ForecastSection({
   aqiForecastDays,
   phone = false,
   fold,
+  shown,
 }: Props) {
   const forecastHours = modelForecastHours(forecastModels, forecastModel)
   // The Model row, which the model list spans (record 0134).
@@ -73,6 +76,7 @@ export default function ForecastSection({
       data-tour="forecast"
       heading="Forecast"
       fold={fold}
+      shown={shown}
       summary={forecastSummary(
         controlsSummary(
           selection,

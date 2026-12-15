@@ -108,24 +108,6 @@ const CAPTION = 'text-xs text-ink-soft'
 
 /** The compact tier: panel, table, map chrome, chart. */
 export const TEXT = {
-  /**
-   * The panel's section headings: Destinations, Forecast, Metrics. slate-300
-   * (9.83:1 on the slate-800 panel) rather than the slate-400 (5.56:1) it wore
-   * until #687, where it read dimmer than the slate-200 subheading under it
-   * and a heading outranked by its own sub-block is no heading. It keeps the
-   * 14px size, the weight and the tracking that already set it above the
-   * subheading; only the step moved (the maintainer's option B, 2026-10-13).
-   *
-   * Sentence case since the refreshed look (#825; record 0304): tracked
-   * capitals read dated beside Inter, so the heading holds its rank on size,
-   * weight and the strongest ink instead. The words in the source never
-   * changed; only the transform that capitalised them went.
-   *
-   * 16px since record 0360, a step over the 14px it kept until then: the
-   * rule that parted one section from the next went with that record, so
-   * the heading's size and the room over it are what part them now.
-   */
-  section: 'text-base font-semibold text-ink-strong',
   /** The single call to action, deliberately a step up from the panel body. */
   cta: 'text-sm font-semibold',
   /** Panel identity in the header. Outside the body ramp on purpose. */
@@ -2770,10 +2752,6 @@ export const STATUS = {
  * declined beside it, and so was leaving the seam alone (the maintainer,
  * 2026-10-13).
  *
- * Between the panel's sections there is no rule since record 0360
- * (`PANEL_SECTIONS` below). The stack drew one there until then, in
- * `SURFACE_DIVIDER`'s colour, 16px of room either side of it.
- *
  * `SURFACE_DIVIDER` is the quiet line a component places itself, between
  * two blocks of one surface. The
  * dialog's header over its body, the popover's overline strip over its rows,
@@ -2788,20 +2766,6 @@ export const STATUS = {
  */
 export const PANEL_EDGE = 'border-edge'
 export const SURFACE_DIVIDER = 'border-rule'
-
-/**
- * The room between the panel's sections (record 0360): 28px and no line. The
- * stack drew a rule there until then, with 16px either side, and three ruled
- * bands down a narrow panel read as a form. The section
- * heading is a step larger instead (`TEXT.section`), so the heading and the
- * room over it part the sections, and the panel's two structural edges, under
- * the title and over Analyze, are the only lines it draws across itself.
- * From the stack, as the rule was, so a section added later cannot forget
- * its gap; the whole recipe rather than a number, because Tailwind scans
- * source as raw text and a variant assembled at a call site would be a class
- * that never appears anywhere.
- */
-export const PANEL_SECTIONS = '[&>*+*]:mt-7'
 
 /**
  * The welcome dialog's actions, in a foot that stays in view while the body
@@ -2889,7 +2853,7 @@ export const SEARCH_LIST = `${SCROLL_BARS} max-h-[min(20rem,50dvh)] overflow-y-a
  * `pad` is for a surface that reaches the screen's foot and keeps its own
  * content above the band: the results sheet, whose grip and header then stand
  * on the band's top edge when it is collapsed. A sheet whose body scrolls
- * (`BOTTOM_SHEET.body`, `CONTROLS_SHEET.body`) takes the band at its
+ * (`BOTTOM_SHEET.body`) takes the band at its
  * scroller's end, after its own rhythm, so scrolled to the end its last row
  * stands the band above the screen's foot and nothing a finger presses is in
  * it, while the content still runs under the band as it scrolls (record
@@ -2953,11 +2917,12 @@ export const BOTTOM_SHEET = {
   title: TEXT.subheading,
   done: `${CONTROL_SIZE} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
   /**
-   * The title row's end when a sheet carries a button beside Done, which only
-   * the Controls sheet does (its theme switch, #706): one box at the row's end
-   * holding both, so Done's own `ml-auto` has no free space to split with it.
+   * The grip and the title row on the cards' head band (`CARD.head`), for a
+   * sheet that stands for a desk's card: the Controls sheet, under its tabs
+   * (record 0427), and the legend (record 0431). A list of rows keeps the
+   * plain top.
    */
-  actions: 'ml-auto flex items-center gap-2',
+  band: `flex-shrink-0 ${CARD_HEAD_BAND} rounded-t-xl`,
   body:
     `min-h-0 flex-1 overflow-y-auto overscroll-contain ${SCROLL_BARS} px-4 ${SAFE_AREA.pad} ` +
     `${SHEET_RULES} [&>*]:min-h-8`,
@@ -3246,9 +3211,6 @@ export const CARD_SECTION = {
   action: 'absolute right-7.5 top-4.5 -translate-y-1/2 peer-hover/head:[&_button]:text-accent-ink-hover',
 } as const
 
-/** The same command on a phone's section heading, at the heading row's right end. */
-export const SECTION_HEAD_ROW = 'flex items-center justify-between gap-2 mb-2.5'
-
 /**
  * A results pane at a desk, the chart or the table with its grip, as a frame
  * that opens on a Table, Chart or Both press or the collapse chevron and
@@ -3330,16 +3292,38 @@ export const CONTROLS_SHEET = {
     `absolute inset-x-0 bottom-0 ${LAYER.drawer} flex flex-col overflow-hidden ` +
     `bg-panel border-t border-frame rounded-t-xl ${ELEVATION.overlay} ${MOTION.slide} focus:outline-none`,
   shut: 'translate-y-full',
-  /** The panel under the sheet's top, which takes the rest and scrolls inside. */
+  /** The panel under the sheet's top, which takes the rest. */
   panel: 'min-h-0 flex-1',
   /**
-   * The panel's scrolling body on a phone: its own 16px at the end, the gap
-   * the stack keeps above each rule, plus the home indicator band
-   * (`SAFE_AREA`; record 0152), so the document links clear the band once
-   * scrolled to. The end shade is told the band, since it stands on the
-   * scroller's padding.
+   * The row of the sheet's top holding its tabs and Done (record 0427), on
+   * the band `BOTTOM_SHEET.band` draws, in the title's place. `touch-none`
+   * because the row drags the sheet wherever a button is not, as a title row
+   * does. Done is lifted by the 6px the tabs keep over their mark, so the
+   * four words stand on one line.
    */
-  body: 'pb-[calc(1rem+var(--safe-bottom))] [--scroll-shadow-end-inset:var(--safe-bottom)]',
+  head: 'flex touch-none items-center gap-2 px-4 [&>button]:mb-1.5',
+  tabs: 'flex items-stretch gap-5',
+  /**
+   * One tab: a section's name in a desk's section heading's type
+   * (`CARD_SECTION.name`), 44px tall, with a 2px line under the one that is
+   * up and 6px between the word and it. The ink and the line both tell the
+   * one that is up, so neither stands alone (WCAG 1.4.1); on the band the
+   * strong ink reads 12.39:1 dark and 12.88:1 light, the soft one 4.71:1 and
+   * 7.05:1, and the line 5.69:1 and 4.85:1.
+   */
+  tab: `h-11 border-y-2 border-transparent pb-1.5 text-sm font-bold whitespace-nowrap ${FOCUS_RING_INSET}`,
+  tabOn: 'text-ink-strong border-b-accent-ink',
+  tabOff: 'text-ink-soft hover:text-ink',
+  /** The box the three tabs' panels share, one of them in it at a time. */
+  panels: 'flex min-h-0 flex-1 flex-col',
+  /** A tab's panel, which scrolls on its own and keeps its place while another is up. */
+  body: `flex min-h-0 flex-col ${PANEL_BODY}`,
+  /**
+   * The document links and the theme button under the tabs, in view whatever
+   * is scrolled (record 0427), with the home indicator band under them
+   * (`SAFE_AREA`; record 0152): the sheet's foot, so the band is its to keep.
+   */
+  foot: 'flex-shrink-0 border-t border-rule px-4 pt-2 pb-[calc(0.5rem+var(--safe-bottom))]',
 } as const
 
 /**
@@ -3795,7 +3779,7 @@ const MENU_ROW = 'rounded px-1.5 py-0.5 whitespace-nowrap'
  * - `heading`: a word over a group of rows, which a reader reads and never
  *   presses: the Layers menu's Base map, Hazards and Forecast (record 0249).
  *   The caption step in semibold, sentence case: the maintainer chose it over
- *   the panel's small caps (`TEXT.section`, `TEXT.overline`), which shout
+ *   the panel's small caps (`TEXT.overline`), which shout
  *   over a list of thirteen short rows. The size is the rows' own 12px and
  *   the ink a step quieter (`text-ink-soft`: 4.71:1 on the dark card since PR 1048, 8.91:1
  *   on the light), so weight and ink part a heading from the rows under it

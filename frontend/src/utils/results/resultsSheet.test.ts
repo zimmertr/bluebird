@@ -540,25 +540,23 @@ describe('the default panel heights', () => {
   })
 })
 
-// The Controls sheet (#696; record 0141): the panel on a phone, a fixed share
-// of the map that leaves the rows and the strip a full results sheet leaves
-// the button, plus the 76px the notice band on its edge used to take. The
-// band went with the message badge (record 0208) and the number stayed, so
-// the sheet opens where it did; taking the band's room back is a call of its
-// own.
+// The Controls sheet (#696; record 0427): the panel on a phone, a fixed share
+// of the map at one height on every tab, which leaves the rows and the strip
+// a full results sheet leaves the button.
 describe('the Controls sheet', () => {
-  it('leaves the rows, the button\'s strip and the room the band had above it', () => {
-    expect(CONTROLS_MAP_PX).toBe(256)
+  it('leaves the rows and the button\'s strip above it', () => {
+    expect(CONTROLS_MAP_PX).toBe(194)
     expect(CONTROLS_MAP_PX).toBeGreaterThan(DRAGGED_MAP_PX)
     expect(controlsSheetPx(844)).toBe(844 - CONTROLS_MAP_PX)
   })
 
   // Never under half the map (#927; record 0292): a phone held sideways
-  // opened the sheet as a strip, or as nothing on a map 256px tall or less.
+  // would open the sheet as a strip.
   it('opens at half the map at least, which leaves an upright phone as it was', () => {
     expect(controlsSheetPx(740)).toBe(740 - CONTROLS_MAP_PX)
-    expect(controlsSheetPx(512)).toBe(256)
-    expect(controlsSheetPx(390)).toBe(195)
+    expect(controlsSheetPx(388)).toBe(194)
+    expect(controlsSheetPx(390)).toBe(196)
+    expect(controlsSheetPx(360)).toBe(180)
     expect(controlsSheetPx(256)).toBe(128)
     expect(controlsSheetPx(100)).toBe(50)
     expect(controlsSheetPx(0)).toBe(0)

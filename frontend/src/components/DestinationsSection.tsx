@@ -147,12 +147,14 @@ export interface DestinationsSectionProps {
   phone?: boolean
   // A desk's card opens and collapses the section under its heading (record 0363).
   fold?: SectionFold
+  /** On a phone, whether the section's tab is up (record 0427). */
+  shown?: boolean
 }
 
 /** What the panel hands down whole; the rest it derives from its messages and limits. */
 export type DestinationsInputs = Omit<
   DestinationsSectionProps,
-  'areaTooLarge' | 'parsedCount' | 'maxAreaKm2' | 'phone' | 'fold'
+  'areaTooLarge' | 'parsedCount' | 'maxAreaKm2' | 'phone' | 'fold' | 'shown'
 >
 
 
@@ -200,6 +202,7 @@ export default function DestinationsSection({
   onFramePlace,
   phone = false,
   fold,
+  shown,
 }: DestinationsSectionProps) {
   // Distinguishes a paste from typed input, so only a paste frames the map.
   const csvPasteRef = useRef(false)
@@ -333,6 +336,7 @@ export default function DestinationsSection({
       data-tour="destinations"
       heading="Destinations"
       fold={fold}
+      shown={shown}
       action={
         chipCount > 1 ? (
           <button type="button" onClick={clearAll} className={DESTINATION_FIELD.clear}>

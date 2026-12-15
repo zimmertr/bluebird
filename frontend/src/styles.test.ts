@@ -51,7 +51,6 @@ import {
   CARD_RESIZE,
   CARD,
   CARD_SECTION,
-  SECTION_HEAD_ROW,
   CARD_TITLE_ROW,
   SCRUBBER,
   CONTROL_SIZE,
@@ -129,7 +128,6 @@ import {
   MICRO_SIZE,
   MUTED,
   PANEL_EDGE,
-  PANEL_SECTIONS,
   MAP_EDGE,
   PROSE,
   SCORE_INFO_CARD,
@@ -434,7 +432,7 @@ describe('the compact tier', () => {
   // No role shouts (record 0304): sentence case and the app's own tracking on
   // every heading, overline and badge.
   it('sets no role in capitals', () => {
-    for (const role of [TEXT.section, TEXT.overline, TEXT.subheading, BADGE_ACCENT]) {
+    for (const role of [CARD_SECTION.name, TEXT.overline, TEXT.subheading, BADGE_ACCENT]) {
       expect(role).not.toMatch(/(^|\s)(uppercase|tracking-\w+)(\s|$)/)
     }
   })
@@ -462,27 +460,6 @@ describe('the compact tier', () => {
   // the micro step: a call site cannot dim this back, so the floor is here.
   it('keeps the caption step legible on the panel it lands on', () => {
     expect(darkStep(token(TEXT.caption, 'text'))).toBe('slate-400')
-  })
-
-  // A section heading was slate-400, the caption's step (5.56:1 on the
-  // slate-800 panel), over a slate-200 subheading, so DESTINATIONS read dimmer
-  // than the Polygon under it (#687), and slate-300 (9.83:1) fixed that while
-  // its capitals carried the rank. Since record 0304 it is sentence case at
-  // the subheading's weight class, so the ink has to carry the rank the
-  // capitals did: the strong ink, white on the dark panel at 14.62:1, a step
-  // above the subheading it heads and every caption under it.
-  it('brightens the section heading past the subheading and sets it a step larger', () => {
-    const MEASURED = { section: 14.62, wasBefore: 5.56 }
-    expect(darkStep(token(TEXT.section, 'text'))).toBe('white')
-    // A step over the subheading and the controls since record 0360.
-    expect(TEXT.section).toContain('text-base')
-    expect(TEXT.section).not.toMatch(/(^|\s)uppercase(\s|$)/)
-    expect(token(TEXT.subheading, 'text')).toBe('ink')
-    const panel = dark('panel')
-    expect(ratio(dark(token(TEXT.section, 'text')), panel)).toBe(MEASURED.section)
-    expect(ratio(dark(token(TEXT.caption, 'text')), panel)).toBe(MEASURED.wasBefore)
-    expect(MEASURED.section).toBeGreaterThan(MEASURED.wasBefore)
-    expect(MEASURED.section).toBeGreaterThanOrEqual(4.5)
   })
 })
 
@@ -1333,13 +1310,6 @@ describe('shared recipes', () => {
     expect(SURFACE_DIVIDER.split(' ')).toHaveLength(1)
     expect(darkStep(token(PANEL_EDGE, 'border'))).toBe('slate-500')
     expect(PANEL_EDGE.split(' ')).toHaveLength(1)
-  })
-
-  // The panel's sections part by room and a larger heading, with no rule
-  // between them (record 0360): the stack sets one gap and draws no line.
-  it('parts the panel\'s sections by room alone', () => {
-    expect(words(PANEL_SECTIONS)).toEqual(['[&>*+*]:mt-7'])
-    expect(PANEL_SECTIONS).not.toMatch(/border/)
   })
 
   // The panel's controls share a left edge as well as a right one. The segment
@@ -3354,16 +3324,10 @@ describe('the safe area', () => {
   it('ends every sheet scroller the band above the foot, and pads no sheet card', () => {
     for (const recipe of [BOTTOM_SHEET.card, CONTROLS_SHEET.card]) expect(recipe).not.toContain('--safe-')
     expect(words(BOTTOM_SHEET.body)).toContain(SAFE_AREA.pad)
-    expect(words(CONTROLS_SHEET.body)).toEqual([
-      'pb-[calc(1rem+var(--safe-bottom))]',
-      '[--scroll-shadow-end-inset:var(--safe-bottom)]',
-    ])
-  })
-
-  // The end shade stands on the scroller's padding, so a scroller that pads
-  // for the band tells the shade, which then still meets the bottom edge.
-  it('drops the end shade by the band a scroller names', () => {
-    expect(indexCss).toMatch(/bottom: calc\(-1 \* var\(--scroll-shadow-bleed, 0px\) - var\(--scroll-shadow-end-inset, 0px\)\)/)
+    // The Controls sheet's foot stands under its scroll, so the band is the
+    // foot's and no tab's (record 0427).
+    expect(words(CONTROLS_SHEET.foot)).toContain('pb-[calc(0.5rem+var(--safe-bottom))]')
+    expect(CONTROLS_SHEET.body).not.toContain('--safe-')
   })
 })
 
@@ -3380,6 +3344,24 @@ describe('the Controls sheet', () => {
     for (const part of words(MOTION.slide)) expect(words(CONTROLS_SHEET.card)).toContain(part)
     expect(CONTROLS_SHEET.shut).toBe('translate-y-full')
     expect(words(CONTROLS_SHEET.panel)).toEqual(['min-h-0', 'flex-1'])
+  })
+
+  // Its tabs (record 0427): a desk's section name in type, the one that is up
+  // told by its ink and a 2px line both, on the head band every card wears.
+  it('heads itself with three tabs on the cards\' head band', () => {
+    for (const part of words(CARD.head)) expect(words(BOTTOM_SHEET.band)).toContain(part)
+    const type = words(CARD_SECTION.name).filter((w) => !w.startsWith('text-ink'))
+    for (const part of type) expect(words(CONTROLS_SHEET.tab)).toContain(part)
+    expect(words(CONTROLS_SHEET.tab)).toEqual(expect.arrayContaining(['h-11', 'border-y-2', ...words(FOCUS_RING_INSET)]))
+    const MEASURED = { on: [12.39, 12.88], off: [4.71, 7.05], line: [5.69, 4.85] }
+    const on = token(CONTROLS_SHEET.tabOn, 'text')
+    const off = token(CONTROLS_SHEET.tabOff, 'text')
+    const line = token(CONTROLS_SHEET.tabOn, 'border-b')
+    const read = (ink: string) => [ratio(dark('heading-band'), dark(ink)), ratio(light('heading-band'), light(ink))]
+    expect(read(on)).toEqual(MEASURED.on)
+    expect(read(off)).toEqual(MEASURED.off)
+    expect(read(line)).toEqual(MEASURED.line)
+    for (const [d, l] of [MEASURED.on, MEASURED.off]) expect(Math.min(d, l)).toBeGreaterThanOrEqual(4.5)
   })
 
   // Its dim is the whole screen, fixed to the viewport like a menu sheet's,
@@ -4984,7 +4966,7 @@ describe('the panel frame', () => {
     // The shadows reach across exactly the body's padding to its edges.
     expect(PANEL_BODY).toContain('px-4')
     expect(PANEL_BODY).toContain('[--scroll-shadow-bleed:1rem]')
-    expect(controlPanelSource).toContain('PANEL_BODY')
+    expect(CONTROLS_SHEET.body).toContain(PANEL_BODY)
   })
 
   it('tells the browser which theme it is in, and draws the bar in the theme\'s own tokens', () => {
@@ -5114,10 +5096,6 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.mark)).toContain('size-5.5')
     expect(7.5 * 4 - 5.5 * 4).toBe(8)
     expect(4.5 * 4 * 2).toBe(rowPx)
-    // On a phone the same command ends the heading's row, with the 10px the
-    // bare heading keeps under it.
-    expect(SECTION_HEAD_ROW).toContain('justify-between')
-    expect(SECTION_HEAD_ROW).toContain('mb-2.5')
     // The ring inside the row, where the scrolling body cannot clip it.
     expect(CARD_SECTION.head).toContain(FOCUS_RING_INSET)
     expect(CARD_SECTION.summary).toContain(TEXT.caption)
@@ -5540,7 +5518,7 @@ describe('the light theme', () => {
 
   // Every text role on every surface it lands on, past 4.5:1.
   it('keeps every text role at 4.5:1 or better on every surface', () => {
-    const roles = [TEXT.appTitle, TEXT.control, TEXT.section, TEXT.caption, PROSE.body, LINK, CAPTION_LIFTED]
+    const roles = [TEXT.appTitle, TEXT.control, CARD_SECTION.name, TEXT.caption, PROSE.body, LINK, CAPTION_LIFTED]
     const lowest: Record<string, number> = {}
     for (const recipe of roles) {
       const ink = hex(recipe, 'text')

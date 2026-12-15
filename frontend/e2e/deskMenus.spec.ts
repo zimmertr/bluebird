@@ -332,6 +332,7 @@ test.describe('on a phone', () => {
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: /^Open controls/ }).tap()
+    await page.getByRole('tab', { name: 'Forecast' }).tap()
 
     await page.getByRole('button', { name: /^Forecast model:/ }).tap()
     const models = page.getByRole('dialog', { name: 'Model' })
@@ -362,6 +363,7 @@ test.describe('on a phone', () => {
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await expect(page.locator('select')).toHaveCount(0)
     await page.getByRole('button', { name: /^Open controls/ }).tap()
+    await page.getByRole('tab', { name: 'Metrics' }).tap()
     const field = page.getByRole('button', { name: /^Temperature aggregate / })
     await field.tap()
     const sheet = page.getByRole('dialog', { name: 'Temperature aggregate' })

@@ -2,6 +2,7 @@ import { useRef, type RefObject } from 'react'
 import BottomSheet from './BottomSheet'
 import type { SheetHeight } from '../utils/sheetDrag'
 import ControlPanel from './ControlPanel'
+import ControlsTabs from './ControlsTabs'
 import type { MapViewHandle } from './MapView'
 import ThemeButton from './ThemeButton'
 import { useExit } from '../hooks/useExit'
@@ -26,6 +27,9 @@ interface AppDrawerProps {
   isSectionOpen?: (id: PanelSectionId) => boolean
   /** Opens a section of a desk's card, or collapses it, leaving the others. */
   onSection?: (id: PanelSectionId) => void
+  /** The section a phone's sheet shows, and the press on another's tab (`useControlsTab`, record 0427). */
+  tab: PanelSectionId
+  onTab: (id: PanelSectionId) => void
   /** Where a drag left the Controls sheet on a phone, or null for its own share (`sheetRestPx`). */
   sheetHeld: SheetHeight | null
   /** Its own share, which a release near it or a double press on the grip gives back (record 0146). */
@@ -148,6 +152,8 @@ export default function AppDrawer({
   isDesktop,
   isSectionOpen,
   onSection,
+  tab,
+  onTab,
   sheetHeld,
   sheetRestPx,
   onSheetHeld,
@@ -211,6 +217,7 @@ export default function AppDrawer({
   const panel = (
     <ControlPanel
       phone={!isDesktop}
+      tab={isDesktop ? undefined : tab}
       destinations={{
         areas: destinationInputs.areas,
         areaNames: destinationInputs.areaNames,
@@ -285,8 +292,8 @@ export default function AppDrawer({
       // The bottom sheet every phone menu is, kept mounted (record 0207):
       // modal over the dim while open, with Done, Escape and a press on the
       // dim closing it, and inert while shut for the reason the desk's panel
-      // is (#576). Its grip and title drag it (record 0146) between the
-      // heights App holds.
+      // is (#576). Its grip and the row its tabs stand in drag it (record
+      // 0146) between the heights App holds.
       <BottomSheet
         heading="Controls"
         onClose={onClose}
@@ -296,6 +303,7 @@ export default function AppDrawer({
           held: sheetHeld,
           restPx: sheetRestPx,
           onHeld: onSheetHeld,
+          head: <ControlsTabs tab={tab} onPick={onTab} />,
         }}
       >
         {panel}

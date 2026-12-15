@@ -567,23 +567,18 @@ export function phoneCornerLiftPx(fabBottom: number): number {
 }
 
 /**
- * The map the Controls sheet leaves on a phone (#696; record 0141): 256px,
- * so its top stands 256px down the map at every size. The number was a sum,
- * the two rows (92), the strip a full results sheet leaves the Analyze
- * button (88), and the notice band at its fullest on the sheet's edge (10
- * over the edge and 66 of band). The band went with record 0208 and the
- * button stands under the sheet's dim (record 0207), so nothing above the
- * sheet needs the 164px under the rows; the sheet keeps them so it opens at
- * the height a reader knows, and taking them back is the maintainer's call.
+ * The map the Controls sheet leaves on a phone (record 0427): 194px, so its
+ * top stands 194px down the map at every size and on every tab. At that
+ * height the Metrics tab, the tallest, stands whole on a 390x760 map at the
+ * sheet's 24px controls, and a strip of map stays in view above it.
  */
-export const CONTROLS_MAP_PX = 256
+export const CONTROLS_MAP_PX = 194
 
 /**
  * The Controls sheet's height on a phone whose map is `mapPx` tall: the map
  * less `CONTROLS_MAP_PX`, and never under half the map (#927; record 0292).
- * Upright, 256px is well under half, so the sheet opens where it always
- * has; sideways, the strip took most of the screen and left the sheet its
- * title alone, or nothing at all on a map 256px tall or less.
+ * Upright, that is well under half the map; sideways, the strip would take
+ * most of the screen and leave the sheet little more than its tabs.
  */
 export function controlsSheetPx(mapPx: number): number {
   return Math.max(mapPx - CONTROLS_MAP_PX, Math.round(Math.max(0, mapPx) / 2))

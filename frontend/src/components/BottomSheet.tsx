@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useDialog } from '../hooks/useDialog'
 import { useKeyboardRoom } from '../hooks/useKeyboardRoom'
 import { useSheetDrag } from '../hooks/useSheetDrag'
-import { BOTTOM_SHEET, CONTROLS_SHEET, SHEET_ASIDE } from '../styles'
+import { BOTTOM_SHEET, CONTROLS_SHEET, SHEET_ASIDE, SR_ONLY } from '../styles'
 import { type DragHeight, type SheetHeight, heldShare, sharePx } from '../utils/sheetDrag'
 import type { KeyboardRoom } from '../utils/keyboardInset'
 
@@ -25,8 +25,11 @@ export interface KeptSheet {
   restPx: number
   /** Holds it where a drag left it, or null for its own share. */
   onHeld: (held: SheetHeight | null) => void
-  /** A control beside Done in its title row: the theme switch (#706). */
-  actions?: ReactNode
+  /**
+   * What stands at the left of its top in the title's place: its tabs (record
+   * 0427). The title is then read and not drawn, so the sheet keeps its name.
+   */
+  head?: ReactNode
 }
 
 interface Props {
@@ -164,7 +167,7 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
           headingId={headingId}
           onClose={onClose}
           onGripDown={onGripDown}
-          actions={kept?.actions}
+          head={kept?.head}
         />
         <div className={kept ? CONTROLS_SHEET.panel : BOTTOM_SHEET.body}>{children}</div>
         {outside}
@@ -219,51 +222,39 @@ interface SheetTopProps {
   onClose: () => void
   /** A press on the grip or the title, which drags the sheet (`useSheetDrag`). */
   onGripDown: (e: PointerEvent) => void
-  /**
-   * A control beside Done, which only the Controls sheet fills: its theme
-   * switch (#706). Every menu sheet leaves it empty, so its title row is as
-   * it was.
-   */
-  actions?: ReactNode
+  /** Drawn in the title's place, on the cards' head band: the Controls sheet's tabs (`KeptSheet.head`). */
+  head?: ReactNode
 }
 
 /**
  * The top of every phone sheet: the grip, and the sheet's title with Done
- * beside it. A finger on the grip or anywhere on the title row but Done drags
- * the sheet (#696; record 0146): the row is the bigger target, and the grip
- * alone is 20px tall.
+ * beside it, or its tabs with Done. A finger on the grip or anywhere on the
+ * title row but a button drags the sheet (#696; record 0146): the row is the
+ * bigger target, and the grip alone is 20px tall.
  */
-function SheetTop({ heading, headingId, onClose, onGripDown, actions }: SheetTopProps) {
-  const done = (
-    <button type="button" onClick={onClose} className={BOTTOM_SHEET.done}>
-      Done
-    </button>
-  )
-  return (
+function SheetTop({ heading, headingId, onClose, onGripDown, head }: SheetTopProps) {
+  const top = (
     <>
       <div className={BOTTOM_SHEET.grip} aria-hidden="true" onPointerDown={onGripDown}>
         <span />
       </div>
       <div
-        className={BOTTOM_SHEET.head}
+        className={head ? CONTROLS_SHEET.head : BOTTOM_SHEET.head}
         onPointerDown={(e) => {
           // Done is a button, not a handle, and so is anything beside it.
           if ((e.target as Element).closest('button')) return
           onGripDown(e)
         }}
       >
-        <h2 id={headingId} className={BOTTOM_SHEET.title}>
+        <h2 id={headingId} className={head ? SR_ONLY : BOTTOM_SHEET.title}>
           {heading}
         </h2>
-        {actions ? (
-          <div className={BOTTOM_SHEET.actions}>
-            {actions}
-            {done}
-          </div>
-        ) : (
-          done
-        )}
+        {head}
+        <button type="button" onClick={onClose} className={BOTTOM_SHEET.done}>
+          Done
+        </button>
       </div>
     </>
   )
+  return head ? <div className={BOTTOM_SHEET.band}>{top}</div> : top
 }

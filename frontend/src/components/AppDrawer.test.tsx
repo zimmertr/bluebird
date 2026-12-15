@@ -16,6 +16,7 @@ vi.mock('./ControlPanel', () => ({
     pointSample: boolean
     messages: PanelMessages
     phone?: boolean
+    tab?: string
     destinations: object
     card?: { open: boolean; isOpen: (id: string) => boolean; onSection: (id: string) => void }
     theme?: ReactNode
@@ -23,6 +24,7 @@ vi.mock('./ControlPanel', () => ({
     <div
       data-testid="panel"
       data-phone={String(props.phone)}
+      data-tab={String(props.tab)}
       data-messages={String(props.messages.count)}
       data-search={String('onSearchSelect' in props.destinations)}
       data-card={
@@ -103,6 +105,8 @@ function drawer(open: boolean, onClose = NOOP, over: Partial<ComponentProps<type
       sheetHeld={null}
       sheetRestPx={600}
       onSheetHeld={NOOP}
+      tab="destinations"
+      onTab={NOOP}
       onClose={onClose}
       theme="dark"
       onToggleTheme={NOOP}
@@ -196,7 +200,7 @@ describe('AppDrawer', () => {
     expect(screen.getByTestId('panel').dataset.card).toBe('shut:forecast')
   })
 
-  // A phone's sheet shows every section whole, so its panel gets no card.
+  // A phone's sheet shows its sections as tabs, so its panel gets no card.
   it('hands a phone\'s panel no card', () => {
     render(drawer(true, NOOP, { isDesktop: false, onSection: NOOP, isSectionOpen: () => true }))
     expect(screen.getByTestId('panel').dataset.card).toBe('none')
@@ -248,6 +252,29 @@ describe('AppDrawer', () => {
       drawer(open, onClose, { isDesktop: false, sheetRestPx: 540, ...over })
     const sheet = () => screen.getByRole('dialog', { name: 'Controls' })
     const dim = () => sheet().previousElementSibling as HTMLElement | null
+
+    // Its tabs stand in the title's place (record 0427), and the panel is
+    // told which is up; a desk's card shows all three and is told of none.
+    it('heads the sheet with its tabs, and hands the panel the one that is up', async () => {
+      const onTab = vi.fn()
+      const { user, rerender } = render(phone(true, NOOP, { tab: 'forecast', onTab }))
+      expect(screen.getByRole('tab', { name: 'Forecast' }).getAttribute('aria-selected')).toBe('true')
+      expect(screen.getByTestId('panel').dataset.tab).toBe('forecast')
+      await user.click(screen.getByRole('tab', { name: 'Metrics' }))
+      expect(onTab).toHaveBeenCalledExactlyOnceWith('metrics')
+      rerender(drawer(true, NOOP, { tab: 'forecast', onTab }))
+      expect(screen.queryByRole('tab')).toBeNull()
+      expect(screen.getByTestId('panel').dataset.tab).toBe('undefined')
+    })
+
+    // A press on a tab is the tab's, never the start of a drag.
+    it('does not drag from a tab', () => {
+      const onSheetHeld = vi.fn()
+      render(phone(true, NOOP, { onSheetHeld }))
+      fireEvent.pointerDown(screen.getByRole('tab', { name: 'Metrics' }), { clientY: 500, pointerId: 1 })
+      fireEvent.pointerMove(document, { clientY: 300, pointerId: 1 })
+      expect(onSheetHeld).not.toHaveBeenCalled()
+    })
 
     it('is a modal sheet titled Controls, the given height, with the phone panel in it', () => {
       const { container } = render(phone(true))
