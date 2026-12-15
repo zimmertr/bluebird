@@ -143,6 +143,15 @@ test('the card opens each section on its own, and a collapsed one says what it i
   const card = (await page.locator('aside').boundingBox())!
   const map = (await page.locator('main > div').first().boundingBox())!
   expect(card.y + card.height).toBeLessThanOrEqual(map.y + map.height - MAP_INSET_PX)
+
+  // This browser remembers each section as it was left (record 0424), and no
+  // link carries it.
+  await head('Forecast').click()
+  await expect(head('Forecast')).toHaveAttribute('aria-expanded', 'false')
+  await page.goto('/')
+  await expect(head('Destinations')).toHaveAttribute('aria-expanded', 'true')
+  await expect(head('Forecast')).toHaveAttribute('aria-expanded', 'false')
+  await expect(head('Metrics')).toHaveAttribute('aria-expanded', 'true')
 })
 
 // The chip row stands beside the open card whatever the card's height, and

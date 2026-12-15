@@ -1,8 +1,9 @@
 // The reading posture this browser remembers: which panels the results area
 // opens with, which columns the table carries, in which order, how a desk
 // arranges the chart's panels, whether the forecast player shows, how faded
-// each base map draws, whether a desk's legend is folded, whether the welcome
-// modal has been seen, and which theme it reads in.
+// each base map draws, whether a desk's legend is folded, which sections of a
+// desk's controls are open, whether the welcome modal has been seen, and which
+// theme it reads in.
 //
 // One module rather than the six inline reads App.tsx used to carry, because
 // every one of them re-parsed the same stored object behind its own try/catch
@@ -20,6 +21,7 @@
 import { FAMILY_KEYS } from '../metrics'
 import { BASE_LAYERS, type BaseLayer, type BaseOpacity, DEFAULT_BASE_OPACITY, clampOpacity } from './baseMapOpacity'
 import { type ChartLayout, isChartLayout } from './chart/chartLayout'
+import { PANEL_SECTIONS, type PanelSectionId } from './controlsSummary'
 import { isFiniteNumber } from './numbers'
 import { type PlaybackSpeed, isPlaybackSpeed } from './timeline'
 import { CLOSURE_KEY, WILDFIRE_KEY } from './tableColumns'
@@ -57,6 +59,9 @@ export type Theme = 'dark' | 'light'
 /** Which views the results area shows: chart-only, table-only, or both. */
 export type ResultsMode = 'chart' | 'table' | 'both'
 
+/** The controls' sections a reader has pressed, and whether each was left open (record 0424). */
+export type SectionsOpen = Readonly<Partial<Record<PanelSectionId, boolean>>>
+
 /**
  * The stored object as older builds wrote it. Typed rather than `any` for the
  * reader's sake only — nothing here is trusted, and every accessor below
@@ -81,6 +86,7 @@ interface StoredView {
   modelColumn?: boolean
   columnOrder?: string[]
   legendOpen?: boolean
+  sectionsOpen?: Partial<Record<string, boolean>>
   chartLayout?: string
   showPlayer?: boolean
   baseOpacity?: Partial<Record<string, number>>
@@ -98,6 +104,8 @@ export interface ViewPrefs {
   columnOrder: readonly string[] | null
   /** Whether a desk's legend card was last left open, or null while nobody has folded it (#696). */
   legendOpen: boolean | null
+  /** The controls' sections as the reader left them, the pressed ones alone, or null while none has been (record 0424). */
+  sectionsOpen: SectionsOpen | null
   /** The arrangement picked from the chart's Panel layout menu, or null for the panel count's own (#864). */
   chartLayout: ChartLayout | null
   /** The forecast player's switch as the reader left it, or null for the device's default (#864). */
@@ -191,6 +199,18 @@ function storedOpacity(stored: StoredView): BaseOpacity | null {
   return out
 }
 
+/** The sections stored with an answer, one no build wrote dropped, or null when none is left. */
+function storedSections(stored: StoredView): SectionsOpen | null {
+  const sections = stored.sectionsOpen
+  if (typeof sections !== 'object' || sections === null) return null
+  const out: Partial<Record<PanelSectionId, boolean>> = {}
+  for (const id of PANEL_SECTIONS) {
+    const open = sections[id]
+    if (typeof open === 'boolean') out[id] = open
+  }
+  return Object.keys(out).length > 0 ? out : null
+}
+
 /**
  * Every stored preference, in one parse. Call it once per mount and read the
  * fields off the result: a second call is a second parse of the same string.
@@ -206,6 +226,7 @@ export function readViewPrefs(): ViewPrefs {
     modelColumn: typeof stored.modelColumn === 'boolean' ? stored.modelColumn : null,
     columnOrder: Array.isArray(stored.columnOrder) ? stored.columnOrder : null,
     legendOpen: typeof stored.legendOpen === 'boolean' ? stored.legendOpen : null,
+    sectionsOpen: storedSections(stored),
     chartLayout: typeof stored.chartLayout === 'string' && isChartLayout(stored.chartLayout) ? stored.chartLayout : null,
     showPlayer: typeof stored.showPlayer === 'boolean' ? stored.showPlayer : null,
     baseOpacity: storedOpacity(stored),
@@ -229,6 +250,7 @@ export function writeViewPrefs(patch: Partial<ViewPrefs>): void {
     if ('modeChosen' in patch) stored.modeChosen = patch.modeChosen ?? undefined
     if ('modelColumn' in patch) stored.modelColumn = patch.modelColumn ?? undefined
     if ('legendOpen' in patch) stored.legendOpen = patch.legendOpen ?? undefined
+    if ('sectionsOpen' in patch) stored.sectionsOpen = patch.sectionsOpen ? { ...patch.sectionsOpen } : undefined
     if ('chartLayout' in patch) stored.chartLayout = patch.chartLayout ?? undefined
     if ('showPlayer' in patch) stored.showPlayer = patch.showPlayer ?? undefined
     if ('playbackSpeed' in patch) stored.playbackSpeed = patch.playbackSpeed ?? undefined

@@ -57,6 +57,7 @@ describe('reading the stored view', () => {
       modelColumn: null,
       columnOrder: null,
       legendOpen: null,
+      sectionsOpen: null,
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
@@ -277,6 +278,21 @@ describe('writing a preference', () => {
     expect(readViewPrefs().legendOpen).toBeNull()
   })
 
+  // Record 0424: the sections a reader pressed, by name. A section no build
+  // has, and an answer that is not yes or no, read as no answer.
+  it('keeps which of the controls\' sections were left open', () => {
+    const storage = withStored({ modeChosen: 'both' })
+    writeViewPrefs({ sectionsOpen: { metrics: true } })
+    expect(stored(storage)).toEqual({ modeChosen: 'both', sectionsOpen: { metrics: true } })
+    expect(readViewPrefs().sectionsOpen).toEqual({ metrics: true })
+    withStored({ sectionsOpen: { metrics: true, forecast: 'yes', footer: false } })
+    expect(readViewPrefs().sectionsOpen).toEqual({ metrics: true })
+    for (const bad of [{ forecast: 'yes' }, 'metrics', null, 3]) {
+      withStored({ sectionsOpen: bad })
+      expect(readViewPrefs().sectionsOpen).toBeNull()
+    }
+  })
+
   // #864: the chart's panel layout, the forecast player's switch and the four
   // base-map opacity levels, which a share link used to carry.
   it('stores the chart layout, the player switch and the opacity levels beside the rest', () => {
@@ -332,6 +348,7 @@ describe('writing a preference', () => {
       modelColumn: false,
       columnOrder: ['type', 'name'],
       legendOpen: null,
+      sectionsOpen: null,
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
@@ -373,6 +390,7 @@ describe('a storage that will not answer', () => {
       modelColumn: null,
       columnOrder: null,
       legendOpen: null,
+      sectionsOpen: null,
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
@@ -411,6 +429,7 @@ describe('a storage that will not answer', () => {
         modelColumn: null,
         columnOrder: null,
         legendOpen: null,
+        sectionsOpen: null,
         chartLayout: null,
         showPlayer: null,
         baseOpacity: null,

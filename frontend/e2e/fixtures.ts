@@ -336,7 +336,7 @@ async function placeVertices(page: Page, vertices: readonly [number, number][]) 
   await page.getByRole('button', { name: 'Done' }).click()
 }
 
-// A desk's controls card opens Destinations and Forecast on arrival and keeps
+// A desk's controls card opens Destinations and Forecast on a first visit and keeps
 // Metrics collapsed, each section opening on its own (record 0363), so a spec
 // opens the section whose control it presses. Nothing to open on a phone,
 // whose sheet shows them whole.

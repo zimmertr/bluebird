@@ -1,7 +1,11 @@
 import { useCallback, useState } from 'react'
 import type { PanelSectionId } from '../utils/controlsSummary'
+import { type SectionsOpen, writeViewPrefs } from '../utils/viewPrefs'
 
-/** Destinations and Forecast open on arrival, where every analysis starts; Metrics waits collapsed. */
+/**
+ * Destinations and Forecast open on a first visit, where every analysis
+ * starts; Metrics waits collapsed.
+ */
 const OPEN_ON_ARRIVAL: ReadonlySet<PanelSectionId> = new Set(['destinations', 'forecast'])
 
 /**
@@ -12,20 +16,28 @@ const OPEN_ON_ARRIVAL: ReadonlySet<PanelSectionId> = new Set(['destinations', 'f
  * that finishes shuts the whole card (record 0356) and leaves the sections
  * as they were, so the card reopens as the reader left it.
  *
- * `held` is the section the tutorial's step lights, which shows open for the
- * length of that step whatever the reader had, and gives theirs back after.
+ * This browser remembers each section the reader has pressed (record 0424),
+ * by section rather than as one list, so a section nobody pressed keeps
+ * following the default above even if that default changes. `stored` is what
+ * it remembered, read once when the app opens.
+ *
+ * `held` is the section the tutorial's step lights, or Destinations while an
+ * area is drawn. It shows open whatever the reader had, and gives theirs back
+ * after. A press on it meanwhile does nothing: it could not fold what is
+ * held open, and remembering it would fold the section later unasked.
  */
-export function useCardSections({ held }: { held: PanelSectionId | null }) {
-  const [own, setOwn] = useState<ReadonlySet<PanelSectionId>>(OPEN_ON_ARRIVAL)
+export function useCardSections({ held, stored }: { held: PanelSectionId | null; stored: SectionsOpen | null }) {
+  const [pressed, setPressed] = useState<SectionsOpen>(stored ?? {})
+  const own = useCallback((id: PanelSectionId) => pressed[id] ?? OPEN_ON_ARRIVAL.has(id), [pressed])
   const toggle = useCallback(
-    (id: PanelSectionId) =>
-      setOwn((was) => {
-        const next = new Set(was)
-        if (!next.delete(id)) next.add(id)
-        return next
-      }),
-    [],
+    (id: PanelSectionId) => {
+      if (id === held) return
+      const next = { ...pressed, [id]: !own(id) }
+      setPressed(next)
+      writeViewPrefs({ sectionsOpen: next })
+    },
+    [held, pressed, own],
   )
-  const isOpen = useCallback((id: PanelSectionId) => id === held || own.has(id), [held, own])
+  const isOpen = useCallback((id: PanelSectionId) => id === held || own(id), [held, own])
   return { isOpen, toggle }
 }

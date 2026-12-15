@@ -74,8 +74,8 @@ export default function PrivacyPage() {
             dismissed the welcome dialog, whether you chose the light or dark theme, which
             coordinate lists you starred, and how you laid out the results and the map: which views are open, which
             columns show and in what order, how the chart's panels are arranged, whether the
-            forecast player shows, how faded each base map is, and whether the map's legend is
-            folded, and the last list of forecast models and limits the server sent, so a visit
+            forecast player shows, how faded each base map is, and whether the map's legend and
+            each section of the controls are folded, and the last list of forecast models and limits the server sent, so a visit
             when it cannot be reached still offers them.
             Session storage, which ends when you close the
             tab, keeps the forecasts fetched in the last 15 minutes so a reload does not fetch them
