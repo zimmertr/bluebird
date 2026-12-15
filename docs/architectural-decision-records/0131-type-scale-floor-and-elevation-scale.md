@@ -1,6 +1,6 @@
 # 0131. The type ramp has an 11px floor, nothing pressed reads under 12px, and every shadow is one of three steps
 
-- Status: Accepted
+- Status: Accepted; amended by the `overlay` step as a theme token, record [0408](0408-overlays-cast-a-shadow-that-shows-on-either-ground.md)
 - Date: 2026-10-13, recorded with the change that ships it
 - Decider: the maintainer (TJ), accepting rows S01 and S02 of the #687 visual audit
 - Issues and PRs: #687, #390, #437, #360, #365, #699

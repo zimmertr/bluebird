@@ -67,8 +67,11 @@ export function gridRaster(
   sortBy: SortBy,
   hourIndex: number | null,
   style: GridStyle = 'smooth',
+  // Under the score (record 0370) each cell wears its own score, or that
+  // hour's, on the markers' ramp; the cells come scored (`scoreCells`).
+  byScore = false,
 ): GridRaster | null {
-  if (cells.length === 0 || !gridPaints(sortBy)) return null
+  if (cells.length === 0 || (!byScore && !gridPaints(sortBy))) return null
   const { cols, rows } = spec
   const rgba = new Uint8ClampedArray(cols * rows * 4)
 
@@ -79,7 +82,7 @@ export function gridRaster(
   const kept = new Set(spec.indices)
 
   for (const { index, row } of cells) {
-    const color = fillColor(row, sortBy, hourIndex)
+    const color = fillColor(row, sortBy, hourIndex, byScore)
     if (color === NO_VALUE) continue
     const r = Math.floor(index / cols)
     const c = index % cols

@@ -24,8 +24,7 @@ import {
   GeoPolygon,
   HourlySeries,
 } from '../../types'
-import { familyOf } from '../../metrics'
-import { AQI_TAIL_MESSAGE, CLOUD_TAIL_MESSAGE, ELEVATION_MESSAGE, cloudTailMessage, tailMessage } from './analyzeOverlay'
+import { AQI_TAIL_MESSAGE, ELEVATION_MESSAGE } from './analyzeOverlay'
 import { postDestinations } from '../apiFetch'
 import { fetchSnowDepth, type LateSnow, withSnowDepth } from '../snowHistory'
 import { type Place, placeType } from '../geocode'
@@ -33,14 +32,12 @@ import { geoKey } from '../points'
 import type { WindowLimits } from '../forecastWindow'
 import { addCalls, airCalls, modelCalls, spendOver } from './analysisSpend'
 import {
-  AqiFetch,
   AqiResult,
   CloudResult,
   Coordinate,
   WeatherResult,
   fetchAqi,
-  fetchCloud,
-  fetchWeather,
+  fetchForecast,
   reduceCloud,
   reduceWeather,
   terrainFallbackFor,
@@ -48,7 +45,6 @@ import {
 import type { CloudSeries, HourlyPayload } from '../openMeteoAggregate'
 import { RunBudget } from '../openMeteoSources'
 import { nullsLast } from '../sortResults'
-import { isAbort } from '../abort'
 
 // The forecast bounds live in constraints.ts. They are re-exported here because
 // present.ts, the panel and the URL codec read them by this module's name.
@@ -236,11 +232,26 @@ export function alignAqi(
 export function alignCloud(
   timesMs: readonly number[],
   cloudSeries: CloudSeries | null,
+  key: 'cloud_deck_ft' | 'cloud_top_ft' = 'cloud_deck_ft',
 ): (number | null)[] | null {
-  if (!cloudSeries) return null
-  const deck = new Map<number, number | null>()
-  cloudSeries.times.forEach((t, i) => deck.set(t, cloudSeries.cloud_deck_ft[i] ?? null))
-  return timesMs.map((t) => deck.get(t) ?? null)
+  const column = cloudSeries?.[key]
+  if (!cloudSeries || !column) return null
+  const lookup = new Map<number, number | null>()
+  cloudSeries.times.forEach((t, i) => lookup.set(t, column[i] ?? null))
+  return timesMs.map((t) => lookup.get(t) ?? null)
+}
+
+/** The two cloud columns of a row's series, each present only when aligned. */
+function cloudColumns(
+  timesMs: readonly number[],
+  cloudSeries: CloudSeries | null,
+): Pick<HourlySeries, 'cloud_deck_ft' | 'cloud_top_ft'> {
+  const deck = alignCloud(timesMs, cloudSeries)
+  const top = alignCloud(timesMs, cloudSeries, 'cloud_top_ft')
+  return {
+    ...(deck !== null ? { cloud_deck_ft: deck } : {}),
+    ...(top !== null ? { cloud_top_ft: top } : {}),
+  }
 }
 
 /** A row's cloud aggregates and hourly arrays, or their absence. */
@@ -267,9 +278,8 @@ export function withCloud(
 ): DestinationResult {
   const next: DestinationResult = { ...row, ...cloudFields(cloud) }
   if (row.series) {
-    const { cloud_deck_ft: _d, ...rest } = row.series
-    const aligned = alignCloud(times, cloud?.series ?? null)
-    next.series = aligned === null ? rest : { ...rest, cloud_deck_ft: aligned }
+    const { cloud_deck_ft: _d, cloud_top_ft: _t, ...rest } = row.series
+    next.series = { ...rest, ...cloudColumns(times, cloud?.series ?? null) }
   }
   return next
 }
@@ -337,7 +347,6 @@ export function assemble(
     const { series: wxSeries, ...aggregates } = wx
     let series: HourlySeries | null = null
     if (wxSeries) {
-      const aligned = alignCloud(wxSeries.times, cloud?.series ?? null)
       series = {
         precip_in: wxSeries.precip_in,
         temp_f: wxSeries.temp_f,
@@ -347,7 +356,7 @@ export function assemble(
         aqi: alignAqi(wxSeries.times, aqi?.series ?? null),
         // Absent rather than a column of nulls when the cloud column was
         // never fetched, which is the server's shape too.
-        ...(aligned !== null ? { cloud_deck_ft: aligned } : {}),
+        ...cloudColumns(wxSeries.times, cloud?.series ?? null),
         // Present only on the browser path, which is the only one that asks
         // Open-Meteo for it. Spread rather than assigned so a row from a
         // response without it carries no key at all, rather than an explicit
@@ -379,33 +388,28 @@ export function assemble(
 }
 
 /**
- * Waits out the fetches that trail the weather, naming each one while it is
- * the one still out (#579). Neither promise may reject: both callers catch.
+ * Names air quality while a run waits on it once the forecasts are in (#579):
+ * the rows it still holds back are drawn only when it answers or its wait
+ * runs out (record 0362). `aqi` may not reject: the caller catches.
  *
- * One macrotask passes before the first label, so a tail that answers in the
- * same tick as the weather never flashes a label. Air quality is named first and the cloud
- * column once air quality has answered, one label at a time and never back.
- * `cloudLabel`, when given, words the cloud label with its count; it is called
- * once the cloud label stands, which is the caller's cue to keep it current.
+ * One macrotask passes before the label, so air quality that answers in the
+ * same tick as the forecasts never flashes one.
  */
 export async function followTail(
   aqi: Promise<unknown> | null,
-  cloud: Promise<unknown> | null,
   onTail: ((message: string) => void) | undefined,
-  cloudLabel?: () => string,
 ): Promise<void> {
-  const open = { aqi: aqi !== null, cloud: cloud !== null }
-  void aqi?.then(() => (open.aqi = false))
-  void cloud?.then(() => (open.cloud = false))
-  // A fetch already answered clears its flag in the microtasks this await
-  // lets run; only a tail still out waits the macrotask.
+  if (aqi === null) return
+  let open = true
+  void aqi.then(() => (open = false))
+  // Air quality already answered clears the flag in the microtasks this await
+  // lets run; only one still out waits the macrotask.
   await Promise.resolve()
-  if (!open.aqi && !open.cloud) return
+  if (!open) return
   await new Promise<void>((resolve) => setTimeout(resolve, 0))
-  for (let label = tailMessage(open); label !== null; label = tailMessage(open)) {
-    onTail?.(label === CLOUD_TAIL_MESSAGE && cloudLabel ? cloudLabel() : label)
-    await (label === AQI_TAIL_MESSAGE ? aqi : cloud)
-  }
+  if (!open) return
+  onTail?.(AQI_TAIL_MESSAGE)
+  await aqi
 }
 
 export interface ClientAnalysisCallbacks {
@@ -468,11 +472,12 @@ export interface ClientAnalysisCallbacks {
    * call carries every row forecast so far, ranked the way the finished report
    * will be, plus the hourly grid if one is known yet.
    *
-   * Two things it is NOT. It is not the finished report: the rows reorder as
-   * the field fills, and the count is a floor rather than a total. And it never
-   * fires for an air-quality ranking, because air quality rides alongside the
-   * weather fetch and resolves at the end, so a partial field ranked by it
-   * would be ranked on nulls.
+   * It is not the finished report: the rows reorder as the field fills, and
+   * the count is a floor rather than a total. But every row in it is final
+   * (record 0362): drawn once its forecast, its cloud column and its air
+   * quality, or the end of the wait for it, are all in, and never changed
+   * after. So it fires under every ranking, air quality's included, and the
+   * report commits exactly the rows it drew.
    */
   onPartial?: (rows: DestinationResult[], times: number[]) => void
   /**
@@ -497,6 +502,9 @@ export interface ClientAnalysisCallbacks {
   // How long the report waits for the snow depth once the forecasts are in,
   // `SNOW_DEPTH_WAIT_MS` unless a test says otherwise.
   snowWaitMs?: number
+  // How long a row whose forecast is in waits for its air quality,
+  // `AQI_WAIT_MS` unless a test says otherwise.
+  aqiWaitMs?: number
 }
 
 /**
@@ -538,11 +546,6 @@ export interface ClientAnalysis {
   // The rows of `universe`, by `geoKey`, whose air quality failed rather than
   // answered: what the next run's `reuse.aqiFailed` should be.
   aqiFailed: Set<string>
-  // The cloud column failed for the rows this run forecast (record 0350):
-  // they commit with no cloud deck, which reads N/A, rather than failing the
-  // run. Those rows are not held for reuse, so the next run asks again.
-  // Absent means it answered.
-  cloudFailed?: boolean
   // The raw columns behind every row whose elevation is unknown as the report
   // commits, by `geoKey` (#673): what the next run's `reuse.columns` should
   // be, and, while `late` is out, which rows are waiting on the lookup.
@@ -566,6 +569,18 @@ export interface ClientAnalysis {
  * finished table should wait on one column nobody ranks by default.
  */
 export const SNOW_DEPTH_WAIT_MS = 3_000
+
+/**
+ * How long a row whose forecast has landed waits for its air quality before
+ * it is drawn without it (record 0362). Air quality comes from another host
+ * with its own pool, and measured 2026-12-09 over 100 places and five days it
+ * answered within 1.34 s of the run's start in six runs out of six, where the
+ * forecast took up to 0.69 s. Ten seconds is several times that, and under
+ * the forecast's own per-request deadline (`REQUEST_DEADLINE_MS`, 12 s), so
+ * a slow air-quality host costs a row its AQI rather than holding the table.
+ * A row drawn without it reads N/A there until the next run, which asks again.
+ */
+export const AQI_WAIT_MS = 10_000
 
 // `pending`'s value if it settles within `ms`, or null once `ms` has passed.
 // A rejection passes through, so an abort still ends the run.
@@ -720,6 +735,7 @@ export async function runClientAnalysis(
     reuse,
     resolving,
     snowWaitMs = SNOW_DEPTH_WAIT_MS,
+    aqiWaitMs = AQI_WAIT_MS,
   }: ClientAnalysisCallbacks = {},
 ): Promise<ClientAnalysis> {
   // Marked handled up front: the two early exits below never read it, and an
@@ -730,7 +746,6 @@ export async function runClientAnalysis(
       response: { results: [], total_queried: 0, total_matched: 0 },
       universe: [],
       aqiFailed: new Set(),
-      cloudFailed: false,
       columns: new Map(),
       late: null,
       lateSnow: null,
@@ -866,192 +881,224 @@ export async function runClientAnalysis(
   const onCallerAbort = () => internal.abort()
   if (signal?.aborted) internal.abort()
   signal?.addEventListener('abort', onCallerAbort, { once: true })
-  // A cloud failure no longer fails the run (record 0350, superseding 0121):
-  // the rows commit with no cloud deck and the report says so.
-  let cloudFailed = false
-  // One budget for the whole run (record 0345): the weather, the cloud column
-  // and air quality share its outage window and its hedges, so three fetches
-  // cannot each wait an outage out in turn.
+  // One budget for the whole run (record 0345): the forecast and air quality
+  // share its outage window and its hedges, so two fetches cannot each wait
+  // an outage out in turn.
   const run = new RunBudget()
+  // The air-quality waits still running, cleared however the run ends.
+  const timers = new Set<ReturnType<typeof setTimeout>>()
 
   try {
-    // The weather goes out first, so its batches take the forecast host's
-    // first four slots (the pool in openMeteo.ts, record 0203) and the
-    // progress line and the partial rows move from the first round. The cloud
-    // fetch below queues behind them, and the two then take turns on the pool.
-    // Air quality and the cloud column both resolve at the end, so a partial
-    // field carries neither. That is invisible for a weather ranking (the
-    // columns fill in when the analysis commits) and meaningless for a
-    // ranking on either, which would be ranking nulls. So the announcements
-    // simply do not happen there.
-    let wxPending: Promise<WeatherResult[]> | null = null
-    if (coords.length > 0) {
-      const rankFamily = familyOf(sortBy)
-      const partialsWanted = onPartial != null && rankFamily !== 'aqi' && rankFamily !== 'cloud_deck'
-      wxPending = fetchWeather(coords, startMs, endMs, {
-        signal: internal.signal,
-        run,
-        onPace,
-        onPartial: partialsWanted
-          ? (partial, settled) => {
-              // Only the destinations with an answer. A `null` in `partial` is
-              // "no forecast for this location", which the assembly keeps as a
-              // row; a hole is a location still in flight and must not appear.
-              const have: DiscoveredDestination[] = []
-              const wx: WeatherResult[] = []
-              for (let i = 0; i < unforecast.length; i++) {
-                if (!settled[i]) continue
-                have.push(unforecast[i])
-                wx.push(partial[i])
-              }
-              const grown = assemble(have, wx, new Array(have.length).fill(null))
-              const rows = [...reused, ...grown.results]
-              rows.sort(rankComparator(sortBy, request.sort_desc ?? false))
-              onPartial(rows, grown.times.length > 0 ? grown.times : [...(reuse?.times ?? [])])
-            }
-          : undefined,
-        model: request.forecast_model,
-        // The same clock the air-quality fetch above is given. `nowMs` is what
-        // decides which Open-Meteo endpoint answers a window (`windowSource`:
-        // older than the forecast endpoint's own data is the archive's), so
-        // weather reading the real clock while air quality reads the caller's
-        // put the two on different sides of that boundary. It was invisible
-        // until a test's fixed window aged past the boundary and the weather
-        // half silently moved to the archive endpoint (2026-09-14).
-        nowMs,
-        windowLimits,
-        onColumn: (k, column) => keepColumn(unforecastAt[k], column, 'weather'),
-        onProgress: (processed, total) =>
-          onProgress?.(
-            processed,
-            total,
-            // Byte-identical to the analyze route's progress copy, so the
-            // app and a direct API caller read alike.
-            `Retrieving forecasts: ${processed} of ${total} ${noun}s…`,
-          ),
-      })
+    // ── What has landed, by index ───────────────────────────────────────────
+    // A row is DRAWN once, when everything its score reads has arrived or has
+    // finally failed (record 0362): its forecast, which carries the weather
+    // and the cloud column in one request, and its air quality, or the end of
+    // the wait for it. A drawn row never changes for the rest of the run, so
+    // the number a reader sees land is the number the report commits.
+    const n = unforecast.length
+    const wx: WeatherResult[] = new Array(n).fill(null)
+    const cloud: CloudResult[] = new Array(n).fill(null)
+    const forecastIn: boolean[] = new Array(n).fill(false)
+    // Air quality is asked for the held rows being retried, then the new
+    // ones, so a new row's answer sits `aqiRetry.length` places along.
+    const wantsAqi = aqiCoords.length > 0
+    const aqiResults: AqiResult[] = new Array(aqiCoords.length).fill(null)
+    const aqiIn: boolean[] = new Array(aqiCoords.length).fill(false)
+    const aqiFailedAt: boolean[] = new Array(aqiCoords.length).fill(false)
+    const aqiGivenUp: boolean[] = new Array(aqiCoords.length).fill(false)
+    // undefined: not drawn yet. null: drawn with no forecast, so no row.
+    const drawnNew: (DestinationResult | null | undefined)[] = new Array(n).fill(undefined)
+    // A held row is drawn at once unless its air quality is being asked again.
+    const retryOf = new Map(aqiRetry.map((i, k) => [i, k]))
+    const drawnHeld: (DestinationResult | undefined)[] = reused.map((r, i) => (retryOf.has(i) ? undefined : r))
+    // Rows drawn without air quality because the wait ran out: flagged as
+    // failed, so the next run asks again.
+    const drawnWithoutAqi = new Set<number>()
+    let undrawn = n + aqiRetry.length
+
+    const grid = (): number[] => {
+      const times = canonicalTimes(wx)
+      return times.length > 0 ? times : [...(reuse?.times ?? [])]
+    }
+    let finish: () => void = () => {}
+    const allDrawn = new Promise<void>((resolve) => (finish = resolve))
+    const announce = () => {
+      if (!onPartial) return
+      const rows: DestinationResult[] = []
+      for (const r of drawnHeld) if (r) rows.push(r)
+      for (const r of drawnNew) if (r) rows.push(r)
+      rows.sort(rankComparator(sortBy, request.sort_desc ?? false))
+      onPartial(rows, grid())
+    }
+    // Whether index `k` of the air-quality list may be drawn: answered, or
+    // waited for as long as it gets.
+    const aqiSettled = (k: number) => aqiIn[k] || aqiGivenUp[k]
+    const aqiOf = (k: number): AqiResult => (aqiIn[k] ? aqiResults[k] : null)
+    const draw = () => {
+      let grew = false
+      for (let i = 0; i < n; i++) {
+        if (drawnNew[i] !== undefined || !forecastIn[i]) continue
+        const k = aqiRetry.length + i
+        if (wantsAqi && !aqiSettled(k)) continue
+        if (wantsAqi && !aqiIn[k]) drawnWithoutAqi.add(k)
+        const row = wx[i] ? assemble([unforecast[i]], [wx[i]], [wantsAqi ? aqiOf(k) : null], [cloud[i]]).results[0] : null
+        drawnNew[i] = row ?? null
+        undrawn--
+        grew = true
+      }
+      for (const [i, k] of retryOf) {
+        if (drawnHeld[i] !== undefined || !aqiSettled(k)) continue
+        if (!aqiIn[k]) drawnWithoutAqi.add(k)
+        drawnHeld[i] = aqiIn[k] ? withAqi(reused[i], aqiResults[k], grid()) : reused[i]
+        undrawn--
+        grew = true
+      }
+      if (grew) announce()
+      if (undrawn === 0) finish()
+    }
+    // A row whose forecast is in waits `aqiWaitMs` for its air quality, then
+    // is drawn without it.
+    const waitForAqi = (ks: readonly number[]) => {
+      const waiting = ks.filter((k) => !aqiIn[k])
+      if (waiting.length === 0) return
+      const timer = setTimeout(() => {
+        timers.delete(timer)
+        for (const k of waiting) aqiGivenUp[k] = true
+        draw()
+      }, aqiWaitMs)
+      timers.add(timer)
     }
 
-    // The cloud column rides beside the weather over the same candidates
-    // (#117, #683): every analysis fetches it, so a held row carries it the
-    // way it carries its weather and is not asked again. Its batches overlap
-    // the weather's rather than trailing them, the two taking turns in the
-    // forecast host's one pool of open requests (openMeteo.ts); it spends the
-    // same weather budget, so the pacer still sees one analysis's worth of
-    // spend. The deck walk inserts the 2 m point at the same height the wind
-    // is read at, which is what the shared `coords` carry.
-    // How far the cloud column has come, which its tail label counts once
-    // the weather has answered (#849), and whether that label stands yet.
-    const cloudCount = { processed: 0, total: coords.length, shown: false }
-    const cloudLabel = () => cloudTailMessage(cloudCount.processed, cloudCount.total, noun)
-    const cloudPending: Promise<CloudResult[] | null> = fetchCloud(coords, startMs, endMs, {
-      signal: internal.signal,
-      run,
-      onPace,
-      onProgress: (processed, total) => {
-        Object.assign(cloudCount, { processed, total })
-        if (cloudCount.shown) onTail?.(cloudLabel())
-      },
-      model: request.forecast_model,
-      nowMs,
-      windowLimits,
-      onColumn: (k, column) => keepColumn(unforecastAt[k], column, 'cloud'),
-    }).catch((e: unknown) => {
-      // An abort is the run's own (a cancel, or the weather failing), and the
-      // weather's await below is what reports it.
-      if (!isAbort(e)) cloudFailed = true
-      return null
-    })
+    // ── The fetches ─────────────────────────────────────────────────────────
+    // The forecast goes out first, so its batches take the forecast host's
+    // first four slots (the pool in openMeteo.ts, record 0203) and the
+    // progress line and the rows move from the first round. Each request
+    // carries the weather and the cloud column together (record 0362), so a
+    // row's two columns land at once. The deck walk inserts the 2 m point at
+    // the same height the wind is read at, which is what `coords` carry.
+    const forecastPending: Promise<unknown> =
+      coords.length === 0
+        ? Promise.resolve()
+        : fetchForecast(coords, startMs, endMs, {
+            signal: internal.signal,
+            run,
+            onPace,
+            model: request.forecast_model,
+            // The same clock the air-quality fetch below is given. `nowMs` is
+            // what decides which Open-Meteo endpoint answers a window
+            // (`windowSource`: older than the forecast endpoint's own data is
+            // the archive's), so the forecast reading the real clock while air
+            // quality reads the caller's put the two on different sides of that
+            // boundary. It was invisible until a test's fixed window aged past
+            // the boundary and the weather silently moved to the archive
+            // endpoint (2026-09-14).
+            nowMs,
+            windowLimits,
+            onColumn: (k, column, part) => keepColumn(unforecastAt[k], column, part),
+            onProgress: (processed, total) =>
+              onProgress?.(
+                processed,
+                total,
+                // Byte-identical to the analyze route's progress copy, so the
+                // app and a direct API caller read alike.
+                `Retrieving forecasts: ${processed} of ${total} ${noun}s…`,
+              ),
+            onBatch: (at, w, c) => {
+              at.forEach((i, j) => {
+                wx[i] = w[j]
+                cloud[i] = c[j]
+                forecastIn[i] = true
+              })
+              if (wantsAqi) waitForAqi(at.map((i) => aqiRetry.length + i))
+              draw()
+            },
+          })
 
     // Snow depth for the rows this run forecasts (#849): one request to the
-    // pod, which answers from its own database, so it overlaps the weather and
-    // spends no Open-Meteo budget. A held row keeps the depth it came with,
-    // which is the same window's, because reuse is only legal within one, so
-    // a re-rank asks nothing. Best effort, like air quality.
+    // pod, which answers from its own database, so it overlaps the forecast
+    // and spends no Open-Meteo budget. A held row keeps the depth it came
+    // with, which is the same window's, because reuse is only legal within
+    // one, so a re-rank asks nothing. Best effort, like air quality.
     const snowPending = fetchSnowDepth(unforecast, startMs, endMs, internal.signal)
-    // A weather failure aborts it before anything awaits it.
+    // A forecast failure aborts it before anything awaits it.
     snowPending.catch(() => {})
 
-    // AQI rides ALONGSIDE weather for the whole field rather than trailing the
-    // ranking for the displayed rows. Open-Meteo bills weighted calls per
-    // HOST, and the air-quality host has its own 600/min quota and its own
-    // five open requests (measured 2026-10-21, record 0203; openMeteo.ts), so
-    // this spends a bucket and a pool the weather fetch cannot touch, and the
-    // two waits overlap instead of stacking — measurably cheaper in wall clock
-    // than the lazy version it replaces, whose tail batch was a second
-    // serialized pace.
+    // AQI rides ALONGSIDE the forecast for the whole field rather than
+    // trailing the ranking for the displayed rows. Open-Meteo bills weighted
+    // calls per HOST, and the air-quality host has its own 600/min quota and
+    // its own five open requests (measured 2026-10-21, record 0203;
+    // openMeteo.ts), so this spends a bucket and a pool the forecast cannot
+    // touch, and the two waits overlap instead of stacking.
     // It is also what lets an AQI ranking be a live presentation knob: sorting
     // the held field by air quality needs air quality for all of it (#188).
     //
     // The server path stays lazy (#181). There the budget is the pod's, shared
     // across visitors, so the same arithmetic comes out the other way.
     // Nothing new to forecast: every candidate came out of the held field, so
-    // the analysis is a re-rank and costs no weather call at all. Air quality
+    // the analysis is a re-rank and costs no forecast call at all. Air quality
     // is asked only for held rows whose fetch failed, and only then.
-    const aqiPending: Promise<AqiFetch> | null =
-      aqiCoords.length > 0
-        ? fetchAqi(aqiCoords, startMs, endMs, {
-            signal: internal.signal,
-            run,
-            // The same countdown the weather hands over. Air quality is awaited
-            // before the ranking assembles, so its pacer's sleep is the analysis's
-            // sleep and must read as scheduled, not hung (analyzeOverlay.ts).
-            onPace,
-            nowMs,
-            aqiForecastDays,
-          })
-            // fetchAqi only ever throws AbortError, which is what a weather failure
-            // (or Cancel) triggers below. Swallow it here so it cannot surface as an
-            // unhandled rejection once the caller has already taken the real error.
-            .catch(
-              (): AqiFetch => ({
-                results: new Array(aqiCoords.length).fill(null),
-                failed: new Array(aqiCoords.length).fill(true),
-              }),
-            )
-        : null
-    let fetched: DestinationResult[] = []
-    let fetchedAqiFailed: boolean[] = []
-    let times: number[] = []
-    if (wxPending !== null) {
-      const wxList = await wxPending
-      await followTail(aqiPending, cloudPending, onTail, () => {
-        cloudCount.shown = true
-        return cloudLabel()
+    const settleAqi = (at: readonly number[], results: readonly AqiResult[], failed: readonly boolean[]) => {
+      at.forEach((k, j) => {
+        aqiResults[k] = results[j]
+        aqiFailedAt[k] = failed[j]
+        aqiIn[k] = true
       })
-      // Never null on this branch: the new candidates are in `aqiCoords`.
-      const aqi = (await aqiPending) ?? { results: [], failed: [] }
-      const cloudList = await cloudPending
-      const aqiList = aqi.results.slice(aqiRetry.length)
-      const assembled = assemble(unforecast, wxList, aqiList, cloudList)
-      fetched = assembled.results
-      times = assembled.times
-      // `assemble` drops the rows with no weather, so the flags are carried
-      // over by position among the candidates that kept a row.
-      const failedBy = new Map<string, boolean>()
-      unforecast.forEach((d, i) => failedBy.set(geoKey(d.latitude, d.longitude), aqi.failed[aqiRetry.length + i]))
-      fetchedAqiFailed = fetched.map((r) => failedBy.get(geoKey(r.latitude, r.longitude)) === true)
+      draw()
     }
+    const aqiPending: Promise<unknown> | null = wantsAqi
+      ? fetchAqi(aqiCoords, startMs, endMs, {
+          signal: internal.signal,
+          run,
+          // The same countdown the forecast hands over. A row waits for its
+          // air quality before it is drawn, so its pacer's sleep is the
+          // analysis's sleep and must read as scheduled, not hung
+          // (analyzeOverlay.ts).
+          onPace,
+          nowMs,
+          aqiForecastDays,
+          onBatch: settleAqi,
+        })
+          // fetchAqi only ever throws AbortError, which is what a forecast
+          // failure (or Cancel) triggers below. Every index still out settles
+          // as failed, so nothing waits on it, and the abort cannot surface as
+          // an unhandled rejection once the caller has taken the real error.
+          .catch(() => {
+            const out = aqiIn.flatMap((done, k) => (done ? [] : [k]))
+            settleAqi(out, out.map(() => null), out.map(() => true))
+          })
+      : null
+    // The held rows whose air quality is asked again have their forecast
+    // already, so their wait starts now.
+    if (wantsAqi) waitForAqi(aqiRetry.map((_, k) => k))
+
+    // The forecast first, which throws for the run, then the rows its air
+    // quality still holds back. Nothing is drawn before this when every row
+    // is held and none is retried, so draw once to settle the count.
+    await forecastPending
+    draw()
+    if (undrawn > 0) {
+      if (aqiPending !== null) void followTail(aqiPending, onTail)
+      await allDrawn
+    }
+    if (internal.signal.aborted) throw new DOMException('Aborted', 'AbortError')
 
     // The hourly grid is a property of the window, not of a fetch, and reuse is
     // only ever legal within one window. So the held grid stands in when this
     // analysis fetched nothing, and the two are the same grid either way.
-    if (times.length === 0) times = [...(reuse?.times ?? [])]
-
-    // A re-rank that fetched no weather can still wait on the held rows' air
-    // quality where it failed last time.
-    if (coords.length === 0 && aqiPending !== null) await followTail(aqiPending, null, onTail)
-    const retried = aqiPending === null ? null : await aqiPending
-    const retryAt = new Map(aqiRetry.map((i, k) => [i, k]))
+    const times = grid()
     const aqiFailed = new Set<string>()
-    const held = reused.map((r, i) => {
-      const k = retryAt.get(i)
-      if (k === undefined || retried === null) return r
-      if (retried.failed[k]) aqiFailed.add(geoKey(r.latitude, r.longitude))
-      return withAqi(r, retried.results[k], times)
+    const held = drawnHeld.map((r, i) => {
+      const row = r ?? reused[i]
+      const k = retryOf.get(i)
+      if (k !== undefined && (aqiFailedAt[k] || drawnWithoutAqi.has(k))) aqiFailed.add(geoKey(row.latitude, row.longitude))
+      return row
     })
-    fetched.forEach((r, i) => {
-      if (fetchedAqiFailed[i]) aqiFailed.add(geoKey(r.latitude, r.longitude))
+    const fetched: DestinationResult[] = []
+    drawnNew.forEach((r, i) => {
+      if (!r) return
+      const k = aqiRetry.length + i
+      if (wantsAqi && (aqiFailedAt[k] || drawnWithoutAqi.has(k))) aqiFailed.add(geoKey(r.latitude, r.longitude))
+      fetched.push(r)
     })
     // The report waits a moment for the snow depth and no longer (record
     // 0341): past it, the rows commit reading N/A and the answer fills them in
@@ -1073,7 +1120,9 @@ export async function runClientAnalysis(
     // lookup left as it was is untouched. The report never waits for it: a
     // ranking on a height-read number reorders once when the answer lands.
     const pendingColumns = new Map<string, HeldColumns>()
-    columns.forEach((held, i) => pendingColumns.set(geoKey(candidates[i].latitude, candidates[i].longitude), held))
+    columns.forEach((heldColumns, i) =>
+      pendingColumns.set(geoKey(candidates[i].latitude, candidates[i].longitude), heldColumns),
+    )
     const placeOptions = { startMs, endMs, times, model: request.forecast_model, nowMs, windowLimits }
     const sent = candidates
     let late: Promise<LatePatch> | null = null
@@ -1102,7 +1151,6 @@ export async function runClientAnalysis(
       },
       universe: results,
       aqiFailed,
-      cloudFailed,
       columns: pendingColumns,
       late,
       lateSnow,
@@ -1111,6 +1159,7 @@ export async function runClientAnalysis(
     internal.abort()
     throw e
   } finally {
+    timers.forEach((timer) => clearTimeout(timer))
     signal?.removeEventListener('abort', onCallerAbort)
   }
 }
@@ -1194,13 +1243,14 @@ export function withKnownTypes(
  * of them reaches this function and none of them re-buys a discovery.
  */
 export function discoveryBase(
-  poly: GeoPolygon | null,
+  areas: readonly GeoPolygon[],
   csvRows: readonly CustomDestination[],
   types: readonly DiscoveryType[],
   includeUnnamedPeaks: boolean,
 ): string {
   return JSON.stringify({
-    ring: poly?.coordinates[0] ?? null,
+    // Every area's outer ring, in order (record 0355); null for none.
+    ring: areas.length > 0 ? areas.map((area) => area.coordinates[0]) : null,
     // Sorted so checking peaks then lakes and lakes then peaks are the same
     // discovery, matching the order-independent cache key upstream.
     types: [...types].sort(),

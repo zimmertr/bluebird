@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react'
-import { CHEVRON, EXTERNAL_LINK } from '../iconPaths'
+import { CHEVRON, EXTERNAL_LINK, INFO } from '../iconPaths'
 import { ICON } from '../styles'
 import { type AgeBandHours, STARBURST_INNER, starburst } from '../utils/fireActivity'
 
@@ -41,8 +41,9 @@ const join = (size: string, className?: string): string =>
   className ? `${size} ${className}` : size
 
 /**
- * The close cross, at three steps: a control (16), a chip (12), and the
- * notice's dismiss disc (10).
+ * The close cross, at the step its button's role names (record 0369): 16px
+ * in a framed button (`ICON_FRAMED.glyph`), 12 as a dismiss
+ * (`ICON_DISMISS.glyph`), and 16 on the table row's hover ×.
  *
  * Two lines rather than the `×` character. That glyph is centred on the font's
  * own maths and not on the button's, so it sits visibly high in a round target
@@ -73,7 +74,8 @@ export function IconClose({
  * The collapse affordance on the results panels' header bars, and every menu
  * trigger's open or shut cue (`MENU_CHEVRON`, record 0201): a chip's, a
  * results-bar button's and a field's, where it took the filled select
- * arrow's place, so one glyph says "this opens" everywhere.
+ * arrow's place, so one glyph says "this opens" everywhere. A section of the
+ * controls card wears it too (record 0420).
  */
 export function IconChevron({ up, className }: IconProps & { up: boolean }): ReactNode {
   return (
@@ -117,7 +119,7 @@ export function IconFold({ open, className }: IconProps & { open: boolean }): Re
 }
 
 /**
- * The star on a row of the Coordinate list menu (#848): an outline until the
+ * The star on a row of the Search by list menu (#848): an outline until the
  * list is starred, then filled. The fill is the state, so the two read apart
  * without their colour.
  */
@@ -141,17 +143,63 @@ export function IconStar({ filled, className }: IconProps & { filled: boolean })
 export function IconInfo({ className }: IconProps): ReactNode {
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox={INFO.viewBox}
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
+      strokeWidth={INFO.strokeWidth}
+      strokeLinecap={INFO.linecap}
       className={join(ICON.inline, className)}
       aria-hidden="true"
     >
-      <circle cx="12" cy="12" r="9" />
-      <line x1="12" y1="11" x2="12" y2="16.5" />
-      <line x1="12" y1="7.5" x2="12" y2="7.5" />
+      <circle {...INFO.ring} />
+      <line {...INFO.stem} />
+      <line {...INFO.dot} />
+    </svg>
+  )
+}
+
+/**
+ * A message's kind (PR 1048, record 0377), before its words in the list and
+ * on the Analyze button's count: a disc with a bang for an error, a triangle
+ * with a bang for a warning, a ringed i for a note, and a dot in a halo for
+ * a change, the map's pending dot. Each a shape of its own so the kinds part
+ * without colour (WCAG 1.4.1); the colour is the call site's
+ * (`MESSAGE_MARK`). The bangs are holes cut by the even-odd rule, so the mark
+ * shows whatever it stands on through them and needs no second colour.
+ */
+export function IconMessageMark({
+  kind,
+  className,
+}: IconProps & { kind: 'error' | 'warn' | 'pending' | 'info' }): ReactNode {
+  return (
+    <svg viewBox="0 0 16 16" className={join(ICON.inline, className)} aria-hidden="true">
+      {kind === 'error' && (
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM7.1 4h1.8v5.4H7.1ZM8 10.5a1.05 1.05 0 1 0 0 2.1a1.05 1.05 0 1 0 0-2.1Z"
+        />
+      )}
+      {kind === 'warn' && (
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M8 1.2 15.3 14.4H.7ZM7.15 6h1.7v4.3h-1.7ZM8 11.1a1 1 0 1 0 0 2a1 1 0 1 0 0-2Z"
+        />
+      )}
+      {kind === 'info' && (
+        <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+          <circle cx="8" cy="8" r="6.25" />
+          <line x1="8" y1="7.3" x2="8" y2="11.2" />
+          <line x1="8" y1="4.8" x2="8" y2="4.8" />
+        </g>
+      )}
+      {kind === 'pending' && (
+        <g fill="currentColor">
+          <circle cx="8" cy="8" r="6" opacity="0.25" />
+          <circle cx="8" cy="8" r="3.6" />
+        </g>
+      )}
     </svg>
   )
 }
@@ -174,29 +222,10 @@ export function IconMenu({ className }: IconProps): ReactNode {
   )
 }
 
-// The sun's and the moon's marks on the 24-unit grid, drawn once: their own
-// glyphs wear them, and so does System's, smaller (#843).
-const SUN_MARKS = (
-  <>
-    <circle cx="12" cy="12" r="4" />
-    <line x1="12" y1="2" x2="12" y2="4" />
-    <line x1="12" y1="20" x2="12" y2="22" />
-    <line x1="2" y1="12" x2="4" y2="12" />
-    <line x1="20" y1="12" x2="22" y2="12" />
-    <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
-    <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
-    <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
-    <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
-  </>
-)
-const MOON_MARK = <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-
 /**
- * The theme menu's three glyphs (#706, #843), each the choice it names, on
- * the menu's trigger and beside its row: a sun for Light, a moon for Dark,
- * and the two of them split by a diagonal for System. Drawn on the Layers
- * glyph's grid and stroke, round-capped like the close cross they stand
- * beside in the panel header.
+ * The theme button's two glyphs (#706), each the theme on screen: a sun in
+ * light and a moon in dark. Drawn on the Layers glyph's grid and stroke,
+ * round-capped like the close cross a map card wears in the same corner.
  */
 export function IconSun({ className }: IconProps): ReactNode {
   return (
@@ -209,12 +238,20 @@ export function IconSun({ className }: IconProps): ReactNode {
       className={join(ICON.control, className)}
       aria-hidden="true"
     >
-      {SUN_MARKS}
+      <circle cx="12" cy="12" r="4" />
+      <line x1="12" y1="2" x2="12" y2="4" />
+      <line x1="12" y1="20" x2="12" y2="22" />
+      <line x1="2" y1="12" x2="4" y2="12" />
+      <line x1="20" y1="12" x2="22" y2="12" />
+      <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+      <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+      <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+      <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
     </svg>
   )
 }
 
-/** Dark, in the theme menu: a crescent. */
+/** The theme button in dark: a crescent. */
 export function IconMoon({ className }: IconProps): ReactNode {
   return (
     <svg
@@ -227,48 +264,7 @@ export function IconMoon({ className }: IconProps): ReactNode {
       className={join(ICON.control, className)}
       aria-hidden="true"
     >
-      {MOON_MARK}
-    </svg>
-  )
-}
-
-// System's two halves: the sun's and the moon's own marks at 42%, each
-// centred in its corner of the diagonal, with as much room to the divider as
-// to the glyph's edge (the maintainer, 2026-11-16: "exactly the same icons
-// ... just smaller", "centered in each corner, not hugging the divider").
-// Their stroke is held at 1.5 units rather than scaled with them, or it would
-// thin to 0.84 and vanish at 16px; the divider wears the same 1.5.
-const SPLIT_SCALE = 0.42
-const SPLIT_STROKE = 1.5
-const splitCorner = (at: number) =>
-  `translate(${at} ${at}) scale(${SPLIT_SCALE}) translate(-12 -12)`
-
-/**
- * System, in the theme menu (#843): the Light sun top left and the Dark moon
- * bottom right of a diagonal, so it reads as both themes with the device
- * deciding. One ink like every other glyph. The maintainer picked it in a
- * lab over a monitor, a half-filled circle, a filled moon and a two-tone disc
- * (2026-11-16).
- */
-export function IconSunMoon({ className }: IconProps): ReactNode {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={SPLIT_STROKE}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={join(ICON.control, className)}
-      aria-hidden="true"
-    >
-      <g transform={splitCorner(7)} strokeWidth={SPLIT_STROKE / SPLIT_SCALE}>
-        {SUN_MARKS}
-      </g>
-      <g transform={splitCorner(17)} strokeWidth={SPLIT_STROKE / SPLIT_SCALE}>
-        {MOON_MARK}
-      </g>
-      <line x1="20.5" y1="3.5" x2="3.5" y2="20.5" />
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   )
 }
@@ -511,6 +507,89 @@ export function IconPlay({ playing, className }: IconProps & { playing: boolean 
       ) : (
         <path d="M1,0 L10,5 L1,10 Z" />
       )}
+    </svg>
+  )
+}
+
+// The kinds of destination the Destinations section adds (record 0355), on
+// its chips and its three add buttons: a list, an area, a place, and the
+// reader's own coordinates. Each takes a size, the chip's step on a chip and
+// the control's on a button.
+
+/** A list: rows of points, the ready-made lists and the reader's own coordinates. */
+export function IconList({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <line x1="9" y1="6" x2="20" y2="6" />
+      <line x1="9" y1="12" x2="20" y2="12" />
+      <line x1="9" y1="18" x2="20" y2="18" />
+      <line x1="4.5" y1="6" x2="4.5" y2="6" />
+      <line x1="4.5" y1="12" x2="4.5" y2="12" />
+      <line x1="4.5" y1="18" x2="4.5" y2="18" />
+    </svg>
+  )
+}
+
+/** An area: a drawn shape, the outline Search by area makes. */
+export function IconArea({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <polygon points="5,8 13,4 20,9 17,19 7,20" />
+    </svg>
+  )
+}
+
+/** A place: one destination, searched by name or picked on the map. */
+export function IconPin({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  )
+}
+
+/** Coordinates: a crosshair, the point a latitude and a longitude name (TJ, 2026-12-11). */
+export function IconCoordinates({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="6.5" />
+      <line x1="12" y1="2.5" x2="12" y2="7" />
+      <line x1="12" y1="17" x2="12" y2="21.5" />
+      <line x1="2.5" y1="12" x2="7" y2="12" />
+      <line x1="17" y1="12" x2="21.5" y2="12" />
     </svg>
   )
 }

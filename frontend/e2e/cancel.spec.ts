@@ -94,7 +94,7 @@ test('a cancelled search of a new ring leaves the last report, and the next Anal
 
   await redrawRing(page, await ringBPixels(page))
   // A card over ring A's report, which a run that showed nothing new leaves open.
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await page.getByRole('button', { name: /^Center map on / }).first().click()
   await expect(popup).toHaveCount(1)
   await page.getByRole('button', { name: 'Analyze' }).click()
@@ -142,7 +142,7 @@ test('a cancel after partial rows puts the last report back, and the next Analyz
   await expect(page.locator('[data-results-table]').getByRole('button', { name: /^Remove / })).toHaveCount(60)
   // A card over a partial row, which names a row the report put back does not
   // hold. The last row is a ranked one, since the pending rows come first.
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await page.getByRole('button', { name: /^Center map on / }).last().click()
   await expect(popup).toHaveCount(1)
   await page.getByRole('button', { name: 'Cancel', disabled: false }).click()

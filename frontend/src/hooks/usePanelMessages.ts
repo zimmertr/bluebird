@@ -49,8 +49,11 @@ export interface PanelMessageState {
   forecastModel: string
   comparedModels: readonly string[]
   forecastModels: readonly ForecastModelOption[]
-  polygonAreaKm2: number | null
+  /** The largest area drawn or being drawn (`useDestinationInputs`). */
+  largestAreaKm2: number | null
   maxAreaKm2: number
+  /** How many areas a run would search (`AnalyzeGateInputs.areaCount`). */
+  areaCount: number
   drawPointCount: number
   drawing: boolean
   destinationTypes: readonly DiscoveryType[]
@@ -59,6 +62,8 @@ export interface PanelMessageState {
   /** Whether at least one place has been searched by name. */
   hasPins: boolean
   sortBy: SortBy
+  /** The Bluebird score ranks the field, so no metric's ranking veto applies (`AnalyzeGateInputs.byScore`). */
+  byScore?: boolean
   loading: boolean
   error: RunError | null
   refusal: Refusal | null
@@ -78,8 +83,6 @@ export interface PanelMessageState {
   hourlyCalls: number
   /** The report's air quality failed for some of its field and not all of it (`useAnalyze.aqiPartial`). */
   aqiPartial: boolean
-  /** The report's cloud column failed (`useAnalyze.cloudFailed`, record 0350). Absent reads as not. */
-  cloudFailed?: boolean
   /** Displayed rows on the snow depth ceiling while snow depth ranks (`glacierRowCount`, #849). */
   glacierRows?: number
   /** Moves once per run that ends in an error or a refusal (`useAnalysisRun`, #803). */
@@ -97,7 +100,7 @@ export interface PanelMessageState {
   basemapFailed: boolean
   /** The pod's map layers that are on and failing (`utils/layerFailures.ts`, record 0344). */
   failingLayers: ReadonlySet<FailingLayer>
-  /** The preset list last picked beside List search did not arrive (#838). */
+  /** A list picked from Search by list did not arrive (#838). */
   presetListFailed: boolean
   /** The pasted list is too long for a link to carry (#864). */
   listTooLong: boolean
@@ -115,16 +118,15 @@ export interface PanelMessageState {
 }
 
 /**
- * What the panel, the Analyze button and the phone's map read of the
- * messages (record 0208): the list as the reader sees it, its count and its
- * worst severity for the badge, and the gate's own answers, which the
- * panel's sections draw.
+ * What the panel and Analyze on the map read of the messages (record 0377):
+ * the list as the reader sees it, its count and its worst kind for the
+ * count's mark, and the gate's own answers, which the panel's sections draw.
  */
 export interface PanelMessages {
   /** Every message current and not dismissed, in `panelMessages`'s order. */
   messages: readonly FooterMessage[]
   count: number
-  /** The worst severity current, which colours the badge; null with none. */
+  /** The worst kind current, which marks the count; null with none. */
   worst: NoticeSeverity | null
   /**
    * Dismisses one message by its key: an event's clears its state, a derived
@@ -132,7 +134,7 @@ export interface PanelMessages {
    * is the field's state until the reader supplies what it asks.
    */
   dismiss: (key: string) => void
-  /** The gate's answer, which the panel's button and the phone's share. */
+  /** The gate's answer, which Analyze reads at either width. */
   analyzeEnabled: boolean
   /** Shut for a reason the reader can act on, as against busy: a press opens the list. */
   blocked: boolean
@@ -149,20 +151,20 @@ export interface PanelMessages {
    */
   unanswered: UnansweredMetrics
   /**
-   * The list stands open whatever the badge says: the tutorial's Messages
+   * The list stands open whatever the count says: the tutorial's Messages
    * card holds it over its demonstration (`tour/demoMessages.ts`, #786).
    * Never true from this hook.
    */
   held: boolean
   /**
    * Moves once per run that ends in an error or a refusal, which opens the
-   * list (`useOpenOnFailure`, #803): a failure that showed only as a count
-   * on the badge read as no failure at all.
+   * list (`useOpenOnFailure`, #803): a failure shown only as a count reads
+   * as no failure at all.
    */
   failureSeq: number
   /**
    * Moves once per render that shows a message the last one did not, which
-   * the badge moves on (`useMessageArrivals`, #834): a digit that changed and
+   * the count's mark moves on (`useMessageArrivals`, #834): a digit that changed and
    * nothing else was easy to miss.
    */
   arrivalSeq: number
@@ -229,7 +231,7 @@ export function usePanelMessages(s: PanelMessageState): PanelMessages {
   // cap and with a kind ticked. Its count joins the list's; with no ring
   // searching, the list is the whole field.
   const ringSearches =
-    ringUsable(s.drawPointCount, s.polygonAreaKm2 !== null && s.polygonAreaKm2 > s.maxAreaKm2) &&
+    ringUsable(s.areaCount, s.largestAreaKm2 !== null && s.largestAreaKm2 > s.maxAreaKm2) &&
     s.destinationTypes.length > 0
   const known = knownCount(ringSearches, s.ringCount, s.customCount)
   const spend = spendVeto({
@@ -254,13 +256,15 @@ export function usePanelMessages(s: PanelMessageState): PanelMessages {
     selection: s.selection,
     hasWindowWarning: s.windowWarning !== null,
     loading: s.loading,
-    polygonAreaKm2: s.polygonAreaKm2,
+    largestAreaKm2: s.largestAreaKm2,
     maxAreaKm2: s.maxAreaKm2,
+    areaCount: s.areaCount,
     drawPointCount: s.drawPointCount,
     destinationTypes: s.destinationTypes,
     hasCustom: s.hasCustom,
     hasPins: s.hasPins,
     sortBy: s.sortBy,
+    byScore: s.byScore,
     forecastModels: s.forecastModels,
     forecastModel: s.forecastModel,
     comparedModels: s.comparedModels,
@@ -307,7 +311,6 @@ export function usePanelMessages(s: PanelMessageState): PanelMessages {
     hasReport: s.hasReport,
     aqiAllNull: s.aqiAllNull,
     aqiPartial: s.aqiPartial,
-    cloudFailed: s.cloudFailed,
     glacierRows: s.glacierRows,
     wildfireCheckFailed: s.wildfireCheckFailed,
     closureCheckFailed: s.closureCheckFailed,

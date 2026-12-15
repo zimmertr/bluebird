@@ -42,7 +42,7 @@ describe('the spotlight', () => {
   // radius plus that pad, so the gap is 8px round the corners too.
   it("pads a rounded target by 8px and rounds the light by the target's radius plus the pad", () => {
     expect(SPOTLIGHT_PAD).toBe(8)
-    // The floating Analyze button: rounded-2xl, 16px on every corner.
+    // A target rounded 16px on every corner.
     const fab = cornerRadius(['16px', '16px', '16px', '16px'])
     expect(fab).toBe(16)
     expect(spotPad(undefined, fab)).toBe(8)

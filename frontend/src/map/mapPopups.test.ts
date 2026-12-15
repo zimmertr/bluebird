@@ -458,6 +458,26 @@ describe('mountMapPopups cursor', () => {
     expect(stub.canvas.style.cursor).toBe('pointer')
   })
 
+  // An area's outline lights under the pointer only while a click there would
+  // open it: a marker standing on the outline takes the click, so the outline
+  // stays dark, and a pan or the pointer leaving the map puts it out.
+  it('lights a target only while a click would go to it', () => {
+    const { stub, register, under, move } = setup({ layers: [...LAYERS, 'areas-line'] })
+    const lit: (string | null)[] = []
+    register('area', ['areas-line'], { hover: (f) => lit.push(f ? f.layer.id : null) })
+    register('result', ['marker'])
+    under('areas-line')
+    move()
+    under('marker', 'areas-line')
+    move()
+    under('areas-line')
+    move()
+    stub.fire('mousemove', undefined, { point: { x: 5, y: 0 }, originalEvent: { buttons: 1 } })
+    move()
+    stub.fire('mouseout')
+    expect(lit).toEqual(['areas-line', null, 'areas-line', null, 'areas-line', null])
+  })
+
   it('leaves the cursor alone while a target holds it', () => {
     let held = true
     const { stub, register, under, move } = setup({ drawing: true })
@@ -706,6 +726,27 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
     // the body where it is rather than running it past the map's foot.
     const below = new Popup({ anchor: 'top' })
     expect(popups.cardBounds(below).body).toEqual({ min: 250, max: 250 })
+  })
+
+  // A card the app opened at its cap stands as far as the map's edge allows,
+  // where the drag's own most keeps the fit's breath from that edge. What of
+  // the body stands on the map is then the most, so the first move of a drag
+  // never shrinks it (record 0359, whose section made a ranked card that
+  // tall). Here the point is 16px down a 1000px map and the card 974 tall, so
+  // its foot is at 990, inside the map, where the drag's own most is 926: the
+  // room under the point, 1000 less 8 of breath, the point's 16 and the tip's
+  // 10, less the header.
+  it('never bounds a drag under the height a card already stands at on the map', () => {
+    const { popups } = mount(1280, 1000, { x: 640, y: 16 })
+    standCard(40, 934)
+    const stands = new Popup({ anchor: 'top' })
+    expect(popups.cardBounds(stands).body).toEqual({ min: 250, max: 934 })
+    // A shorter card on the same point keeps the drag's own most.
+    standCard(40, 600)
+    expect(popups.cardBounds(new Popup({ anchor: 'top' })).body).toEqual({ min: 250, max: 926 })
+    // One that runs 40px past the map's foot keeps only what stands on it.
+    standCard(40, 984)
+    expect(popups.cardBounds(new Popup({ anchor: 'top' })).body).toEqual({ min: 250, max: 944 })
   })
 
   // A surface inside the fit's breath as a drag starts never takes the card

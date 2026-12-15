@@ -52,13 +52,15 @@ test.describe('on a phone', () => {
   // sheet's own height, which a release near takes: the Layers rows open at
   // the cap, 290 of 390, so 120 down would snap back to them.
   for (const [opener, name, down] of [
-    ['Open controls', 'Controls', 120],
-    ['Layers', 'Layers', 200],
+    // The controls chip is named with the search it shows after its verb
+    // (record 0356), so it is found by how its name starts.
+    [/^Open controls/, 'Controls', 120],
+    [/^Layers$/, 'Layers', 200],
   ] as const) {
     test(`the ${name} sheet rises to the top of the screen, over the search box and Analyze`, async ({ page }) => {
       await page.goto('/')
       await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-      await page.getByRole('button', { name: opener, exact: true }).click()
+      await page.getByRole('button', { name: opener }).click()
       const sheet = page.getByRole('dialog', { name })
       await expect(sheet).toBeVisible()
       // Once a slide has landed, so the drag starts where the sheet stands.
@@ -113,7 +115,7 @@ test.describe('on a phone', () => {
   test('the Controls sheet keeps its share of the screen through a turn and back', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-    await page.getByRole('button', { name: 'Open controls', exact: true }).click()
+    await page.getByRole('button', { name: /^Open controls/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Controls' })
     await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(256)
     const grip = (await sheet.locator(':scope > div').first().boundingBox())!
@@ -135,7 +137,7 @@ test.describe('on a phone', () => {
     await page.setViewportSize({ width: 844, height: 390 })
     await page.goto('/')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-    await page.getByRole('button', { name: 'Open controls', exact: true }).click()
+    await page.getByRole('button', { name: /^Open controls/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Controls' })
     await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(195)
     expect(Math.round((await sheet.boundingBox())!.height)).toBe(195)

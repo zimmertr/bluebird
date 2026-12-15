@@ -1,4 +1,4 @@
-import { test, expect, resultRows, isoDay } from './fixtures'
+import { test, expect, resultRows, isoDay, openControls } from './fixtures'
 
 // Up to twenty lines, every chart line is a ColorBrewer Set1 colour of its
 // own, with nothing drawn round it (#801): in light each clears 3:1 against
@@ -61,8 +61,9 @@ test('draws each chart line in a colour of its own, at 3:1 in light, under no fi
   holds(light, LIGHT_PANEL)
   expect(await filtered()).toBe(0)
 
-  await page.getByRole('button', { name: 'Theme Light' }).first().click()
-  await page.getByRole('option', { name: 'Dark' }).click()
+  // The theme button is the panel's, which the report shut (record 0356).
+  await openControls(page)
+  await page.getByRole('button', { name: 'Switch to dark theme' }).first().click()
   await expect.poll(strokes).not.toEqual(light)
   const dark = await strokes()
   expect(dark).toHaveLength(light.length)

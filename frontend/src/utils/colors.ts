@@ -403,7 +403,58 @@ const HOURLY_OF_TOTAL: Partial<Record<SortBy, SortBy>> = {
  * list here would be a second answer. A family with no scale would contribute
  * no columns; every family carries one now, so every metric column is shaded.
  */
+/**
+ * The Bluebird score's scale (record 0361): maroon at 0, red at 20, orange at
+ * 40, yellow at 60 and green from 85 up, blended between.
+ *
+ * The verdict ramp's hues with the good end high, so a red here is the red of
+ * the wind column beside it, and without its purple: the purple is the EPA's
+ * own step between red and maroon, and on a score it read as a seventh
+ * verdict nobody could place (the maintainer, 2026-12-09). The anchors stand
+ * where the score's own arithmetic puts them rather than on the AQI's bands
+ * the first ramp borrowed, under which a 52 was red: one serious problem
+ * leaves a 30, which is red going orange, and a day nothing serious touched
+ * is yellow going green. Green is flat from 85, so the sixth anchor repeats
+ * the fifth. Absolute like every scale here, and one ramp in both themes, as
+ * the verdict ramp is. No unit, a score having none.
+ */
+export const SCORE_SCALE: LabelledScale = {
+  thresholds: [0, 20, 40, 60, 85],
+  colors: [VERDICT_RAMP[5], VERDICT_RAMP[3], VERDICT_RAMP[2], VERDICT_RAMP[1], VERDICT_RAMP[0], VERDICT_RAMP[0]],
+  ink: [VERDICT_INK[5], VERDICT_INK[3], VERDICT_INK[2], VERDICT_INK[1], VERDICT_INK[0], VERDICT_INK[0]],
+  unit: '',
+}
+
+/**
+ * What a score's lost points wear on the card's bar (record 0398): the scale's
+ * own red, a 20's, the colour of one serious problem, in both themes as the
+ * scale is. Each loss after the largest steps toward the card's band
+ * (`scoreBreakdown` in `popupChrome.ts`), so the segments part without a
+ * second hue saying anything.
+ */
+export const SCORE_LOSS_COLOR = SCORE_SCALE.colors[1]
+
+/**
+ * The number on a score's badge: black or white, whichever reads better on
+ * the score's colour. The better of the two clears 4.5:1 at every whole score
+ * (4.64:1 at its worst, on the red of a 15, measured 2026-12-09), which
+ * `colors.test.ts` holds score by score.
+ */
+export const BADGE_INK = { dark: '#000000', light: '#ffffff' } as const
+
+export function scoreBadgeInk(score: number): string {
+  const [r, g, b] = interpolateRgb(score, SCORE_SCALE.thresholds, SCORE_SCALE.colors)
+  const lin = (c: number) => {
+    const v = c / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  // Black wins where the fill is lighter than the luminance the two inks tie at.
+  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? BADGE_INK.dark : BADGE_INK.light
+}
+
 const COLUMN_SCALE: Record<string, LabelledScale> = {
+  score: SCORE_SCALE,
   ...Object.fromEntries(
     (Object.keys(METRIC_SCALE) as ColoredFamily[]).flatMap((family) =>
       FAMILY_KEYS[family].map((column) => [column, METRIC_SCALE[family]]),

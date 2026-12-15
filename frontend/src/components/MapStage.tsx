@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState, type ComponentProps, type RefObject } from 'react'
+import { useCallback, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import MapView, { type MapViewHandle } from './MapView'
 import type { SearchBoxHandle } from './SearchBox'
 import type { FailingLayer } from '../utils/layerFailures'
@@ -9,7 +9,9 @@ import MapLegend, { legendSections, type LegendInputs } from './MapLegend'
 import MapDrawBar from './MapDrawBar'
 import MapRows from './MapRows'
 import MapCorner from './MapCorner'
+import ScoreInfo, { ScoreInfoButton } from './ScoreInfo'
 import PhoneFoot from './PhoneFoot'
+import AnalyzeSplit from './AnalyzeSplit'
 import type { Analysis } from '../hooks/useAnalyze'
 import type { DestinationInputs } from '../hooks/useDestinationInputs'
 import type { DrawMode } from '../hooks/useDrawMode'
@@ -23,16 +25,18 @@ import type { Timeline } from '../hooks/useTimeline'
 import type { SortBy } from '../types'
 import { LAYOUT_HOLD, MAP_EDGE } from '../styles'
 import type { LayoutMotion } from '../hooks/useLayoutMotion'
-import { NOUN, familyOf } from '../metrics'
-import { hourlyScale, rankedScale } from '../utils/colors'
+import { NOUN, SCORE_NOUN, familyOf } from '../metrics'
+import { SCORE_SCALE, hourlyScale, rankedScale } from '../utils/colors'
 import {
   TRANSPORT_GAP_PX,
   fabBottomPx,
   phoneCornerLiftPx,
   transportFits,
   transportStandPx,
+  DESK_CARD_REACH_PX,
 } from '../utils/results/resultsSheet'
 import type { PanelMessages } from '../hooks/usePanelMessages'
+import type { ControlsSummary } from '../utils/controlsSummary'
 import type { Place } from '../utils/geocode'
 import { fieldHasValue } from '../utils/present'
 import type { CameraView } from '../utils/mapView'
@@ -50,12 +54,23 @@ export interface MapStageProps {
    */
   drawMode: Pick<
     DrawMode,
-    'drawing' | 'handleDrawUpdate' | 'drawPointCount' | 'finishDrawing' | 'handleCancelDrawing'
+    | 'drawing'
+    | 'editing'
+    | 'handleDrawUpdate'
+    | 'drawPointCount'
+    | 'doneDrawing'
+    | 'handleCancelDrawing'
+    | 'draftName'
+    | 'setDraftName'
+    | 'editAreaFromMap'
   >
   /** A desk keeps Done and Cancel in the docked panel; a phone gets them on the map. */
   isDesktop: boolean
-  /** The ring, the link's restored points and the searched places, with the setters the map calls. */
-  destinationInputs: Pick<DestinationInputs, 'polygon' | 'setPolygon' | 'restoredPoints' | 'places' | 'removePlace'>
+  /** The areas, the link's restored points and the searched places, with the setters the map calls. */
+  destinationInputs: Pick<
+    DestinationInputs,
+    'areas' | 'areaNames' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace' | 'presetLists'
+  >
   /** Registers a place picked in the search field or clicked on the map, and removes a ranked row from its card. */
   removals: Pick<Removals, 'registerPlace' | 'removeResult'>
   /** Which overlays are on, and their setters for the Layers popover. */
@@ -63,7 +78,7 @@ export interface MapStageProps {
   /** The server's outlines for the snapshot layers, which the Layers popover greys its rows on. */
   coverage: LayerCoverage
   /** The forecast grid's cells and style, its legend state and its Layers row. */
-  grid: Pick<GridLayer, 'grid' | 'gridStyle'> &
+  grid: Pick<GridLayer, 'grid' | 'gridCells' | 'gridStyle'> &
     LegendInputs['grid'] &
     ComponentProps<typeof LayersPopover>['grid']
   /** The playhead, the axes it can run on, and the radar frame. */
@@ -80,6 +95,8 @@ export interface MapStageProps {
     | 'setFrameIndex'
     | 'playing'
     | 'setPlaying'
+    | 'speed'
+    | 'cycleSpeed'
     | 'playbackIndex'
     | 'timelineReadout'
     | 'timelineScale'
@@ -100,14 +117,18 @@ export interface MapStageProps {
   analysis: Pick<Analysis, 'loading' | 'statusMessage' | 'progress' | 'paceRemainingS' | 'paceReason' | 'cancel' | 'analyzedAtMs'>
   /** The metric the markers are coloured on. */
   sortBy: SortBy
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore: boolean
   /** Whether the window is one hour, which a popup's colours read as the table's do. */
   pointSample: boolean
   /** The model the markers' popups name. */
   modelId: string | null
   /** Whether the results are shown, which is when the markers wear the ranking's colours. */
   showResults: boolean
-  /** Whether the controls panel is open. */
+  /** Whether the controls are open: a desk's card, a phone's sheet. */
   sidebarOpen: boolean
+  /** A desk's controls card around the search field, which the map's rows stand at their head (record 0363). */
+  controlsCard?: (returnRef: RefObject<HTMLButtonElement | null>) => ReactNode
   /** Which edge of a desk's layout is moving, which the map's box holds still for (record 0202). */
   layoutMotion?: LayoutMotion
   /** Whether a desk's legend card opens unfolded (`viewPrefs.legendOpen`). */
@@ -116,19 +137,17 @@ export interface MapStageProps {
   onOpenControls: () => void
   /** Lowers a phone's Controls sheet from the chip that raised it. */
   onCloseControls: () => void
-  /** The summary chip's words: the When arm and the model (`controlsSummary`). */
-  controlsSummary: string
-  /** The panel's messages and Analyze gate (`usePanelMessages`), which the phone's Analyze button and its badge read (record 0208). */
+  /** The summary chip's words: the window and the model (`controlsSummary`). */
+  controlsSummary: ControlsSummary
+  /** The panel's messages and Analyze gate (`usePanelMessages`), which Analyze and its count read at either width (record 0377). */
   messages: PanelMessages
-  /** What the panel's Analyze reads (#736, `actionWord`), which the phone's button reads too. */
+  /** What Analyze reads (#736, `actionWord`). */
   actionWord: ActionWord
-  /** The panel's Analyze command, which the phone's Analyze button calls. */
+  /** The panel's Analyze command, which Analyze on the map calls. */
   onAnalyze: () => void
   /** The tutorial holds the Layers menu open for its step (#536). */
   layersForcedOpen: boolean
-  /** The panel's Map group is hovered, so the search field wears a ring. */
-  searchPointed: boolean
-  /** The same hover, so every clickable feature on the map glows. */
+  /** The panel's Destinations section is hovered, so every clickable feature on the map glows. */
   poisPointed: boolean
   /** The share link's camera callback, which writes without rendering. */
   urlSync: Pick<UrlSync, 'reportView'>
@@ -145,6 +164,11 @@ export interface MapStageProps {
    * how a tap on the map that opens a card gives it room, as a row's press does.
    */
   lowerSheetFirst: (then: () => void) => void
+  /**
+   * Raises a phone's folded results sheet, then does what it is handed
+   * (`useRowFocus`): how Add to analysis shows the row it adds (record 0392).
+   */
+  raiseSheetThen: (then: () => void) => void
 }
 
 /**
@@ -168,10 +192,12 @@ export default function MapStage({
   layout,
   analysis,
   sortBy,
+  byScore,
   pointSample,
   modelId,
   showResults,
   sidebarOpen,
+  controlsCard,
   layoutMotion = null,
   legendInitiallyOpen,
   onOpenControls,
@@ -181,7 +207,6 @@ export default function MapStage({
   actionWord,
   onAnalyze,
   layersForcedOpen,
-  searchPointed,
   poisPointed,
   urlSync,
   restoredView,
@@ -189,6 +214,7 @@ export default function MapStage({
   onLayerFailing,
   maxPolygonPoints,
   lowerSheetFirst,
+  raiseSheetThen,
 }: MapStageProps) {
   const searchBoxRef = useRef<SearchBoxHandle>(null)
   // The round slot at the right of a phone's search pill, which the map
@@ -212,14 +238,21 @@ export default function MapStage({
   const { results } = report
   const { playbackIndex, timelineAxis } = timeline
 
-  // A searched place is framed for the sheet it is about to open, not the
-  // one on screen (#696): naming a destination opens the results in the next
-  // render, after the camera has started to move, and framed for the map
-  // without a sheet the place landed under the sheet's top edge.
+  // A searched place is framed with its card open on it, Add and all, and is
+  // not added (PR 1048, the maintainer, 2026-12-11): a search for a town or a
+  // trailhead is a look around, and a place it added on its own was one to
+  // undo. A list picked in the same bar is still added whole, since a list
+  // means only its destinations. Nothing is added, so no results sheet opens,
+  // and the camera pads for the map as it stands.
   function handleSearchSelect(place: Place) {
-    mapRef.current?.flyToPlace(place, layout.sheetPadBottomPx)
-    registerPlace(place)
+    mapRef.current?.flyToPlace(place, undefined, { card: true })
   }
+
+  // The view a place search prefers, read when Enter is pressed rather than
+  // held on state, so a pan renders nothing here (PR 1048).
+  const searchView = useCallback(() => mapRef.current?.getSearchView() ?? null, [mapRef])
+  const { ids: addedLists, add: addList } = destinationInputs.presetLists
+  const searchLists = useMemo(() => ({ added: addedLists, onAdd: addList }), [addedLists, addList])
 
   // A clicked basemap feature registers without a camera move: you are already
   // looking straight at it, and flying to it would answer a question nobody
@@ -227,8 +260,10 @@ export default function MapStage({
   const handleAddPoi = useCallback(
     (place: Place) => {
       registerPlace(place)
+      // The card stays open, fitted again above the sheet once it is up.
+      raiseSheetThen(() => mapRef.current?.refitCards())
     },
-    [registerPlace],
+    [registerPlace, raiseSheetThen, mapRef],
   )
   const handleRemovePoi = useCallback(
     (latitude: number, longitude: number) => removePlace(latitude, longitude),
@@ -244,7 +279,9 @@ export default function MapStage({
   // arrives without a scale. The key below has its own reason to stay away
   // (`fieldHasValue`): a box of bands over a field of N/A explains
   // nothing.
-  const markerScale = playbackIndex !== null ? hourlyScale(sortBy) : rankedScale(sortBy)
+  // Under the score (record 0359) the scale is the score's own, at an hour
+  // or over the window alike, since both are a score.
+  const markerScale = byScore ? SCORE_SCALE : playbackIndex !== null ? hourlyScale(sortBy) : rankedScale(sortBy)
 
   const hasColoredMarkers = showResults && results.length > 0
   // Whether the ranked metric has anything to colour AT ALL on the rows shown.
@@ -252,10 +289,29 @@ export default function MapStage({
   // publish no freezing level: every marker is then the neutral no-value fill,
   // every cell reads N/A, and a key of six height bands beside them would be
   // the only thing on screen claiming the field was measured.
-  const rankedFieldHasValue = fieldHasValue(results, sortBy)
+  const rankedFieldHasValue = byScore ? results.some((r) => r.score != null) : fieldHasValue(results, sortBy)
   // What the legend keys: a desk's card on the map, a phone's Legend sheet.
-  const legendInputs: LegendInputs = { sortBy, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }
+  const legendInputs: LegendInputs = {
+    sortBy,
+    byScore,
+    scoreInfo: <ScoreInfoButton sheet={!isDesktop} />,
+    markerScale,
+    hasColoredMarkers,
+    rankedFieldHasValue,
+    overlays,
+    grid,
+  }
   const legend = legendSections(legendInputs, smokeId)
+
+  // What the info button on a card's score heading opens (record 0366). The
+  // button is the card's own markup, so the popup stands under the one the
+  // reader pressed and hands the keyboard back to it.
+  const [scoreInfoOpen, setScoreInfoOpen] = useState(false)
+  const scoreInfoTrigger = useRef<HTMLElement | null>(null)
+  const openScoreInfo = useCallback((button: HTMLElement) => {
+    scoreInfoTrigger.current = button
+    setScoreInfoOpen(true)
+  }, [])
 
   // The phone's draw bar stands under the chip row while a ring is drawn
   // (#687, #696), and the player steps out meanwhile: playback is no use
@@ -284,6 +340,10 @@ export default function MapStage({
       sheet={!isDesktop}
     />
   )
+  // A desk's controls card is open: a framing move leaves its width clear on
+  // the left (record 0363).
+  const cardOpen = isDesktop && sidebarOpen && controlsCard !== undefined
+  const cameraPadLeftPx = cardOpen ? DESK_CARD_REACH_PX : 0
   const legendChip = (
     <MapLegend
       sections={legend}
@@ -294,15 +354,11 @@ export default function MapStage({
     />
   )
 
-  // While the panel moves the box is the window's width, and while a pane
-  // moves the window's height, centred on the column either way, so the map
-  // is resized where the move starts or ends rather than in every frame.
-  const mapBox =
-    layoutMotion === 'opening' || layoutMotion === 'closing'
-      ? LAYOUT_HOLD.mapPush
-      : layoutMotion === 'panes'
-        ? LAYOUT_HOLD.mapPanes
-        : LAYOUT_HOLD.rest
+
+  // While a pane moves the box is the window's height, centred on the
+  // column, so the map is resized where the move starts or ends rather than
+  // in every frame.
+  const mapBox = layoutMotion === 'panes' ? LAYOUT_HOLD.mapPanes : LAYOUT_HOLD.rest
 
   return (
     // `--map-corner-lift` and `--map-corner-band` are read by map.css:
@@ -322,7 +378,7 @@ export default function MapStage({
       // the app's two rows, and under the draw bar while a ring is drawn.
       className={`flex-1 relative ${MAP_EDGE.publish} ${
         isDesktop ? '' : drawBarShown ? MAP_EDGE.belowDrawBar : MAP_EDGE.belowRows
-      } ${layoutMotion ? LAYOUT_HOLD.clip : ''} ${layoutMotion === 'opening' || layoutMotion === 'closing' ? LAYOUT_HOLD.layer : ''}`}
+      } ${layoutMotion ? LAYOUT_HOLD.clip : ''}`}
       style={
         {
           // A phone's scale and (i) stand on the Analyze button's row
@@ -348,12 +404,16 @@ export default function MapStage({
           ref={mapRef}
           drawing={drawMode.drawing}
           pointedPois={poisPointed}
-          polygon={destinationInputs.polygon}
+          areas={destinationInputs.areas}
+          editingArea={drawMode.editing}
+          areaNames={destinationInputs.areaNames}
+          onEditArea={drawMode.editAreaFromMap}
           restoredPoints={destinationInputs.restoredPoints}
-          onPolygonChange={destinationInputs.setPolygon}
+          onPolygonChange={destinationInputs.setDraft}
           onDrawUpdate={drawMode.handleDrawUpdate}
           results={results}
           sortBy={sortBy}
+          byScore={byScore}
           modelId={modelId}
           times={timeline.forecastTimes}
           popupColumns={tableView.tableColumns}
@@ -376,7 +436,7 @@ export default function MapStage({
           showFireActivity={overlays.showFireActivity}
           radarIndex={timeline.radarIndex}
           gridSpec={grid.grid.spec}
-          gridCells={grid.grid.cells}
+          gridCells={grid.gridCells}
           gridStyle={grid.gridStyle}
           playbackIndex={playbackIndex}
           pending={report.pending}
@@ -385,7 +445,9 @@ export default function MapStage({
           onRemovePoi={handleRemovePoi}
           onRemoveResult={removeResult}
           onMoveAggregate={tableView.handleAggregateMove}
+          onScoreInfo={openScoreInfo}
           cameraPadBottomPx={layout.cameraPadBottomPx}
+          cameraPadLeftPx={cameraPadLeftPx}
           restoredView={restoredView}
           onCameraMove={urlSync.reportView}
           onBasemapFailed={onBasemapFailed}
@@ -401,24 +463,37 @@ export default function MapStage({
       <MapRows
         searchBoxRef={searchBoxRef}
         onSearchSelect={handleSearchSelect}
-        searchPointed={searchPointed}
+        searchLists={searchLists}
+        searchView={searchView}
         onLocateSlot={setLocateSlot}
         onCompassSlot={setCompassSlot}
         onTerrainSlot={setTerrainSlot}
         desk={isDesktop}
         sidebarOpen={sidebarOpen}
+        card={isDesktop ? controlsCard : undefined}
         onOpenControls={onOpenControls}
         onCloseControls={onCloseControls}
         controlsSummary={controlsSummary}
         layers={layers}
         legend={legendChip}
+        analyze={
+          isDesktop ? (
+            <AnalyzeSplit
+              size="chip"
+              analyzeEnabled={messages.analyzeEnabled}
+              word={actionWord}
+              onAnalyze={onAnalyze}
+              messages={messages}
+            />
+          ) : undefined
+        }
         covered={layout.overMapRows}
       />
       {/* A desk's map buttons, credit line and scale, in the map's
           bottom-right corner (record 0174). */}
       {isDesktop && <MapCorner onSlots={setCornerSlots} />}
-      {/* The foot of a phone's map: the Analyze button (record 0135) with
-          the message badge at its corner (record 0208). */}
+      {/* The foot of a phone's map: Analyze and its message count (record
+          0135, record 0377). */}
       {!isDesktop && (
         <PhoneFoot
           fabBottomPx={fabBottom}
@@ -437,7 +512,10 @@ export default function MapStage({
       {drawBarShown && (
         <MapDrawBar
           drawPointCount={drawMode.drawPointCount}
-          onDone={drawMode.finishDrawing}
+          draftName={drawMode.draftName}
+          onDraftNameChange={drawMode.setDraftName}
+          areaNumber={(drawMode.editing ?? destinationInputs.areas.length) + 1}
+          onDone={drawMode.doneDrawing}
           onCancel={drawMode.handleCancelDrawing}
         />
       )}
@@ -451,12 +529,17 @@ export default function MapStage({
           onIndexChange={timeline.setFrameIndex}
           playing={timeline.playing}
           onPlayingChange={timeline.setPlaying}
+          speed={timeline.speed}
+          onSpeedChange={timeline.cycleSpeed}
           readout={timeline.timelineReadout}
           scale={timeline.timelineScale}
-          forecastLabel={NOUN[familyOf(sortBy)]}
+          // The score ranks with the last metric picked still in `sortBy`,
+          // AQI by default, so the bar named AQI under it (TJ, 2026-12-11).
+          forecastLabel={byScore ? SCORE_NOUN : NOUN[familyOf(sortBy)]}
           liftPx={isDesktop ? layout.sheetLiftPx : transportStandPx(fabBottom)}
         />
       )}
+      <ScoreInfo open={scoreInfoOpen} onOpenChange={setScoreInfoOpen} triggerRef={scoreInfoTrigger} sheet={!isDesktop} />
     </div>
   )
 }

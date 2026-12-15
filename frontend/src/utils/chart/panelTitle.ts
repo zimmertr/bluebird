@@ -96,13 +96,14 @@ const contains = (r: Rect, x: number, y: number, by: number) =>
  * panel box under it, each grown by `grow` on every side so a pointer in a
  * gutter counts for the panel beside it; half the gutter, so two neighbours
  * meet at its middle. A box the pointer is inside wins over one it only
- * reaches by growing. Null over the first slot, a panel too small to draw, or
- * no box at all: none of those takes a drop.
+ * reaches by growing. Null over a panel too small to draw or no box at all:
+ * neither takes a drop. The first slot takes one like any other, since no
+ * slot is the ranking's (PR 1048).
  */
 export function slotAt(boxes: readonly Rect[], movable: readonly boolean[], x: number, y: number, grow: number): number | null {
   let at = boxes.findIndex((r) => contains(r, x, y, 0))
   if (at < 0) at = boxes.findIndex((r) => contains(r, x, y, grow))
-  return at > 0 && movable[at] ? at : null
+  return at >= 0 && movable[at] ? at : null
 }
 
 const sameRow = (a: Rect | undefined, b: Rect | undefined) => !!a && !!b && Math.abs(a.y - b.y) < 1

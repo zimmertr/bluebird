@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { NO_VALUE, fillColor, resultsFeatureCollection, windArrowsShowing } from './resultFeatures'
-import { markerColor } from './colors'
+import { SCORE_SCALE, colorOnScale, markerColor } from './colors'
 import type { DestinationResult } from '../types'
 import { resultRow, series } from '../testSupport/fixtures'
 
@@ -216,5 +216,18 @@ describe('windArrowsShowing', () => {
     expect(windArrowsShowing('wind_min_mph', 3)).toBe(true)
     expect(windArrowsShowing('wind_max_mph', 3)).toBe(true)
     expect(windArrowsShowing('wind_max_mph', null)).toBe(false)
+  })
+})
+
+// The score ranks the field (record 0359): a marker wears its score on the
+// score's scale, that hour's during playback, and the neutral fill with none.
+describe('fillColor under the score', () => {
+  it('colours a marker by its score, an hour of it during playback, and neutrally with none', () => {
+    const row = { ...resultRow(), score: 82, score_hours: [10, 55] }
+    expect(fillColor(row, 'wind_max_mph', null, true)).toBe(colorOnScale(82, SCORE_SCALE))
+    expect(fillColor(row, 'wind_max_mph', 1, true)).toBe(colorOnScale(55, SCORE_SCALE))
+    expect(fillColor({ ...row, score: null }, 'wind_max_mph', null, true)).toBe(NO_VALUE)
+    expect(fillColor(row, 'wind_max_mph', 5, true)).toBe(NO_VALUE)
+    expect(fillColor(row, 'wind_max_mph', null, true)).not.toBe(fillColor(row, 'wind_max_mph', null))
   })
 })

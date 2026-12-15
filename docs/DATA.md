@@ -10,7 +10,7 @@
 | [Mapterhorn](https://mapterhorn.com/attribution) | Elevation tiles for the contours, shaded relief and 3D terrain, worldwide | Free | None |
 | [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) | Aerial imagery for the satellite layer, United States and its territories | Free (public domain) | None |
 | [EOX Sentinel-2 cloudless](https://s2maps.eu) | Aerial imagery for the satellite layer everywhere USGS has none | Free (non-commercial) | None |
-| [Nominatim](https://nominatim.org) | Map search box place lookup | Free (1 req/s max, no autocomplete) | None |
+| [Nominatim](https://nominatim.org) | Search by name place lookup | Free (1 req/s max, no autocomplete) | None |
 | [NIFC WFIGS](https://data-nifc.opendata.arcgis.com) | Active wildfire perimeters, United States only | Free (quota shared across all consumers) | None |
 | [NASA FIRMS](https://earthdata.nasa.gov/firms) | Satellite fire detections from VIIRS and MODIS, worldwide, the last 48 hours | Free (public files, no quota) | None |
 | [NOAA HMS](https://www.ospo.noaa.gov/Products/land/hms.html) | Analyst-traced smoke plumes, North America | Free (public-domain files, no quota) | None |
@@ -57,7 +57,7 @@ A destination exists in Bluebird Forecast only if a volunteer mapped it and gave
 name. Unnamed summits are invisible to discovery, elevations come from the OSM
 `ele` tag and are absent or wrong wherever the tag is, and coverage is uneven
 by region in exactly the way volunteer mapping is uneven.
-[List search](USAGE.md#d-list-search) exists for that gap:
+[Coordinates](USAGE.md#e-coordinates) exists for that gap:
 whatever OSM does not know, you can paste.
 
 A drawn area is searched in Bluebird Forecast's own copy of OpenStreetMap
@@ -804,6 +804,57 @@ new data:
   against 3. It also replaced the low answer under a low deck with the cirrus
   above it, and ECMWF hits under ceilings below 3,000 ft fell from 15 to 10 of
   20 (within one level spacing). A low deck is the question a summit asks.
+
+### Cloud top
+
+Each hour also carries the deck's **top**, so [the score](#the-score) can
+tell a summit inside the cloud from one standing clear above it. It rides the
+hourly series as `cloud_top_ft` and has no aggregate column. The walk that found the deck carries on up the same column:
+
+1. Saturated points are passed over, and so are levels that answered null.
+2. The first answered point under 95 % above the deck is where the layer ends.
+   Between it and the last saturated point below it, the height is
+   interpolated linearly in humidity, the way the base is.
+3. A column saturated up to 300 hPa reads the deck's ceiling, 30,066 ft. So
+   does a dry column, where the top and the base are both the ceiling.
+4. A layer whose only points above it answered null reads the height of its
+   last saturated point.
+
+Only the lowest layer is seen. A second deck above a dry gap is not this
+layer's top, so the walk stops at the gap. The top is null wherever the deck
+is: an archive hour, or a column with no level answered. Compare the top with
+the **Elevation (ft)** column: a summit above it stands clear of the layer.
+
+The caveats on the deck hold for the top as well, and one weighs more: the
+levels above 850 hPa stand 1,100 to 2,000 m apart, so the top of a layer that
+ends between two of them is interpolated rather than seen.
+
+## The score
+
+The Bluebird score is the app's own arithmetic over the forecast, not a number
+any provider publishes. It is worked out in your browser from the hours an
+analysis already fetched, so it costs no request and it changes the moment a
+forecast does. [Bluebird Score](BLUEBIRD_SCORE.md) is the whole rule: what
+each reading costs, how daylight and the trip length pick the hours, and
+sixteen examples worked through.
+
+In short, every daylight hour starts at 100 and loses points for cloud, wind,
+cold or heat, precipitation and poor air. A serious problem takes 70 and a
+dangerous one all 100. The score is the average of the best stretch of
+daylight as long as your trip, 8 hours unless you pick another.
+
+What it inherits from the data on this page:
+
+- **Visibility is the cloud deck's caveats again.** The deck and its top are
+  found on pressure levels that stand 1,100 to 2,000 m apart above 850 hPa
+  ([Cloud deck](#cloud-deck)), so a thin layer between two levels can be
+  missed, and the top of one that ends between them is interpolated.
+- **An archive window has no cloud deck**, so visibility costs its hours
+  nothing and reads `N/A` on a card.
+- **Air quality reaches about five days** ([Air quality](#air-quality)), so
+  the hours past that are scored without it.
+- **Wind and temperature are the free air at the destination's elevation**
+  ([Open-Meteo](#open-meteo)), the same numbers the table prints.
 
 ## Nominatim
 

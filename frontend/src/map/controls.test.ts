@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 // carry the few members of the library's markup the module dresses: each
 // control's container and the buttons in it, by class. Hoisted, because
 // `vi.mock` runs before the imports.
-const { fakeElement } = vi.hoisted(() => {
+const { fakeElement, fakeDocument } = vi.hoisted(() => {
   type Fake = {
     classes: Set<string>
     classList: { add: (...c: string[]) => void; toggle: (c: string, on: boolean) => void; remove: (c: string) => void }
@@ -27,7 +27,25 @@ const { fakeElement } = vi.hoisted(() => {
     }
     return el
   }
-  return { fakeElement }
+  // Just enough of a document to build the credit line's mark in node.
+  type Node = { tag: string; attrs: Record<string, string>; classes: Set<string>; textContent: string; children: Node[] }
+  const fakeDocument = () => ({
+    createElement: (tag: string) => {
+      const classes = new Set<string>()
+      const node = {
+        tag,
+        attrs: {} as Record<string, string>,
+        classes,
+        textContent: '',
+        children: [] as Node[],
+        classList: { add: (...c: string[]) => c.forEach((x) => classes.add(x)) },
+        setAttribute: (k: string, v: string) => void (node.attrs[k] = v),
+        append: (...n: Node[]) => void node.children.push(...n),
+      }
+      return node
+    },
+  })
+  return { fakeElement, fakeDocument }
 })
 vi.mock('maplibre-gl', () => {
   class Control {
@@ -37,6 +55,14 @@ vi.mock('maplibre-gl', () => {
   return {
     AttributionControl: class extends Control {
       _compactButton = fakeElement('maplibregl-ctrl-attrib-button')
+      // The credits' own line, and what was stood before it.
+      _innerContainer = {
+        ahead: [] as unknown[],
+        ownerDocument: fakeDocument(),
+        before(...nodes: unknown[]) {
+          this.ahead.push(...nodes)
+        },
+      }
     },
     GeolocateControl: class extends Control {
       constructor(options?: Record<string, unknown>) {
@@ -66,6 +92,7 @@ import {
   TerrainControl,
   addAttribution,
   addControls,
+  creditMark,
   placeControl,
   withOpenMeteo,
 } from './controls'
@@ -225,12 +252,39 @@ describe('addAttribution', () => {
     }
   })
 
+  // The app's mark leads the line at both widths (record 0405): before the
+  // credits, which the library rewrites, so a new source's credit keeps it.
+  it("stands the app's mark before the credits", () => {
+    for (const compact of [true, false]) {
+      const { map } = stub()
+      const control = addAttribution(map, compact) as unknown as { _innerContainer: { ahead: { classes: Set<string> }[] } }
+      expect(control._innerContainer.ahead).toHaveLength(1)
+      for (const c of roleOf(MAP_CREDIT.mark)) expect(control._innerContainer.ahead[0].classes.has(c), c).toBe(true)
+    }
+  })
+
   // The same line at a desk, spelled out rather than folded.
   it('carries the Open-Meteo credit spelled out as well as compact', () => {
     const { map, added } = stub()
     const control = addAttribution(map, false) as unknown as { options: { customAttribution: string[] } }
     expect(control.options.customAttribution).toContain(OPEN_METEO_ATTRIBUTION)
     expect(added.map(([, , at]) => at)).toEqual(['bottom-right'])
+  })
+})
+
+// The mark itself: the logo and the name in their roles, out of a screen
+// reader's hearing, which has the name from the title and the card.
+describe('creditMark', () => {
+  it('builds the logo and the name, hidden from a screen reader', () => {
+    type Node = { tag: string; attrs: Record<string, string>; classes: Set<string>; textContent: string; children: Node[] }
+    const mark = creditMark(fakeDocument() as unknown as Document) as unknown as Node
+    expect(mark.attrs['aria-hidden']).toBe('true')
+    const [logo, word] = mark.children
+    expect(logo.tag).toBe('img')
+    expect(logo.attrs.alt).toBe('')
+    for (const c of roleOf(MAP_CREDIT.logo)) expect(logo.classes.has(c), c).toBe(true)
+    expect(word.textContent).toBe('Bluebird Forecast')
+    for (const c of roleOf(MAP_CREDIT.word)) expect(word.classes.has(c), c).toBe(true)
   })
 })
 

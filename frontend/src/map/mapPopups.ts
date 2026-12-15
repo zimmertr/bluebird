@@ -45,6 +45,7 @@
  * is how this stays the one place, the way `styles.ts` is for the app's looks.
  */
 import { Popup } from 'maplibre-gl'
+import { enterPopup, leaveOnRemove, removeInstantly } from './popupMotion'
 import type * as maplibregl from 'maplibre-gl'
 import { mapCursor, pointTargetsToAsk, rankedTargets, type MapTarget } from '../utils/mapClick'
 import {
@@ -138,6 +139,13 @@ export interface MapPopupTarget {
    * hand.
    */
   holdsCursor?: () => boolean
+  /**
+   * Told which of its features the pointer is over while the target is the
+   * one a click there would go to, and null once it is not, so the target can
+   * light what a click would open: an area's outline widens (record 0384).
+   * Read on the same move, and by the same rank, as the cursor.
+   */
+  hover?: (feature: maplibregl.MapGeoJSONFeature | null) => void
 }
 
 export type { MapPoint } from '../utils/pointReadout'
@@ -451,7 +459,14 @@ export function mountMapPopups(
   })
   map.on('mouseout', () => {
     resting = null
+    hoverOn(null)
   })
+
+  // Tell each target that lights what it would open whether it is the one a
+  // click here goes to, and with which of its features.
+  function hoverOn(top: { target: MapTarget; feature: maplibregl.MapGeoJSONFeature } | null) {
+    for (const t of targets) if (t.hover) t.hover(top?.target === t.target ? top.feature : null)
+  }
 
   function decideCursor(point: maplibregl.Point, lngLat: maplibregl.LngLat, dragging: boolean) {
     const seq = ++moveSeq
@@ -459,11 +474,17 @@ export function mountMapPopups(
     const canvas = map.getCanvas()
     if (dragging) {
       canvas.style.cursor = ''
+      hoverOn(null)
       return
     }
     const drawing = controller.inputs.drawing
-    const cursor = mapCursor(drawing, targetsAt(point).under)
+    const { under, features } = targetsAt(point)
+    const cursor = mapCursor(drawing, under)
     canvas.style.cursor = cursor
+    const [first] = rankedTargets(drawing, under)
+    const owner = targets.find((t) => t.target === first)
+    const feature = owner?.layers.map((id) => features.find((f) => f.layer.id === id)).find((f) => f !== undefined)
+    hoverOn(owner && feature ? { target: owner.target, feature } : null)
     if (cursor !== '' || drawing) return
     const live = pointsOn()
     if (live.length === 0) return
@@ -567,6 +588,9 @@ export function mountMapPopups(
     popup.getElement()?.querySelector('.maplibregl-popup-content')?.classList.add(...POPUP_FACE.split(' '))
     // Optional: a test's stub element takes no listeners.
     popup.getElement()?.addEventListener?.('wheel', wheelOver, { passive: false })
+    // It comes and goes as a menu does (record 0415).
+    enterPopup(popup.getElement())
+    leaveOnRemove(popup)
     board.track(popup, owner)
     return popup
   }
@@ -677,12 +701,23 @@ export function mountMapPopups(
       const chrome = (el?.offsetHeight ?? 0) - (body?.offsetHeight ?? 0)
       const content = body ? bodyContentHeight(body) : 0
       const width = widthRange(popup)
-      const range = dragBodyRange(regionNow(), chrome, content, roomOf(popup)?.height)
+      const region = regionNow()
+      const drag = dragBodyRange(region, chrome, content, roomOf(popup)?.height)
       // Optional: a test's stub popup has no place on the map.
       const at = popup.getLngLat?.()
-      if (!el || !at) return { width, body: range, clear: (w, b) => ({ width: w, body: b }) }
+      if (!el || !at) return { width, body: drag, clear: (w, b) => ({ width: w, body: b }) }
       const marker = map.project(at)
       const anchor: PopupSide = popup.options?.anchor === 'bottom' ? 'bottom' : 'top'
+      // A body that stands taller than the drag's most keeps as the most
+      // whatever of it stands on the map. The app caps an opening body by the
+      // map's edge alone, where the drag's range keeps the fit's breath from
+      // that edge: eight pixels apart, so a card opened at the cap shrank on
+      // the first move of a drag that asked it to grow (found when the
+      // score's section made a ranked card that tall, record 0359).
+      const past =
+        anchor === 'top' ? marker.y + el.offsetHeight - region.bottom : region.top - (marker.y - el.offsetHeight)
+      const stood = Math.max(0, (body?.offsetHeight ?? 0) - Math.max(0, past))
+      const range = { min: drag.min, max: Math.max(drag.max, stood) }
       // What the card stands over already is not the drag's to clear.
       const stands = figureOf(marker, { width: el.offsetWidth, height: el.offsetHeight }, anchor)
       const ahead = obstacles(avoid).filter(
@@ -792,7 +827,8 @@ export function mountMapPopups(
       if (capped !== null) card = measure()
       const placed = placePopup(point, card, region, standing)
       if (placed.anchor !== 'top') {
-        popup.remove()
+        // Built again on its other side, not closed: nothing fades.
+        removeInstantly(popup)
         popup = build('bottom')
         applyCap()
       }

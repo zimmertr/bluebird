@@ -103,7 +103,7 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
 
   // Centring a row opens its card on the marker, which says where the marker is.
   await page.getByRole('button', { name: `Center map on ${DESTINATION_NAMES[0]}` }).click()
-  const popups = page.locator('.maplibregl-popup')
+  const popups = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   // Every popup is a card since #738, so the destination's is the one that
   // names it.
   const card = popups.filter({ hasText: DESTINATION_NAMES[0] })
@@ -128,16 +128,16 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   await expect(popups).toHaveCount(0)
 
   // The marker inside the fire takes the click. Its card carries the fire as
-  // a section over the forecast, folded to its heading since an analysis
-  // exists (TJ, 2026-11-04), on the amber band behind the table's mark, a
-  // fire at a destination being a warning.
+  // a section over the forecast, both folded to their headings since an
+  // analysis exists (TJ, 2026-11-04; record 0393), the fire on the amber band
+  // behind the table's mark, a fire at a destination being a warning.
   await page.mouse.click(marker.x, marker.y)
   await expect(card).toHaveCount(1)
   await expect(card).toContainText(DESTINATION_NAMES[0])
   await expect(popups).toHaveCount(1)
   await expect(card.getByText('Active wildfire: Probe Fire', { exact: true })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'false')
-  await expect(card.getByRole('button', { name: 'Forecast', exact: true })).toHaveAttribute('aria-expanded', 'true')
+  await expect(card.getByRole('button', { name: 'Forecast', exact: true })).toHaveAttribute('aria-expanded', 'false')
   const heading = card.getByRole('button', { name: 'Active wildfire', exact: true }).locator('..')
   await expect(heading).toContainText('⚠️')
   // The warning band is the amber laid over the plain band the forecast's
@@ -162,6 +162,18 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   await expect(popups.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'false')
   await expect(popups.getByRole('link', { name: /NIFC/ })).toBeVisible()
   expect(tabs).toEqual([])
+
+  // A press on the name, well clear of the arrow, opens the section, and its
+  // rows stand inside the card's view once it has slid open (record 0420).
+  const fire = popups.getByRole('button', { name: 'Active wildfire', exact: true })
+  await fire.locator('..').click({ position: { x: 90, y: 18 } })
+  await expect(fire).toHaveAttribute('aria-expanded', 'true')
+  const under = () =>
+    popups.locator('[data-popup-body]').evaluate((body) => {
+      const section = body.querySelector('[data-section-body]')!.getBoundingClientRect()
+      return section.height > 0 ? Math.round(section.bottom - body.getBoundingClientRect().bottom) : 1
+    })
+  await expect.poll(under).toBeLessThanOrEqual(0)
 })
 
 // A phone has no hover, so a closure's popup opened on nothing there until a
@@ -220,7 +232,7 @@ test.describe('on a phone', () => {
     const canvas = await page.locator('.maplibregl-canvas').boundingBox()
     expect(canvas).not.toBeNull()
     const middle = { x: canvas!.x + canvas!.width / 2, y: canvas!.y + canvas!.height / 2 }
-    const popups = page.locator('.maplibregl-popup')
+    const popups = page.locator('.maplibregl-popup:not([data-popup-leaving])')
 
     // Off the line, on the closed ground. Retried, because a tap counts only
     // once both layers have drawn, which nothing on the page announces.
@@ -272,7 +284,7 @@ test.describe('on a phone', () => {
       els.map((el) => el.getBoundingClientRect()).map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })),
     )
     const rows = Math.max(...overlays.filter((r) => r.top < canvas.y + canvas.height / 2).map((r) => r.bottom))
-    const popups = page.locator('.maplibregl-popup')
+    const popups = page.locator('.maplibregl-popup:not([data-popup-leaving])')
 
     await expect(async () => {
       await page.touchscreen.tap(canvas.x + canvas.width / 2, rows + 30)

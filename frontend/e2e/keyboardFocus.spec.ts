@@ -19,7 +19,7 @@ async function tabUntil(page: Page, name: string) {
 async function analyzeFromTheKeyboard(page: Page) {
   await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  const analyze = page.getByRole('button', { name: 'Analyze' })
+  const analyze = page.getByRole('button', { name: 'Analyze', exact: true })
   await analyze.focus()
   await page.keyboard.press('Enter')
   // The tests read a row's links and Tab through its controls, so not
@@ -31,7 +31,9 @@ async function analyzeFromTheKeyboard(page: Page) {
 test('the keyboard comes back to Analyze after a run', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   const analyze = await analyzeFromTheKeyboard(page)
-  // Disabled under the press while the run was up, and handed back after.
+  // Disabled under the press while the run was up, and handed back after,
+  // though the report closes the panel (record 0356): the button pressed is
+  // still on the map.
   await expect(analyze).toBeFocused()
 })
 
@@ -60,15 +62,26 @@ test('the drawer leaves the Tab order when it closes, and each way through hands
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  const close = page.getByRole('button', { name: 'Close controls' })
-  await close.focus()
+  // The card shuts from the button that opened it, the search pill's left
+  // end, which stays and keeps the keyboard as a disclosure does (PR 1048).
+  const card = page.locator('aside')
+  const open = page.getByRole('button', { name: /^Open controls/ })
+  await open.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('aside')).toHaveAttribute('inert', '')
-  const open = page.getByRole('button', { name: 'Open controls' })
+  // Shut, the card hides everything, so none of it is a Tab stop (record
+  // 0363).
+  await expect(card).toBeHidden()
   await expect(open).toBeFocused()
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
   await page.keyboard.press('Enter')
-  await expect(page.locator('aside')).not.toHaveAttribute('inert')
-  await expect(close).toBeFocused()
+  await expect(card).toBeVisible()
+  await expect(open).toBeFocused()
+  await expect(open).toHaveAttribute('aria-expanded', 'true')
+  // A keyboard inside the card goes back to the button as it shuts.
+  await card.getByRole('button', { name: /^Metrics/ }).focus()
+  await open.dispatchEvent('click')
+  await expect(card).toBeHidden()
+  await expect(open).toBeFocused()
 })
 
 test('the first Tab offers the skip link, which shows and lands on the main landmark', async ({ page }) => {

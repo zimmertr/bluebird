@@ -59,7 +59,7 @@ export function demoMessageList(limits: {
 /**
  * The panel's messages as the app hands them down, with the demonstration in
  * place of the reader's own while the Messages card holds the list (`held`):
- * the pair above, the count and the badge's red from them, and Analyze greyed
+ * the pair above, the count and its error mark from them, and Analyze greyed
  * by the blocker. The rest of the object stays the reader's, so the fields
  * the panel's sections read (the ring's readout, the model picker's state)
  * do not move under the card. A × takes its line out of the demonstration

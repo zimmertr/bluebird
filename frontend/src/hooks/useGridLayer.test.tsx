@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { type GridLayerInputs, useGridLayer } from './useGridLayer'
 import type { ForecastGridInputs } from './useForecastGrid'
-import { analyzedSnapshot, forecastModel, resultRow } from '../testSupport/fixtures'
+import { analyzedSnapshot, forecastModel, resultRow, series } from '../testSupport/fixtures'
 import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { GRID_REACH_DEFAULT_FRAC } from '../utils/forecastGrid/forecastGrid'
 
@@ -33,6 +33,8 @@ function inputs(over: Partial<GridLayerInputs> = {}): GridLayerInputs {
     analyzed: REPORT,
     universe: FIELD,
     sortBy: 'precip_total_in',
+    byScore: false,
+    tripHours: 8,
     forecastModel: 'gfs_seamless',
     forecastModels: MODELS,
     forecastTimes: TIMES,
@@ -143,6 +145,26 @@ describe('useGridLayer', () => {
     expect(last().enabled).toBe(true)
     status = 'failed'
     expect(renderHook(() => useGridLayer(inputs({ sortBy: 'aqi_avg' }))).result.current.gridFailed).toBe(false)
+  })
+
+  // The score paints from the cells the grid holds (record 0370): switching
+  // the ranking to it and back changes what is painted and nothing the fetch
+  // is keyed on.
+  it('paints the score from the held cells and fetches nothing for it', () => {
+    const hours = [resultRow({ series: series({ temp_f: [50, 51] }) })]
+    const { result, rerender } = renderHook((p: GridLayerInputs) => useGridLayer(p), {
+      initialProps: inputs({ universe: hours }),
+    })
+    const metric = last()
+    rerender(inputs({ universe: hours, byScore: true }))
+    const score = last()
+    expect(result.current.gridOffered).toBe(true)
+    expect(Array.isArray(result.current.gridCells)).toBe(true)
+    for (const key of ['enabled', 'field', 'window', 'model', 'times', 'pitchKm', 'reachFrac', 'analysisSeq'] as const) {
+      expect(score[key]).toBe(metric[key])
+    }
+    // A field with no hours has no score to paint.
+    expect(renderHook(() => useGridLayer(inputs({ byScore: true }))).result.current.gridOffered).toBe(false)
   })
 
   it('cues the legend while loading and says when it failed, only while on', () => {

@@ -103,7 +103,7 @@ test('an open radar card follows the player at one width', async ({ page }) => {
     })
     .toBe('pointer')
   await page.mouse.click(at.x + 2, at.y + 2)
-  const card = page.locator('.maplibregl-popup')
+  const card = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(card.getByText('Very heavy precipitation')).toBeVisible()
   const first = await settled(card)
 

@@ -3,7 +3,7 @@ import { IconClose } from '../components/icons'
 import {
   BUTTON_ACCENT,
   BUTTON_SECONDARY,
-  ICON_CLOSE_BUTTON,
+  ICON_DISMISS,
   LAYER,
   PROSE,
   TEXT,
@@ -371,8 +371,8 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className={PROSE.heading}>{step.title}</h2>
-          <button type="button" onClick={onEnd} aria-label="End tutorial" className={ICON_CLOSE_BUTTON}>
-            <IconClose />
+          <button type="button" onClick={onEnd} aria-label="End tutorial" className={ICON_DISMISS.button}>
+            <IconClose size={ICON_DISMISS.glyph} />
           </button>
         </div>
         <p id={textId} className={PROSE.body}>{step.text}</p>

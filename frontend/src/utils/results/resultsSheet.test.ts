@@ -33,7 +33,12 @@ import {
   transportStandPx,
   legendBottomPx,
   legendMaxCss,
+  legendRowsPx,
+  CARD_OPEN_ROW_VARS,
+  CARD_CHIPS_RISE_PX,
   CHIP_MENU_GAP_PX,
+  DESK_CARD_W_PX,
+  LEGEND_BESIDE_CARD_TRANSPORT_PX,
   LEGEND_BESIDE_TRANSPORT_PX,
   LEGEND_CARD_W_PX,
   MAP_EDGE_INSET_PX,
@@ -55,6 +60,10 @@ import { SHEET_SNAP_PX } from '../sheetDrag'
 // tools/eslint/checks/app.js.
 import stylesSource from '../../styles.ts?raw'
 import transportSource from '../../components/TimelineTransport.tsx?raw'
+
+// What `legendMaxCss` reads off the rows, with the shut card's two rows and line as the fallbacks.
+const ROWS = `var(--legend-rows, ${MAP_ROWS_PX}px)`
+const LINE = `var(--legend-line, ${LEGEND_BESIDE_TRANSPORT_PX}px)`
 
 describe('sheetHeightPx', () => {
   it('is the header alone while the results are collapsed', () => {
@@ -100,7 +109,7 @@ describe('the map chrome anchors', () => {
   // 32px pill row, 12px between and the 32px chip row. Their sum is what every
   // anchor under them reads, a desk's legend card included (#714).
   it('ends the rows where the role\'s four numbers do, at both widths', () => {
-    expect(stylesSource).toContain("row: `relative h-8 ${YIELD_EMPTY}`")
+    expect(stylesSource).toContain("row: `relative z-20 h-8 ${YIELD_EMPTY}`")
     expect(stylesSource).toContain("chips: `flex h-8 items-center gap-1.5 ${YIELD_EMPTY}`")
     expect(MAP_ROWS_PX).toBe(12 + 32 + 12 + 32)
     // The phone's resting reserve keeps the column it was measured with.
@@ -113,20 +122,20 @@ describe('the map chrome anchors', () => {
   // stack kept.
   it('caps a desk\'s legend card at the map under the rows, less the floor', () => {
     expect(CHIP_MENU_GAP_PX).toBe(4)
-    expect(legendMaxCss(0, false)).toBe(`calc(100cqh - ${MAP_ROWS_PX + CHIP_MENU_GAP_PX + LEGEND_GAP_PX}px)`)
+    expect(legendMaxCss(0, false)).toBe(`calc(100cqh - ${ROWS} - ${CHIP_MENU_GAP_PX + LEGEND_GAP_PX}px)`)
     expect(stylesSource).toContain('[container-type:size]')
   })
 
   // With the player on, the card clears its band only on a map narrow enough
   // for the centred bar to reach under it; wider, it keeps the plain gap.
   it('clears the player only where the bar reaches under the card', () => {
-    const base = MAP_ROWS_PX + CHIP_MENU_GAP_PX + LEGEND_GAP_PX
+    const base = CHIP_MENU_GAP_PX + LEGEND_GAP_PX
     const extra = TRANSPORT_BAND_PX - LEGEND_GAP_PX
     expect(legendMaxCss(0, true)).toBe(
-      `calc(100cqh - ${base}px - clamp(0px, (${LEGEND_BESIDE_TRANSPORT_PX}px - 100cqw) * 1000, ${extra}px))`,
+      `calc(100cqh - ${ROWS} - ${base}px - clamp(0px, (${LINE} - 100cqw) * 1000, ${extra}px))`,
     )
     expect(legendMaxCss(120, true)).toBe(
-      `calc(100cqh - ${base + 120}px - clamp(0px, (${LEGEND_BESIDE_TRANSPORT_PX}px - 100cqw) * 1000, ${extra}px))`,
+      `calc(100cqh - ${ROWS} - ${base + 120}px - clamp(0px, (${LINE} - 100cqw) * 1000, ${extra}px))`,
     )
     // The clamp is a step: evaluate it at a few map widths the way CSS would.
     const reserve = (mapW: number) => LEGEND_GAP_PX + Math.min(extra, Math.max(0, (LEGEND_BESIDE_TRANSPORT_PX - mapW) * 1000))
@@ -134,6 +143,20 @@ describe('the map chrome anchors', () => {
     expect(reserve(1648)).toBe(LEGEND_GAP_PX)
     expect(reserve(LEGEND_BESIDE_TRANSPORT_PX - 1)).toBe(TRANSPORT_BAND_PX)
     expect(reserve(737)).toBe(TRANSPORT_BAND_PX)
+  })
+
+  // Beside a desk's open controls card (records 0363 and 0389) the chip row
+  // is the map's first row, 44px higher, whatever the card's height, and the
+  // legend's card stands the controls card's reach further right, so the
+  // line it clears the player under moves out by twice that: 1672px. Shut,
+  // the rows are the two of a phone.
+  it('ends the rows at the chip row beside an open controls card', () => {
+    expect(CARD_CHIPS_RISE_PX).toBe(44)
+    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1672)
+    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX - LEGEND_BESIDE_TRANSPORT_PX).toBe(2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX))
+    expect(legendRowsPx(false)).toBe(MAP_ROWS_PX)
+    expect(legendRowsPx(true)).toBe(44)
+    expect(CARD_OPEN_ROW_VARS).toEqual({ '--legend-rows': '44px', '--legend-line': '1672px' })
   })
 
   // The line is where the bar's left edge stands one inset clear of the
@@ -480,8 +503,8 @@ describe('dockedMapFloorPx', () => {
   })
 
   // The one-line estimate holds until the bar is measured, and the bar's own
-  // height replaces it after: 85px beside the docked panel at 1024 with a
-  // three-digit Removed count (#714).
+  // height replaces it after: 85px, as it was beside the docked panel at
+  // 1024 with a three-digit Removed count (#714).
   it('counts the bar as measured once it is', () => {
     expect(dockedMapFloorPx(1, RESULTS_BAR_PX)).toBe(dockedMapFloorPx(1))
     expect(dockedMapFloorPx(1, 85) - dockedMapFloorPx(1)).toBe(85 - RESULTS_BAR_PX)

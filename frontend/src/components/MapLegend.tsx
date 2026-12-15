@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GridLayer } from '../hooks/useGridLayer'
 import type { MapOverlays } from '../hooks/useMapOverlays'
 import { useExit } from '../hooks/useExit'
-import { SEP, familyOf, metricLabel } from '../metrics'
+import { familyOf, metricLabel } from '../metrics'
 import type { SortBy } from '../types'
 import {
   ACCENT,
@@ -28,6 +28,7 @@ import {
 import BottomSheet from './BottomSheet'
 import { IconFireAge } from './icons'
 import { MenuButton } from './Menu'
+import { SCORE_COL } from '../utils/tableColumns'
 import { writeViewPrefs } from '../utils/viewPrefs'
 import { CLOSURE_ROW_LABELS, USFS_HREF, closureAreaSwatch, closureTrailSwatch } from '../utils/closures'
 import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_HREF, fireActivityLegendChips } from '../utils/fireActivity'
@@ -72,9 +73,12 @@ function legendSection({
   credit,
   swatch,
   ramp,
+  info,
 }: {
   label: string
   credit?: { href: string; name: string }
+  /** A control beside the name: the score key's (i) (record 0366). */
+  info?: ReactNode
   /** What sits at the right of a single-value row. */
   swatch?: ReactNode
   /** The strip and its numbers, for a section keyed on a scale. */
@@ -104,7 +108,16 @@ function legendSection({
   }
   return (
     <div className="flex flex-col gap-1">
-      {name}
+      {info ? (
+        // No gap: the (i)'s own box pads its glyph a space's width from the
+        // name, as the marker card's does (record 0387).
+        <div className="flex items-center">
+          {name}
+          {info}
+        </div>
+      ) : (
+        name
+      )}
       {/* The strip IS the grid its numbers sit in, so the whole key is one
           line: a band per column, so a tick lands on the boundary it names
           however wide the box is. `minmax(0,1fr)` rather than `1fr` — the last
@@ -158,6 +171,10 @@ function legendSection({
 export interface LegendInputs {
   /** The ranking, whose metric names the key. */
   sortBy: SortBy
+  /** The score ranks the field in place of `sortBy`, and names the key (record 0359). */
+  byScore?: boolean
+  /** The (i) beside the score's key, which opens what the score is (record 0366). */
+  scoreInfo?: ReactNode
   /** The markers' scale: the hourly one during playback, the window's otherwise. */
   markerScale: LabelledScale | null
   /** Whether the report's markers are on the map and coloured. */
@@ -192,7 +209,7 @@ export type LegendSectionSpec = Parameters<typeof legendSection>[0]
  * and, with a suffix of their own, the fire chips'.
  */
 export function legendSections(
-  { sortBy, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }: LegendInputs,
+  { sortBy, byScore = false, scoreInfo, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }: LegendInputs,
   smokeId: string,
 ): LegendSectionSpec[] {
   const {
@@ -206,8 +223,9 @@ export function legendSections(
     showSlope,
   } = overlays
   // The grid's states mean nothing under a ranking it cannot paint, so the
-  // grid neither keys the metric nor gets a row of its own then.
-  const gridShows = gridPaints(sortBy)
+  // grid neither keys the metric nor gets a row of its own then. The score
+  // it always can, scoring each cell as a destination is (record 0370).
+  const gridShows = byScore || gridPaints(sortBy)
   const gridPainted = gridShows && grid.gridPainted
   const gridCued = gridShows && grid.gridCued
   const gridFailed = gridShows && grid.gridFailed
@@ -237,7 +255,7 @@ export function legendSections(
   // left out while it stands.
   const metricKeyed =
     markerScale !== null && rankedFieldHasValue && (hasColoredMarkers || gridPainted || gridCued)
-  const snowKeyed = metricKeyed && familyOf(sortBy) === 'snow_depth'
+  const snowKeyed = metricKeyed && !byScore && familyOf(sortBy) === 'snow_depth'
   const sections: LegendSectionSpec[] = [
     // Keyed to the markers OR to the grid, because either can be
     // the only colored thing on screen: a live filter can empty
@@ -271,6 +289,9 @@ export function legendSections(
               undefined,
               markerScale.unit,
             ),
+            // Under the score the key is the score's, and so is its name
+            // (record 0359).
+            ...(byScore ? { label: SCORE_COL.label, info: scoreInfo } : {}),
             ...(snowKeyed ? { credit: { href: NOHRSC_HREF, name: 'NOHRSC' } } : {}),
             ramp: {
               css: snowKeyed ? snowRampCss() : scaleRampCss(markerScale),
@@ -487,8 +508,8 @@ export function legendSections(
                 {gridLegend.value}
                 {gridLegend.styleName !== undefined && (
                   <>
-                    {` ${SEP} `}
-                    {/* The style's name is the button that switches it, the
+                    {/* Apart from the spacing on space alone (PR 1048, task 9).
+                        The style's name is the button that switches it, the
                         one control in the legend (the maintainer, 2026-10-30). */}
                     <button
                       type="button"
@@ -558,7 +579,13 @@ interface MapLegendProps {
  * markers it explains. On a phone it is a bottom sheet (record 0136), shut
  * until asked for and never remembered, because a sheet covers the map.
  */
-export default function MapLegend({ sections, sheet, sheetLiftPx, timelineShown, initiallyOpen }: MapLegendProps) {
+export default function MapLegend({
+  sections,
+  sheet,
+  sheetLiftPx,
+  timelineShown,
+  initiallyOpen,
+}: MapLegendProps) {
   const [deskOpen, setDeskOpen] = useState(initiallyOpen)
   const [sheetOpen, setSheetOpen] = useState(false)
   const shown = sections.length > 0

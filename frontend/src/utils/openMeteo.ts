@@ -674,16 +674,6 @@ function asItems(data: unknown): HourlyPayload[] {
 export interface FetchWeatherOptions {
   signal?: AbortSignal
   onProgress?: (processed: number, total: number) => void
-  /**
-   * Every batch that has landed so far, as soon as it lands (#337, finding 2).
-   *
-   * `results` is the full-length array and `settled` says which of its entries
-   * are answers rather than holes: a `null` result means "no forecast for this
-   * location", which is a different thing from "not fetched yet", and a caller
-   * that could not tell them apart would rank a hole as a missing forecast.
-   * Both arrays are copies, so a caller may hold them.
-   */
-  onPartial?: (results: WeatherResult[], settled: boolean[]) => void
   // The pacer, a minutely resume or an outage retry is about to sleep this
   // many seconds, and why (`PaceReason`).
   onPace?: (seconds: number, reason?: PaceReason) => void
@@ -1046,21 +1036,56 @@ export function reduceCloud(
 // Whether this coordinate must be fetched rather than read from the cache: a
 // caller keeping columns needs the column of every place whose elevation is
 // still unknown, and the cache has none to give.
-function columnWanted(c: Coordinate, onColumn: FetchWeatherOptions['onColumn']): boolean {
+function columnWanted(c: Coordinate, onColumn: FetchForecastOptions['onColumn']): boolean {
   return onColumn !== undefined && c.elevation_ft == null
 }
 
-// Port of weather.fetch_weather_batch: cache first, then paced fetches for
-// the misses; any batch failure fails the whole fetch, unlike best-effort
-// AQI. What the failure MEANS is the caller's decision, via the error class.
-export async function fetchWeather(
+/** Which of the forecast host's two columns a fetch asks for. */
+export type ForecastPart = 'weather' | 'cloud'
+
+/** What `fetchForecast` answers: a weather and a cloud result per destination. */
+export interface ForecastFetch {
+  weather: WeatherResult[]
+  cloud: CloudResult[]
+}
+
+export interface FetchForecastOptions extends Omit<FetchWeatherOptions, 'onColumn'> {
+  /**
+   * Each coordinate's raw columns as they land (`FetchWeatherOptions.onColumn`),
+   * one call a part: a window crossing the archive boundary joins each part's
+   * hours on its own variables, so the two can be different payloads.
+   */
+  onColumn?: (index: number, column: HourlyPayload, part: ForecastPart) => void
+  /**
+   * The destinations whose answers have just landed, by index, with the
+   * results at those indexes: the cache hits first, at once, then each batch
+   * as it lands (record 0362). Every index is announced exactly once.
+   */
+  onBatch?: (at: readonly number[], weather: readonly WeatherResult[], cloud: readonly CloudResult[]) => void
+}
+
+/**
+ * The batch loop behind every forecast-host fetch: cache first, then paced
+ * requests for the misses, `BATCH_SIZE` places a request and at most
+ * `MAX_CONCURRENT_BATCHES` in flight. Port of weather.fetch_weather_batch.
+ * Any batch failure fails the whole fetch; what the failure MEANS is the
+ * caller's decision, via the error class.
+ *
+ * `parts` says which columns each request carries. An analysis asks for both
+ * in one request (record 0362): measured 2026-12-09 over 100 places and five
+ * days, one request of 25 variables answered as fast as the two it replaces
+ * (0.29 to 0.69 s against 0.27 to 0.52 s, warm), so a row's columns land
+ * together and the host's four open requests serve half as many requests.
+ * It also prices at 2.5 weighted calls a place against 2.6.
+ */
+async function fetchParts(
   destinations: readonly Coordinate[],
   startMs: number,
   endMs: number,
   {
     signal,
     onProgress,
-    onPartial,
+    onBatch,
     onPace,
     model,
     nowMs = Date.now(),
@@ -1068,9 +1093,13 @@ export async function fetchWeather(
     terrainElevation = false,
     onColumn,
     run = new RunBudget(),
-  }: FetchWeatherOptions,
-): Promise<WeatherResult[]> {
-  if (destinations.length === 0) return []
+  }: FetchForecastOptions,
+  want: Readonly<Record<ForecastPart, boolean>>,
+): Promise<ForecastFetch> {
+  const n = destinations.length
+  const weather: WeatherResult[] = new Array(n).fill(null)
+  const cloud: CloudResult[] = new Array(n).fill(null)
+  if (n === 0) return { weather, cloud }
 
   // Which endpoint answers, decided once for the whole fetch so the URLs, the
   // `models=` decision and the cache key cannot disagree. A window crossing the
@@ -1078,56 +1107,64 @@ export async function fetchWeather(
   // aggregation runs; `source` is part of the cache key, so its joined series is
   // a third answer at the same coordinates rather than either half.
   const source = windowSource(startMs, endMs, nowMs, windowLimits)
+  // The archive serves no pressure-level humidity: every level answers null
+  // under the unit `undefined` (measured 2026-11-13, as the winds were on
+  // 2026-09-13), so a window wholly in the archive has no cloud deck to read.
+  // Asking anyway spent the weather budget on nulls and held the analysis on
+  // `Retrieving cloud data…` for minutes on a long window (#849).
+  const parts = { weather: want.weather, cloud: want.cloud && source !== 'archive' }
+  const everyIndex = destinations.map((_, i) => i)
+  if (!parts.weather && !parts.cloud) {
+    onProgress?.(n, n)
+    onBatch?.(everyIndex, weather, cloud)
+    return { weather, cloud }
+  }
   const spans = fetchSpans(startMs, endMs, nowMs, windowLimits)
   const reduceOptions: ReduceOptions = { model, nowMs, windowLimits, terrainElevation }
+  const variables = [...(parts.weather ? HOURLY_VARIABLES : []), ...(parts.cloud ? CLOUD_VARIABLES : [])]
 
-  const results: WeatherResult[] = new Array(destinations.length).fill(null)
-  // Which entries of `results` are answers. A cache hit is settled the moment
-  // it is read; a miss becomes settled when its batch lands.
-  const settled: boolean[] = new Array(destinations.length).fill(false)
+  // A destination is a hit only when every part asked for is held. A caller
+  // keeping columns skips the cache for places with no elevation, so their
+  // column is always in hand (`FetchWeatherOptions.onColumn`).
   const missIdx: number[] = []
+  const hitIdx: number[] = []
   destinations.forEach((c, i) => {
-    const hit = columnWanted(c, onColumn)
-      ? undefined
-      : cacheGet(cacheKey('weather', c, startMs, endMs, model, terrainElevation, source))
-    if (hit === undefined) missIdx.push(i)
-    else {
-      results[i] = hit === NO_DATA ? null : (hit as WeatherResult)
-      settled[i] = true
+    if (columnWanted(c, onColumn)) {
+      missIdx.push(i)
+      return
     }
+    const wx = parts.weather ? cacheGet(cacheKey('weather', c, startMs, endMs, model, terrainElevation, source)) : NO_DATA
+    const cl = parts.cloud ? cacheGet(cacheKey('cloud', c, startMs, endMs, model, terrainElevation, source)) : NO_DATA
+    if (wx === undefined || cl === undefined) {
+      missIdx.push(i)
+      return
+    }
+    weather[i] = wx === NO_DATA ? null : (wx as WeatherResult)
+    cloud[i] = cl === NO_DATA ? null : (cl as CloudResult)
+    hitIdx.push(i)
   })
-  const misses = missIdx.map((i) => destinations[i])
-  let processed = destinations.length - misses.length
-  if (processed > 0) onProgress?.(processed, destinations.length)
-  if (misses.length === 0) return results
-
-  const chunks = chunked(misses, BATCH_SIZE)
-  // Where each chunk's rows belong in `results`. The chunks are contiguous
-  // slices of `misses`, and `missIdx` is what maps a miss back to its
-  // destination, so this is the one place the two are lined up.
-  const chunkStart: number[] = []
-  for (let i = 0, at = 0; i < chunks.length; i++) {
-    chunkStart.push(at)
-    at += chunks[i].length
+  let processed = hitIdx.length
+  if (processed > 0) {
+    onProgress?.(processed, n)
+    onBatch?.(hitIdx, hitIdx.map((i) => weather[i]), hitIdx.map((i) => cloud[i]))
   }
+  if (missIdx.length === 0) return { weather, cloud }
 
-  const tasks = chunks.map((chunk, chunkIndex) => async (): Promise<WeatherResult[]> => {
+  const chunks = chunked(missIdx, BATCH_SIZE)
+  const tasks = chunks.map((at) => async (): Promise<void> => {
+    const chunk = at.map((i) => destinations[i])
     const perSpan: HourlyPayload[][] = []
     for (const span of spans) {
-      // Fifteen variables, not the backend's fourteen: the browser also asks
-      // for wind direction, which only the map's playback arrows use. The count
-      // is read off the list rather than written again, because the two must
-      // move together and the weight is what a drift would silently get wrong.
-      // At fifteen the factor is 1.5 — max(1, vars x models/10) — where every
-      // set before the level temperatures (#443) rode inside the floor of 1.
-      // The model count is spelled here rather than defaulted, because this is
-      // where `models=` is built: a request naming more than one model returns
-      // a series per model and costs that multiple.
-      //
       // One booking per SPAN, each priced on its own hours: two requests are
       // two answers, so a spanning window spends twice, and pricing it on the
       // whole window would bill the archive half's months for the forecast
-      // half too. `askSources` books it on each paced source it asks.
+      // half too. `askSources` books it on each paced source it asks. The
+      // variable count is read off the lists rather than written again,
+      // because the request and its price must move together, and the model
+      // count is spelled here because this is where `models=` is built: a
+      // request naming more than one model returns a series per model and
+      // costs that multiple. The cloud variables spend the WEATHER budget,
+      // because Open-Meteo meters per host (measured 2026-10-21, record 0203).
       const data = await askSources({
         endpoint: span.archive ? 'archive' : 'forecast',
         params: {
@@ -1139,20 +1176,22 @@ export async function fetchWeather(
           // 2026-09-12), so forwarding the picker's model there would be answered
           // silently by something else.
           ...(span.archive ? {} : { models: model }),
-          hourly: HOURLY_VARIABLES.join(','),
+          hourly: variables.join(','),
           // Whole seconds rather than ISO text. See `parseTs` for the
           // measurement and for why the string arm stays.
           timeformat: 'unixtime',
-          temperature_unit: 'fahrenheit',
-          wind_speed_unit: 'mph',
-          precipitation_unit: 'inch',
+          // Humidity has one unit, so these change nothing about the cloud
+          // variables and are sent only with the weather's.
+          ...(parts.weather
+            ? { temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch' }
+            : {}),
           start_hour: utcHour(span.startMs),
           end_hour: utcHour(span.endMs),
           timezone: 'UTC',
         },
         signal,
         budget: weatherBudget,
-        weight: callWeight(chunk.length, span.startMs, span.endMs, HOURLY_VARIABLES.length, 1),
+        weight: callWeight(chunk.length, span.startMs, span.endMs, variables.length, 1),
         locations: chunk.length,
         run,
         onPace,
@@ -1171,33 +1210,58 @@ export async function fetchWeather(
       }
       perSpan.push(items)
     }
-    const chunkResults = chunk.map((c, j): WeatherResult => {
-      const column = joinHours(perSpan.map((items) => items[j]))
-      onColumn?.(missIdx[chunkStart[chunkIndex] + j], column)
-      return reduceWeather(column, c, startMs, endMs, reduceOptions)
+    chunk.forEach((c, j) => {
+      const i = at[j]
+      const answers = perSpan.map((items) => items[j])
+      if (parts.weather) {
+        const column = joinHours(answers)
+        onColumn?.(i, column, 'weather')
+        weather[i] = reduceWeather(column, c, startMs, endMs, reduceOptions)
+      }
+      if (parts.cloud) {
+        const column = joinHours(answers, CLOUD_VARIABLES)
+        onColumn?.(i, column, 'cloud')
+        cloud[i] = reduceCloud(column, c, startMs, endMs, reduceOptions)
+      }
     })
     processed += chunk.length
-    onProgress?.(processed, destinations.length)
-    // Land this batch in the full-length array before announcing it, so the
-    // caller sees rows rather than a count (#337, finding 2). The same writes
-    // used to happen after every batch had returned; doing them here is the
-    // whole change, because each index is written exactly once either way.
-    if (onPartial) {
-      chunkResults.forEach((r, j) => {
-        const at = missIdx[chunkStart[chunkIndex] + j]
-        results[at] = r
-        settled[at] = true
-      })
-      onPartial([...results], [...settled])
-    }
-    return chunkResults
+    onProgress?.(processed, n)
+    onBatch?.(at, at.map((i) => weather[i]), at.map((i) => cloud[i]))
   })
 
-  const fetched = (await pooled(tasks, MAX_CONCURRENT_BATCHES, signal)).flat()
-  missIdx.forEach((i, j) => {
-    results[i] = fetched[j]
-  })
-  return results
+  await pooled(tasks, MAX_CONCURRENT_BATCHES, signal)
+  return { weather, cloud }
+}
+
+/**
+ * An analysis's forecasts: the weather and the cloud column for every
+ * destination, both in one request a batch (record 0362), so a row's two
+ * columns land together.
+ */
+export function fetchForecast(
+  destinations: readonly Coordinate[],
+  startMs: number,
+  endMs: number,
+  options: FetchForecastOptions,
+): Promise<ForecastFetch> {
+  return fetchParts(destinations, startMs, endMs, options, { weather: true, cloud: true })
+}
+
+/** The weather alone, for the forecast grid and the compared models, which read no cloud from it. */
+export async function fetchWeather(
+  destinations: readonly Coordinate[],
+  startMs: number,
+  endMs: number,
+  { onColumn, ...options }: FetchWeatherOptions,
+): Promise<WeatherResult[]> {
+  const parts = await fetchParts(
+    destinations,
+    startMs,
+    endMs,
+    { ...options, onColumn: onColumn && ((i, column) => onColumn(i, column)) },
+    { weather: true, cloud: false },
+  )
+  return parts.weather
 }
 
 export type FetchCloudOptions = Pick<
@@ -1205,108 +1269,25 @@ export type FetchCloudOptions = Pick<
   'signal' | 'onPace' | 'model' | 'nowMs' | 'windowLimits' | 'terrainElevation' | 'onColumn' | 'onProgress' | 'run'
 >
 
-// The cloud column (#117, #670): the weather fetch's twin over the same endpoints,
-// spans, pacer and cache, asking for the cloud variables alone. A request of
-// its own rather than nine more variables on the weather one, so the weather
-// request, its cache and the vector-pinned weather inputs stay as they are;
-// every analysis makes both (#683).
-//
-// Fails the way the weather fetch fails: the column is part of every report,
-// and a ranking by cloud with no cloud in it is not a ranking.
+/**
+ * The cloud column alone (#117, #670), for the forecast grid, which asks it
+ * apart from the weather. An analysis asks both at once (`fetchForecast`).
+ * A window wholly in the archive asks nothing and answers nulls.
+ */
 export async function fetchCloud(
   destinations: readonly Coordinate[],
   startMs: number,
   endMs: number,
-  {
-    signal,
-    onPace,
-    model,
-    nowMs = Date.now(),
-    windowLimits = FALLBACK_WINDOW_LIMITS,
-    terrainElevation = false,
-    onColumn,
-    onProgress,
-    run = new RunBudget(),
-  }: FetchCloudOptions,
+  { onColumn, ...options }: FetchCloudOptions,
 ): Promise<CloudResult[]> {
-  if (destinations.length === 0) return []
-  const source = windowSource(startMs, endMs, nowMs, windowLimits)
-  // The archive serves no pressure-level humidity: every level answers null
-  // under the unit `undefined` (measured 2026-11-13, as the winds were on
-  // 2026-09-13), so a window wholly in the archive has no cloud deck to read.
-  // Asking anyway spent the weather budget on nulls and held the analysis on
-  // `Retrieving cloud data…` for minutes on a long window (#849).
-  if (source === 'archive') {
-    onProgress?.(destinations.length, destinations.length)
-    return new Array(destinations.length).fill(null)
-  }
-  const spans = fetchSpans(startMs, endMs, nowMs, windowLimits)
-  const reduceOptions: ReduceOptions = { model, nowMs, windowLimits, terrainElevation }
-
-  const results: CloudResult[] = new Array(destinations.length).fill(null)
-  const missIdx: number[] = []
-  destinations.forEach((c, i) => {
-    const hit = columnWanted(c, onColumn)
-      ? undefined
-      : cacheGet(cacheKey('cloud', c, startMs, endMs, model, terrainElevation, source))
-    if (hit === undefined) missIdx.push(i)
-    else results[i] = hit === NO_DATA ? null : (hit as CloudResult)
-  })
-  const misses = missIdx.map((i) => destinations[i])
-  if (misses.length === 0) return results
-  // Counted like the weather's, cache hits first, so the tail label can say
-  // how far the column has come rather than standing still (#849).
-  let processed = destinations.length - misses.length
-
-  const tasks = chunked(misses, BATCH_SIZE).map((chunk, chunkIndex) => async (): Promise<CloudResult[]> => {
-    const perSpan: HourlyPayload[][] = []
-    for (const span of spans) {
-      // Nine variables at one model: inside the floor of 1, spent on the
-      // WEATHER budget, because Open-Meteo meters per host (measured
-      // 2026-10-21, record 0203) and this is the weather host. Read off the
-      // list, for the reason the weather fetch reads its own count off
-      // `HOURLY_VARIABLES`.
-      const data = await askSources({
-        endpoint: span.archive ? 'archive' : 'forecast',
-        params: {
-          ...coordParams(chunk),
-          ...(span.archive ? {} : { models: model }),
-          hourly: CLOUD_VARIABLES.join(','),
-          timeformat: 'unixtime',
-          // No unit parameter: humidity has one unit, and none selects another.
-          start_hour: utcHour(span.startMs),
-          end_hour: utcHour(span.endMs),
-          timezone: 'UTC',
-        },
-        signal,
-        budget: weatherBudget,
-        weight: callWeight(chunk.length, span.startMs, span.endMs, CLOUD_VARIABLES.length, 1),
-        locations: chunk.length,
-        run,
-        onPace,
-      })
-      const items = asItems(data)
-      if (items.length !== chunk.length) throw new OpenMeteoBadBody(BAD_BODY_MESSAGE)
-      perSpan.push(items)
-    }
-    const reduced = chunk.map((c, j): CloudResult => {
-      const column = joinHours(
-        perSpan.map((items) => items[j]),
-        CLOUD_VARIABLES,
-      )
-      onColumn?.(missIdx[chunkIndex * BATCH_SIZE + j], column)
-      return reduceCloud(column, c, startMs, endMs, reduceOptions)
-    })
-    processed += chunk.length
-    onProgress?.(processed, destinations.length)
-    return reduced
-  })
-
-  const fetched = (await pooled(tasks, MAX_CONCURRENT_BATCHES, signal)).flat()
-  fetched.forEach((r, j) => {
-    results[missIdx[j]] = r
-  })
-  return results
+  const parts = await fetchParts(
+    destinations,
+    startMs,
+    endMs,
+    { ...options, onColumn: onColumn && ((i, column) => onColumn(i, column)) },
+    { weather: false, cloud: true },
+  )
+  return parts.cloud
 }
 
 export interface FetchAqiOptions {
@@ -1324,6 +1305,12 @@ export interface FetchAqiOptions {
   // none of it, asking each source once, and takes it only so every fetch of
   // an analysis is handed the same thing.
   run?: RunBudget
+  /**
+   * The destinations whose air quality has just settled, by index, with their
+   * results and whether each is a failure: the cache hits at once, then each
+   * batch as it lands (record 0362). Every index is announced exactly once.
+   */
+  onBatch?: (at: readonly number[], results: readonly AqiResult[], failed: readonly boolean[]) => void
 }
 
 /**
@@ -1384,35 +1371,48 @@ export async function fetchAqi(
     nowMs = Date.now(),
     aqiForecastDays = FALLBACK_AQI_FORECAST_DAYS,
     run = new RunBudget(),
+    onBatch,
   }: FetchAqiOptions = {},
 ): Promise<AqiFetch> {
   if (destinations.length === 0) return { results: [], failed: [] }
 
   const span = aqiSpan(startMs, endMs, nowMs, aqiForecastDays)
   if (span === null) {
-    return { results: destinations.map(() => null), failed: destinations.map(() => false) }
+    const none = { results: destinations.map(() => null), failed: destinations.map(() => false) }
+    onBatch?.(destinations.map((_, i) => i), none.results, none.failed)
+    return none
   }
   const { reqStart, reqEnd, reqEndMs } = span
 
   const results: AqiResult[] = new Array(destinations.length).fill(null)
   const failed: boolean[] = new Array(destinations.length).fill(false)
   const missIdx: number[] = []
+  const hitIdx: number[] = []
   destinations.forEach((c, i) => {
     const hit = cacheGet(cacheKey('aqi', c, startMs, endMs))
     if (hit === undefined) missIdx.push(i)
-    else results[i] = hit === NO_DATA ? null : (hit as AqiResult)
+    else {
+      results[i] = hit === NO_DATA ? null : (hit as AqiResult)
+      hitIdx.push(i)
+    }
   })
+  if (hitIdx.length > 0) onBatch?.(hitIdx, hitIdx.map((i) => results[i]), hitIdx.map(() => false))
   const misses = missIdx.map((i) => destinations[i])
   if (misses.length === 0) return { results, failed }
 
   // Set by the first rate limit or timeout, after which no batch is asked.
   let stopped = false
   const chunks = chunked(misses, BATCH_SIZE)
-  const tasks = chunks.map((chunk) => async (): Promise<{
+  const tasks = chunks.map((chunk, chunkIndex) => async (): Promise<{
     rows: AqiResult[]
     cacheable: boolean
   }> => {
-    if (stopped) return { rows: chunk.map(() => null), cacheable: false }
+    const settle = (out: { rows: AqiResult[]; cacheable: boolean }) => {
+      const at = chunk.map((_, k) => missIdx[chunkIndex * BATCH_SIZE + k])
+      onBatch?.(at, out.rows, out.rows.map(() => !out.cacheable))
+      return out
+    }
+    if (stopped) return settle({ rows: chunk.map(() => null), cacheable: false })
     try {
       const data = await askSources({
         endpoint: 'air_quality',
@@ -1434,16 +1434,16 @@ export async function fetchAqi(
       })
       const items = asItems(data)
       if (items.length !== chunk.length) {
-        return { rows: chunk.map(() => null), cacheable: false }
+        return settle({ rows: chunk.map(() => null), cacheable: false })
       }
-      return {
+      return settle({
         rows: items.map((item): AqiResult => {
           const metrics = aqiMetrics(item, startMs, endMs)
           if (metrics === null) return null
           return { ...metrics, series: aqiSeries(item, startMs, endMs) }
         }),
         cacheable: true,
-      }
+      })
     } catch (e) {
       if (isAbort(e)) throw e
       // A timeout stops the column too (record 0345): every source has just
@@ -1451,7 +1451,7 @@ export async function fetchAqi(
       // most likely each hold the finished table as long again for a column
       // the ranking can do without.
       if (e instanceof OpenMeteoRateLimited || e instanceof OpenMeteoTimeout) stopped = true
-      return { rows: chunk.map(() => null), cacheable: false }
+      return settle({ rows: chunk.map(() => null), cacheable: false })
     }
   })
 

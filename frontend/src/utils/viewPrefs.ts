@@ -1,8 +1,9 @@
 // The reading posture this browser remembers: which panels the results area
 // opens with, which columns the table carries, in which order, how a desk
 // arranges the chart's panels, whether the forecast player shows, how faded
-// each base map draws, whether a desk's legend is folded, whether the welcome
-// modal has been seen, and which theme it reads in.
+// each base map draws, whether a desk's legend is folded, which sections of a
+// desk's controls are open, whether the welcome modal has been seen, and which
+// theme it reads in.
 //
 // One module rather than the six inline reads App.tsx used to carry, because
 // every one of them re-parsed the same stored object behind its own try/catch
@@ -20,7 +21,9 @@
 import { FAMILY_KEYS } from '../metrics'
 import { BASE_LAYERS, type BaseLayer, type BaseOpacity, DEFAULT_BASE_OPACITY, clampOpacity } from './baseMapOpacity'
 import { type ChartLayout, isChartLayout } from './chart/chartLayout'
+import { PANEL_SECTIONS, type PanelSectionId } from './controlsSummary'
 import { isFiniteNumber } from './numbers'
+import { type PlaybackSpeed, isPlaybackSpeed } from './timeline'
 import { CLOSURE_KEY, WILDFIRE_KEY } from './tableColumns'
 
 // Exported for the privacy page's test, which holds the page's account of what
@@ -39,7 +42,7 @@ export const THEME_KEY = 'bluebird_forecast_theme'
 /**
  * The coordinate lists this browser starred (#848), under a key of its own:
  * a pick from a menu rather than a layout of the screen, and written from the
- * Coordinate list field alone.
+ * Search by list menu alone.
  */
 export const STARRED_LISTS_KEY = 'bluebird_forecast_starred_lists'
 
@@ -53,15 +56,11 @@ export const CAPABILITIES_KEY = 'bluebird_forecast_capabilities'
 /** The two themes the app paints in (#706). */
 export type Theme = 'dark' | 'light'
 
-/**
- * What the reader chose in the theme menu (#843): one of the two themes, or
- * the device's own setting, which is the default and is what a browser that
- * never chose follows.
- */
-export type ThemeChoice = 'system' | Theme
-
 /** Which views the results area shows: chart-only, table-only, or both. */
 export type ResultsMode = 'chart' | 'table' | 'both'
+
+/** The controls' sections a reader has pressed, and whether each was left open (record 0424). */
+export type SectionsOpen = Readonly<Partial<Record<PanelSectionId, boolean>>>
 
 /**
  * The stored object as older builds wrote it. Typed rather than `any` for the
@@ -87,9 +86,11 @@ interface StoredView {
   modelColumn?: boolean
   columnOrder?: string[]
   legendOpen?: boolean
+  sectionsOpen?: Partial<Record<string, boolean>>
   chartLayout?: string
   showPlayer?: boolean
   baseOpacity?: Partial<Record<string, number>>
+  playbackSpeed?: number
 }
 
 export interface ViewPrefs {
@@ -103,12 +104,16 @@ export interface ViewPrefs {
   columnOrder: readonly string[] | null
   /** Whether a desk's legend card was last left open, or null while nobody has folded it (#696). */
   legendOpen: boolean | null
+  /** The controls' sections as the reader left them, the pressed ones alone, or null while none has been (record 0424). */
+  sectionsOpen: SectionsOpen | null
   /** The arrangement picked from the chart's Panel layout menu, or null for the panel count's own (#864). */
   chartLayout: ChartLayout | null
   /** The forecast player's switch as the reader left it, or null for the device's default (#864). */
   showPlayer: boolean | null
   /** The four base-map layers' opacity levels, or null while every slider is where it starts (#864). */
   baseOpacity: BaseOpacity | null
+  /** The forecast player's speed as the reader left it, or null for 1x (TJ, 2026-12-11). */
+  playbackSpeed: PlaybackSpeed | null
 }
 
 function readStored(): StoredView {
@@ -194,6 +199,18 @@ function storedOpacity(stored: StoredView): BaseOpacity | null {
   return out
 }
 
+/** The sections stored with an answer, one no build wrote dropped, or null when none is left. */
+function storedSections(stored: StoredView): SectionsOpen | null {
+  const sections = stored.sectionsOpen
+  if (typeof sections !== 'object' || sections === null) return null
+  const out: Partial<Record<PanelSectionId, boolean>> = {}
+  for (const id of PANEL_SECTIONS) {
+    const open = sections[id]
+    if (typeof open === 'boolean') out[id] = open
+  }
+  return Object.keys(out).length > 0 ? out : null
+}
+
 /**
  * Every stored preference, in one parse. Call it once per mount and read the
  * fields off the result: a second call is a second parse of the same string.
@@ -209,9 +226,11 @@ export function readViewPrefs(): ViewPrefs {
     modelColumn: typeof stored.modelColumn === 'boolean' ? stored.modelColumn : null,
     columnOrder: Array.isArray(stored.columnOrder) ? stored.columnOrder : null,
     legendOpen: typeof stored.legendOpen === 'boolean' ? stored.legendOpen : null,
+    sectionsOpen: storedSections(stored),
     chartLayout: typeof stored.chartLayout === 'string' && isChartLayout(stored.chartLayout) ? stored.chartLayout : null,
     showPlayer: typeof stored.showPlayer === 'boolean' ? stored.showPlayer : null,
     baseOpacity: storedOpacity(stored),
+    playbackSpeed: isPlaybackSpeed(stored.playbackSpeed) ? stored.playbackSpeed : null,
   }
 }
 
@@ -231,8 +250,10 @@ export function writeViewPrefs(patch: Partial<ViewPrefs>): void {
     if ('modeChosen' in patch) stored.modeChosen = patch.modeChosen ?? undefined
     if ('modelColumn' in patch) stored.modelColumn = patch.modelColumn ?? undefined
     if ('legendOpen' in patch) stored.legendOpen = patch.legendOpen ?? undefined
+    if ('sectionsOpen' in patch) stored.sectionsOpen = patch.sectionsOpen ? { ...patch.sectionsOpen } : undefined
     if ('chartLayout' in patch) stored.chartLayout = patch.chartLayout ?? undefined
     if ('showPlayer' in patch) stored.showPlayer = patch.showPlayer ?? undefined
+    if ('playbackSpeed' in patch) stored.playbackSpeed = patch.playbackSpeed ?? undefined
     if ('baseOpacity' in patch) stored.baseOpacity = patch.baseOpacity ? { ...patch.baseOpacity } : undefined
     if ('columnOrder' in patch) {
       stored.columnOrder = patch.columnOrder ? [...patch.columnOrder] : undefined
@@ -278,29 +299,29 @@ export function setWelcomed(): void {
 }
 
 /**
- * The theme this browser chose, or `system` when it never chose one (#843).
- * Anything else in the key, a value no build wrote included, reads as
- * `system` too.
+ * The theme this browser holds over its device's, or null while it follows
+ * the device (#843). Anything else in the key, a value no build wrote
+ * included, reads as null too.
  */
-export function readThemeChoice(): ThemeChoice {
+export function readTheme(): Theme | null {
   try {
     const stored = localStorage.getItem(THEME_KEY)
-    return stored === 'light' || stored === 'dark' ? stored : 'system'
+    return stored === 'light' || stored === 'dark' ? stored : null
   } catch {
-    return 'system'
+    return null
   }
 }
 
 /**
- * Record the choice. Dark and light are stored by name, because since #843
- * the absence means "follow the device" rather than dark; `system` removes
- * the key, so a browser that went back to following the device keeps
- * nothing, which is what the privacy page's account of this key says.
+ * Record the theme. Dark and light are stored by name, because since #843
+ * the absence means "follow the device" rather than dark; null removes the
+ * key, so a browser that went back to following the device keeps nothing,
+ * which is what the privacy page's account of this key says.
  */
-export function writeThemeChoice(choice: ThemeChoice): void {
+export function writeTheme(theme: Theme | null): void {
   try {
-    if (choice === 'system') localStorage.removeItem(THEME_KEY)
-    else localStorage.setItem(THEME_KEY, choice)
+    if (theme === null) localStorage.removeItem(THEME_KEY)
+    else localStorage.setItem(THEME_KEY, theme)
   } catch {
     // A storage that refuses keeps the choice for this visit only.
   }

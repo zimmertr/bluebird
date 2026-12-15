@@ -25,7 +25,7 @@ test('the results sheet goes full screen dragged to the top, and comes back down
   const sheet = page.locator('[data-tour="results"]')
   // By CSS rather than by role: under a full-screen sheet both are inert,
   // which takes them out of the accessibility tree a role query reads.
-  const controls = page.locator('button[aria-label="Open controls"]')
+  const controls = page.locator('button[aria-label^="Open controls"]')
   const fab = page.locator('[data-tour="analyze"]')
   const resting = (await sheet.boundingBox())!
   expect(resting.y).toBeGreaterThan(300)

@@ -6,11 +6,11 @@ import {
   THEME_KEY,
   hasWelcomed,
   readStarredLists,
-  readThemeChoice,
+  readTheme,
   readViewPrefs,
   setWelcomed,
   writeStarredLists,
-  writeThemeChoice,
+  writeTheme,
   writeViewPrefs,
 } from './viewPrefs'
 
@@ -57,9 +57,11 @@ describe('reading the stored view', () => {
       modelColumn: null,
       columnOrder: null,
       legendOpen: null,
+      sectionsOpen: null,
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
+      playbackSpeed: null,
     })
   })
 
@@ -72,6 +74,15 @@ describe('reading the stored view', () => {
     expect(prefs.chartLayout).toBe('2x2')
     expect(prefs.showPlayer).toBe(false)
     expect(prefs.baseOpacity).toEqual({ satellite: 80, topo: 30, relief: 100, slope: 0 })
+  })
+
+  // The player's speed stays in this browser (TJ, 2026-12-11), and only a
+  // speed the button offers is read back.
+  it('returns a speed the player offers and nothing else', () => {
+    withStored({ playbackSpeed: 4 })
+    expect(readViewPrefs().playbackSpeed).toBe(4)
+    withStored({ playbackSpeed: 3 })
+    expect(readViewPrefs().playbackSpeed).toBeNull()
   })
 
   it('takes a known layout and a boolean player and nothing else', () => {
@@ -267,6 +278,21 @@ describe('writing a preference', () => {
     expect(readViewPrefs().legendOpen).toBeNull()
   })
 
+  // Record 0424: the sections a reader pressed, by name. A section no build
+  // has, and an answer that is not yes or no, read as no answer.
+  it('keeps which of the controls\' sections were left open', () => {
+    const storage = withStored({ modeChosen: 'both' })
+    writeViewPrefs({ sectionsOpen: { metrics: true } })
+    expect(stored(storage)).toEqual({ modeChosen: 'both', sectionsOpen: { metrics: true } })
+    expect(readViewPrefs().sectionsOpen).toEqual({ metrics: true })
+    withStored({ sectionsOpen: { metrics: true, forecast: 'yes', footer: false } })
+    expect(readViewPrefs().sectionsOpen).toEqual({ metrics: true })
+    for (const bad of [{ forecast: 'yes' }, 'metrics', null, 3]) {
+      withStored({ sectionsOpen: bad })
+      expect(readViewPrefs().sectionsOpen).toBeNull()
+    }
+  })
+
   // #864: the chart's panel layout, the forecast player's switch and the four
   // base-map opacity levels, which a share link used to carry.
   it('stores the chart layout, the player switch and the opacity levels beside the rest', () => {
@@ -322,9 +348,11 @@ describe('writing a preference', () => {
       modelColumn: false,
       columnOrder: ['type', 'name'],
       legendOpen: null,
+      sectionsOpen: null,
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
+      playbackSpeed: null,
     })
   })
 })
@@ -362,9 +390,11 @@ describe('a storage that will not answer', () => {
       modelColumn: null,
       columnOrder: null,
       legendOpen: null,
+      sectionsOpen: null,
       chartLayout: null,
       showPlayer: null,
       baseOpacity: null,
+      playbackSpeed: null,
     })
     expect(hasWelcomed()).toBe(false)
     expect(() => writeViewPrefs({ modeChosen: 'both' })).not.toThrow()
@@ -392,20 +422,22 @@ describe('a storage that will not answer', () => {
     })
     try {
       expect(hasWelcomed()).toBe(false)
-      expect(readThemeChoice()).toBe('system')
+      expect(readTheme()).toBeNull()
       expect(readViewPrefs()).toEqual({
         modeChosen: null,
         columns: null,
         modelColumn: null,
         columnOrder: null,
         legendOpen: null,
+        sectionsOpen: null,
         chartLayout: null,
         showPlayer: null,
         baseOpacity: null,
+        playbackSpeed: null,
       })
       expect(() => writeViewPrefs({ modeChosen: 'both' })).not.toThrow()
       expect(() => setWelcomed()).not.toThrow()
-      expect(() => writeThemeChoice('light')).not.toThrow()
+      expect(() => writeTheme('light')).not.toThrow()
     } finally {
       delete (globalThis as { localStorage?: unknown }).localStorage
       if (own) Object.defineProperty(globalThis, 'localStorage', own)
@@ -424,35 +456,35 @@ describe('the theme (#706, #843)', () => {
     expect(THEME_KEY).not.toBe(VIEW_KEY)
   })
 
-  it('reads System when nothing is stored, so the device decides', () => {
+  it('reads none when nothing is stored, so the device decides', () => {
     vi.stubGlobal('localStorage', fakeStorage())
-    expect(readThemeChoice()).toBe('system')
+    expect(readTheme()).toBeNull()
   })
 
-  it('reads a stored light or dark, and System on anything else', () => {
+  it('reads a stored light or dark, and none on anything else', () => {
     vi.stubGlobal('localStorage', fakeStorage({ [THEME_KEY]: 'light' }))
-    expect(readThemeChoice()).toBe('light')
+    expect(readTheme()).toBe('light')
     vi.stubGlobal('localStorage', fakeStorage({ [THEME_KEY]: 'dark' }))
-    expect(readThemeChoice()).toBe('dark')
+    expect(readTheme()).toBe('dark')
     vi.stubGlobal('localStorage', fakeStorage({ [THEME_KEY]: 'sepia' }))
-    expect(readThemeChoice()).toBe('system')
+    expect(readTheme()).toBeNull()
   })
 
-  it('stores light and dark by name and forgets the key on System, leaving the view object alone', () => {
+  it('stores light and dark by name and forgets the key on none, leaving the view object alone', () => {
     const storage = withStored({ legendOpen: true })
-    writeThemeChoice('light')
+    writeTheme('light')
     expect(storage.getItem(THEME_KEY)).toBe('light')
-    writeThemeChoice('dark')
+    writeTheme('dark')
     expect(storage.getItem(THEME_KEY)).toBe('dark')
-    writeThemeChoice('system')
+    writeTheme(null)
     expect(storage.getItem(THEME_KEY)).toBeNull()
     expect(stored(storage)).toEqual({ legendOpen: true })
   })
 
-  it('answers System and does not throw when there is no storage, or it refuses', () => {
+  it('answers none and does not throw when there is no storage, or it refuses', () => {
     vi.stubGlobal('localStorage', undefined)
-    expect(readThemeChoice()).toBe('system')
-    expect(() => writeThemeChoice('light')).not.toThrow()
+    expect(readTheme()).toBeNull()
+    expect(() => writeTheme('light')).not.toThrow()
     vi.stubGlobal('localStorage', {
       getItem: () => {
         throw new Error('denied')
@@ -464,9 +496,9 @@ describe('the theme (#706, #843)', () => {
         throw new Error('denied')
       },
     })
-    expect(readThemeChoice()).toBe('system')
-    expect(() => writeThemeChoice('dark')).not.toThrow()
-    expect(() => writeThemeChoice('system')).not.toThrow()
+    expect(readTheme()).toBeNull()
+    expect(() => writeTheme('dark')).not.toThrow()
+    expect(() => writeTheme(null)).not.toThrow()
   })
 })
 

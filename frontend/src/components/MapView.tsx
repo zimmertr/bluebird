@@ -14,7 +14,8 @@ maplibregl.setWorkerUrl(maplibreWorkerUrl)
 import '../map.css'
 import { GeoPolygon, DestinationResult, SortBy } from '../types'
 import { ColDef } from '../utils/tableColumns'
-import { Place, boundsAround, boundsForPoints } from '../utils/geocode'
+import { Place, type SearchView, boundsAround, boundsForPoints, searchView } from '../utils/geocode'
+import { viewBoxOf } from '../utils/viewBox'
 import { anyPointInView, framePadding, pointsWithinView } from '../utils/mapFraming'
 import { type CameraView, MAX_PITCH, initialCamera } from '../utils/mapView'
 import type { ViewBounds } from '../utils/layerCoverage'
@@ -67,15 +68,19 @@ export interface MapViewHandle {
   watchBounds: (onBounds: (bounds: ViewBounds) => void) => () => void
   /** Put the camera back where `getCamera` found it, with no animation. */
   setCamera: (camera: MapCamera) => void
+  /** The view a place search prefers (PR 1048), lying flat, or null where there is none to send (`searchView`). */
+  getSearchView: () => SearchView | null
   framePolygon: () => void
   finishDrawing: () => GeoPolygon | null
-  // Replace the ring outright: null empties it (Clear), a polygon puts back
-  // the one draw mode started with (Cancel, #478).
+  // Replace the editable ring outright: null empties it (Cancel, Done, a new
+  // area), an area loads it for editing (record 0355).
   restoreRing: (ring: GeoPolygon | null) => void
   // `padBottomPx` frames the place for a sheet that is about to open rather
   // than the one on screen (#696); without it the camera pads for what is
-  // there now.
-  flyToPlace: (place: Place, padBottomPx?: number) => void
+  // there now. `card` opens the place's card on it as the camera flies, Add
+  // and all, as a click on its label opens one: a pick in the search bar
+  // shows a place, and the card's Add puts it in the analysis (PR 1048).
+  flyToPlace: (place: Place, padBottomPx?: number, options?: { card?: boolean }) => void
   fitToPoints: (points: { latitude: number; longitude: number }[]) => void
   // The same fit, made only when none of the points is on screen: a committed
   // report whose rows all stand outside the view (#579). A view that shows
@@ -95,6 +100,8 @@ export interface MapViewHandle {
   focusPoint: (at: { latitude: number; longitude: number }) => void
   /** Close every popup and move nothing: the tutorial leaving its marker step (#536), and a committed report (#577). */
   closePopups: () => void
+  /** Fit every card standing still again, for the free map as it now stands: a phone's sheet raised under one (record 0392). */
+  refitCards: () => void
 }
 
 interface Props {
@@ -111,17 +118,30 @@ interface Props {
   // click could add, so a destination method with no control in the panel
   // still has somewhere to point. Mirrors the ring the search box gets.
   pointedPois: boolean
-  polygon: GeoPolygon | null // initial ring (e.g. restored from the URL)
+  // Every finished area, drawn as its shape and its number (record 0355),
+  // and framed on load with the points below, so a link opens on its areas.
+  areas: readonly GeoPolygon[]
+  // The area the editable ring is, whose own shape is left out while it is
+  // edited, or null.
+  editingArea: number | null
+  // The names the reader gave the areas, by index, which their labels show
+  // (record 0384); an area with none is labelled by its number.
+  areaNames: readonly string[]
+  // An area's outline or label, clicked: open that area for editing.
+  onEditArea: (index: number) => void
   // Every point destination restored from the URL (CSV rows and searched
-  // places), built once at mount. Like a restored polygon they are framed on
+  // places), built once at mount. Like restored areas they are framed on
   // load, so a shared link opens on what it carries, not on the default view.
   restoredPoints: { latitude: number; longitude: number }[]
+  // The editable ring, reported at every edit (`useDestinationInputs.draft`).
   onPolygonChange: (polygon: GeoPolygon | null) => void
   // The count alone: the ring's area is derived from the polygon in `App.tsx`,
   // so that a link's ring has one before this component has loaded (#429).
   onDrawUpdate: (count: number) => void
   results: DestinationResult[]
   sortBy: SortBy
+  /** The score ranks the field, so the markers wear it and the grid paints nothing (record 0359). */
+  byScore: boolean
   // What a popup's Windy links carry, matching the results table's cells: the
   // model every number came from, and the report's own hourly grid, which is
   // what turns a row's series into the HOUR behind a floor or a ceiling.
@@ -216,6 +236,8 @@ interface Props {
   // A result card's aggregate head carried to another: the table's columns
   // move with it, every family's alike (TJ 2026-10-30).
   onMoveAggregate: (from: string, to: string) => void
+  // A result card's score info button, pressed (record 0366).
+  onScoreInfo: (button: HTMLElement) => void
   // How much of the container's bottom edge the results sheet stands on, which
   // every framing move below has to leave empty (#249). On a phone the map
   // keeps the whole column and the sheet is over it, so a fit measured into the
@@ -223,6 +245,10 @@ interface Props {
   // results are docked beside the map and nothing is covered. It is the sheet's
   // RESTING lift, so a drag never re-frames the camera under the reader's hand.
   cameraPadBottomPx: number
+  // How far a desk's open controls card reaches in from the map's left edge,
+  // which a framing move leaves empty too (record 0363); 0 while the card is
+  // shut and on a phone.
+  cameraPadLeftPx: number
   // The camera a `?view=` link opened on, or null. Read once, when the map is
   // built: it wins over the opening fit to the ring, the list and the pins,
   // because it is where the person who shared the link was looking.
@@ -280,12 +306,16 @@ const MapView = forwardRef<MapViewHandle, Props>(
     {
       drawing,
       pointedPois,
-      polygon,
+      areas,
+      editingArea,
+      areaNames,
+      onEditArea,
       restoredPoints,
       onPolygonChange,
       onDrawUpdate,
       results,
       sortBy,
+      byScore,
       modelId,
       times,
       popupColumns,
@@ -317,7 +347,9 @@ const MapView = forwardRef<MapViewHandle, Props>(
       onRemovePoi,
       onRemoveResult,
       onMoveAggregate,
+      onScoreInfo,
       cameraPadBottomPx,
+      cameraPadLeftPx,
       restoredView,
       onCameraMove,
       onBasemapFailed,
@@ -348,13 +380,11 @@ const MapView = forwardRef<MapViewHandle, Props>(
     const corner = isDesktop ? cornerSlots : null
     const loadedRef = useRef(false)
     const ptsRef = useRef<[number, number][]>([])
-    // The ring a `?poly=` link opened with. A ref rather than a mount-time
-    // snapshot because the load handler frames, hydrates and counts it long
-    // after mount — behind the welcome modal MapLibre can fire `load` late —
-    // and Clear may land first. `restoreRing` writes this, so the two paths
-    // read one value and a cleared ring cannot come back (#453), while a
-    // canceled one does.
-    const restoredPolygonRef = useRef(polygon)
+    // The editable ring as `restoreRing` last set it, for a load that comes
+    // after: behind the welcome modal MapLibre can fire `load` late, and an
+    // area's chip may load the ring first. Null at mount, since a link opens
+    // on finished areas and no ring under edit (record 0355).
+    const restoredPolygonRef = useRef<GeoPolygon | null>(null)
     const pendingSearchRef = useRef<Place | null>(null)
     // CSV list pasted before the map finished loading — folded into the load
     // handler's opening frame, mirroring pendingSearchRef.
@@ -388,15 +418,20 @@ const MapView = forwardRef<MapViewHandle, Props>(
       popupColumns,
       pointSample,
       sortBy,
+      byScore,
       analyzedAtMs,
       searchedPlaces,
       onAddPoi,
       onRemovePoi,
       onRemoveResult,
       onMoveAggregate,
+      onScoreInfo,
       cameraPadBottomPx,
+      cameraPadLeftPx,
       onCameraMove,
       maxPolygonPoints,
+      areas,
+      onEditArea,
       onTerrainChange,
       lowerSheetFirst,
     }
@@ -424,19 +459,21 @@ const MapView = forwardRef<MapViewHandle, Props>(
     // Called by the load handler and nowhere else, so it reads the restored
     // ring as a Clear or a Cancel has left it.
     function frameOpening(map: maplibregl.Map) {
-      // One opening frame for everything the session starts with: a restored
-      // polygon ring, the restored CSV rows and searched places, and any list
-      // pasted while the map was still loading — their union, so a link
-      // carrying a polygon, a CSV and pins shows the whole analysis area.
+      // One opening frame for everything the session starts with: the
+      // restored areas, the restored CSV rows and searched places, and any
+      // list pasted while the map was still loading — their union, so a link
+      // carrying areas, a CSV and pins shows the whole analysis area.
       // When none of these exist, the default camera stands.
       //
       // A link's own camera wins over all of it but a list pasted while the map
       // was loading: that paste is the reader's own act, where the rest is the
       // app framing what the link carried.
       const corners: [number, number][] = []
-      if (restoredPolygonRef.current && !restoredView) {
-        const ring = restoredPolygonRef.current.coordinates[0] ?? []
-        if (ring.length >= 3) for (const [lng, lat] of ring) corners.push([lng, lat])
+      if (!restoredView) {
+        for (const area of controller.inputs.areas) {
+          const ring = area.coordinates[0] ?? []
+          if (ring.length >= 3) for (const [lng, lat] of ring) corners.push([lng, lat])
+        }
       }
       const pastedEarly = pendingFitPointsRef.current ?? []
       pendingFitPointsRef.current = null
@@ -453,7 +490,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
         // Pull back one zoom level from the tight fit so the whole area
         // clears the viewport with margin — a snug fit can clip vertices
         // behind the controls drawer or browser chrome on small screens.
-        const pad = framePadding(FIT_PADDING_PX, controller.inputs.cameraPadBottomPx)
+        const pad = framePadding(FIT_PADDING_PX, controller.inputs.cameraPadBottomPx, controller.inputs.cameraPadLeftPx)
         const camera = map.cameraForBounds(bounds, { padding: pad })
         if (camera?.zoom !== undefined) {
           map.jumpTo({ center: camera.center, zoom: camera.zoom - 1 })
@@ -475,7 +512,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       if (refitTimerRef.current) clearTimeout(refitTimerRef.current)
       refitTimerRef.current = setTimeout(() => (refitPointsRef.current = null), REFIT_WINDOW_MS)
       map.fitBounds(bounds, {
-        padding: framePadding(FIT_PADDING_PX, cameraPadBottomPx),
+        padding: framePadding(FIT_PADDING_PX, cameraPadBottomPx, cameraPadLeftPx),
         duration: CAMERA_MS.fit,
       })
     }
@@ -520,7 +557,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
           new maplibregl.LngLatBounds(pts[0], pts[0]),
         )
         map.fitBounds(bounds, {
-          padding: framePadding(FIT_PADDING_PX, cameraPadBottomPx),
+          padding: framePadding(FIT_PADDING_PX, cameraPadBottomPx, cameraPadLeftPx),
           duration: CAMERA_MS.reveal,
           maxZoom: map.getZoom(),
         })
@@ -545,18 +582,21 @@ const MapView = forwardRef<MapViewHandle, Props>(
         // map yet and the load handler hydrates it from `restoredPolygonRef`.
         featuresRef.current?.drawRing.redraw()
       },
-      // Frame a searched place. Only the camera move — the place renders
-      // declaratively as a pending dot until the next Analyze ranks it.
-      flyToPlace(place: Place, padBottomPx = cameraPadBottomPx) {
+      // Frame a place, and with `card` open its card on it. A place added
+      // renders declaratively as a pending dot until the next Analyze ranks
+      // it. Before the map loads the frame waits for the opening one, and no
+      // card opens: there is no map to stand it on yet.
+      flyToPlace(place: Place, padBottomPx = cameraPadBottomPx, { card = false } = {}) {
         const map = mapRef.current
         if (!map || !loadedRef.current) {
           pendingSearchRef.current = place
           return
         }
         map.fitBounds(boundsAround(place, SEARCH_VIEW_MILES), {
-          padding: framePadding(PLACE_PADDING_PX, padBottomPx),
+          padding: framePadding(PLACE_PADDING_PX, padBottomPx, cameraPadLeftPx),
           duration: CAMERA_MS.fit,
         })
+        if (card) featuresRef.current?.openPlace(place)
       },
       // Frame a pasted custom CSV list whole. Deferred like a pre-load search
       // when the map isn't ready — the load handler folds the points into its
@@ -605,11 +645,18 @@ const MapView = forwardRef<MapViewHandle, Props>(
       closePopups() {
         popups.closeAll()
       },
+      refitCards() {
+        featuresRef.current?.results.standingCards()()
+      },
       getCamera() {
         const map = mapRef.current
         if (!map) return null
         const c = map.getCenter()
         return { lng: c.lng, lat: c.lat, zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }
+      },
+      getSearchView() {
+        const map = mapRef.current
+        return map ? searchView(viewBoxOf(map)) : null
       },
       setCamera(camera: MapCamera) {
         mapRef.current?.jumpTo({
@@ -677,10 +724,14 @@ const MapView = forwardRef<MapViewHandle, Props>(
         // Null until the map below is made, and for good if making it failed.
         const map = mapRef.current
         if (!map) return
+        // A card standing still keeps the map's centre through the resize,
+        // so it is fitted again for the canvas as it now stands.
+        const fitAgain = featuresRef.current?.results.standingCards()
         map.resize()
         // A row's centring still in the air flies on to a pixel of the old
         // canvas; aim it at the canvas as it now stands (`map/centring.ts`).
         centring.reaim()
+        fitAgain?.()
         // Re-frame a just-issued fit against the size the map actually ended up
         // with. Re-issued with the same easing so it reads as one camera move,
         // not a jump partway through.
@@ -689,7 +740,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
         const bounds = boundsForPoints(points, SEARCH_VIEW_MILES)
         if (bounds) {
           map.fitBounds(bounds, {
-            padding: framePadding(FIT_PADDING_PX, controller.inputs.cameraPadBottomPx),
+            padding: framePadding(FIT_PADDING_PX, controller.inputs.cameraPadBottomPx, controller.inputs.cameraPadLeftPx),
             duration: CAMERA_MS.fit,
           })
         }
@@ -740,10 +791,8 @@ const MapView = forwardRef<MapViewHandle, Props>(
         loadedRef.current = true
         frameOpening(map)
 
-        // A restored polygon hydrates the same points array the draw handlers
-        // edit, so a shared link is adjustable the moment Edit polygon is
-        // pressed. It arrives with drawing off: a link opens on a finished
-        // area, not mid-gesture.
+        // A ring an area's chip loaded before the map did hydrates the points
+        // array the draw handlers edit.
         if (restoredPolygonRef.current) {
           ptsRef.current = ringToPts(restoredPolygonRef.current)
           onDrawUpdate(ptsRef.current.length)
@@ -760,7 +809,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
 
         if (pendingSearchRef.current) {
           map.fitBounds(boundsAround(pendingSearchRef.current, SEARCH_VIEW_MILES), {
-            padding: framePadding(PLACE_PADDING_PX, controller.inputs.cameraPadBottomPx),
+            padding: framePadding(PLACE_PADDING_PX, controller.inputs.cameraPadBottomPx, controller.inputs.cameraPadLeftPx),
             duration: CAMERA_MS.fit,
           })
           pendingSearchRef.current = null
@@ -852,8 +901,8 @@ const MapView = forwardRef<MapViewHandle, Props>(
     // feature-state (the arrows could not read it anyway — see resultFeatures).
     // Rows that arrive before the map loads are drawn when `mapReady` flips.
     useEffect(() => {
-      if (mapReady) featuresRef.current?.results.update({ results, sortBy, playbackIndex })
-    }, [results, sortBy, playbackIndex, mapReady])
+      if (mapReady) featuresRef.current?.results.update({ results, sortBy, playbackIndex, byScore })
+    }, [results, sortBy, playbackIndex, byScore, mapReady])
 
     // An open result card follows the report the way the table does: its
     // rank, its ranked mark and its columns (TJ, 2026-10-08). Not on a
@@ -861,7 +910,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
     // inputs are this render's by now, because its effect is declared first.
     useEffect(() => {
       if (mapReady) featuresRef.current?.results.refreshPopups()
-    }, [results, sortBy, popupColumns, pointSample, modelId, times, modelFallbackLabel, analyzedAtMs, mapReady])
+    }, [results, sortBy, byScore, popupColumns, pointSample, modelId, times, modelFallbackLabel, analyzedAtMs, mapReady])
 
     // The forecast field and its arrows, on the same contract as the markers
     // above: one redraw per scrub tick, from series the browser already holds.
@@ -871,12 +920,15 @@ const MapView = forwardRef<MapViewHandle, Props>(
       if (!mapReady) return
       featuresRef.current?.grid.update({
         spec: gridSpec,
+        // Under the score the cells arrive scored at the ground's height
+        // (`useGridLayer`, record 0370), and each wears its score.
         cells: gridCells,
         style: gridStyle,
         sortBy,
         playbackIndex,
+        byScore,
       })
-    }, [gridSpec, gridCells, gridStyle, sortBy, playbackIndex, mapReady])
+    }, [gridSpec, gridCells, gridStyle, sortBy, playbackIndex, byScore, mapReady])
 
     // Light every clickable basemap feature while the panel points at them.
     useEffect(() => {
@@ -892,6 +944,11 @@ const MapView = forwardRef<MapViewHandle, Props>(
       if (map) map.getCanvas().style.cursor = drawing ? 'crosshair' : ''
       if (mapReady) featuresRef.current?.drawRing.setDrawing(drawing)
     }, [drawing, mapReady])
+
+    // The finished areas and their labels, less the one under edit.
+    useEffect(() => {
+      if (mapReady) featuresRef.current?.areas.set(areas, editingArea, areaNames)
+    }, [areas, editingArea, areaNames, mapReady])
 
     // Neutral blue dot per custom destination not yet in the displayed analysis.
     useEffect(() => {

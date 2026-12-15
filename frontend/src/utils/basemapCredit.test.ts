@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { StyleSpecification } from 'maplibre-gl'
 import { BASEMAP_CREDIT, BASEMAP_STYLE_OPTIONS, creditBasemap } from './basemapCredit'
+import { LABEL_FONT_FACES } from './labelFonts'
 import { markupText } from '../testSupport/markupText'
 
 // OpenFreeMap's own string, as its Liberty style declares it (read 2026-11-03).
@@ -48,7 +49,11 @@ describe('creditBasemap', () => {
     expect(creditBasemap(undefined, style()).sources.openmaptiles).toHaveProperty('attribution', BASEMAP_CREDIT)
   })
 
-  it('is what every load of the style passes', () => {
-    expect(BASEMAP_STYLE_OPTIONS).toEqual({ transformStyle: creditBasemap })
+  // Every load of the style passes it through both rewrites: the credit, and
+  // the labels' typeface (record 0360).
+  it('is what every load of the style passes, with the labels in the app\'s typeface', () => {
+    const out = BASEMAP_STYLE_OPTIONS.transformStyle(undefined, style())
+    expect(out.sources.openmaptiles).toHaveProperty('attribution', BASEMAP_CREDIT)
+    expect(out['font-faces']).toEqual(LABEL_FONT_FACES)
   })
 })

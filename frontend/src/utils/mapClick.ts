@@ -23,7 +23,9 @@
  * handles lead, then a ranked marker, then a pending dot (#832), then a
  * satellite fire detection (#799),
  * a star drawn over every label and shape beneath it, then a clickable
- * basemap label (a destination the reader may add), then a closed trail, road
+ * basemap label (a destination the reader may add), then a finished area's
+ * outline or label, which opens it for editing (record 0384; its inside
+ * takes no click, so it never covers what lies within), then a closed trail, road
  * or site, then a fire perimeter, then the closed ground around it, then a
  * smoke plume. A fire
  * outranks the closure drawn around it because the perimeter is the smaller
@@ -43,6 +45,7 @@ export const MAP_TARGETS = [
   'pending',
   'fire-activity',
   'poi',
+  'area',
   'closure-trail',
   'fire',
   'closure-area',

@@ -74,7 +74,7 @@ for (const theme of ['dark', 'light'] as const) {
     await audit(page, `${theme}: results open`, seen)
 
     await page.getByRole('button', { name: `Center map on ${DESTINATION_NAMES[0]}` }).click()
-    await expect(page.locator('.maplibregl-popup')).toContainText(DESTINATION_NAMES[0])
+    await expect(page.locator('.maplibregl-popup:not([data-popup-leaving])')).toContainText(DESTINATION_NAMES[0])
     await audit(page, `${theme}: result card open`, seen)
 
     await page.getByRole('button', { name: 'Layers' }).click()

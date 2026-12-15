@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, DESTINATION_NAMES, isoDay } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, isoDay, openControls, openSection } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
 // Every menu at a desk is the one menu (#714, record 0201): a card 4px under
@@ -53,6 +53,8 @@ async function analyzed(page: Page, query = '') {
   // A row is removed and the results bar measured, so not before the
   // ranking lands.
   await expectRanked(page)
+  // The report shut the panel (record 0356), and half of these menus are its.
+  await openControls(page)
 }
 
 test('the Layers chip and the results bar open their menus under themselves, lit', async ({ page }) => {
@@ -103,6 +105,7 @@ test('the Layers chip and the results bar open their menus under themselves, lit
 
 test('the model list takes its row and lines up with the field\'s right edge', async ({ page }) => {
   await analyzed(page)
+  await openSection(page, 'Forecast')
   const field = page.getByRole('button', { name: /^Forecast model:/ })
   const rest = await edgeOf(field)
   await field.click()
@@ -122,6 +125,7 @@ test('the model list takes its row and lines up with the field\'s right edge', a
 
 test('the calendar stands 4px under its field at the field\'s width', async ({ page }) => {
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
+  await openSection(page, 'Forecast')
   const field = page.getByRole('button', { name: /^When\b/ })
   await field.click()
   await expect(page.getByRole('grid', { name: 'Forecast day' })).toBeVisible()
@@ -138,14 +142,18 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   // A window of days, because a single hour has no aggregate to choose.
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
 
-  const metric = page.getByRole('button', { name: /^Chart metric / })
+  // The first panel is the ranked metric's and held (record 0400), so the
+  // pick is a second panel's.
+  await page.getByRole('button', { name: 'Add a panel' }).click()
+  const metric = page.getByRole('button', { name: /^Metric 2 / })
   await metric.click()
-  const list = page.getByRole('listbox', { name: 'Chart metric' })
+  const list = page.getByRole('listbox', { name: 'Metric 2' })
   await expect(list).toBeVisible()
   const options = list.getByRole('option')
   const current = await list.getByRole('option', { selected: true }).textContent()
   const labels = await options.allTextContents()
-  const other = labels.find((l) => l !== current)!
+  // The ranked metric is the first panel's and held, so not that one either.
+  const other = labels.filter((l) => l !== current && l !== 'Bluebird score').at(-1)!
   const at = await rect(metric)
   await standsOff(at, await rect(card(page)), await card(page).getAttribute('data-side'))
   await list.getByRole('option', { name: other, exact: true }).click()
@@ -155,7 +163,9 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   await expect(metric).toBeFocused()
 
   // The keyboard: the arrows open and walk the list, Enter picks, and the
-  // keyboard is back on the field.
+  // keyboard is back on the field, with every section of the card open, so
+  // the card scrolls to bring the field into view.
+  await openSection(page, 'Metrics')
   const aggregate = page.getByRole('button', { name: /^Temperature aggregate / })
   const shown = aggregate.locator('span').nth(1)
   const before = (await shown.textContent())!
@@ -175,14 +185,15 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   await expect(aggregate).toBeFocused()
 })
 
-// A three-digit Removed count is the one thing that wraps the bar's button
-// group at a desk, beside the docked panel at 1024. The group goes to a line
-// of its own as a whole, at the line's right end, and the results stand right
-// under the taller bar rather than under the one line the floor once counted.
+// A three-digit Removed count wrapped the bar's button group at a desk,
+// beside the docked panel at 1024, where the bar had 640px. The controls are
+// a card over the map since #825 (record 0363), so the bar is the window's
+// width and holds the count on its one line, the group at the line's right
+// end, with the results right under the bar.
 test.describe('a long Removed count at 1024', () => {
   test.use({ viewport: { width: 1024, height: 768 } })
 
-  test('wraps the button group whole onto its own line, at the right end', async ({ page }) => {
+  test('keeps the button group on the bar\'s one line, at the right end', async ({ page }) => {
     const ring = { cx: (-121.9 - 121.7 - 121.7) / 3, cy: (47.4 + 47.4 + 47.55) / 3 }
     const destinations = Array.from({ length: 105 }, (_, i) => ({
       name: `Peak ${5000 + i}`,
@@ -208,6 +219,9 @@ test.describe('a long Removed count at 1024', () => {
     await page.getByRole('button', { name: 'Analyze' }).click()
     const button = page.getByRole('button', { name: 'Removed (100)' })
     await expect(button).toBeVisible()
+    // Beside the docked panel, which the report shut (record 0356): the bar
+    // is only this narrow with the panel open.
+    await openControls(page)
 
     const parts = await button.evaluate((el) => {
       const box = (e: Element) => e.getBoundingClientRect().toJSON() as DOMRect
@@ -216,6 +230,7 @@ test.describe('a long Removed count at 1024', () => {
       const bar = row.closest('[data-tour="results"]')!.firstElementChild!
       return {
         group: box(group),
+        end: box(group.parentElement!),
         modes: box(row.firstElementChild!),
         row: box(row),
         bar: box(bar),
@@ -223,11 +238,14 @@ test.describe('a long Removed count at 1024', () => {
         map: document.querySelector('.maplibregl-canvas')!.getBoundingClientRect().toJSON() as DOMRect,
       }
     })
-    // Its own line, under the mode switch, and the whole group on it.
-    expect(parts.group.top).toBeGreaterThanOrEqual(parts.modes.bottom)
+    // On the mode switch's line, the whole group, with every word.
+    expect(Math.abs(parts.group.top - parts.modes.top)).toBeLessThanOrEqual(1)
     expect(parts.group.height).toBeCloseTo(parts.modes.height, 0)
-    // At the right end of the line, as it stands on one line.
-    near(parts.group.right, parts.row.right)
+    await expect(button.getByText('Removed (100)')).toBeVisible()
+    // At the right end of the line, with the bar's collapse button after
+    // it, which stands on this line once the bar is one line (896px).
+    near(parts.end.right, parts.row.right)
+    expect(parts.end.right - parts.group.right).toBeLessThanOrEqual(32)
     // The map ends where the bar starts, and the panels start where it ends.
     near(parts.map.bottom, parts.bar.top)
     near(parts.under.top, parts.bar.bottom)
@@ -247,6 +265,9 @@ test.describe('a long Removed count at 1024', () => {
 test('every trigger lights the one way while open and rests as it was after', async ({ page }) => {
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
   await page.getByRole('button', { name: 'Show both chart and table' }).click()
+  // The first panel is the ranked metric's and held (record 0400), so the
+  // chart's trigger is a second panel's.
+  await page.getByRole('button', { name: 'Add a panel' }).click()
   const away = () => page.mouse.move(1, 1)
   const look = (l: Locator) =>
     l.evaluate((el) => {
@@ -271,11 +292,15 @@ test('every trigger lights the one way while open and rests as it was after', as
     ['model picker', page.getByRole('button', { name: /^Forecast model:/ }), null],
     ['calendar', page.getByRole('button', { name: /^When\b/ }), null],
     ['aggregate', page.getByRole('button', { name: /^Temperature aggregate / }), pick('Temperature aggregate')],
-    ['chart metric', page.getByRole('button', { name: /^Chart metric / }), pick('Chart metric')],
+    ['chart metric', page.getByRole('button', { name: /^Metric 2 / }), pick('Metric 2')],
   ]
   const lit = new Set<string>()
   const lifted = new Set<string>()
   for (const [name, trigger, close] of triggers) {
+    // A panel field stands in its section of the card, which a report
+    // collapsed (record 0363).
+    if (name === 'model picker' || name === 'calendar') await openSection(page, 'Forecast')
+    if (name === 'aggregate') await openSection(page, 'Metrics')
     // The legend's card stands open on a desk until it is shut.
     if ((await trigger.getAttribute('aria-expanded')) === 'true') await trigger.click()
     await away()
@@ -306,7 +331,7 @@ test.describe('on a phone', () => {
   test('the model list and the calendar open as bottom sheets', async ({ page }) => {
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-    await page.getByRole('button', { name: 'Open controls' }).tap()
+    await page.getByRole('button', { name: /^Open controls/ }).tap()
 
     await page.getByRole('button', { name: /^Forecast model:/ }).tap()
     const models = page.getByRole('dialog', { name: 'Model' })
@@ -336,7 +361,7 @@ test.describe('on a phone', () => {
     await page.goto(`/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await expect(page.locator('select')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Open controls' }).tap()
+    await page.getByRole('button', { name: /^Open controls/ }).tap()
     const field = page.getByRole('button', { name: /^Temperature aggregate / })
     await field.tap()
     const sheet = page.getByRole('dialog', { name: 'Temperature aggregate' })

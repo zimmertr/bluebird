@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { popoverBox, type PopoverBox } from '../utils/listbox'
 import { CHIP_MENU_GAP_PX } from '../utils/results/resultsSheet'
 import { useExit } from './useExit'
+import { finishGlide } from './useGlide'
 import { useTakeOrphanedFocus } from './useFocusHandoff'
 
 /**
@@ -103,6 +104,15 @@ interface Options {
    * takes it then, as a failed run does over a list already standing open.
    */
   takeFocus?: boolean
+  /**
+   * Whether the trigger takes an orphaned keyboard only when its card shuts,
+   * never as it mounts. True for a trigger that appears beside a report that
+   * lands rather than in the place of a control that went: the legend's score
+   * (i), which took the keyboard a finished run had orphaned (PR 1048). False
+   * for the rest, whose trigger may mount anew in its own place when its pick
+   * changes what is drawn.
+   */
+  onTurnOnly?: boolean
 }
 
 export function usePopover({
@@ -115,6 +125,7 @@ export function usePopover({
   ownPressRef,
   widthRef,
   takeFocus = true,
+  onTurnOnly = false,
 }: Options): {
   popoverRef: React.RefObject<HTMLDivElement | null>
   /** Where the card stands while it is drawn, open or on its way out; null when there is no card. */
@@ -137,6 +148,10 @@ export function usePopover({
     (desiredHeight = Infinity, desiredWidth = 0) => {
       const trigger = (anchorRef ?? triggerRef).current
       if (!trigger) return
+      // A trigger still gliding to its new place (the chip row beside the
+      // controls card, record 0412) lands first, or the menu would stand
+      // where the trigger was part way and stay there.
+      finishGlide(trigger)
       const bound = trigger.closest(`[${MENU_BOUND}]`)?.getBoundingClientRect()
       const next = popoverBox(
         trigger.getBoundingClientRect(),
@@ -232,7 +247,7 @@ export function usePopover({
   // under the keyboard and would otherwise leave it on the body. A press on
   // something else keeps its focus, because then nothing was orphaned.
   const closing = useExit(open, popoverRef, triggerRef)
-  useTakeOrphanedFocus(triggerRef, !open)
+  useTakeOrphanedFocus(triggerRef, !open, onTurnOnly)
 
   useEffect(() => {
     if (!open) return

@@ -1,4 +1,4 @@
-import { test, expect, resultRows, DESTINATION_NAMES, answerWeather, answerAirQuality } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, answerWeather, answerAirQuality } from './fixtures'
 import type { Page, Route } from '@playwright/test'
 
 // The reliability plan's proof (docs/RELIABILITY.md, mitigation 12): a run
@@ -12,6 +12,9 @@ const RING = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
 // A small run's ceiling past its hedge: the 5 s a request waits before its
 // second copy (record 0345), and a typical batch's 2 s on top.
 const LANDS_WITHIN_MS = 8_000
+// A ring's found destinations stand as pending rows the moment discovery
+// answers (#782), so a run has landed when the table ranks them, not when it
+// counts them.
 
 async function analyze(page: Page, ready?: Promise<unknown>) {
   await page.goto(RING)
@@ -36,7 +39,7 @@ test.use({ viewport: { width: 1440, height: 900 } })
 test('a forecast batch the host answers 502 is asked again at once, and the table lands', async ({ page }) => {
   await failForecastHost(page, 1, (route) => route.fulfill({ status: 502, body: 'Bad gateway' }))
   await analyze(page)
-  await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length, { timeout: LANDS_WITHIN_MS })
+  await expectRanked(page, DESTINATION_NAMES.length, LANDS_WITHIN_MS)
   // A retry at once is no outage, so no countdown was ever started.
   await expect(page.getByText(/Open-Meteo is unavailable/)).toHaveCount(0)
 })
@@ -49,7 +52,7 @@ test('a forecast request that hangs gets a second copy, and the table lands', as
     await route.fallback().catch(() => {})
   })
   await analyze(page)
-  await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length, { timeout: LANDS_WITHIN_MS })
+  await expectRanked(page, DESTINATION_NAMES.length, LANDS_WITHIN_MS)
 })
 
 test('the edge answering 530 for the pod says Bluebird Forecast is offline', async ({ page }) => {
@@ -104,7 +107,7 @@ test.describe('with a mirror published', () => {
       return new URL(route.request().url()).pathname === '/v1/air-quality' ? answerAirQuality(route) : answerWeather(route)
     })
     await analyze(page, published)
-    await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length, { timeout: LANDS_WITHIN_MS })
+    await expectRanked(page, DESTINATION_NAMES.length, LANDS_WITHIN_MS)
     expect(asked).toBeGreaterThan(0)
     expect(traffic.answered['api.open-meteo.com'] ?? 0).toBe(0)
     expect(traffic.answered['air-quality-api.open-meteo.com'] ?? 0).toBe(0)
@@ -114,7 +117,7 @@ test.describe('with a mirror published', () => {
     const { published } = await publishMirror(page)
     await page.route(`${MIRROR}/**`, (route) => route.fulfill({ status: 503, body: 'Service unavailable' }))
     await analyze(page, published)
-    await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length, { timeout: LANDS_WITHIN_MS })
+    await expectRanked(page, DESTINATION_NAMES.length, LANDS_WITHIN_MS)
     expect(traffic.answered['api.open-meteo.com'] ?? 0).toBeGreaterThan(0)
     await expect(page.getByText(/Open-Meteo is unavailable/)).toHaveCount(0)
   })

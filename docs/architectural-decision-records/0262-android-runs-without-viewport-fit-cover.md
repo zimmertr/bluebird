@@ -1,6 +1,6 @@
 # 0262. Android runs the app without viewport-fit=cover
 
-- Status: Accepted. Amends [0152](0152-sheets-end-above-the-home-indicator.md) (the page asks for the whole screen on every platform but Android)
+- Status: Accepted; extended by [0371](0371-the-safe-area-through-one-property.md) (Android also zeroes the insets, since Firefox reports one without `cover`). Amends [0152](0152-sheets-end-above-the-home-indicator.md) (the page asks for the whole screen on every platform but Android)
 - Date: 2026-10-31
 - Decider: the maintainer (TJ), on PR #841, 2026-10-31: a band under the results sheet on a Pixel in Firefox, seen on no other site
 - Issues and PRs: #837, #841

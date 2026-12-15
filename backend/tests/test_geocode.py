@@ -133,6 +133,46 @@ def test_geocode_cache_keys_on_the_limit(monkeypatch):
     assert [c["limit"] for c in calls] == [5, 10]
 
 
+# The map's view (PR #1048): "Sugarloaf Mountain" alone answered New York,
+# Brazil, Maryland and Arizona; with a box over Colorado, ten Colorado peaks
+# (2026-12-09). The box biases Nominatim and never bounds it.
+def test_geocode_forwards_the_view_rounded_outward_and_unbounded(monkeypatch):
+    calls = _patch_counting(monkeypatch, fake_response([]))
+    client.get("/api/geocode", params={"q": "Sugarloaf Mountain", "bbox": "-109.06,36.99,-102.04,41.01"})
+    assert calls[0]["viewbox"] == "-109.1,41.1,-102.0,36.9"
+    assert "bounded" not in calls[0]
+
+
+def test_geocode_sends_no_view_when_given_none(monkeypatch):
+    calls = _patch_counting(monkeypatch, fake_response([]))
+    client.get("/api/geocode", params={"q": "Seattle"})
+    assert "viewbox" not in calls[0]
+
+
+def test_geocode_cache_keys_on_the_rounded_view(monkeypatch):
+    # Two views inside one tenth of a degree ask one question; another view,
+    # or none, asks again.
+    calls = _patch_counting(monkeypatch, fake_response([]))
+    for box in ("-122.31,47.41,-121.71,47.59", "-122.33,47.42,-121.72,47.6", "-110,40,-109,41"):
+        client.get("/api/geocode", params={"q": "Sugarloaf", "bbox": box})
+    client.get("/api/geocode", params={"q": "Sugarloaf"})
+    assert [c.get("viewbox") for c in calls] == ["-122.4,47.6,-121.7,47.4", "-110.0,41.0,-109.0,40.0", None]
+
+
+def test_geocode_refuses_a_malformed_view_with_422(monkeypatch):
+    calls = _patch_counting(monkeypatch, fake_response([]))
+    for box in ("1,2,3", "a,b,c,d", "-200,0,0,1", "0,50,1,40"):
+        resp = client.get("/api/geocode", params={"q": "x", "bbox": box})
+        assert resp.status_code == 422
+        assert resp.json()["error"]["code"] == "validation"
+    assert calls == []
+
+
+def test_the_view_rounds_outward_and_stays_on_the_globe():
+    assert geocode_mod.view_box("-179.99,-89.99,179.99,89.99") == (-180.0, -90.0, 180.0, 90.0)
+    assert geocode_mod.view_box("-121.75,47.25,-121.65,47.35") == (-121.8, 47.2, -121.6, 47.4)
+
+
 def test_geocode_caches_an_empty_answer(monkeypatch):
     calls = _patch_counting(monkeypatch, fake_response([]))
     client.get("/api/geocode", params={"q": "Nowhere at all"})

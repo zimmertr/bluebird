@@ -67,17 +67,16 @@ export function paceRemainingS(endMs: number | null, nowMs: number): number | nu
  *
  * Named here rather than at each surface so the analysis overlay and the
  * comparison cannot describe one wait two ways. The map's grid legend spells
- * the same wait `Waiting · 45s` instead — it is a key's value beside a label,
- * and vertical space on the map is the scarcest thing the app has. The dot is
- * the legend's, chosen by the maintainer on 2026-10-21 with the overlay's
- * heading (analyzeOverlay.ts, record 0205): 208px at 12px in the overlay
- * card's 230px, where the sentence it replaced was 205px.
+ * the same wait `Waiting 45s` instead — it is a key's value beside a label,
+ * and vertical space on the map is the scarcest thing the app has. A comma
+ * joins the two halves where a middle dot did until PR 1048 (task 9), which
+ * took every separator glyph out of the app.
  */
 export function paceWaitLine(remainingS: number | null, reason: PaceReason = 'quota'): string | null {
   if (remainingS === null || remainingS <= 0) return null
   // The outage line (TJ, 2026-11-13) names no quota: a host that hangs says
   // nothing about the budget, and blaming it would send the reader the wrong way.
   return reason === 'outage'
-    ? `Open-Meteo is unavailable · retrying in ${remainingS}s`
-    : `Open-Meteo quota · resuming in ${remainingS}s`
+    ? `Open-Meteo is unavailable, retrying in ${remainingS}s`
+    : `Open-Meteo quota, resuming in ${remainingS}s`
 }

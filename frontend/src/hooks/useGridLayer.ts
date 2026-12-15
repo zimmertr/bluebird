@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { AnalyzedView } from './analyzeTypes'
 import type { ForecastModelOption } from './useCapabilities'
@@ -10,8 +10,11 @@ import {
   gridAllowed,
   gridLegendLine,
   modelPitchKm,
+  scoreCells,
+  type GridCell,
   type GridStyle,
 } from '../utils/forecastGrid/forecastGrid'
+import { type ScoreCache, scoreCache } from '../utils/score/windowScore'
 import type { ShareableState } from '../utils/urlState'
 
 export interface GridLayerInputs {
@@ -25,6 +28,10 @@ export interface GridLayerInputs {
   universe: DestinationResult[] | null
   /** The ranked metric, which is what the grid paints. */
   sortBy: SortBy
+  /** The score ranks the field, so the grid paints each cell's score (record 0370). */
+  byScore: boolean
+  /** The trip length the score's best stretch is as long as. */
+  tripHours: number
   /** The panel's model: only what the slider quotes before any report. */
   forecastModel: string
   /** The deployment's models, for each one's finest grid. */
@@ -56,6 +63,8 @@ export function useGridLayer({
   analyzed,
   universe,
   sortBy,
+  byScore,
+  tripHours,
   forecastModel,
   forecastModels,
   forecastTimes,
@@ -108,7 +117,9 @@ export function useGridLayer({
   // it is keyed on the report and never on the ranking (record 0016), so the
   // samples a fetch holds wait for a ranking that has numbers rather than
   // being bought again each time the ranking passes through one that has none.
-  const gridHasValue = universe !== null && fieldHasValue(universe, sortBy)
+  // Under the score every row with hours has one to paint (record 0370).
+  const gridHasValue =
+    universe !== null && (byScore ? universe.some((r) => r.series != null) : fieldHasValue(universe, sortBy))
   // Whether the row may be ticked: a report the grid can draw over, ranked on
   // a metric it has numbers for. `gridArchived` is the one of those reasons
   // the row names (its `note`), the others being a grey row and nothing more.
@@ -136,6 +147,17 @@ export function useGridLayer({
   // exists, so the control never quotes the fallback at a reader who has a
   // model selected.
   const gridReachPitchKm = modelPitchKm(forecastModels, analyzed?.forecastModel ?? forecastModel)
+  // What the map paints: under the score, each cell scored by the rule a
+  // destination is, at the ground's height (record 0370). Held cells are
+  // scored once across chunks and switches, so switching the ranking to or
+  // from the score recolours them and fetches nothing: the fetch above is
+  // keyed on the report and never on the ranking.
+  const scored = useRef<ScoreCache | null>(null)
+  const gridCells = useMemo<GridCell[]>(() => {
+    if (!byScore) return grid.cells
+    scored.current = scoreCache(scored.current, forecastTimes, tripHours)
+    return scoreCells(grid.cells, forecastTimes, tripHours, scored.current)
+  }, [byScore, grid.cells, forecastTimes, tripHours])
   // Something is painted, which is what a legend can be keyed to. A field
   // still filling in has some, so the legend arrives with the first chunk.
   const gridPainted = gridOn && gridHasValue && grid.cells.length > 0
@@ -161,6 +183,7 @@ export function useGridLayer({
     gridOffered,
     gridArchived,
     grid,
+    gridCells,
     gridReachPitchKm,
     gridPainted,
     gridCued,

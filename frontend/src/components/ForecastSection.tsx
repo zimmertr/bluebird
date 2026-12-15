@@ -4,6 +4,9 @@ import ModelPicker from './ModelPicker'
 import { CONTROL_W, TEXT } from '../styles'
 import type { ForecastSelection } from '../utils/calendar/calendar'
 import { modelForecastHours, type ForecastModelOption } from '../hooks/useCapabilities'
+import PanelSection, { type SectionFold } from './PanelSection'
+import { comparedExtra } from '../utils/model/modelSelection'
+import { controlsSummary, forecastSummary } from '../utils/controlsSummary'
 
 interface Props {
   // Which weather model answers, and the set this deployment offers, from
@@ -31,12 +34,14 @@ interface Props {
   // A phone, where the model list and the calendar open as bottom sheets
   // (record 0136) rather than as cards under their fields.
   phone?: boolean
+  // A desk's card opens and collapses the section under its heading (record 0363).
+  fold?: SectionFold
 }
 
 /**
  * The panel's second section: which model answers, and over which hours. It
  * says nothing of its own; every message about the window is a line in the
- * list the Analyze button's badge opens.
+ * list the Analyze button's count opens.
  */
 export default function ForecastSection({
   forecastModel,
@@ -51,6 +56,7 @@ export default function ForecastSection({
   archiveDays,
   aqiForecastDays,
   phone = false,
+  fold,
 }: Props) {
   const forecastHours = modelForecastHours(forecastModels, forecastModel)
   // The Model row, which the model list spans (record 0134).
@@ -63,10 +69,19 @@ export default function ForecastSection({
   )
 
   return (
-    <section data-tour="forecast">
-      <h2 className={`${TEXT.section} mb-2.5`}>
-        Forecast
-      </h2>
+    <PanelSection
+      data-tour="forecast"
+      heading="Forecast"
+      fold={fold}
+      summary={forecastSummary(
+        controlsSummary(
+          selection,
+          forecastModels,
+          forecastModel,
+          comparedExtra(forecastModel, comparedModels, modelDisabled ? 'archive' : null),
+        ),
+      )}
+    >
 
       {/* Above the calendar rather than in Options, because it bounds the
           calendar: the grid below redraws when this changes, and a control
@@ -115,8 +130,8 @@ export default function ForecastSection({
       </div>
       {/* Nothing stands between the model and the calendar or under it:
           every message this section has to make is a line in the list the
-          Analyze button's badge opens (`utils/panelMessages.ts`). */}
+          Analyze button's count opens (`utils/panelMessages.ts`). */}
       <ForecastCalendar selection={selection} onChange={setSelection} band={band} sheet={phone} />
-    </section>
+    </PanelSection>
   )
 }

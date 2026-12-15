@@ -1,6 +1,6 @@
 # 0290. The Metrics table keeps a row per metric, and each row draws its metric on the results chart
 
-- Status: Accepted
+- Status: Accepted; the first panel's hold superseded by [0365](0365-the-score-is-a-metrics-row-and-no-chart-is-forced.md)
 - Date: 2026-11-12
 - Decider: the maintainer (TJ), 2026-11-12, after trying #831 on its preview and a lab of seven versions
 - Issues and PRs: #498 (closed, not planned), #831 (closed unmerged), #924

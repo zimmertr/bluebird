@@ -19,6 +19,7 @@ import {
   CONTROL_SIZE,
   DISABLED,
   FOCUS_RING,
+  ICON_DISMISS,
   LINK_ACTION,
   MODEL_ROW,
   SURFACE_DIVIDER,
@@ -26,7 +27,7 @@ import {
   TEXT,
 } from '../styles'
 import { IconClose } from './icons'
-import { comparedInPlay } from '../utils/model/modelSelection'
+import { comparedExtra } from '../utils/model/modelSelection'
 
 // Namespaces this listbox's option ids inside the document.
 const LIST_ID = 'model'
@@ -34,7 +35,7 @@ const LIST_ID = 'model'
 // Why the control is faded is NOT said here (TJ, 2026-09-14). It was a `title`
 // plus hidden `aria-describedby` text, which put one of the panel's messages
 // somewhere no phone could reach and no other message lives. It is now an info
-// line in the list the Analyze button's badge opens, where every other message about
+// line in the list the Analyze button's count opens, where every other message about
 // the window already is — so the panel has one place that explains itself, and
 // this control is free to be nothing but disabled.
 
@@ -223,7 +224,7 @@ export default function ModelPicker({
   // The picker is disabled for an archive window and nothing else, and there
   // the comparison is set aside (`comparedInPlay`, #803, W3), so a `+2` would
   // promise lines the run never draws. The selection itself is untouched.
-  const countedOnTrigger = comparedInPlay(compared, disabled ? 'archive' : null).filter((id) => id !== value).length
+  const countedOnTrigger = comparedExtra(value, compared, disabled ? 'archive' : null)
   function removeAll() {
     if (comparedCount === 0) return
     wantChipFocus.current = 0
@@ -386,9 +387,9 @@ export default function ModelPicker({
           aria-hidden={canDrop ? undefined : 'true'}
           aria-label={`Remove ${label}`}
           onClick={() => removeChip(id, at)}
-          className={`${CHIP.remove} ${canDrop ? '' : 'invisible'}`}
+          className={`${ICON_DISMISS.button} ${CHIP.remove} ${canDrop ? '' : 'invisible'}`}
         >
-          <IconClose size="chip" />
+          <IconClose size={ICON_DISMISS.glyph} />
         </button>
       </span>
     )
@@ -501,7 +502,10 @@ export default function ModelPicker({
             className={`${TEXT.overline} flex items-baseline justify-between gap-2 border-b ${SURFACE_DIVIDER} px-2.5 py-1.5`}
           >
             <span>Model</span>
-            <span>Resolution · Range</span>
+            <span className={MODEL_ROW.figures}>
+              <span>Resolution</span>
+              <span className={MODEL_ROW.reach}>Range</span>
+            </span>
           </div>
           <div
             ref={listRef}
@@ -582,10 +586,9 @@ export default function ModelPicker({
                       rather than prose, which is what keeps the reach honest:
                       it is `forecast_hours` rendered, so it cannot drift from
                       what the calendar will actually offer. */}
-                  <span className={`${TEXT.micro} flex-shrink-0 tabular-nums`}>
-                    {gridLabel(model.finestGridKm)}
-                    {model.finestGridKm > 0 && model.forecastHours > 0 && ' · '}
-                    {reachLabel(model.forecastHours)}
+                  <span className={`${TEXT.micro} ${MODEL_ROW.figures}`}>
+                    <span>{gridLabel(model.finestGridKm)}</span>
+                    <span className={MODEL_ROW.reach}>{reachLabel(model.forecastHours)}</span>
                   </span>
                 </div>
                 {model.summary !== '' && (

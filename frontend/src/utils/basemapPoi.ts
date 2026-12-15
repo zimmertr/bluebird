@@ -280,6 +280,22 @@ export function poiToPlace(poi: BasemapPoi): Place {
 }
 
 /**
+ * A searched place as a label (PR 1048), so its card is the one a click on
+ * its label opens: the name, OSM's word for it, the point and what else the
+ * search carried. `poiToPlace` is the way back.
+ */
+export function placeToPoi(place: Place): BasemapPoi {
+  return {
+    name: place.label,
+    kind: place.kind,
+    lat: place.lat,
+    lon: place.lon,
+    ...(place.elevationFt !== undefined ? { elevationFt: place.elevationFt } : {}),
+    ...(place.osmId !== undefined ? { osmId: place.osmId } : {}),
+  }
+}
+
+/**
  * Is this already-registered place the POI that was just clicked?
  *
  * Name and proximity together, because neither alone is enough: coordinates

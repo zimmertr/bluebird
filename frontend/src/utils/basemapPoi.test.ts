@@ -8,6 +8,7 @@ import {
   POI_LAYERS,
   POI_MATCH_M,
   poiFromFeature,
+  placeToPoi,
   poiToPlace,
   samePoi,
 } from './basemapPoi'
@@ -225,6 +226,19 @@ describe('poiFromFeature on a place label', () => {
     expect(PLACE_LAYERS).toHaveLength(5)
     for (const layer of PLACE_LAYERS) expect(POI_LAYERS).toContain(layer)
     expect(PLACE_CLASSES).toEqual(['city', 'town', 'village', 'hamlet'])
+  })
+})
+
+describe('placeToPoi', () => {
+  // A searched place read as its label (PR 1048): what the search carried
+  // and nothing it did not, and `poiToPlace` takes it back but for the
+  // disambiguation line, which a label has none of.
+  it('reads a searched place as a label, and back', () => {
+    const place = { label: 'Lake Serene', description: 'Lake Serene, Snohomish County', kind: 'lake', lat: 47.78, lon: -121.57 }
+    const poi = placeToPoi(place)
+    expect(poi).toEqual({ name: 'Lake Serene', kind: 'lake', lat: 47.78, lon: -121.57 })
+    expect(poiToPlace(poi)).toEqual({ ...place, description: '' })
+    expect(placeToPoi({ ...place, elevationFt: 2509, osmId: 'way/9' })).toMatchObject({ elevationFt: 2509, osmId: 'way/9' })
   })
 })
 

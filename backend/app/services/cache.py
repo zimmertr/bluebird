@@ -223,16 +223,21 @@ def custom_enrich_key(points: list[tuple[float, float, str]]) -> tuple:
     return (CACHE_VERSION, "custom-enrich", coords)
 
 
-def geocode_key(query: str, limit: int) -> tuple:
+def geocode_key(
+    query: str, limit: int, view: tuple[float, float, float, float] | None = None
+) -> tuple:
     """Cache key for one place search.
 
     The query is kept exactly as sent. Nominatim's answer to a query that
     differs only in case or spacing is usually, not always, the same, and a
     repeat search from the box sends the identical string, which is the hit
     pattern that matters. ``limit`` is part of the key because a shorter list
-    cannot answer a request for a longer one.
+    cannot answer a request for a longer one. ``view`` is the rounded box the
+    search preferred, since the same name answers differently over another
+    part of the map; a search with none keeps the key it always had.
     """
-    return (CACHE_VERSION, "geocode", query, limit)
+    key = (CACHE_VERSION, "geocode", query, limit)
+    return key if view is None else (*key, view)
 
 
 def shared_key(key: tuple) -> str:

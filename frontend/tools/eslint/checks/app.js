@@ -242,12 +242,13 @@ export const APP = [
     // The map column draws what it is handed and runs no effect; the loading
     // card's clock is the card's own (analysis-overlay-clock). The rows render
     // at both widths since #714 and carry the Legend and Layers chips handed
-    // to them, and the phone's foot renders once beside them.
+    // to them and a desk's Analyze split, and the phone's foot renders once
+    // beside them.
     name: 'map-stage',
     files: ['src/components/MapStage.tsx'],
     ban: [{ selector: EFFECT, message: 'Run no effect in MapStage.' }],
     require: [
-      ...['AnalysisOverlay', 'MapLegend', 'MapRows', 'PhoneFoot', 'LayersPopover', 'TimelineTransport'].map((name) => ({
+      ...['AnalysisOverlay', 'MapLegend', 'MapRows', 'PhoneFoot', 'AnalyzeSplit', 'LayersPopover', 'TimelineTransport'].map((name) => ({
         selector: `JSXOpeningElement[name.name="${name}"]`,
         count: 1,
         message: `MapStage.tsx renders ${name} once.`,
@@ -885,7 +886,7 @@ export const APP = [
   {
     // The sync effect and the unmount flush are the two effects this hook took
     // from App.tsx. The sync effect keys on every input its encodeState call
-    // reads, 34 entries with the sync callback last, and it never flushes: a
+    // reads, 37 entries with the sync callback last, and it never flushes: a
     // flush per run writes on every keystroke and the debounce collapses
     // nothing. The flush runs only on unmount, keyed on the writer alone. The
     // camera is not an entry: it reaches the writer through reportView, so a
@@ -901,8 +902,8 @@ export const APP = [
     require: [
       { selector: EFFECT, count: 2, message: 'useUrlSync.ts runs its two effects through useEffect.' },
       {
-        selector: `${EFFECT} > ArrayExpression[elements.length=34][elements.33.name="sync"]`,
-        message: 'Key the sync effect on all 34 inputs it reads, sync last.',
+        selector: `${EFFECT} > ArrayExpression[elements.length=37][elements.36.name="sync"]`,
+        message: 'Key the sync effect on all 37 inputs it reads, sync last.',
       },
       { selector: keyedOnlyOn('writeUrl'), message: 'Flush on unmount in an effect keyed on writeUrl alone.' },
       { selector: 'ReturnStatement Property[key.name="writeUrl"]', message: 'Return the writer.' },
@@ -1015,7 +1016,9 @@ export const APP = [
     // effects this hook took from App.tsx. The order is dropped when the
     // ranking changes and never on mount, or a reload discards the order it
     // just read back; the ref and the effect are one mechanism, so they are
-    // checked together.
+    // checked together. The ranking is `rankedBy`, null while the Bluebird
+    // score ranks, since `sortBy` then still holds the last metric picked
+    // (TJ, 2026-12-11).
     name: 'table-view-hook',
     files: ['src/hooks/useTableView.ts'],
     ban: [
@@ -1025,9 +1028,9 @@ export const APP = [
       { selector: EFFECT, count: 3, message: 'useTableView.ts runs its three effects through useEffect.' },
       {
         selector:
-          `${EFFECT}:has(> ArrayExpression[elements.length=1][elements.0.name="sortBy"])` +
+          `${EFFECT}:has(> ArrayExpression[elements.length=1][elements.0.name="rankedBy"])` +
           ':has(IfStatement[test.operator="!"][test.argument.object.name="rankedOnce"][test.argument.property.name="current"])',
-        message: 'Drop the dragged order in an effect keyed on sortBy alone, skipped once by rankedOnce.',
+        message: 'Drop the dragged order in an effect keyed on rankedBy alone, skipped once by rankedOnce.',
       },
       { selector: keyedOnlyOn('pointSample'), message: 'Reset the metric widths in an effect keyed on pointSample alone.' },
       {

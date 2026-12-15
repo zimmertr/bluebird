@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import PhoneFoot from './PhoneFoot'
 import BottomSheet from './BottomSheet'
 import { render, placeAt } from '../testSupport/render'
 import { panelMessages } from '../testSupport/fixtures'
-import { BLOCKED, DISABLED, MAP_FAB, MAP_FAB_SLOT, MAP_FAB_WORDS, MESSAGE_BADGE } from '../styles'
+import { ANALYZE_SPLIT, MAP_FAB_SLOT } from '../styles'
 import type { FooterMessage } from '../utils/notices'
 
-// The foot of a phone's map (#696): the Analyze button (record 0135),
-// Material's extended floating action button, with the message badge at its
-// corner, which opens the panel's messages as a bottom sheet (record 0208).
+// The foot of a phone's map (#696): where the Analyze split stands (record
+// 0135, record 0377). What the split does is its own suite.
 function foot(over: Partial<Parameters<typeof PhoneFoot>[0]> = {}) {
   return (
     <PhoneFoot
@@ -25,10 +24,10 @@ function foot(over: Partial<Parameters<typeof PhoneFoot>[0]> = {}) {
   )
 }
 const MESSAGES: FooterMessage[] = [
-  { key: 'blocker:types', text: 'Info line.', severity: 'info' },
-  { key: 'cue:model-changed', text: 'First warning.', severity: 'warn' },
+  { key: 'window:aqi-horizon', text: 'Info line.', severity: 'info' },
+  { key: 'cue:model-changed', text: 'A new forecast model requires a new analysis.', label: 'Forecast model', severity: 'pending' },
 ]
-// The button's observer, fired by hand.
+// The slot's observer, fired by hand.
 function stubResizeObserver() {
   const callbacks: (() => void)[] = []
   vi.stubGlobal(
@@ -44,7 +43,8 @@ function stubResizeObserver() {
   return () => callbacks.forEach((cb) => cb())
 }
 const button = () => screen.getByRole('button', { name: /^(Analyz|Try again)/ }) as HTMLButtonElement
-const badge = () => screen.getByRole('button', { name: /^\d+ messages?$/ })
+const count = () => screen.getByRole('button', { name: /^\d+ messages?$/ })
+const slotOf = () => button().parentElement!.parentElement!
 
 // In an afterEach so a failed assertion cannot leave the fake observer behind.
 afterEach(() => {
@@ -52,29 +52,18 @@ afterEach(() => {
 })
 
 describe('PhoneFoot', () => {
-  // A card a tap opens keeps clear of the button and its badge, as it does
-  // of the rows and the player (TJ, 2026-11-04): the fit finds every
-  // `data-map-overlay` at the click. The slot carries the mark, so the badge
-  // at its corner is inside the box the card avoids.
-  it('is a surface a card keeps clear of, the badge with it', () => {
-    render(foot({ messages: panelMessages({ messages: MESSAGES, count: 2 }) }))
-    const slot = button().parentElement!
-    expect(slot.hasAttribute('data-map-overlay')).toBe(true)
-    expect(slot.contains(badge())).toBe(true)
+  // A card a tap opens keeps clear of the split, as it does of the rows and
+  // the player (TJ, 2026-11-04): the fit finds every `data-map-overlay` at
+  // the click, and the slot carries the mark, count half and all.
+  it('is a surface a card keeps clear of, the count with it', () => {
+    render(foot({ messages: panelMessages({ messages: MESSAGES }) }))
+    expect(slotOf().className).toBe(MAP_FAB_SLOT)
+    expect(slotOf().hasAttribute('data-map-overlay')).toBe(true)
+    expect(slotOf().contains(count())).toBe(true)
     expect(document.querySelectorAll('[data-map-overlay]')).toHaveLength(1)
-  })
-
-  it('is lit while the gate is open, and runs the panel\'s command', () => {
-    const onAnalyze = vi.fn()
-    render(foot({ onAnalyze }))
-    expect(button().disabled).toBe(false)
-    expect(button().className).toBe(`${MAP_FAB} ${DISABLED} ${BLOCKED}`)
-    // In a slot that places it, so the badge at its corner shares the place.
-    expect(button().parentElement!.className).toBe(MAP_FAB_SLOT)
-    // A phone's one Analyze is the tour's Analyze step (#536).
+    // The split at a phone's size, its run half the tour's Analyze step.
+    expect(button().parentElement!.className).toBe(ANALYZE_SPLIT.fab)
     expect(button().dataset.tour).toBe('analyze')
-    fireEvent.click(button())
-    expect(onAnalyze).toHaveBeenCalledOnce()
   })
 
   // A full-screen results sheet stands over the button (#837): it stays
@@ -82,7 +71,7 @@ describe('PhoneFoot', () => {
   // the sheet moves it by `--sheet-shift`, as a transform.
   it('goes out of reach under a full-screen sheet, and rides a drag by transform', () => {
     const { rerender } = render(foot())
-    const slot = () => button().parentElement!
+    const slot = slotOf
     expect(slot().hasAttribute('inert')).toBe(false)
     expect(slot().style.transform).toBe('translateY(var(--sheet-shift, 0px))')
     rerender(foot({ covered: true }))
@@ -91,135 +80,21 @@ describe('PhoneFoot', () => {
     expect(slot().hasAttribute('inert')).toBe(false)
   })
 
-  it('disables while busy, and reads the word it is handed', () => {
-    const { rerender } = render(foot({ analyzeEnabled: false, word: 'Analyzing…' }))
-    expect(button().disabled).toBe(true)
-    expect(screen.getByRole('button', { name: 'Analyzing…' })).toBeTruthy()
-    // After a failed run the one button is the retry (#736), on the same gate.
-    rerender(foot({ word: 'Try again' }))
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
-    expect(button().disabled).toBe(false)
-  })
-
-  // The width is the widest word's whichever is showing: every word stands
-  // in one cell, the others invisible and out of the name.
-  it('reserves the width of every word, and names itself by the one it shows', () => {
-    const { rerender } = render(foot())
-    const words = () => [...button().firstElementChild!.children] as HTMLElement[]
-    expect(button().firstElementChild!.className).toBe(MAP_FAB_WORDS.cell)
-    expect(words().map((w) => w.textContent)).toEqual(['Analyze', 'Analyzing…', 'Try again'])
-    for (const hidden of words().slice(1)) {
-      expect(hidden.className).toBe(MAP_FAB_WORDS.hidden)
-      expect(hidden.getAttribute('aria-hidden')).toBe('true')
-    }
-    expect(button().textContent).toContain('Analyzing…')
-    expect(screen.getByRole('button', { name: 'Analyze' })).toBeTruthy()
-    rerender(foot({ word: 'Analyzing…' }))
-    expect(words().map((w) => w.textContent)).toEqual(['Analyzing…', 'Analyze', 'Try again'])
-    rerender(foot({ word: 'Try again' }))
-    expect(words().map((w) => w.textContent)).toEqual(['Try again', 'Analyze', 'Analyzing…'])
-  })
-
-  // Placed where it is told: the slot, not the button, since the badge rides
-  // the same place.
+  // Placed where it is told: the slot, which holds the split whole.
   it('stands where it is told', () => {
     render(foot())
-    expect(button().parentElement!.style.bottom).toBe('120px')
+    expect(slotOf().style.bottom).toBe('120px')
   })
 
-  // The opened credit line stops short of the button, so its width is
-  // reported.
-  it('reports the button\'s width', () => {
+  // The opened credit line stops short of the split, so its width, count
+  // half and all, is reported.
+  it("reports the split's width", () => {
     const fire = stubResizeObserver()
     const onFabPx = vi.fn()
     render(foot({ onFabPx }))
-    placeAt(button(), { left: 254, top: 674, width: 120.1, height: 56 })
+    placeAt(slotOf(), { left: 254, top: 674, width: 120.1, height: 56 })
     act(() => fire())
     expect(onFabPx).toHaveBeenLastCalledWith(120.1)
-  })
-
-  // The badge on the button's corner opens the messages as a sheet headed
-  // Messages, and the one live region beside the button holds every message
-  // whether or not the sheet is up (record 0208).
-  it('counts the messages on its corner, and opens them as a sheet headed Messages', () => {
-    render(foot({ messages: panelMessages({ messages: MESSAGES }) }))
-    expect(badge().textContent).toBe('2')
-    expect(badge().className).toContain(MESSAGE_BADGE.warn)
-    expect(badge().parentElement).toBe(button().parentElement)
-    const region = screen.getByRole('status')
-    expect(region.parentElement).toBe(button().parentElement)
-    expect(region.textContent).toContain('First warning.')
-    expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(badge())
-    const sheet = screen.getByRole('dialog', { name: 'Messages' })
-    expect(within(sheet).getByRole('group', { name: 'Messages' })).toBeTruthy()
-    expect(within(sheet).getByText('First warning.')).toBeTruthy()
-    expect(within(sheet).getByText('Info line.')).toBeTruthy()
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  // A blocker greys the button and leaves it live (the maintainer,
-  // 2026-10-21): a press anywhere on it opens the sheet, and runs nothing.
-  it('opens the sheet from a press on the greyed button while a blocker holds it', () => {
-    const onAnalyze = vi.fn()
-    const blocked = panelMessages({ messages: [MESSAGES[0]], analyzeEnabled: false, blocked: true })
-    render(foot({ onAnalyze, analyzeEnabled: false, messages: blocked }))
-    expect(button().disabled).toBe(false)
-    expect(button().getAttribute('aria-disabled')).toBe('true')
-    fireEvent.click(button())
-    expect(onAnalyze).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog', { name: 'Messages' })).toBeTruthy()
-  })
-
-  it('closes the sheet when the last message goes', () => {
-    const { rerender } = render(foot({ messages: panelMessages({ messages: MESSAGES }) }))
-    fireEvent.click(badge())
-    expect(screen.getByRole('dialog', { name: 'Messages' })).toBeTruthy()
-    rerender(foot())
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.queryByRole('button', { name: /messages?$/ })).toBeNull()
-  })
-
-  // #803: a run that fails opens the sheet, as the panel's list opens at a
-  // desk, once per failure; Done closes it as it always does.
-  it('opens the sheet when a run fails, once per failure', () => {
-    const { rerender } = render(foot({ messages: panelMessages({ messages: MESSAGES }) }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    rerender(foot({ messages: panelMessages({ messages: MESSAGES, failureSeq: 1 }) }))
-    const sheet = screen.getByRole('dialog', { name: 'Messages' })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    rerender(foot({ messages: panelMessages({ messages: [...MESSAGES], failureSeq: 1 }) }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    rerender(foot({ messages: panelMessages({ messages: MESSAGES, failureSeq: 2 }) }))
-    expect(screen.getByRole('dialog', { name: 'Messages' })).toBeTruthy()
-  })
-
-  // #834: a check or the basemap failing opens the sheet as a failure does,
-  // and the sheet takes the keyboard, being modal (the maintainer, 2026-10-30).
-  it('opens the sheet for a check or basemap failure, once each', () => {
-    const { rerender } = render(foot({ messages: panelMessages({ messages: MESSAGES }) }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    rerender(foot({ messages: panelMessages({ messages: MESSAGES, openingSeq: 1 }) }))
-    const sheet = screen.getByRole('dialog', { name: 'Messages' })
-    expect(sheet.contains(document.activeElement)).toBe(true)
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
-    rerender(foot({ messages: panelMessages({ messages: [...MESSAGES], openingSeq: 1 }) }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    rerender(foot({ messages: panelMessages({ messages: MESSAGES, openingSeq: 2 }) }))
-    expect(screen.getByRole('dialog', { name: 'Messages' })).toBeTruthy()
-  })
-
-  // The tutorial's Messages card holds the sheet open (#786) and frames it
-  // whole, and the sheet leaves the keyboard to the card, as the Layers sheet
-  // does for its own.
-  it('holds the sheet open for the tutorial under the anchor its card frames', () => {
-    const { rerender } = render(foot({ messages: panelMessages({ messages: MESSAGES, held: true }) }))
-    const sheet = screen.getByRole('dialog', { name: 'Messages' })
-    expect(sheet.closest('[data-tour="messages-list"]')).not.toBeNull()
-    rerender(foot({ messages: panelMessages({ messages: MESSAGES }) }))
-    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   // Every phone sheet opens over the button and leaves it alone (TJ,
@@ -256,8 +131,8 @@ describe('PhoneFoot', () => {
         expect(document.querySelector('[data-tour="analyze"]')).toBe(fab)
         expect(fab.hasAttribute('inert')).toBe(false)
         expect(fab.disabled).toBe(false)
-        expect(fab.parentElement!.style.bottom).toBe('120px')
-        expect(fab.className).toBe(`${MAP_FAB} ${DISABLED} ${BLOCKED}`)
+        expect(slotOf().style.bottom).toBe('120px')
+        expect(fab.parentElement!.className).toBe(ANALYZE_SPLIT.fab)
       }
       asItWas()
       fireEvent.click(screen.getByRole('button', { name: 'Open' }))

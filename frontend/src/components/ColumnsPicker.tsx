@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { SortBy } from '../types'
-import { ColDef, stepColumn } from '../utils/tableColumns'
-import { FAMILY_KEYS, familyOf } from '../metrics'
+import { ColDef, headerGroups, rankedGroup, stepTarget, subHeaderCol, type HeaderGroup } from '../utils/tableColumns'
 import { usePopover } from '../hooks/usePopover'
 import { useShiftRange } from '../hooks/useShiftRange'
 import { shiftHeld } from '../utils/rangeSelect'
@@ -23,7 +22,8 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   columns: ColDef[]
-  sortBy: SortBy
+  /** The metric that ranks, whose columns cannot be hidden, or null while the Bluebird score ranks (`rankedGroup`). */
+  rankedBy: SortBy | null
   visibleKeys: Set<string>
   onVisibilityChange: (keys: Set<string>) => void
   // Move one column to where another sits. The picker names the two columns
@@ -43,7 +43,7 @@ export default function ColumnsPicker({
   open,
   onOpenChange,
   columns,
-  sortBy,
+  rankedBy,
   visibleKeys,
   onVisibilityChange,
   onColumnMove,
@@ -61,7 +61,7 @@ export default function ColumnsPicker({
   const press = useShiftRange(open)
   const order = columns.map((c) => c.key as string)
 
-  const rankedGroup = new Set<string>(FAMILY_KEYS[familyOf(sortBy)])
+  const ranked = rankedGroup(rankedBy)
 
   // The row elements, so a drag can ask which one the pointer is over. A ref
   // rather than state: it is read during a pointer move and never rendered.
@@ -84,7 +84,7 @@ export default function ColumnsPicker({
   // mouse) or been held long enough (a finger) — `columnDrag.ts` owns which
   // question each pointer is asked, and the answer is what keeps a tap on the
   // grip from stealing the row's own click.
-  function beginDrag(e: React.PointerEvent, key: string) {
+  function beginDrag(e: React.PointerEvent, key: string, label: string) {
     if (!onColumnMove) return
     e.preventDefault()
     const grip = e.currentTarget as HTMLElement
@@ -92,7 +92,6 @@ export default function ColumnsPicker({
     const startedAt = performance.now()
     const startX = e.clientX
     const startY = e.clientY
-    const label = columns.find((c) => c.key === key)?.label ?? key
     let landing: string | null = null
     let live = false
 
@@ -138,28 +137,58 @@ export default function ColumnsPicker({
     grip.addEventListener('pointercancel', end)
   }
 
-  const rows = columns.map((col) => {
-    const isRanked = rankedGroup.has(col.key)
-    const isVisible = visibleKeys.has(col.key)
+  // The rows a drag measures and lands on: a column that stands alone, and a
+  // metric's heading, which carries its columns (PR 1048, task 8). The
+  // columns under a heading are not among them; they move with it.
+  const unitRef = (key: string) => (el: HTMLElement | null) => {
+    if (el) rowsRef.current.set(key, el)
+    else rowsRef.current.delete(key)
+  }
 
-    const isCarried = carry?.key === col.key
+  // The grip: a drag moves the column or the metric, and the arrow keys move
+  // it one place at a time, which is the whole keyboard path for reordering
+  // on either surface. It is a button so it can be reached at all.
+  const grip = (key: string, label: string, carried: boolean) =>
+    onColumnMove && (
+      <button
+        type="button"
+        onPointerDown={(e) => beginDrag(e, key, label)}
+        onClick={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          const delta = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : null
+          if (delta === null) return
+          // At either end there is nowhere to go and the key keeps its
+          // default, so the list can still scroll.
+          const to = stepTarget(order, key, delta)
+          if (to === null) return
+          e.preventDefault()
+          onColumnMove(key, to)
+        }}
+        aria-label={`Move the ${label} column. Use the arrow keys.`}
+        className={`${DRAG.grip} ${carried ? DRAG.gripActive : ''} px-1`}
+      >
+        <IconGrip />
+      </button>
+    )
 
+  // One column's box. `text` is what the row shows: the label, or under a
+  // metric's heading the aggregate alone.
+  const checkRow = (col: ColDef, text: string, unit: boolean) => {
+    const isRanked = ranked.has(col.key)
+    const isCarried = unit && carry?.key === col.key
     return (
       <label
         key={col.key}
-        ref={(el) => {
-          if (el) rowsRef.current.set(col.key, el)
-          else rowsRef.current.delete(col.key)
-        }}
+        ref={unit ? unitRef(col.key) : undefined}
         // The raised fill under the pointer on a desk's rows, but not on the
         // ranked column's, which cannot be unticked.
         className={`${CHOICE_ROW} ${sheet ? 'px-1' : MENU.row} ${!sheet && !isRanked ? MENU.hover : ''} ${
           isCarried ? DRAG.carried : ''
-        }`}
+        } ${unit ? '' : 'pl-6'}`}
       >
         <input
           type="checkbox"
-          checked={isVisible}
+          checked={visibleKeys.has(col.key)}
           disabled={isRanked}
           // Disabled says it cannot be unticked and never why (#576).
           aria-describedby={isRanked ? rankedNoteId : undefined}
@@ -168,7 +197,7 @@ export default function ColumnsPicker({
             // A ranked column's box is disabled, so no press lands on it, and
             // a Shift range that crosses one leaves it as it is: shown.
             for (const key of press(order, col.key, shiftHeld(e))) {
-              if (rankedGroup.has(key)) continue
+              if (ranked.has(key)) continue
               if (e.target.checked) next.add(key)
               else next.delete(key)
             }
@@ -177,39 +206,33 @@ export default function ColumnsPicker({
           className={CHOICE_INPUT}
           aria-label={`${col.label} column`}
         />
-        <span className="flex-1">{col.label}</span>
-        {/* The grip: a drag moves the column, and the arrow keys move it
-            one place at a time, which is the whole keyboard path for
-            reordering on either surface. It is a button so it can be
-            reached at all. */}
-        {onColumnMove && (
-          <button
-            type="button"
-            onPointerDown={(e) => beginDrag(e, col.key)}
-            onClick={(e) => e.preventDefault()}
-            onKeyDown={(e) => {
-              const delta = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : null
-              if (delta === null) return
-              const order = columns.map((c) => c.key)
-              const next = stepColumn(order, col.key, delta)
-              // At either end the order comes back unchanged and the
-              // key keeps its default, so the list can still scroll.
-              if (next === order) return
-              e.preventDefault()
-              // A one-place move swaps the column with its neighbour,
-              // so the neighbour now stands where the column stood, and
-              // that is the column the move names as its target.
-              onColumnMove(col.key, next[order.indexOf(col.key)])
-            }}
-            aria-label={`Move the ${col.label} column. Use the arrow keys.`}
-            className={`${DRAG.grip} ${isCarried ? DRAG.gripActive : ''} px-1`}
-          >
-            <IconGrip />
-          </button>
-        )}
+        <span className="flex-1">{text}</span>
+        {unit && grip(col.key, col.label, isCarried)}
       </label>
     )
-  })
+  }
+
+  // A metric's heading over its columns' boxes, as the table's header stands
+  // over its columns.
+  const groupRows = (group: HeaderGroup) => {
+    const key = group.cols[0].key as string
+    const isCarried = carry?.key === key
+    return [
+      <div
+        key={`group-${key}`}
+        ref={unitRef(key)}
+        className={`flex items-center ${sheet ? 'px-1' : MENU.row} ${isCarried ? DRAG.carried : ''}`}
+      >
+        <span className={`flex-1 ${MENU.heading}`}>{group.label}</span>
+        {grip(key, group.label, isCarried)}
+      </div>,
+      ...group.cols.map((col) => checkRow(col, subHeaderCol(col, group).label, false)),
+    ]
+  }
+
+  const rows = headerGroups(columns).flatMap((group) =>
+    group.cols.length === 1 ? [checkRow(group.cols[0], group.cols[0].label, true)] : groupRows(group),
+  )
 
   const outside = (
     <>

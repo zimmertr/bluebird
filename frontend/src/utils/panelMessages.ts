@@ -38,20 +38,29 @@ const COMMIT_CUE: Record<CommitReason, string> = {
   'destination-added': commitCue('destination'),
 }
 
+// What a change is drawn as in the list, under `Changed since the last
+// analysis` (record 0377, the maintainer, 2026-12-11): the subject alone,
+// since the heading says the rest. The sentence above stays what a screen
+// reader hears.
+const COMMIT_LABEL: Record<CommitReason, string> = {
+  'window-changed': 'Forecast range',
+  'model-changed': 'Forecast model',
+  'polygon-changed': 'Search area',
+  'types-changed': 'Destination types',
+  'destination-added': 'Destinations',
+}
+
 // The AQI info line's dismissal key (#253): a condition, not a message, like
 // every derived line's.
 export const AQI_NOTE_KEY = 'aqi:none'
 // The partial line's (#803, D5), its own condition beside the one above.
 export const AQI_PARTIAL_KEY = 'aqi:partial'
-export const CLOUD_UNAVAILABLE_KEY = 'cloud:unavailable'
-// Approved by the maintainer on PR #1001 (2026-11-25), in the overlays' words.
-export const CLOUD_DATA_UNAVAILABLE = 'Cloud data unavailable. Try again later.'
 
 /**
  * The lines whose arrival opens the list (#834; the maintainer, 2026-10-30):
  * a check or the basemap failing, which no change of the reader's caused and
  * which they would not think to look for, the way a failed run is opened for
- * (record 0233). Every other line draws the eye to the badge and no further:
+ * (record 0233). Every other line draws the eye to the count and no further:
  * a blocker or a cue answers a change the reader just made, and opening the
  * list for one would put a card over the control under their hand.
  */
@@ -60,9 +69,6 @@ export const LIST_OPENING_KEYS: ReadonlySet<string> = new Set([
   'closure:unavailable',
   'map:style',
   'list:failed',
-  // The cloud column of the report on screen (record 0350): the run landed,
-  // so nothing else would say why one column of it reads N/A.
-  CLOUD_UNAVAILABLE_KEY,
   // A map layer that is on and failing (record 0344): no change of the
   // reader's caused it either, and an empty layer looks like a quiet one.
   ...LAYER_FAILURES.map((f) => f.key),
@@ -200,8 +206,6 @@ export interface PanelMessageInputs {
   // The report's air quality failed for some of its field and not all of it
   // (#803, D5): one refused batch nulls every batch after it (`fetchAqi`).
   aqiPartial: boolean
-  /** The report's cloud column failed, so it reads N/A (record 0350). Absent reads as not. */
-  cloudFailed?: boolean
   /** Displayed rows on the snow depth ceiling while snow depth ranks (`glacierRowCount`). Absent reads as none. */
   glacierRows?: number
   wildfireCheckFailed: boolean
@@ -210,7 +214,7 @@ export interface PanelMessageInputs {
   basemapFailed: boolean
   /** The pod's map layers that are on and failing (record 0344). Absent reads as none. */
   failingLayers?: ReadonlySet<FailingLayer>
-  /** The preset list last picked beside List search did not arrive (#838). */
+  /** A list picked from Search by list did not arrive (#838). */
   presetListFailed: boolean
   /** The pasted list is too long for a link to carry (`customCsvTooLong`, #864). Absent reads as not. */
   listTooLong?: boolean
@@ -221,15 +225,11 @@ export interface PanelMessageInputs {
 }
 
 /**
- * Every message the panel has to say, as one list feeding at most three
- * boxes — one per severity, in error, warning, info order (`noticeBoxes` in
- * `utils/notices.ts`). They used to box by SOURCE — the warnings in one
- * frame, the refusal and the error in frames of their own — which read as
- * kinds of problem when the difference was plumbing, not meaning (#245
- * review, then the severity split, TJ 2026-08-22). Within a severity the
- * order is what the reader can act on: why the last run failed, why the
- * report on screen is stale, why the button is disabled, then what a
- * delivered report is missing.
+ * Every message the panel has to say, as one list the Analyze button's count
+ * opens, which stands it in four groups by what a reader can do about each
+ * (`messageGroups` in `utils/notices.ts`, record 0377). Within a group the
+ * order here holds: why the last run failed, why the report on screen is
+ * stale, why the button is held, then what a delivered report is missing.
  *
  * Each line carries the key its dismissal lives under — the CONDITION for
  * derived lines, the MESSAGE for the run error — so the polygon
@@ -251,7 +251,6 @@ export function panelMessages(p: PanelMessageInputs): FooterMessage[] {
   // (#803, D5). The line above already speaks when every displayed row is
   // null, so this one stays quiet then rather than saying it twice.
   const aqiPartialActive = reportSettled && p.aqiPartial && !aqiNoteActive
-  const cloudFailedActive = reportSettled && p.cloudFailed === true
 
   // Everything the Forecast section has to say, said below the button with
   // every other message (#123 review). These used to render inside that section
@@ -346,15 +345,16 @@ export function panelMessages(p: PanelMessageInputs): FooterMessage[] {
       ? [{ key: errorKey, text: p.error.message, severity: 'error' as const }]
       : []),
     // Every stale-report reason at once (TJ, 2026-08-22): a user who changed
-    // the window and the model is owed both sentences, in `commitNeeded`'s
-    // fixed order, each dismissable alone. One severity for the whole cue
-    // family: the report no longer answers what the panel asks, which is
-    // warn's definition.
+    // the window and the model is owed both, in `commitNeeded`'s fixed order,
+    // each dismissable alone. One kind for the whole family, `pending`: the
+    // report predates what the panel asks, which is a reason to run rather
+    // than a fault (record 0377).
     ...(!p.loading
       ? p.commitReasons.map((reason) => ({
           key: `cue:${reason}`,
           text: COMMIT_CUE[reason],
-          severity: 'warn' as const,
+          label: COMMIT_LABEL[reason],
+          severity: 'pending' as const,
         }))
       : []),
     // What the page opened without, before the window's own lines: it is
@@ -379,7 +379,7 @@ export function panelMessages(p: PanelMessageInputs): FooterMessage[] {
     // finished and finds nothing, while another input runs the analysis. Its
     // own key, because it is a different condition from the blocker, and
     // information rather than the blocker's error (#579; record 0210):
-    // nothing is held up, so the badge must not read red for it.
+    // nothing is held up, so the count must not wear the error mark for it.
     ...(p.ringIgnored
       ? [
           {
@@ -425,7 +425,7 @@ export function panelMessages(p: PanelMessageInputs): FooterMessage[] {
       text: f.text,
       severity: 'warn' as const,
     })),
-    // A list picked beside List search that did not arrive (#838; record
+    // A list picked from Search by list that did not arrive (#838; record
     // 0263): the reader asked for rows and the box stayed as it was, so the
     // line opens the list the way the map's does. Gone when the next pick
     // lands.
@@ -450,9 +450,6 @@ export function panelMessages(p: PanelMessageInputs): FooterMessage[] {
             severity: 'warn' as const,
           },
         ]
-      : []),
-    ...(cloudFailedActive
-      ? [{ key: CLOUD_UNAVAILABLE_KEY, text: CLOUD_DATA_UNAVAILABLE, severity: 'warn' as const }]
       : []),
     // Keyed on the condition, not the count, so one dismissal holds while the
     // reader changes the ring or the window (#849).

@@ -24,7 +24,7 @@ import {
   CAPTION_LIFTED,
   CONTROL_SIZE,
   DISABLED,
-  ICON_BUTTON,
+  ICON_FRAMED,
   PANEL_EDGE,
   SEGMENT_DIVIDER,
   SEGMENT_IDLE,
@@ -37,6 +37,8 @@ interface ResultsBarProps {
   /** The ranking and its direction, which the title names. */
   sortBy: SortBy
   sortDesc: boolean
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore: boolean
   /** Whether the report is one hour, which drops the aggregate from the title. */
   pointSample: boolean
   /** The bar's element, which `useResultsLayout` measures for the docked map's floor. */
@@ -98,6 +100,7 @@ export default function ResultsBar({
   barRef,
   sortBy,
   sortDesc,
+  byScore,
   pointSample,
   rowCount,
   pendingCount,
@@ -239,7 +242,7 @@ export default function ResultsBar({
               been ranked yet. The window timestamp joins once a
               report exists (windowTitle below). */}
           <span className={`${TEXT.subheading} min-w-0 truncate`}>
-            {resultsHeading(sortBy, sortDesc, pointSample, rowCount, pendingCount)}
+            {resultsHeading(sortBy, sortDesc, pointSample, rowCount, pendingCount, byScore)}
           </span>
           {windowTitle !== null && (
             <span className={`${CAPTION_LIFTED} truncate`}>
@@ -252,7 +255,7 @@ export default function ResultsBar({
           <button
             onClick={toggleCollapsed}
             aria-label={resultsCollapsed ? 'Expand results' : 'Collapse results'}
-            className={`${ICON_BUTTON} ml-auto @4xl:hidden`}
+            className={`${ICON_FRAMED.button} ${ICON_FRAMED.inLine} ml-auto @4xl:hidden`}
           >
             <IconChevron up={resultsCollapsed} />
           </button>
@@ -284,7 +287,7 @@ export default function ResultsBar({
               <div className={SEGMENT_DIVIDER} />
               <button
                 onClick={() => chooseResultsMode('chart')}
-                className={`${SEGMENT_ITEM} ${BAR_PRESS} ${resultsMode === 'chart' ? ACCENT.fill : SEGMENT_IDLE}`}
+                className={`${SEGMENT_ITEM} ${BAR_PRESS} ${DISABLED} ${resultsMode === 'chart' ? ACCENT.fill : SEGMENT_IDLE}`}
                 aria-pressed={resultsMode === 'chart'}
                 aria-label="Show chart only"
               >
@@ -317,10 +320,11 @@ export default function ResultsBar({
               one line, its word (`BAR_LABEL`), and the wide chevron stands
               after it. */}
           {/* At the row's right end. On one line `justify-between` stands it
-              there already; where a three-digit Removed count wraps it onto a
-              line of its own (beside the docked panel at 1024, #714) the
-              margin keeps it there rather than at the line's start. Not before
-              a report, where it is the row's only member. */}
+              there already; where the group wraps onto a line of its own (a
+              three-digit Removed count did, beside the docked panel at 1024,
+              #714; a desk's bar is the window's width since #825) the margin
+              keeps it there rather than at the line's start. Not before a
+              report, where it is the row's only member. */}
           <div className={`flex items-center gap-2 ${showResults ? 'ml-auto' : ''}`}>
             <div className={ACTION_GROUP}>
               {actions.map((action, i) => (
@@ -336,7 +340,7 @@ export default function ResultsBar({
             <button
               onClick={toggleCollapsed}
               aria-label={resultsCollapsed ? 'Expand results' : 'Collapse results'}
-              className={`${ICON_BUTTON} hidden @4xl:flex`}
+              className={`${ICON_FRAMED.button} ${ICON_FRAMED.inLine} hidden @4xl:flex`}
             >
               <IconChevron up={resultsCollapsed} />
             </button>

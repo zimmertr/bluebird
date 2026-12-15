@@ -45,6 +45,8 @@ export interface ResultsViewInputs {
   arriving: boolean
   /** The displayed ranking. */
   sortBy: TableViewInputs['sortBy']
+  /** The Bluebird score ranks the displayed report. */
+  byScore: TableViewInputs['byScore']
   /** The displayed ranking's direction. */
   sortDesc: TableViewInputs['sortDesc']
   /** Whether the analyzed report is one hour. */
@@ -99,6 +101,7 @@ export function useResultsView({
   analysisSeq,
   arriving,
   sortBy,
+  byScore,
   sortDesc,
   pointSample,
   analyzed,
@@ -129,10 +132,12 @@ export function useResultsView({
     response,
     ownResponse,
     analysisSeq,
+    running: arriving,
     collapsedOverride,
     restView,
     fullOverride,
     tallResults,
+    chartPanels: chartMetrics.metrics.length,
   })
 
   // ── The comparison chart (#232) ───────────────────────────────────────────
@@ -159,6 +164,7 @@ export function useResultsView({
     results,
     detailSort,
     sortBy,
+    byScore,
     sortDesc,
     pointSample,
     analyzed,
@@ -189,12 +195,23 @@ export function useResultsView({
   // card, and on a phone lowers the sheet first (`useRowFocus`, record
   // 0143); a tap on the map that opens a card lowers it the same way
   // (`lowerSheetFirst`, record 0266).
-  const { onFocusResult, onFocusPending, lowerSheetFirst } = useRowFocus({
+  const { onFocusResult, onFocusPending, lowerSheetFirst, raiseSheetThen } = useRowFocus({
     isDesktop,
     resultsCollapsed: layout.resultsCollapsed,
     collapse: layout.collapse,
+    expand: layout.expand,
     mapRef,
   })
 
-  return { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending, lowerSheetFirst }
+  return {
+    showTable,
+    layout,
+    charts,
+    tableView,
+    onRemovePending,
+    onFocusResult,
+    onFocusPending,
+    lowerSheetFirst,
+    raiseSheetThen,
+  }
 }

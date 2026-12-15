@@ -15,7 +15,7 @@ import { THEME_KEY } from './utils/viewPrefs'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const repoFile = (...parts: string[]) => join(__dirname, '..', ...parts)
 const script = readFileSync(repoFile('public', 'theme.js'), 'utf-8')
-const PAGES = ['index.html', 'privacy/index.html', 'terms/index.html', '404.html']
+const PAGES = ['index.html', 'privacy/index.html', 'terms/index.html', 'scoring/index.html', '404.html']
 
 describe('the theme before the first paint (#706)', () => {
   it('reads the key the app writes', () => {
@@ -24,7 +24,7 @@ describe('the theme before the first paint (#706)', () => {
   })
 
   // The stored choice wins, and with none stored (or a value no build wrote)
-  // the device's own setting decides, as `readThemeChoice` and `useTheme` do
+  // the device's own setting decides, as `readTheme` and `useTheme` do
   // (#843). The script is run, with a stand-in storage, root and media query,
   // rather than read: a pattern over its text cannot tell `=== 'light'` from
   // `=== 'light' || true`.

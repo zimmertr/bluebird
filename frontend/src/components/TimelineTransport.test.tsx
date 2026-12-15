@@ -19,6 +19,8 @@ function props(over: Partial<Props> = {}): Props {
     onIndexChange: () => {},
     playing: false,
     onPlayingChange: () => {},
+    speed: 1,
+    onSpeedChange: () => {},
     readout: 'Tue 14:00',
     scale: [
       { label: 'Mon', at: 0 },
@@ -51,6 +53,19 @@ describe('TimelineTransport', () => {
   })
 
   // useTimeline owns the key; the button says so to assistive technology.
+  // The speed beside play (TJ, 2026-12-11): its face is the speed, its name
+  // says what it is, and a press asks for the next one.
+  it('shows the speed beside play and steps it on a press', async () => {
+    const onSpeedChange = vi.fn()
+    const { user, rerender } = render(<TimelineTransport {...props({ onSpeedChange })} />)
+    const button = screen.getByRole('button', { name: 'Playback speed 1×' })
+    expect(button.textContent).toBe('1×')
+    await user.click(button)
+    expect(onSpeedChange).toHaveBeenCalledOnce()
+    rerender(<TimelineTransport {...props({ onSpeedChange, speed: 0.5 })} />)
+    expect(screen.getByRole('button', { name: 'Playback speed 0.5×' }).textContent).toBe('0.5×')
+  })
+
   it('names Space as the shortcut for the play button', () => {
     render(<TimelineTransport {...props()} />)
     expect(screen.getByRole('button', { name: 'Play the timeline' }).getAttribute('aria-keyshortcuts')).toBe('Space')

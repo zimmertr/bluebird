@@ -5,25 +5,29 @@ import { type PaceReason, paceWaitLine } from '../pacing'
 // destinations). Two destination-type-agnostic phases:
 //   1. "Searching for destinations…"  — the pod's discovery (backend status).
 //      A run with no polygon has no such phase and opens on the next one
-//   2. "Retrieving {N} forecasts · {P}%" — the weather fetch (a lone forecast
-//        reads "Retrieving forecast · {P}%")
+//   2. "Retrieving {N} forecasts", "{P}%" at the line's other end — the
+//        weather fetch (a lone forecast reads "Retrieving forecast")
 //   3. "Retrieving elevation…" — a run with no polygon, only when the pod's
 //      elevation lookup of its listed destinations is still out after the
 //      weather has answered
-//   4. "Retrieving air quality…", then "Retrieving cloud data…" — only when
-//      either fetch is still out after the weather has answered (`tailMessage`)
+//   4. "Retrieving air quality…" — only while air quality is still out after
+//      the forecasts have answered (`followTail` in clientAnalyze.ts)
 //
 // The message carries the TOTAL and the percentage of it that has landed, not
 // a live "x of y" fraction; the filling progress BAR draws the same percentage
 // underneath it and nothing is printed under the bar. The percentage joined the
-// heading on 2026-10-21 (record 0205), when the maintainer chose this layout
-// over a second line: the longest heading the cap allows, "Retrieving 1500
-// forecasts · 100%", is 224px at 14px in the card's 230px (measured on a Mac).
+// heading's line on 2026-10-21 (record 0205), when the maintainer chose this
+// layout over a second line, and stands at its other end with no glyph between
+// since PR 1048 (task 9): the longest pair the cap allows, "Retrieving 1500
+// forecasts" and "100%", measured 224px at 14px with the dot that joined them,
+// in the card's 230px (on a Mac), and the gap is no wider than the dot was.
 //
 // Under the message, one secondary `detail` line can appear: during
 // retrieval, the live quota countdown while the pacer sleeps; during a long
 // search, a timer-staged reassurance.
-type OverlayProgress = { processed: number; total: number; percent: number }
+// `shown` is whether the percentage is printed beside the heading: not under a
+// tail label, which stands over a full bar.
+type OverlayProgress = { processed: number; total: number; percent: number; shown: boolean }
 
 export type OverlayView =
   | { visible: false }
@@ -60,30 +64,13 @@ export const ELEVATION_MESSAGE = 'Retrieving elevation…'
 // The retrieval heading before the first batch reports its total.
 export const RETRIEVING_MESSAGE = 'Retrieving forecasts…'
 
-// The tail (#579, the maintainer, 2026-10-01). Air quality and the cloud
-// column are fetched beside the weather but awaited after it, so either can
-// keep the run waiting with the bar already full. Each label names the fetch
-// still out, air quality first, because that is the order the run awaits them.
+// The tail (#579, the maintainer, 2026-10-01). Air quality is fetched beside
+// the forecasts, and a row waits for it before it is drawn (record 0362), so
+// it can keep the run waiting with the bar already full. The cloud column
+// had a label of its own until it rode the forecast's request.
 export const AQI_TAIL_MESSAGE = 'Retrieving air quality…'
-export const CLOUD_TAIL_MESSAGE = 'Retrieving cloud data…'
 
-// The cloud label with its count once batches land (#849, approved by the
-// maintainer 2026-11-13), worded as the weather's progress is, so a long
-// cloud tail reads as moving rather than hung.
-const CLOUD_COUNT_PREFIX = 'Retrieving cloud data: '
-export function cloudTailMessage(processed: number, total: number, noun: string): string {
-  return `${CLOUD_COUNT_PREFIX}${processed} of ${total} ${noun}s…`
-}
-
-// Which tail label stands, given what is still out once the weather has
-// answered: air quality while it is open, then the cloud column, then none.
-export function tailMessage(open: { aqi: boolean; cloud: boolean }): string | null {
-  if (open.aqi) return AQI_TAIL_MESSAGE
-  if (open.cloud) return CLOUD_TAIL_MESSAGE
-  return null
-}
-
-const TAIL_MESSAGES: readonly string[] = [ELEVATION_MESSAGE, AQI_TAIL_MESSAGE, CLOUD_TAIL_MESSAGE]
+const TAIL_MESSAGES: readonly string[] = [ELEVATION_MESSAGE, AQI_TAIL_MESSAGE]
 
 // Staged reassurance, tiered to the measured mirror behavior (issue #180):
 // overpass-api.de answers big polygons in 12-42s; a failover adds the backup
@@ -96,10 +83,11 @@ const TAIL_MESSAGES: readonly string[] = [ELEVATION_MESSAGE, AQI_TAIL_MESSAGE, C
 const STILL_SEARCHING_AFTER_S = 20
 const STILL_SEARCHING = 'Large areas can take a while.'
 
-// "Retrieving forecast · {P}%" for exactly one, "Retrieving {N} forecasts · {P}%"
-// otherwise. The dot is the legend's and the pace line's (pacing.ts).
-function retrievingLabel(total: number, percent: number): string {
-  return total === 1 ? `Retrieving forecast · ${percent}%` : `Retrieving ${total} forecasts · ${percent}%`
+// "Retrieving forecast" for exactly one, "Retrieving {N} forecasts" otherwise.
+// The percentage stands apart, at the row's other end, with no glyph between
+// (PR 1048, task 9).
+function retrievingLabel(total: number): string {
+  return total === 1 ? 'Retrieving forecast' : `Retrieving ${total} forecasts`
 }
 
 export function composeOverlay(i: OverlayInputs): OverlayView {
@@ -125,15 +113,11 @@ export function composeOverlay(i: OverlayInputs): OverlayView {
   const detail = paceWaitLine(i.paceRemainingS ?? null, i.paceReason)
   // A tail label replaces the forecast count and its percentage once the
   // weather has answered; the bar stays full under it.
-  const tail =
-    i.statusMessage !== null &&
-    (TAIL_MESSAGES.includes(i.statusMessage) || i.statusMessage.startsWith(CLOUD_COUNT_PREFIX))
-      ? i.statusMessage
-      : null
+  const tail = i.statusMessage !== null && TAIL_MESSAGES.includes(i.statusMessage) ? i.statusMessage : null
   return {
     visible: true,
-    message: tail ?? retrievingLabel(total, percent),
+    message: tail ?? retrievingLabel(total),
     detail,
-    progress: { processed, total, percent },
+    progress: { processed, total, percent, shown: tail === null },
   }
 }

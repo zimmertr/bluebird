@@ -56,6 +56,8 @@ export interface GridDrawing {
   style: GridStyle
   sortBy: SortBy
   playbackIndex: number | null
+  /** The score ranks the field, so each cell wears its score (record 0370). */
+  byScore: boolean
 }
 
 /**
@@ -73,7 +75,11 @@ export function gridRedraws(
   if (!prev) return { field: true, arrows: true }
   const arrows = prev.cells !== next.cells || prev.playbackIndex !== next.playbackIndex
   const field =
-    arrows || prev.spec !== next.spec || prev.style !== next.style || prev.sortBy !== next.sortBy
+    arrows ||
+    prev.spec !== next.spec ||
+    prev.style !== next.style ||
+    prev.sortBy !== next.sortBy ||
+    prev.byScore !== next.byScore
   return { field, arrows }
 }
 
@@ -180,7 +186,7 @@ export function mountForecastGrid(map: maplibregl.Map): ForecastGridOverlay {
   // upstream. What gets re-encoded is a ~25x24 image, so this is cheaper than
   // the marker path. The expensive-looking part, magnifying it across the
   // viewport, is the GPU's.
-  function drawField({ spec, cells, style, sortBy, playbackIndex }: GridDrawing) {
+  function drawField({ spec, cells, style, sortBy, playbackIndex, byScore }: GridDrawing) {
     map.setPaintProperty(
       'forecast-grid-fill',
       'raster-resampling',
@@ -188,7 +194,7 @@ export function mountForecastGrid(map: maplibregl.Map): ForecastGridOverlay {
     )
     const source = map.getSource('forecast-grid') as maplibregl.ImageSource | undefined
     if (!source) return
-    const raster = spec && gridRaster(spec, cells, sortBy, playbackIndex, style)
+    const raster = spec && gridRaster(spec, cells, sortBy, playbackIndex, style, byScore)
     const image = spec && raster ? rasterImage(raster) : null
     if (!spec || !image) {
       map.setLayoutProperty('forecast-grid-fill', 'visibility', 'none')
@@ -211,7 +217,7 @@ export function mountForecastGrid(map: maplibregl.Map): ForecastGridOverlay {
         setSource(map, 'forecast-grid-arrows', gridArrowFeatures(next.cells, next.playbackIndex))
       }
       // The markers' arrows answer to the same rule in `map/resultsLayer.ts`.
-      const showing = windArrowsShowing(next.sortBy, next.playbackIndex)
+      const showing = !next.byScore && windArrowsShowing(next.sortBy, next.playbackIndex)
       if (showing !== arrowsShowing) {
         map.setLayoutProperty('forecast-grid-wind', 'visibility', showing ? 'visible' : 'none')
         arrowsShowing = showing

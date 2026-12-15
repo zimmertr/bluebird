@@ -18,6 +18,8 @@ const { popups, outlines, look } = vi.hoisted(() => ({
     removed: boolean
     attrs: Record<string, string>
     press: () => void
+    // The score's info button, when the markup last set has one (record 0366).
+    info?: { press: () => void }
     // Each section's chevron in the markup last set, rebuilt by every
     // setHTML as MapLibre's are.
     folds: FoldButton[]
@@ -137,6 +139,12 @@ vi.mock('maplibre-gl', () => ({
                 }
               : null
           }
+          if (selector.includes('data-score-info')) {
+            if (!this.state.html.includes('data-score-info')) return null
+            const info = { press: () => {}, addEventListener: (_type: string, fn: () => void) => (info.press = fn) }
+            this.state.info = info
+            return info
+          }
           // One chevron, by the key in its selector, for the focus a fold keeps.
           if (selector.includes('data-card-fold')) {
             const button = this.state.folds.find((b) => selector.includes(`"${b.key}"`))
@@ -167,11 +175,13 @@ import type { GroundReadings } from './groundReadings'
 import { createMapController } from './controller'
 import { mountTestPopups } from '../testSupport/mapPopups'
 import { markupText } from '../testSupport/markupText'
+import { shownMarkup } from '../testSupport/shownMarkup'
 import { mapInputs, resultRow } from '../testSupport/fixtures'
 import { stubMap } from '../testSupport/stubMap'
 import { AGGREGATE } from '../metrics'
 import { displayedColumns } from '../utils/tableColumns'
 import { type CardView, destinationPopupHtml, spotPlace } from '../utils/destinationCard'
+import type { SpotMarkers } from './spotMarkers'
 import { type BasemapPoi, poiToPlace } from '../utils/basemapPoi'
 import { type PendingDestination, pendingAsResult } from '../utils/customList'
 import type { Place } from '../utils/geocode'
@@ -214,6 +224,7 @@ function setup({
   searchedPlaces = [] as Place[],
   ground = undefined as GroundReadings | undefined,
   moving = undefined as (() => boolean) | undefined,
+  spots = undefined as SpotMarkers | undefined,
 } = {}) {
   const stub = stubMap({ canvasWidth: 1280, canvasHeight: 900, zoom: MAP_ZOOM, moving })
   const inputs = mapInputs({
@@ -226,7 +237,7 @@ function setup({
   const controller = createMapController(inputs)
   const { popups: board } = mountTestPopups(stub, controller)
   const gridHeads = createGridHeads(controller)
-  const cards = mountDestinationCards(stub.map, { controller, popups: board, gridHeads, ground })
+  const cards = mountDestinationCards(stub.map, { controller, popups: board, gridHeads, ground, spots })
   // What the map would draw for a subject now, for a test to compare against.
   const rankedHtml = (row: typeof ADAMS, rank: number | string, over: CardView = {}) =>
     destinationPopupHtml(
@@ -266,6 +277,21 @@ describe('mountDestinationCards', () => {
     popups[0].press()
     expect(inputs.onRemoveResult).toHaveBeenCalledWith(RAINIER)
     expect(popups[0].removed).toBe(true)
+  })
+
+  // The score heading's (i) asks the app for its popup, handing it the button
+  // it stands under (record 0366), and leaves the remove alone.
+  it("answers a scored card's info button with the button", () => {
+    const { cards, inputs, controller } = setup()
+    const onScoreInfo = vi.fn()
+    controller.update({ ...controller.inputs, onScoreInfo })
+    const scored = { ...RAINIER, score: 46, score_lost: { visibility: 28, wind: 21, temperature: 5, precipitation: 0, air: null } }
+    cards.open({ kind: 'ranked', row: scored, rank: 1 }, [RAINIER.longitude, RAINIER.latitude])
+    popups[0].info!.press()
+    expect(onScoreInfo).toHaveBeenCalledWith(popups[0].info)
+    expect(inputs.onRemoveResult).not.toHaveBeenCalled()
+    popups[0].press()
+    expect(inputs.onRemoveResult).toHaveBeenCalledWith(scored)
   })
 
   // The pending row's ×, whatever named the destination (TJ, 2026-11-03).
@@ -322,6 +348,30 @@ describe('mountDestinationCards', () => {
     expect(popups[1].html).toContain('Remove from analysis')
     popups[1].press()
     expect(again.inputs.onRemovePoi).toHaveBeenCalledWith(48.79012, -121.83211)
+  })
+
+  // The card's arrow pointed at bare map (record 0358): an open spot stands
+  // on a marker until the reader adds it, when its pending dot takes over, and
+  // the marker leaves with the card.
+  it("stands a spot's card on a marker until it is added or closed", () => {
+    const spots = { set: vi.fn() }
+    const { cards } = setup({ spots })
+    const at = { lat: 48.79012, lon: -121.83211 }
+    const opened = cards.open(SPOT, [SPOT.lon, SPOT.lat])
+    expect(spots.set).toHaveBeenLastCalledWith([at])
+    popups[0].press()
+    expect(spots.set).toHaveBeenLastCalledWith([])
+    popups[0].press()
+    expect(spots.set).toHaveBeenLastCalledWith([at])
+    opened.popup.remove()
+    expect(spots.set).toHaveBeenLastCalledWith([])
+  })
+
+  it('stands no marker under a card that is not a spot', () => {
+    const spots = { set: vi.fn() }
+    const { cards } = setup({ spots })
+    cards.open({ kind: 'label', poi: PEAK }, [PEAK.lon, PEAK.lat])
+    expect(spots.set).toHaveBeenLastCalledWith([])
   })
 
   // A spot's card carries no owner: what it holds is the layers' sections,
@@ -641,6 +691,25 @@ describe('sections', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
+  // A fold fits every card it changed again (record 0409), so an opened
+  // section grows the card rather than scrolling inside the height it opened
+  // at: the card pressed may pan the map, the others fit where they stand.
+  it('fits each card a fold changed again, panning only for the one pressed', async () => {
+    const { cards, board } = setup()
+    layer(board, 'radar', async () => ({ section: RAIN }))
+    cards.open(SPOT, [SPOT.lon, SPOT.lat])
+    cards.open({ kind: 'label', poi: PEAK }, [PEAK.lon, PEAK.lat], { pan: false })
+    await settle()
+    const fit = vi.spyOn(board, 'refit')
+    popups[0].folds.find((b) => b.key === 'radar')!.press()
+    expect(fit).toHaveBeenCalledTimes(2)
+    expect(fit.mock.calls.map(([, options]) => options?.pan)).toEqual([true, false])
+    // A second press on the same fold opens it again and fits them again.
+    fit.mockClear()
+    popups[0].folds.find((b) => b.key === 'radar')!.press()
+    expect(fit).toHaveBeenCalledTimes(2)
+  })
+
   // A fold the reader makes holds for that section on every card until the
   // page reloads (TJ, 2026-11-03), and the chevron pressed keeps the focus.
   it('folds a section on every card from one chevron, and keeps the focus on it', async () => {
@@ -652,7 +721,7 @@ describe('sections', () => {
     expect(popups.map((p) => expanded(p.html, 'radar'))).toEqual(['true', 'true'])
     popups[0].folds.find((b) => b.key === 'radar')!.press()
     expect(popups.map((p) => expanded(p.html, 'radar'))).toEqual(['false', 'false'])
-    expect(markupText(popups[0].html)).not.toContain('Rate: 0.1 in/hr')
+    expect(markupText(shownMarkup(popups[0].html))).not.toContain('Rate: 0.1 in/hr')
     expect(popups.map((p) => p.folds.find((b) => b.key === 'radar')!.focused)).toEqual([true, false])
     // Every write was a redraw, so MapLibre moved focus for none of them.
     expect(popups[1].sets[popups[1].sets.length - 1].focus).toBe(false)
@@ -680,11 +749,11 @@ describe('sections', () => {
     expect(popups[0].html.indexOf('Rain radar')).toBeLessThan(popups[0].html.indexOf('data-card-fold="forecast"'))
   })
 
-  // Once an analysis exists, every card opens on its forecast alone, a
-  // pending, label or spot card as a ranked one, a warning folded with the
-  // rest (TJ, 2026-11-04). The first press opens what the default folded,
-  // and that fold holds on every card.
-  it('folds every section but the forecast on every card once an analysis exists, and opens one at the first press', async () => {
+  // Once an analysis exists, every card opens with its sections folded but
+  // the score, a pending, label or spot card as a ranked one, a warning
+  // folded with the rest (record 0393). The first press opens what the
+  // default folded, and that fold holds on every card.
+  it('folds every section but the score on every card once an analysis exists, and opens one at the first press', async () => {
     const { cards, board, controller } = setup()
     const analyzedAtMs = Date.UTC(2026, 10, 3, 21, 36)
     controller.update({ ...controller.inputs, popupColumns: displayedColumns(false, 'aqi_avg'), analyzedAtMs })
@@ -694,7 +763,7 @@ describe('sections', () => {
     cards.open({ kind: 'label', poi: PEAK }, [PEAK.lon, PEAK.lat], { pan: false })
     cards.open(SPOT, [SPOT.lon, SPOT.lat], { pan: false })
     await settle()
-    expect(['fire', 'radar', 'forecast'].map((key) => expanded(popups[0].html, key))).toEqual(['false', 'false', 'true'])
+    expect(['fire', 'radar', 'forecast'].map((key) => expanded(popups[0].html, key))).toEqual(['false', 'false', 'false'])
     for (const card of [popups[1], popups[2]]) {
       expect(['fire', 'radar'].map((key) => expanded(card.html, key))).toEqual(['false', 'false'])
     }
@@ -820,6 +889,32 @@ describe('sections', () => {
     expect(cap).toHaveBeenCalledTimes(1)
     expect(cap).toHaveBeenCalledWith(expect.anything(), false)
     expect(fit).not.toHaveBeenCalled()
+  })
+
+  // A resize keeps the map's centre, so a card standing still is fitted again
+  // for the map's new size: the resize's own move, which comes between,
+  // does not loosen it. One the reader moved the map under, or closed, is
+  // left alone.
+  it('fits a standing card again after the map changes size, and no card the map moved under', () => {
+    const { cards, board, stub } = setup()
+    const fit = vi.spyOn(board, 'refit')
+    cards.open(SPOT, [SPOT.lon, SPOT.lat])
+    const fitAgain = cards.standing()
+    stub.fire('movestart', undefined, {})
+    stub.fire('moveend')
+    fitAgain()
+    expect(fit).toHaveBeenCalledOnce()
+    expect(fit).toHaveBeenCalledWith(expect.anything(), { body: null, avoid: [], pan: true })
+    stub.fire('movestart', undefined, { originalEvent: {} })
+    stub.fire('moveend')
+    cards.standing()()
+    expect(fit).toHaveBeenCalledOnce()
+    cards.open({ kind: 'ranked', row: RAINIER, rank: 1 }, [RAINIER.longitude, RAINIER.latitude])
+    const closed = cards.standing()
+    popups[1].press()
+    expect(popups[1].removed).toBe(true)
+    closed()
+    expect(fit).toHaveBeenCalledOnce()
   })
 
   // The pan a card's own fit asks for is not a move under it.
@@ -1079,7 +1174,7 @@ describe('sections', () => {
       await settle()
       expect(markupText(popups[0].html)).toContain('Active wildfire: Bolt Creek')
       expect(fit).toHaveBeenCalledTimes(1)
-      expect(fit).toHaveBeenCalledWith(expect.anything(), { body: null, avoid: [] })
+      expect(fit).toHaveBeenCalledWith(expect.anything(), { body: null, avoid: [], pan: true })
       expect(popups[0].body.style.maxHeight).toBe('300px')
       // One re-fit: the next section keeps the cap the re-fit set.
       snow()

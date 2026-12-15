@@ -35,6 +35,7 @@ const COLUMNS = [
   WILDFIRE_COL,
 ]
 const NO_WIDTHS = {}
+const NO_EDGES = new Map()
 const GROUP = new Set([SORT_BY])
 const ROW = resultRow({ name: 'Mount Adams', latitude: 46.2, longitude: -121.49, elevation_ft: 12281 })
 const WARNING = fireWarning()
@@ -51,6 +52,7 @@ function props(over: Partial<Props> = {}): Props {
     row: ROW,
     rank: '2',
     columns: COLUMNS,
+    edges: NO_EDGES,
     widths: NO_WIDTHS,
     coloredGroup: GROUP,
     pointSample: false,
@@ -362,6 +364,7 @@ describe('a pending row', () => {
   const pendingProps = (over: Partial<ComponentProps<typeof PendingRow>> = {}) => ({
     destination: PENDING,
     columns: COLUMNS,
+    edges: NO_EDGES,
     widths: NO_WIDTHS,
     charted: false,
     ...over,

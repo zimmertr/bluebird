@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, resultRows } from './fixtures'
+import { test, expect, resultRows, openControls } from './fixtures'
 
 // The guided tutorial (#536), walked the way a reader walks it. The unit
 // suites pin the steps, the placement arithmetic and the source anchors; this
@@ -15,6 +15,7 @@ const STEPS = [
   { title: 'Messages', anchor: 'messages' },
   { title: 'Layers', anchor: 'layers' },
   { title: 'Results', anchor: 'results' },
+  { title: 'Bluebird score', anchor: 'score' },
   { title: 'Chart', anchor: 'chart' },
   { title: 'Panels', anchor: 'chart-panels' },
   { title: 'Panel layout', anchor: 'chart-layout' },
@@ -62,6 +63,22 @@ async function expectUncovered(page: Page, anchor: string) {
 }
 const heading = (page: Page) => card(page).getByRole('heading')
 
+// The card holds its whole text inside the screen (PR 1048): the Metrics
+// card's longer words and the Bluebird score card were measured this way at
+// a desk and on a phone, so neither runs past the card or off the screen.
+async function expectCardFits(page: Page) {
+  await expect(async () => {
+    const fit = await card(page).evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return {
+        inside: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5,
+        whole: el.scrollHeight <= el.clientHeight + 1,
+      }
+    })
+    expect(fit).toEqual({ inside: true, whole: true })
+  }).toPass({ timeout: 5_000 })
+}
+
 async function box(page: Page, selector: string): Promise<Box | null> {
   return page.evaluate((s) => {
     const el = document.querySelector(s)
@@ -92,15 +109,15 @@ async function expectSpotlightOn(page: Page, anchor: string) {
 }
 
 // A section the panel has room for stands whole inside the panel's scroll box,
-// rather than under its footer.
+// rather than under its footer. The box is the nearest one that scrolls,
+// whether or not it has anything to scroll: a card short enough to hold the
+// section whole has nothing past its foot.
 async function expectSectionInPanel(page: Page, anchor: string) {
   await expect(async () => {
     const fit = await page.evaluate((a) => {
       const el = document.querySelector(`[data-tour="${a}"]`)
       let box = el?.parentElement ?? null
-      while (box && !(['auto', 'scroll'].includes(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) {
-        box = box.parentElement
-      }
+      while (box && !['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) box = box.parentElement
       if (!el || !box) return null
       const s = el.getBoundingClientRect()
       const b = box.getBoundingClientRect()
@@ -169,7 +186,7 @@ async function expectFourPanels(page: Page) {
   await expect(page.locator('[data-tour="chart"] [data-chart-box]')).toHaveCount(4)
   await expect(page.locator('[data-tour="chart"] canvas')).toHaveCount(8)
   // The demonstration's own four, whatever the reader's chart held (#850).
-  for (const noun of ['Temperature', 'Freezing level', 'Snowfall', 'Precipitation']) {
+  for (const noun of ['Bluebird score', 'Freezing level', 'Snowfall', 'Precipitation']) {
     await expect(page.locator('[data-tour="chart"]')).toContainText(noun)
   }
 }
@@ -207,7 +224,7 @@ async function expectTwoPinnedCards(page: Page) {
   }).toPass({ timeout: 5_000 })
 }
 
-test('walks the twelve cards from the footer link and puts the app back', async ({ page }) => {
+test('walks the thirteen cards from the footer link and puts the app back', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const before = await page.evaluate(() => history.length)
@@ -222,17 +239,21 @@ test('walks the twelve cards from the footer link and puts the app back', async 
     await expect(heading(page)).toHaveText(step.title)
     await expect(card(page)).toContainText(`${i + 1} of ${STEPS.length}`)
     await expectSpotlightOn(page, step.anchor)
+    await expectCardFits(page)
     if (step.anchor === 'metrics') await expectSectionInPanel(page, 'metrics')
     if (step.anchor === 'messages') {
-      // Analyze greyed under the demonstration, its list open beside the card.
+      // Analyze greyed under the demonstration, its list open under the split.
       await expectDemoMessages(page, page.getByRole('group', { name: 'Messages' }))
-      await expect(page.locator('aside').getByRole('button', { name: 'Analyze', exact: true })).toHaveAttribute('aria-disabled', 'true')
+      await expect(page.getByRole('button', { name: 'Analyze', exact: true })).toHaveAttribute('aria-disabled', 'true')
       await expectSpotlightOn(page, 'messages-list')
     }
     if (step.anchor === 'layers') await expect(page.getByRole('group', { name: 'Messages' })).toHaveCount(0)
     if (step.anchor === 'layers') await expect(page.locator('[data-tour="layers-menu"]')).toBeVisible()
     // Twenty summits, one per line colour (#850).
     if (step.anchor === 'results') await expect(resultRows(page)).toHaveCount(20)
+    // The demonstration is scored like a real report (PR 1048): the score's
+    // column stands in its table, best first.
+    if (step.anchor === 'score') await expect(page.locator('[data-tour="score"]')).toHaveAttribute('aria-sort', 'descending')
     if (step.anchor === 'chart') await expectReadoutMidWindow(page)
     if (step.anchor === 'chart-panels') await expectFourPanels(page)
     if (step.anchor === 'chart-layout') {
@@ -329,7 +350,7 @@ test('at a desk a reader who never analyzed sees the table on Results and the ch
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await walkDeskViews(page)
   expect(await storedMode(page)).toBeUndefined()
-  await page.locator('aside').getByRole('button', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await expectMode(page, 'chart')
 })
 
@@ -340,14 +361,55 @@ test('at a desk a reader who never analyzed sees the table on Results and the ch
 test('at a desk the Results and Chart cards switch a pressed Both to their view and store nothing', async ({ page }) => {
   await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  await page.locator('aside').getByRole('button', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await expect(resultRows(page)).toHaveCount(5)
   await page.getByRole('button', { name: SEGMENT.both }).first().click()
   await expectMode(page, 'both')
   expect(await storedMode(page)).toBe('both')
+  // The Tutorial link is the panel's, which the report shut (record 0356).
+  await openControls(page)
   await walkDeskViews(page)
   await expectMode(page, 'chart')
   expect(await storedMode(page)).toBe('both')
+})
+
+// The Markers card over a scored demonstration is about 560px tall (PR
+// 1048), so it is framed again at a taller desk window, the maintainer's
+// own (1389x868), where the card stands uncapped and must still hang whole.
+test.describe('at a tall desk window', () => {
+  test.use({ viewport: { width: 1389, height: 868 } })
+
+  test('the Markers card shows the score and stands whole in the map', async ({ page }) => {
+    await page.goto('/tutorial')
+    await expect(heading(page)).toHaveText('Destinations')
+    for (let i = 1; i < STEPS.length; i++) await page.keyboard.press('ArrowRight')
+    await expect(heading(page)).toHaveText('Markers')
+    await expect(page.locator('[data-tour="marker"]')).toContainText('Bluebird score')
+    await expectPopupClear(page)
+  })
+
+  // A preview's banner stands over the app and pushes the map down (PR
+  // 1048): the card was framed 14px under it on the PR's own preview.
+  test('the Markers card stands whole in the map under a preview banner', async ({ page }) => {
+    await page.route('**/api/config', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ preview: { enabled: true, pr: '1048', commit: '0123456789' } }),
+      }),
+    )
+    await page.goto('/tutorial')
+    await expect(page.getByText(/^You are viewing a preview release/)).toBeVisible()
+    await expect(heading(page)).toHaveText('Destinations')
+    for (let i = 1; i < STEPS.length; i++) await page.keyboard.press('ArrowRight')
+    await expect(heading(page)).toHaveText('Markers')
+    await expect(async () => {
+      const popup = (await box(page, '[data-tour="marker"]'))!
+      const map = (await box(page, '.maplibregl-map'))!
+      expect(popup.top).toBeGreaterThanOrEqual(map.top)
+    }).toPass({ timeout: 5_000 })
+    await expectPopupClear(page)
+  })
 })
 
 test('the browser\'s Back leaves the tour the way it leaves a page', async ({ page }) => {
@@ -372,7 +434,12 @@ test('a link to /tutorial opens the tour on a phone, and the keys walk it', asyn
   const slide = () => drawer.evaluate((el) => getComputedStyle(el).transitionProperty)
   expect(await slide()).toBe('none')
 
-  for (let i = 0; i < PHONE_STEPS.length - 1; i++) await page.keyboard.press('ArrowRight')
+  await expectCardFits(page)
+  for (const step of PHONE_STEPS.slice(1)) {
+    await page.keyboard.press('ArrowRight')
+    await expect(heading(page)).toHaveText(step.title)
+    await expectCardFits(page)
+  }
   await expect(heading(page)).toHaveText('Markers')
   await expect(card(page)).toContainText(`${PHONE_STEPS.length} of ${PHONE_STEPS.length}`)
   await expectPopupClear(page)
@@ -406,7 +473,7 @@ test.describe('on a phone with a report', () => {
     await page.getByRole('button', { name: 'Collapse results' }).first().tap()
     await expect(page.getByRole('button', { name: 'Expand results' }).first()).toBeVisible()
 
-    await page.getByRole('button', { name: 'Open controls' }).tap()
+    await page.getByRole('button', { name: /^Open controls/ }).tap()
     const link = page.getByRole('dialog', { name: 'Controls' }).getByRole('link', { name: 'Tutorial' })
     await link.scrollIntoViewIfNeeded()
     await link.tap()
@@ -423,9 +490,12 @@ test.describe('on a phone with a report', () => {
       expect(light.right - fab.right).toBeCloseTo(8, 0)
       expect(fab.top - light.top).toBeCloseTo(8, 0)
       expect(light.bottom - fab.bottom).toBeCloseTo(8, 0)
-      const radius = await page.locator(SPOTLIGHT).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius)
-      const own = await page.locator('[data-tour="analyze"]').evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))
-      expect(radius).toBe(`${own + 8}px`)
+      // The button is a pill (record 0399), so the light rounds as a pill
+      // too: both radii are far past half their heights, where a sum of 8 is
+      // lost in the float the browser prints.
+      const radius = await page.locator(SPOTLIGHT).first().evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))
+      expect(radius).toBeGreaterThanOrEqual((light.bottom - light.top) / 2)
+      expect(radius).toBeGreaterThanOrEqual((fab.bottom - fab.top) / 2)
     }).toPass({ timeout: 5_000 })
 
     // The Messages card holds its sheet open over the demonstration, whatever
@@ -461,6 +531,10 @@ test.describe('on a phone with a report', () => {
     await expect(page.getByRole('button', { name: 'Collapse results' }).first()).toBeVisible()
     await expect(resultRows(page).first()).toBeVisible()
     await expectSpotlightOn(page, 'results')
+    await page.keyboard.press('ArrowRight')
+    await expect(heading(page)).toHaveText('Bluebird score')
+    await expectSpotlightOn(page, 'score')
+    await expectCardFits(page)
 
     // The Chart card turns the sheet to its chart, with the readout on the
     // window's middle hour (record 0153).

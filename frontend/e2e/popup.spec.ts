@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, DESTINATION_NAMES, resultRows, isoDay } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, resultRows, isoDay, openControls, openSection } from './fixtures'
 import type { Locator } from '@playwright/test'
 
 // A result popup is built from the report it opened over, so a new report
@@ -34,7 +34,7 @@ test('a popup clears the forecast player, and the next analysis closes it', asyn
   await expect(bar).toBeVisible()
 
   await page.getByRole('button', { name: /^Center map on / }).first().click()
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
   // The camera flies and then pans for the card, so the boxes are read once
   // they have settled.
@@ -46,6 +46,8 @@ test('a popup clears the forecast player, and the next analysis closes it', asyn
     expect(apart, JSON.stringify({ card, player })).toBe(true)
   }).toPass({ timeout: 10_000 })
 
+  // The report shut the panel (record 0356), and Analyze is its.
+  await openControls(page)
   await analyze.click()
   await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
   await expect(popup).toHaveCount(0)
@@ -60,8 +62,12 @@ test('an open popup marks whichever number the panel ranks by', async ({ page })
   await page.getByRole('button', { name: 'Analyze' }).click()
   await expectRanked(page)
   await page.getByRole('button', { name: /^Center map on / }).first().click()
-  const popup = page.locator('.maplibregl-popup')
+  const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
+  // The forecast folds once an analysis exists (record 0393); its grid is
+  // what this reads.
+  await popup.getByRole('button', { name: 'Forecast', exact: true }).click()
+  await expect(popup.locator('[data-popup-body] table')).toBeVisible()
 
   // Which family and which column the bold number stands in.
   const marked = () =>
@@ -77,8 +83,14 @@ test('an open popup marks whichever number the panel ranks by', async ({ page })
         return `${tr.querySelector('th')!.textContent} ${head?.textContent ?? ''}`.trim()
       })
     })
-  await expect.poll(marked).toEqual(['AQI Avg'])
+  // A new visit ranks on the score (record 0359), which is none of the
+  // grid's numbers, so none is marked until a metric ranks.
+  await expect.poll(marked).toEqual([])
 
+  await openControls(page)
+  await openSection(page, 'Metrics')
+  await page.getByRole('radio', { name: 'AQI', exact: true }).check()
+  await expect.poll(marked).toEqual(['AQI Avg'])
   await page.getByRole('radio', { name: 'Temperature' }).check()
   await expect.poll(marked).toEqual([expect.stringMatching(/^Temperature \(°F\) (Min|Max|Avg)$/)])
 

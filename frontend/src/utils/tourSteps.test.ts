@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorSelector, stepLayout, TOUR_ATTR, TOUR_STEPS, TUTORIAL_PATH } from './tourSteps'
+import { anchorSelector, stepLayout, stepSection, TOUR_ATTR, TOUR_STEPS, TUTORIAL_PATH } from './tourSteps'
 // `?raw` reads each component as text, so the suite proves every anchor is a
 // real control without rendering one: the app's own idiom (`styles.test.ts`).
 import appSource from '../App.tsx?raw'
@@ -10,10 +10,11 @@ import forecastSectionSource from '../components/ForecastSection.tsx?raw'
 import metricsTableSource from '../components/MetricsTable.tsx?raw'
 import panelFooterSource from '../components/PanelFooter.tsx?raw'
 import phoneFootSource from '../components/PhoneFoot.tsx?raw'
-import messageBadgeSource from '../components/MessageBadge.tsx?raw'
+import analyzeSplitSource from '../components/AnalyzeSplit.tsx?raw'
 import messageListSource from '../components/MessageList.tsx?raw'
 import layersPopoverSource from '../components/LayersPopover.tsx?raw'
 import resultsSheetSource from '../components/ResultsSheet.tsx?raw'
+import tableHeaderSource from '../components/ResultsTableHeader.tsx?raw'
 import timeSeriesChartSource from '../components/TimeSeriesChart.tsx?raw'
 import chartLayoutButtonSource from '../components/ChartLayoutButton.tsx?raw'
 import destinationCardsSource from '../map/destinationCards.ts?raw'
@@ -29,10 +30,11 @@ const SOURCES: Record<string, string> = {
   'MetricsTable.tsx': metricsTableSource,
   'PanelFooter.tsx': panelFooterSource,
   'PhoneFoot.tsx': phoneFootSource,
-  'MessageBadge.tsx': messageBadgeSource,
+  'AnalyzeSplit.tsx': analyzeSplitSource,
   'MessageList.tsx': messageListSource,
   'LayersPopover.tsx': layersPopoverSource,
   'ResultsSheet.tsx': resultsSheetSource,
+  'ResultsTableHeader.tsx': tableHeaderSource,
   'TimeSeriesChart.tsx': timeSeriesChartSource,
   'ChartLayoutButton.tsx': chartLayoutButtonSource,
   // The marker step frames a ranked card, which this module opens (#832).
@@ -48,18 +50,17 @@ const occurrences = (anchor: string): string[] =>
   })
 
 describe('the tutorial steps', () => {
-  it('has twelve steps, each with a distinct anchor', () => {
-    expect(TOUR_STEPS).toHaveLength(12)
+  it('has thirteen steps, each with a distinct anchor', () => {
+    expect(TOUR_STEPS).toHaveLength(13)
     expect(new Set(TOUR_STEPS.map((s) => s.anchor)).size).toBe(TOUR_STEPS.length)
   })
 
   it('marks every anchor on exactly one control in one component', () => {
     for (const step of TOUR_STEPS) {
-      // The one anchor with a home per width (record 0141): the footer at a
-      // desk, the map's button on a phone, where the footer draws none.
-      if (step.anchor === 'analyze') {
-        expect(occurrences('analyze')).toEqual(['PhoneFoot.tsx'])
-        expect(panelFooterSource).toContain(`${TOUR_ATTR}={phone ? undefined : 'analyze'}`)
+      // The score's heading is one cell of the table's sort header, the
+      // one whose key is the score's (PR 1048).
+      if (step.anchor === 'score') {
+        expect(tableHeaderSource).toContain(`${TOUR_ATTR}={key === SCORE_KEY ? 'score' : undefined}`)
         continue
       }
       expect(occurrences(step.anchor), step.anchor).toHaveLength(1)
@@ -124,6 +125,7 @@ describe('the tutorial steps', () => {
       'messages',
       'layers',
       'results',
+      'score',
       'chart',
       'chart-panels',
       'chart-layout',
@@ -133,16 +135,17 @@ describe('the tutorial steps', () => {
     expect(TOUR_STEPS[0].text).toMatch(/^Provide a list of destinations to compare by .*, or drawing a polygon/)
   })
 
-  it('frames the three sections rule to rule, the two surfaces by their box, and a control with breath', () => {
+  it('frames the three sections rule to rule, the surfaces by their box, and a control with breath', () => {
     const spots = Object.fromEntries(TOUR_STEPS.map((s) => [s.anchor, s.spot ?? 'box']))
     expect(spots).toEqual({
       destinations: 'section',
       forecast: 'section',
       metrics: 'section',
-      analyze: 'box',
+      analyze: 'control',
       messages: 'control',
       layers: 'control',
       results: 'box',
+      score: 'control',
       chart: 'box',
       'chart-panels': 'control',
       'chart-layout': 'control',
@@ -151,7 +154,7 @@ describe('the tutorial steps', () => {
     })
   })
 
-  it('names the eight steps that bring their own target on screen', () => {
+  it('names the nine steps that bring their own target on screen', () => {
     const reveals = Object.fromEntries(TOUR_STEPS.map((s) => [s.anchor, s.reveal]))
     expect(reveals).toEqual({
       destinations: undefined,
@@ -161,6 +164,7 @@ describe('the tutorial steps', () => {
       messages: 'messages',
       layers: 'layers',
       results: 'results',
+      score: 'results',
       chart: 'chart',
       'chart-panels': 'panels',
       'chart-layout': 'layout',
@@ -204,17 +208,49 @@ describe('the tutorial steps', () => {
     for (const step of TOUR_STEPS.slice(i + 1, i + 4)) expect(step.place).toBe('map')
   })
 
+  // The Metrics card's new words and the Bluebird score card, approved by
+  // the maintainer 2026-12-09 (PR 1048): the score card between Results and
+  // Chart, on the demonstration's table.
+  it('carries the Metrics card and the Bluebird score card as approved', () => {
+    const metrics = TOUR_STEPS.find((s) => s.anchor === 'metrics')!
+    expect(metrics.text).toBe(
+      'Destinations rank by their Bluebird score unless you pick a metric. Set a lowest or highest value to hide destinations outside it.',
+    )
+    const i = TOUR_STEPS.findIndex((s) => s.anchor === 'score')
+    expect(TOUR_STEPS[i - 1].anchor).toBe('results')
+    expect(TOUR_STEPS[i + 1].anchor).toBe('chart')
+    expect(TOUR_STEPS[i].title).toBe('Bluebird score')
+    expect(TOUR_STEPS[i].text).toBe(
+      'Every destination starts at 100 and loses points for cloud, wind, precipitation, poor air and cold or heat during its best stretch of daylight. Select a marker to see where its points went.',
+    )
+    expect(TOUR_STEPS[i].place).toBe('map')
+  })
+
   it('names a selector from the anchor attribute', () => {
     expect(anchorSelector('search')).toBe('[data-tour="search"]')
   })
 
-  it('leaves the drawer alone on desktop and opens it for a panel step on a phone', () => {
+  // A desk's controls are a card the reader may have shut (record 0363), so
+  // a step whose target stands in it opens it, and every other step leaves
+  // it alone. A phone's sheet covers the map, so it opens and shuts by side.
+  it('opens a desk\'s card for the steps it holds, and a phone\'s sheet for a panel step', () => {
     const panel = TOUR_STEPS.find((s) => s.place === 'panel')!
-    const map = TOUR_STEPS.find((s) => s.place === 'map')!
-    expect(stepLayout(panel, true)).toEqual({ drawerOpen: null })
+    const map = TOUR_STEPS.find((s) => s.anchor === 'layers')!
+    expect(stepLayout(panel, true)).toEqual({ drawerOpen: true })
     expect(stepLayout(map, true)).toEqual({ drawerOpen: null })
+    // Analyze and its count stand on the map at a desk (record 0377), so
+    // their steps leave the card as it is.
+    for (const anchor of ['analyze', 'messages']) {
+      expect(stepLayout(TOUR_STEPS.find((s) => s.anchor === anchor)!, true)).toEqual({ drawerOpen: null })
+    }
     expect(stepLayout(panel, false)).toEqual({ drawerOpen: true })
     expect(stepLayout(map, false)).toEqual({ drawerOpen: false })
+  })
+
+  // The card shows a section open for the step that lights it.
+  it('names the section of the card a step lights, and none for the others', () => {
+    expect(TOUR_STEPS.map(stepSection).filter((s) => s !== null)).toEqual(['destinations', 'forecast', 'metrics'])
+    expect(stepSection(TOUR_STEPS.find((s) => s.anchor === 'analyze')!)).toBeNull()
   })
 
   it('has a path the backend serves the app at, so a link can open the tour', () => {

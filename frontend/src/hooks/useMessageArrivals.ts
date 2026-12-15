@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { FooterMessage } from '../utils/notices'
 import { LIST_OPENING_KEYS } from '../utils/panelMessages'
 
-/** Two counts of messages arriving, which the badge and the list key on (#834). */
+/** Two counts of messages arriving, which Analyze's count and the list key on (#834). */
 export interface MessageArrivals {
-  /** Moves once per render that shows a message the last one did not, which the badge moves on. */
+  /** Moves once per render that shows a message the last one did not, which the count's mark moves on. */
   arrivalSeq: number
   /** Moves once per arrival of a line in `LIST_OPENING_KEYS`, which opens the list. */
   openingSeq: number
@@ -14,7 +14,7 @@ export interface MessageArrivals {
  * What arrived in the list the reader sees (#834): a key that was not there
  * the render before, after dismissals, so a line the reader dismissed is not
  * news while its condition holds, and is news again once it clears and comes
- * back. Two counts, because every arrival moves the badge and only a check or
+ * back. Two counts, because every arrival moves the count's mark and only a check or
  * the basemap failing opens the list.
  *
  * The messages at mount are taken as seen: the blocker a fresh page carries

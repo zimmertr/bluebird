@@ -16,6 +16,7 @@ import { DestinationResult, SortBy } from '../types'
 import type { AnalyzedView } from '../hooks/analyzeTypes'
 import { Constraints, filterConstraints, rankComparator } from './analysis/clientAnalyze'
 import { compareAdded } from './model/modelCompare'
+import { byScore } from './score/windowScore'
 import { geoKey } from './points'
 import { isPointSample } from './forecastWindow'
 import type { SelectionKind } from './calendar/calendarSelection'
@@ -37,6 +38,18 @@ export interface PresentationKnobs {
    * derivation answerable from the held field.
    */
   constraints: Constraints
+  /**
+   * Whether the score ranks the field, best first, in place of `sortBy`
+   * (record 0361). The rows must carry their score (`scoreRows`) for it to
+   * rank them; one with none sorts last. Absent reads as a metric ranking.
+   */
+  byScore?: boolean
+  /**
+   * The trip length the rows were scored at, in hours (record 0361). Read by
+   * `usePresentedReport`, which scores the field before this module ranks it;
+   * nothing here reads it. Absent reads as the default.
+   */
+  tripHours?: number
 }
 
 /**
@@ -70,8 +83,8 @@ export interface CommitChanges {
 }
 
 /**
- * The identity of an analysis's discovery inputs: which ring was searched, and
- * for which kinds. One builder for both sides of the comparison — recorded off
+ * The identity of an analysis's discovery inputs: which areas were searched,
+ * in order, and for which kinds. No area at all keys as `null`. One builder for both sides of the comparison — recorded off
  * the request when an analysis commits, and derived from the panel afterwards —
  * so the two can never disagree on spelling. The unnamed-peaks toggle joins
  * the types key because it widens what discovery finds the same way checking
@@ -79,12 +92,12 @@ export interface CommitChanges {
  * (`unnamedApplies`).
  */
 export function discoveryKeys(
-  polygon: { coordinates: number[][][] } | null | undefined,
+  areas: readonly { coordinates: number[][][] }[] | undefined,
   types: readonly string[] | undefined,
   includeUnnamed: boolean | undefined,
 ): DiscoveryKeys {
   return {
-    polygonKey: JSON.stringify(polygon?.coordinates ?? null),
+    polygonKey: JSON.stringify(areas?.length ? areas.map((area) => area.coordinates) : null),
     // Sorted so checking peaks then lakes and lakes then peaks are one
     // discovery, matching the order-independent cache key upstream.
     typesKey: `${[...(types ?? [])].sort().join(',')}${unnamedApplies(types, includeUnnamed) ? '|unnamed' : ''}`,
@@ -211,7 +224,8 @@ export interface PanelState {
   windowMs: { startMs: number; endMs: number }
   forecastModel: string
   comparedModels: readonly string[]
-  polygon: { coordinates: number[][][] } | null
+  /** Every finished area, in order (record 0355). */
+  areas: readonly { coordinates: number[][][] }[]
   destinationTypes: readonly string[]
   includeUnnamedPeaks: boolean
   /** How many named destinations no analysis has covered (`pendingDestinations`). */
@@ -251,8 +265,8 @@ export function panelCommitCues(analyzed: AnalyzedView | null, panel: PanelState
     compareAdded(analyzed.compareModels, panel.comparedModels)
   const discovery = discoveryChanges(
     analyzed,
-    discoveryKeys(panel.polygon, panel.destinationTypes, panel.includeUnnamedPeaks),
-    panel.polygon !== null,
+    discoveryKeys(panel.areas, panel.destinationTypes, panel.includeUnnamedPeaks),
+    panel.areas.length > 0,
   )
   return commitNeeded(analyzed, {
     window,
@@ -323,7 +337,7 @@ export function presentResults(
 
   const matching = filterConstraints(universe, knobs.constraints)
   const rows = kept(matching)
-  rows.sort(rankComparator(knobs.sortBy, knobs.sortDesc))
+  rows.sort(knobs.byScore ? byScore : rankComparator(knobs.sortBy, knobs.sortDesc))
   return {
     rows: rows.slice(0, knobs.limit),
     eligible: matching.length,

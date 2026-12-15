@@ -1,30 +1,10 @@
 import type { Locator, Page } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, captureMap } from './fixtures'
 
 // The four base-map layers' opacity sliders (record 0250): a drag on one sets
 // the layer's opacity on the map itself, read back off MapLibre with
 // `getPaintProperty`, at a desk and on a phone, where the Layers sheet steps
 // aside while the finger is down.
-
-// The page builds one map and keeps it to itself. MapLibre's constructor
-// assigns `_canvasContainer` on the map it is building, so a setter on
-// Object's prototype is handed that map once, before the app runs, and
-// leaves a plain property behind it. Nothing in the app changes for it.
-// The map's cooperative gestures handler assigns the same name since
-// maplibre-gl 6.18, so only an object with the map's `getStyle` is kept.
-async function captureMap(page: Page) {
-  await page.addInitScript(() => {
-    const seen = window as unknown as { maps: object[] }
-    seen.maps = []
-    Object.defineProperty(Object.prototype, '_canvasContainer', {
-      configurable: true,
-      set(value: unknown) {
-        Object.defineProperty(this, '_canvasContainer', { value, writable: true, configurable: true, enumerable: true })
-        if (typeof (this as { getStyle?: unknown }).getStyle === 'function') seen.maps.push(this)
-      },
-    })
-  })
-}
 
 interface MapLike {
   getLayer(id: string): unknown

@@ -5,19 +5,22 @@ import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { DEFAULT_SELECTION } from '../utils/calendar/calendar'
 import { NO_CONSTRAINTS } from '../utils/constraints'
 import { DEFAULT_LIMIT, DEFAULT_SORT } from '../utils/urlState'
-import { metricsFor } from '../utils/chart/chartData'
+import { DEFAULT_CHART } from '../utils/chart/chartData'
 
+const NO_LISTS: UrlSyncInputs['presetLists'] = []
+const NO_AREAS: UrlSyncInputs['areas'] = []
+const NO_NAMES: string[] = []
 const NO_TYPES: UrlSyncInputs['destinationTypes'] = []
 const NO_MODELS: UrlSyncInputs['comparedModels'] = []
 const NO_PLACES: UrlSyncInputs['places'] = []
 const NO_KEYS: UrlSyncInputs['removedKeys'] = new Set()
 const DEBOUNCE_MS = 400
-const DEFAULT_CHART = metricsFor(DEFAULT_SORT)
 
 // Every input at its default, so the link is the bare path.
 function inputs(over: Partial<UrlSyncInputs> = {}): UrlSyncInputs {
   return {
-    polygon: null,
+    areas: NO_AREAS,
+    areaNames: NO_NAMES,
     destinationTypes: NO_TYPES,
     includeUnnamedPeaks: false,
     selection: DEFAULT_SELECTION,
@@ -25,11 +28,13 @@ function inputs(over: Partial<UrlSyncInputs> = {}): UrlSyncInputs {
     comparedModels: NO_MODELS,
     sortBy: DEFAULT_SORT,
     sortDesc: false,
+    byScore: true,
+    tripHours: 8,
     rowKeys: DEFAULT_FAMILY_KEY,
     constraints: NO_CONSTRAINTS,
     limit: DEFAULT_LIMIT,
     customCsv: '',
-    presetList: null,
+    presetLists: NO_LISTS,
     showWildfires: false,
     showAreaClosures: false,
     showTrailClosures: false,
@@ -92,6 +97,23 @@ describe('useUrlSync', () => {
     rerender(inputs())
     vi.advanceTimersByTime(DEBOUNCE_MS * 2)
     expect(replace).not.toHaveBeenCalled()
+  })
+
+  // Record 0425: starting the first area ticks Peaks, and an area in progress
+  // or cancelled is nothing to share. The area itself brings the kind along,
+  // and any other kind is the reader's own tick.
+  it('writes no link for the Peaks that starting an area ticks', () => {
+    const ring: UrlSyncInputs['areas'][number] = { type: 'Polygon', coordinates: [[[-121.9, 47.4], [-121.7, 47.4], [-121.7, 47.55], [-121.9, 47.4]]] }
+    const { rerender } = renderHook((p: UrlSyncInputs) => useUrlSync(p), { initialProps: inputs() })
+    rerender(inputs({ destinationTypes: ['peak'] }))
+    vi.advanceTimersByTime(DEBOUNCE_MS * 2)
+    expect(replace).not.toHaveBeenCalled()
+    rerender(inputs({ destinationTypes: ['peak'], areas: [ring] }))
+    vi.advanceTimersByTime(DEBOUNCE_MS)
+    expect(new URLSearchParams(window.location.search).get('type')).toBe('peak')
+    rerender(inputs({ destinationTypes: ['lake'] }))
+    vi.advanceTimersByTime(DEBOUNCE_MS)
+    expect(new URLSearchParams(window.location.search).get('type')).toBe('lake')
   })
 
   it('flushes a queued write on unmount', () => {

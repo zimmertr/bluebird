@@ -185,6 +185,8 @@ export interface paths {
          * @description Thin proxy to Nominatim, forwarding its JSON verbatim. The response shape is therefore Nominatim's `jsonv2` format, not something Bluebird Forecast defines, and each row carries `lat`, `lon`, `display_name`, and `extratags` (which is where a summit's `ele` lives).
          *
          *     This exists because Nominatim's usage policy asks callers to identify themselves with a real User-Agent, which a browser fetch cannot set. That same policy forbids autocomplete, so call this on an explicit search action rather than on every keystroke.
+         *
+         *     `bbox` is optional: the map's view, which Nominatim prefers places inside without limiting the search to it.
          */
         get: operations["geocode_api_geocode_get"];
         put?: never;
@@ -1380,6 +1382,11 @@ export interface components {
              */
             cloud_deck_ft: (number | null)[] | null;
             /**
+             * Cloud Top Ft
+             * @description Top of the lowest cloud layer, feet above sea level: where the column dries out again above `cloud_deck_ft`. Equal to `cloud_deck_ft` in a dry column. Null at every archive hour, and null as a whole when the cloud request answered nothing for this location.
+             */
+            cloud_top_ft: (number | null)[] | null;
+            /**
              * Freeze Ft
              * @description Freezing level, feet above sea level. Null at every hour for the models that do not publish the variable; see `freeze_avg_ft` on the result.
              */
@@ -2274,6 +2281,8 @@ export interface operations {
                 q: string;
                 /** @description Maximum places to return. */
                 limit?: number;
+                /** @description The map's view as `west,south,east,north` in decimal degrees. Nominatim ranks places inside it first without leaving out the rest; it is rounded outward to a tenth of a degree. */
+                bbox?: string | null;
             };
             header?: never;
             path?: never;

@@ -100,6 +100,11 @@ export interface ResultsLayoutInputs {
   ownResponse?: unknown
   analysisSeq: number
   /**
+   * A run the reader started is under way, from the press of Analyze to its
+   * end. Its start opens results the reader folded (record 0385).
+   */
+  running?: boolean
+  /**
    * Collapse the sheet to its bar regardless of the chevron, or null to leave
    * it to the reader. The tutorial's marker step sets it on a phone, where the
    * open sheet leaves no room for a marker's popup (#536).
@@ -131,6 +136,11 @@ export interface ResultsLayoutInputs {
    * come back after.
    */
   tallResults?: boolean
+  /**
+   * How many chart panels are on (PR 1048, task 11). Two or more stack on a
+   * phone, so a press on Both there lifts the sheet to full screen.
+   */
+  chartPanels?: number
   /**
    * The reader has the forecast player on, so a phone's full sheet leaves it
    * room above the Analyze button (#696, `PLAYER_ROOM_PX`).
@@ -164,10 +174,12 @@ export function useResultsLayout({
   response,
   ownResponse = response,
   analysisSeq,
+  running = false,
   collapsedOverride = null,
   restView = null,
   fullOverride = false,
   tallResults = false,
+  chartPanels = 0,
   playerOn = false,
   safeBottomPx = 0,
 }: ResultsLayoutInputs) {
@@ -249,8 +261,24 @@ export function useResultsLayout({
     roomHoldFromRef.current = laidOutHeight(sheetRef.current)
     roomKeptRef.current = true
   }, [])
+  // What a phone's press on Both lifts from (PR 1048, task 11; record 0371):
+  // two stacked charts need about 236px before the table gets a row, which a
+  // half-height sheet cannot give, so Both with two charts or more opens the
+  // sheet at full screen. A drag back down returns the sheet to the height it
+  // had and to the panel that was showing. `liftFromRef` is what the last
+  // commit laid out, read at the press; `bothLiftRef` is what the lift will
+  // return to, null when Both was not lifted.
+  const liftFromRef = useRef<{ phone: boolean; panels: number; mode: ResultsMode; chart: number; table: number; chosen: boolean } | null>(null)
+  const bothLiftRef = useRef<{ mode: 'table' | 'chart'; chart: number; table: number; chosen: boolean } | null>(null)
   // An intentional press on the segment: sticks for the session and persists.
   const chooseResultsMode = useCallback((mode: ResultsMode) => {
+    const from = liftFromRef.current
+    if (mode === 'both' && from?.phone && from.panels >= 2 && from.mode !== 'both') {
+      bothLiftRef.current = { mode: from.mode, chart: from.chart, table: from.table, chosen: from.chosen }
+      setFullScreen(true)
+    } else if (mode !== 'both') {
+      bothLiftRef.current = null
+    }
     keepRoom(mode)
     pressedRef.current = true
     modeChosenRef.current = true
@@ -264,6 +292,22 @@ export function useResultsLayout({
   // A phone's row tap lowers the sheet to its bar so the popup it opens has
   // the map (record 0143).
   const collapse = useCallback(() => setResultsCollapsed(true), [])
+  // A phone's Add to analysis raises it again, so the row it adds is seen
+  // being added (TJ, 2026-12-11; record 0392).
+  const expand = useCallback(() => setResultsCollapsed(false), [])
+  // A run the reader starts opens the results they folded, at the height they
+  // had (TJ, 2026-12-11; record 0385): a new run is a new report, and a
+  // folded one left its only way back in the small chevron at the bar's end,
+  // which a reader who folded it a while ago may not remember. Map apps raise
+  // their results the same way for a new search. On the run's start rather
+  // than its end, so the rows arriving are seen arriving. Adjusted while
+  // rendering, against the last value seen, rather than in an effect, so the
+  // results open in the render the run starts in.
+  const [ranBefore, setRanBefore] = useState(running)
+  if (running !== ranBefore) {
+    setRanBefore(running)
+    if (running) setResultsCollapsed(false)
+  }
   const resultsCollapsed = collapsedOverride ?? collapsedChoice
   // A layout effect, so the open sheet is drawn in the commit the step opens
   // in and the tour's spotlight, which measures before every paint, never
@@ -274,6 +318,7 @@ export function useResultsLayout({
   // it. At a desk it is a press's move, keeping the room the panes stand in.
   useLayoutEffect(() => {
     if (restView === null) return
+    bothLiftRef.current = null
     setResultsCollapsed(false)
     lastPanelRef.current = restView
     if (isDesktop) keepRoom(restView)
@@ -426,6 +471,8 @@ export function useResultsLayout({
   const bothHasRoom = bothFits(usableH, {
     mapMinPx: isDesktop ? undefined : draggedMapFloorPx(2, playerOn),
   })
+  // With nothing charted the table stands alone, and the reader's mode is
+  // kept for when a chart is turned on again (record 0365).
   const resultsMode = heldResultsMode(resolveResultsMode(modePref, lastPanelRef.current, bothHasRoom), {
     pendingOnly: response === null,
     pressed: pressedRef.current,
@@ -585,6 +632,15 @@ export function useResultsLayout({
   // catch. The same-value guard below is what stops the update chain.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
+    // What a phone's press on Both lifts from.
+    liftFromRef.current = {
+      phone: !isDesktop,
+      panels: chartPanels,
+      mode: resultsMode,
+      chart: chartHeight,
+      table: tableHeight,
+      chosen: heightsChosen,
+    }
     // What a desk's next press keeps the room from (#850).
     shownRef.current = {
       desk: isDesktop,
@@ -752,6 +808,19 @@ export function useResultsLayout({
     const panelPx = dragPanelPx(drag, dragUp.current)
     const capPx = clampPanelHeight(0, Infinity, drag.otherPx, window.innerHeight, dragFloorPx)
     const release = sheetTopRelease(panelPx, capPx, drag.ceilPx)
+    // A lifted Both let go short of the top goes back to the panel and the
+    // height it was lifted from.
+    const lift = bothLiftRef.current
+    if (lift && drag.panel === 'chart' && release !== 'full') {
+      // As a press on that panel's segment would: the one write of the mode.
+      chooseResultsMode(lift.mode)
+      chartPaneRef.current?.style.setProperty('height', `${lift.chart}px`)
+      setChartHeight(lift.chart)
+      setTableHeight(lift.table)
+      setHeightsChosen(lift.chosen)
+      setFullScreen(false)
+      return
+    }
     const px = release === 'cap' ? capPx : panelPx
     // The chart's box takes the committed height here, not only from the
     // render: React rewrites the style only when its own last value moved,
@@ -909,6 +978,7 @@ export function useResultsLayout({
     resultsCollapsed,
     toggleCollapsed,
     collapse,
+    expand,
     resultsMode,
     chooseResultsMode,
     bothHasRoom,

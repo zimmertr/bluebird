@@ -238,7 +238,7 @@ for (const width of [360, 390]) {
         pill: box(pill).toJSON(),
         field: input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
         words: ctx.measureText(input.placeholder).width,
-        chipRow: box(document.querySelector('button[aria-label="Open controls"]')!.parentElement!).toJSON(),
+        chipRow: box(document.querySelector('button[aria-label^="Open controls"]')!.parentElement!).toJSON(),
       }
     })
     test.info().annotations.push({ type: `search row ${width} px`, description: JSON.stringify(at) })

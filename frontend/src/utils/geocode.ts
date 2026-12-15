@@ -201,20 +201,67 @@ export function placeFromNominatimRow(row: NominatimRow): Place {
  */
 export const SEARCH_LIMIT = 10
 
+/** The map's view as `[west, south, east, north]`, which a search prefers (PR 1048). */
+export type SearchView = readonly [number, number, number, number]
+
+/**
+ * The view a search can send, from the box the map covers (`viewBoxOf`), or
+ * null where it has none to send: a view over the antimeridian, or one so far
+ * out it covers the world. The pod reads longitudes inside -180 to 180 and a
+ * west edge west of the east one, as Nominatim's viewbox does, and a view
+ * that wide prefers nothing anyway.
+ */
+export function searchView([west, south, east, north]: readonly [number, number, number, number]): SearchView | null {
+  if (east - west >= 360) return null
+  const shift = Math.floor((west + 180) / 360) * 360
+  const w = west - shift
+  const e = east - shift
+  if (e > 180) return null
+  return [w, Math.max(south, -90), e, Math.min(north, 90)]
+}
+
+function inView(place: Pick<Place, 'lat' | 'lon'>, [west, south, east, north]: SearchView): boolean {
+  return place.lat >= south && place.lat <= north && place.lon >= west && place.lon <= east
+}
+
+/** Squared distance from the view's centre in degrees, the longitude scaled by the latitude, which is all an order needs. */
+function fromCentre(place: Pick<Place, 'lat' | 'lon'>, [west, south, east, north]: SearchView): number {
+  const lat = (south + north) / 2
+  const dLon = (place.lon - (west + east) / 2) * Math.cos((lat * Math.PI) / 180)
+  return dLon * dLon + (place.lat - lat) ** 2
+}
+
+/**
+ * The places a search answered, the ones inside the map's view first and the
+ * nearest its centre leading among those. Nominatim's viewbox only weights
+ * its answer, and a namesake far away can still lead it; the reader is
+ * looking at the map, so a place on it is almost always the one meant. The
+ * rest keep Nominatim's order, which is its own relevance.
+ */
+export function orderByView<T extends Pick<Place, 'lat' | 'lon'>>(places: readonly T[], view: SearchView | null): T[] {
+  if (view === null) return [...places]
+  const inside = places.filter((p) => inView(p, view)).sort((a, b) => fromCentre(a, view) - fromCentre(b, view))
+  return [...inside, ...places.filter((p) => !inView(p, view))]
+}
+
 /**
  * Ask the pod's Nominatim proxy about a place.
  *
  * `signal` before `limit`, because the caller that has a signal is the search
- * box and no caller has ever needed another limit.
+ * box and no caller has ever needed another limit. `view` is the map's, sent
+ * as the route's `bbox` so Nominatim weighs the places in it, and used again
+ * here to put them first (`orderByView`).
  */
 export async function searchPlaces(
   query: string,
   signal?: AbortSignal,
   limit = SEARCH_LIMIT,
+  view: SearchView | null = null,
 ): Promise<Place[]> {
-  const url = `/api/geocode?limit=${limit}&q=${encodeURIComponent(query)}`
+  const box = view === null ? '' : `&bbox=${view.map((v) => v.toFixed(4)).join(',')}`
+  const url = `/api/geocode?limit=${limit}&q=${encodeURIComponent(query)}${box}`
   const res = await apiFetch(url, { headers: { Accept: 'application/json' }, signal })
   if (!res.ok) throw new Error('Place search unavailable. Try again later.')
   const rows: NominatimRow[] = await res.json()
-  return rows.map(placeFromNominatimRow)
+  return orderByView(rows.map(placeFromNominatimRow), view)
 }

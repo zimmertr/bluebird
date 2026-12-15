@@ -20,6 +20,10 @@ function props(over: Partial<Props> = {}): Props {
     sortBy: DEFAULT_FAMILY_KEY.precip,
     setSortBy: noop,
     sortDesc: false,
+    byScore: false,
+    onRankByScore: noop,
+    tripHours: 8,
+    setTripHours: noop,
     setSortDesc: noop,
     rowKeys: { ...DEFAULT_FAMILY_KEY },
     pointSample: false,
@@ -58,13 +62,51 @@ describe('MetricsTable', () => {
     render(<MetricsTable {...props()} />)
     // By identity per index: toEqual compares DOM nodes structurally, and the
     // radios are alike, so it would pass a reversed list.
+    // The score's radio leads them (record 0359).
     const radios = screen.getAllByRole('radio')
-    expect(radios).toHaveLength(RANKED_FAMILIES.length)
-    RANKED_FAMILIES.forEach((f, i) => expect(radios[i]).toBe(screen.getByRole('radio', { name: NOUN[f] })))
+    expect(radios).toHaveLength(RANKED_FAMILIES.length + 1)
+    expect(radios[0]).toBe(screen.getByRole('radio', { name: 'Bluebird score' }))
+    RANKED_FAMILIES.forEach((f, i) => expect(radios[i + 1]).toBe(screen.getByRole('radio', { name: NOUN[f] })))
+  })
+
+  // One number for the whole day out (record 0359): its radio is the checked
+  // one while it ranks, no metric's is, neither direction is lit, and a press
+  // on it asks for the score.
+  it('checks the score alone while it ranks, and asks for it on a press', () => {
+    const onRankByScore = vi.fn()
+    const { rerender } = render(<MetricsTable {...props({ byScore: true, onRankByScore })} />)
+    expect((screen.getByRole('radio', { name: 'Bluebird score' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Lowest' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Highest' }).getAttribute('aria-pressed')).toBe('false')
+    rerender(<MetricsTable {...props({ byScore: false, onRankByScore })} />)
+    expect((screen.getByRole('radio', { name: 'Bluebird score' }) as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(screen.getByRole('radio', { name: 'Bluebird score' }))
+    expect(onRankByScore).toHaveBeenCalledTimes(1)
   })
 
   // A desk picks the aggregate from the one menu's card (record 0201), and a
   // phone from the same menu's sheet (record 0252). Both name the choice alike.
+  // The score's (i) stands beside the score's name at both widths (records
+  // 0386 and 0414), outside the radio's label.
+  it("opens the score's rule from the (i) beside the score's name at a desk", async () => {
+    const { user } = render(<MetricsTable {...props()} />)
+    const info = screen.getByRole('button', { name: 'About the Bluebird score' })
+    const name = screen.getByRole('radio', { name: 'Bluebird score' }).closest('label')!
+    expect(name.nextElementSibling).toBe(info)
+    expect(name.contains(info)).toBe(false)
+    await user.click(info)
+    expect(screen.getByRole('link', { name: 'Scoring page' })).toBeTruthy()
+  })
+
+  it("stands the score's (i) beside its name on a phone too", () => {
+    render(<MetricsTable {...props({ phone: true })} />)
+    const info = screen.getByRole('button', { name: 'About the Bluebird score' })
+    const name = screen.getByRole('radio', { name: 'Bluebird score' }).closest('label')!
+    expect(name.nextElementSibling).toBe(info)
+    expect(screen.getAllByRole('button', { name: 'About the Bluebird score' })).toHaveLength(1)
+  })
+
   it('ranks by a new aggregate from the menu', async () => {
     const setSortBy = vi.fn()
     const { user } = render(<MetricsTable {...props({ setSortBy })} />)
@@ -244,6 +286,7 @@ describe('MetricsTable', () => {
   describe('the chart toggles', () => {
     const toggle = (family: keyof typeof NOUN) =>
       screen.getByRole('button', { name: `Show ${NOUN[family]} on the chart` }) as HTMLButtonElement
+    const scoreToggle = () => screen.getByRole('button', { name: 'Show Bluebird score on the chart' }) as HTMLButtonElement
 
     it('gives every row one, pressed while its metric is drawn', () => {
       render(<MetricsTable {...props({ charted: ['precip', 'wind'] })} />)
@@ -252,14 +295,56 @@ describe('MetricsTable', () => {
       }
     })
 
-    // The chart keeps its first panel for the ranking, so that row's toggle
-    // stays lit and a press changes nothing.
-    it("holds the first panel's toggle lit and takes no press on it", async () => {
+    // The ranked row's panel is held while it ranks (record 0400); any other
+    // is taken away by its toggle.
+    it("holds the ranked row's panel and takes any other away", async () => {
       const onChart = vi.fn()
-      const { user } = render(<MetricsTable {...props({ onChart })} />)
+      const { user } = render(<MetricsTable {...props({ charted: ['precip', 'wind'], onChart })} />)
       expect(toggle('precip').getAttribute('aria-disabled')).toBe('true')
       await user.click(toggle('precip'))
       expect(onChart).not.toHaveBeenCalled()
+      expect(toggle('wind').hasAttribute('aria-disabled')).toBe(false)
+      await user.click(toggle('wind'))
+      expect(onChart).toHaveBeenLastCalledWith(['wind'], false)
+    })
+
+    // Under the score it is the score's row that is held.
+    it("holds the score's panel while the score ranks", () => {
+      render(<MetricsTable {...props({ charted: ['score', 'precip'], byScore: true })} />)
+      expect(scoreToggle().getAttribute('aria-disabled')).toBe('true')
+      expect(toggle('precip').hasAttribute('aria-disabled')).toBe(false)
+    })
+
+    // A chart always has one (record 0390): the last row charted stays lit
+    // and takes no press.
+    it('holds the last panel drawn', async () => {
+      const onChart = vi.fn()
+      const { user } = render(<MetricsTable {...props({ charted: ['wind'], onChart })} />)
+      expect(toggle('wind').getAttribute('aria-pressed')).toBe('true')
+      expect(toggle('wind').getAttribute('aria-disabled')).toBe('true')
+      await user.click(toggle('wind'))
+      expect(onChart).not.toHaveBeenCalled()
+    })
+
+    // The score's row charts like the rows under it.
+    it("draws the score's panel and takes it away", async () => {
+      const onChart = vi.fn()
+      const { user, rerender } = render(<MetricsTable {...props({ charted: [], onChart })} />)
+      expect(scoreToggle().getAttribute('aria-pressed')).toBe('false')
+      await user.click(scoreToggle())
+      expect(onChart).toHaveBeenLastCalledWith(['score'], true)
+      rerender(<MetricsTable {...props({ charted: ['score', 'wind'], onChart })} />)
+      expect(scoreToggle().getAttribute('aria-pressed')).toBe('true')
+      await user.click(scoreToggle())
+      expect(onChart).toHaveBeenLastCalledWith(['score'], false)
+    })
+
+    it("reaches from the score's row into the metrics' with Shift", () => {
+      const onChart = vi.fn()
+      render(<MetricsTable {...props({ charted: [], onChart })} />)
+      fireEvent.click(scoreToggle())
+      fireEvent.click(toggle(RANKED_FAMILIES[1]), { shiftKey: true })
+      expect(onChart).toHaveBeenLastCalledWith(['score', RANKED_FAMILIES[0], RANKED_FAMILIES[1]], true)
     })
 
     it('draws an undrawn metric and takes a drawn one away', async () => {
@@ -283,9 +368,9 @@ describe('MetricsTable', () => {
     })
 
     // Every group of toggles takes a Shift range (record 0209). The range is
-    // the rows between the two presses, both included, less the first
-    // panel's and a greyed one, all set to the state the second press takes.
-    it('sets every row a Shift press reaches, past the first panel and a greyed row', () => {
+    // the rows between the two presses, both included, less a greyed one,
+    // all set to the state the second press takes.
+    it('sets every row a Shift press reaches, past a greyed row', () => {
       const onChart = vi.fn()
       render(
         <MetricsTable
@@ -296,8 +381,50 @@ describe('MetricsTable', () => {
       fireEvent.click(toggle('snowfall'), { shiftKey: true })
       const from = RANKED_FAMILIES.indexOf('aqi')
       const to = RANKED_FAMILIES.indexOf('snowfall')
-      const reached = RANKED_FAMILIES.slice(from, to + 1).filter((f) => f !== 'freeze' && f !== 'cloud_deck')
+      const reached = RANKED_FAMILIES.slice(from, to + 1).filter((f) => f !== 'cloud_deck')
       expect(onChart).toHaveBeenLastCalledWith(reached, true)
+    })
+  })
+
+  // The score's row (record 0365): where a metric has its aggregate, the
+  // score has the trip length, and it takes a floor and a ceiling like any
+  // row.
+  describe("the score's row", () => {
+    const box = (aggregate: string) =>
+      screen.getByRole('spinbutton', { name: new RegExp(`^Bluebird score ${aggregate}\\.`) }) as HTMLInputElement
+
+    it('picks the trip length from the menu', async () => {
+      const setTripHours = vi.fn()
+      const { user } = render(<MetricsTable {...props({ setTripHours })} />)
+      await user.click(screen.getByRole('button', { name: /^Trip length / }))
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['4 hr', '8 hr', '12 hr', '16 hr'])
+      await user.click(screen.getByRole('option', { name: '12 hr' }))
+      expect(setTripHours).toHaveBeenCalledWith(12)
+    })
+
+    it('hides the trip length for a single-hour window', () => {
+      render(<MetricsTable {...props({ pointSample: true })} />)
+      expect(screen.queryByRole('button', { name: /^Trip length / })).toBeNull()
+    })
+
+    it('bounds the score at both ends', () => {
+      const setConstraints = vi.fn()
+      render(<MetricsTable {...props({ setConstraints })} />)
+      fireEvent.change(box(AGGREGATE.minimum), { target: { value: '60' } })
+      expect(setConstraints).toHaveBeenLastCalledWith({ ...NO_CONSTRAINTS, minScore: 60 })
+      fireEvent.change(box(AGGREGATE.maximum), { target: { value: '95' } })
+      expect(setConstraints).toHaveBeenLastCalledWith({ ...NO_CONSTRAINTS, maxScore: 95 })
+    })
+
+    it('marks a floor above its ceiling invalid', () => {
+      render(<MetricsTable {...props({ constraints: { ...NO_CONSTRAINTS, minScore: 80, maxScore: 60 } })} />)
+      expect(box(AGGREGATE.minimum).getAttribute('aria-invalid')).toBe('true')
+      expect(box(AGGREGATE.maximum).getAttribute('aria-invalid')).toBe('true')
+    })
+
+    it('counts a score bound for Clear filters', () => {
+      render(<MetricsTable {...props({ constraints: { ...NO_CONSTRAINTS, minScore: 60 } })} />)
+      expect(clear().disabled).toBe(false)
     })
   })
 })

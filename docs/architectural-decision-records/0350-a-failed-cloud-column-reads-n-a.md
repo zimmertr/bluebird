@@ -1,6 +1,6 @@
 # 0350. A cloud column that fails reads N/A, and the run lands
 
-- Status: Approved by the maintainer on 2026-11-25; accepted when the reliability PR merges. Amends 0121.
+- Status: Superseded by [0362](0362-rows-drawn-complete-and-scored-once.md): the browser asks the cloud column in the weather's own request, so it can no longer fail on its own. Amended 0121.
 - Date: 2026-11-25
 - Decider: the maintainer, on PR #1001 (2026-11-25: "Read N/A, run lands", and the message's wording approved the same day)
 - Issues and PRs: #1001, #683

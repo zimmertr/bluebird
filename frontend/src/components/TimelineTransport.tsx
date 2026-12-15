@@ -12,10 +12,11 @@ import {
   TEXT,
   TRANSPORT_AXIS_ITEM,
   TRANSPORT_PLAY,
+  TRANSPORT_SPEED,
 } from '../styles'
 import { IconPlay } from './icons'
 import { transportBottomPx } from '../utils/results/resultsSheet'
-import { SCRUBBER_THUMB_PX, markPlacement, type ScaleMark, type TimelineAxis } from '../utils/timeline'
+import { SCRUBBER_THUMB_PX, markPlacement, speedLabel, type PlaybackSpeed, type ScaleMark, type TimelineAxis } from '../utils/timeline'
 
 interface Props {
   // Which axis the bar is playing, and the ones it could offer. The switch only
@@ -30,6 +31,10 @@ interface Props {
   onIndexChange: (index: number) => void
   playing: boolean
   onPlayingChange: (playing: boolean) => void
+  // How fast it plays, and the press that steps to the next speed
+  // (`useTimeline.cycleSpeed`, TJ 2026-12-11).
+  speed: PlaybackSpeed
+  onSpeedChange: () => void
   // What the playhead currently reads as, already composed by the axis that
   // owns the vocabulary: relative minutes for radar, a weekday and hour for the
   // forecast. The bar formats nothing itself.
@@ -76,6 +81,8 @@ export default function TimelineTransport({
   onIndexChange,
   playing,
   onPlayingChange,
+  speed,
+  onSpeedChange,
   readout,
   scale,
   forecastLabel,
@@ -116,6 +123,9 @@ export default function TimelineTransport({
         className={`${ACCENT.fill} ${ACCENT.fillHover} ${TRANSPORT_PLAY} ${RADIUS.control} transition-colors`}
       >
         <IconPlay playing={playing} />
+      </button>
+      <button type="button" onClick={onSpeedChange} aria-label={`Playback speed ${speedLabel(speed)}`} className={TRANSPORT_SPEED}>
+        {speedLabel(speed)}
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

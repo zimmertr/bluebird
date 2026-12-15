@@ -48,7 +48,7 @@ export function useExit(
       return
     }
     if (card.contains(document.activeElement)) returnRef.current?.focus({ preventScroll: true })
-    const ms = exitMs(card)
+    const ms = transitionMs(card)
     if (ms === 0) {
       setClosing(false)
       return
@@ -60,8 +60,8 @@ export function useExit(
   return closing
 }
 
-/** How long the card's longest transition runs, delay included; 0 for none. */
-function exitMs(el: HTMLElement): number {
+/** How long an element's longest transition runs, delay included; 0 for none. */
+export function transitionMs(el: HTMLElement): number {
   const style = getComputedStyle(el)
   if (!style.transitionProperty || style.transitionProperty === 'none') return 0
   const durations = seconds(style.transitionDuration)

@@ -198,10 +198,13 @@ export const PLAYER_ROOM_PX = FAB_GAP_PX + TRANSPORT_HEIGHT_PX
  * One line, which is the bar wherever it is 896px wide or more. It is the
  * estimate for the frame before `useResultsLayout` has measured the bar, and
  * the measurement wins from then on, because a narrower bar is taller: beside
- * the docked panel at 1024 the title stands over the actions, 59px, and a
- * three-digit Removed count wraps the button group onto a line of its own,
+ * the docked panel at 1024 the title stood over the actions, 59px, and a
+ * three-digit Removed count wrapped the button group onto a line of its own,
  * 85px (#714, measured 2026-10-20). Counted at 36 there, the map came up 23 or
  * 49px short of the room the floor below keeps for it whenever the floor bound.
+ * A desk's bar is the window's width since #825 (record 0363), 1024px at the
+ * least, so it is the one line; the measurement stays for whatever makes a
+ * bar taller next.
  */
 export const RESULTS_BAR_PX = 36
 
@@ -424,6 +427,15 @@ export const CHIP_MENU_GAP_PX = 4
 /** The map's edge inset (`MAP_EDGE.publish`'s 0.75rem), which the legend card stands in from the left. */
 export const MAP_EDGE_INSET_PX = 12
 
+/**
+ * How far a desk's open controls card reaches in from the map's left edge
+ * (record 0363): the inset it stands at and its 392px (`DESK_CARD.card`;
+ * `styles.test.ts` holds the two to one number). What a framing move leaves
+ * clear on that edge while the card is open (`framePadding`).
+ */
+export const DESK_CARD_W_PX = 392
+export const DESK_CARD_REACH_PX = MAP_EDGE_INSET_PX + DESK_CARD_W_PX
+
 /** A desk's legend card's width (`CHIP_CARD_W.key`, `w-56`). */
 export const LEGEND_CARD_W_PX = 224
 
@@ -444,6 +456,44 @@ export const TRANSPORT_W_PX = 368
 export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CARD_W_PX) + TRANSPORT_W_PX
 
 /**
+ * The same line while the chip row stands beside a desk's open controls card
+ * (record 0363): one inset past the card's right edge, so the legend card's
+ * right edge is the controls card's width and that inset further in, and the
+ * line is twice that wider. 1672px at the card's 392px.
+ */
+export const LEGEND_BESIDE_CARD_TRANSPORT_PX =
+  LEGEND_BESIDE_TRANSPORT_PX + 2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX)
+
+/**
+ * How far up the chip row stands beside a desk's open controls card: the
+ * search pill's 32px row and the 12px under it, which the card holds
+ * (`MAP_ROWS`). The chips are then the map's first row.
+ */
+export const CARD_CHIPS_RISE_PX = 44
+
+/**
+ * Where the map's rows end around a desk's controls card, from the map's
+ * top edge: the two rows of a shut card, or the chip row alone beside an
+ * open one. The chips stand beside an open card whatever its height, and
+ * under the bar while it is shut (TJ, 2026-12-11; record 0389): they moved
+ * under the card wherever the legend had room there (record 0381), so
+ * opening a section or running an analysis could send them across the map.
+ */
+export function legendRowsPx(cardOpen: boolean): number {
+  return cardOpen ? MAP_ROWS_PX - CARD_CHIPS_RISE_PX : MAP_ROWS_PX
+}
+
+/** The custom properties the legend's card reads off the rows, which `MapRows` sets around a desk's open card. */
+export const LEGEND_ROWS_VAR = '--legend-rows'
+export const LEGEND_LINE_VAR = '--legend-line'
+
+/** What the rows publish for the legend's card beside a desk's open controls card (`legendMaxCss`). */
+export const CARD_OPEN_ROW_VARS: Readonly<Record<string, string>> = {
+  [LEGEND_ROWS_VAR]: `${legendRowsPx(true)}px`,
+  [LEGEND_LINE_VAR]: `${LEGEND_BESIDE_CARD_TRANSPORT_PX}px`,
+}
+
+/**
  * The tallest a desk's legend card may be (#714): the map below the rows and
  * the gap under its chip, less the floor `legendBottomPx` keeps. A CSS length,
  * because the card hangs from its chip inside the rows and cannot see the
@@ -459,12 +509,20 @@ export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CA
  * line up it is negative and clamps to nothing. A step in CSS because the
  * card cannot see the map's width any more than its height, and a container
  * query would want the line spelled as a literal class Tailwind can scan.
+ *
+ * Where the rows end, and the line the card clears the player under, are
+ * two custom properties the rows publish (`CARD_OPEN_ROW_VARS`), because
+ * beside a desk's open controls card (records 0363 and 0389) the chip row is
+ * the map's first row and the legend's card stands past the controls card.
+ * Unset, they are the two rows of a shut card and of a phone.
  */
 export function legendMaxCss(liftPx: number, timelineShown: boolean): string {
-  const base = MAP_ROWS_PX + CHIP_MENU_GAP_PX + legendBottomPx(liftPx, false)
-  if (!timelineShown) return `calc(100cqh - ${base}px)`
+  const rows = `var(${LEGEND_ROWS_VAR}, ${MAP_ROWS_PX}px)`
+  const base = CHIP_MENU_GAP_PX + legendBottomPx(liftPx, false)
+  if (!timelineShown) return `calc(100cqh - ${rows} - ${base}px)`
   const extra = legendBottomPx(liftPx, true) - legendBottomPx(liftPx, false)
-  return `calc(100cqh - ${base}px - clamp(0px, (${LEGEND_BESIDE_TRANSPORT_PX}px - 100cqw) * 1000, ${extra}px))`
+  const line = `var(${LEGEND_LINE_VAR}, ${LEGEND_BESIDE_TRANSPORT_PX}px)`
+  return `calc(100cqh - ${rows} - ${base}px - clamp(0px, (${line} - 100cqw) * 1000, ${extra}px))`
 }
 
 /**

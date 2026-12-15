@@ -16,6 +16,7 @@ function props(over: Partial<Props> = {}): Props {
   return {
     sortBy: 'temp_avg_f',
     sortDesc: false,
+    byScore: false,
     pointSample: false,
     rowCount: null,
     pendingCount: 2,
@@ -68,6 +69,12 @@ describe('ResultsBar', () => {
     expect(both.disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Show chart only' }))
     expect(chooseResultsMode).toHaveBeenCalledWith('chart')
+  })
+
+  // A chart always has one panel (record 0390), so Chart never greys.
+  it('never greys Chart', () => {
+    render(<ResultsBar {...props({ bothHasRoom: false })} />)
+    expect((screen.getByRole('button', { name: 'Show chart only' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('switches the view from the segment, pressing the one it shows', () => {

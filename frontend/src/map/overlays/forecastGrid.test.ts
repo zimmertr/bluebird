@@ -17,6 +17,7 @@ const base: GridDrawing = {
   style: 'smooth',
   sortBy: 'precip_total_in',
   playbackIndex: null,
+  byScore: false,
 }
 
 describe('gridRedraws', () => {
@@ -30,6 +31,8 @@ describe('gridRedraws', () => {
       field: true,
       arrows: false,
     })
+    // To or from the score recolours the held cells (record 0370).
+    expect(gridRedraws(base, { ...base, byScore: true })).toEqual({ field: true, arrows: false })
   })
 
   it('redraws both for a new hour or new cells', () => {
@@ -97,6 +100,19 @@ describe('mountForecastGrid', () => {
     grid.update({ ...base, sortBy: 'wind_avg_mph', playbackIndex: 1 })
     grid.update({ ...base, sortBy: 'wind_avg_mph', playbackIndex: 2 })
     grid.update({ ...base, sortBy: 'wind_avg_mph', playbackIndex: null })
+    expect(visibility()).toEqual(['visible', 'none'])
+  })
+
+  // The arrows stay wind's alone: under the score they go, as the markers' do.
+  it('hides its arrows under the score', () => {
+    const stub = stubMap()
+    const grid = mountForecastGrid(stub.map)
+    const visibility = () =>
+      stub.calls
+        .filter((c) => c[0] === 'setLayoutProperty' && c[1] === 'forecast-grid-wind')
+        .map((c) => c[3])
+    grid.update({ ...base, sortBy: 'wind_avg_mph', playbackIndex: 1 })
+    grid.update({ ...base, sortBy: 'wind_avg_mph', playbackIndex: 1, byScore: true })
     expect(visibility()).toEqual(['visible', 'none'])
   })
 })

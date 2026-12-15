@@ -7,16 +7,13 @@ import { test, expect } from './fixtures'
 // built card, rewrites its numbers to the widest each column can print, and
 // checks that no family's label wraps and the body never scrolls sideways.
 //
-// The container's fonts are not the Mac's, so the test first makes them
-// measure like it: each number takes the letter-spacing that brings it to the
-// Mac's 7.225px a character, and the row labels take the one that brings
-// `Precipitation (in/hr)` to its 115.52px in the app's face at the heads'
-// 600 (Chrome on macOS, 12px, measured 2026-11-04; 109.03px at 400). Per number rather than per face, because the container's
-// monospace has no `≥` and draws it from a wider fallback, where the Mac's
-// draws it at one character's width. Without this the container's narrower
-// monospace would pass a grid that scrolls on a Mac.
+// The row labels take the letter-spacing that brings `Precipitation (in/hr)`
+// to the 115.52px it measured at the heads' 600 in Chrome on macOS (12px,
+// measured 2026-11-04; 109.03px at 400), the widest a label has measured. The
+// numbers take none: they are set in the app's bundled face with tabular
+// figures (record 0360), which measures the same in this container as on a
+// reader's machine, where the monospace they wore until then did not.
 
-const MAC_MONO_CHAR_PX = 7.225
 const MAC_WIDEST_LABEL = 'Precipitation (in/hr)'
 const MAC_WIDEST_LABEL_PX = 115.52
 
@@ -31,13 +28,18 @@ async function openMarkerCard(page: Page) {
   await page.goto('/tutorial')
   const heading = page.locator('[data-tour-card]').getByRole('heading')
   await expect(heading).toHaveText('Destinations')
-  // Markers is the last card: eleven before it at a desk, nine on a phone,
+  // Markers is the last card: twelve before it at a desk, ten on a phone,
   // under the 1024px desk width, where the Panel layout and Pinned hours
   // cards are left out (#850).
-  const before = (page.viewportSize()?.width ?? 1280) < 1024 ? 9 : 11
+  const before = (page.viewportSize()?.width ?? 1280) < 1024 ? 10 : 12
   for (let i = 0; i < before; i++) await page.keyboard.press('ArrowRight')
   await expect(heading).toHaveText('Markers')
-  await expect(page.locator('.maplibregl-popup [data-popup-body] table')).toBeVisible()
+  // The forecast folds once an analysis exists (record 0393): its grid is
+  // what this measures, so it is opened first. Dispatched, because the
+  // tutorial's spotlight stands over the map.
+  const fold = page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-card-fold="forecast"]')
+  if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.dispatchEvent('click')
+  await expect(page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-popup-body] table')).toBeVisible()
   await groundLanded(page)
 }
 
@@ -45,14 +47,14 @@ async function openMarkerCard(page: Page) {
 // (#832), which would undo the widening below: wait until no bar stands in
 // the card for it (`pendingValue` in popupChrome.ts, whatever width it keeps).
 async function groundLanded(page: Page) {
-  await expect(page.locator('.maplibregl-popup [data-pending]')).toHaveCount(0)
+  await expect(page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-pending]')).toHaveCount(0)
 }
 
-/** Make the fonts measure like the Mac's, and put the widest numbers in. */
+/** Make the labels measure their widest, and put the widest numbers in. */
 async function widenToMac(page: Page, total: string) {
   await page.evaluate(
-    ({ monoPx, label, labelPx, widest, total }) => {
-      const body = document.querySelector<HTMLElement>('.maplibregl-popup [data-popup-body]')!
+    ({ label, labelPx, widest, total }) => {
+      const body = document.querySelector<HTMLElement>('.maplibregl-popup:not([data-popup-leaving]) [data-popup-body]')!
       const probe = (text: string, style: string) => {
         const span = document.createElement('span')
         span.style.cssText = style
@@ -75,31 +77,26 @@ async function widenToMac(page: Page, total: string) {
       }
       // Through each element's style rather than a stylesheet, which the
       // served Content-Security-Policy refuses.
-      for (const el of body.querySelectorAll<HTMLElement>('span[style*="monospace"]')) {
-        const chars = [...el.textContent!].length
-        el.style.letterSpacing = '0px'
-        el.style.letterSpacing = `${(monoPx * chars - el.getBoundingClientRect().width) / chars}px`
-      }
       for (const el of body.querySelectorAll<HTMLElement>('th[scope="row"]')) el.style.letterSpacing = `${labelPad}px`
       // A card keeps the width it opened at (TJ, 2026-11-04), and this one
       // opened on the demonstration's numbers: the hold comes off, so the
       // card measures as one that opened on the widest would, under its cap.
-      document.querySelector<HTMLElement>('.maplibregl-popup .maplibregl-popup-content')!.style.width = ''
+      document.querySelector<HTMLElement>('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-content')!.style.width = ''
     },
-    { monoPx: MAC_MONO_CHAR_PX, label: MAC_WIDEST_LABEL, labelPx: MAC_WIDEST_LABEL_PX, widest: WIDEST, total },
+    { label: MAC_WIDEST_LABEL, labelPx: MAC_WIDEST_LABEL_PX, widest: WIDEST, total },
   )
 }
 
 async function expectFits(page: Page) {
   const fit = await page.evaluate(({ label, labelPx }) => {
-    const body = document.querySelector<HTMLElement>('.maplibregl-popup [data-popup-body]')!
+    const body = document.querySelector<HTMLElement>('.maplibregl-popup:not([data-popup-leaving]) [data-popup-body]')!
     // The emulation took: the widest label now measures the Mac's width.
     const widest = [...body.querySelectorAll('th[scope="row"]')].find((th) => th.textContent === label)!
     const range = document.createRange()
     range.selectNodeContents(widest)
     const labelWidth = range.getBoundingClientRect().width
     const table = body.querySelector('table')!
-    const popup = document.querySelector<HTMLElement>('.maplibregl-popup')!
+    const popup = document.querySelector<HTMLElement>('.maplibregl-popup:not([data-popup-leaving])')!
     const pad = parseFloat(getComputedStyle(body).paddingLeft) + parseFloat(getComputedStyle(body).paddingRight)
     const wrapped = [...body.querySelectorAll('th[scope="row"]')]
       .filter((th) => {
@@ -131,10 +128,22 @@ async function expectFits(page: Page) {
 test.describe('on a desktop', () => {
   test('the widest grid fits the card, with a three-digit total', async ({ page }) => {
     await openMarkerCard(page)
-    // The demonstration report is ranked, and the card marks that one number.
-    // The one semibold span in a grid cell: a section's key and a row's key are
-    // semibold spans too, outside the grid.
-    await expect(page.locator('[data-popup-body] td span[style*="font-weight:600"]')).toHaveCount(1)
+    // The demonstration ranks by the score (PR 1048), which the card's score
+    // section carries, so no grid cell is marked. A metric ranking marks its
+    // one number semibold, the widest a cell gets, so the test marks the
+    // total the way that ranking would before widening.
+    const cells = page.locator('[data-popup-body] td span[style*="font-weight:600"]')
+    await expect(cells).toHaveCount(0)
+    await page.evaluate(() => {
+      // The first row with a total: a metric with none leaves that cell empty.
+      const span = [...document.querySelectorAll('.maplibregl-popup:not([data-popup-leaving]) [data-popup-body] tr')]
+        .filter((tr) => tr.querySelector('th[scope="row"]') && tr.querySelectorAll('td').length === 4)
+        .map((tr) => tr.querySelectorAll('td')[3].querySelector('span'))
+        .find((s) => s !== null)
+      // Spelled as the card spells it, which the locator above reads.
+      if (span) span.setAttribute('style', `${span.getAttribute('style') ?? ''};font-weight:600`)
+    })
+    await expect(cells).toHaveCount(1)
     await widenToMac(page, '123.456')
     await expectFits(page)
   })

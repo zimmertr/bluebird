@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import BottomSheet, { type KeptSheet } from './BottomSheet'
 import { DOUBLE_PRESS_MS } from '../utils/doublePress'
 import { SHEET_SNAP_PX } from '../utils/sheetDrag'
@@ -346,5 +346,32 @@ describe('BottomSheet', () => {
       fireEvent.keyDown(document, { key: 'Escape' })
       expect(onClose).toHaveBeenCalledOnce()
     })
+  })
+})
+
+// Search by list's matches stood behind a phone's keyboard (PR 1048, task 11;
+// record 0371): a menu sheet lifts itself by what the keyboard covers and is
+// held to the screen left above it, and drops back when it goes.
+describe('a menu sheet over the keyboard', () => {
+  stubScreen()
+  const viewport = Object.assign(new EventTarget(), { height: SCREEN_PX, offsetTop: 0 })
+  beforeEach(() => Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport }))
+  afterEach(() => Object.defineProperty(window, 'visualViewport', { configurable: true, value: undefined }))
+
+  it('stands above the keyboard while it is up', () => {
+    sheet()
+    const card = screen.getByRole('dialog')
+    expect(card.style.bottom).toBe('')
+    act(() => {
+      viewport.height = 508
+      viewport.dispatchEvent(new Event('resize'))
+    })
+    expect(card.style.bottom).toBe('336px')
+    expect(card.style.maxHeight).toBe('508px')
+    act(() => {
+      viewport.height = SCREEN_PX
+      viewport.dispatchEvent(new Event('resize'))
+    })
+    expect(card.style.bottom).toBe('')
   })
 })

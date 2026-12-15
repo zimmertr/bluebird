@@ -1,6 +1,6 @@
 # 0210. Every blocker is an error
 
-- Status: Accepted. Reverses the blocker severities set on 2026-08-22 and 2026-09-14, which had no record.
+- Status: Accepted, amended by [0377](0377-analyze-is-a-split-on-the-map-and-the-messages-a-menu.md) (a blocker's red is its mark beside the count, not a filled disc). Reverses the blocker severities set on 2026-08-22 and 2026-09-14, which had no record.
 - Date: 2026-10-21
 - Decider: the maintainer (TJ), on the review of PR #789: asked whether the messages that block Analyze should be a level of their own in red, and chose all eight blockers red.
 - Issues and PRs: #786, #789, #579

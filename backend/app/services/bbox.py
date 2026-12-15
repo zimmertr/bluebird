@@ -1,10 +1,11 @@
 """The one reading of a ``bbox`` query parameter.
 
-Two map overlays take a bounding box as ``west,south,east,north``
-(``/api/wildfires`` and ``/api/closures``). FastAPI cannot parse that shape as
-a typed parameter, so it is parsed by hand, and a hand-parsed 422 must carry
-the same ``validation`` code a route-level one does. One function, so the two
-routes cannot answer the same malformed box two ways.
+Every route that takes a bounding box takes it as ``west,south,east,north``:
+the map overlays (``/api/wildfires``, ``/api/closures``, ``/api/fire-activity``,
+``/api/landmarks``) and the place search's view (``/api/geocode``). FastAPI
+cannot parse that shape as a typed parameter, so it is parsed by hand, and a
+hand-parsed 422 must carry the same ``validation`` code a route-level one
+does. One function, so no two routes answer the same malformed box two ways.
 """
 
 from __future__ import annotations

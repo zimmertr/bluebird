@@ -3,6 +3,7 @@ import {
   canRemove,
   chipFocusAfterRemoval,
   chipRemovable,
+  comparedExtra,
   comparedInPlay,
   rankWith,
   selectedIds,
@@ -171,6 +172,17 @@ describe('the keyboard after a removal', () => {
 
 // #803, W3: the archive answers one reanalysis whatever model is named, so
 // nothing is compared there; the selection itself is left as it was.
+// The `+N` the picker's field and the controls summary both say (TJ,
+// 2026-12-11): the compared models beside the ranking one, none over the archive.
+describe('comparedExtra', () => {
+  it('counts the compared models but the ranking one, and none over an archive window', () => {
+    expect(comparedExtra('gfs_seamless', ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless'], 'forecast')).toBe(2)
+    expect(comparedExtra('gfs_seamless', ['ecmwf_ifs025'], null)).toBe(1)
+    expect(comparedExtra('gfs_seamless', ['ecmwf_ifs025'], 'archive')).toBe(0)
+    expect(comparedExtra('gfs_seamless', [], null)).toBe(0)
+  })
+})
+
 describe('comparedInPlay', () => {
   it('puts no compared model in play on an archive window', () => {
     expect(comparedInPlay(['ecmwf_ifs025'], 'archive')).toEqual([])

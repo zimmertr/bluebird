@@ -11,7 +11,7 @@ import ResultsBar from './ResultsBar'
 import ResultsPanels, { type ResultsPanelsProps } from './ResultsPanels'
 import { resultsHeading } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { LAYER, LAYOUT_HOLD, SAFE_AREA, SR_ONLY, SURFACE_SHEET } from '../styles'
+import { LAYER, SAFE_AREA, SR_ONLY, SURFACE_SHEET } from '../styles'
 
 interface ResultsSheetProps
   extends Omit<
@@ -39,6 +39,8 @@ interface ResultsSheetProps
   isDesktop: boolean
   /** The ranking's direction, which the bar's title names. */
   sortDesc: boolean
+  /** The score ranks the field in place of `sortBy` (record 0359). */
+  byScore: boolean
   /** The displayed rows, the title's parts and the header sort (`usePresentedReport`). */
   report: Pick<
     PresentedReport,
@@ -118,6 +120,7 @@ export default function ResultsSheet({
   showResults,
   isDesktop,
   sortDesc,
+  byScore,
   report,
   removals,
   analysisSeq,
@@ -131,7 +134,6 @@ export default function ResultsSheet({
   closure,
   pendingHeights,
   modelId,
-  layoutMotion = null,
 }: ResultsSheetProps) {
   const { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending } = resultsView
   const { sheetRef, barRef, resultsCollapsed, toggleCollapsed, resultsMode, chooseResultsMode, bothHasRoom } = layout
@@ -192,7 +194,7 @@ export default function ResultsSheet({
   // bar on every keystroke and announcing each one would drown the reader.
   // Set while rendering, the way React derives state from a prop that moved,
   // so the words land in the same commit as the rows.
-  const heading = resultsHeading(sortBy, sortDesc, pointSample, rowCount, pending.length)
+  const heading = resultsHeading(sortBy, sortDesc, pointSample, rowCount, pending.length, byScore)
   const [announced, setAnnounced] = useState({ seq: analysisSeq, text: '' })
   if (announced.seq !== analysisSeq) setAnnounced({ seq: analysisSeq, text: heading })
 
@@ -210,9 +212,7 @@ export default function ResultsSheet({
           style={isDesktop && layout.roomHoldPx !== null ? { height: `${layout.roomHoldPx}px` } : undefined}
           className={
             isDesktop
-              ? // On a layer of its own while a desk's panel moves (record 0216).
-                'flex flex-shrink-0 flex-col bg-panel' +
-                (layoutMotion === 'opening' || layoutMotion === 'closing' ? ` ${LAYOUT_HOLD.layer}` : '') +
+              ? 'flex flex-shrink-0 flex-col bg-panel' +
                 // A press's panes move inside the height the results stood
                 // at, so the map holds still (#850).
                 (layout.roomHoldPx !== null ? ' overflow-hidden' : '')
@@ -231,6 +231,7 @@ export default function ResultsSheet({
             barRef={barRef}
             sortBy={sortBy}
             sortDesc={sortDesc}
+            byScore={byScore}
             pointSample={pointSample}
             rowCount={rowCount}
             pendingCount={pending.length}
@@ -272,11 +273,11 @@ export default function ResultsSheet({
               pending={pending}
               removeResult={removeResult}
               sortBy={sortBy}
+              byScore={byScore}
               sortDesc={sortDesc}
               chartPhone={!isDesktop}
               panesMove={isDesktop}
               collapsed={resultsCollapsed}
-              layoutMotion={layoutMotion}
               pointSample={pointSample}
               forecastTimes={forecastTimes}
               playbackIndex={playbackIndex}
@@ -301,7 +302,7 @@ export default function ResultsSheet({
         // Model is always offered, whatever the report holds: a column a
         // reader can never see is a column they cannot ask for.
         columns={allColumns}
-        sortBy={sortBy}
+        rankedBy={byScore ? null : sortBy}
         visibleKeys={pickerVisibleKeys}
         onVisibilityChange={handleVisibilityChange}
         onColumnMove={handleColumnMove}

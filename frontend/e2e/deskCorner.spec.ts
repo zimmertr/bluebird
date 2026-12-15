@@ -1,4 +1,4 @@
-import { test, expect, resultRows, DESTINATION_NAMES } from './fixtures'
+import { test, expect, resultRows, DESTINATION_NAMES, openControls } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // A desk's map corner (record 0174), laid out as Google Maps lays out its own
@@ -54,12 +54,13 @@ for (const [width, height, panel] of [
     await page.getByRole('button', { name: 'Analyze' }).click()
     await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
     if (panel === 'shut') {
-      await page.getByRole('button', { name: 'Close controls' }).click()
-      // The panel takes 300ms to leave (record 0202), so the corner is read
-      // once the map has the whole row.
+      // The report shut the card (record 0356), which stands over the map
+      // (record 0363), so the map has the whole row with it open or shut.
       await expect
         .poll(() => page.locator('.maplibregl-map').evaluate((el) => el.getBoundingClientRect().left))
         .toBe(0)
+    } else {
+      await openControls(page)
     }
 
     const at = await corner(page)

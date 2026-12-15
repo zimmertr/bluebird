@@ -45,14 +45,16 @@ export function useColumnDrag(columns: ColDef[], onColumnMove?: (fromKey: string
   // question each pointer is asked. The resize handle stops its own
   // pointerdown, so a grab of the edge never reaches here.
   const begin = useCallback(
-    (e: React.PointerEvent, key: string) => {
+    (e: React.PointerEvent, key: string, carrying?: string) => {
       if (!onColumnMove) return
       const th = e.currentTarget as HTMLElement
       const row = th.parentElement
       const startedAt = performance.now()
       const startX = e.clientX
       const startY = e.clientY
-      const label = columns.find((c) => c.key === key)?.label ?? key
+      // What the ghost says: a metric's heading where the drag holds a
+      // metric's columns, or the column's own label.
+      const label = carrying ?? columns.find((c) => c.key === key)?.label ?? key
       let live = false
       let landing: string | null = null
 
