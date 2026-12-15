@@ -398,3 +398,4 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0415](0415-a-card-on-the-map-fades-like-a-menu.md) | A card on the map fades like a menu | 2026-12-11 | Accepted | `map/` guide: `popupMotion.ts` |
 | [0416](0416-one-card-anatomy-for-the-controls-and-the-map.md) | One card anatomy for the controls and the map | 2026-12-11 | Accepted; amends 0407, 0222, 0266 | `STYLES.md`; `utils/popup/` guide |
 | [0417](0417-a-map-card-section-says-what-it-holds-while-folded.md) | A map card's section says what it holds while folded | 2026-12-11 | Accepted; amends 0416, 0411 | `utils/` guide: `destinationCard.ts` |
+| [0418](0418-the-shared-window-line-stands-outside-the-tables-scroller.md) | The shared window line stands outside the table's scroller | 2026-12-15 | Accepted; amends 0367 | `components/` guide: `SharedWindowLine.tsx` |

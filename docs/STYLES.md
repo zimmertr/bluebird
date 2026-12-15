@@ -26,7 +26,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `PROSE.strong` | Inline emphasis (no size, modifies its container) |
 | `PROSE.note` | Same as `TEXT.caption`, shared between densities |
 | `SCORE_RULE` | The score's rule in its two places: `page`, the Scoring page's reading tier, and `card`, the (i)'s card on the map at a menu's 12px, with its name a named sub-block's (record 0379) |
-| `SHARED_WINDOW` | The line over the results table, `Best windows mostly: Sat, 8 AM to 4 PM`: the key semibold in the ink, the window regular in the caption's quieter ink, as every key and value is (record 0383) |
+| `SHARED_WINDOW` | The line over the results table, `Best windows mostly: Sat, 8 AM to 4 PM`: the key semibold in the ink, the window regular in the caption's quieter ink, as every key and value is (record 0383). `SharedWindowLine` draws it over the table's scroller, so it scrolls with neither the columns nor the rows (record [0418](architectural-decision-records/0418-the-shared-window-line-stands-outside-the-tables-scroller.md)) |
 | `SCORE_INFO_CARD` | The score's info card on a desk's map: the marker card's head band (`CARD_HEAD_BAND`, which `CHART_CARD.head` wears too) carrying the score's name and its ×, then the rule; a phone's sheet takes the rule alone (record 0386) |
 
 **Links**

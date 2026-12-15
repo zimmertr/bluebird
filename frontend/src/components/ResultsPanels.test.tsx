@@ -162,6 +162,24 @@ describe('ResultsPanels', () => {
     expect(scroller.className.split(' ')).toEqual(expect.arrayContaining(['relative', 'overflow-auto']))
   })
 
+  // The line that names the shared best window says something about the
+  // whole report, so it stands over the scroller, inside the pane's height,
+  // and never scrolls with the columns or the rows (record 0418).
+  it('names the shared best window over the scroller, inside the pane', () => {
+    const at = (hour: number) => new Date(2026, 11, 12, hour).getTime()
+    const place = (n: number) => resultRow({ name: `Peak ${n}`, latitude: 46 + n, best_start_ms: at(8), best_end_ms: at(16) })
+    const tableView = { ...TABLE_VIEW, tableRows: [place(1), place(2)] }
+    render(<ResultsPanels {...props({ layout: layout('table'), tableView })} />)
+    const line = screen.getByText('Best windows mostly:').parentElement!
+    const scroller = screen.getByTestId('table').parentElement!
+    expect(line.closest('.overflow-auto')).toBeNull()
+    expect(line.nextElementSibling).toBe(scroller)
+    // The pane's height is the line's and the scroller's together.
+    expect(line.parentElement!.style.height).not.toBe('')
+    expect(scroller.style.height).toBe('')
+    expect(scroller.className.split(' ')).toEqual(expect.arrayContaining(['flex-1', 'min-h-0']))
+  })
+
   it('hands the table the members it is given', () => {
     seen.table.length = 0
     render(<ResultsPanels {...props({ layout: layout('table') })} />)

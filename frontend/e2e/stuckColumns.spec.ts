@@ -37,9 +37,16 @@ test('a desk keeps the box, the rank, the name and the score in place, side by s
   await page.goto(LINK)
   await page.getByRole('button', { name: 'Analyze' }).click()
   await expectRanked(page)
+  // The line over the table says something about the whole report, so it
+  // stands outside the scroller and a sideways scroll leaves it where it
+  // was (record 0418).
+  const line = page.getByText('Best windows mostly:')
+  const lineAt = await line.boundingBox()
   const at = await stuckAfter(page, 0)
   const { stuck, moved } = await stuckAfter(page, 300)
   expect(moved).toBeGreaterThan(0)
+  expect(await line.boundingBox()).toEqual(lineAt)
+  expect(lineAt).not.toBeNull()
   expect(stuck.map((s) => s.kind)).toEqual(['box', 'rank', 'name', 'score'])
   // Nothing stuck moved, each head stands over its own cells, and each
   // starts where the one before it ends, so none covers another.

@@ -12,6 +12,7 @@ import type { ChartTour } from '../tour/useTour'
 import ModelCompare from './ModelCompare'
 import ResizeGrip from './ResizeGrip'
 import ResultsTable from './ResultsTable'
+import SharedWindowLine from './SharedWindowLine'
 import { IconClose } from './icons'
 import {
   FOCUS_RING,
@@ -386,55 +387,64 @@ export default function ResultsPanels({
                 onDrag={tableGrip.onDrag}
                 onDragEnd={tableGrip.onDragEnd}
               />
-              {/* `relative` so this box is the containing block of the rows'
-                  screen-reader notes: `SR_ONLY` positions them absolutely, and
-                  with no positioned ancestor nearer than the app's root they
-                  stood in the root's coordinates, one per row, past this box's
-                  clipping. At 101 rows the root's scrollable overflow reached
-                  3,260 px, and anything that scrolled an element into view then
-                  moved the whole page up and left it there (the tutorial,
-                  2026-10-06). */}
-              <div
-                ref={tableScrollRef}
-                className={`@container relative overflow-auto min-h-0 ${SCROLL_BARS} ${SCROLL_SHADOW.end} flex-shrink-0`}
-                style={{ height: `${tablePane.px}px` }}
-              >
+              {/* The pane's height is the line's and the scroller's together:
+                  the line names something about the whole report, so it
+                  stands outside the scroller and stays put while the columns
+                  scroll sideways and the rows scroll under the header (record
+                  0418). */}
+              <div className="flex flex-shrink-0 flex-col" style={{ height: `${tablePane.px}px` }}>
                 <Held holding={!tableShown}>
-                  <ResultsTable
-                    emptyReason={emptyReason}
-                    results={tableRows}
-                    sortBy={sortBy}
-                    byScore={byScore}
-                    detailSortKey={detailSort.key}
-                    detailSortDir={detailSort.dir}
-                    onDetailSort={sortDetail}
-                    pointSample={pointSample}
-                    columns={tableColumns}
-                    columnWidths={tableColWidths}
-                    onColumnWidthsChange={setTableColWidths}
-                    modelFallbackLabel={analysisModelLabel}
-                    onColumnMove={handleColumnMove}
-                    fireWarnings={fire.warnings}
-                    fireUncovered={fire.uncovered}
-                    fireStatus={fire.status}
-                    closureWarnings={closure.warnings}
-                    closureUncovered={closure.uncovered}
-                    closureStatus={closure.status}
-                    pendingHeights={pendingHeights}
-                    pending={pending}
-                    onRemove={removeResult}
-                    onRemovePending={onRemovePending}
-                    onFocusResult={onFocusResult}
-                    onFocusPending={onFocusPending}
-                    modelId={modelId}
-                    times={forecastTimes}
-                    onToggleChart={chart.toggle}
-                    isCharted={chart.isSelected}
-                    chartColor={rowChartColor}
-                    onChartRange={chart.setRange}
-                    partialNote={partialNote}
-                  />
+                  <SharedWindowLine results={tableRows} pointSample={pointSample} times={forecastTimes} />
                 </Held>
+                {/* `relative` so this box is the containing block of the rows'
+                    screen-reader notes: `SR_ONLY` positions them absolutely, and
+                    with no positioned ancestor nearer than the app's root they
+                    stood in the root's coordinates, one per row, past this box's
+                    clipping. At 101 rows the root's scrollable overflow reached
+                    3,260 px, and anything that scrolled an element into view then
+                    moved the whole page up and left it there (the tutorial,
+                    2026-10-06). */}
+                <div
+                  ref={tableScrollRef}
+                  className={`@container relative overflow-auto min-h-0 ${SCROLL_BARS} ${SCROLL_SHADOW.end} flex-1`}
+                >
+                  <Held holding={!tableShown}>
+                    <ResultsTable
+                      emptyReason={emptyReason}
+                      results={tableRows}
+                      sortBy={sortBy}
+                      byScore={byScore}
+                      detailSortKey={detailSort.key}
+                      detailSortDir={detailSort.dir}
+                      onDetailSort={sortDetail}
+                      pointSample={pointSample}
+                      columns={tableColumns}
+                      columnWidths={tableColWidths}
+                      onColumnWidthsChange={setTableColWidths}
+                      modelFallbackLabel={analysisModelLabel}
+                      onColumnMove={handleColumnMove}
+                      fireWarnings={fire.warnings}
+                      fireUncovered={fire.uncovered}
+                      fireStatus={fire.status}
+                      closureWarnings={closure.warnings}
+                      closureUncovered={closure.uncovered}
+                      closureStatus={closure.status}
+                      pendingHeights={pendingHeights}
+                      pending={pending}
+                      onRemove={removeResult}
+                      onRemovePending={onRemovePending}
+                      onFocusResult={onFocusResult}
+                      onFocusPending={onFocusPending}
+                      modelId={modelId}
+                      times={forecastTimes}
+                      onToggleChart={chart.toggle}
+                      isCharted={chart.isSelected}
+                      chartColor={rowChartColor}
+                      onChartRange={chart.setRange}
+                      partialNote={partialNote}
+                    />
+                  </Held>
+                </div>
               </div>
             </>
           )}
