@@ -750,11 +750,11 @@ export const ACCENT = {
   hoverText: 'not-disabled:not-aria-expanded:hover:text-accent-ink',
   /**
    * The accent on a boundary rather than a fill, for a box whose field holds
-   * focus. Keyed on the field, so a button in the same box that was just
+   * focus, whose edge is drawn over its contents (`MAP_PILL`). Keyed on the field, so a button in the same box that was just
    * pressed does not light the edge as if the reader were typing. No control
    * lights its edge under the pointer (record 0251).
    */
-  edgeFocus: 'has-[input:focus]:border-accent-ink',
+  edgeFocus: 'has-[input:focus]:after:border-accent-ink',
 } as const
 
 /**
@@ -1997,9 +1997,16 @@ export const MAP_ROWS = {
 
 /**
  * The search field as a pill (#696): the floating surface at the row's 32px,
- * fully rounded, its icon and its clear button inside the same 14px of
- * padding the mockup drew. `styles.test.ts` holds the fill, edge and blur to
- * `SURFACE_FLOATING`'s.
+ * fully rounded, its icon and its clear button inside 15px of padding, the
+ * mockup's 14 and the edge's 1. `styles.test.ts` holds the fill, edge and blur
+ * to `SURFACE_FLOATING`'s.
+ *
+ * The edge is drawn over the contents (`after:`) rather than as the box's own
+ * border, so the controls button inside is exactly the pill's box. Reaching
+ * over a border with a -1px margin held at 100% and not under a browser's
+ * zoom, which draws a border in whole device pixels and leaves a margin
+ * alone: at 125% the button stood 0.25px past the pill at the top and at the
+ * foot (measured 2026-12-15).
  *
  * While the controls button at its left end is lit (`PILL_LEAD`) the whole
  * edge is that fill's colour, so the two halves read as one button of one
@@ -2007,25 +2014,25 @@ export const MAP_ROWS = {
  * 1px smaller all round (record 0426). The field's own focus outranks it.
  */
 export const MAP_PILL =
-  `bg-floating/95 border border-edge ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm ` +
-  `h-8 flex items-center gap-2 px-3.5 transition-colors not-has-[input:focus]:has-aria-expanded:border-accent ${ACCENT.edgeFocus}`
+  `relative bg-floating/95 ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm h-8 flex items-center gap-2 px-[15px] ` +
+  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-edge after:transition-colors after:content-[''] " +
+  `not-has-[input:focus]:has-aria-expanded:after:border-accent ${ACCENT.edgeFocus}`
 
 /**
  * The pill's field on a coarse pointer: 32px seen, 44 pressed. The input is
- * transparent, so it stretches to the height inside the pill's 1px border
- * (30) and reaches 7px past that at each edge, 6px past the pill, which is a
- * target the reader cannot see. The clear button is the dismiss role
+ * transparent, so it stretches to the pill's own height and reaches 6px past
+ * it at each edge, which is a target the reader cannot see. The clear button is the dismiss role
  * (`ICON_DISMISS`), a glyph with a 24px press, 32 under a finger.
  */
-export const MAP_PILL_FIELD = 'self-stretch touch:-my-[7px]'
+export const MAP_PILL_FIELD = 'self-stretch touch:-my-[6px]'
 
 /**
  * A desk's controls button, the search pill's left end (PR 1048, the
  * maintainer, 2026-12-11): ☰, the window and the model, as the summary chip
  * read, so the button and the card it drops stand on one left edge, where a
  * chip after Legend and Layers would have opened a card left of itself. It
- * reaches over the pill's padding and its 1px border to the pill's outer edge
- * (`-ml-[15px]`, `-my-px`), so lit it is the accent the whole 32px a lit chip
+ * reaches over the pill's padding to its outer edge (`-ml-[15px]`) and is as
+ * tall as it, the pill's edge being drawn over both, so lit it is the accent the whole 32px a lit chip
  * is, rather than 30px inside a grey rim (TJ, 2026-12-11). Its right padding
  * runs to the rule (`pr-[18px]`, the 10px it had and the pill's 8px gap), so
  * its fill stops at the rule's place, the one edge between the halves lit or
@@ -2033,7 +2040,7 @@ export const MAP_PILL_FIELD = 'self-stretch touch:-my-[7px]'
  * `MAP_CHIP_SUMMARY_REST`).
  */
 const PILL_LEAD =
-  `${CONTROL_SIZE} text-ink-strong -ml-[15px] -my-px self-stretch flex min-w-0 items-center gap-1.5 ` +
+  `${CONTROL_SIZE} text-ink-strong -ml-[15px] self-stretch flex min-w-0 items-center gap-1.5 ` +
   `pl-[13px] pr-[18px] rounded-l-full whitespace-nowrap ${TRIGGER_STATE}`
 
 /**

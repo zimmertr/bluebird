@@ -74,8 +74,24 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const open = (await card.boundingBox())!
   expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: bar.y + bar.height + 4 })
 
+  // The lit button is exactly the bar's height at a browser's zoom too, where
+  // a border and a margin of 1px are not the same length (record 0426).
+  // Zoomed and put back in one go, so the map never sees a size change.
+  const past = await page.getByRole('combobox', { name: 'Search for a place' }).evaluate((field) => {
+    const pill = field.parentElement!
+    const lead = pill.querySelector('button')!
+    const worst = ['1', '1.1', '1.25', '1.67'].map((zoom) => {
+      document.documentElement.style.zoom = zoom
+      const [p, l] = [pill.getBoundingClientRect(), lead.getBoundingClientRect()]
+      return Math.max(Math.abs(l.top - p.top), Math.abs(l.bottom - p.bottom), Math.abs(l.left - p.left))
+    })
+    document.documentElement.style.zoom = ''
+    return Math.max(...worst)
+  })
+  expect(past).toBeLessThan(0.05)
+
   // Shut: the card is gone, the button that opens it again is the search
-  // bar's left end, reaching over its 1px edge to the outer one so a lit
+  // bar's left end, running to its outer edge so a lit
   // button fills the whole 32px (PR 1048), Legend leads the row
   // under the bar, and the map never moved.
   const closing = await framesAfter(page, 'button[aria-label^="Open controls"]', 400)

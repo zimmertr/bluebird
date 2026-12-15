@@ -2749,7 +2749,9 @@ describe('the map rows', () => {
   it('dresses the pill, the map buttons and the chips in the floating box\'s chrome', () => {
     const chrome = tokens(SURFACE_FLOATING).filter((t) => t !== RADIUS.surface)
     for (const recipe of [MAP_PILL, MAP_ROUND_BUTTON, MAP_ZOOM_PAIR.in, MAP_ZOOM_PAIR.out, MAP_CHIP]) {
-      for (const t of chrome) expect(tokens(recipe), `${t} in ${recipe}`).toContain(t)
+      // The pill draws its edge over its contents (record 0426).
+      const edge = recipe === MAP_PILL ? 'after:' : ''
+      for (const t of chrome) expect(tokens(recipe), `${t} in ${recipe}`).toContain(/^border/.test(t) ? edge + t : t)
       expect(tokens(recipe)).not.toContain(RADIUS.surface)
     }
   })
@@ -2843,8 +2845,9 @@ describe('the phone chrome\'s hit areas', () => {
   it('presses the 32px pill\'s field as 44, 6px past each edge', () => {
     const seen = steps(MAP_PILL, /(?:^|\s)h-(\d+)(?:\s|$)/)
     const rim = Number(MAP_PILL_FIELD.match(/(?:^|\s)touch:-my-\[(\d+)px\](?:\s|$)/)![1])
-    expect(tokens(MAP_PILL)).toContain('border')
-    expect(seen - 2 + 2 * rim).toBe(44)
+    // No border of its own, so the field stretches to the whole pill.
+    expect(tokens(MAP_PILL)).not.toContain('border')
+    expect(seen + 2 * rim).toBe(44)
     expect(tokens(MAP_PILL_FIELD)).toContain('self-stretch')
     expect(searchBoxSource).toContain('${MAP_PILL_FIELD}')
   })
@@ -4799,33 +4802,35 @@ describe('the one menu', () => {
   })
 
   // A desk's controls button is the search pill's left end (PR 1048): it
-  // reaches over the pill's 14px padding and 1px border to its outer edge, so
+  // reaches over the pill's 15px padding to its outer edge, so
   // it lights the whole 32px a lit chip does, and its fill runs to the rule
   // (its 10px and the pill's 8px gap, which the rule takes back), so lit or
   // not the halves meet at one place (TJ, 2026-12-11); and beside it
   // the field keeps the whole placeholder, 134.9px in Inter at 12px
   // (measured 2026-12-11), which `min-w-34`'s 136px holds.
   it("stands a desk's controls button at the pill's round end, and leaves the field its placeholder", () => {
-    expect(MAP_PILL).toContain('px-3.5')
+    expect(words(MAP_PILL)).toContain('px-[15px]')
     expect(MAP_PILL).toContain('gap-2')
     // Lit, the button's fill is the whole pill's edge, unless the reader is
     // typing in the field (record 0426).
     expect(words(MAP_PILL)).toEqual(
-      expect.arrayContaining(['border-edge', 'not-has-[input:focus]:has-aria-expanded:border-accent', 'has-[input:focus]:border-accent-ink']),
+      expect.arrayContaining(['after:border-edge', 'not-has-[input:focus]:has-aria-expanded:after:border-accent', 'has-[input:focus]:after:border-accent-ink']),
     )
     expect(words(MENU_TRIGGER.lead)).toEqual(
-      expect.arrayContaining(['-ml-[15px]', '-my-px', 'self-stretch', 'rounded-l-full', 'min-w-0', 'pl-[13px]', 'pr-[18px]', CONTROL_SIZE]),
+      expect.arrayContaining(['-ml-[15px]', 'self-stretch', 'rounded-l-full', 'min-w-0', 'pl-[13px]', 'pr-[18px]', CONTROL_SIZE]),
     )
+    // No margin up or down: a zoomed border is not a zoomed margin.
+    expect(MENU_TRIGGER.lead).not.toMatch(/(^|\s)-m[ytb]-/)
     expect(words(MAP_PILL_RULE.rest)).toContain('-ml-2')
     expect(MENU_CHEVRON.lead).toBe('')
     expect(MAP_PILL_ROOM).toBe('min-w-34')
     expect(34 * 4).toBeGreaterThanOrEqual(Math.ceil(134.9))
-    // Beside the magnifier the summary keeps 155px of the 392px pill: its 1px
-    // edges and 14px insets, the lead's own 38px past the words (13 + 16 + 6
+    // Beside the magnifier the summary keeps 155px of the 392px pill: its
+    // 15px insets, the lead's own 38px past the words (13 + 16 + 6
     // + 18 less the 15 it reaches back over), the rule, the 16px glyph and
     // the gaps, and the field's room. `Dec 22–28 · UK Met Office`, 151.3px
     // (measured 2026-12-11), fits; ARPEGE's and a year's windows cut.
-    const summaryPx = DESK_CARD_W_PX - 2 - 2 * 14 - 38 - 1 - 8 - (16 + 8) - 34 * 4
+    const summaryPx = DESK_CARD_W_PX - 2 * 15 - 38 - 1 - 8 - (16 + 8) - 34 * 4
     expect(summaryPx).toBe(155)
     expect(summaryPx).toBeGreaterThanOrEqual(151.3)
     expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
