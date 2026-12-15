@@ -75,13 +75,13 @@ for (const [width, height, panel] of [
     near(at.line.bottom, at.map.bottom)
     near(at.scale.right, at.line.right - 8)
     // Every credit on the one line between the two, 14px apart.
-    expect(at.credits).toHaveLength(5)
+    expect(at.credits).toHaveLength(6)
     expect(at.credits[0].left).toBeGreaterThan(at.mark.right)
     for (const [n, credit] of at.credits.entries()) {
       near(credit.top, at.credits[0].top)
       if (n > 0) near(credit.left - at.credits[n - 1].right, 14)
     }
-    expect(at.credits[4].right).toBeLessThanOrEqual(at.scale.left)
+    expect(at.credits[5].right).toBeLessThanOrEqual(at.scale.left)
     // The scale keeps the vendor's 22px box on the line's 20px line, so the
     // line is 27px tall with its 2px padding and its 1px top edge.
     near(at.scale.height, 22)

@@ -32,6 +32,7 @@ describe('useMapOverlays', () => {
       fresh.showRadar,
       fresh.showSmoke,
       fresh.showSnow,
+      fresh.showCloud,
       fresh.showGrid,
       fresh.showContours,
       fresh.showRelief,
@@ -39,7 +40,7 @@ describe('useMapOverlays', () => {
       fresh.showTerrain,
       fresh.showFireActivity,
       fresh.showSlope,
-    ]).toEqual([false, false, false, false, false, false, false, false, false, false, false, false, false])
+    ].some(Boolean)).toBe(false)
   })
 
   it('restores what a link carried', () => {

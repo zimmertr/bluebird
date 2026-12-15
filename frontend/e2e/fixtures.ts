@@ -95,6 +95,16 @@ function hourlyBodies(url: URL, inputs: Record<string, unknown[]>, units: Record
 // from a host of its own, the way a deployment's mirror would (record 0345).
 export const answerWeather = (r: Route) =>
   r.fulfill(json(hourlyBodies(new URL(r.request().url()), WEATHER_INPUTS, asksWeather(r) ? WEATHER_UNITS : {})))
+// The same answer with every hour saturated up to 700 hPa and dry above, for a
+// spec about cloud: the fixture's own hours carry no humidity.
+export const answerCloudyWeather = (r: Route) => {
+  const url = new URL(r.request().url())
+  const humidity = (url.searchParams.get('hourly') ?? '')
+    .split(',')
+    .filter((name) => name.startsWith('relative_humidity'))
+    .map((name): [string, number[]] => [name, [Number(/_(\d+)hPa$/.exec(name)?.[1] ?? 1013) >= 700 ? 100 : 20]])
+  return r.fulfill(json(hourlyBodies(url, { ...WEATHER_INPUTS, ...Object.fromEntries(humidity) }, asksWeather(r) ? WEATHER_UNITS : {})))
+}
 export const answerAirQuality = (r: Route) => r.fulfill(json(hourlyBodies(new URL(r.request().url()), AQI_INPUTS, {})))
 
 // The instant every page's clock starts at. `page.clock.install` starts the

@@ -51,7 +51,6 @@ import {
   CARD_BODY_END,
   CARD_RESIZE,
   CARD,
-  CARD_HEAD_BAND,
   CARD_SECTION,
   CARD_TITLE_ROW,
   SCRUBBER,
@@ -222,7 +221,6 @@ import layersPopoverSource from './components/LayersPopover.tsx?raw'
 import columnsPickerSource from './components/ColumnsPicker.tsx?raw'
 import modelsPickerSource from './components/ModelsPicker.tsx?raw'
 import mapLegendSource from './components/MapLegend.tsx?raw'
-import mapRowsSource from './components/MapRows.tsx?raw'
 import bottomSheetSource from './components/BottomSheet.tsx?raw'
 import phoneFootSource from './components/PhoneFoot.tsx?raw'
 import mapStageSource from './components/MapStage.tsx?raw'
@@ -3439,6 +3437,11 @@ describe('the sticky Name column', () => {
     expect(words(STYLES.TABLE.stickyNameCell)).toEqual(
       expect.arrayContaining([`group-hover:from-${hover}`, `group-hover:to-${hover}`]),
     )
+    // The row whose marker is under the pointer wears the same one (record 0434).
+    expect(words(STYLES.TABLE.row)).toContain(`data-hot:bg-${hover}`)
+    expect(words(STYLES.TABLE.stickyNameCell)).toEqual(
+      expect.arrayContaining([`group-data-hot:from-${hover}`, `group-data-hot:to-${hover}`]),
+    )
     expect(STYLES.TABLE.rowOpens).toBe('cursor-pointer')
   })
 
@@ -4150,7 +4153,7 @@ describe('a desk\'s map corner', () => {
   // folds with a phone's card behind its (i).
   it("leads the credits with the app's mark, apart from them by weight", () => {
     expect(tokens(MAP_CREDIT.mark.strip)).toEqual(expect.arrayContaining(['credit-mark', 'float-left', 'h-5']))
-    expect(tokens(MAP_CREDIT.mark.card)).toEqual(expect.arrayContaining(['credit-mark', ...tokens(CARD_HEAD_BAND)]))
+    expect(tokens(MAP_CREDIT.mark.card)).toEqual(expect.arrayContaining(['credit-mark', ...tokens(BOTTOM_SHEET.band).filter((t) => /^(bg|border|shadow)-/.test(t))]))
     expect(tokens(MAP_CREDIT.word)).toEqual(expect.arrayContaining(['text-sm', 'font-bold', 'whitespace-nowrap']))
     expect(mapCss).toMatch(
       /\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \.credit-mark \{\s*display: none;/,

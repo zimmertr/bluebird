@@ -1,6 +1,8 @@
 import { useCallback, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import MapView, { type MapViewHandle } from './MapView'
 import type { SearchBoxHandle } from './SearchBox'
+import { useHoverLink } from '../hooks/useHoverLink'
+import type { CloudDeck } from '../hooks/useCloudDeck'
 import type { FailingLayer } from '../utils/layerFailures'
 import TimelineTransport from './TimelineTransport'
 import AnalysisOverlay from './AnalysisOverlay'
@@ -83,6 +85,8 @@ export interface MapStageProps {
   grid: Pick<GridLayer, 'grid' | 'gridCells' | 'gridStyle'> &
     LegendInputs['grid'] &
     ComponentProps<typeof LayersPopover>['grid']
+  /** The cloud deck at the hour drawn, and whether the report has one (record 0435, `useCloudDeck`). */
+  cloud: CloudDeck
   /** The playhead, the axes it can run on, and the radar frame. */
   timeline: Pick<
     Timeline,
@@ -188,6 +192,7 @@ export default function MapStage({
   overlays,
   coverage,
   grid,
+  cloud: { cloudDeck, cloudOffered },
   timeline,
   report,
   tableView,
@@ -236,6 +241,7 @@ export default function MapStage({
   const { removePlace } = destinationInputs
   const { results } = report
   const { playbackIndex, timelineAxis } = timeline
+  const onMarkerHover = useHoverLink(mapRef)
 
   // A searched place is framed with its card open on it, Add and all, and is
   // not added (PR 1048, the maintainer, 2026-12-11): a search for a town or a
@@ -298,6 +304,7 @@ export default function MapStage({
     hasColoredMarkers,
     rankedFieldHasValue,
     overlays,
+    cloudOffered,
     grid,
   }
   const legend = legendSections(legendInputs, smokeId)
@@ -340,6 +347,7 @@ export default function MapStage({
       overlays={overlays}
       grid={grid}
       playerOffered={timeline.playerOffered}
+      cloudOffered={cloudOffered}
       mapRef={mapRef}
       coverage={coverage}
       forcedOpen={layersForcedOpen}
@@ -435,6 +443,7 @@ export default function MapStage({
           showRadar={overlays.showRadar}
           showSmoke={overlays.showSmoke}
           showSnow={overlays.showSnow}
+          cloudDeck={cloudDeck}
           showContours={overlays.showContours}
           showRelief={overlays.showRelief}
           showSlope={overlays.showSlope}
@@ -451,6 +460,7 @@ export default function MapStage({
           pending={report.pending}
           searchedPlaces={destinationInputs.places}
           onAddPoi={handleAddPoi}
+          onMarkerHover={onMarkerHover}
           onRemovePoi={handleRemovePoi}
           onRemoveResult={removeResult}
           onMoveAggregate={tableView.handleAggregateMove}

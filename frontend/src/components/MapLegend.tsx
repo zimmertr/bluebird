@@ -20,6 +20,7 @@ import {
   SWATCH_STAR,
   SWATCH_EDGE,
   SWATCH_LINE,
+  SWATCH_TWO_TONE,
   SWATCH_RAMP,
   SWATCH_RAMP_SCRIM,
   SWATCH_RAMP_TICK,
@@ -39,6 +40,7 @@ import { type RampTick, scaleRampCss, scaleTicks } from '../utils/legendRamp'
 import { IEM_HREF, RADAR_ROW_LABEL, radarSwatchCss } from '../utils/radar'
 import { legendMaxCss } from '../utils/results/resultsSheet'
 import { HMS_HREF, SMOKE_DENSITIES, SMOKE_EDGE, SMOKE_ROW_LABEL, smokeSwatch } from '../utils/smoke'
+import { CLOUD_ROW_LABEL, cloudSwatch } from '../utils/cloudSea'
 import { NOHRSC_HREF, SNOW_LABEL, SNOW_RAMP, snowRampCss, snowTicks } from '../utils/snowDepth'
 import { SLOPE_BANDS, slopeRampCss, slopeTicks } from '../utils/slopeAngle'
 import { MAPTERHORN_HREF } from '../utils/terrainSources'
@@ -190,9 +192,12 @@ export interface LegendInputs {
     | 'showRadar'
     | 'showSmoke'
     | 'showSnow'
+    | 'showCloud'
     | 'showFireActivity'
     | 'showSlope'
   >
+  /** Whether the report has a cloud reading for the Cloud deck layer to draw (`hasDeck`). */
+  cloudOffered?: boolean
   /** The forecast grid's state and its row (`useGridLayer`). */
   grid: Pick<GridLayer, 'gridPainted' | 'gridCued' | 'gridFailed' | 'gridLegend' | 'gridStyle' | 'setGridStyle'>
 }
@@ -209,7 +214,7 @@ export type LegendSectionSpec = Parameters<typeof legendSection>[0]
  * and, with a suffix of their own, the fire chips'.
  */
 export function legendSections(
-  { sortBy, byScore = false, scoreInfo, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, grid }: LegendInputs,
+  { sortBy, byScore = false, scoreInfo, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, cloudOffered = false, grid }: LegendInputs,
   smokeId: string,
 ): LegendSectionSpec[] {
   const {
@@ -219,6 +224,7 @@ export function legendSections(
     showRadar,
     showSmoke,
     showSnow,
+    showCloud,
     showFireActivity,
     showSlope,
   } = overlays
@@ -477,6 +483,12 @@ export function legendSections(
             },
           },
         ]
+      : []),
+    // The report's cloud deck on the ground (record 0435): the two tones it
+    // paints, inside the deck and under it. No credit, since the deck is the
+    // forecast's, and no row while there is no deck to draw.
+    ...(showCloud && cloudOffered
+      ? [{ label: CLOUD_ROW_LABEL, swatch: <span className={SWATCH_TWO_TONE} style={cloudSwatch()} /> }]
       : []),
     // No swatch: the grid's colours are the metric key's, which
     // the markers share. What this row adds is the one thing that

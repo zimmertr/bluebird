@@ -122,6 +122,15 @@ describe('mountFeatures', () => {
     ])
   })
 
+  // The cloud deck hides the ground and its trails and no overlay (record
+  // 0435). It waits on the elevation's chunk, so nothing is added at once.
+  it('adds no cloud deck until it has a field to draw', () => {
+    const { stub, features } = setup()
+    const before = [...stub.stack]
+    features.cloud.update(null)
+    expect(stub.stack).toEqual(before)
+  })
+
   // The imagery adds nothing on load, and switched on it goes over the
   // style's ground and under its first layer that is not ground, and so under
   // every feature the app adds (#799, record 0250). This style's ground is its

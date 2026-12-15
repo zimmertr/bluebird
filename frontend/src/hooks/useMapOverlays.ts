@@ -45,6 +45,10 @@ export function useMapOverlays(
   // radar it is the browser that fetches them, and like the radar it draws
   // nothing the ranking ever reads.
   const [showSnow, setShowSnow] = useState(() => restored?.showSnow ?? false)
+  // The cloud deck on the ground (record 0435), drawn from the report's own
+  // forecasts, so it asks nothing of Open-Meteo; what it fetches is the
+  // ground's height, from the terrain's host.
+  const [showCloud, setShowCloud] = useState(() => restored?.showCloud ?? false)
   // The forecast grid (#246), with one difference worth naming: this toggle is
   // a spend boundary. Turning it on fetches a lattice of forecasts over the
   // analyzed field, and leaving it on is standing consent for the next
@@ -113,6 +117,8 @@ export function useMapOverlays(
     setShowSmoke,
     showSnow,
     setShowSnow,
+    showCloud,
+    setShowCloud,
     showGrid,
     setShowGrid,
     showContours,

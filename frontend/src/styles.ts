@@ -1086,6 +1086,9 @@ export const SWATCH_STAR = 'relative inline-flex h-4 w-4 flex-shrink-0'
  */
 export const SWATCH_LINE = 'inline-block w-3.5 flex-shrink-0 border-t-2 border-dashed'
 
+/** A legend swatch of two tones side by side, each a 14px square's width: the Cloud deck layer's (record 0435). */
+export const SWATCH_TWO_TONE = `inline-block h-3.5 w-7 flex-shrink-0 ${RADIUS.control} border`
+
 /**
  * A legend key that is a SCALE rather than one colour, drawn as a strip across
  * the box: the snow depth overlay's eleven bands (#446) and, since #454, each
@@ -4454,7 +4457,8 @@ export const TRANSPORT_SPEED =
  * that scroll and under the header, which stands above every body cell.
  */
 const STICKY_CELL_FILL =
-  'z-[1] bg-panel group-even:bg-stripe bg-linear-to-r group-hover:from-raised/30 group-hover:to-raised/30'
+  'z-[1] bg-panel group-even:bg-stripe bg-linear-to-r group-hover:from-raised/30 group-hover:to-raised/30 ' +
+  'group-data-hot:from-raised/30 group-data-hot:to-raised/30'
 
 export const TABLE = {
   /**
@@ -4562,8 +4566,11 @@ export const TABLE = {
    * hover lifts a row toward `raised`, and a band the same way would leave a
    * hovered banded row barely different from its neighbours. The marker
    * card's table and the chart's card of readings keep their thin lines.
+   *
+   * `data-hot` is the same wash on the row whose marker the pointer is on
+   * (`useHoverLink`, record 0434).
    */
-  row: 'group even:bg-stripe hover:bg-raised/30 transition-colors',
+  row: 'group even:bg-stripe hover:bg-raised/30 data-hot:bg-raised/30 transition-colors',
   /**
    * A ranked row a press opens the marker popup from (#696; record 0143):
    * the pointer says the whole row answers, where it said so over the name

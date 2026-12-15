@@ -134,7 +134,7 @@ function knownMissing(missing: MissingTiles, z: number, x: number, y: number): b
 }
 
 /** The contour library's error for a tile the host answered 404, its worker's message as it crosses back. */
-const isNotFound = (err: unknown) => err instanceof Error && /Bad response: 404\b/.test(err.message)
+export const isNotFound = (err: unknown) => err instanceof Error && /Bad response: 404\b/.test(err.message)
 
 /**
  * One elevation tile past zoom 12, or null when it is known missing, answers

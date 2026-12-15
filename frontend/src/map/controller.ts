@@ -42,6 +42,9 @@ export interface MapInputs {
   onRemoveResult: (row: DestinationResult) => void
   // A result card's aggregate head carried to another (TJ 2026-10-30).
   onMoveAggregate: (from: string, to: string) => void
+  // The pointer came onto a marker, by its place's key, or off every one:
+  // its row in the table lights (record 0434).
+  onMarkerHover: (key: string | null) => void
   // A result card's score info button, pressed (record 0366): the button,
   // which the popup it opens stands under and hands the keyboard back to.
   onScoreInfo: (button: HTMLElement) => void

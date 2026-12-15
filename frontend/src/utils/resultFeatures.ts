@@ -4,6 +4,7 @@ import { SCORE_SCALE, colorOnScale, hourlyScale, markerColor } from './colors'
 import { valueAt } from './chart/chartData'
 import { familyOf } from '../metrics'
 import { isFiniteNumber } from './numbers'
+import { geoKey } from './points'
 
 // Sorting by AQI can hit rows with no AQI data (beyond its ~5-day horizon), and
 // scrubbing playback past that horizon hits the same gap an hour at a time.
@@ -116,6 +117,9 @@ export function resultsFeatureCollection(
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [r.longitude, r.latitude] },
       properties: {
+        // The place, as its row in the table is keyed: the feature's id, which
+        // the hover ring is set by (record 0434).
+        key: geoKey(r.latitude, r.longitude),
         name: r.name,
         rank: ranked ? String(i + 1) : '',
         // Carried through so the popup's external link (destinationUrl) can be

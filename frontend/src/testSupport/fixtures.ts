@@ -545,6 +545,7 @@ export function mapInputs(over: Partial<MapInputs> = {}): MapInputs {
     onRemovePoi: () => {},
     onRemoveResult: () => {},
     onMoveAggregate: () => {},
+    onMarkerHover: () => {},
     onScoreInfo: () => {},
     cameraPadBottomPx: 0,
     cameraPadLeftPx: 0,

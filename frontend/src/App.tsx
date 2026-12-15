@@ -60,6 +60,7 @@ import { rankedChartMetric } from './utils/chart/chartData'
 import { useFireProximity } from './hooks/useFireProximity'
 import { useClosureProximity } from './hooks/useClosureProximity'
 import { useGridLayer } from './hooks/useGridLayer'
+import { useCloudDeck } from './hooks/useCloudDeck'
 import { usePreview } from './hooks/usePreview'
 import { useIsDesktop } from './hooks/useIsDesktop'
 import { useTheme } from './hooks/useTheme'
@@ -224,6 +225,7 @@ export default function App() {
     showRadar,
     showSmoke,
     showSnow,
+    showCloud,
     showGrid,
     showContours,
     showRelief,
@@ -361,6 +363,9 @@ export default function App() {
     movePlayheadTo,
   } = timeline
 
+  // The cloud deck on the ground (record 0435), from the report's own hours.
+  const cloud = useCloudDeck(showCloud, shownUniverse, playbackIndex, forecastTimes.length)
+
   // ── The forecast grid (#246) ──────────────────────────────────────────────
   const gridLayer = useGridLayer({
     restored,
@@ -484,6 +489,7 @@ export default function App() {
     showRadar,
     showSmoke,
     showSnow,
+    showCloud,
     showGrid,
     showContours,
     showRelief,
@@ -899,6 +905,7 @@ export default function App() {
           overlays={overlays}
           coverage={caps.coverage}
           grid={gridLayer}
+          cloud={cloud}
           timeline={timeline}
           report={report}
           tableView={tableView}

@@ -32,6 +32,7 @@ import { FIRE_ACTIVITY_ROW_LABEL } from '../utils/fireActivity'
 import { RADAR_ROW_LABEL } from '../utils/radar'
 import { SMOKE_ROW_LABEL } from '../utils/smoke'
 import { SNOW_ROW_LABEL } from '../utils/snowDepth'
+import { CLOUD_ROW_LABEL } from '../utils/cloudSea'
 import { WILDFIRE_ROW_LABEL } from '../utils/wildfires'
 
 // One row's switch in the Layers menu: the menu's own checkbox and the
@@ -121,6 +122,8 @@ interface LayersPopoverProps {
   >
   /** Whether anything spans time, so the player row can be ticked. */
   playerOffered: boolean
+  /** Whether the report has a cloud reading, so the Cloud deck row can be ticked (`hasDeck`). */
+  cloudOffered?: boolean
   /** The map, for the view each bounded row is tested against while the menu is open. */
   mapRef: RefObject<Pick<MapViewHandle, 'watchBounds'> | null>
   /** The server's outlines for the three snapshot layers (`useCapabilities`). */
@@ -143,6 +146,7 @@ export default function LayersPopover({
   overlays,
   grid,
   playerOffered,
+  cloudOffered = false,
   mapRef,
   coverage,
   forcedOpen = false,
@@ -161,6 +165,8 @@ export default function LayersPopover({
     setShowSmoke,
     showSnow,
     setShowSnow,
+    showCloud,
+    setShowCloud,
     showGrid,
     setShowGrid,
     showContours,
@@ -256,7 +262,7 @@ export default function LayersPopover({
   // weather before the forecast. The grid's own style and coverage stand on
   // its row, because they are that row's controls rather than list members.
   //
-  // The player is a list member like the other twelve even though it switches
+  // The player is a list member like the other thirteen even though it switches
   // something OFF the map rather than a picture onto it: it answers the same
   // question — what is on the map — and nothing about the report follows it,
   // so it is no more a knob than the overlays beside it. It ends the Forecast
@@ -274,7 +280,7 @@ export default function LayersPopover({
       // the world, and so does the imagery, from USGS over the United States
       // and from EOX everywhere else.
       rows: [
-        // Each carries its opacity slider (record 0250); the other nine rows
+        // Each carries its opacity slider (record 0250); the other ten rows
         // switch a layer and carry none.
         { key: 'satellite', label: 'Satellite', checked: showSatellite, onChange: setShowSatellite, opacity: 'satellite' },
         // The contour lines, under the name a reader looks for them by. The
@@ -325,6 +331,9 @@ export default function LayersPopover({
           disabled: outOfView.has('radar'),
         },
         { key: 'snow', label: SNOW_ROW_LABEL, checked: showSnow, onChange: setShowSnow, disabled: outOfView.has('snow') },
+        // Drawn from the report's forecasts (record 0435), so grey while
+        // there are none, as the grid's row is and with no `note` either.
+        { key: 'cloud', label: CLOUD_ROW_LABEL, checked: showCloud, onChange: setShowCloud, disabled: !cloudOffered },
         // Grey, too, with nothing to grid (#803, M5): before any report, and
         // over one whose ranked metric has no number anywhere. Those two carry
         // no `note`, for the player's reason; the archive's older sentence stays.

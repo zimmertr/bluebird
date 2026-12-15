@@ -358,6 +358,9 @@ LINK_ONLY_HOSTS = {
     # The credit link for the elevation tiles (#799); the tiles come from
     # tiles.mapterhorn.com.
     "mapterhorn.com",
+    # The map library's credit link, spelled by the app since every credit wears
+    # a mark (record 0432); the library itself ships in the bundle.
+    "maplibre.org",
     "nominatim.org",
     "open-meteo.com",
     "opendatacommons.org",

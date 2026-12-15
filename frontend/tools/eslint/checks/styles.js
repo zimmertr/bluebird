@@ -44,6 +44,8 @@ const COLOR_OWNERS = [
   // The slope angle bands, CalTopo's, which the raster paints and the legend
   // keys (#799).
   'src/utils/slopeAngle.ts',
+  // The cloud deck's two tones, which the raster paints and the legend keys.
+  'src/utils/cloudSea.ts',
   'src/iconPaths.ts',
   'src/logo.ts',
 ]

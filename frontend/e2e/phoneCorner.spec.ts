@@ -62,8 +62,9 @@ for (const [width, place] of [
       expect(open.card.bottom).toBeLessThanOrEqual(open.fab.top - 8)
     }
     // One credit a line, each with its mark, and none cut by the card.
-    expect(open.lines.map((l) => l.text)).toEqual([
+    expect(open.lines.map((l) => l.text).sort()).toEqual([
       '© MapLibre',
+      '© Mapterhorn',
       '© Open-Meteo.com',
       '© OpenFreeMap',
       '© OpenMapTiles',

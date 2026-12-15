@@ -163,6 +163,7 @@ const OVERLAYS = {
   showFireActivity: true,
   setShowTerrain: SET_TERRAIN,
 } as unknown as MapStageProps['overlays']
+const CLOUD: MapStageProps['cloud'] = { cloudDeck: null, cloudOffered: false }
 const REPORT: MapStageProps['report'] = { results: [ROW], pending: [] }
 const TABLE_VIEW = { tableColumns: [], analysisModelLabel: 'GFS' } as unknown as MapStageProps['tableView']
 const LAYOUT: MapStageProps['layout'] = {
@@ -215,6 +216,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     removals: REMOVALS,
     overlays: OVERLAYS,
     grid: GRID,
+    cloud: CLOUD,
     timeline: TIMELINE,
     report: REPORT,
     tableView: TABLE_VIEW,

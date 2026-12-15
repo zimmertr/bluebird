@@ -37,6 +37,7 @@ import { createPopupBoard } from '../map/popups'
 import { createCentring } from '../map/centring'
 import { CAMERA_MS, FIT_PADDING_PX, PLACE_PADDING_PX } from '../map/mapStyles'
 import { type BaseOpacity, opacityOf } from '../utils/baseMapOpacity'
+import type { DeckPoint } from '../utils/cloudSea'
 import type { GridCell, GridSpec, GridStyle } from '../utils/forecastGrid/forecastGrid'
 import type { FailingLayer } from '../utils/layerFailures'
 
@@ -71,6 +72,8 @@ export interface MapViewHandle {
   /** The view a place search prefers (PR 1048), lying flat, or null where there is none to send (`searchView`). */
   getSearchView: () => SearchView | null
   framePolygon: () => void
+  /** Ring the marker of the table row the pointer is on, by its place's key, or none (record 0434). */
+  hotRow: (key: string | null) => void
   finishDrawing: () => GeoPolygon | null
   // Replace the editable ring outright: null empties it (Cancel, Done, a new
   // area), an area loads it for editing (record 0355).
@@ -176,6 +179,8 @@ interface Props {
   // straight from the browser like the radar. An observation layer like the
   // three above it, and no more a knob than they are.
   showSnow: boolean
+  /** The cloud deck at the hour drawn, a point for each destination, or null for no layer (record 0435). */
+  cloudDeck: readonly DeckPoint[] | null
   // The ground layers (#799): contour lines and shaded relief, both drawn from
   // Mapterhorn's elevation tiles (`map/terrain.ts`), and the aerial imagery,
   // USGS's over the United States and EOX's Sentinel-2 mosaic elsewhere
@@ -229,6 +234,8 @@ interface Props {
   // rather than adding it again.
   searchedPlaces: Place[]
   onAddPoi: (place: Place) => void
+  /** The pointer came onto a marker, by its place's key, or off every one (record 0434). */
+  onMarkerHover: (key: string | null) => void
   onRemovePoi: (latitude: number, longitude: number) => void
   // A ranked marker's card carries the row's remove (#696), so a finger that
   // opened it from a row can take the row out from there.
@@ -328,6 +335,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       showRadar,
       showSmoke,
       showSnow,
+      cloudDeck,
       showSatellite,
       baseOpacity,
       showFireActivity,
@@ -344,6 +352,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       pending,
       searchedPlaces,
       onAddPoi,
+      onMarkerHover,
       onRemovePoi,
       onRemoveResult,
       onMoveAggregate,
@@ -422,6 +431,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       analyzedAtMs,
       searchedPlaces,
       onAddPoi,
+      onMarkerHover,
       onRemovePoi,
       onRemoveResult,
       onMoveAggregate,
@@ -521,6 +531,9 @@ const MapView = forwardRef<MapViewHandle, Props>(
       watchBounds(onBounds) {
         const map = mapRef.current
         return map ? watchView(map, onBounds) : () => {}
+      },
+      hotRow(key) {
+        featuresRef.current?.results.hotRow(key)
       },
       // Bring the drawn ring back into view. Editing a polygon you cannot see
       // is the one gesture the draw/idle split made possible: you finish, pan
@@ -982,6 +995,10 @@ const MapView = forwardRef<MapViewHandle, Props>(
     useEffect(() => {
       if (mapReady) featuresRef.current?.snow.update({ show: showSnow })
     }, [showSnow, mapReady])
+
+    useEffect(() => {
+      if (mapReady) featuresRef.current?.cloud.update(cloudDeck)
+    }, [cloudDeck, mapReady])
 
     const satelliteOpacity = opacityOf(baseOpacity.satellite)
     useEffect(() => {

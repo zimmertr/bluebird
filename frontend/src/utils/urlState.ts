@@ -100,6 +100,7 @@ export interface ShareableState {
   showRadar: boolean
   showSmoke: boolean
   showSnow: boolean
+  showCloud: boolean
   showGrid: boolean
   // The terrain and imagery layers (#799): the Topographic row's contours,
   // shaded relief and the aerial imagery.
@@ -214,6 +215,7 @@ export function encodeState(
     state.showRadar ||
     state.showSmoke ||
     state.showSnow ||
+    state.showCloud ||
     state.showGrid ||
     state.showContours ||
     state.showRelief ||

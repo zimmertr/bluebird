@@ -296,6 +296,7 @@ function flag(
     | 'showRadar'
     | 'showSmoke'
     | 'showSnow'
+    | 'showCloud'
     | 'showContours'
     | 'showRelief'
     | 'showSlope'
@@ -749,6 +750,7 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   flag('radar', 'showRadar'),
   flag('smoke', 'showSmoke'),
   flag('snowdepth', 'showSnow'),
+  flag('clouddeck', 'showCloud'),
   flag('topo', 'showContours'),
   flag('relief', 'showRelief'),
   flag('slope', 'showSlope'),
@@ -879,6 +881,7 @@ export const FIELD_PARAMS = {
   showRadar: ['radar'],
   showSmoke: ['smoke'],
   showSnow: ['snowdepth'],
+  showCloud: ['clouddeck'],
   showContours: ['topo'],
   showRelief: ['relief'],
   showSlope: ['slope'],
