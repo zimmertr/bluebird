@@ -24,6 +24,8 @@ interface PanelSectionProps {
   fold?: SectionFold
   /** On a phone, whether the section's tab is the one that is up (record 0427). */
   shown?: boolean
+  /** On a phone, whether its controls draw at the denser 24px (`CONTROLS_SHEET.dense`, record 0430). */
+  dense?: boolean
   /**
    * What the section is set to, in one line, which the card shows while it is
    * collapsed: a phrase, or names that shorten to the first and a count once
@@ -102,6 +104,7 @@ export default function PanelSection({
   heading,
   fold,
   shown = true,
+  dense = false,
   summary,
   action,
   children,
@@ -129,7 +132,7 @@ export default function PanelSection({
         aria-label={heading}
         data-tour={anchor}
         hidden={!shown}
-        className={CONTROLS_SHEET.body}
+        className={dense ? `${CONTROLS_SHEET.body} ${CONTROLS_SHEET.dense}` : CONTROLS_SHEET.body}
       >
         {children}
       </section>

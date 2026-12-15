@@ -80,6 +80,7 @@ export default function ForecastSection({
       heading="Forecast"
       fold={fold}
       shown={shown}
+      dense
       summary={forecastSummary(
         controlsSummary(
           selection,

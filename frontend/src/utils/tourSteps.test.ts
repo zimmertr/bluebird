@@ -121,7 +121,7 @@ describe('the tutorial steps', () => {
       'destinations',
       'forecast',
       'metrics',
-      'analyze',
+      'analyze-split',
       'messages',
       'layers',
       'results',
@@ -135,17 +135,17 @@ describe('the tutorial steps', () => {
     expect(TOUR_STEPS[0].text).toMatch(/^Provide a list of destinations to compare by .*, or drawing a polygon/)
   })
 
-  it('frames the three sections rule to rule, the surfaces by their box, and a control with breath', () => {
+  it('frames the three sections with even room, the score by its column, the surfaces by their box, and a control with breath', () => {
     const spots = Object.fromEntries(TOUR_STEPS.map((s) => [s.anchor, s.spot ?? 'box']))
     expect(spots).toEqual({
       destinations: 'section',
       forecast: 'section',
       metrics: 'section',
-      analyze: 'control',
+      'analyze-split': 'control',
       messages: 'control',
       layers: 'control',
       results: 'box',
-      score: 'control',
+      score: 'column',
       chart: 'box',
       'chart-panels': 'control',
       'chart-layout': 'control',
@@ -160,7 +160,7 @@ describe('the tutorial steps', () => {
       destinations: undefined,
       forecast: undefined,
       metrics: undefined,
-      analyze: undefined,
+      'analyze-split': undefined,
       messages: 'messages',
       layers: 'layers',
       results: 'results',
@@ -179,7 +179,7 @@ describe('the tutorial steps', () => {
   // steps lower the Controls sheet that would stand over it.
   it('carries the Messages card as approved, after Analyze and where it stands', () => {
     const i = TOUR_STEPS.findIndex((s) => s.anchor === 'messages')
-    expect(TOUR_STEPS[i - 1].anchor).toBe('analyze')
+    expect(TOUR_STEPS[i - 1].anchor).toBe('analyze-split')
     expect(TOUR_STEPS[i].title).toBe('Messages')
     expect(TOUR_STEPS[i].text).toBe(
       'The number on Analyze counts messages about your settings. Select it to read them. While Analyze is greyed out, something must be fixed before it can run, and the messages say what.',
@@ -240,7 +240,7 @@ describe('the tutorial steps', () => {
     expect(stepLayout(map, true)).toEqual({ drawerOpen: null })
     // Analyze and its count stand on the map at a desk (record 0377), so
     // their steps leave the card as it is.
-    for (const anchor of ['analyze', 'messages']) {
+    for (const anchor of ['analyze-split', 'messages']) {
       expect(stepLayout(TOUR_STEPS.find((s) => s.anchor === anchor)!, true)).toEqual({ drawerOpen: null })
     }
     expect(stepLayout(panel, false)).toEqual({ drawerOpen: true })
@@ -250,7 +250,7 @@ describe('the tutorial steps', () => {
   // The card shows a section open for the step that lights it.
   it('names the section of the card a step lights, and none for the others', () => {
     expect(TOUR_STEPS.map(stepSection).filter((s) => s !== null)).toEqual(['destinations', 'forecast', 'metrics'])
-    expect(stepSection(TOUR_STEPS.find((s) => s.anchor === 'analyze')!)).toBeNull()
+    expect(stepSection(TOUR_STEPS.find((s) => s.anchor === 'analyze-split')!)).toBeNull()
   })
 
   it('has a path the backend serves the app at, so a link can open the tour', () => {

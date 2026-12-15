@@ -17,6 +17,7 @@ import {
   type Box,
   cardMode,
   clipAbove,
+  columnBox,
   cornerRadius,
   type Drawn,
   glide,
@@ -32,7 +33,9 @@ import {
   spotlight,
   spotPad,
   spotRadius,
+  tabBox,
   unionBox,
+  within,
 } from './place'
 
 interface Props {
@@ -62,6 +65,31 @@ const TOURING_ATTR = 'data-touring'
  * outlast the gap between two frames of a drawer's slide or a map's settle.
  */
 const SETTLE_FRAMES = 10
+
+const rect = (el: Element | null): Box | null => {
+  const r = el?.getBoundingClientRect()
+  return r ? { top: r.top, left: r.left, width: r.width, height: r.height } : null
+}
+
+/** A section's light (`sectionBox`) before its card cuts it off, or a phone's tab's (`tabBox`). */
+function sectionLight(el: HTMLElement): Box {
+  const own = rect(el)!
+  // A phone's sections are tabs (record 0427): the two behind the one that is
+  // up are drawn nowhere, so it stands alone and scrolls itself.
+  const drawn = (beside: Element | null) => (beside && beside.getClientRects().length > 0 ? rect(beside) : null)
+  const [previous, next] = [drawn(el.previousElementSibling), drawn(el.nextElementSibling)]
+  if (previous || next) return sectionBox(own, previous, next, rect(el.parentElement)!)
+  return tabBox(own, unionBox([...el.children].map(rect)), parseFloat(getComputedStyle(el).paddingTop) || 0)
+}
+
+/** The lit part of a table's column, from its heading `el` down (`columnBox`). */
+function columnLight(el: HTMLElement): Box {
+  const own = rect(el)!
+  const scroller = scrollParent(el)
+  const view = rect(scroller)
+  const floor = scroller && view ? view.top + scroller.clientTop + scroller.clientHeight : window.innerHeight
+  return columnBox(own, rect(el.closest('table')) ?? own, Math.min(floor, window.innerHeight))
+}
 
 /**
  * The tutorial overlay (#536): a spotlight over the current step's control
@@ -128,18 +156,11 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
   const lastAt = useRef<{ top: number; left: number } | null>(null)
 
   const measure = useCallback(() => {
-    const rect = (el: Element | null): Box | null => {
-      const r = el?.getBoundingClientRect()
-      return r ? { top: r.top, left: r.left, width: r.width, height: r.height } : null
-    }
     const boxOf = (anchor: string): Box | null => {
       const el = document.querySelector<HTMLElement>(anchorSelector(anchor))
-      const own = rect(el)
-      if (!el || !own || step.spot !== 'section' || !el.parentElement) return own
-      // A phone's sections are tabs (record 0427): the two behind the one that
-      // is up are drawn nowhere, so they bound nothing and it has the column.
-      const drawn = (beside: Element | null) => (beside && beside.getClientRects().length > 0 ? rect(beside) : null)
-      return sectionBox(own, drawn(el.previousElementSibling), drawn(el.nextElementSibling), rect(el.parentElement)!)
+      if (el && step.spot === 'section' && el.parentElement) return within(sectionLight(el), rect(el.parentElement)!)
+      if (el && step.spot === 'column') return columnLight(el)
+      return rect(el)
     }
     const anchors = [step.anchor, ...(step.frames ?? [])]
     const whole = unionBox(anchors.map(boxOf))
@@ -201,11 +222,10 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
     const el = document.querySelector<HTMLElement>(anchorSelector(step.anchor))
     const scroller = scrollParent(el)
     if (el && scroller) {
-      const box = (r: DOMRect): Box => ({ top: r.top, left: r.left, width: r.width, height: r.height })
       const top = scrollTopFor(
         scrollBlock(step.spot),
-        box(el.getBoundingClientRect()),
-        box(scroller.getBoundingClientRect()),
+        step.spot === 'section' ? sectionLight(el) : rect(el)!,
+        rect(scroller)!,
         scroller.scrollTop,
       )
       if (top !== scroller.scrollTop) {

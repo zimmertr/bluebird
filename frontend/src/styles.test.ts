@@ -77,7 +77,6 @@ import {
   DESK_CARD,
   RESULTS_PANE,
   LAYOUT_HOLD,
-  PANEL_BODY,
   PANEL_HEADER,
   SCROLL_BARS,
   SCROLL_SHADOW,
@@ -1416,11 +1415,11 @@ describe('shared recipes', () => {
     const boxPx = (Number(METRIC_BOX_W.match(/-(\d+)$/)![1]) / 4) * 16
     const gapPx = (Number(METRICS_GRID.match(/gap-x-([\d.]+)/)![1]) / 4) * 16
     // The body reserves the shared bar's width whether or not it shows
-    // (`PANEL_BODY`), so the budget is done at the narrower width: 327px of
+    // (`CONTROLS_SHEET.body`), so the budget is done at the narrower width: 327px of
     // content less the 10px Chromium draws for `scrollbar-width: thin`
     // (measured 2026-10-13; the browser's own bar was 15px).
     const SHARED_BAR_PX = 10
-    expect(PANEL_BODY).toContain('[scrollbar-gutter:stable]')
+    expect(CONTROLS_SHEET.body).toContain('[scrollbar-gutter:stable]')
     // The chart toggle: its own width at a desk, its touch floor on a phone.
     const toggleDeskPx = Number(METRIC_CHART.toggle.match(/(?:^|\s)w-\[(\d+)px\]/)![1])
     const toggleTouchPx = (Number(METRIC_CHART.toggle.match(/touch:min-w-(\d+)/)![1]) / 4) * 16
@@ -1492,6 +1491,9 @@ describe('shared recipes', () => {
   // set.
   it('spaces the Metrics headings off the controls above them', () => {
     expect(METRIC_HEAD_GAP).toMatch(/^pt-[\d.]+$/)
+    // The same space stands over Clear filters, which ends the table.
+    const step = METRIC_HEAD_GAP.match(/[\d.]+$/)![0]
+    expect(metricsTableSource).toContain(`col-span-2 col-start-3 mt-${step}\``)
   })
 
   // A numeric field is a field with the spinner arrows taken off, not a second
@@ -1848,7 +1850,12 @@ describe('shared recipes', () => {
 // worth. What these guard is that the two numbers
 // stay two numbers rather than becoming a spectrum.
 describe('tap targets', () => {
+  // `--tap` is the page's own (`index.css`), or what a box spells for what is
+  // in it (`CONTROLS_SHEET.dense`).
+  const rem = (value: string | undefined) => Number(value!.match(/--tap:\s*([\d.]+)rem/)![1]) * 16
+  const tapPx = rem(indexCss.match(/--tap:\s*[\d.]+rem/)?.[0])
   const px = (recipe: string, axis: 'h' | 'w') => {
+    if (axis === 'h' && recipe.includes('min-h-(--tap)')) return tapPx
     const step = recipe.match(new RegExp(`min-${axis}-(\\d+)|(?<![-\\w])${axis}-(\\d+)`))
 
     return step ? Number(step[1] ?? step[2]) * 4 : null
@@ -1862,6 +1869,15 @@ describe('tap targets', () => {
       expect(px(TAP[key], 'h')).toBe(32)
     },
   )
+
+  // Forecast's and Metrics' tabs draw theirs 24 in rows that stay 32 apart
+  // (record 0430), which is AA's own exception for spacing.
+  it("draws a dense tab's controls at the 24 floor, in rows 32 apart", () => {
+    expect(rem(CONTROLS_SHEET.dense)).toBe(24)
+    const margin = words(METRIC_LABEL_PITCH).includes('touch:my-px') ? 1 : 0
+    expect(24 + 2 * margin + stepPx(METRICS_GRID, 'gap-y')).toBe(32)
+    expect(words(CALENDAR_INLINE.row)).toContain('min-h-8')
+  })
 
   // A band of chrome with no target above or below it still presses 44 around
   // a 32px control: the chips and the results bar's buttons, each by a
@@ -3492,11 +3508,11 @@ describe('the chart picker row', () => {
     expect(timeSeriesChartSource).toContain('className={`${ICON_FRAMED.button} ${DISABLED}`}')
     // A desk picker: a 16px line of `TEXT.control`, `py-0.5` (2px) above and
     // below, and a 1px edge each side, is 22px: `size-5.5`. Under a finger
-    // the picker's `touch:min-h-8` is 32px: `touch:size-8`.
+    // the picker's floor is `--tap`, 32px: `touch:size-8`.
     expect(words(TEXT.control)).toContain('text-xs')
     expect(16 + 2 * 2 + 2 * 1).toBe(5.5 * 4)
     expect(words(ICON_FRAMED.button)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
-    expect(words(FIELD)).toContain('touch:min-h-8')
+    expect(words(FIELD)).toContain('touch:min-h-(--tap)')
   })
 
   // A removable picker is one field in two segments (#499; TJ 2026-10-29,
@@ -4989,13 +5005,14 @@ describe('the panel frame', () => {
   // One bar style on every dark surface, and the panel body reserves its
   // width so the column does not move when a section opens (#697).
   it('gives the panel body the shared bar and a stable gutter', () => {
-    expect(PANEL_BODY).toContain(SCROLL_BARS)
-    expect(PANEL_BODY).toContain('[scrollbar-gutter:stable]')
-    expect(PANEL_BODY).toContain(SCROLL_SHADOW.both)
-    // The shadows reach across exactly the body's padding to its edges.
-    expect(PANEL_BODY).toContain('px-4')
-    expect(PANEL_BODY).toContain('[--scroll-shadow-bleed:1rem]')
-    expect(CONTROLS_SHEET.body).toContain(PANEL_BODY)
+    for (const body of [CONTROLS_SHEET.body, DESK_CARD.body]) {
+      expect(body).toContain(SCROLL_BARS)
+      expect(body).toContain('[scrollbar-gutter:stable]')
+      expect(body).toContain(SCROLL_SHADOW.both)
+      // The shadows reach across exactly the body's padding to its edges.
+      expect(body).toContain('px-4')
+      expect(body).toContain('[--scroll-shadow-bleed:1rem]')
+    }
   })
 
   it('tells the browser which theme it is in, and draws the bar in the theme\'s own tokens', () => {
@@ -5138,7 +5155,7 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.summary)).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'truncate']))
     expect(panelSectionSource).toContain('aria-expanded={fold.open}')
     // The card's body is the panel's with the 8px between bands over and under.
-    expect(DESK_CARD.body).toBe(PANEL_BODY.replace(' py-4 ', ' py-2 '))
+    expect(CONTROLS_SHEET.body).toBe(`flex min-h-0 flex-col ${DESK_CARD.body.replace(' py-2 ', ' py-4 ')}`)
     expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.stack}`')
   })
 
@@ -5223,8 +5240,8 @@ describe('the panel frame', () => {
 
   // The Metrics rows pass WCAG 2.2 SC 2.5.8 by spacing (#687, record 0130):
   // a 16px label with 5px above and below, beside the 22px boxes, with the
-  // grid's row gap, is a 32px pitch on a fine pointer. Touch keeps TAP.row's
-  // 44px label and spends nothing more.
+  // grid's row gap, is a 32px pitch on a fine pointer. A phone's 24px label
+  // reaches the same pitch with 1px (`tap targets`, above).
   it('sets the metric rows 32px apart on a fine pointer', () => {
     const LABEL_PX = 16 // text-xs line box; the 14px radio sits inside it
     const BOX_PX = 22 // FIELD_NUMERIC at py-0.5, measured 2026-10-13
@@ -5232,7 +5249,6 @@ describe('the panel frame', () => {
     const gapY = stepPx(METRICS_GRID, 'gap-y')
     const row = Math.max(LABEL_PX + 2 * margin, BOX_PX)
     expect(row + gapY).toBe(32)
-    expect(METRIC_LABEL_PITCH).toContain('touch:my-0')
     // A 24px circle centred on a 16px label reaches 4px past it: inside its
     // own 5px margin, so it meets no other row's target.
     expect((24 - LABEL_PX) / 2).toBeLessThanOrEqual(margin)
@@ -5240,14 +5256,16 @@ describe('the panel frame', () => {
 
   // The score's row carries an (i) whose press is 24px (record 0410): laid
   // out in the 16px label line it adds no height, so the score's row is as
-  // tall as every metric's row. Touch keeps it at the label's 32px.
+  // tall as every metric's row. On a phone the same pull lays its 32px press
+  // out in the label's 24.
   it('lays the score row (i) out in the label line', () => {
     const LABEL_PX = 16
     const press = Number(INFO_BUTTON.match(/(?:^|\s)h-(\d+)(?:\s|$)/)![1]) * 4
     const pull = Number(METRIC_INFO_IN_LINE.match(/(?:^|\s)-my-(\d+)(?:\s|$)/)![1]) * 4
     expect(press - 2 * pull).toBe(LABEL_PX)
-    expect(METRIC_INFO_IN_LINE).toContain('touch:my-0')
+    expect(METRIC_INFO_IN_LINE).not.toContain('touch:')
     expect(INFO_BUTTON).toContain('touch:h-8')
+    expect(32 - 2 * pull).toBe(24)
   })
 })
 

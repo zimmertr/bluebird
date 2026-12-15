@@ -9,7 +9,7 @@ import { anchorSelector, TOUR_ATTR, TOUR_STEPS, type TourStep } from '../utils/t
 // jsdom cannot make (no call scrolls an ancestor, which needs a page that
 // lays out); this file drives the keys, the card and the light.
 
-const ANALYZE = TOUR_STEPS.findIndex((s) => s.anchor === 'analyze')
+const ANALYZE = TOUR_STEPS.findIndex((s) => s.anchor === 'analyze-split')
 
 function tour(index: number) {
   const handlers = { onNext: vi.fn(), onPrev: vi.fn(), onEnd: vi.fn() }
@@ -65,7 +65,7 @@ function anchor(name: string, box = { left: 10, top: 20, width: 100, height: 40 
 }
 
 afterEach(() => {
-  for (const el of document.querySelectorAll(anchorSelector('analyze'))) el.remove()
+  for (const el of document.querySelectorAll(anchorSelector('analyze-split'))) el.remove()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -133,7 +133,7 @@ describe('Tour', () => {
   it('lights the control and follows it until it holds still', () => {
     const queue = frames()
     const box = { left: 10, top: 20, width: 100, height: 40 }
-    anchor('analyze', box)
+    anchor('analyze-split', box)
     const { container } = tour(ANALYZE)
     const step = TOUR_STEPS[ANALYZE]
     const pad = spotPad(step.spot, 16)
@@ -163,7 +163,7 @@ describe('Tour', () => {
 
     function walk(cut = false) {
       const queue = frames(GLIDE_FRAME_MS)
-      anchor('analyze', first)
+      anchor('analyze-split', first)
       anchor(TOUR_STEPS[NEXT].anchor, second, '0px')
       const handlers = { onNext: vi.fn(), onPrev: vi.fn(), onEnd: vi.fn(), cut }
       const view = render(<Tour steps={TOUR_STEPS} index={ANALYZE} {...handlers} />)
@@ -224,7 +224,7 @@ describe('Tour', () => {
     Object.defineProperty(panel, 'scrollHeight', { value: 2000 })
     Object.defineProperty(panel, 'clientHeight', { value: 500 })
     placeAt(panel, { left: 0, top: 0, width: 360, height: 500 })
-    const control = anchor('analyze', { left: 10, top: 900, width: 100, height: 40 })
+    const control = anchor('analyze-split', { left: 10, top: 900, width: 100, height: 40 })
     panel.appendChild(control)
     const scrollTo = vi.fn()
     panel.scrollTo = scrollTo as typeof panel.scrollTo

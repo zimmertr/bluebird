@@ -377,14 +377,17 @@ export const RADIUS = {
  * The keys are layouts, not sizes. Three reach 32 by different routes, because
  * three kinds of control lay their contents out differently and one display
  * value would have been wrong for two of them.
+ *
+ * The 32 is `--tap` (`index.css`) rather than a step, so a box can draw its
+ * controls smaller in rows that keep the 32px: `CONTROLS_SHEET.dense`.
  */
 export const TAP = {
   /** A button: grow the box, keep its own label centered inside it. */
-  action: 'touch:min-h-8 touch:min-w-11 flex items-center justify-center',
+  action: 'touch:min-h-(--tap) touch:min-w-11 flex items-center justify-center',
   /** A left-aligned strip — a label and its radio. Growing it is the point; centering it would move the label. */
-  row: 'touch:min-h-8 flex items-center',
+  row: 'touch:min-h-(--tap) flex items-center',
   /** Height alone, for anything that already lays its own content out: a two-line list item. */
-  height: 'touch:min-h-8',
+  height: 'touch:min-h-(--tap)',
   /**
    * A full-width drag handle (the chart/table resizers). The AA floor rather
    * than the 44, because only the vertical axis is scarce here and a 44px bar
@@ -3000,7 +3003,6 @@ export const SCROLL_SHADOW = {
 const panelBody = (pad: string) =>
   `flex-1 overflow-y-auto px-4 ${pad} [scrollbar-gutter:stable] [--scroll-shadow-bleed:1rem] ` +
   `${SCROLL_BARS} ${SCROLL_SHADOW.both}`
-export const PANEL_BODY = panelBody('py-4')
 
 /**
  * The panel's header: the logo and the title block beside it (#687).
@@ -3317,7 +3319,15 @@ export const CONTROLS_SHEET = {
   /** The box the three tabs' panels share, one of them in it at a time. */
   panels: 'flex min-h-0 flex-1 flex-col',
   /** A tab's panel, which scrolls on its own and keeps its place while another is up. */
-  body: `flex min-h-0 flex-col ${PANEL_BODY}`,
+  body: `flex min-h-0 flex-col ${panelBody('py-4')}`,
+  /**
+   * Forecast's and Metrics' tabs (record 0430), whose controls draw 24px in
+   * rows that stay 32px apart: a finger has the same row to land on, the
+   * spacing WCAG 2.2 SC 2.5.8 asks of a 24px target is there, and the boxes
+   * stand apart rather than in one block. A menu opened from one is drawn on
+   * the page and keeps its 32px rows.
+   */
+  dense: '[--tap:1.5rem]',
   /**
    * The document links and the theme button under the tabs, in view whatever
    * is scrolled (record 0427), with the home indicator band under them
@@ -3338,11 +3348,10 @@ export const CONTROLS_SHEET = {
  * spacing rather than by growing. 24px targets at a 30px pitch were mocked
  * beside it and declined. The Metrics section grows from 359 to 387px.
  *
- * Fine pointer only: on a touch screen `TAP.row` already makes the label a
- * finger's 32px, the pitch the margin buys here, and the margin there would
- * only spend height.
+ * On a touch screen the label is the tab's 24px (`CONTROLS_SHEET.dense`), so
+ * 1px above and below makes the same 26px row and the same pitch.
  */
-export const METRIC_LABEL_PITCH = 'my-[5px] touch:my-0'
+export const METRIC_LABEL_PITCH = 'my-[5px] touch:my-px'
 
 /**
  * The score row's (i) in the Metrics grid, which stands in a 16px label line
@@ -3350,10 +3359,10 @@ export const METRIC_LABEL_PITCH = 'my-[5px] touch:my-0'
  * metric's under it, so the score read as set apart from AQI. 4px off above
  * and below lays it out in the line's 16px and leaves the press 24px: the
  * circle reaches 4px past the label, inside `METRIC_LABEL_PITCH`'s 5px, as a
- * radio's does. On a touch screen the label is already a finger's 32px,
- * which the (i)'s 32px matches, so nothing comes off there.
+ * radio's does. On a touch screen the same 4px lays the (i)'s 32px press out
+ * in the label's 24px (`CONTROLS_SHEET.dense`).
  */
-export const METRIC_INFO_IN_LINE = '-my-1 touch:my-0'
+export const METRIC_INFO_IN_LINE = '-my-1'
 
 /**
  * Step number badge in the welcome modal.

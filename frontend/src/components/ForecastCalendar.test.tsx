@@ -456,8 +456,8 @@ describe('on a phone', () => {
     await user.click(day('2026-09-16'))
     expect(lastSelection()).toEqual({ kind: 'days', startDate: '2026-09-16', endDate: '2026-09-16' })
     expect(arm('Dates').getAttribute('aria-pressed')).toBe('true')
-    await user.click(day('2026-09-18'))
-    expect(lastSelection()).toEqual({ kind: 'days', startDate: '2026-09-16', endDate: '2026-09-18' })
+    await user.click(day('2026-09-17'))
+    expect(lastSelection()).toEqual({ kind: 'days', startDate: '2026-09-16', endDate: '2026-09-17' })
     expect(noField()).toBeNull()
   })
 

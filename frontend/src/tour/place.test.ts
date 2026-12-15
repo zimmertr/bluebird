@@ -11,6 +11,7 @@ import {
   sameBox,
   scrollBlock,
   scrollTopFor,
+  columnBox,
   sectionBox,
   SHEET_MAX_W,
   sheetBetween,
@@ -20,8 +21,10 @@ import {
   spotlight,
   spotPad,
   spotRadius,
+  tabBox,
   unionBox,
   VIEWPORT_MARGIN,
+  within,
 } from './place'
 
 const card = { width: 320, height: 160 }
@@ -57,7 +60,7 @@ describe('the spotlight', () => {
     for (const corners of [['0px', '0px', '0px', '0px'], ['16px', '16px', '0px', '0px'], []]) {
       const r = cornerRadius(corners)
       expect(r).toBe(0)
-      for (const spot of ['section', 'box', undefined] as const) {
+      for (const spot of ['section', 'column', 'box', undefined] as const) {
         expect(spotPad(spot, r)).toBe(0)
         expect(spotRadius(r, spotPad(spot, r))).toBe(0)
       }
@@ -126,15 +129,50 @@ describe('the sheet between a target and the surface it opened', () => {
   })
 })
 
-describe('a section between the rules', () => {
-  const column = { top: 100, left: 0, width: 360, height: 600 }
-  const own = { top: 116, left: 16, width: 328, height: 200 }
-  it('spans the column, from its own top when a rule stands there, or the column top for the first', () => {
-    expect(sectionBox(own, null, { top: 332, left: 16, width: 328, height: 50 }, column)).toEqual({ top: 100, left: 0, width: 360, height: 232 })
-    expect(sectionBox(own, { top: 0, left: 16, width: 328, height: 100 }, { top: 332, left: 16, width: 328, height: 50 }, column)).toEqual({ top: 116, left: 0, width: 360, height: 216 })
+describe('a section of the card', () => {
+  // The card keeps 8px over the first section, between two, and under the last.
+  const column = { top: 100, left: 0, width: 392, height: 600 }
+  const own = { top: 208, left: 16, width: 360, height: 200 }
+  const before = { top: 108, left: 16, width: 360, height: 92 }
+  const after = { top: 416, left: 16, width: 360, height: 36 }
+  const centred = { top: 200, left: 0, width: 392, height: 216 }
+  it('is as wide as the card, with the same room above it as below', () => {
+    for (const [previous, next] of [
+      [before, after],
+      [null, after],
+      [before, null],
+    ]) {
+      expect(sectionBox(own, previous, next, column)).toEqual(centred)
+    }
   })
-  it('runs to the column bottom for the last', () => {
-    expect(sectionBox(own, { top: 0, left: 16, width: 328, height: 100 }, null, column)).toEqual({ top: 116, left: 0, width: 360, height: 584 })
+  it('is cut off where the card is', () => {
+    expect(within(centred, column)).toEqual(centred)
+    expect(within(centred, { ...column, height: 200 })).toEqual({ ...centred, height: 100 })
+    expect(within(centred, { ...column, top: 250 })).toEqual({ ...centred, top: 250, height: 166 })
+    expect(within(centred, { ...column, top: 500 })).toEqual({ ...centred, top: 500, height: 0 })
+  })
+})
+
+describe("a phone's tab", () => {
+  const tab = { top: 300, left: 0, width: 360, height: 400 }
+  const contents = (height: number) => ({ top: 316, left: 16, width: 328, height })
+  it('is lit as far under what it holds as that stands from its top', () => {
+    expect(tabBox(tab, contents(100), 16)).toEqual({ ...tab, height: 132 })
+  })
+  it('is lit whole where it holds more than it shows, or nothing at all', () => {
+    expect(tabBox(tab, contents(900), 16)).toEqual(tab)
+    expect(tabBox(tab, null, 16)).toEqual(tab)
+  })
+})
+
+describe("a table's column", () => {
+  const head = { top: 500, left: 200, width: 160, height: 45 }
+  it('runs from its heading to the last row, or to where the table is cut off', () => {
+    const table = { top: 480, left: 0, width: 1200, height: 200 }
+    expect(columnBox(head, table, 900)).toEqual({ ...head, height: 180 })
+    expect(columnBox(head, table, 620)).toEqual({ ...head, height: 120 })
+    // Never shorter than the heading it starts from.
+    expect(columnBox(head, table, 510)).toEqual(head)
   })
 })
 

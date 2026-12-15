@@ -193,6 +193,12 @@ body {
   --safe-left: env(safe-area-inset-left, 0px);
 }
 
+/* How tall a finger's control draws (`TAP` in `styles.ts`, record 0223): 32px,
+   unless the box it stands in says less (`CONTROLS_SHEET.dense`). */
+:root {
+  --tap: 2rem;
+}
+
 /* The dark theme: today's palette, named. The browser is told the app is
    dark (#697): without it Chromium and Safari draw their light-theme chrome
    on every surface the app does not style itself, the welcome dialog's and

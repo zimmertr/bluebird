@@ -381,6 +381,7 @@ export default function MetricsTable({
       heading="Metrics"
       fold={fold}
       shown={shown}
+      dense
       summary={rankingTitle(sortBy, sortDesc, pointSample, byScore)}
     >
       <div className={METRICS_GRID}>
@@ -606,11 +607,14 @@ export default function MetricsTable({
           )
         })}
         {/* Under the two box columns, on their outer edges, so the one
-            control with no label sits where every bound it clears does. */}
+            control with no label sits where every bound it clears does.
+            The space over it is the one over the box headings
+            (`METRIC_HEAD_GAP`), so it stands apart from the last bound (TJ,
+            2026-12-15). */}
         <button
           onClick={onClearFilters}
           disabled={!filtersActive}
-          className={`${BUTTON_SECONDARY} ${DISABLED} col-span-2 col-start-3 mt-0.5`}
+          className={`${BUTTON_SECONDARY} ${DISABLED} col-span-2 col-start-3 mt-2`}
         >
           Clear filters
         </button>

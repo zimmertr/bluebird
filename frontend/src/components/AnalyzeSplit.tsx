@@ -113,7 +113,8 @@ export default function AnalyzeSplit({ size, analyzeEnabled, word, onAnalyze, me
 
   return (
     <>
-      <div ref={shellRef} className={desk ? ANALYZE_SPLIT.chip : ANALYZE_SPLIT.fab}>
+      {/* The tutorial's Analyze step (#536), which lights both halves. */}
+      <div ref={shellRef} className={desk ? ANALYZE_SPLIT.chip : ANALYZE_SPLIT.fab} data-tour="analyze-split">
         {/* Disabled only while busy: a blocker greys the half and leaves it
             live, so a press on it opens the list that says why. */}
         <button
@@ -123,7 +124,7 @@ export default function AnalyzeSplit({ size, analyzeEnabled, word, onAnalyze, me
           disabled={!analyzeEnabled && !blocked}
           aria-disabled={blocked || undefined}
           className={`${desk ? ANALYZE_SPLIT.runChip : ANALYZE_SPLIT.runFab} ${DISABLED} ${BLOCKED}`}
-          // The tour's Analyze step (#536).
+          // The half that runs, which the browser suite presses.
           data-tour="analyze"
         >
           {/* Every word in one cell, so the half is the widest one's width
