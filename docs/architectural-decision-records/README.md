@@ -406,3 +406,4 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0423](0423-the-theme-button-ends-the-footer-at-both-widths.md) | The theme button ends the footer at both widths | 2026-12-15 | Accepted; amends 0416, 0421 | `components/` guide: `PanelFooter.tsx`, `ThemeButton.tsx`; `STYLES.md`; `USAGE.md` |
 | [0424](0424-the-browser-remembers-the-controls-sections.md) | The browser remembers the controls' sections | 2026-12-15 | Accepted; amends 0363 | `hooks/` guide: `useCardSections.ts`; `utils/` guide: `viewPrefs.ts`; `USAGE.md` |
 | [0425](0425-peaks-is-ticked-as-the-first-area-starts.md) | Peaks is ticked as the first area starts | 2026-12-15 | Accepted; amends 0364 | `hooks/` guide: `useDestinationInputs.ts`; `USAGE.md` |
+| [0426](0426-a-two-part-button-wears-one-edge.md) | A two-part button wears one edge | 2026-12-15 | Accepted; amends 0377 | `STYLES.md` |

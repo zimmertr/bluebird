@@ -124,7 +124,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `ACCENT.hoverText` | The one hover: a control's label or glyph takes the accent ink under the pointer, unless it is disabled or open. Nothing spells another (`style-hover-accent-only`, record [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)) |
 | `COLUMN_GRIP` | A results header's resize grip: a 2px line drawn by its `before`, the edge ink at rest and the accent under the pointer (record [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)) |
 | `RESIZE_GRIP` | The bar between two results panels, which a drag resizes and a double press resets: its pill lights in the accent under the pointer, as a column's grip does, where the bar filled grey until record [0252](architectural-decision-records/0252-every-trigger-is-one-component.md) |
-| `ACCENT.edgeFocus` | Border on focus-within |
+| `ACCENT.edgeFocus` | Border on a box while its text field holds focus |
 | `FOCUS_RING` | Visible keyboard-focus outline |
 | `FOCUS_RING_INSET` | The same outline drawn inside the edge: the results table's sticky headers, where an outer ring is clipped by the scroll box and lands on the first row (sky-400 is 4.75:1 on the slate-700 bar) |
 | `BADGE_ACCENT` | Word marking a row: "Recommended" badge |
@@ -143,7 +143,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `STATUS.info` | Neutral fact about the data |
 | `MESSAGE_MARK` | A message's mark in its kind's ink, before its words in the list and on the Analyze split's count: `STATUS`'s three inks, and the accent's ink for a change since the last analysis; also the arrival's swell and ring |
 | `MESSAGE_LIST` | The list the Analyze split's count opens, as the Layers menu is built: a 340px card at a desk, a sheet on a phone, a heading per group, a rule between groups and none between the rows of one (record 0378), and each row a mark, the words and the dismiss × (absent from a blocker's row) |
-| `ANALYZE_SPLIT` | Analyze and the message count as one split under one outline: a chip at the end of a desk's chip row, a 56px floating button on a phone; the run half in the accent fill under its white label (record 0368), reading `Try again` after a failed run (record 0169), and the count half lit as a trigger while its list is out |
+| `ANALYZE_SPLIT` | Analyze and the message count as one split under one outline: a chip at the end of a desk's chip row, a 56px floating button on a phone; the run half in the accent fill under its white label (record 0368), reading `Try again` after a failed run (record 0169), and the count half lit as a trigger while its list is out. Both halves are edged in the run half's fill, greyed with it, so neither looks smaller (record [0426](architectural-decision-records/0426-a-two-part-button-wears-one-edge.md)) |
 
 **Spacing and sizing**
 
@@ -771,7 +771,9 @@ The rows are four numbers, the map's 12px inset, the 32px first row, 12px
 between and the 32px chip row, so they end 88px down; the draw bar, the
 compass, the bottom sheet's card and the results sheet's highest stop are all
 built from that sum, and
-`styles.test.ts` holds each to it. The chips are 12px type with 12px a side,
+`styles.test.ts` holds each to it. While a desk's controls button at
+the pill's left end is lit, the whole pill is edged in its fill (record [0426](architectural-decision-records/0426-a-two-part-button-wears-one-edge.md)).
+The chips are 12px type with 12px a side,
 the search pill's size (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)),
 content-sized, and only the summary may shrink, by an ellipsis on its words.
 

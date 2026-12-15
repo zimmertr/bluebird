@@ -3168,19 +3168,26 @@ describe('the Analyze split', () => {
     expect(MESSAGE_MARK.count).toContain('group-aria-expanded/count:text-on-fill')
   })
 
-  // The run half's edge is its own fill, so it is the accent the whole height
-  // a lit chip is; the count half's is a chip's, accent while lit; and 1px of
-  // the shell's surface parts them, lit or not (TJ, 2026-12-11).
-  it('edges the run half in its fill and the count half as a chip, a hairline apart', () => {
+  // Both halves are edged in the run half's fill, so neither looks smaller
+  // (record 0426), the count half's fading with a greyed run half to the same
+  // 40%; and 1px of the shell's surface parts them, lit or not (TJ,
+  // 2026-12-11).
+  it("edges both halves in the run half's fill, greyed with it, a hairline apart", () => {
     for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
       expect(tokens(shell)).toContain('gap-px')
       expect(tokens(shell)).not.toContain('border')
     }
     for (const run of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.runFab]) {
-      expect(tokens(run)).toEqual(expect.arrayContaining(['border', 'border-r-0', 'border-accent', 'last-of-type:border-r']))
+      expect(tokens(run)).toEqual(expect.arrayContaining(['peer/run', 'border', 'border-r-0', 'border-accent', 'last-of-type:border-r']))
     }
     for (const count of [ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.countFab]) {
-      expect(tokens(count)).toEqual(expect.arrayContaining(['border', 'border-l-0', 'border-edge', 'aria-expanded:border-accent']))
+      expect(tokens(count)).toEqual(expect.arrayContaining(['border', 'border-l-0', 'border-accent']))
+      expect(tokens(count)).not.toContain('border-edge')
+      const fade = BLOCKED.match(/opacity-(\d+)/)![1]
+      expect(DISABLED).toContain(`disabled:opacity-${fade}`)
+      for (const off of ['peer-aria-disabled/run', 'peer-disabled/run']) {
+        expect(tokens(count)).toContain(`${off}:not-aria-expanded:border-accent/${fade}`)
+      }
     }
     expect(tokens(ANALYZE_SPLIT.runChip)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
     expect(tokens(ANALYZE_SPLIT.countChip)).toContain('rounded-r-full')
@@ -4801,6 +4808,11 @@ describe('the one menu', () => {
   it("stands a desk's controls button at the pill's round end, and leaves the field its placeholder", () => {
     expect(MAP_PILL).toContain('px-3.5')
     expect(MAP_PILL).toContain('gap-2')
+    // Lit, the button's fill is the whole pill's edge, unless the reader is
+    // typing in the field (record 0426).
+    expect(words(MAP_PILL)).toEqual(
+      expect.arrayContaining(['border-edge', 'not-has-[input:focus]:has-aria-expanded:border-accent', 'has-[input:focus]:border-accent-ink']),
+    )
     expect(words(MENU_TRIGGER.lead)).toEqual(
       expect.arrayContaining(['-ml-[15px]', '-my-px', 'self-stretch', 'rounded-l-full', 'min-w-0', 'pl-[13px]', 'pr-[18px]', CONTROL_SIZE]),
     )

@@ -748,8 +748,13 @@ export const ACCENT = {
    * accent fill and keeps the label-on-fill ink under the pointer.
    */
   hoverText: 'not-disabled:not-aria-expanded:hover:text-accent-ink',
-  /** The accent on a boundary rather than a fill, for a field holding focus. No control lights its edge under the pointer (record 0251). */
-  edgeFocus: 'focus-within:border-accent-ink',
+  /**
+   * The accent on a boundary rather than a fill, for a box whose field holds
+   * focus. Keyed on the field, so a button in the same box that was just
+   * pressed does not light the edge as if the reader were typing. No control
+   * lights its edge under the pointer (record 0251).
+   */
+  edgeFocus: 'has-[input:focus]:border-accent-ink',
 } as const
 
 /**
@@ -1995,10 +2000,15 @@ export const MAP_ROWS = {
  * fully rounded, its icon and its clear button inside the same 14px of
  * padding the mockup drew. `styles.test.ts` holds the fill, edge and blur to
  * `SURFACE_FLOATING`'s.
+ *
+ * While the controls button at its left end is lit (`PILL_LEAD`) the whole
+ * edge is that fill's colour, so the two halves read as one button of one
+ * size: the grey edge vanished into the map and left the dark half looking
+ * 1px smaller all round (record 0426). The field's own focus outranks it.
  */
 export const MAP_PILL =
   `bg-floating/95 border border-edge ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm ` +
-  `h-8 flex items-center gap-2 px-3.5 transition-colors ${ACCENT.edgeFocus}`
+  `h-8 flex items-center gap-2 px-3.5 transition-colors not-has-[input:focus]:has-aria-expanded:border-accent ${ACCENT.edgeFocus}`
 
 /**
  * The pill's field on a coarse pointer: 32px seen, 44 pressed. The input is
@@ -2314,22 +2324,25 @@ export const MAP_FAB_SLOT = `absolute right-4 ${LAYER.mapControls}`
 // clipped to its corners so a focus ring is drawn inside them
 // (`FOCUS_RING_INSET`), and 1px of that surface between them, the hairline
 // that parts the run half from the count half lit or not. Each half draws its
-// own edge: the run half's is its fill, so it is the accent the whole height
-// a lit chip is (TJ, 2026-12-11), and the count half's is a chip's.
+// own edge, and both in the run half's fill (record 0426): the accent the
+// whole height a lit chip is (TJ, 2026-12-11), so neither half looks smaller.
 const SPLIT_SHELL = 'relative flex flex-shrink-0 items-stretch gap-px overflow-hidden bg-floating'
 
 // The run half's edge, its own fill's colour, so the accent reaches the
 // outside of the split; alone, with no count beside it, it closes its right
 // end too (`last-of-type`: the live region after it is no button).
-const SPLIT_RUN_EDGE = 'border border-r-0 border-accent last-of-type:border-r'
+const SPLIT_RUN_EDGE = 'peer/run border border-r-0 border-accent last-of-type:border-r'
 
 // The count half's states: a trigger's (`TRIGGER_STATE`, record 0251) with the
-// ring drawn inside the shell's clip, its edge a chip's with no left side,
-// and a named group the mark reads to turn the fill's label colour while the
-// half is lit (`MESSAGE_MARK.count`).
+// ring drawn inside the shell's clip, its edge the run half's fill with no
+// left side, and a named group the mark reads to turn the fill's label colour
+// while the half is lit (`MESSAGE_MARK.count`). While the run half is greyed
+// (`BLOCKED`, `DISABLED`) the edge fades to the same 40% over the same shell,
+// and lit it is the whole accent again, as its own fill is.
 const SPLIT_COUNT_STATE =
-  `group/count border border-l-0 border-edge transition-colors ${ACCENT.hoverText} aria-expanded:bg-accent ` +
-  `aria-expanded:text-on-fill aria-expanded:border-accent ${FOCUS_RING_INSET}`
+  `group/count border border-l-0 border-accent transition-colors ${ACCENT.hoverText} aria-expanded:bg-accent ` +
+  `aria-expanded:text-on-fill peer-aria-disabled/run:not-aria-expanded:border-accent/40 ` +
+  `peer-disabled/run:not-aria-expanded:border-accent/40 ${FOCUS_RING_INSET}`
 
 /**
  * Analyze and the message count as one split control (PR 1048, record 0377):
