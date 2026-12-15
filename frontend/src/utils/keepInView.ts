@@ -39,8 +39,11 @@ export function keepInView(scroller: HTMLElement, first: Element, last: Element,
   observer.observe(last)
   // A frame past the slide, whose last size is reported on its last frame.
   const timer = window.setTimeout(() => observer.disconnect(), ms + 50)
+  // Stopped by a caller that has just stood the section at its last height,
+  // it shows that height too.
   return () => {
     window.clearTimeout(timer)
     observer.disconnect()
+    show()
   }
 }

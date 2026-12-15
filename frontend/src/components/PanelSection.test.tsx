@@ -68,7 +68,7 @@ describe('PanelSection', () => {
     expect(head.querySelector('polyline')!.getAttribute('points')).toBe(CHEVRON.up)
     // Unclipped, so a menu opened in the section can hang past its foot.
     const frame = document.getElementById(head.getAttribute('aria-controls')!)!
-    expect(frame.className.trim()).toBe(`${CARD_SECTION.frame} ${CARD_SECTION.open}`)
+    expect(frame.className).toBe(`${CARD_SECTION.frame} ${CARD_SECTION.open}`)
     expect(frame.firstElementChild!.className).toBe('')
     expect(frame.firstElementChild!.firstElementChild!.className).toBe(CARD_SECTION.body)
     expect(screen.getByRole('textbox', { name: 'Rows' })).toBeTruthy()

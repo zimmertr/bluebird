@@ -3071,7 +3071,7 @@ export const MOTION = {
   menu: MENU_MOTION,
   /** A phone sheet rising and falling. */
   slide: 'transform transition-transform duration-300 ease-in-out motion-reduce:transition-none',
-  /** A card's section opening or folding on its heading's press (`CARD_SECTION.frame`, record 0420), at the card's own speed. */
+  /** A card's section opening or folding on its heading's press (`CARD_SECTION.slide`, record 0420), at the card's own speed. */
   section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
   /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
@@ -3153,7 +3153,7 @@ const SECTION_MARK = `ml-auto size-5.5 ${FRAMED_BOX} text-ink-strong`
  * while open. It stands in the ×'s frame at 16px in the strongest ink. The
  * name is 14px, over the 12px labels under it. The row tints and shows the
  * hand under a pointer (`SECTION_HOVER`). And the body slides over the 150ms
- * the card itself moves in (`frame`).
+ * the card itself moves in (`slide`).
  *
  * The marker card draws its sections' headings the same way (`cardSection`
  * in `utils/popup/popupChrome.ts`; records 0411 and 0416): the same heading
@@ -3206,13 +3206,16 @@ export const CARD_SECTION = {
   over: 'relative z-1',
   /**
    * The body's slide: one grid row, `0fr` folded and `1fr` open, so it runs
-   * to the body's own height without being told it. `clip` cuts the body
+   * to the body's own height without being told it. `slide` is on only for a
+   * press (`useSlide`), since the tutorial measures a section on the frame it
+   * opens one. `clip` cuts the body
    * while it moves and while it is folded, and comes off once it stands open,
    * because a menu opened in a section hangs past its foot. `unseen` takes a
    * folded body out of the reading order and the Tab order once the slide is
    * over.
    */
-  frame: `grid grid-cols-1 ${MOTION.section}`,
+  frame: 'grid grid-cols-1',
+  slide: MOTION.section,
   open: 'grid-rows-[1fr]',
   shut: 'grid-rows-[0fr]',
   clip: 'min-h-0 overflow-hidden',

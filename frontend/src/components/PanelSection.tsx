@@ -100,18 +100,14 @@ export default function PanelSection({
   const headingId = useId()
   const sectionRef = useRef<HTMLElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
-  // Only a press scrolls the card: the tutorial opens a section too, and
-  // moves the card to it itself.
-  const pressed = useRef(false)
   const open = fold?.open ?? true
-  const sliding = useSlide(open, frameRef)
+  const { sliding, press } = useSlide(open, frameRef)
   useLayoutEffect(() => {
     const section = sectionRef.current
     const scroller = section?.parentElement
-    if (!pressed.current || !open || !section || !scroller) return
-    pressed.current = false
+    if (!open || !sliding || !section || !scroller) return
     return keepInView(scroller, section, section, MENU_MS)
-  }, [open])
+  }, [open, sliding])
   const section = {
     'data-tour': anchor,
     'aria-labelledby': headingId,
@@ -143,7 +139,7 @@ export default function PanelSection({
           aria-expanded={fold.open}
           aria-controls={bodyId}
           onClick={() => {
-            pressed.current = !fold.open
+            press()
             fold.onToggle()
           }}
           className={CARD_SECTION.head}
@@ -173,9 +169,13 @@ export default function PanelSection({
       <div
         id={bodyId}
         ref={frameRef}
-        className={`${CARD_SECTION.frame} ${fold.open ? CARD_SECTION.open : CARD_SECTION.shut} ${
-          !fold.open && !sliding ? CARD_SECTION.unseen : ''
-        }`}
+        className={[
+          CARD_SECTION.frame,
+          fold.open ? CARD_SECTION.open : CARD_SECTION.shut,
+          sliding ? CARD_SECTION.slide : fold.open ? '' : CARD_SECTION.unseen,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         <div className={!fold.open || sliding ? CARD_SECTION.clip : undefined}>
           <div className={CARD_SECTION.body}>{children}</div>

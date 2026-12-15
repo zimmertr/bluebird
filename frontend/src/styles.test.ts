@@ -5121,7 +5121,9 @@ describe('the panel frame', () => {
   // The body slides by its grid row at the card's own speed, and not at all
   // for a reader who asked for less motion (record 0420).
   it("slides a section's body over the card's 150ms", () => {
-    expect(CARD_SECTION.frame).toContain(MOTION.section)
+    expect(CARD_SECTION.slide).toBe(MOTION.section)
+    // Off at rest, so a section the tutorial opens stands whole at once.
+    expect(CARD_SECTION.frame).toBe('grid grid-cols-1')
     expect(MOTION.section).toContain(`duration-${MENU_MS}`)
     expect(MOTION.section).toContain('motion-reduce:transition-none')
     expect(CARD_SECTION.open).toBe(RESULTS_PANE.open)

@@ -51,8 +51,7 @@ test('at a desk a link is its text\'s colour and underlines on hover alone', asy
   await expect.poll(async () => (await look(name)).line).toBe('underline')
 
   // The popup the row opens says it the same way, and its link-out glyph
-  // rests in a grey and takes the accent under the pointer, as its forecast
-  // section's fold does (#832).
+  // rests in a grey and takes the accent under the pointer.
   await row.locator('td').nth(3).click()
   const popup = page.locator('.maplibregl-popup:not([data-popup-leaving])')
   await expect(popup).toHaveCount(1)
@@ -65,25 +64,31 @@ test('at a desk a link is its text\'s colour and underlines on hover alone', asy
     await link.hover()
     expect((await look(link)).line).toBe('underline')
   }).toPass({ timeout: 5_000 })
-  // The band's glyph is the first; the fold is a button that wears the same.
+  // The band's glyph is the first. The forecast's fold is no link, and says
+  // so: its arrow stands in the strongest ink, and the whole heading tints
+  // under the pointer (record 0420).
   const glyph = popup.locator('a[data-popup-glyph]').first()
   const fold = popup.getByRole('button', { name: 'Forecast', exact: true })
-  await expect(fold).toHaveAttribute('data-popup-glyph', '')
   // The forecast's heading stands on the band the header wears (TJ,
-  // 2026-11-03), and its fold rests in the same grey there.
+  // 2026-11-03).
   const backdrop = (el: Locator) => el.evaluate((node) => getComputedStyle(node).backgroundColor)
   expect(await backdrop(fold.locator('..'))).toBe(await backdrop(popup.locator('.maplibregl-popup-content > div > div').first()))
   await page.mouse.move(0, 0)
   const grey = await paint(page, 'var(--popup-label)')
   expect((await look(glyph)).color).toBe(grey)
-  await expect.poll(async () => (await look(fold)).color).toBe(grey)
+  expect((await look(fold)).color).toBe(await paint(page, 'var(--ui-ink-strong)'))
   const accent = await paint(page, 'var(--popup-glyph-hover)')
-  for (const el of [glyph, fold]) {
-    await expect(async () => {
-      await el.hover()
-      expect((await look(el)).color).toBe(accent)
-    }).toPass({ timeout: 5_000 })
-  }
+  await expect(async () => {
+    await glyph.hover()
+    expect((await look(glyph)).color).toBe(accent)
+  }).toPass({ timeout: 5_000 })
+  const tint = () => fold.evaluate((el) => getComputedStyle(el, '::after').backgroundColor)
+  const rested = await tint()
+  // Over the name, far from the arrow.
+  await expect(async () => {
+    await fold.locator('..').hover({ position: { x: 60, y: 18 } })
+    expect(await tint()).not.toBe(rested)
+  }).toPass({ timeout: 5_000 })
 })
 
 test.describe('on a phone', () => {

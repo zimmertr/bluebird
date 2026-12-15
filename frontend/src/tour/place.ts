@@ -1,5 +1,6 @@
 import type { TourSpot } from '../utils/tourSteps'
 import { clamp } from '../utils/numbers'
+import { scrollToShow } from '../utils/keepInView'
 
 /**
  * Where the tutorial card stands, as arithmetic over rectangles (#536). Pure,
@@ -286,10 +287,7 @@ export function scrollBlock(spot: TourSpot | undefined): ScrollBlock {
  * top edge winning for a target taller than the box.
  */
 export function scrollTopFor(block: ScrollBlock, target: Box, view: Box, current: number): number {
-  const above = target.top - view.top
-  const below = target.top + target.height - (view.top + view.height)
-  if (block === 'start') return Math.max(0, current + above)
-  if (above < 0) return Math.max(0, current + above)
-  if (below > 0) return Math.max(0, current + Math.min(above, below))
-  return current
+  if (block === 'start') return Math.max(0, current + target.top - view.top)
+  const span = (box: Box) => ({ top: box.top, bottom: box.top + box.height })
+  return Math.max(0, current + scrollToShow(span(view), span(target)))
 }

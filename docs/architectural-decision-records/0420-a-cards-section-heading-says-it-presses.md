@@ -24,7 +24,7 @@ Nielsen Norman Group's test of accordion icons (<https://www.nngroup.com/article
 - The mark is a 16px chevron in the strongest ink, in the ×'s 22px frame, which readers already press. It points as every dropdown's does, down while shut and up while open, on both cards.
 - The whole heading presses on both cards. A marker card's heading holds an (i) or a link, so it cannot be one button: its fold's button covers the row with a layer of its own, and the (i) and the link stand over that layer.
 - Under a pointer the row takes a 12% tint and the hand. The tint would take the summary to 3.71:1 and `Clear all` to 3.91:1 in dark, so each steps to its brighter ink while the heading is hovered.
-- The body slides over 150ms, the speed the card itself moves in, and not at all for a reader who asked for less motion.
+- The body slides over 150ms, the speed the card itself moves in, and not at all for a reader who asked for less motion. Only a press slides it: the tutorial scrolls to a section and lights it on the frame it opens one, so there the section stands whole at once.
 - A section opened by a press is kept in view as it grows, its heading first where it is taller than the card. Only the card's own scroller moves, never the map around it.
 - Destinations and Forecast still open on arrival and Metrics waits folded. With a mark that reads as a button, one shut section beside two open ones shows both states.
 
