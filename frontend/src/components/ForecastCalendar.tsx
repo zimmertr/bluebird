@@ -574,7 +574,7 @@ export default function ForecastCalendar({ selection, onChange, band, inline = f
   return (
     <>
       {/* Both arms of the control, named, in the shape this panel already uses
-          for a choice between two things — the same one the Hours row beneath it
+          for a choice between two things, the same one the Hours row beneath it
           and the ranking direction toggle wear.
 
           Neither arm is an action, which is why neither is a button. A filled

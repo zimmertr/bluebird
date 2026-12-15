@@ -172,12 +172,11 @@ describe('the Model and When sheets', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('opens the calendar in a sheet headed When', () => {
+  // The calendar is no menu on a phone: it stands in the tab (record 0429).
+  it('opens nothing from Dates', () => {
     render(<Forecast phone />)
+    expect(screen.getByRole('grid', { name: 'Forecast day' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Dates' }))
-    const sheet = screen.getByRole('dialog', { name: 'When' })
-    expect(within(sheet).getByRole('grid', { name: 'Forecast day' })).toBeTruthy()
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

@@ -3313,7 +3313,7 @@ export const CONTROLS_SHEET = {
    */
   tab: `h-11 border-y-2 border-transparent pb-1.5 text-sm font-bold whitespace-nowrap ${FOCUS_RING_INSET}`,
   tabOn: 'text-ink-strong border-b-accent-ink',
-  tabOff: 'text-ink-soft hover:text-ink',
+  tabOff: `text-ink-soft ${ACCENT.hoverText}`,
   /** The box the three tabs' panels share, one of them in it at a time. */
   panels: 'flex min-h-0 flex-1 flex-col',
   /** A tab's panel, which scrolls on its own and keeps its place while another is up. */
