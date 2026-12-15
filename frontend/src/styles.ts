@@ -624,7 +624,9 @@ export const POPUP_FACE = `ring-1 ring-edge ${RADIUS.surface} ${ELEVATION.overla
  *   label with no layer at its point: every corner the card's, and no rule
  *   or shade under it, since nothing stands below.
  * - `corner`: the head's top right, where a map card's × stands
- *   (`map.css`, 0.375rem in) and the controls card's theme button.
+ *   (`map.css`) and the controls card's theme button: 6px down and the
+ *   card's own side in, so the square stands over the sections' fold marks
+ *   and the fields' right edge (record 0421).
  * - `side`: 16px a side for the body, the head's title and the foot.
  * - `narrow`: a map card's 10px sides on a map under 412px wide, the map
  *   being a size container (`MAP_EDGE.publish`): there the ranked card is
@@ -641,7 +643,7 @@ export const CARD = {
   frame: POPUP_FACE,
   head: `${CARD_HEAD_BAND} rounded-t-xl`,
   headAlone: 'bg-heading-band rounded-xl',
-  corner: 'absolute top-1.5 right-1.5',
+  corner: 'absolute top-1.5 right-4',
   side: 'px-4',
   narrow: '@max-[412px]:px-2.5',
   narrowBleed: '@max-[412px]:-mx-2.5 @max-[412px]:px-2.5',
@@ -1180,8 +1182,8 @@ export const ICON_ACTION = `text-ink-faint ${ACCENT.hoverText}`
  * panel, a sheet, a card or a popup is a square. `map.css` draws the marker
  * popup's × in the same face, since MapLibre injects that button.
  */
-const FRAMED_BOX = `flex flex-shrink-0 items-center justify-center ${RADIUS.control} border border-frame bg-raised`
-const FRAMED_FACE = `${FRAMED_BOX} text-ink-soft`
+const FRAMED_FACE =
+  `flex flex-shrink-0 items-center justify-center ${RADIUS.control} border border-frame bg-raised text-ink-strong`
 
 /**
  * A press area of at least 24px whatever the box (WCAG 2.5.8), and 32px under
@@ -3138,7 +3140,7 @@ const SECTION_HOVER =
   "cursor-pointer after:absolute after:inset-0 after:transition-colors after:content-[''] hover:after:bg-lift/12"
 
 /** The fold's mark: a 16px chevron in the ×'s 22px frame, in the strongest ink. */
-const SECTION_MARK = `ml-auto size-5.5 ${FRAMED_BOX} text-ink-strong`
+const SECTION_MARK = `ml-auto size-5.5 ${FRAMED_FACE}`
 
 /**
  * A section in a desk's card (record 0363). Its heading is a 36px button

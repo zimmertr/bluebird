@@ -76,7 +76,7 @@
   --popup-glyph: var(--ui-ink-soft);
   --popup-glyph-hover: var(--ui-accent-ink);
   --popup-thumb: var(--ui-edge-lifted);
-  --popup-close: var(--ui-ink-soft);
+  --popup-close: var(--ui-ink-strong);
   --popup-close-hover: var(--ui-accent-ink);
   --popup-close-fill: var(--ui-raised);
   --popup-close-edge: var(--ui-frame);
@@ -511,32 +511,40 @@
    maplibre injects it, so there is no call site to style.
 
    `ICON_FRAMED` in styles.ts: a raised square with a frame, as every icon
-   button inside a surface is (TJ 2026-10-30), the soft ink at rest and the
-   accent under a pointer (record 0251). The vendor's own glyph is a bare character
-   pressed into the corner with no hit area, which is why the box is drawn
-   here at all.
+   button inside a surface is (TJ 2026-10-30), the strongest ink at rest and the
+   accent under a pointer (records 0251 and 0421). The vendor's own glyph is a bare
+   character pressed into the corner with no hit area, which is why the box is
+   drawn here at all, and why the character is set at no size: the glyph is
+   `IconClose`'s two strokes as a mask, so the × has the weight of the fold
+   marks under it whatever font the card is in.
 
-   `line-height: 1` matters. Without it the inherited line box pushes the glyph
-   off-centre inside the square; the 1px nudge below is the "×" character's
-   own bearing, which sits fractionally high in every font it is set in. */
+   A card's × stands the card's own side in from its edge, over those marks
+   (`--popup-close-side`, 16px, 10px on a map under 412px as `CARD.narrow`
+   is). A bare popup has no sides, so its × keeps to the corner. */
 .maplibregl-popup-close-button {
   position: absolute;
   top: 0.375rem;
-  right: 0.375rem;
+  right: var(--popup-close-side);
   display: flex;
   align-items: center;
   justify-content: center;
   width: 1.375rem;
   height: 1.375rem;
-  padding: 0 0 1px 0;
+  padding: 0;
   border: 1px solid var(--popup-close-edge);
   /* RADIUS.control's 6px (#825; record 0304), since the popup is the panel. */
   border-radius: 0.375rem;
   background: var(--popup-close-fill);
-  font-size: 1.125rem;
-  line-height: 1;
+  font-size: 0;
   color: var(--popup-close);
   transition: color 120ms;
+}
+.maplibregl-popup-close-button::after {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M6%206L18%2018M18%206L6%2018%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
 }
 
 .maplibregl-popup-close-button:hover,
@@ -547,8 +555,8 @@
 /* Coarse pointers get the 32px square every phone control draws, and the
    44px press every phone control has (`TAP` in styles.ts, records 0223 and
    0254): a rim inside its 1px edge, 30 + 14 across. The rim stops 6px out at
-   the top and the right, the button's own inset, so the press stays on the
-   card and does not reach the map past its corner. */
+   the top and the right, within the button's inset on every card, so the press
+   stays on the card and does not reach the map past its corner. */
 @media (hover: none) {
   .maplibregl-popup-close-button {
     width: 2rem;
@@ -563,26 +571,36 @@
 
 /* The button sits inside the content box, so the content keeps a lane clear
    for it or a long title runs underneath. The lane is the button's width, its
-   0.375rem inset and 0.25rem of air, one variable for every popup (record
-   0125), wider on a touch screen, where the button is 2.75rem square and
-   reaches past the title's line.
+   inset and 0.25rem of air, one variable for every popup (record 0125), wider
+   on a touch screen, where the button is 2rem square and its 1rem of air keeps
+   a title off the press round it.
 
    A card's button stands 8px off the × at both pointer sizes, the gap the
    results bar keeps between its groups (`gap-2`), so `Remove` and the ×
    read as two controls and stand as near as two controls do anywhere else
    (TJ, 2026-11-04). `--popup-action-clear` is what the button's slot adds to
    the lane's air to get there: 4px over the desk's 4, and 8px back out of
-   the touch lane's 16 (54 less the 32px × and its 6px inset), which leaves
+   the touch lane's 16, which leaves
    the ×'s 8px press rim meeting the button's edge rather than over it. */
 .maplibregl-popup {
-  --popup-close-lane: 2rem;
+  --popup-close-side: 0.375rem;
+  --popup-close-lane: calc(var(--popup-close-side) + 1.625rem);
   --popup-action-clear: 0.25rem;
 }
 
 @media (hover: none) {
   .maplibregl-popup {
-    --popup-close-lane: 3.375rem;
+    --popup-close-lane: calc(var(--popup-close-side) + 3rem);
     --popup-action-clear: -0.5rem;
+  }
+}
+
+.maplibregl-popup.popup-card {
+  --popup-close-side: 1rem;
+}
+@container (width < 412px) {
+  .maplibregl-popup.popup-card {
+    --popup-close-side: 0.625rem;
   }
 }
 

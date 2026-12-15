@@ -401,3 +401,4 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0418](0418-the-shared-window-line-stands-outside-the-tables-scroller.md) | The shared window line stands outside the table's scroller | 2026-12-15 | Accepted; amends 0367 | `components/` guide: `SharedWindowLine.tsx` |
 | [0419](0419-the-score-column-scrolls-with-the-metrics.md) | The score column scrolls with the metrics | 2026-12-15 | Accepted; amends 0397 | `components/` guide: `ResultsTable.tsx`; `STYLES.md` |
 | [0420](0420-a-cards-section-heading-says-it-presses.md) | A card's section heading says it presses | 2026-12-15 | Accepted; amends 0411, 0416, 0266 | `components/` guide: `PanelSection.tsx`; `STYLES.md` |
+| [0421](0421-the-corner-button-stands-over-the-fold-marks.md) | The corner button stands over the fold marks | 2026-12-15 | Accepted; amends 0416, 0369, 0420 | `STYLES.md` |

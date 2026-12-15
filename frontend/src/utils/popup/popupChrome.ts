@@ -1282,7 +1282,7 @@ export interface PopupCard {
  * The card draws its own padding (`map.css` zeroes MapLibre's for
  * `.popup-card`), so the band can run edge to edge and the grid can stand 10px
  * from both sides. The band keeps a lane on its right for the close button,
- * `--popup-close-lane` in `map.css`: 2rem, or 3.375rem on a touch screen. The
+ * `--popup-close-lane` in `map.css`: the ×, its inset and 4px of air, or 16 on a touch screen. The
  * body is `border-box` because the scroll cap sets its height from its
  * measured outer height (`capPopupBody`), and it scrolls sideways on a map
  * narrower than its grid.

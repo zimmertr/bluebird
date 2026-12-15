@@ -1914,10 +1914,11 @@ describe('tap targets', () => {
     expect(MENU_TRIGGER.square).toContain('before:size-6')
     // The theme button in the controls card's head, where a map card's ×
     // stands (record 0416): the ×'s face, 22px framed with a 16px glyph in
-    // the framed ink, 32px under a finger, with the same press.
+    // the framed ink, 32px under a finger, with the same press. That ink is the
+    // strongest, the fold marks' under it (record 0421).
     const theme = words(MENU_TRIGGER.header)
     expect(theme).toEqual(expect.arrayContaining(['before:size-6', 'touch:before:size-8']))
-    expect(theme).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8', '[&>svg]:size-4', 'text-ink-soft']))
+    expect(theme).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8', '[&>svg]:size-4', 'text-ink-strong']))
     for (const c of words(ICON_FRAMED.button).filter((w) => /^(size-|touch:size-|border|bg-|text-ink|rounded)/.test(w))) expect(theme).toContain(c)
   })
 
@@ -1985,11 +1986,31 @@ describe('tap targets', () => {
     const rem = (block: string, name: string) => Number(block.match(new RegExp(`--${name}: (-?[\\d.]+)rem;`))![1]) * 16
     const desk = mapCss.match(/\n\.maplibregl-popup \{([^}]*--popup-close-lane[^}]*)\}/)![1]
     const touch = mapCss.match(/@media \(hover: none\) \{\s*\.maplibregl-popup \{([^}]*)\}/)![1]
-    const close = mapCss.match(/\n\.maplibregl-popup-close-button \{[^}]*?right: ([\d.]+)rem;[^}]*?width: ([\d.]+)rem;/)!
+    const close = mapCss.match(/\n\.maplibregl-popup-close-button \{[^}]*?right: var\(--popup-close-side\);[^}]*?width: ([\d.]+)rem;/)!
     const touchWidth = Number(mapCss.match(/@media \(hover: none\) \{\s*\.maplibregl-popup-close-button \{\s*width: ([\d.]+)rem;/)![1]) * 16
-    const inset = Number(close[1]) * 16
-    const gap = (block: string, width: number) => rem(block, 'popup-close-lane') - width - inset + rem(block, 'popup-action-clear')
-    expect([gap(desk, Number(close[2]) * 16), gap(touch, touchWidth)]).toEqual([8, 8])
+    // The lane is the inset and the rest, so the inset drops out of the sum.
+    const past = (block: string) => Number(block.match(/--popup-close-lane: calc\(var\(--popup-close-side\) \+ ([\d.]+)rem\);/)![1]) * 16
+    const gap = (block: string, width: number) => past(block) - width + rem(block, 'popup-action-clear')
+    expect([gap(desk, Number(close[1]) * 16), gap(touch, touchWidth)]).toEqual([8, 8])
+  })
+
+  // The corner's square stands over the fold marks, the card's own side in
+  // from its edge, and is one button with them (record 0421): 22px, framed, a
+  // 16px glyph in the strongest ink, the ×'s strokes `IconClose`'s.
+  it("stands a card's corner button over its fold marks, in their look", () => {
+    const side = (recipe: string) => stepPx(recipe, 'px')
+    expect(stepPx(CARD.corner, 'right')).toBe(side(CARD.side))
+    const inset = (selector: RegExp) => Number(mapCss.match(selector)![1]) * 16
+    expect(inset(/\n\.maplibregl-popup\.popup-card \{\s*--popup-close-side: ([\d.]+)rem;/)).toBe(side(CARD.side))
+    expect(inset(/@container \(width < 412px\) \{\s*\.maplibregl-popup\.popup-card \{\s*--popup-close-side: ([\d.]+)rem;/)).toBe(10)
+    expect(CARD.narrow).toBe('@max-[412px]:px-2.5')
+    const face = (recipe: string) => words(recipe).filter((w) => /^(size-5\.5|border|border-frame|bg-raised|text-ink-strong|rounded-.*)$/.test(w)).sort()
+    expect(face(CARD_SECTION.mark)).toHaveLength(6)
+    expect(face(MENU_TRIGGER.header)).toEqual(face(CARD_SECTION.mark))
+    expect(mapCss).toContain('--popup-close: var(--ui-ink-strong);')
+    const glyph = mapCss.match(/\.maplibregl-popup-close-button::after \{([^}]*)\}/)![1]
+    expect(glyph).toMatch(/width: 1rem;\s*height: 1rem;/)
+    expect(decodeURIComponent(glyph)).toContain("stroke-width='2' stroke-linecap='round'><path d='M6 6L18 18M18 6L6 18'/>")
   })
 
   // The card's title row, its button and the × that MapLibre draws stand at

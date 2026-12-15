@@ -1,6 +1,6 @@
 # 0369. Every icon button is framed or a dismiss
 
-- Status: Accepted; supersedes the one close in 0222; amends 0257 (the panel header's buttons wear the frame again)
+- Status: Accepted; supersedes the one close in 0222; amends 0257 (the panel header's buttons wear the frame again); amended by the corner button stands over the fold marks, record [0421](0421-the-corner-button-stands-over-the-fold-marks.md)
 - Date: 2026-12-10
 - Decider: the maintainer (TJ), in the PR #1048 plan signed off on 2026-12-09 (feedback item 16): two icon-button roles, which buttons take which, a 16px glyph in a framed button and 12px in a dismiss, each glyph drawn once, a press of at least 24px, the three exceptions, and a lint rule. Claude chose the details below the line marked as such
 - Issues and PRs: PR #1048

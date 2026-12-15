@@ -1,6 +1,6 @@
 # 0420. A card's section heading says it presses
 
-- Status: Accepted; amends [0411](0411-the-cards-section-headings-wear-the-marker-cards.md), [0416](0416-one-card-anatomy-for-the-controls-and-the-map.md) (the heading's size and its mark) and [0266](0266-every-card-is-a-stack-of-foldable-layer-sections.md) (the chevron's direction and what presses)
+- Status: Accepted; amends [0411](0411-the-cards-section-headings-wear-the-marker-cards.md), [0416](0416-one-card-anatomy-for-the-controls-and-the-map.md) (the heading's size and its mark) and [0266](0266-every-card-is-a-stack-of-foldable-layer-sections.md) (the chevron's direction and what presses); amended by the corner button stands over the fold marks, record [0421](0421-the-corner-button-stands-over-the-fold-marks.md)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on 2026-12-15 in PR #1048: it was not obvious that Destinations, Forecast and Metrics fold, because the chevrons were subtle, two sections open on arrival beside one that is shut, and the headings were set like labels. He asked for ideas, and chose from an interactive lab: the framed mark, with a 14px name
 - Issues and PRs: PR #1048
