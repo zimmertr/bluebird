@@ -3174,10 +3174,11 @@ describe('the Analyze split', () => {
   // Both halves are edged in the run half's fill, so neither looks smaller
   // (record 0426), the count half's fading with a greyed run half to the same
   // 40%; and 1px of the shell's surface parts them, lit or not (TJ,
-  // 2026-12-11).
+  // 2026-12-11), drawn inside the edge, which a gap between the halves cut.
   it("edges both halves in the run half's fill, greyed with it, a hairline apart", () => {
     for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
-      expect(tokens(shell)).toContain('gap-px')
+      expect(shell).not.toMatch(/(^|\s)gap-/)
+      expect(tokens(shell)).toContain('bg-floating')
       expect(tokens(shell)).not.toContain('border')
     }
     for (const run of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.runFab]) {
@@ -3186,6 +3187,9 @@ describe('the Analyze split', () => {
     for (const count of [ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.countFab]) {
       expect(tokens(count)).toEqual(expect.arrayContaining(['border', 'border-l-0', 'border-accent']))
       expect(tokens(count)).not.toContain('border-edge')
+      expect(tokens(count)).toEqual(
+        expect.arrayContaining(['relative', 'before:absolute', 'before:inset-y-0', 'before:left-0', 'before:w-px', 'before:bg-floating']),
+      )
       const fade = BLOCKED.match(/opacity-(\d+)/)![1]
       expect(DISABLED).toContain(`disabled:opacity-${fade}`)
       for (const off of ['peer-aria-disabled/run', 'peer-disabled/run']) {

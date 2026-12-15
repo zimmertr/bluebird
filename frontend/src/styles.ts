@@ -2329,11 +2329,11 @@ export const MAP_FAB_SLOT = `absolute right-4 ${LAYER.mapControls}`
 
 // The split's shell at either width: the chips' floating surface, the halves
 // clipped to its corners so a focus ring is drawn inside them
-// (`FOCUS_RING_INSET`), and 1px of that surface between them, the hairline
-// that parts the run half from the count half lit or not. Each half draws its
-// own edge, and both in the run half's fill (record 0426): the accent the
+// (`FOCUS_RING_INSET`). The halves touch, so the edge runs across the seam
+// unbroken, and the hairline that parts them lit or not is the count half's,
+// inside that edge (`SPLIT_COUNT_STATE`). Each half draws its own edge, and both in the run half's fill (record 0426): the accent the
 // whole height a lit chip is (TJ, 2026-12-11), so neither half looks smaller.
-const SPLIT_SHELL = 'relative flex flex-shrink-0 items-stretch gap-px overflow-hidden bg-floating'
+const SPLIT_SHELL = 'relative flex flex-shrink-0 items-stretch overflow-hidden bg-floating'
 
 // The run half's edge, its own fill's colour, so the accent reaches the
 // outside of the split; alone, with no count beside it, it closes its right
@@ -2345,8 +2345,12 @@ const SPLIT_RUN_EDGE = 'peer/run border border-r-0 border-accent last-of-type:bo
 // left side, and a named group the mark reads to turn the fill's label colour
 // while the half is lit (`MESSAGE_MARK.count`). While the run half is greyed
 // (`BLOCKED`, `DISABLED`) the edge fades to the same 40% over the same shell,
-// and lit it is the whole accent again, as its own fill is.
+// and lit it is the whole accent again, as its own fill is. `before:` is the
+// hairline, 1px of the shell's surface down the half's left side: an absolute
+// box is laid out inside the border, so it stops at the edge above and below
+// rather than cutting it (record 0426).
 const SPLIT_COUNT_STATE =
+  `relative before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-floating before:content-[''] ` +
   `group/count border border-l-0 border-accent transition-colors ${ACCENT.hoverText} aria-expanded:bg-accent ` +
   `aria-expanded:text-on-fill peer-aria-disabled/run:not-aria-expanded:border-accent/40 ` +
   `peer-disabled/run:not-aria-expanded:border-accent/40 ${FOCUS_RING_INSET}`
@@ -2383,12 +2387,12 @@ export const ANALYZE_SPLIT = {
     `${CONTROL_SIZE} font-semibold px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} transition-colors ` +
     `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET}`,
   countChip:
-    `${CONTROL_SIZE} flex items-center gap-1.5 pl-2.5 pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+    `${CONTROL_SIZE} flex items-center gap-1.5 pl-[11px] pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
   fab: `${SPLIT_SHELL} h-14 ${RADIUS.pill} ${ELEVATION.overlay}`,
   runFab:
     `relative ${TEXT.cta} px-5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} transition-[color,background-color] ` +
     `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ${MAP_FAB_PRESSED}`,
-  countFab: `${TEXT.cta} flex items-center gap-2 px-4 rounded-r-full tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+  countFab: `${TEXT.cta} flex items-center gap-2 pl-[17px] pr-4 rounded-r-full tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
   words: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
   wordHidden: 'invisible',
   chevron: '-mr-1',
