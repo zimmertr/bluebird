@@ -1913,8 +1913,8 @@ describe('tap targets', () => {
       expect(w).toEqual(expect.arrayContaining(['before:left-1/2', 'before:top-1/2', 'before:-translate-x-1/2', 'before:-translate-y-1/2']))
     }
     expect(MENU_TRIGGER.square).toContain('before:size-6')
-    // The theme button wears the role as it is, in the corner a map card's ×
-    // stands in (records 0416 and 0422).
+    // The theme button wears the role as it is, at the end of the footer
+    // (records 0422 and 0423).
     expect(themeButtonSource).toContain('className={ICON_FRAMED.button}')
   })
 
@@ -1990,12 +1990,13 @@ describe('tap targets', () => {
     expect([gap(desk, Number(close[1]) * 16), gap(touch, touchWidth)]).toEqual([8, 8])
   })
 
-  // The corner's square stands over the fold marks, the card's own side in
-  // from its edge, and is one button with them (record 0421): 22px, framed, a
+  // A map card's × stands over the fold marks, the card's own side in from
+  // its edge, and the controls card's theme button under them, on the foot's
+  // side (record 0423). Each is one button with them (record 0421): 22px, framed, a
   // 16px glyph in the strongest ink, the ×'s strokes `IconClose`'s.
   it("stands a card's corner button over its fold marks, in their look", () => {
     const side = (recipe: string) => stepPx(recipe, 'px')
-    expect(stepPx(CARD.corner, 'right')).toBe(side(CARD.side))
+    expect(side(CARD.foot)).toBe(side(CARD.side))
     const inset = (selector: RegExp) => Number(mapCss.match(selector)![1]) * 16
     expect(inset(/\n\.maplibregl-popup\.popup-card \{\s*--popup-close-side: ([\d.]+)rem;/)).toBe(side(CARD.side))
     expect(inset(/@container \(width < 412px\) \{\s*\.maplibregl-popup\.popup-card \{\s*--popup-close-side: ([\d.]+)rem;/)).toBe(10)

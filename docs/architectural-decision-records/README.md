@@ -403,3 +403,4 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0420](0420-a-cards-section-heading-says-it-presses.md) | A card's section heading says it presses | 2026-12-15 | Accepted; amends 0411, 0416, 0266 | `components/` guide: `PanelSection.tsx`; `STYLES.md` |
 | [0421](0421-the-corner-button-stands-over-the-fold-marks.md) | The corner button stands over the fold marks | 2026-12-15 | Accepted; amends 0416, 0369, 0420 | `STYLES.md` |
 | [0422](0422-the-theme-button-swaps-light-and-dark.md) | The theme button swaps light and dark | 2026-12-15 | Accepted; supersedes 0303 in part | Root `CLAUDE.md`; `components/` guide: `ThemeButton.tsx`; `hooks/` guide: `useTheme.ts`; `STYLES.md`; `USAGE.md` |
+| [0423](0423-the-theme-button-ends-the-footer-at-both-widths.md) | The theme button ends the footer at both widths | 2026-12-15 | Accepted; amends 0416, 0421 | `components/` guide: `PanelFooter.tsx`, `ThemeButton.tsx`; `STYLES.md`; `USAGE.md` |

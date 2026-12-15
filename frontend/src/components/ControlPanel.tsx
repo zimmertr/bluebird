@@ -93,7 +93,7 @@ interface Props {
   onAutoAnalyze: (step: Exclude<AutoAnalyzeStep, 'wait'>) => void
   onTutorial: () => void
   tutorialWaits?: boolean
-  /** The theme button: in a desk's head where a map card's × stands, and at the end of a phone's footer (record 0416). */
+  /** The theme button, at the end of the footer (record 0423). */
   theme?: ReactNode
   maxLimit: number
   // Live polygon-area gate from /api/capabilities, same contract as maxLimit
@@ -192,9 +192,8 @@ export default function ControlPanel({
 
   // At a desk the footer is fixed under the scrolling body; on a phone it is
   // the body's last child (#696; record 0141).
-  // The theme button stands in a desk's head, where a map card's × does
-  // (record 0416), and ends a phone's footer, whose sheet's head holds Done.
-  const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} theme={phone ? theme : undefined} />
+  // The theme button ends it at either width (record 0423).
+  const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} theme={theme} />
 
   // A shut card draws nothing; its parts stay mounted. Each hidden part is
   // inert too, which is how the focus hand-off knows a control inside can no
@@ -213,8 +212,8 @@ export default function ControlPanel({
       {/* Header, at a desk: a phone's sheet carries its own (`AppDrawer`). */}
       {!phone && (
         // The map card's head band, its corners the card's (`CARD.head`,
-        // record 0416), with the theme button where a map card's × stands.
-        <div inert={shut} className={shut ? 'hidden' : `relative ${CARD.head} flex flex-shrink-0`}>
+        // record 0416), with the app's name and nothing else.
+        <div inert={shut} className={shut ? 'hidden' : `${CARD.head} flex flex-shrink-0`}>
           <img
             src={logoUrl}
             alt=""
@@ -226,7 +225,6 @@ export default function ControlPanel({
             <h1 className={TEXT.appTitle}>Bluebird Forecast</h1>
             <p className={TEXT.caption}>Weather Window Finder</p>
           </div>
-          <div className={CARD.corner}>{theme}</div>
         </div>
       )}
 

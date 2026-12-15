@@ -206,7 +206,7 @@ export default function AppDrawer({
   // itself, as a menu sheet does.
   const cardRef = useRef<HTMLElement>(null)
   const closing = useExit(open && isDesktop, cardRef, returnRef ?? cardRef)
-  // In a desk's head and at the end of a phone's footer (record 0416).
+  // At the end of the panel's footer (record 0423).
   const themeButton = <ThemeButton theme={theme} onToggle={onToggleTheme} />
   const panel = (
     <ControlPanel

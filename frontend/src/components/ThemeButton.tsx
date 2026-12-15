@@ -3,9 +3,8 @@ import { ICON_FRAMED } from '../styles'
 import type { Theme } from '../utils/viewPrefs'
 
 /**
- * The theme switch (#706, #843; record 0422): the framed button in the top
- * right corner of a desk's controls card, where a map card's × stands, and at
- * the end of a phone's footer. A press swaps dark and light. Until one, the
+ * The theme switch (#706, #843; record 0422): the framed button at the
+ * end of the panel's footer (record 0423). A press swaps dark and light. Until one, the
  * app wears the device's own setting (`useTheme`).
  *
  * It wears the glyph of the theme on screen, a sun or a moon, and its name

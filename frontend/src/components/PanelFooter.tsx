@@ -11,17 +11,17 @@ interface Props {
   // A phone, where the footer is the last thing in the Controls sheet's
   // scrolling body, under the rule the sheet's stack draws between sections.
   phone?: boolean
-  /** A phone's theme button, at the row's end; a desk's stands in the card's head (record 0416). */
+  /** The theme button, at the row's end (record 0423). */
   theme?: ReactNode
 }
 
 /**
- * The panel's footer: the four document links, and on a phone the theme
- * menu at the row's end. Analyze and its messages stand on the map at either
+ * The panel's footer: the four document links, and the theme button at the
+ * row's end. Analyze and its messages stand on the map at either
  * width (`AnalyzeSplit`, record 0377), so the panel ends in the pages a
  * reader may want beside it. At a desk it is the card's foot (`CARD.foot`,
- * record 0416), as a map card's is, and the theme stands in the card's head
- * where a map card's × does.
+ * record 0416), as a map card's is, so its side puts the button under the
+ * sections' fold marks.
  */
 export default function PanelFooter({ onTutorial, tutorialWaits = false, phone = false, theme }: Props) {
   // A plain click starts the tour over this page; a modified click or a

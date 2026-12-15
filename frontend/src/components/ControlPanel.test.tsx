@@ -481,14 +481,17 @@ describe('in a desk\'s card', () => {
     ...over,
   })
 
-  // The head is a map card's: its band, and the theme button where a map
-  // card's × stands (record 0416). The footer is the card's foot.
-  it("heads the card as a map card is headed, the theme in the ×'s corner", () => {
+  // The head is a map card's band with the app's name alone (record 0416).
+  // The footer is the card's foot, and the theme button ends it (record 0423).
+  it("heads the card as a map card is headed, and ends its foot with the theme", () => {
     render(<Panel card={card(['destinations'])} theme={<button type="button">Theme</button>} />)
     const theme = screen.getByRole('button', { name: 'Theme' })
-    expect(theme.parentElement!.className).toBe(CARD.corner)
-    expect(theme.parentElement!.parentElement!.className).toBe(`relative ${CARD.head} flex flex-shrink-0`)
-    expect(screen.getByRole('link', { name: 'Terms' }).closest('div')!.className).toContain(CARD.foot)
+    const header = screen.getByRole('heading', { name: 'Bluebird Forecast' }).parentElement!.parentElement!
+    expect(header.className).toBe(`${CARD.head} flex flex-shrink-0`)
+    expect(header.querySelector('button')).toBeNull()
+    const foot = screen.getByRole('link', { name: 'Terms' }).closest('div')!
+    expect(foot.className).toContain(CARD.foot)
+    expect(foot.lastElementChild).toBe(theme)
   })
 
   it('shows the open sections and the others as their summary line', () => {

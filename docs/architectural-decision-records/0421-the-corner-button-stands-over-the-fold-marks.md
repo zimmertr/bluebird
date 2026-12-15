@@ -1,6 +1,6 @@
 # 0421. The corner button stands over the fold marks
 
-- Status: Accepted; amends [0416](0416-one-card-anatomy-for-the-controls-and-the-map.md) (where a card's corner button stands), [0369](0369-two-icon-button-roles.md) (the framed button's ink) and [0420](0420-a-cards-section-heading-says-it-presses.md)
+- Status: Accepted; amends [0416](0416-one-card-anatomy-for-the-controls-and-the-map.md) (where a card's corner button stands), [0369](0369-two-icon-button-roles.md) (the framed button's ink) and [0420](0420-a-cards-section-heading-says-it-presses.md); amended by the theme button ending the footer at both widths, record [0423](0423-the-theme-button-ends-the-footer-at-both-widths.md)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on 2026-12-15 in PR #1048: the theme button did not line up with the fold arrows under it. Asked how to fix it, he chose to move the corner in, with the arrows' size, colour and ink
 - Issues and PRs: PR #1048

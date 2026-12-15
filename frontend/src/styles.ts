@@ -623,11 +623,10 @@ export const POPUP_FACE = `ring-1 ring-edge ${RADIUS.surface} ${ELEVATION.overla
  * - `headAlone`: the head band of a card that is its head alone, a map
  *   label with no layer at its point: every corner the card's, and no rule
  *   or shade under it, since nothing stands below.
- * - `corner`: the head's top right, where a map card's × stands
- *   (`map.css`) and the controls card's theme button: 6px down and the
- *   card's own side in, so the square stands over the sections' fold marks
- *   and the fields' right edge (record 0421).
- * - `side`: 16px a side for the body, the head's title and the foot.
+ * - `side`: 16px a side for the body, the head's title and the foot. A map
+ *   card's × stands the same 16px in (`--popup-close-side` in `map.css`), and
+ *   the controls card's theme button ends its foot there, so each stands in
+ *   line with the sections' fold marks (records 0421 and 0423).
  * - `narrow`: a map card's 10px sides on a map under 412px wide, the map
  *   being a size container (`MAP_EDGE.publish`): there the ranked card is
  *   the map less 10px a side, and 16px sides would leave its grid 308px on
@@ -643,7 +642,6 @@ export const CARD = {
   frame: POPUP_FACE,
   head: `${CARD_HEAD_BAND} rounded-t-xl`,
   headAlone: 'bg-heading-band rounded-xl',
-  corner: 'absolute top-1.5 right-4',
   side: 'px-4',
   narrow: '@max-[412px]:px-2.5',
   narrowBleed: '@max-[412px]:-mx-2.5 @max-[412px]:px-2.5',
