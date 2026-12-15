@@ -24,7 +24,7 @@ describe('the theme before the first paint (#706)', () => {
   })
 
   // The stored choice wins, and with none stored (or a value no build wrote)
-  // the device's own setting decides, as `readThemeChoice` and `useTheme` do
+  // the device's own setting decides, as `readTheme` and `useTheme` do
   // (#843). The script is run, with a stand-in storage, root and media query,
   // rather than read: a pattern over its text cannot tell `=== 'light'` from
   // `=== 'light' || true`.

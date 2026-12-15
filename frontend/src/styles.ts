@@ -3034,18 +3034,6 @@ export const PANEL_HEADER = {
 } as const
 
 /**
- * The face of the theme menu's trigger, in the controls card's head where a
- * map card's × stands (`CARD.corner`; the maintainer, 2026-12-11; record
- * 0416), and the face of that ×: the framed role (record 0369) at 22px, 32px
- * under a finger, its glyph 16px in the framed ink, as `ICON_FRAMED.button`
- * draws the app's own ×. It stood at the end of the footer at 24px with the
- * links' 14px glyph until then (record 0407). `PRESS_24` keeps the press 24px
- * on a mouse and 32 under a finger, and its `relative` holds the words the
- * button hides for a screen reader inside it.
- */
-const HEADER_FACE = `${FRAMED_FACE} size-5.5 touch:size-8 [&>svg]:size-4 ${PRESS_24}`
-
-/**
  * Movement that answers a reader's action, at two speeds, and stops where
  * they asked their system for less (#687, #714; record 0202).
  *
@@ -3705,13 +3693,6 @@ export const MENU_TRIGGER = {
    * inside it is the glyph.
    */
   square: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 ${TRIGGER_STATE}`,
-  /**
-   * The theme menu's trigger (#843): the footer's framed button
-   * (`HEADER_FACE`), wearing the chosen theme's glyph, and the one trigger's
-   * states, so it lights while its menu is out as every trigger does. It
-   * wears no chevron: its glyph says what it holds.
-   */
-  header: `${HEADER_FACE} ${TRIGGER_STATE}`,
 } as const
 
 /**
@@ -3736,7 +3717,6 @@ export const MENU_CHEVRON = {
   field: ICON_ADORNMENT,
   segment: ICON_ADORNMENT,
   square: '',
-  header: '',
 } as const
 
 // A row's shape in any menu: 6px in from the list's 4px, so its words stand
@@ -3783,9 +3763,6 @@ const MENU_ROW = 'rounded px-1.5 py-0.5 whitespace-nowrap'
  *   link inside it (Removed rows), which lights on its own.
  * - `option`: a row a reader picks, at the control type, 20px apart.
  * - `active`: the row under the pointer or the arrow keys, in the raised fill.
- * - `glyphRow`: an `option` that leads with its glyph, the theme menu's
- *   (#843), 8px from its word, so a reader learns which glyph the trigger
- *   wears for which choice.
  * - `current`: the value a list that replaced a select holds, set semibold
  *   the way the model list sets its ranking model. No check mark: the weight
  *   says it, and a mark would take a column from every row.
@@ -3824,7 +3801,6 @@ export const MENU = {
   hover: 'hover:bg-raised',
   current: 'font-semibold',
   heading: `${TEXT.caption} font-semibold`,
-  glyphRow: 'flex items-center gap-2',
   description: `${MICRO_SIZE} italic text-ink-soft`,
   foot: `border-t ${SURFACE_DIVIDER} px-2.5 py-2`,
   divider: `-mx-1 my-1 border-t ${SURFACE_DIVIDER}`,

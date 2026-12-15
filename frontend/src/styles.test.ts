@@ -221,6 +221,7 @@ import phoneFootSource from './components/PhoneFoot.tsx?raw'
 import mapStageSource from './components/MapStage.tsx?raw'
 import appDrawerSource from './components/AppDrawer.tsx?raw'
 import panelSectionSource from './components/PanelSection.tsx?raw'
+import themeButtonSource from './components/ThemeButton.tsx?raw'
 import analysisOverlaySource from './components/AnalysisOverlay.tsx?raw'
 import resultsPanelsSource from './components/ResultsPanels.tsx?raw'
 import forecastCalendarSource from './components/ForecastCalendar.tsx?raw'
@@ -1881,9 +1882,9 @@ describe('tap targets', () => {
   // A round or square button draws its own box, so `TAP.action`'s 44px width
   // would stretch it into a capsule or a bar: it stays as wide as it is tall.
   it('keeps a round or square button as wide as it is tall', () => {
-    expect(MENU_TRIGGER.header).not.toContain(TAP.action)
-    expect(MENU_TRIGGER.header).not.toMatch(/touch:(min-)?[hw]-/)
-    expect(words(MENU_TRIGGER.header)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
+    expect(ICON_FRAMED.button).not.toContain(TAP.action)
+    expect(ICON_FRAMED.button).not.toMatch(/touch:(min-)?[hw]-/)
+    expect(words(ICON_FRAMED.button)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
     expect(TRANSPORT_PLAY).not.toContain('min-w')
     expect(TRANSPORT_PLAY.split(' ')).toEqual(expect.arrayContaining(['h-7', 'w-7', 'touch:h-8', 'touch:w-8']))
     // The speed beside it stands as tall on every key, at one snug width that
@@ -1912,14 +1913,9 @@ describe('tap targets', () => {
       expect(w).toEqual(expect.arrayContaining(['before:left-1/2', 'before:top-1/2', 'before:-translate-x-1/2', 'before:-translate-y-1/2']))
     }
     expect(MENU_TRIGGER.square).toContain('before:size-6')
-    // The theme button in the controls card's head, where a map card's ×
-    // stands (record 0416): the ×'s face, 22px framed with a 16px glyph in
-    // the framed ink, 32px under a finger, with the same press. That ink is the
-    // strongest, the fold marks' under it (record 0421).
-    const theme = words(MENU_TRIGGER.header)
-    expect(theme).toEqual(expect.arrayContaining(['before:size-6', 'touch:before:size-8']))
-    expect(theme).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8', '[&>svg]:size-4', 'text-ink-strong']))
-    for (const c of words(ICON_FRAMED.button).filter((w) => /^(size-|touch:size-|border|bg-|text-ink|rounded)/.test(w))) expect(theme).toContain(c)
+    // The theme button wears the role as it is, in the corner a map card's ×
+    // stands in (records 0416 and 0422).
+    expect(themeButtonSource).toContain('className={ICON_FRAMED.button}')
   })
 
   // A framed button stands by itself in a raised square with a frame; a
@@ -1927,7 +1923,7 @@ describe('tap targets', () => {
   // first and 12 in the second, and each is drawn by `IconClose` at the
   // role's step, never a size of its own.
   it('draws the framed role as a raised square and the dismiss role bare', () => {
-    for (const recipe of [ICON_FRAMED.button, MENU_TRIGGER.square, MENU_TRIGGER.header]) {
+    for (const recipe of [ICON_FRAMED.button, MENU_TRIGGER.square]) {
       expect(words(recipe)).toEqual(expect.arrayContaining(['border', 'border-frame', 'bg-raised', RADIUS.control]))
     }
     expect(words(ICON_FRAMED.button)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
@@ -2006,7 +2002,7 @@ describe('tap targets', () => {
     expect(CARD.narrow).toBe('@max-[412px]:px-2.5')
     const face = (recipe: string) => words(recipe).filter((w) => /^(size-5\.5|border|border-frame|bg-raised|text-ink-strong|rounded-.*)$/.test(w)).sort()
     expect(face(CARD_SECTION.mark)).toHaveLength(6)
-    expect(face(MENU_TRIGGER.header)).toEqual(face(CARD_SECTION.mark))
+    expect(face(ICON_FRAMED.button)).toEqual(face(CARD_SECTION.mark))
     expect(mapCss).toContain('--popup-close: var(--ui-ink-strong);')
     const glyph = mapCss.match(/\.maplibregl-popup-close-button::after \{([^}]*)\}/)![1]
     expect(glyph).toMatch(/width: 1rem;\s*height: 1rem;/)
@@ -4781,12 +4777,11 @@ describe('the one menu', () => {
   // Three trigger shapes, on purpose (TJ, 2026-10-20: "Three shapes,
   // recorded"): a pill on the map, a field in the panel, a button in the
   // results bar's group. Everything else is the one menu. The segment and the
-  // square came with the chart's picker (#499), the header's round button
-  // with the theme menu (#843), the tile with Search by list (record 0355),
-  // and the lead with a desk's controls button in the search pill (PR 1048),
-  // each the look of what it stands beside.
+  // square came with the chart's picker (#499), the tile with Search by list
+  // (record 0355), and the lead with a desk's controls button in the search
+  // pill (PR 1048), each the look of what it stands beside.
   it('keeps the trigger shapes and no more', () => {
-    expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'header', 'lead', 'segment', 'square', 'tile'])
+    expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'lead', 'segment', 'square', 'tile'])
     expect(MENU_TRIGGER.tile).toBe(DESTINATION_ADD.tile)
     expect(sizes(MENU_TRIGGER.chip)).toEqual([CONTROL_SIZE])
     expect(MENU_TRIGGER.bar).toBe(ACTION_ITEM)

@@ -11,7 +11,7 @@ interface Props {
   // A phone, where the footer is the last thing in the Controls sheet's
   // scrolling body, under the rule the sheet's stack draws between sections.
   phone?: boolean
-  /** A phone's theme menu, at the row's end; a desk's stands in the card's head (record 0416). */
+  /** A phone's theme button, at the row's end; a desk's stands in the card's head (record 0416). */
   theme?: ReactNode
 }
 

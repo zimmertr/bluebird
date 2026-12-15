@@ -6,11 +6,11 @@ import {
   THEME_KEY,
   hasWelcomed,
   readStarredLists,
-  readThemeChoice,
+  readTheme,
   readViewPrefs,
   setWelcomed,
   writeStarredLists,
-  writeThemeChoice,
+  writeTheme,
   writeViewPrefs,
 } from './viewPrefs'
 
@@ -404,7 +404,7 @@ describe('a storage that will not answer', () => {
     })
     try {
       expect(hasWelcomed()).toBe(false)
-      expect(readThemeChoice()).toBe('system')
+      expect(readTheme()).toBeNull()
       expect(readViewPrefs()).toEqual({
         modeChosen: null,
         columns: null,
@@ -418,7 +418,7 @@ describe('a storage that will not answer', () => {
       })
       expect(() => writeViewPrefs({ modeChosen: 'both' })).not.toThrow()
       expect(() => setWelcomed()).not.toThrow()
-      expect(() => writeThemeChoice('light')).not.toThrow()
+      expect(() => writeTheme('light')).not.toThrow()
     } finally {
       delete (globalThis as { localStorage?: unknown }).localStorage
       if (own) Object.defineProperty(globalThis, 'localStorage', own)
@@ -437,35 +437,35 @@ describe('the theme (#706, #843)', () => {
     expect(THEME_KEY).not.toBe(VIEW_KEY)
   })
 
-  it('reads System when nothing is stored, so the device decides', () => {
+  it('reads none when nothing is stored, so the device decides', () => {
     vi.stubGlobal('localStorage', fakeStorage())
-    expect(readThemeChoice()).toBe('system')
+    expect(readTheme()).toBeNull()
   })
 
-  it('reads a stored light or dark, and System on anything else', () => {
+  it('reads a stored light or dark, and none on anything else', () => {
     vi.stubGlobal('localStorage', fakeStorage({ [THEME_KEY]: 'light' }))
-    expect(readThemeChoice()).toBe('light')
+    expect(readTheme()).toBe('light')
     vi.stubGlobal('localStorage', fakeStorage({ [THEME_KEY]: 'dark' }))
-    expect(readThemeChoice()).toBe('dark')
+    expect(readTheme()).toBe('dark')
     vi.stubGlobal('localStorage', fakeStorage({ [THEME_KEY]: 'sepia' }))
-    expect(readThemeChoice()).toBe('system')
+    expect(readTheme()).toBeNull()
   })
 
-  it('stores light and dark by name and forgets the key on System, leaving the view object alone', () => {
+  it('stores light and dark by name and forgets the key on none, leaving the view object alone', () => {
     const storage = withStored({ legendOpen: true })
-    writeThemeChoice('light')
+    writeTheme('light')
     expect(storage.getItem(THEME_KEY)).toBe('light')
-    writeThemeChoice('dark')
+    writeTheme('dark')
     expect(storage.getItem(THEME_KEY)).toBe('dark')
-    writeThemeChoice('system')
+    writeTheme(null)
     expect(storage.getItem(THEME_KEY)).toBeNull()
     expect(stored(storage)).toEqual({ legendOpen: true })
   })
 
-  it('answers System and does not throw when there is no storage, or it refuses', () => {
+  it('answers none and does not throw when there is no storage, or it refuses', () => {
     vi.stubGlobal('localStorage', undefined)
-    expect(readThemeChoice()).toBe('system')
-    expect(() => writeThemeChoice('light')).not.toThrow()
+    expect(readTheme()).toBeNull()
+    expect(() => writeTheme('light')).not.toThrow()
     vi.stubGlobal('localStorage', {
       getItem: () => {
         throw new Error('denied')
@@ -477,9 +477,9 @@ describe('the theme (#706, #843)', () => {
         throw new Error('denied')
       },
     })
-    expect(readThemeChoice()).toBe('system')
-    expect(() => writeThemeChoice('dark')).not.toThrow()
-    expect(() => writeThemeChoice('system')).not.toThrow()
+    expect(readTheme()).toBeNull()
+    expect(() => writeTheme('dark')).not.toThrow()
+    expect(() => writeTheme(null)).not.toThrow()
   })
 })
 

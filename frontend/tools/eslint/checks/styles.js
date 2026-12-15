@@ -1101,11 +1101,11 @@ export const STYLES = [
     ],
   },
   {
-    // The theme is the header menu's (#706, #843; records 0158 and 0303):
-    // the reader's choice, or the device's setting while they choose System,
+    // The theme is the theme button's (#706, #843; records 0158 and 0422):
+    // the reader's last press, or the device's setting until there is one,
     // and either way one attribute on the root that every colour reads.
     // Tailwind's dark variant is a prefers-color-scheme query, so a class
-    // wearing it paints by the device under a menu that may say the
+    // wearing it paints by the device under a button that may say the
     // opposite, and a matchMedia on the same query does the same in script.
     // useTheme.ts is the one module that asks the device, and it answers by
     // writing the attribute. A colour that differs by theme is a token in

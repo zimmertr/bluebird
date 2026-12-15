@@ -107,10 +107,10 @@ body {
    styles.ts paints a semantic token below rather than a palette step, so a
    theme is a second set of values for the same names and no role is spelled
    twice. Light applies only under `data-theme="light"` on the root, which
-   `useTheme` writes from the reader's choice or, while they choose System,
-   the device's setting (#843, record 0303), and `public/theme.js` before the
+   `useTheme` writes from the theme button's last press or, with none, the
+   device's setting (#843, records 0303 and 0422), and `public/theme.js` before the
    first paint. Nothing here reads the device itself: the attribute is the
-   one truth, so a chosen dark holds on a light device.
+   one truth, so a pressed dark holds on a light device.
 
    Dark values are Tailwind's own variables, so the dark theme is the palette
    it always painted, step for step, and every ratio `styles.test.ts` pins for

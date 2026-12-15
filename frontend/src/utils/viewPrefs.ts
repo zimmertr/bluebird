@@ -54,13 +54,6 @@ export const CAPABILITIES_KEY = 'bluebird_forecast_capabilities'
 /** The two themes the app paints in (#706). */
 export type Theme = 'dark' | 'light'
 
-/**
- * What the reader chose in the theme menu (#843): one of the two themes, or
- * the device's own setting, which is the default and is what a browser that
- * never chose follows.
- */
-export type ThemeChoice = 'system' | Theme
-
 /** Which views the results area shows: chart-only, table-only, or both. */
 export type ResultsMode = 'chart' | 'table' | 'both'
 
@@ -284,29 +277,29 @@ export function setWelcomed(): void {
 }
 
 /**
- * The theme this browser chose, or `system` when it never chose one (#843).
- * Anything else in the key, a value no build wrote included, reads as
- * `system` too.
+ * The theme this browser holds over its device's, or null while it follows
+ * the device (#843). Anything else in the key, a value no build wrote
+ * included, reads as null too.
  */
-export function readThemeChoice(): ThemeChoice {
+export function readTheme(): Theme | null {
   try {
     const stored = localStorage.getItem(THEME_KEY)
-    return stored === 'light' || stored === 'dark' ? stored : 'system'
+    return stored === 'light' || stored === 'dark' ? stored : null
   } catch {
-    return 'system'
+    return null
   }
 }
 
 /**
- * Record the choice. Dark and light are stored by name, because since #843
- * the absence means "follow the device" rather than dark; `system` removes
- * the key, so a browser that went back to following the device keeps
- * nothing, which is what the privacy page's account of this key says.
+ * Record the theme. Dark and light are stored by name, because since #843
+ * the absence means "follow the device" rather than dark; null removes the
+ * key, so a browser that went back to following the device keeps nothing,
+ * which is what the privacy page's account of this key says.
  */
-export function writeThemeChoice(choice: ThemeChoice): void {
+export function writeTheme(theme: Theme | null): void {
   try {
-    if (choice === 'system') localStorage.removeItem(THEME_KEY)
-    else localStorage.setItem(THEME_KEY, choice)
+    if (theme === null) localStorage.removeItem(THEME_KEY)
+    else localStorage.setItem(THEME_KEY, theme)
   } catch {
     // A storage that refuses keeps the choice for this visit only.
   }

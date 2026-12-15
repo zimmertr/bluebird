@@ -2,7 +2,7 @@
 
 Bluebird Forecast's frontend design lives in `frontend/src/styles.ts`, which exports the roles every component composes. This page documents what each role is for, what is enforced, and the measured numbers that keep the app consistent.
 
-The app has two themes since #706, and since #843 it opens in the device's own setting until a reader picks one from the theme menu at the end of the panel's footer. Every colour role paints a semantic token rather than a palette step (see [Two themes](#two-themes) below), so where a row on this page names a slate or sky step, that is the dark theme's value, and the light one is in that section's table.
+The app has two themes since #706, and since #843 it opens in the device's own setting until a reader presses the theme button. Every colour role paints a semantic token rather than a palette step (see [Two themes](#two-themes) below), so where a row on this page names a slate or sky step, that is the dark theme's value, and the light one is in that section's table.
 
 ## Roles
 
@@ -95,7 +95,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `SLIDER` | The parts of the two range inputs that are not the input itself, one object since #687: `overlay`, `value`, `wordmark` and `idle` are the coverage slider in the Layers popover (the transparent range input laid over the drawn track, the value readout at `CONTROL_SIZE`, the in-track wordmark at the same size in sentence case, and the idle tint), `well` is the recessed well that slider's layers stack in, and `track` is the rail the map timeline's scrubber slides on |
 | `PANEL_EDGE` / `PANEL_SECTIONS` | The panel's own border tint (the rule under the header, the one over the footer, and since #697 the panel's right edge against the map and the results), and the 28px of room between the panel's sections, set from the stack so a section added later cannot forget its gap. No rule is drawn there since record 0360 |
 | `PANEL_BODY` | The panel's scrolling body: `px-4 py-4`, the shared bar with its width kept (`scrollbar-gutter: stable`, so the column never jumps when a section opens), and both scroll shadows reaching across the padding |
-| `PANEL_HEADER` | The panel's header, 56px plus its rule: a 40px logo with 8px around it, and the title block at `py-2`. It was 81px (#687). Its round buttons are gone: the close button with the card's × (record [0401](architectural-decision-records/0401-the-controls-card-shuts-from-its-button.md)) and the theme menu to the footer (record [0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md)). `title` starts the name and the tagline together at the left: the maintainer tried them centred, with the tagline in italics, and had both put back (record [0229](architectural-decision-records/0229-header-left-upright-no-the.md)) |
+| `PANEL_HEADER` | The panel's header, 56px plus its rule: a 40px logo with 8px around it, and the title block at `py-2`. It was 81px (#687). Its round buttons are gone: the close button with the card's × (record [0401](architectural-decision-records/0401-the-controls-card-shuts-from-its-button.md)) and the theme button to the footer (record [0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md)). `title` starts the name and the tagline together at the left: the maintainer tried them centred, with the tagline in italics, and had both put back (record [0229](architectural-decision-records/0229-header-left-upright-no-the.md)) |
 | `SCROLL_BARS` | The one scroll bar every dark surface wears: the panel body, the results table, the chart legend, the calendar's popover. The rules live in `index.css` as `.surface-scrollbars`, in the `edge` and `panel` tokens (slate-500 on slate-800 in dark); the root's `color-scheme` turns every bar it does not reach to the theme too (#697, record 0128) |
 | `SCROLL_SHADOW` | A slate-950 shade at 70% (in light, the ink at 12%) over 12px under a fixed edge, shown only while content continues past it: `start`, `end`, `both`, and `head` for the results table, whose top shade hangs under its sticky header. CSS scroll timelines where the browser has them, `useScrollShadows`'s two data attributes where it does not (#697, record 0128) |
 | `METRIC_LABEL_PITCH` | 5px above and below each metric's radio label on a fine pointer, which sets the Metrics rows 32px apart so the radio and the boxes pass WCAG 2.2's 24px target spacing without growing; nothing under touch, where `TAP.row` already makes the label a finger's 32px (#687, record 0130, record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
@@ -261,10 +261,10 @@ Every key and its value step one way, on the map's cards and in the panel alike:
 
 ## Two themes
 
-The app follows the device's light or dark setting until a reader picks Light
-or Dark from the theme menu, and picking System hands it back (#843). The two
-are one set of names with two sets of values, so no role is spelled twice.
-Record: [0303](architectural-decision-records/0303-the-theme-follows-the-device-until-the-reader-picks.md)
+The app follows the device's light or dark setting until a reader presses the
+theme button, which swaps the two (#843). The two are one set of names with two
+sets of values, so no role is spelled twice.
+Records: [0303](architectural-decision-records/0303-the-theme-follows-the-device-until-the-reader-picks.md), [0422](architectural-decision-records/0422-the-theme-button-swaps-light-and-dark.md)
 
 **How it is built.** `frontend/src/index.css` registers each token in an
 `@theme inline` block as `--color-<token>: var(--ui-<token>)`, which gives it a
@@ -309,26 +309,22 @@ between `rule` and `edge`, the range hover, the shade, the thumb) are measured
 below. `SWATCH_CHIP` keeps `text-slate-900` in both themes on purpose: its
 letter stands on the smoke key's own chip colour, which does not change.
 
-**The menu.** `ThemeMenu` is a map card's × in face (`MENU_TRIGGER.header`:
-the framed role at 22px, 32px under a finger, a 16px glyph in the framed ink,
-and the one trigger's states), in the top right corner of a desk's controls
+**The button.** `ThemeButton` is the framed button (`ICON_FRAMED.button`: 22px,
+32px under a finger, a 16px glyph), in the top right corner of a desk's controls
 card head, where a map card's × stands (`CARD.corner`), and at the end of a
 phone's footer, after the four links (records
-[0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md), [0407](architectural-decision-records/0407-the-theme-button-sits-with-the-footer-links.md) and [0416](architectural-decision-records/0416-one-card-anatomy-for-the-controls-and-the-map.md)). It is `MenuSelect` in the `header` shape: it wears the current
-choice's glyph, a sun and a moon split by a diagonal for System, a sun for
-Light and a moon for Dark, is
-named `Theme` and the choice, and opens the one menu with System, Light and
-Dark, each row leading with its glyph (`MENU.glyphRow`), as a card at a desk and
-a sheet headed Theme on a phone. `useTheme` writes `data-theme` on the root, and
-a pick to `bluebird_forecast_theme` in localStorage (`viewPrefs.ts`): `light` or
-`dark` by name, nothing for System. While the choice is System it reads
-`matchMedia('(prefers-color-scheme: light)')` and follows its `change` event,
+[0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md), [0407](architectural-decision-records/0407-the-theme-button-sits-with-the-footer-links.md) and [0416](architectural-decision-records/0416-one-card-anatomy-for-the-controls-and-the-map.md)). It wears the glyph of the theme on
+screen, a sun in light and a moon in dark, and a press swaps the two (record [0422](architectural-decision-records/0422-the-theme-button-swaps-light-and-dark.md)).
+`useTheme` writes `data-theme` on the root, and the press to
+`bluebird_forecast_theme` in localStorage (`viewPrefs.ts`): `light` or `dark` by
+name, and nothing when the press lands on the device's own theme. While nothing
+is stored the app follows `matchMedia('(prefers-color-scheme: light)')`,
 so the open app repaints when the device does; CSS reads the attribute alone.
-The choice is not in the URL: a link carries a session, not a browser's habit.
+The theme is not in the URL: a link carries a session, not a browser's habit.
 A page would paint dark for a frame before React read the key, so
 `frontend/public/theme.js` (386 bytes, a classic script on the same origin,
 which the CSP's `script-src 'self'` allows) sets the attribute from the head of
-every HTML entry before the stylesheet, from the stored choice or, with none,
+every HTML entry before the stylesheet, from the stored theme or, with none,
 the device's; `theme.test.ts` holds its key to `THEME_KEY`, its query to
 `LIGHT_QUERY` and its place in the four files. A switch lands in one frame:
 `useTheme` holds every CSS transition off while the new tokens resolve

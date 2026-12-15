@@ -3,7 +3,7 @@ import BottomSheet from './BottomSheet'
 import type { SheetHeight } from '../utils/sheetDrag'
 import ControlPanel from './ControlPanel'
 import type { MapViewHandle } from './MapView'
-import ThemeMenu from './ThemeMenu'
+import ThemeButton from './ThemeButton'
 import { useExit } from '../hooks/useExit'
 import type { LiveCapabilities } from '../hooks/useCapabilities'
 import type { DestinationInputs } from '../hooks/useDestinationInputs'
@@ -14,7 +14,7 @@ import type { RankingKnobs } from '../hooks/useRankingKnobs'
 import type { ChartMetricsState } from '../hooks/useChartMetrics'
 import { DESK_CARD } from '../styles'
 import type { PanelSectionId } from '../utils/controlsSummary'
-import type { ThemeChoice } from '../utils/viewPrefs'
+import type { Theme } from '../utils/viewPrefs'
 import type { Place } from '../utils/geocode'
 
 interface AppDrawerProps {
@@ -128,9 +128,9 @@ interface AppDrawerProps {
   onTutorial: () => void
   /** The tour cannot start now (a draw or a run is under way), so the footer's link is inert. */
   tutorialWaits?: boolean
-  /** The theme choice, and the setter the footer's theme menu calls (`useTheme`, #843). */
-  themeChoice: ThemeChoice
-  onThemeChoice: (choice: ThemeChoice) => void
+  /** The theme on screen, and the theme button's press (`useTheme`, record 0422). */
+  theme: Theme
+  onToggleTheme: () => void
 }
 
 /**
@@ -170,8 +170,8 @@ export default function AppDrawer({
   onAutoAnalyze,
   onTutorial,
   tutorialWaits,
-  themeChoice,
-  onThemeChoice,
+  theme,
+  onToggleTheme,
 }: AppDrawerProps) {
   const {
     selection,
@@ -206,9 +206,8 @@ export default function AppDrawer({
   // itself, as a menu sheet does.
   const cardRef = useRef<HTMLElement>(null)
   const closing = useExit(open && isDesktop, cardRef, returnRef ?? cardRef)
-  // The theme menu stands in the footer at either width, beside the
-  // document links (PR 1048; the maintainer, 2026-12-11).
-  const theme = <ThemeMenu choice={themeChoice} onChoice={onThemeChoice} sheet={!isDesktop} />
+  // In a desk's head and at the end of a phone's footer (record 0416).
+  const themeButton = <ThemeButton theme={theme} onToggle={onToggleTheme} />
   const panel = (
     <ControlPanel
       phone={!isDesktop}
@@ -274,7 +273,7 @@ export default function AppDrawer({
       onAutoAnalyze={onAutoAnalyze}
       onTutorial={onTutorial}
       tutorialWaits={tutorialWaits}
-      theme={theme}
+      theme={themeButton}
       charted={chartMetrics.metrics}
       onChart={chartMetrics.chart}
       card={isDesktop && onSection && isSectionOpen ? { open: open || closing, isOpen: isSectionOpen, onSection } : undefined}

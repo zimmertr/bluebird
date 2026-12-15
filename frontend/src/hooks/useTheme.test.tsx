@@ -19,7 +19,7 @@ describe('useTheme (#706, #843)', () => {
     const media = mediaList(false)
     const { result } = renderHook(() => useTheme())
     expect(media.list.media).toBe(LIGHT_QUERY)
-    expect(result.current.choice).toBe('system')
+    expect(result.current.theme).toBe('dark')
     expect(document.documentElement.dataset.theme).toBeUndefined()
     // A mount reads; it never writes back what it read.
     expect(localStorage.getItem(THEME_KEY)).toBeNull()
@@ -28,14 +28,14 @@ describe('useTheme (#706, #843)', () => {
   it('follows a light device with nothing stored', () => {
     mediaList(true)
     const { result } = renderHook(() => useTheme())
-    expect(result.current.choice).toBe('system')
+    expect(result.current.theme).toBe('light')
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(localStorage.getItem(THEME_KEY)).toBeNull()
   })
 
   // The sunset case: the open app repaints when the device changes, with no
   // reload, and stops listening when it unmounts.
-  it('repaints when the device changes while System is chosen', () => {
+  it('repaints when the device changes before any press', () => {
     const media = mediaList(false)
     const { unmount } = renderHook(() => useTheme())
     media.flip(true)
@@ -46,45 +46,57 @@ describe('useTheme (#706, #843)', () => {
     expect(media.listeners.size).toBe(0)
   })
 
-  it('holds a chosen theme whatever the device says, and stores it by name', () => {
+  it('holds a pressed theme whatever the device says, and stores it by name', () => {
     const media = mediaList(true)
     const { result } = renderHook(() => useTheme())
-    act(() => result.current.setChoice('dark'))
-    expect(result.current.choice).toBe('dark')
+    act(() => result.current.toggle())
+    expect(result.current.theme).toBe('dark')
     expect(document.documentElement.dataset.theme).toBeUndefined()
     expect(localStorage.getItem(THEME_KEY)).toBe('dark')
-    // A chosen theme does not listen at all.
-    expect(media.listeners.size).toBe(0)
     media.flip(false)
     media.flip(true)
+    expect(result.current.theme).toBe('dark')
     expect(document.documentElement.dataset.theme).toBeUndefined()
   })
 
-  it('starts on the stored choice over the device', () => {
+  it('starts on the stored theme over the device', () => {
     mediaList(false)
     localStorage.setItem(THEME_KEY, 'light')
     const { result } = renderHook(() => useTheme())
-    expect(result.current.choice).toBe('light')
+    expect(result.current.theme).toBe('light')
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
-  // Back to System reads the device afresh, since it may have changed while a
-  // chosen theme was not listening, and forgets the stored choice.
-  it('follows the device again on the way back to System', () => {
+  // No control offers the device by name, so a press back to its theme hands
+  // it the say again (record 0422).
+  it('follows the device again once a press lands on its theme', () => {
+    const media = mediaList(false)
+    const { result } = renderHook(() => useTheme())
+    act(() => result.current.toggle())
+    expect(localStorage.getItem(THEME_KEY)).toBe('light')
+    act(() => result.current.toggle())
+    expect(result.current.theme).toBe('dark')
+    expect(localStorage.getItem(THEME_KEY)).toBeNull()
+    media.flip(true)
+    expect(result.current.theme).toBe('light')
+  })
+
+  // The device may have changed since a theme was pressed: what it wears at
+  // the press is what counts.
+  it('weighs a press against the device as it is now', () => {
     const media = mediaList(false)
     localStorage.setItem(THEME_KEY, 'dark')
     const { result } = renderHook(() => useTheme())
-    media.list.matches = true
-    act(() => result.current.setChoice('system'))
+    media.flip(true)
+    act(() => result.current.toggle())
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(localStorage.getItem(THEME_KEY)).toBeNull()
-    expect(media.listeners.size).toBe(1)
   })
 
   // A switch lands in one frame (#786): transitions are held off while the
   // new tokens resolve and let go on the next frame, and a mount, which only
   // agrees with what `theme.js` wrote, holds nothing. A device change takes
-  // the same path as a pick.
+  // the same path as a press.
   it('holds transitions off for the frame a switch lands in, and not on mount', () => {
     const media = mediaList(false)
     const frames: FrameRequestCallback[] = []
@@ -93,12 +105,12 @@ describe('useTheme (#706, #843)', () => {
     const { result } = renderHook(() => useTheme())
     expect(root.classList.contains(THEME_SWITCHING_CLASS)).toBe(false)
     expect(frames).toHaveLength(0)
-    act(() => result.current.setChoice('light'))
+    act(() => result.current.toggle())
     expect(root.classList.contains(THEME_SWITCHING_CLASS)).toBe(true)
     expect(frames).toHaveLength(1)
     frames[0](0)
     expect(root.classList.contains(THEME_SWITCHING_CLASS)).toBe(false)
-    act(() => result.current.setChoice('system'))
+    act(() => result.current.toggle())
     expect(frames).toHaveLength(2)
     frames[1](0)
     media.flip(true)
@@ -107,15 +119,14 @@ describe('useTheme (#706, #843)', () => {
     raf.mockRestore()
   })
 
-  // A pick that lands on the theme already painted is no switch: System on a
-  // light device after Light changes the choice and nothing on screen.
-  it('holds nothing when a pick paints the theme already on screen', () => {
-    mediaList(true)
+  // A device that changes under a pressed theme changes nothing on screen.
+  it('holds nothing when the device changes to the theme already on screen', () => {
+    const media = mediaList(false)
     localStorage.setItem(THEME_KEY, 'light')
     const frames: FrameRequestCallback[] = []
     const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => frames.push(cb))
-    const { result } = renderHook(() => useTheme())
-    act(() => result.current.setChoice('system'))
+    renderHook(() => useTheme())
+    media.flip(true)
     expect(frames).toHaveLength(0)
     expect(document.documentElement.dataset.theme).toBe('light')
     raf.mockRestore()
@@ -127,21 +138,13 @@ describe('useTheme (#706, #843)', () => {
     const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => frames.push(cb))
     const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
     const { result, unmount } = renderHook(() => useTheme())
-    act(() => result.current.setChoice('light'))
-    act(() => result.current.setChoice('dark'))
+    act(() => result.current.toggle())
+    act(() => result.current.toggle())
     expect(cancel).toHaveBeenCalledOnce()
     expect(document.documentElement.classList.contains(THEME_SWITCHING_CLASS)).toBe(true)
     unmount()
     expect(document.documentElement.classList.contains(THEME_SWITCHING_CLASS)).toBe(false)
     raf.mockRestore()
     cancel.mockRestore()
-  })
-
-  it('hands out one setter for the life of the mount', () => {
-    mediaList(false)
-    const { result } = renderHook(() => useTheme())
-    const first = result.current.setChoice
-    act(() => first('light'))
-    expect(result.current.setChoice).toBe(first)
   })
 })

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { type Theme, type ThemeChoice, readThemeChoice, writeThemeChoice } from '../utils/viewPrefs'
+import { type Theme, readTheme, writeTheme } from '../utils/viewPrefs'
 
 /**
  * The root's class while a theme switch lands, which `index.css` turns every
@@ -8,20 +8,21 @@ import { type Theme, type ThemeChoice, readThemeChoice, writeThemeChoice } from 
 export const THEME_SWITCHING_CLASS = 'theme-switching'
 
 /**
- * The device's own setting, which `System` follows (#843). This module is the
- * one place in `src/` that asks for it: the linter's `style-no-os-theme`
- * check fails the query anywhere else, so every colour still keys on the
- * root's `data-theme` and nothing paints by the device behind the menu's back.
+ * The device's own setting, which the app follows until a press (#843). This
+ * module is the one place in `src/` that asks for it: the linter's
+ * `style-no-os-theme` check fails the query anywhere else, so every colour
+ * still keys on the root's `data-theme` and nothing paints by the device
+ * behind the button's back.
  * `public/theme.js` spells it again, outside the bundle, for the first paint.
  */
 export const LIGHT_QUERY = '(prefers-color-scheme: light)'
 
-const deviceLight = () => matchMedia(LIGHT_QUERY).matches
+const deviceTheme = (): Theme => (matchMedia(LIGHT_QUERY).matches ? 'light' : 'dark')
 
 /**
- * The theme the app paints in (#706, #843; records 0158 and 0303): the one
- * this browser chose in the theme menu, or the device's own while it chose
- * none or chose `System`, and the setter the menu calls.
+ * The theme the app paints in (#706, #843; records 0158 and 0422): the
+ * device's own until the reader presses the theme button, then the one the
+ * press gave, and the press itself.
  *
  * The theme itself is CSS: `index.css` gives every token a light value under
  * `data-theme="light"` on the root, so writing that attribute repaints every
@@ -29,13 +30,16 @@ const deviceLight = () => matchMedia(LIGHT_QUERY).matches
  * chart's colours and the ranked cells' ink, which are SVG attributes and
  * inline styles rather than classes, carry both themes' values at once and
  * let the root's colour scheme pick (`themed`, #786), so they re-render for
- * a switch no more than a class does. The choice is React state for the one
- * thing that must: the menu's own glyph and its current row.
+ * a switch no more than a class does. The theme is React state for the one
+ * thing that must: the button's own glyph and name.
  *
- * While the choice is `System` the hook listens to the query's `change`, so a
- * device that turns dark at sunset repaints the open app, through the same
- * layout effect and the same held transitions as a press. It listens only
- * then: a chosen theme ignores the device.
+ * The hook listens to the query's `change`, so a device that turns dark at
+ * sunset repaints an open app that follows it, through the same layout effect
+ * and the same held transitions as a press.
+ *
+ * A press that lands on the device's own theme stores nothing, so the app
+ * follows the device again. Without that the first press would be the last
+ * time the device had a say, since no control offers the device by name.
  *
  * A switch holds every CSS transition off for the frame it lands in
  * (`THEME_SWITCHING_CLASS`, #786): a colour that changed with the theme
@@ -50,24 +54,20 @@ const deviceLight = () => matchMedia(LIGHT_QUERY).matches
  * attribute is already right, because `public/theme.js` wrote it before the
  * stylesheet loaded; the effect agrees with it rather than racing it.
  */
-export function useTheme(): { choice: ThemeChoice; setChoice: (choice: ThemeChoice) => void } {
-  const [choice, setChoiceState] = useState<ThemeChoice>(readThemeChoice)
-  const [systemLight, setSystemLight] = useState(deviceLight)
-  const theme: Theme = choice === 'system' ? (systemLight ? 'light' : 'dark') : choice
+export function useTheme(): { theme: Theme; toggle: () => void } {
+  const [own, setOwn] = useState(readTheme)
+  const [device, setDevice] = useState(deviceTheme)
+  const theme = own ?? device
   // Whether the effect below has run, so the first run, which agrees with
   // `theme.js` rather than switching, holds nothing off.
   const mounted = useRef(false)
 
-  // Read again on the way into `System`, since the device may have changed
-  // while a chosen theme was not listening.
   useEffect(() => {
-    if (choice !== 'system') return
     const query = matchMedia(LIGHT_QUERY)
-    const follow = () => setSystemLight(query.matches)
-    follow()
+    const follow = () => setDevice(deviceTheme())
     query.addEventListener('change', follow)
     return () => query.removeEventListener('change', follow)
-  }, [choice])
+  }, [])
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -90,13 +90,14 @@ export function useTheme(): { choice: ThemeChoice; setChoice: (choice: ThemeChoi
     }
   }, [theme])
 
-  // Written on the pick rather than from an effect, so a mount that merely
-  // read the stored choice writes nothing back. Stable, because the menu it
-  // is handed to sits in the panel header beside props that are.
-  const setChoice = useCallback((next: ThemeChoice) => {
-    writeThemeChoice(next)
-    setChoiceState(next)
-  }, [])
+  // Written on the press rather than from an effect, so a mount that merely
+  // read the stored theme writes nothing back.
+  const toggle = useCallback(() => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    const held = next === device ? null : next
+    writeTheme(held)
+    setOwn(held)
+  }, [theme, device])
 
-  return { choice, setChoice }
+  return { theme, toggle }
 }

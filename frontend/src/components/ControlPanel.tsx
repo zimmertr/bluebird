@@ -93,7 +93,7 @@ interface Props {
   onAutoAnalyze: (step: Exclude<AutoAnalyzeStep, 'wait'>) => void
   onTutorial: () => void
   tutorialWaits?: boolean
-  /** The theme menu: in a desk's head where a map card's × stands, and at the end of a phone's footer (record 0416). */
+  /** The theme button: in a desk's head where a map card's × stands, and at the end of a phone's footer (record 0416). */
   theme?: ReactNode
   maxLimit: number
   // Live polygon-area gate from /api/capabilities, same contract as maxLimit

@@ -189,7 +189,7 @@ export default function App() {
   const openedAtTutorial = useRef(window.location.pathname === TUTORIAL_PATH)
   const [showWelcome, setShowWelcome] = useState(() => !hasWelcomed() && !openedAtTutorial.current)
   const isDesktop = useIsDesktop()
-  const { choice: themeChoice, setChoice: setThemeChoice } = useTheme()
+  const { theme, toggle: toggleTheme } = useTheme()
   // The controls are a card over a desk's map (record 0363) and the Controls
   // sheet on phones (record 0141). They start open on a desktop and closed on
   // a phone (`useDrawer`, #696); the card's close button leaves the search
@@ -819,8 +819,8 @@ export default function App() {
       onSheetHeld={setControlsHeld}
       onClose={closeDrawer}
       tourRuns={tour.index !== null}
-      themeChoice={themeChoice}
-      onThemeChoice={setThemeChoice}
+      theme={theme}
+      onToggleTheme={toggleTheme}
       drawMode={drawMode}
       destinationInputs={destinationInputs}
       forecastSelection={forecastSelection}

@@ -104,8 +104,8 @@ function drawer(open: boolean, onClose = NOOP, over: Partial<ComponentProps<type
       sheetRestPx={600}
       onSheetHeld={NOOP}
       onClose={onClose}
-      themeChoice="system"
-      onThemeChoice={NOOP}
+      theme="dark"
+      onToggleTheme={NOOP}
       onTutorial={NOOP}
       drawMode={DRAW}
       destinationInputs={INPUTS}
@@ -136,21 +136,14 @@ describe('AppDrawer', () => {
     expect(screen.getByTestId('panel').dataset.search).toBe('false')
   })
 
-  // The theme menu at a desk (#843): in the panel's footer since PR 1048,
-  // named by the choice it holds, and a pick reaches App.
-  it("hands the theme menu to the panel's footer at a desk", () => {
-    const onThemeChoice = vi.fn()
-    render(drawer(true, NOOP, { onThemeChoice }))
-    const theme = screen.getByRole('button', { name: 'Theme System' })
+  // The theme button at a desk: one press swaps the theme (record 0422).
+  it('hands the panel the theme button at a desk', () => {
+    const onToggleTheme = vi.fn()
+    render(drawer(true, NOOP, { onToggleTheme }))
+    const theme = screen.getByRole('button', { name: 'Switch to light theme' })
     expect(screen.getByTestId('footer').contains(theme)).toBe(true)
     fireEvent.click(theme)
-    fireEvent.click(screen.getByRole('option', { name: 'Light' }))
-    expect(onThemeChoice).toHaveBeenCalledExactlyOnceWith('light')
-  })
-
-  it('names the theme menu by the choice it holds', () => {
-    render(drawer(true, NOOP, { themeChoice: 'dark' }))
-    expect(screen.getByRole('button', { name: 'Theme Dark' })).toBeTruthy()
+    expect(onToggleTheme).toHaveBeenCalledOnce()
   })
 
   // The card shuts from the button that opened it, as the legend's does,
@@ -220,7 +213,7 @@ describe('AppDrawer', () => {
       </>
     )
     const { rerender } = render(page(true))
-    screen.getByRole('button', { name: 'Theme System' }).focus()
+    screen.getByRole('button', { name: 'Switch to light theme' }).focus()
     rerender(page(false))
     expect(document.activeElement).toBe(returnRef.current)
   })
@@ -266,19 +259,16 @@ describe('AppDrawer', () => {
       expect(container.contains(sheet())).toBe(true)
     })
 
-    // On a phone the menu stands in the panel's footer too (PR 1048), and
-    // its rows open in a sheet headed Theme (#843).
-    it("hands the theme menu to the panel's footer, its rows in a sheet", () => {
-      const onThemeChoice = vi.fn()
-      render(drawer(true, NOOP, { isDesktop: false, sheetRestPx: 540, onThemeChoice }))
-      const theme = screen.getByRole('button', { name: 'Theme System' })
+    // On a phone the button stands in the panel's footer (PR 1048), and
+    // opens nothing over the sheet.
+    it("hands the theme button to the panel's footer", () => {
+      const onToggleTheme = vi.fn()
+      render(drawer(true, NOOP, { isDesktop: false, sheetRestPx: 540, onToggleTheme }))
+      const theme = screen.getByRole('button', { name: 'Switch to light theme' })
       expect(screen.getByTestId('footer').contains(theme)).toBe(true)
-      expect(theme.getAttribute('aria-haspopup')).toBe('dialog')
       expect(screen.queryByRole('button', { name: 'Close controls' })).toBeNull()
       fireEvent.click(theme)
-      expect(screen.getByRole('dialog', { name: 'Theme' })).toBeTruthy()
-      fireEvent.click(screen.getByRole('option', { name: 'Dark' }))
-      expect(onThemeChoice).toHaveBeenCalledExactlyOnceWith('dark')
+      expect(onToggleTheme).toHaveBeenCalledOnce()
     })
 
     it('closes from Done, from Escape and from a press on the dim', () => {
@@ -343,9 +333,9 @@ describe('AppDrawer', () => {
       chip.focus()
       rerender(page(true))
       expect(document.activeElement).toBe(sheet())
-      // The theme menu ends the panel's footer (PR 1048), the sheet's last
+      // The theme button ends the panel's footer (PR 1048), the sheet's last
       // stop, so Tab from it wraps inside the sheet rather than leaving it.
-      const theme = screen.getByRole('button', { name: 'Theme System' })
+      const theme = screen.getByRole('button', { name: 'Switch to light theme' })
       theme.focus()
       expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(false)
       expect(document.activeElement).not.toBe(theme)
