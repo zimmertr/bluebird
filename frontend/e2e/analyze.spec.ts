@@ -1,13 +1,17 @@
-import { test, expect, drawRing, DESTINATION_NAMES, resultRows } from './fixtures'
+import { test, expect, drawRing, startRing, DESTINATION_NAMES, resultRows } from './fixtures'
 
 test('draw a ring, analyze, and see the rows and the chart', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  // Drawn first: the types are greyed until there is a ring to search.
-  await drawRing(page)
-  await page.getByRole('checkbox', { name: 'Peaks', exact: true }).check()
-
+  // The first area ticks Peaks as it is started, so nothing holds Analyze up
+  // once the ring is drawn, before Done (record 0425).
+  await startRing(page)
+  await expect(page.getByRole('checkbox', { name: 'Peaks', exact: true })).toBeChecked()
   const analyze = page.getByRole('button', { name: 'Analyze' })
+  await expect(analyze).not.toHaveAttribute('aria-disabled')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Peaks', exact: true })).toBeChecked()
+
   await expect(analyze).toBeEnabled()
   await analyze.click()
 

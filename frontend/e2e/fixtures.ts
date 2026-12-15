@@ -333,7 +333,6 @@ async function placeVertices(page: Page, vertices: readonly [number, number][]) 
       await expect(moved).toBeAttached({ timeout: 1_500 })
     }).toPass({ timeout: 20_000 })
   }
-  await page.getByRole('button', { name: 'Done' }).click()
 }
 
 // A desk's controls card opens Destinations and Forecast on a first visit and keeps
@@ -354,7 +353,8 @@ export async function foldSection(page: Page, name: 'Destinations' | 'Forecast' 
 // The chip a finished area stands as, `Area 1` then `~453 km²` (record 0355, PR 1048).
 export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} ~`) })
 
-export async function drawRing(page: Page) {
+// A new area's three points, not yet Done.
+export async function startRing(page: Page) {
   await openSection(page, 'Destinations')
   await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, [
@@ -362,6 +362,11 @@ export async function drawRing(page: Page) {
     [760, 300],
     [620, 480],
   ])
+}
+
+export async function drawRing(page: Page) {
+  await startRing(page)
+  await page.getByRole('button', { name: 'Done' }).click()
 }
 
 /**
@@ -395,6 +400,7 @@ export async function redrawRing(page: Page, vertices: readonly [number, number]
   await page.getByRole('button', { name: 'Remove Area 1', exact: true }).click()
   await page.getByRole('button', { name: /^Search by area/ }).click()
   await placeVertices(page, vertices)
+  await page.getByRole('button', { name: 'Done' }).click()
 }
 
 // The page builds one map and keeps it to itself. MapLibre's constructor

@@ -385,7 +385,7 @@ export default function DestinationsSection({
               }}
               className={`${AREA_NAME_FIELD} mb-2`}
             />
-            <div className={DESTINATION_ADD.row}>
+            <div className={DESTINATION_ADD.pair}>
               <button
                 onClick={onFinishDrawing}
                 disabled={drawPointCount < 3}

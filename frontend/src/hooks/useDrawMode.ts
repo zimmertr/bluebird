@@ -9,6 +9,8 @@ export interface DrawModeInputs {
   /** Every finished area (`useDestinationInputs`), which Done adds to or edits. */
   areas: GeoPolygon[]
   setAreas: Dispatch<SetStateAction<GeoPolygon[]>>
+  /** A new area is being started, which ticks Peaks for the first (`useDestinationInputs`, record 0425). */
+  onNewArea: () => void
   /** The names the reader gave the areas, by index (record 0384), which Done writes beside its ring. */
   areaNames: string[]
   setAreaNames: Dispatch<SetStateAction<string[]>>
@@ -36,6 +38,7 @@ export function useDrawMode({
   mapRef,
   areas,
   setAreas,
+  onNewArea,
   areaNames,
   setAreaNames,
   isDesktop,
@@ -111,8 +114,9 @@ export function useDrawMode({
   const startArea = useCallback(() => {
     if (areasRef.current.length >= MAX_AREAS) return
     mapRef.current?.restoreRing(null)
+    onNewArea()
     enter(null)
-  }, [enter, mapRef])
+  }, [enter, mapRef, onNewArea])
 
   // An area's chip: that area's ring, editable, framed so a shape scrolled off
   // screen is not edited by accident.

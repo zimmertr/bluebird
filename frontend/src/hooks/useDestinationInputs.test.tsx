@@ -55,20 +55,24 @@ describe('useDestinationInputs', () => {
     expect(without.result.current.draftAreaKm2).toBe(large)
   })
 
-  it('ticks Peaks for the first area drawn with no kind ticked, and leaves an untick alone', () => {
+  // Record 0425: at the start of the area, so nothing is missing while it is
+  // drawn, and Done ticks nothing over a reader who unticked meanwhile.
+  it('ticks Peaks as the first area is started with no kind ticked, and leaves an untick alone', () => {
     const { result } = renderHook(() => useDestinationInputs(null, LIST_EVENTS))
     expect(result.current.destinationTypes).toEqual([])
-    act(() => result.current.setAreas([RING]))
+    act(() => result.current.onNewArea())
     expect(result.current.destinationTypes).toEqual(['peak'])
     act(() => result.current.setDestinationTypes([]))
-    act(() => result.current.setAreas([RING, RING]))
+    act(() => result.current.setAreas([RING]))
+    expect(result.current.destinationTypes).toEqual([])
+    act(() => result.current.onNewArea())
     expect(result.current.destinationTypes).toEqual([])
   })
 
   it('keeps the kinds a reader ticked before the first area', () => {
     const { result } = renderHook(() => useDestinationInputs(null, LIST_EVENTS))
     act(() => result.current.setDestinationTypes(['lake']))
-    act(() => result.current.setAreas([RING]))
+    act(() => result.current.onNewArea())
     expect(result.current.destinationTypes).toEqual(['lake'])
   })
 
@@ -126,6 +130,7 @@ describe('useDestinationInputs', () => {
     expect(result.current.restoredPoints).toBe(before.restoredPoints)
     expect(result.current.places).toBe(before.places)
     expect(result.current.setAreas).toBe(before.setAreas)
+    expect(result.current.onNewArea).toBe(before.onNewArea)
     expect(result.current.setDraft).toBe(before.setDraft)
     expect(result.current.addPlace).toBe(before.addPlace)
     expect(result.current.removePlace).toBe(before.removePlace)

@@ -1,4 +1,4 @@
-import { type SetStateAction, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchedPlaces } from './useSearchedPlaces'
 import { type PresetListsInputs, usePresetLists } from './usePresetLists'
 import type { DiscoveryType, GeoPolygon } from '../types'
@@ -37,7 +37,7 @@ export function useDestinationInputs(
 
   // Every finished area, in the order drawn. One changes only at Done, never
   // mid-draw, so a count, a cue or the link never reads a half-drawn shape.
-  const [areas, setAreasState] = useState<GeoPolygon[]>(() => restored?.areas ?? [])
+  const [areas, setAreas] = useState<GeoPolygon[]>(() => restored?.areas ?? [])
   // The name the reader gave each area, by index, or '' for none (record
   // 0384). Written at Done beside its ring, so it changes when the areas do.
   // A link's names stand only beside the rings it restored, which `poly`
@@ -58,26 +58,21 @@ export function useDestinationInputs(
   // pod refuses each area on its own.
   const largestAreaKm2 = useMemo(() => largestKm2(draft ? [...areas, draft] : areas), [areas, draft])
   // Which kinds the areas look for, as a set — several are found in one
-  // Overpass query. Nothing is checked by default: discovery is the input
-  // that needs an area and costs an upstream query, so a fresh session
-  // asks for none of it until the user says so.
+  // Overpass query. Nothing is checked until an area is started (`onNewArea`):
+  // discovery is the input that needs an area and costs an upstream query, so
+  // a fresh session and its link ask for none of it.
   const [destinationTypes, setDestinationTypes] = useState<DiscoveryType[]>(
     () => restored?.destinationTypes ?? [],
   )
-  // The first area drawn with no kind ticked ticks Peaks (PR 1048): an area
-  // that looks for nothing is a step every reader had to take by hand, and
-  // peaks are what most of them draw one for. Only the first area does, so a
-  // reader who unticks Peaks over an area keeps it unticked. Here rather than
-  // in an effect, so the tick lands in the render the area does.
-  const setAreas = useCallback(
-    (next: SetStateAction<GeoPolygon[]>) => {
-      if (typeof next !== 'function' && areas.length === 0 && next.length > 0) {
-        setDestinationTypes((now) => (now.length === 0 ? ['peak'] : now))
-      }
-      setAreasState(next)
-    },
-    [areas.length],
-  )
+  // Starting the first area with no kind ticked ticks Peaks (record 0425): an
+  // area that looks for nothing is a step every reader had to take by hand,
+  // and peaks are what most of them draw one for. At the start rather than at
+  // Done, so Analyze is never held up for a kind while the area is drawn, and
+  // only while there is no area, so a reader who unticks Peaks keeps it
+  // unticked.
+  const onNewArea = useCallback(() => {
+    if (areas.length === 0) setDestinationTypes((now) => (now.length === 0 ? ['peak'] : now))
+  }, [areas.length])
   // Summits OSM knows only by their height. Off by default: measured over one
   // 8x10 km box in the Alpine Lakes, 7 peaks are named and 13 are not, so
   // this roughly triples what an analysis costs and how often it refuses.
@@ -143,6 +138,7 @@ export function useDestinationInputs(
     restoredPoints,
     areas,
     setAreas,
+    onNewArea,
     areaNames,
     setAreaNames,
     draft,

@@ -3576,10 +3576,14 @@ export const DESTINATION_FIELD = {
  * than a button's hover fill, because one of them is a menu trigger and a
  * row that lit two different ways would not read as one; the others never
  * wear `aria-expanded`, so their open state never shows.
+ *
+ * `pair` is Done and Cancel in their place while an area is drawn: two halves
+ * of the section's width, ending where the name field over them does.
  */
 const DESTINATION_ADD_FACE = `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised`
 export const DESTINATION_ADD = {
   row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
+  pair: 'grid grid-cols-2 gap-2',
   tile: `${DESTINATION_ADD_FACE} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
 } as const
 

@@ -947,6 +947,8 @@ describe('the destinations field', () => {
       expect(words(DESTINATION_ADD.tile)).toEqual(expect.arrayContaining(words(word)))
     }
     expect(DESTINATION_ADD.row).toContain('grid-cols-[1fr_1fr_auto]')
+    // Two buttons in the three-column row would stop a gap short of the edge.
+    expect(words(DESTINATION_ADD.pair)).toEqual(['grid', 'grid-cols-2', 'gap-2'])
     expect(24 + 16 + 6 + 68.7).toBeGreaterThan((327 - 2 * 8) / 3)
   })
 })

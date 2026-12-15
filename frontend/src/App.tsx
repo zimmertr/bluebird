@@ -236,6 +236,7 @@ export default function App() {
     mapRef,
     areas,
     setAreas: destinationInputs.setAreas,
+    onNewArea: destinationInputs.onNewArea,
     areaNames: destinationInputs.areaNames,
     setAreaNames: destinationInputs.setAreaNames,
     isDesktop,

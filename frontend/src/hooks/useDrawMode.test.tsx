@@ -40,6 +40,7 @@ function mount(
       isDesktop: true,
       closeDrawer,
       openDrawer,
+      onNewArea: () => {},
       ...over,
       areas,
       setAreas,
@@ -61,6 +62,18 @@ describe('useDrawMode', () => {
     expect(result.current.mode.drawing).toBe(false)
     expect(result.current.mode.editing).toBeNull()
     expect(result.current.mode.drawPointCount).toBe(0)
+  })
+
+  // Record 0425: Peaks is ticked at the start of a new area, so the start is
+  // what is announced, and opening a drawn one is not.
+  it('says when a new area is started, and not when one is opened again', () => {
+    const onNewArea = vi.fn()
+    const { result } = mount({ onNewArea }, [RING])
+    act(() => result.current.mode.editArea(0))
+    expect(onNewArea).not.toHaveBeenCalled()
+    act(() => result.current.mode.handleCancelDrawing())
+    act(() => result.current.mode.startArea())
+    expect(onNewArea).toHaveBeenCalledOnce()
   })
 
   it('starts a new area on an empty ring, and closes the drawer on a phone only', () => {
