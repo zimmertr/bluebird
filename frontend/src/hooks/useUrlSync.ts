@@ -194,11 +194,17 @@ export function useUrlSync({
   // any pending write is flushed so the last state reaches the URL before the
   // component exits.
   useEffect(() => {
+    // Peaks alone with no finished area is what starting the first one ticks
+    // by itself (record 0425). It says nothing a link should carry: a draw in
+    // progress or a cancelled one is not a session to share, and the next
+    // area started ticks it again.
+    const startedKindAlone =
+      areas.length === 0 && !includeUnnamedPeaks && destinationTypes.length === 1 && destinationTypes[0] === 'peak'
     latestRef.current = {
       state: {
         areas,
         areaNames,
-        destinationTypes,
+        destinationTypes: startedKindAlone ? [] : destinationTypes,
         includeUnnamedPeaks,
         selection,
         forecastModel,

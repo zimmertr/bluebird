@@ -99,6 +99,23 @@ describe('useUrlSync', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
+  // Record 0425: starting the first area ticks Peaks, and an area in progress
+  // or cancelled is nothing to share. The area itself brings the kind along,
+  // and any other kind is the reader's own tick.
+  it('writes no link for the Peaks that starting an area ticks', () => {
+    const ring: UrlSyncInputs['areas'][number] = { type: 'Polygon', coordinates: [[[-121.9, 47.4], [-121.7, 47.4], [-121.7, 47.55], [-121.9, 47.4]]] }
+    const { rerender } = renderHook((p: UrlSyncInputs) => useUrlSync(p), { initialProps: inputs() })
+    rerender(inputs({ destinationTypes: ['peak'] }))
+    vi.advanceTimersByTime(DEBOUNCE_MS * 2)
+    expect(replace).not.toHaveBeenCalled()
+    rerender(inputs({ destinationTypes: ['peak'], areas: [ring] }))
+    vi.advanceTimersByTime(DEBOUNCE_MS)
+    expect(new URLSearchParams(window.location.search).get('type')).toBe('peak')
+    rerender(inputs({ destinationTypes: ['lake'] }))
+    vi.advanceTimersByTime(DEBOUNCE_MS)
+    expect(new URLSearchParams(window.location.search).get('type')).toBe('lake')
+  })
+
   it('flushes a queued write on unmount', () => {
     const { rerender, unmount } = renderHook((p: UrlSyncInputs) => useUrlSync(p), { initialProps: inputs() })
     rerender(inputs({ showRadar: true }))
