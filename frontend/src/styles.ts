@@ -3588,11 +3588,70 @@ export const DESTINATION_FIELD = {
  * `pair` is Done and Cancel in their place while an area is drawn: two halves
  * of the section's width, ending where the name field over them does.
  */
-const DESTINATION_ADD_FACE = `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised`
+const destinationAddFace = (inset: string) => `${TEXT.control} ${TAP.action} ${inset} py-1.5 ${RADIUS.control} bg-raised`
+const DESTINATION_ADD_FACE = destinationAddFace('px-3')
 export const DESTINATION_ADD = {
   row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
+  /**
+   * A phone's row, three equal buttons (record 0428). A third of a 360px
+   * phone's room is 100.7px, so `Coordinates`, 90.7px of glyph, gap and word,
+   * takes a 4px inset for the other two's 12.
+   */
+  thirds: 'grid grid-cols-3 gap-2',
+  tileTight: `${destinationAddFace('px-1')} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
   pair: 'grid grid-cols-2 gap-2',
   tile: `${DESTINATION_ADD_FACE} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
+} as const
+
+/**
+ * The Destinations tab on a phone (record 0428): what is added on a row
+ * each, in one recessed box, with the room under the ways to add it and the
+ * kinds.
+ *
+ * - `top`, `block`, `head`, `note`: the parts round the box, each at its own
+ *   height, so the box alone gives way when the tab is short of room.
+ * - `box`: the Destinations field's look. `boxScrolls` takes the height left
+ *   and scrolls what does not fit, down to three rows; under that the whole
+ *   tab scrolls, as it does on a phone held sideways. `boxWhole` is a box of
+ *   one or two rows, which never scrolls.
+ * - `row`: 36px, the thing's kind, its name, its count or size in the quiet
+ *   ink at the right, and the ×, with a rule between rows. `press` is the
+ *   whole of it but the ×, for an area (which opens for editing) and a place
+ *   (which the map goes to); `face` is a list's, which does nothing.
+ */
+const DESTINATION_ROW_FACE = 'flex min-w-0 flex-1 items-center gap-2 self-stretch text-left'
+export const DESTINATION_ROWS = {
+  top: 'flex flex-shrink-0 flex-col gap-3',
+  block: 'mt-4 flex-shrink-0',
+  head: 'mt-4 mb-1.5 flex min-h-6 flex-shrink-0 items-center justify-between gap-2',
+  box: `${FIELD_LOOK} focus-within:border-mark p-1.5`,
+  boxScrolls: `${SCROLL_BARS} min-h-28 overflow-y-auto overscroll-contain`,
+  boxWhole: 'flex-shrink-0',
+  rows: 'divide-y divide-rule',
+  row: 'flex min-h-9 items-center gap-2 px-1.5',
+  press: `${DESTINATION_ROW_FACE} cursor-pointer ${FOCUS_RING_INSET}`,
+  face: DESTINATION_ROW_FACE,
+  glyph: 'flex-shrink-0 text-ink-soft',
+  name: 'min-w-0 truncate',
+  quiet: `ml-auto flex-shrink-0 text-ink-soft ${FIGURES}`,
+  note: 'mt-2 flex-shrink-0',
+} as const
+
+/**
+ * A kind the areas look for, as a pill on a phone (record 0428): the same
+ * checkbox a desk draws, laid over the pill and unseen, so a press, the
+ * keyboard, Shift and a screen reader all meet a checkbox. On, it fills with
+ * the accent and shows a check, so the fill is never alone in saying so.
+ */
+export const KIND_PILL = {
+  row: 'flex flex-wrap gap-2',
+  pill:
+    `${CONTROL_SIZE} ${TAP.height} group/kind relative inline-flex min-h-7 items-center gap-1 ${RADIUS.pill} ` +
+    'border border-edge px-3 text-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-fill ' +
+    'has-[:disabled]:opacity-40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ' +
+    'has-[:focus-visible]:outline-accent-ink',
+  input: 'absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed',
+  mark: 'hidden group-has-[:checked]/kind:block',
 } as const
 
 /**

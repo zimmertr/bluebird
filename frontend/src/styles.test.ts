@@ -7,6 +7,7 @@ import {
   ACCENT,
   DESTINATION_ADD,
   DESTINATION_FIELD,
+  KIND_PILL,
   BADGE_ACCENT,
   BADGE_STEP,
   LAYER,
@@ -927,6 +928,29 @@ describe('the destinations field', () => {
     // Two buttons in the three-column row would stop a gap short of the edge.
     expect(words(DESTINATION_ADD.pair)).toEqual(['grid', 'grid-cols-2', 'gap-2'])
     expect(24 + 16 + 6 + 68.7).toBeGreaterThan((327 - 2 * 8) / 3)
+  })
+
+  // A phone's three are equal (record 0428), so `Coordinates` takes a 4px
+  // inset to fit a third of the narrowest phone's room, its scroll bar drawn.
+  it('fits Coordinates in a third of a 360px phone', () => {
+    expect(words(DESTINATION_ADD.thirds)).toEqual(['grid', 'grid-cols-3', 'gap-2'])
+    expect(words(DESTINATION_ADD.tileTight).filter((w) => w !== 'px-1')).toEqual(words(DESTINATION_ADD.tile).filter((w) => w !== 'px-3'))
+    expect(8 + 16 + 6 + 68.7).toBeLessThanOrEqual((360 - 2 * 16 - 10 - 2 * 8) / 3)
+  })
+})
+
+// A kind's pill on a phone (record 0428): the accent's fill and its label, and
+// a check, so the fill is not the only thing that says it is on.
+describe('the kind pill', () => {
+  it('wears the accent fill when on, with a check, over a checkbox a finger can hit', () => {
+    for (const cls of words(ACCENT.fill)) expect(words(KIND_PILL.pill)).toContain(`has-[:checked]:${cls}`)
+    expect(words(KIND_PILL.mark)).toEqual(['hidden', 'group-has-[:checked]/kind:block'])
+    expect(words(KIND_PILL.pill)).toEqual(expect.arrayContaining(words(TAP.height)))
+    expect(words(KIND_PILL.input)).toEqual(expect.arrayContaining(['absolute', 'inset-0', 'opacity-0']))
+    // The resting edge is a boundary, so it owes 3:1 on the panel (1.4.11).
+    for (const read of [dark, light]) {
+      expect(ratio(read('panel'), read(token(KIND_PILL.pill, 'border')))).toBeGreaterThanOrEqual(3)
+    }
   })
 })
 

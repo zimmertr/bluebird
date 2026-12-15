@@ -594,6 +594,24 @@ export function IconCoordinates({ size = 'control', className }: IconProps & { s
   )
 }
 
+/** A check: this one of the set is on (a phone's kind pills, record 0428). */
+export function IconCheck({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={join(ICON[size], className)}
+      aria-hidden="true"
+    >
+      <path d="m4.5 12.5 5 5L19.5 7" />
+    </svg>
+  )
+}
+
 /** A plus: add one more of what stands beside it (the chart's panels, #499). */
 export function IconPlus({ size = 'control', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
   return (

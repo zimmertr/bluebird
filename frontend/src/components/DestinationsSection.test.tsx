@@ -7,7 +7,7 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD } from '../styles'
+import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_ROWS, KIND_PILL } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (record 0355): Search by list and Search by
@@ -255,11 +255,13 @@ describe('DestinationsSection', () => {
       const onRemovePlace = vi.fn()
       const setCustomCsv = vi.fn()
       const baker = place()
-      const { user, rerender } = render(<DestinationsSection {...props({ places: [baker] })} />)
+      const fold = { open: true, onToggle: () => {} }
+      const { user, rerender } = render(<DestinationsSection {...props({ places: [baker], fold })} />)
       expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
       rerender(
         <DestinationsSection
           {...props({
+            fold,
             areas: [AREA, AREA],
             areaKm2s: [10, 20],
             areaCount: 2,
@@ -274,10 +276,10 @@ describe('DestinationsSection', () => {
       )
       const clear = screen.getByRole('button', { name: 'Clear all' })
       expect(clear.className).toBe(DESTINATION_FIELD.clear)
-      // Beside the heading, not in the box.
+      // Over the heading, not in the box.
       const box = screen.getByText(list.name).closest(`[class="${DESTINATION_FIELD.chips}"]`)!
       expect(box.contains(clear)).toBe(false)
-      expect(clear.previousElementSibling!.textContent).toBe('Destinations')
+      expect(clear.closest('section')!.querySelector('h2')!.nextElementSibling!.contains(clear)).toBe(true)
       await user.click(clear)
       expect(remove).toHaveBeenCalledExactlyOnceWith(list.id)
       expect(onRemoveArea.mock.calls).toEqual([[1], [0]])
@@ -502,6 +504,76 @@ describe('DestinationsSection', () => {
       await user.click(screen.getByRole('checkbox', { name: 'Unnamed peaks' }))
       expect(setIncludeUnnamedPeaks).toHaveBeenCalledWith(true)
       expect(setDestinationTypes).not.toHaveBeenCalled()
+    })
+  })
+
+  // A phone's tab (record 0428): the same parts in another order, what is
+  // added on a row each, and the kinds as pills over them.
+  describe('on a phone', () => {
+    const baker = place()
+    const list = PRESET_LISTS[0]
+    const added = { ...ONE_AREA, places: [baker], presetLists: { ids: [list.id], add: vi.fn(), remove: vi.fn() } }
+    const phone = (over: Partial<Props> = {}) => <DestinationsSection {...props({ phone: true, ...over })} />
+
+    it('stands the kinds over what is added, each thing on a row with its size and its ×', async () => {
+      const onEditArea = vi.fn()
+      const onFramePlace = vi.fn()
+      const onRemovePlace = vi.fn()
+      const { user } = render(phone({ ...added, onEditArea, onFramePlace, onRemovePlace }))
+      const kinds = screen.getByText('Find in areas')
+      const heading = screen.getByRole('heading', { name: 'Added' })
+      expect(kinds.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const rows = [...document.querySelectorAll(`[class="${DESTINATION_ROWS.row}"]`)]
+      expect(rows.map((row) => row.textContent)).toEqual([`${list.name} ${list.peaks}`, 'Area 1 ~453 km²', 'Mount Baker '])
+      await user.click(screen.getByRole('button', { name: 'Area 1 ~453 km²' }))
+      expect(onEditArea).toHaveBeenCalledExactlyOnceWith(0)
+      await user.click(screen.getByRole('button', { name: 'Mount Baker' }))
+      expect(onFramePlace).toHaveBeenCalledExactlyOnceWith(baker)
+      await user.click(screen.getByRole('button', { name: 'Remove Mount Baker' }))
+      expect(onRemovePlace).toHaveBeenCalledExactlyOnceWith(baker.lat, baker.lon)
+      // Beside the heading, outside the box that scrolls.
+      const clear = screen.getByRole('button', { name: 'Clear all' })
+      expect(clear.parentElement).toBe(heading.parentElement)
+    })
+
+    // With nothing added, the desk's line and the desk's cue (TJ, 2026-12-15).
+    it('says where a destination comes from while nothing is added, and glows the map from the line', async () => {
+      const onPointAtMapPois = vi.fn()
+      const { user } = render(phone({ onPointAtMapPois }))
+      expect(screen.queryByRole('heading', { name: 'Added' })).toBeNull()
+      const hint = screen.getByText('Search by name, or select a destination from the map.')
+      await user.hover(hint)
+      expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
+      await user.unhover(hint)
+      expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
+    })
+
+    // The box gives up height first once it holds enough rows to scroll.
+    it('scrolls the box alone once it holds more than two things', () => {
+      const boxOf = () => screen.getByText(baker.label).closest(`[class*="${DESTINATION_ROWS.box}"]`)!.className
+      const { rerender } = render(phone({ places: [baker] }))
+      expect(boxOf()).toContain(DESTINATION_ROWS.boxWhole)
+      rerender(phone(added))
+      expect(boxOf()).toContain(DESTINATION_ROWS.boxScrolls)
+    })
+
+    it('draws the kinds as pills over real checkboxes, Unnamed peaks last while Peaks is on', async () => {
+      const setDestinationTypes = vi.fn()
+      const { user, rerender } = render(phone({ ...added, setDestinationTypes }))
+      const boxes = () => screen.getAllByRole('checkbox')
+      expect(boxes().map((box) => box.closest('label')!.textContent)).toEqual(['Peaks', 'Crags', 'Lakes', 'Trailheads', 'Unnamed peaks'])
+      for (const box of boxes()) expect(box.closest('label')!.className).toBe(KIND_PILL.pill)
+      await user.click(screen.getByRole('checkbox', { name: 'Lakes' }))
+      expect(setDestinationTypes).toHaveBeenLastCalledWith(['peak', 'lake'])
+      rerender(phone({ ...added, destinationTypes: ['lake'] }))
+      expect(screen.queryByRole('checkbox', { name: 'Unnamed peaks' })).toBeNull()
+    })
+
+    it('stands the three ways to add in equal columns', () => {
+      render(phone())
+      const tile = screen.getByRole('button', { name: 'Coordinates' })
+      expect(tile.parentElement!.className).toBe(DESTINATION_ADD.thirds)
+      expect(tile.className).toBe(DESTINATION_ADD.tileTight)
     })
   })
 
