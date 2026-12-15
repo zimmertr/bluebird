@@ -1,6 +1,6 @@
 # 0268. The map's corner credits the basemap's three providers in each one's own words, parted like the rest of the line
 
-- Status: Accepted
+- Status: Superseded by [0432](0432-the-credits-read-as-one-set.md) (every credit wears the mark, and space parts them). The rewrite of the style's credit stands
 - Date: 2026-11-03
 - Decider: the maintainer (TJ), on PR #845, reviewing the corner beside the always-on Mapterhorn credit record 0253 added
 - Issues and PRs: #832, PR #845

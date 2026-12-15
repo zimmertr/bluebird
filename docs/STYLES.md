@@ -11,7 +11,6 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | Role | Purpose |
 |---|---|
 | `TEXT.appTitle` | Panel identity in the header |
-| `TEXT.section` | Panel section headings: 14px semibold in sentence case, in the strong ink (14.62:1 on the dark panel), so the ink carries the rank the capitals once did and the heading reads above the slate-200 subheading under it (#687; record [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md)) |
 | `TEXT.subheading` | Named sub-blocks and field labels |
 | `TEXT.cta` | Single call-to-action text, step up from body |
 | `TEXT.control` | Anything you read or type in a control, and every field label beside one: Model, When, Rank by, Hours, at one weight (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
@@ -50,6 +49,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `SURFACE_SHEET` | The results on a phone, standing on the map's bottom edge: the docked panel's fill, the map's floating edge, the surface radius on the top corners only |
 | `CALENDAR_FIELD` | The calendar's field under Dates: a field-shaped trigger that may wrap to two lines, the one panel control allowed to, because the longest window (an hourly one with a year) cannot fit its text room and an ellipsis cut off the end time. Top-aligned, with the chevron pinned to the first line, so one line looks like any other field (#687, record 0129) |
 | `CALENDAR_GROUND` | The calendar's ground inside its menu card: the recessed slate-900 fill without a border, since the card draws the edge, so `DAY.range` keeps its 1.28:1 against the ground where slate-800 would leave it 1.05:1 (#687, record 0129). It scrolls with `SCROLL_BARS` when a short window caps the card |
+| `CALENDAR_INLINE` | The same calendar on a phone, always open in the Forecast tab: the ground with a field's edge, since no card draws one round it, and `row`, the 32px of When, Hours, Start and End over it (record [0429](architectural-decision-records/0429-a-phones-calendar-stands-open.md)) |
 | `SURFACE_DIVIDER` | The quiet rule between two blocks of one surface, where the panel's stack cannot draw it: a dialog header over its body, a menu's foot under its rows, the month bar under the calendar's Hours row. A bare colour, so the call site supplies the side |
 
 **Buttons**
@@ -60,6 +60,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `BUTTON_SECONDARY` | Secondary action beside something else |
 | `BUTTON_ACCENT` | Leading action in a pair: Done button in draw mode |
 | `DESTINATION_ADD` | The Destinations section's three add buttons, `List`, `Area` and `Coordinates`: one row in one face, the two short ones sharing the room and `Coordinates` at its own width (record [0380](architectural-decision-records/0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md)), `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states. `pair` is Done and Cancel in their place while an area is drawn, two halves of the same width (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
+| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone. Everything added stands on a 36px row in one box, which takes the height left and is all that scrolls; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on. Its three add buttons are `DESTINATION_ADD.thirds` (record [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md)) |
 | `AREA_NAME_FIELD` | An area's name, typed while the area is open for editing: the panel's text field across the section's width over Done and Cancel (record 0384) |
 | `DESTINATION_FIELD` | The field every destination added stands in as a `CHIP`: a field's edge and fill around the chips and, at a desk, the search under them, its edge lit while the search has the keyboard; `text` is a chip's name that does nothing when pressed, a list's (record 0355); `clear` is `Clear all` on the section's heading row, the results bar's text action; `frameEditing`, `editor`, `editorAfterChips` and `editorHead` hold the coordinates box in the frame under the chips, named over it with its × (record 0380) |
 | `ACTION_GROUP` / `ACTION_ITEM` | The results bar's Columns, Models, Removed and Download CSV as one group in the mode switch's look: the same bordered well, the same half and height, the same idle fill, a divider between each two, and a 6px inset so a glyph alone is 28px wide and passes target spacing on a fine pointer. They were underlined links, then ghost buttons that wrapped to three rows on a phone. Under a finger each is 44 wide and 32 tall, and presses 44 (`BAR_PRESS`) |
@@ -93,13 +94,12 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `CAPTION_LIFTED` | `TEXT.caption` re-derived for the slate-700 fills: the window caption on the results sheet's header bar, and a search result's description, which stood on slate-700 until the search list took the menu card. slate-300 (6.97:1) because slate-400 falls to 3.93:1 on that fill |
 | `SEARCH_KIND` | A search result's kind beside its name: `CAPTION_LIFTED` at the heading weight, 600, so places with similar names read apart by what each one is (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `SLIDER` | The parts of the two range inputs that are not the input itself, one object since #687: `overlay`, `value`, `wordmark` and `idle` are the coverage slider in the Layers popover (the transparent range input laid over the drawn track, the value readout at `CONTROL_SIZE`, the in-track wordmark at the same size in sentence case, and the idle tint), `well` is the recessed well that slider's layers stack in, and `track` is the rail the map timeline's scrubber slides on |
-| `PANEL_EDGE` / `PANEL_SECTIONS` | The panel's own border tint (the rule under the header, the one over the footer, and since #697 the panel's right edge against the map and the results), and the 28px of room between the panel's sections, set from the stack so a section added later cannot forget its gap. No rule is drawn there since record 0360 |
-| `PANEL_BODY` | The panel's scrolling body: `px-4 py-4`, the shared bar with its width kept (`scrollbar-gutter: stable`, so the column never jumps when a section opens), and both scroll shadows reaching across the padding |
+| `PANEL_EDGE` | The panel's own border tint: the rule under the header, the one over the footer, and since #697 the panel's right edge against the map and the results |
 | `PANEL_HEADER` | The panel's header, 56px plus its rule: a 40px logo with 8px around it, and the title block at `py-2`. It was 81px (#687). Its round buttons are gone: the close button with the card's × (record [0401](architectural-decision-records/0401-the-controls-card-shuts-from-its-button.md)) and the theme button to the footer (record [0402](architectural-decision-records/0402-the-theme-menu-stands-in-the-footer.md)). `title` starts the name and the tagline together at the left: the maintainer tried them centred, with the tagline in italics, and had both put back (record [0229](architectural-decision-records/0229-header-left-upright-no-the.md)) |
 | `SCROLL_BARS` | The one scroll bar every dark surface wears: the panel body, the results table, the chart legend, the calendar's popover. The rules live in `index.css` as `.surface-scrollbars`, in the `edge` and `panel` tokens (slate-500 on slate-800 in dark); the root's `color-scheme` turns every bar it does not reach to the theme too (#697, record 0128) |
 | `SCROLL_SHADOW` | A slate-950 shade at 70% (in light, the ink at 12%) over 12px under a fixed edge, shown only while content continues past it: `start`, `end`, `both`, and `head` for the results table, whose top shade hangs under its sticky header. CSS scroll timelines where the browser has them, `useScrollShadows`'s two data attributes where it does not (#697, record 0128) |
-| `METRIC_LABEL_PITCH` | 5px above and below each metric's radio label on a fine pointer, which sets the Metrics rows 32px apart so the radio and the boxes pass WCAG 2.2's 24px target spacing without growing; nothing under touch, where `TAP.row` already makes the label a finger's 32px (#687, record 0130, record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
-| `METRIC_INFO_IN_LINE` | 4px off above and below the score row's (i) in the Metrics grid on a fine pointer, so its 24px press lays out in the 16px label line and the score's row is as tall as every metric's; nothing under touch, where the label and the (i) are both 32px (record [0410](architectural-decision-records/0410-the-score-row-sits-like-every-metric-row.md)) |
+| `METRIC_LABEL_PITCH` | 5px above and below each metric's radio label on a fine pointer, which sets the Metrics rows 32px apart so the radio and the boxes pass WCAG 2.2's 24px target spacing without growing; nothing under touch, where the grid's own gap keeps the 32px (record [0430](architectural-decision-records/0430-a-phones-forecast-and-metrics-tabs-are-dense.md)) (#687, record 0130, record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
+| `METRIC_INFO_IN_LINE` | 4px off above and below the score row's (i) in the Metrics grid, so its press lays out in the label's line and the score's row is as tall as every metric's: 24px in 16 on a fine pointer, 32px in 24 under a finger (record [0410](architectural-decision-records/0410-the-score-row-sits-like-every-metric-row.md)) |
 | `MOTION` | Movement that answers an action and stops under a reduced-motion setting, at two speeds (#714): `menu` at 150ms for a menu or a card, a fade and a 4px slide from its trigger's side and back, with a closed card kept for its exit by `useExit`, and at 300ms `slide` for the phone's Controls sheet and `pane` for a results pane on a press or the collapse chevron, each naming the one property it moves. `progress` is the analysis card's bar (#687). `PANEL_MS` is the slower speed in numbers, for script that waits out a move. The tutorial wears no transition: at a desk its light and card glide in script (`glide` in `tour/place.ts`), and on a phone it cuts from card to card and stands every transition in the app down while it runs (`data-touring="cut"`, record [0214](architectural-decision-records/0214-phone-tour-cuts-desk-tour-glides.md)) |
 | `DESK_CARD` | The controls at a desk (#825): a card over the map's top left, in the map's own stack of rows, 392px, the search pill's width over it, so the controls summary stays whole beside the magnifier for every same-month window (record [0378](architectural-decision-records/0378-a-desks-search-pill-is-392px-with-a-magnifier.md)), the panel's fill in a map card's frame (`CARD.frame`: its ring, its 12px corners and the overlay step, record [0416](architectural-decision-records/0416-one-card-anatomy-for-the-controls-and-the-map.md)), and never taller than the map less an inset over and under it. The card hangs 4px under the search bar (`MAP_ROWS.lead`), as a chip's card hangs under its chip, and while it is open `stackOpen` stands the chip row beside it whatever its height, so the chips move only when the card opens or shuts (record [0389](architectural-decision-records/0389-the-chips-move-only-when-the-card-opens-or-shuts.md)); `body` is the panel's scrolling body with no padding of its own. It has no × of its own: the search bar's left end opens and shuts it (record [0401](architectural-decision-records/0401-the-controls-card-shuts-from-its-button.md)), and it fades and slides in and out with every menu (`MENU_MOTION`, record [0403](architectural-decision-records/0403-the-controls-card-moves-like-a-menu.md)). Shut, the card is hidden While it fades out it stands out of the column where it stood, so the chip row turns under the bar at once and glides there over the same 150ms (`MENU_MS`, `useGlide`; record [0412](architectural-decision-records/0412-the-chips-glide-with-the-controls-card.md)). |
 | `CARD` | One card's anatomy, worn by a desk's controls card and every card on the map, so the two are built from one object (record [0416](architectural-decision-records/0416-one-card-anatomy-for-the-controls-and-the-map.md)): `frame` (a 1px ring in the edge ink, 12px corners, the overlay step), `head` (the head band from edge to edge on the heading band, its rule and shade, its corners the card's), `side` (16px, which a map card's × and the controls card's theme button keep too, so each lines up with the fold marks, records [0421](architectural-decision-records/0421-the-corner-button-stands-over-the-fold-marks.md) and [0423](architectural-decision-records/0423-the-theme-button-ends-the-footer-at-both-widths.md)), `narrow` and `narrowBleed` (a map card's 10px sides on a map under 412px, where 16px would scroll a ranked card's grid on a 360px phone) and `foot` (a rule above, the foot's line at the sides). Only content differs: the controls card's title and links, a map card's place and its italic `Analyzed:` line |
@@ -109,6 +109,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `LAYOUT_HOLD` | What keeps one size while a desk's results panes move (#714): the map's box at the window's height, centred on its column, which clips it (`clip`). `rest` is the map's box the rest of the time. The controls move no edge since #825, so the holds for the panel's slide are gone |
 | `BADGE_STEP` | The step-number badge in the welcome modal, derived from `ACCENT.fill` |
 | `SWATCH_CHIP` | A legend swatch that carries a letter: the smoke section's three density chips, side by side so the opacity ramp reads against itself. 16px square around a 10px letter, the one size under the type floor (`GLYPH_SIZE`, private to `styles.ts`), which the strip's numerals in `SWATCH_RAMP_TICK` share |
+| `SWATCH_TWO_TONE` | The Cloud deck layer's swatch, the ground inside the cloud beside the ground under it: two 14px squares' width, drawn as they look on the map's pale ground (record [0435](architectural-decision-records/0435-a-cloud-deck-layer-drawn-from-the-report.md)) |
 | `SWATCH_STAR` | The box of a legend swatch that is an icon: the fire activity section's three age icons, the hours `12`, `24` and `48` drawn on them, on one line like the smoke chips (#799). 16px, `SWATCH_CHIP`'s box, and no type, because the digits are paths in `IconFireAge`: the band's fill on the layer's ink at 5.66, 7.73 and 13.27:1, the icon's edge its rim on the dark card (4.73, 6.46 and 11.09:1) and its ink body on the light card (16.64:1). Its colours come from `utils/fireActivity.ts` |
 | `SWATCH_RAMP` / `SWATCH_RAMP_SCRIM` / `SWATCH_RAMP_TICK` / `SWATCH_EDGE` | A legend key that is a SCALE rather than one colour, drawn as a strip across the box: every metric's scale and the snow depth layer (#454). ONE line whatever the band count, where a row per band was seven lines and eleven. The numbers stand INSIDE the strip on the band boundaries they name, which is a grid over the strip rather than a row under it, so a five-band key costs a label and 20px. `SWATCH_RAMP_SCRIM` is the slate-900/70 band they stand on and `SWATCH_RAMP_TICK` the slate-200 they are drawn in; see the contrast rule below for why the scrim is not optional. `SWATCH_EDGE` is the slate-600 every swatch is edged with, a VALUE rather than a class because the fill beside it is inline and two colour utilities resolve by stylesheet order |
 
@@ -154,14 +155,14 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `RADIUS.pill` | Pills, dots, spinners, progress bars, and everything that stands on the map and presses: the chips, the map buttons, the search pill, a phone's floating Analyze. The three roles are the whole scale (record [0399](architectural-decision-records/0399-one-radius-scale.md)) |
 | `TAP.action` | Button-shaped tap target: 32px tall and 44 wide on coarse pointers (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
 | `TAP.row` | Left-aligned tap target: 32px height on coarse pointers |
-| `TAP.height` | Height-only tap target for already-laid-out content |
+| `TAP.height` | Height-only tap target for already-laid-out content. All three read their 32px from `--tap`, which `CONTROLS_SHEET.dense` sets to 24px for a phone's Forecast and Metrics tabs, whose rows stay 32px apart (record [0430](architectural-decision-records/0430-a-phones-forecast-and-metrics-tabs-are-dense.md)) |
 | `TAP.grip` | Full-width drag handle: 24px height (AA floor, not a finger's 32) |
 | `CONTROL_W` | Single stacked panel control width: 118px, which is 2 x `METRIC_BOX_W` plus the Metrics grid gap, so the whole panel stands on the bound boxes' edges |
 | `CHART_METRIC_W` | The chart's metric menu, 152px (w-38). The one control that borrowed `CONTROL_W` from outside the panel and cannot follow it down: its labels carry an hour's unit, and `Precipitation (in/hr)` is 109.03px (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `CHIP_CARD_W` | Widths of the two chip cards at a desk, keyed like `SURFACE_CHIP_CARD`. `key`, the legend card: 224px (w-56) since #799. The fire activity key's one line needs 189.4px with the card's padding, the legend's wait line 176.8px. `menu`, the Layers menu: as wide as its widest row and never narrower than its chip (`w-max min-w-full`), as every other menu is; 246.7px since its base-map rows carry a slider (record [0250](architectural-decision-records/0250-layers-palette-and-base-map-opacity.md)), 128.7px before. The two shared one width until 2026-10-29 (the maintainer, on #799) |
 | `MAP_CHIP_MENU` | Where a chip's menu stands at a desk: a whole card from the chip's left edge, 4px under it, at its own `CHIP_CARD_W` width. That is closer than the 8px between the pill and the chip row, so the card reads as its chip's menu and not as another row. Not joined: the chip keeps its pill and is lit while the card is out. The caller picks the surface: `SURFACE_CHIP_CARD.menu` for the Layers menu, `.key` for the legend card. Every other desk menu copies this card |
 | `TRIGGER_STATE` | Every state a trigger has, in one string every shape ends in: `ACCENT.hoverText`, the accent fill, ink and edge while open, `DISABLED` and `FOCUS_RING`. No focus edge and no pressed fill (record [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)) |
-| `MENU_TRIGGER` | The trigger shapes, on purpose: `chip` for a pill on the map, `field` for a field in the panel or over the chart, `bar` for a button in the results bar's group, and `tile` for Search by list, which wears `DESTINATION_ADD.tile` beside Search by area (record 0355). Each is a surface, a size and a resting ink ending in `TRIGGER_STATE`, so they differ in nothing a pointer, a keyboard or an open menu can see (record [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)). `MenuButton` in `components/Menu.tsx` is the only wearer, the summary chip included |
+| `MENU_TRIGGER` | The trigger shapes, on purpose: `chip` for a pill on the map, `field` for a field in the panel or over the chart, `bar` for a button in the results bar's group, and `tile` for Search by list, which wears `DESTINATION_ADD.tile` beside Search by area (record 0355). Each is a surface, a size and a resting ink ending in `TRIGGER_STATE`, so they differ in nothing a pointer, a keyboard or an open menu can see (record [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)). `MenuButton` in `components/Menu.tsx` is the only wearer |
 | `MENU_CHEVRON` | Where each shape's chevron stands: `IconChevron` after the label, down while the menu is shut and up while it is open. The chip's is pulled 4px into its padding and the bar button's 2px, so each sits as far from the right edge as the label does from the left; the field's stands at the right of the room the field reserves. Each takes its trigger's ink. A phone's chips and bar buttons have none, because their sheets rise from below |
 | `MENU` | The parts of the one menu: `card` (the chip card's `menu` surface on `LAYER.popover`), `foot` (a foot ruled off by `SURFACE_DIVIDER`; a menu has no header, its trigger names it, record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)), `list` (the scrolling rows on `SCROLL_BARS`), `row` and `option` (the Layers menu's 10px inset, `option` adding the control size and the touch row for a list you pick from), `cardRow` (a Layers row's inset, pulled out so its fill starts where a list row's does, 20px apart like every menu's rows), `active` (the raised fill under the pointer or the keyboard), `hover` (the same fill on every enabled checkbox row), `current` (the value a field shows, in semibold, with no check mark), `description` (the sentence under a row's name that says what the row is, italic at the 11px step in the caption's soft ink in every menu, 5.56:1 on the dark card and 8.91:1 on the light: a model's summary and a coordinate list's description alike, record [0283](architectural-decision-records/0283-a-menu-rows-description-is-italic.md)) and `heading` (a word over a group of rows, read and never pressed: the caption step in semibold, sentence case, 5.56:1 dark and 8.91:1 light on the card; the Layers menu's Base map, Hazards and Forecast, record [0249](architectural-decision-records/0249-layers-in-three-groups.md)) |
 | `MENU_GROUP` | A group of the Layers menu's rows under its `MENU.heading` (record [0249](architectural-decision-records/0249-layers-in-three-groups.md)). At a desk `card` sets each group 6px under the one over it, the first none, and `cardHeading` keeps 2px under the heading, the gap a row keeps, with no rule. On a phone's sheet `sheet` draws the sheet's own rule between the heading and each row, `sheetHeading` stands 6px under the rule over it and 2px over the next, 25px tall to a row's 33, and `sheetRow` is a row's 32px |
@@ -242,7 +243,7 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `ICON_ACTION` | Icon that acts on hover |
 | `SPINNER` | Indeterminate spinner |
 | `TABLE.cell` | Results table cell inset |
-| `TABLE.row` | One data row: the rule above it and what it does under a pointer. Both the pending destinations and the ranked results wear it |
+| `TABLE.row` | One data row: the rule above it and what it does under a pointer. Both the pending destinations and the ranked results wear it. `data-hot` gives it the same wash while the pointer is on its marker (record [0434](architectural-decision-records/0434-a-row-and-its-marker-light-each-other.md)) |
 | `TABLE.head` | Results table header cell |
 | `TABLE.number` / `TABLE.headNumber` | A number column's cell and header, right-aligned so the digits and the label end on one edge: elevation, the wildfire distance and every metric. Type is a word and stays in the sans (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `TABLE.rankStack` | Rank cell: number and remove × in one grid cell, so the column never changes width on hover |
@@ -292,7 +293,7 @@ utilities and ride the same block as plain variables: the accent ring's glow
 | `frame` | slate-600 | `#9aa0a8` | a phone sheet's top rule, the results sheet's strip, a popup's inner rules (`--popup-rule`). No floating card wears it: 1.93:1 dark and 2.51:1 light on a card's own fill, under the 3:1 a boundary owes (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `edge` / `edge-lifted` | slate-500 / slate-400 | `#72787f` / `#72787f` | `PANEL_EDGE`, `RECESSED_EDGE`, `SEGMENT_DIVIDER`, `SURFACE_CHIP_CARD`, `SURFACE_FLOATING`, `SURFACE_CARD`, the chips, the map's buttons, `POPUP_FACE`, the scroll thumb; the marker popup's scroll thumb |
 | `ink-strong` / `ink` | white / slate-200 | `#181c21` / `#181c21` | headings and the primary text |
-| `ink-mid` | slate-300 | `#2d3238` | `LINK`, `TEXT.micro`, `CAPTION_LIFTED`, `TEXT.section` |
+| `ink-mid` | slate-300 | `#2d3238` | `LINK`, `TEXT.micro`, `CAPTION_LIFTED` |
 | `ink-soft` | slate-400 | `#42474e` | captions, `SEGMENT_IDLE`, placeholders |
 | `ink-faint` / `ink-ghost` | slate-500 / slate-600 | `#6c727a` / `#a0a6ae` | `ICON_ACTION` at rest; `DAY.unservable` |
 | `accent` / `accent-hover` | sky-650 / sky-600 | sky-650 / `#00639b` | `ACCENT.fill`, `BUTTON_PRIMARY`, `BADGE_STEP` |
@@ -446,7 +447,7 @@ button against the panel's in a browser. Record: [0163](architectural-decision-r
 | Metric names are centralized | `eslint.config.js` | Ban the six abbreviations in strings and templates across twelve consumer files |
 | Precipitation precision is centralized | `metrics.test.ts` | Ban a `toFixed` on a precipitation value in the same twelve files, read as text; `formatPrecipTotal` / `formatPrecipRate` decide |
 | Tooltips match the approved list, count for count | `styles.test.ts` | `title=` occurrences per component file |
-| No separator glyph | `checks/data.js` | `no-separator-glyph` fails a `·` or a spaced `\|` in any string the app draws; `basemapCredit.ts` keeps MapLibre's bar between sources and `fireProximity.ts` is exempt (record [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)) |
+| No separator glyph | `checks/data.js` | `no-separator-glyph` fails a `·` or a spaced `\|` in any string the app draws; `basemapCredit.ts` writes MapLibre's bar between sources, which `map.css` draws at no size, and `fireProximity.ts` is exempt (record [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)) |
 | An icon button names its role | `checks/styles.js` | `icon-button-role` fails a button around a close, plus or chevron glyph whose opening tag names neither `ICON_FRAMED` nor `ICON_DISMISS` (record [0369](architectural-decision-records/0369-two-icon-button-roles.md)) |
 | One home for the safe area | `checks/styles.js`, `styles.test.ts` | `safe-area-one-home` fails an `env(safe-area-inset-*)` outside `index.css`, which reads each inset once (record [0371](architectural-decision-records/0371-the-safe-area-through-one-property.md)) |
 | No unsafe error message patterns | `checks/data.js` | `open-meteo-copy` bans `failed: ${...}` and the retired phrases; `open-meteo-throw-tail` holds every thrown Open-Meteo message to the standing tail |
@@ -710,9 +711,8 @@ There were three until record
 [0360](architectural-decision-records/0360-inter-in-every-channel-and-the-visual-pass.md).
 The panel's stack drew a rule between its sections, in `SURFACE_DIVIDER`'s
 colour with 16px either side, and the results table drew one above every row
-at half that colour's weight. Both went together: the panel's sections are
-parted by 28px of room under a 16px heading (`PANEL_SECTIONS`, `TEXT.section`),
-and a table row by its own 32px. Three ruled bands down a 360px panel read as
+at half that colour's weight. Both went together: the panel's sections were
+parted by 28px of room under a 16px heading, and a table row by its own 32px. Three ruled bands down a 360px panel read as
 a form, and a rule drawn twenty times down a table read as a grid.
 
 A desk's controls card parts its sections the way a marker card does: each
@@ -722,7 +722,8 @@ section collapses to its heading row and three such rows with nothing between
 them read as one block. The heading band is the plain `band` in dark and a step
 darker in light, where the plain band read 1.06:1 on the panel and all but
 vanished; the marker card's own band is the same token. A phone's Controls
-sheet keeps the room and no band. Records:
+sheet shows one section at a time, named by its tab. Records:
+[0427](architectural-decision-records/0427-a-phones-controls-are-three-tabs.md),
 [0363](architectural-decision-records/0363-the-controls-stand-as-a-card-over-a-desks-map.md),
 [0411](architectural-decision-records/0411-the-cards-section-headings-wear-the-marker-cards.md),
 [0420](architectural-decision-records/0420-a-cards-section-heading-says-it-presses.md)
@@ -758,46 +759,47 @@ and a truncated reason is worse than a second line.
 
 The results bar is one line when its container is 896px or wider, and two lines below that: the title row (ranking summary, window, collapse chevron) and the actions row (mode switch, Columns, Models, Removed, Download CSV). The actions row is two groups (#687, the maintainer on #709): the mode switch, and the buttons right-justified against the bar's right edge, at least 16px apart on the folded line (`gap-x-4`, which the 19px a 360px phone leaves between the two glyph groups can hold) and 24px on one line (`gap-x-6`). The bar's words show only where both groups fit on one line labelled, `BAR_LABEL`'s 584px of content, measured 2026-10-13: the labelled switch is 176.7px, the labelled group with `Removed (1)` 377.8px, the gap 16px, and two more digits of a Removed count 13.4px. A desk's bar is the window's width since #825, the controls being a card over the map (record 0363): at 1024 wide it has 1000px and keeps its words, chevrons included. At a desk the three menu buttons carry them, the labelled group is 437.8px (measured 2026-10-20), and a three-digit Removed count fits the line, where it wrapped the group in the 640px the bar had beside the docked panel; every phone from 360 to 430 wide shows the switch and the glyphs on one line, Removed or not, and the sheet's header is 84px in every one of those states, which is `SHEET_HEADER_PX` in `frontend/src/utils/results/resultsSheet.ts`. Re-measure both together. At 1440x900 the bar is 35px, one line, the same as before the buttons; beside the docked panel at 1024x768 it was 59px, two lines, and at that width it is now the one line too, being past the 896px fold.
 
-The four actions are one `ACTION_GROUP` of `ACTION_ITEM` buttons, the mode switch's sibling in look and height, each a glyph and a word (#687). They were underlined links, so the one bar carried four control styles; the linter's `style-results-bar` check now requires the four items, the one group and `BAR_LABEL` on all seven words, and fails a link anywhere in the bar. The Open-Meteo credit that stood at the end of the row is on the map's attribution line at the bottom right, beside MapLibre's and the basemap's credits, where a credit reads as one rather than as a fifth action, and where it stands in every results mode. Record: [0133](architectural-decision-records/0133-results-bar-buttons-and-footnote-credit.md)
+The four actions are one `ACTION_GROUP` of `ACTION_ITEM` buttons, the mode switch's sibling in look and height, each a glyph and a word (#687). They were underlined links, so the one bar carried four control styles; the linter's `style-results-bar` check now requires the four items, the one group and `BAR_LABEL` on all seven words, and fails a link anywhere in the bar. The Open-Meteo credit that stood at the end of the row is in the map's credits, beside MapLibre's and the basemap's, where a credit reads as one rather than as a fifth action, and where it stands in every results mode. Record: [0133](architectural-decision-records/0133-results-bar-buttons-and-footnote-credit.md)
 
 The mode switch wears `SEGMENT_FLUID`, not `SEGMENT`: the panel's segment role bakes in the sidebar's column, which three icon-plus-label halves cannot fit. That mismatch is how the switch once shipped clipped by its own `overflow-hidden`.
 
 ### Map chrome
 
-The map carries two rows across its top at both widths, and a phone's map one
-button at its foot as well
+The map carries two rows across its top at both widths, and a phone's map has
+Analyze and the map's own buttons at its foot
 (`MAP_ROWS`, `MAP_PILL`, `MAP_ROUND_BUTTON`, `MAP_CHIP`, `ANALYZE_SPLIT` in `styles.ts`).
 The rows are four numbers, the map's 12px inset, the 32px first row, 12px
 between and the 32px chip row, so they end 88px down; the draw bar, the
-compass, the bottom sheet's card and the results sheet's highest stop are all
+bottom sheet's card and the results sheet's highest stop are all
 built from that sum, and
-`styles.test.ts` holds each to it. While a desk's controls button at
-the pill's left end is lit, the whole pill is edged in its fill (record [0426](architectural-decision-records/0426-a-two-part-button-wears-one-edge.md)).
+`styles.test.ts` holds each to it. The controls button is the pill's left end
+at both widths, the window and the model in it, and folds to its ☰ while the
+search has the keyboard (record [0433](architectural-decision-records/0433-a-phones-map-buttons-stand-over-analyze.md)).
+While it is lit, the whole pill is edged in its fill (record [0426](architectural-decision-records/0426-a-two-part-button-wears-one-edge.md)).
 The chips are 12px type with 12px a side,
 the search pill's size (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)),
-content-sized, and only the summary may shrink, by an ellipsis on its words.
+content-sized.
 
-At a desk the pill stands alone on the first row, 320px wide, and the rows
-are as wide as the wider of it and the chip row, so the rest of the map's top
-is the map's. The map's buttons stand in its bottom-right corner instead, as
-Google Maps stands its own (`MAP_CORNER`): the credit line flush in the corner
-with the scale at its end, and over it the compass, the locate button and the
-zoom pair, 24px in, 6px apart and 10px above the line. The column yields the
-gaps between its buttons to the map; the credit box does not, since a reader
-sees one banner and expects a press anywhere on it to select its text rather
-than drag the map (record [0268](architectural-decision-records/0268-the-corner-credits-the-basemap-in-each-providers-words.md)). The line sets the
-library's 20px line (`leading-5`), which its controls lose outside the map's
-container, so the scale keeps its 22px box and the line is 27px tall
-(measured 2026-10-21, `e2e/deskCorner.spec.ts`). The app's logo and name lead the
-line (`MAP_CREDIT.mark`), the name in the subheading's type and ruled off
-from the credits, so it stays on screen with the controls card shut; on a
-phone it folds with the line behind the (i) (record
-[0405](architectural-decision-records/0405-the-apps-mark-leads-the-credit-line.md)). The zoom pair is one
+At a desk the pill stands alone on the first row, 392px wide, the controls
+card's width, and the rest of the map's top is the map's. A phone's pill runs
+the width of the map. The map's buttons stand in its bottom-right corner instead, as
+Google Maps stands its own (`MAP_CORNER`): the compass, 3D, the locate button
+and the zoom pair, 24px in, 6px apart and 10px over the credits. The credits
+are a strip along the map's whole foot, 27px tall with one rule on its top
+edge: the app's logo and name at the left (`MAP_CREDIT.mark`), the six credits
+after it 14px apart, and the scale at the right end (measured by
+`e2e/deskCorner.spec.ts`). The name is a section heading's 14px bold in the
+strong ink and the credits are 11px in the soft one, the accent under the
+pointer, so the two weights tell the app's name from its providers'. Every
+credit wears the ©, and the bar MapLibre writes between them is drawn at no
+size. The column of buttons yields the gaps between them to the map; the strip
+does not, since a reader expects a press on it to select its text. Records:
+[0405](architectural-decision-records/0405-the-apps-mark-leads-the-credit-line.md),
+[0432](architectural-decision-records/0432-the-credits-read-as-one-set.md). The zoom pair is one
 capsule (`MAP_ZOOM_PAIR`), whose halves light their glyph in the accent under
 the pointer, as every map button does (record
 [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)). The chip row holds Legend and then Layers at both
-widths, so the legend card, open by default, hangs over the map's left edge,
-with the summary chip at the row's front only while the panel is shut. Their menus open as whole cards 4px under
+widths, so the legend card, open by default, hangs over the map's left edge. Their menus open as whole cards 4px under
 the chip (`MAP_CHIP_MENU`), each chip carrying a chevron that points down while
 its card is shut and up while it is open (`MENU_CHEVRON.chip`). A phone's chips
 carry none, because a sheet rises from below. The two cards wear one surface,
@@ -807,8 +809,7 @@ from the legend where it opens across it. The legend card scrolls inside the map
 the rows, read off the wrapper as `100cqh` (`legendMaxCss`), and clears the
 forecast player's band only on a map narrower than `LEGEND_BESIDE_TRANSPORT_PX`,
 read as `100cqw`, where the centred bar reaches under it (record
-[0261](architectural-decision-records/0261-legend-clears-the-player-only-where-they-meet.md)). Analyze stays in
-the panel. A phone draws no zoom pair, since a pinch zooms there, and nor
+[0261](architectural-decision-records/0261-legend-clears-the-player-only-where-they-meet.md)). A phone draws no zoom pair, since a pinch zooms there, and nor
 does any touch screen at desk width, whose capsule halves could not both take
 a 44px press (record [0254](architectural-decision-records/0254-map-buttons-are-the-chips-height.md)).
 Record: [0174](architectural-decision-records/0174-desk-map-rows.md)
@@ -829,11 +830,8 @@ action's type on the accent fill (`ANALYZE_SPLIT.fab`, `runFab`), with the
 message count as its second half when there is one. Its three words (`Analyze`,
 `Analyzing…`, `Try again`; record 0169) stand in one grid cell, so it is as
 wide as the widest. Measured 2026-10-14 in the Playwright
-image's Chromium at 360, 390 and 430 wide: the summary chip 169.4px, Layers
-65.0 and Legend 69.4, 315.8 with the gaps, which leaves 20.2, 50.2 and 90.2px
-of the row empty; the button 120.1px, `Analyze` 52.9 and `Analyzing…` 80.1.
-The mockup measured the same three at 289px in Chrome on a Mac, whose system
-face is narrower. Re-measure when a chip or a model label grows. A press
+image's Chromium at 360, 390 and 430 wide: the button 120.1px, `Analyze` 52.9
+and `Analyzing…` 80.1. A press
 shows by `MAP_FAB_PRESSED`, Material's pressed state: a state layer of the
 label's white at 12% and the shadow a step lower while held, on either
 pointer, and never a grey after a run.
@@ -875,23 +873,26 @@ the compass and the locate button, 32px round in the pill's chrome, as tall as
 the chips and the pill (record [0254](architectural-decision-records/0254-map-buttons-are-the-chips-height.md)), handed to
 each by `map/controls.ts` because the library makes the markup, and a desk's
 zoom pair the same chrome joined (`MAP_ZOOM_PAIR`). A desk stands them in its
-corner (`MAP_CORNER`). A phone stands the locate button and the compass in
-slots at the rows' right ends (`MAP_SLOT`) and leaves its zoom pair hidden in
-the library's corner. While the map is north-up and flat the compass is
-disabled: greyed by `DISABLED` at a desk, so the column keeps one shape, and
-hidden in a phone's chip row. The 3D button (#799) is the one map button the
+corner (`MAP_CORNER`). A phone stands the compass, 3D and the locate button in a
+column over Analyze (`MAP_SLOT`), in the same order and 12px apart, 16px in
+from the edge as Analyze is. The column rides the results sheet with it, stands
+on the player while that is up, and goes where a sheet dragged high leaves no
+room for it (`mapButtonsFit`). Its zoom pair stays hidden in the library's
+corner. While the map is north-up and flat the compass is disabled: greyed by
+`DISABLED` at a desk, so the column keeps one shape, and gone on a phone, where
+it tops the column (record [0433](architectural-decision-records/0433-a-phones-map-buttons-stand-over-analyze.md)). The 3D button (#799) is the one map button the
 app draws itself, as a library control so it stands with the rest: the same
 round chrome with the word `3D` at the control size in bold
-(`MAP_TERRAIN_BUTTON`), under the compass at a desk and left of the locate
-button in a phone's search row, which gives up one more button and its gap
-for it. While it is on,
+(`MAP_TERRAIN_BUTTON`), under the compass at either width. While it is on,
 `map.css` fills it with the accent and its label with `--ui-on-fill`, keyed on
 `aria-pressed`, which is the accent fill `ACCENT.fill` paints (white 4.56:1 in
-both themes). The credit line's (i) is the same dark
-round button at the library's 24px (`MAP_CREDIT.button`) and the opened line
-is the floating card (`MAP_CREDIT.card`), which a desk's credit line in the
-corner is itself, so the line sheds the card it would otherwise wear; its links dressed in `map.css` as
-`LINK` dresses the app's. The compass needle is redrawn rather than inverted,
+both themes). A phone's (i) is the same dark
+round button at the library's 24px (`MAP_CREDIT.button`), and it opens a card
+(`MAP_CREDIT.card`): the logo and the name on the cards' head band
+(`CARD_HEAD_BAND`), then one credit a line, 26px each. The card stands over
+Analyze on a map under 412px wide and beside it on a wider one, and hides the
+(i) and the scale while it is open. A press outside it, Escape or a drag of the
+map shuts it (record [0432](architectural-decision-records/0432-the-credits-read-as-one-set.md)). The compass needle is redrawn rather than inverted,
 red-500 north and slate-50 south edged in slate-600, its north in the accent
 under the pointer, and the (i)'s glyph is centred on its button's whole box. The scale bar is a ruler on the map, not a
 control, so it wears none of that chrome.
@@ -902,8 +903,8 @@ lines, dark outside and light inside in both themes, because the map under it
 is Liberty's light ground or the satellite imagery's forest and snow: the dark
 line clears 14.41:1 or better on snow and on Liberty, the light one 7.72:1 or
 better on a forest, and the two stand 14.46:1 apart (record
-[0243](architectural-decision-records/0243-map-reads-on-a-dark-ground.md)). In a desk's credit line
-it stands on the line instead, so there it takes no scrim and draws its ends
+[0243](architectural-decision-records/0243-map-reads-on-a-dark-ground.md)). In a desk's credit strip
+it stands on the strip instead, so there it takes no scrim and draws its ends
 in one line of its ink (record 0174). Its label is 11px, the floor, on a bar that draws up
 to 120px so `1000 km` stays inside its narrowest bar (`e2e/scaleBar.spec.ts`,
 record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md); 110 until Inter, record [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md)).
@@ -918,7 +919,7 @@ count. A press on it, or on the run half while a blocker greys it
 Legend and Layers row, opens them as a card under itself
 (`MESSAGE_LIST.card`). The split stands 16px over the results sheet's edge,
 and the scale and the (i) on its row, each with its bottom on the split's
-bottom edge, the opened credit line growing up from that edge.
+bottom edge.
 Record: [0208](architectural-decision-records/0208-analyze-button-counts-the-messages.md)
 Record: [0377](architectural-decision-records/0377-analyze-is-a-split-on-the-map-and-the-messages-a-menu.md)
 
@@ -931,21 +932,25 @@ animation, and the split never remounts under a keyboard. Under a
 reduced-motion setting it does not move.
 Record: [0260](architectural-decision-records/0260-messages-draw-the-eye-and-failures-open-the-list.md)
 
-The summary chip raises the panel as the Controls sheet (`CONTROLS_SHEET`),
+The controls button raises the panel as the Controls sheet (`CONTROLS_SHEET`),
 the bottom sheet the menus below are, kept mounted: modal over the same dim,
-slid below the map while shut, its height a fixed share of the map that
-leaves the rows, the button's strip and the 76px the notice band had above it
-(`CONTROLS_MAP_PX`, kept at 256 so the sheet opens where it did), and never
+slid below the map while shut, its height the map less 194px
+(`CONTROLS_MAP_PX`), which is what shows the whole Metrics tab on a 390 by 760
+map. Its top row is the sections' tabs (`CONTROLS_SHEET.tabs`) and Done, on the
+cards' head band (`BOTTOM_SHEET.band`): a name in a section heading's 14px bold,
+44px tall, in the strong ink over a 2px accent line while it is up and in the
+soft ink while it is not (12.39:1 and 4.71:1 on the band in dark, 12.88:1 and
+7.05:1 in light; the line 5.69:1 and 4.85:1). Its height is never
 under half the map, so a phone held sideways opens it at half the screen
 rather than as a strip (record
 [0292](architectural-decision-records/0292-controls-sheet-opens-at-half-the-map-at-least.md)). Its dim
 stands one layer under its card (`scrim` on `LAYER.scrim`). It pushes nothing.
 The button, the scale and the (i) stay where they stood under the dim, as
-under every phone sheet. Measured 2026-10-21 at 360x740 and 390x844: the
-sheet's top at 256, and the button at 390 to 446 and 444 to 500, where it
-stood with the sheet shut. The chip is lit while the sheet is up, its words
-white on the accent fill. The sheet carries no messages, no count and no fixed
-foot: the document links are the last thing in its scrolling body.
+under every phone sheet. The controls button is lit while the sheet is up, its
+words white on the accent fill. The sheet carries no messages and no count. Its
+foot holds the document links and the theme button under every tab
+(`CONTROLS_SHEET.foot`).
+Record: [0427](architectural-decision-records/0427-a-phones-controls-are-three-tabs.md)
 Record: [0207](architectural-decision-records/0207-phone-controls-sheet-is-modal.md)
 
 Every inset is read through one of four properties, `--safe-top`,
@@ -959,11 +964,10 @@ four. Record: [0371](architectural-decision-records/0371-the-safe-area-through-o
 A phone's home indicator band (`SAFE_AREA`) is padded under the results sheet,
 and the chrome placed in pixels stands on its top edge before there is a
 sheet. A sheet that scrolls takes the band as padding at its scroller's end,
-after its own rhythm (`BOTTOM_SHEET.body`, `CONTROLS_SHEET.body`), so its
+after its own rhythm (`BOTTOM_SHEET.body`), so its
 content runs to the screen's edge and its last row clears the band once
-scrolled to. Where no band is reported the space under the last line is the
-space above the rule before it: 16px in Controls, the row's own in a menu
-sheet. 0 on a desk.
+scrolled to. The Controls sheet ends in a foot, so the foot takes the band
+(`CONTROLS_SHEET.foot`). 0 on a desk.
 Record: [0145](architectural-decision-records/0145-safe-area-bottom.md), [0152](architectural-decision-records/0152-sheets-end-above-the-home-indicator.md)
 
 A phone's map rows and its Analyze button stand above a resting results
@@ -1181,8 +1185,8 @@ One exception: the name of a coordinate list in `frontend/src/coordinate-lists/l
 Items on one line are set apart by space, a quieter ink or a comma, never by
 a middle dot or a bar: the card's facts, the footer's links (`Tutorial`
 `Scoring` `Privacy` `Terms`), the progress line and the preview banner alike.
-The one exception is the map's credit line, which keeps the bar MapLibre puts
-between sources so the corner reads one way. Record: [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)
+The map's credits follow it since record [0432](architectural-decision-records/0432-the-credits-read-as-one-set.md): MapLibre
+writes a bar between sources and `map.css` draws it at no size. Record: [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)
 
 ### Error messages and remedies
 
@@ -1401,10 +1405,12 @@ Record: [0174](architectural-decision-records/0174-desk-map-rows.md)
 On a phone every menu is a sheet instead (`BottomSheet`, `BOTTOM_SHEET`): a
 card from the bottom edge over a dimmed map, with a grip, its heading and
 Done, and rows a finger's 32px tall with a rule between them (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)). Layers and
-Legend from the chip row, the model list and the calendar from the Controls
+Legend from the chip row, the model list from the Controls
 sheet, and Columns, Models and Removed from the results bar open in it. The
-model list and the calendar are `Menu`'s rows in a sheet (`sheet`), so they
-are written once for both widths. The Controls sheet is the same sheet, kept
+model list is `Menu`'s rows in a sheet (`sheet`), so it is written once for
+both widths. The Legend sheet dims nothing and takes no press from the map
+(`besideMap`), and its title row wears the cards' head band, as its card at a
+desk does (record [0431](architectural-decision-records/0431-a-phones-legend-leaves-the-map-usable.md)). The Controls sheet is the same sheet, kept
 mounted (above). The dim covers the whole screen, the search row and the chips
 included, as a modal sheet's scrim does in Material. The grip and the title
 row drag the sheet, to the top of the screen, shut, or anywhere between, and a

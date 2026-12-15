@@ -1,6 +1,6 @@
 # 0151. The tutorial's light pads a rounded target by 8px and follows its corners
 
-- Status: Accepted. Amends [0066](0066-tutorial-points-and-never-acts.md)
+- Status: Accepted. Amends [0066](0066-tutorial-points-and-never-acts.md). Amended by [0436](0436-the-tutorial-lights-whole-controls.md) (a section's light has the same room above as below, and a column is lit whole).
 - Date: 2026-10-14
 - Decider: the maintainer (TJ), on issue #696, 2026-10-14
 - Issues and PRs: #696, #708, #536

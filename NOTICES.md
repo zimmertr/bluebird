@@ -36,11 +36,13 @@ services the data comes from, and the software bundled into the shipped image.
 - [OpenFreeMap](https://openfreemap.org): serves the basemap's vector tiles,
   which are drawn from OpenStreetMap data in the OpenMapTiles schema, and
   which the app also reads for the glaciers the snow card names. The map
-  corner credits the three as `OpenFreeMap | © OpenMapTiles | © OpenStreetMap
-  contributors`, each in the words its licence asks for, which the app
-  rewrites the style's one run-together credit into as the style loads.
+  credits the three as `© OpenFreeMap`, `© OpenMapTiles` and `© OpenStreetMap
+  contributors`, which the app rewrites the style's one run-together credit
+  into as the style loads. The welcome message carries OpenStreetMap's as well,
+  because a phone keeps the map's credits behind a button.
 - [Mapterhorn](https://mapterhorn.com/attribution): elevation tiles for the
-  optional contours, shaded relief and 3D terrain. The data is licensed per
+  optional contours, shaded relief, slope angle, cloud deck and 3D terrain.
+  The data is licensed per
   source, mostly under CC BY 4.0 or in the US public domain, with Copernicus
   GLO-30 as the worldwide fill, and Mapterhorn's attribution page lists each
   one. The credit it asks for is `© Mapterhorn`, linked to that page.

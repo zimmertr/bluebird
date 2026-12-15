@@ -7,7 +7,7 @@
 | [Open-Meteo Historical Weather](https://open-meteo.com/en/docs/historical-weather-api) (reanalysis) | Hourly precipitation, 2 m temperature and 10 m wind for windows older than the forecast endpoint's own history | Free (non-commercial) | None, or a caller's own key |
 | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) ([CAMS](https://atmosphere.copernicus.eu/) data) | Hourly US AQI | Free (non-commercial) | None, or a caller's own key |
 | [OpenFreeMap](https://openfreemap.org) | Vector map tiles, and the glaciers the snow card names | Free | None |
-| [Mapterhorn](https://mapterhorn.com/attribution) | Elevation tiles for the contours, shaded relief and 3D terrain, worldwide | Free | None |
+| [Mapterhorn](https://mapterhorn.com/attribution) | Elevation tiles for the contours, shaded relief, slope angle, cloud deck and 3D terrain, worldwide | Free | None |
 | [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) | Aerial imagery for the satellite layer, United States and its territories | Free (public domain) | None |
 | [EOX Sentinel-2 cloudless](https://s2maps.eu) | Aerial imagery for the satellite layer everywhere USGS has none | Free (non-commercial) | None |
 | [Nominatim](https://nominatim.org) | Search by name place lookup | Free (1 req/s max, no autocomplete) | None |
@@ -829,6 +829,32 @@ The caveats on the deck hold for the top as well, and one weighs more: the
 levels above 850 hPa stand 1,100 to 2,000 m apart, so the top of a layer that
 ends between two of them is interpolated rather than seen.
 
+### Cloud deck on the map
+
+The **Cloud deck** layer draws those two numbers, the deck and its top, on the
+ground for one hour. It sends Open-Meteo nothing, since every analysis already
+holds both for each destination and hour. Your browser works the picture out:
+
+1. The deck and the top are interpolated between destinations, each weighted by
+   its distance squared, so the nearest counts most. Destinations with a dry
+   column that hour take no part in the heights.
+2. A destination speaks for 30 km around it. Further from every one of them,
+   nothing is drawn.
+3. The ground's height comes from the elevation tiles the relief reads
+   ([Elevation and imagery](#elevation-and-imagery)), to zoom 12. Ground between
+   the deck and its top is drawn as fog and ground under the deck as a light
+   veil. Each edge fades over 350 ft, because neither height is known to the
+   foot.
+4. The picture fades where most of the nearby destinations are dry, and is gone
+   where three in four are.
+
+So read it as the shape of the cloud near your destinations. Two summits 30 km
+apart can have a pass between them with weather of its own, and nothing here
+sees it. Over open sea the elevation tiles stop and the ground is taken as sea
+level. Where a tile fails to load for any other reason nothing is drawn, since a
+guess at the ground could put cloud on a summit that stands above it. Record:
+[0435](architectural-decision-records/0435-a-cloud-deck-layer-drawn-from-the-report.md)
+
 ## The score
 
 The Bluebird score is the app's own arithmetic over the forecast, not a number
@@ -884,9 +910,12 @@ tiles, the glyphs and the sprites all resolve to that one host, which is the
 only basemap origin the page's Content-Security-Policy allows. OpenFreeMap
 publishes no quota and asks for nothing but a credit. Its style declares one
 for its one source, `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`,
-which the app rewrites as the style loads into three credits parted the way
-the map's corner parts every other, `OpenFreeMap | © OpenMapTiles | ©
-OpenStreetMap contributors`, each in the words its licence asks for. The tiles
+which the app rewrites as the style loads into three: `© OpenFreeMap`,
+`© OpenMapTiles` and `© OpenStreetMap contributors`. Every credit on the map
+wears the ©, whether its provider asks for one or only for its name. A phone
+keeps the credits behind an ⓘ, so the welcome message carries OpenStreetMap's
+for a first visit (record
+[0432](architectural-decision-records/0432-the-credits-read-as-one-set.md)). The tiles
 carry OpenStreetMap data under the ODbL, which is why that credit links to
 OpenStreetMap's copyright page.
 
@@ -919,13 +948,13 @@ a gap in a map that otherwise drew, and says nothing.
 
 ### Elevation and imagery
 
-The Topographic, Shaded relief, Slope angle and Satellite rows, and the 3D
-terrain, read tiles the browser fetches itself from three more keyless hosts
-(#799). None of the five asks for anything until it is switched on, or,
+The Topographic, Shaded relief, Slope angle, Cloud deck and Satellite rows, and
+the 3D terrain, read tiles the browser fetches itself from three more keyless
+hosts (#799). None of the six asks for anything until it is switched on, or,
 for the elevation, until a card reads the ground under its point (#832).
 
 **Elevation is Mapterhorn's**, one model behind the contours, the relief, the
-slope angle and the 3D terrain. It is Copernicus GLO-30 at 30 m everywhere,
+slope angle, the cloud deck and the 3D terrain. It is Copernicus GLO-30 at 30 m everywhere,
 with finer national surveys stitched in where a country publishes one. 30 m is
 enough for a ridge and a valley, and too coarse for a
 gully or a cliff band. Past the zoom a region's survey reaches, a tile answers
@@ -982,7 +1011,7 @@ at the point, and 32 faced opposite ways (Whitman Crest reads 4° N at its
 point and 17° to 51°, NE or SW, around it). Trailheads swing less, by 18
 degrees at the median of 14, and lakes read flat or nearly so, since the model
 flattens water.
-The map's corner credits Mapterhorn from the moment it loads, since any card
+The map credits Mapterhorn from the moment it loads, since any card
 may read it (record
 [0253](architectural-decision-records/0253-slope-on-every-card-and-the-spot-card.md)).
 
