@@ -180,6 +180,7 @@ describe('mountFeatures', () => {
       [
         'areaClosures',
         'areas',
+        'cloud',
         'drawRing',
         'fireActivity',
         'grid',

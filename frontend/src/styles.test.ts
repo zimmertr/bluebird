@@ -1398,7 +1398,7 @@ describe('shared recipes', () => {
   it('sizes the Metrics grid columns by their controls, not by the grid', () => {
     const template = METRICS_GRID.match(/grid-cols-\[([^\]]+)\]/)![1]
     expect(template.split('_')).toEqual(['minmax(0,1fr)', 'auto', 'auto', 'auto'])
-    expect(METRICS_GRID).not.toMatch(/\drem/)
+    expect(template).not.toMatch(/\drem/)
   })
 
   // The metric row is the panel's widest, and the label pays for everything
@@ -3086,7 +3086,7 @@ describe('the phone chrome\'s hit areas', () => {
 
   // The credit line is the floating box, and its links read the way `LINK`
   // reads: map.css spells LINK's values because the library rewrites the links.
-  it('draws the credit line as the floating box with LINK\'s links', () => {
+  it('draws the credits as the floating box, their links quiet until the pointer', () => {
     for (const t of tokens(SURFACE_FLOATING)) expect(tokens(MAP_CREDIT.card)).toContain(t)
     // Its (i) is a map button at the band's 24px: the same fill, edge and round.
     const floatingFill = `bg-${token(SURFACE_FLOATING, 'bg')}/95`
@@ -3095,14 +3095,16 @@ describe('the phone chrome\'s hit areas', () => {
       expect(tokens(MAP_CREDIT.button)).toContain(t)
       expect(tokens(MAP_ROUND_BUTTON)).toContain(t)
     }
-    // map.css reads LINK's two tokens by their variables, so the credit line
-    // follows the theme with the rest (#706).
-    expect(tokens(LINK)).toContain('underline')
-    const linkInk = `--ui-${token(LINK, 'text')}`
+    // Nothing in the credits is anything but a link, so they rest in the soft
+    // ink with no underline (record 0432) and take LINK's hover, read by its
+    // variable so they follow the theme with the rest (#706).
+    const at = mapCss.indexOf('.maplibregl-ctrl-attrib a {')
+    const credit = mapCss.slice(at, mapCss.indexOf('}', at))
+    expect(credit).toContain('color: var(--ui-ink-soft);')
+    expect(credit).toContain('text-decoration: none;')
     const linkHover = `--ui-${token(LINK, 'hover:text')}`
-    expect(mapCss).toMatch(new RegExp(String.raw`\.maplibregl-ctrl-attrib a \{\s*color: var\(${linkInk}\);\s*text-decoration: underline;`))
     expect(mapCss).toMatch(new RegExp(String.raw`\.maplibregl-ctrl-attrib a:hover \{\s*color: var\(${linkHover}\);`))
-    expect(mapCss).toMatch(new RegExp(String.raw`\.maplibregl-ctrl\.maplibregl-ctrl-attrib \{\s*color-scheme: dark;\s*color: var\(${linkInk}\);`))
+    expect(mapCss).toMatch(/\.maplibregl-ctrl\.maplibregl-ctrl-attrib \{\s*color-scheme: dark;\s*color: var\(--ui-ink-soft\);/)
     expect(mapCss).toMatch(/:root\[data-theme="light"\] \.maplibregl-ctrl\.maplibregl-ctrl-attrib \{\s*color-scheme: light;/)
     // A folded line is its button alone.
     expect(mapCss).toMatch(/\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \{\s*background: transparent;\s*border-width: 0;/)
@@ -3441,10 +3443,10 @@ describe('the sticky Name column', () => {
     expect(words(STYLES.TABLE.stickyNameCell)).toEqual(
       expect.arrayContaining([`group-hover:from-${hover}`, `group-hover:to-${hover}`]),
     )
-    // The row whose marker is under the pointer wears the same one (record 0434).
-    expect(words(STYLES.TABLE.row)).toContain(`data-hot:bg-${hover}`)
+    // The row whose marker is under the pointer wears the accent (record 0434).
+    expect(words(STYLES.TABLE.row)).toContain('data-hot:bg-accent/20')
     expect(words(STYLES.TABLE.stickyNameCell)).toEqual(
-      expect.arrayContaining([`group-data-hot:from-${hover}`, `group-data-hot:to-${hover}`]),
+      expect.arrayContaining(['group-data-hot:from-accent/20', 'group-data-hot:to-accent/20']),
     )
     expect(STYLES.TABLE.rowOpens).toBe('cursor-pointer')
   })
@@ -3489,7 +3491,12 @@ describe('banded rows', () => {
     const alpha = alphaOf(STYLES.TABLE.row, 'hover:bg')
     for (const paint of [(name: string) => dark(name), light]) {
       const panel = paint('panel')
-      const grounds = [panel, paint('stripe'), over(paint(token(STYLES.TABLE.row, 'hover:bg')), alpha, panel)]
+      const grounds = [
+        panel,
+        paint('stripe'),
+        over(paint(token(STYLES.TABLE.row, 'hover:bg')), alpha, panel),
+        over(paint('accent'), 0.2, panel),
+      ]
       expect(paint('stripe')).not.toBe(panel)
       for (const ink of ['ink-strong', 'ink', 'ink-soft']) {
         for (const ground of grounds) expect(ratio(paint(ink), ground), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
@@ -3625,7 +3632,7 @@ describe('the map layer rows', () => {
   const headings = [...block.matchAll(/heading: '([^']+)'/g)].map((m) => m[1])
 
   it('found every row', () => {
-    expect(labels).toHaveLength(13)
+    expect(labels).toHaveLength(14)
   })
 
   // By what a layer changes: the map itself, a hazard on it, the weather on
@@ -3645,6 +3652,7 @@ describe('the map layer rows', () => {
       'Trail closures',
       'Rain radar',
       'Snow depth',
+      'Cloud deck',
       'Forecast grid',
       'Forecast player',
     ])

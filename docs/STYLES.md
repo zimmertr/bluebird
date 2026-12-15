@@ -243,7 +243,7 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `ICON_ACTION` | Icon that acts on hover |
 | `SPINNER` | Indeterminate spinner |
 | `TABLE.cell` | Results table cell inset |
-| `TABLE.row` | One data row: the rule above it and what it does under a pointer. Both the pending destinations and the ranked results wear it. `data-hot` gives it the same wash while the pointer is on its marker (record [0434](architectural-decision-records/0434-a-row-and-its-marker-light-each-other.md)) |
+| `TABLE.row` | One data row: the rule above it and what it does under a pointer. Both the pending destinations and the ranked results wear it. `data-hot` tints it with the accent at 20% while the pointer is on its marker (record [0434](architectural-decision-records/0434-a-row-and-its-marker-light-each-other.md)) |
 | `TABLE.head` | Results table header cell |
 | `TABLE.number` / `TABLE.headNumber` | A number column's cell and header, right-aligned so the digits and the label end on one edge: elevation, the wildfire distance and every metric. Type is a word and stays in the sans (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `TABLE.rankStack` | Rank cell: number and remove × in one grid cell, so the column never changes width on hover |

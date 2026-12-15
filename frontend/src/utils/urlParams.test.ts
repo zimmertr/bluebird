@@ -173,7 +173,7 @@ describe('the codec table against the links it wrote before', () => {
         '&minclouddeck=3000&maxclouddeck=15000&minscore=55&maxscore=98' +
         '&poly=-121.76041,46.85289;-121.49094,46.20241;-121.11391,48.11223' +
         '&customz=HIQwtgpgNAMiAusD2A7AUAQQAQAcIgGsoAWANgDoAOAVigFoBGAJgfIHZS0g' +
-        '&wildfires=1&closedareas=1&closedtrails=1&radar=1&smoke=1&snowdepth=1&clouddeck=1' +
+        '&wildfires=1&closedareas=1&closedtrails=1&radar=1&smoke=1&snowdepth=1&cloudlayer=1' +
         '&topo=1&relief=1&slope=1&satellite=1' +
         '&terrain=1&fireactivity=1&grid=smooth&reach=40&unnamed=1' +
         '&pins=-121.8144,48.7768,peak,14505,node/123,Tricky%2C+name%3B+%26+co+%25' +
@@ -349,7 +349,7 @@ describe('the codec table', () => {
       'radar',
       'smoke',
       'snowdepth',
-      'clouddeck',
+      'cloudlayer',
       'topo',
       'relief',
       'slope',
@@ -370,6 +370,9 @@ describe('the codec table', () => {
   // The typecheck fails a field missing from FIELD_PARAMS; this fails a name
   // there that no row answers to, and a row no field claims.
   it('gives every field of the state a param, and every param a field', () => {
+    // No key twice: the Cloud deck layer took the aggregate's `clouddeck`
+    // once, and each then read the other's value.
+    expect(new Set(URL_PARAMS.map((row) => row.key)).size).toBe(URL_PARAMS.length)
     const rows = URL_PARAMS.map((row) => row.key).sort()
     const claimed = [...new Set(Object.values(FIELD_PARAMS).flat())].sort()
     expect(claimed).toEqual(rows)

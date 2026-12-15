@@ -29,7 +29,7 @@ test('the cloud deck draws the report it has, and asks Open-Meteo for nothing', 
   await page.getByRole('button', { name: 'Layers' }).click()
   await expect(row).toBeEnabled()
   await row.check()
-  await expect(page).toHaveURL(/[?&]clouddeck=1/)
+  await expect(page).toHaveURL(/[?&]cloudlayer=1/)
   await expect.poll(() => traffic.answered['tiles.mapterhorn.com'] ?? 0).toBeGreaterThan(0)
   await page.keyboard.press('Escape')
   // The legend's key, told from the panel's and the table's own Cloud deck by

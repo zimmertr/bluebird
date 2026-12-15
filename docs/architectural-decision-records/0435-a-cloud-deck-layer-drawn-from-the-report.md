@@ -13,7 +13,7 @@ The table says how high the deck's base is at each summit. Whether that puts a s
 
 ## Decision
 
-- A `Cloud deck` row in Layers, under Forecast, off until it is ticked. A link carries it as `clouddeck=1`.
+- A `Cloud deck` row in Layers, under Forecast, off until it is ticked. A link carries it as `cloudlayer=1`, since `clouddeck` is the metric's own key.
 - Every analysis already holds the deck's base and top for each destination and hour. The layer interpolates them between destinations and compares them with the ground's height under each pixel: ground inside the deck is drawn as fog, ground under it wears a light veil, and ground over its top is left clear.
 - A destination speaks for 30km round it, and nothing is drawn further out. Where most of the nearby destinations are dry the deck fades.
 - It draws the hour the forecast player stands on, or the window's middle hour while the player is off.

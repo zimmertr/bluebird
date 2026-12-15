@@ -172,6 +172,7 @@ export function stubMap(opts: StubMapOptions = {}) {
       paint[id] = { ...(paint[id] ?? {}), [key]: value }
       calls.push(['setPaintProperty', id, key, value])
     },
+    setFeatureState: (target: unknown, state: unknown) => calls.push(['setFeatureState', target, state]),
     on: (type: string, layerOrFn: string | Handler, fn?: Handler) => {
       if (typeof layerOrFn === 'function') handlers.push({ type, fn: layerOrFn })
       else handlers.push({ type, layer: layerOrFn, fn: fn! })

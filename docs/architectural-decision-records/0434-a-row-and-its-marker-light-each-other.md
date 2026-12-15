@@ -13,7 +13,7 @@ The table and the map show the same places, and to find a row's marker a reader 
 
 ## Decision
 
-- While the pointer is on a row, its marker wears a blue ring. While it is on a marker, its row wears the wash it has under the pointer.
+- While the pointer is on a row, its marker wears a blue ring. While it is on a marker, its row is tinted the same blue, the accent at 20%. The grey a row takes under the pointer was too faint to find from the map (seen on the preview, 2026-12-15).
 - Neither moves anything: the map does not pan and the table does not scroll. A press still does that.
 - Only a mouse or a pen sets it. A finger has no hover, and a tap would leave the ring behind.
 - The ring is 3px of `#0ea5e9` outside the marker's white stroke, one value for both themes because the map's ground ignores the theme.

@@ -4466,7 +4466,7 @@ export const TRANSPORT_SPEED =
  */
 const STICKY_CELL_FILL =
   'z-[1] bg-panel group-even:bg-stripe bg-linear-to-r group-hover:from-raised/30 group-hover:to-raised/30 ' +
-  'group-data-hot:from-raised/30 group-data-hot:to-raised/30'
+  'group-data-hot:from-accent/20 group-data-hot:to-accent/20'
 
 export const TABLE = {
   /**
@@ -4575,10 +4575,11 @@ export const TABLE = {
    * hovered banded row barely different from its neighbours. The marker
    * card's table and the chart's card of readings keep their thin lines.
    *
-   * `data-hot` is the same wash on the row whose marker the pointer is on
-   * (`useHoverLink`, record 0434).
+   * `data-hot` is the row whose marker the pointer is on (`useHoverLink`,
+   * record 0434): the accent at a fifth, the marker's ring being blue too. The
+   * hover's own tint is enough under a pointer and is missed from the map.
    */
-  row: 'group even:bg-stripe hover:bg-raised/30 data-hot:bg-raised/30 transition-colors',
+  row: 'group even:bg-stripe hover:bg-raised/30 data-hot:bg-accent/20 transition-colors',
   /**
    * A ranked row a press opens the marker popup from (#696; record 0143):
    * the pointer says the whole row answers, where it said so over the name
