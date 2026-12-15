@@ -328,7 +328,7 @@ test('every trigger lights the one way while open and rests as it was after', as
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the model list and the calendar open as bottom sheets', async ({ page }) => {
+  test('the model list opens as a bottom sheet, and the calendar stands in the tab', async ({ page }) => {
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: /^Open controls/ }).tap()
@@ -341,18 +341,17 @@ test.describe('on a phone', () => {
     await models.getByRole('button', { name: 'Done' }).tap()
     await expect(models).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Dates' }).tap()
-    const when = page.getByRole('dialog', { name: 'When' })
-    await expect(when.getByRole('grid', { name: 'Forecast day' })).toBeVisible()
-    await expect(card(page)).toHaveCount(0)
-    const cell = await when.getByRole('gridcell').first().boundingBox()
+    // The month is there under Current, and a day pressed on it chooses
+    // Dates (record 0429).
+    const controls = page.getByRole('dialog', { name: 'Controls' })
+    await expect(controls.getByRole('grid', { name: 'Forecast day' })).toBeVisible()
+    const cell = controls.getByRole('gridcell', { name: isoDay(1) })
     // A finger's row height (record 0223).
-    expect(cell!.height).toBeGreaterThanOrEqual(32)
-    // The sheet stands on the screen's bottom edge.
-    const sheet = await when.boundingBox()
-    near(sheet!.y + sheet!.height, 844)
-    await when.getByRole('button', { name: 'Done' }).tap()
-    await expect(when).toHaveCount(0)
+    expect((await cell.boundingBox())!.height).toBeGreaterThanOrEqual(32)
+    await cell.tap()
+    await expect(controls.getByRole('button', { name: 'Dates' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(card(page)).toHaveCount(0)
   })
 
   // The chart's metric and the aggregates open the one menu's sheet as the

@@ -218,6 +218,7 @@ export default function AppDrawer({
     <ControlPanel
       phone={!isDesktop}
       tab={isDesktop ? undefined : tab}
+      sheetUp={!isDesktop && open}
       destinations={{
         areas: destinationInputs.areas,
         areaNames: destinationInputs.areaNames,

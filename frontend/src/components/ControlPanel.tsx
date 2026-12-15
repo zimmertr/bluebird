@@ -112,6 +112,8 @@ interface Props {
   // Which of the three sections a phone shows (`useControlsTab`, record 0427).
   // Absent, all three stand.
   tab?: PanelSectionId
+  // Whether a phone's sheet is up (`ForecastCalendar.sheetUp`).
+  sheetUp?: boolean
   // The results chart's panels, which each Metrics row's chart toggle draws
   // or takes away (record 0290; `useChartMetrics`).
   charted: ChartMetrics
@@ -159,6 +161,7 @@ export default function ControlPanel({
   aqiForecastDays,
   phone = false,
   tab,
+  sheetUp,
   charted,
   onChart,
   card,
@@ -272,6 +275,7 @@ export default function ControlPanel({
           phone={phone}
           fold={fold('forecast')}
           shown={shown('forecast')}
+          sheetUp={sheetUp}
         />
 
         <MetricsTable

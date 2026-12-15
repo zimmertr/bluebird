@@ -3393,6 +3393,18 @@ export const CALENDAR_GROUND =
   `${RECESSED_FILL} ${RADIUS.surface} min-h-0 overflow-y-auto p-2 ${SCROLL_BARS}`
 
 /**
+ * The calendar on a phone, standing in the Forecast tab itself (record 0429):
+ * the ground's fill with a field's edge, since no card draws one round it,
+ * and no scroll of its own, since the tab has one. `row` is When, Hours,
+ * Start and End over it: 32px, a finger's height whatever the control in it
+ * draws, 4px apart.
+ */
+export const CALENDAR_INLINE = {
+  ground: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.surface} mt-3 p-2`,
+  row: 'mt-1 min-h-8',
+} as const
+
+/**
  * The calendar's day cells.
  *
  * The first three are one ramp, and the thing they encode is **how much of that

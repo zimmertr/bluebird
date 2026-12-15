@@ -69,6 +69,7 @@ import {
   TRANSPORT_SPEED,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
+  CALENDAR_INLINE,
   METRIC_INFO_IN_LINE,
   METRIC_LABEL_PITCH,
   MOTION,
@@ -821,6 +822,10 @@ describe('grouping and segmenting', () => {
     expect(FIELD).toContain(RECESSED_FILL)
     expect(FIELD).toContain(RECESSED_EDGE)
     expect(CALENDAR_GROUND).toContain(RECESSED_FILL)
+    // A phone's stands in its tab with no card round it, so it draws the edge
+    // a card draws for a desk's (record 0429).
+    expect(CALENDAR_INLINE.ground).toContain(RECESSED_FILL)
+    expect(CALENDAR_INLINE.ground).toContain(RECESSED_EDGE)
     expect(SEGMENT_IDLE).toContain(RECESSED_FILL)
     expect(SEGMENT).toContain(RECESSED_EDGE)
     expect(SEGMENT_FILL).toContain(RECESSED_EDGE)
