@@ -18,7 +18,7 @@ permissions: {}
 jobs:
   auto-merge:
     name: Dependabot auto-merge
-    uses: zimmertr/yggdrasil/.github/workflows/auto-merge.yml@e7396a859896f0b522589a11689d272ed055ae0e # v3.2.5
+    uses: zimmertr/yggdrasil/.github/workflows/auto-merge.yml@510f8cb777c74e506a078ed2337fff9c40e67c5b # v3.2.6
     permissions:
       pull-requests: read # the module reads the PR and its commits
     secrets:
