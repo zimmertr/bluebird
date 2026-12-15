@@ -976,10 +976,12 @@ Record: [0259](architectural-decision-records/0259-phone-results-sheet-drags-to-
 
 The results table's Name column sticks at the left edge on an opaque fill
 (`TABLE.stickyNameCell`, `TABLE.stickyNameHead`), with the row's hover tint
-laid over it as a gradient. At a desk the checkbox, rank and score columns
+laid over it as a gradient. At a desk the checkbox and rank columns
 stick beside it on the same fill (`TABLE.stickyDesk`), each at the offset
 `useStickyColumns` measures; on a phone Name sticks alone (record
-[0397](architectural-decision-records/0397-sticky-columns-by-width.md)).
+[0397](architectural-decision-records/0397-sticky-columns-by-width.md)), and the
+score column scrolls with the metrics (record
+[0419](architectural-decision-records/0419-the-score-column-scrolls-with-the-metrics.md)).
 The top shade's unlayered rule in `index.css` makes every other header cell
 `relative`, so it gives a desk-only head (`lg:sticky`) its `sticky` back from
 64rem up, or the head stands still under its stuck cells (record
