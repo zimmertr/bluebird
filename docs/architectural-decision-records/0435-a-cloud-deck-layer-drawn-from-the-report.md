@@ -30,3 +30,4 @@ The table says how high the deck's base is at each summit. Whether that puts a s
 
 - The shading is a picture between points, and two destinations 30km apart may have nothing between them that resembles it. `docs/DATA.md` says so.
 - The elevation host has no tile over open sea, so a missing one is read as sea level. Any other failure draws nothing there, since a guess would put cloud on a summit that stands over it.
+- Layers has fourteen rows. The tutorial's card stands between the Layers button and the sheet, so the sheet opens shorter while the tutorial holds it and its list scrolls.

@@ -2895,6 +2895,14 @@ export const BOTTOM_SHEET = {
    */
   opening: 'max-h-[calc(100dvh-100px)]',
   /**
+   * The same while the tutorial holds the sheet open: the tour's card stands
+   * between the chip and the sheet (`sheetBetween` in `tour/place.ts`), so the
+   * sheet leaves it the chip's light, the card's 150px and a gap at each end.
+   * At the cap above, the Layers list's fourteenth row pushed the card onto
+   * the chip it explains.
+   */
+  toured: 'max-h-[calc(100dvh-300px)]',
+  /**
    * The most any sheet stands at, the Controls sheet too: the box it stands
    * in less the status bar's band (record 0291). A percentage of that box
    * rather than a number, so a rotation clamps a held sheet to the screen it

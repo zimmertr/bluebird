@@ -2829,6 +2829,10 @@ describe('the map rows', () => {
     // Its 1px border, top and bottom, is the 46 the bar measures.
     expect(vendor(MAP_EDGE.belowDrawBar)).toBe(drawBarTop + drawBarPx + 2 + INSET)
     expect(BOTTOM_SHEET.opening).toBe(`max-h-[calc(100dvh-${BOTTOM + INSET}px)]`)
+    // Held by the tutorial it leaves the tour's card its room under the rows:
+    // the chip's 8px of light, the card, and a 12px gap at each end.
+    const toured = Number(/100dvh-(\d+)px/.exec(BOTTOM_SHEET.toured)![1])
+    expect(toured - BOTTOM - 8 - 2 * 12).toBeGreaterThanOrEqual(150)
     const rule = mapCss.slice(mapCss.indexOf('.maplibregl-ctrl-top-right .maplibregl-ctrl:first-child'))
     expect(rule.slice(rule.indexOf('{'), rule.indexOf('}'))).toContain('var(--map-vendor-top, var(--map-edge-inset))')
   })

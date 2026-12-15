@@ -32,6 +32,8 @@ test('the cloud deck draws the report it has, and asks Open-Meteo for nothing', 
   await expect(page).toHaveURL(/[?&]clouddeck=1/)
   await expect.poll(() => traffic.answered['tiles.mapterhorn.com'] ?? 0).toBeGreaterThan(0)
   await page.keyboard.press('Escape')
-  await expect(page.getByText('Cloud deck', { exact: true }).first()).toBeVisible()
+  // The legend's key, told from the panel's and the table's own Cloud deck by
+  // the swatch after the name.
+  await expect(page.getByText('Cloud deck', { exact: true }).locator('xpath=following-sibling::span[@style]')).toBeVisible()
   expect(forecasts).toBe(asked)
 })
