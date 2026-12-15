@@ -251,6 +251,23 @@ async function installRoutes(page: Page, appHost: string): Promise<Traffic> {
   })
   await page.route('https://tiles.openfreemap.org/**', answer(blankTile))
   await page.route('https://tiles.openfreemap.org/styles/**', answer((r) => r.fulfill(json(style))))
+  // The basemap's one source, so the map credits OpenFreeMap, OpenMapTiles and
+  // OpenStreetMap as it does live. Its bounds are a sliver in the Gulf of
+  // Guinea, so no spec's map ever asks for a tile of it.
+  await page.route(
+    'https://tiles.openfreemap.org/planet',
+    answer((r) =>
+      r.fulfill(
+        json({
+          tilejson: '3.0.0',
+          tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf'],
+          minzoom: 0,
+          maxzoom: 14,
+          bounds: [0, 0, 0.001, 0.001],
+        }),
+      ),
+    ),
+  )
   await page.route('https://mesonet.agron.iastate.edu/**', answer(blankTile))
   await page.route('https://mapservices.weather.noaa.gov/**', answer(blankTile))
   // The ground layers' elevation and imagery tiles (#799).
