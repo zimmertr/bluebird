@@ -5172,7 +5172,7 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.summary)).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'truncate']))
     expect(panelSectionSource).toContain('aria-expanded={fold.open}')
     // The card's body is the panel's with the 8px between bands over and under.
-    expect(CONTROLS_SHEET.body).toBe(`flex min-h-0 flex-col ${DESK_CARD.body.replace(' py-2 ', ' py-4 ')}`)
+    expect(CONTROLS_SHEET.body).toBe(`flex min-h-0 flex-col [overflow-anchor:none] ${DESK_CARD.body.replace(' py-2 ', ' py-4 ')}`)
     expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.stack}`')
   })
 

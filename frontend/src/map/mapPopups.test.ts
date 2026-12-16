@@ -693,15 +693,16 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
   // A drag's width runs from the card's opening width, what its lines ask
   // for, to the room its point leaves it, centred as it stands, and its
   // height from the floor, a quarter of the 1000px map, to the room on its
-  // side of its point less this card's 40 of header, past the ceiling the
+  // side of its point less this card's 30 of header (its 40 of chrome holds
+  // the tip, which the room is already clear of), past the ceiling the
   // card opened under but never past the map's edge (TJ, 2026-11-04). Here
   // the card hangs below a point 50px down the map's middle: 1000 less 8 of
-  // breath, the point's 50 and the tip's 10 is 932, less the header 892.
+  // breath, the point's 50 and the tip's 10 is 932, less the header 902.
   it('says the bounds a drag sizes a card between, and sizes one to them', () => {
     const { popups } = mount(1280, 1000, { x: 640, y: 50 })
     const { content } = standCard(40, 760)
     const popup = popups.openCard([0, 0], '<p>card</p>', { result: true }).popup
-    expect(popups.cardBounds(popup)).toMatchObject({ width: { min: 280, max: 1260 }, body: { min: 250, max: 892 } })
+    expect(popups.cardBounds(popup)).toMatchObject({ width: { min: 280, max: 1260 }, body: { min: 250, max: 902 } })
     expect(popups.sizeCard(popup, 90)).toBe(280)
     expect(content.style.width).toBe('280px')
     expect(made[0].maxWidth).toBe('280px')
@@ -719,7 +720,7 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
     const above = new Popup({ anchor: 'bottom' })
     // A card made here rather than opened has no opening width, so its least
     // is the 180px every card keeps.
-    expect(popups.cardBounds(above)).toMatchObject({ width: { min: 180, max: 344 }, body: { min: 250, max: 842 } })
+    expect(popups.cardBounds(above)).toMatchObject({ width: { min: 180, max: 344 }, body: { min: 250, max: 852 } })
     expect(popups.sizeCard(above, 2000)).toBe(344)
     expect(content.style.width).toBe('344px')
     // Hanging below the same point it has no room at all, and a drag holds
@@ -734,8 +735,8 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
   // never shrinks it (record 0359, whose section made a ranked card that
   // tall). Here the point is 16px down a 1000px map and the card 974 tall, so
   // its foot is at 990, inside the map, where the drag's own most is 926: the
-  // room under the point, 1000 less 8 of breath, the point's 16 and the tip's
-  // 10, less the header.
+  // map's 1000 less the breath at both edges, half a marker, the tip and the
+  // card's chrome.
   it('never bounds a drag under the height a card already stands at on the map', () => {
     const { popups } = mount(1280, 1000, { x: 640, y: 16 })
     standCard(40, 934)
@@ -775,7 +776,7 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
     const { popups } = mount(1280, 1000, { x: 640, y: 50 })
     standCard(40, 120)
     const popup = popups.openCard([0, 0], '<p>card</p>', { result: true }).popup
-    expect(popups.cardBounds(popup).body).toEqual({ min: 120, max: 892 })
+    expect(popups.cardBounds(popup).body).toEqual({ min: 120, max: 902 })
   })
 
   // A card keeps the width it opened at (TJ, 2026-11-04): its content box

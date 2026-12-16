@@ -88,7 +88,9 @@ describe('BrowseList', () => {
     const { user } = render(<Browse />)
     await user.click(region('Washington'))
     await user.click(star('The Bulger List'))
-    expect(star('The Bulger List').getAttribute('aria-pressed')).toBe('true')
+    // Under Starred and still in its own group, starred in both.
+    const stars = screen.getAllByRole('button', { name: 'Star The Bulger List' })
+    expect(stars.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'true'])
     expect(within(screen.getByRole('group', { name: 'Starred' })).getByText('The Bulger List')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'About Washington Top 100' }))
     expect(screen.getByText('The hundred highest.')).toBeTruthy()

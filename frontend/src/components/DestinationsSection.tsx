@@ -617,7 +617,7 @@ export default function DestinationsSection({
             {...lists}
             ticked={{
               ids: presetLists.ids,
-              onChange: (ids, on) => ids.forEach(on ? presetLists.add : presetLists.remove),
+              onChange: (ids, on) => ids.forEach((id) => (on ? presetLists.add(id) : presetLists.remove(id))),
             }}
           />
         </>
