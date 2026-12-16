@@ -14,7 +14,7 @@ Record 0432 drew a desk's credits as one line on the map, on a 40% band, with a 
 ## Decision
 
 - The scale stands at the map's bottom left at every width, with the (i) beside it. The (i) opens the card a phone already had: the logo and the name on the head band, then one credit a line.
-- A press anywhere else, Escape or a drag of the map folds the card. A press on the map does only that (record [0437](0437-a-press-that-closes-something-does-only-that.md)).
+- A press anywhere else, Escape or a drag of the map folds the card. A press on the map does only that (record [0437](0437-a-tap-that-dismisses-does-nothing-else.md)).
 - The compass, 3D, locate and zoom buttons stand in the bottom right corner, 12px in, with their foot level with the scale.
 - A desk's controls card and legend stop 44px over the map's foot: the scale's 22px, the 10px under it and the map's 12px inset. They stopped at 36 and 24.
 
