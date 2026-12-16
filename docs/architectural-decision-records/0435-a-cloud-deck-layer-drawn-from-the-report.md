@@ -1,6 +1,6 @@
 # 0435. A Cloud deck layer draws the report's own cloud on the ground
 
-- Status: Accepted; relates to [0016](0016-overlays-not-knobs.md) (a layer, never a knob), [0113](0113-cloud-deck.md) and [0357](0357-cloud-top-on-the-hourly-series.md) (the base and the top it draws). Amended by [0441](0441-a-forecast-layer-can-be-switched-on-first.md) (its row can be ticked before a report, and it draws the first hour without the player)
+- Status: Accepted; relates to [0016](0016-overlays-not-knobs.md) (a layer, never a knob), [0113](0113-cloud-deck.md) and [0357](0357-cloud-top-on-the-hourly-series.md) (the base and the top it draws). Amended by [0441](0441-a-forecast-layer-can-be-switched-on-first.md) (its row can be ticked before a report, and it draws the first hour without the player); amended by [0446](0446-the-weather-pictures-carry-an-opacity-slider.md) (the cloud draws at its slider's level)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), taking one idea from PR #965: "Agree with cloud deck layer, but it should ship as a layer feature that is default-off"
 - Issues and PRs: #1070, PR #1085

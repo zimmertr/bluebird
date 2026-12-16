@@ -1,5 +1,5 @@
 /**
- * A phone's credits, opened (record 0432): the card the (i) folds out, which a
+ * The map's credits, opened (records 0432 and 0445): the card the (i) folds out, which a
  * press anywhere else, or Escape, folds away again. A press on the map does
  * only that (`spendPress`, record 0437). The library's own toggle
  * is the (i) itself, which the open card hides, since a card of six links

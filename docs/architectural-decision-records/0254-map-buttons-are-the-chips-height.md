@@ -1,6 +1,6 @@
 # 0254. The map's buttons and its search pill are 32px, the chips' height
 
-- Status: Accepted. Amends 0135 (the first row is 32px and the rows 12px apart, so they end 88px down), 0147 (the map buttons are 32px round, their glyphs 23px) and 0174 (a desk's corner column and zoom pair are 32px, the column 12px apart on a touch screen, which stands no zoom pair). Amended by [0433](0433-a-phones-map-buttons-stand-over-analyze.md) (a phone's buttons stand over Analyze).
+- Status: Accepted. Amends 0135 (the first row is 32px and the rows 12px apart, so they end 88px down), 0147 (the map buttons are 32px round, their glyphs 23px) and 0174 (a desk's corner column and zoom pair are 32px, the column 12px apart on a touch screen, which stands no zoom pair). Amended by [0433](0433-a-phones-map-buttons-stand-over-analyze.md) (a phone's buttons stand over Analyze). Amended by [0447](0447-a-phones-map-buttons-are-40px.md) (a phone's are 40px).
 - Date: 2026-10-30
 - Decider: the maintainer (TJ), on #799: "Are the map buttons too big? They look bigger than the rest of the UI. They should probably be the same size, right?", then "32px, pill too" from a mock of both sizes at a desk and on a phone, folded into #823
 - Issues and PRs: #799, #823

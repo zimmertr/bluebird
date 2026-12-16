@@ -336,7 +336,7 @@ export default function ResultsBar({
                 </Fragment>
               ))}
             </div>
-            {/* The Open-Meteo credit stands on the map's attribution line since
+            {/* The Open-Meteo credit stands with the map's since
                 #687, rather than a fifth member here that took a line of its
                 own on a phone. */}
             <button

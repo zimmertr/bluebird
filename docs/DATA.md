@@ -1034,7 +1034,7 @@ While the layer is on, the map's corner credits the two by short name, `© USGS`
 and `© EOX Sentinel-2 cloudless`, each linked to its provider. The full line each
 asks for is in [NOTICES.md](../NOTICES.md), and the data sources list names
 and links both. EOX's own wording asks for its full line in the map; the
-maintainer chose the short names on 2026-10-28 to keep the corner to one line.
+maintainer chose the short names on 2026-10-28 to keep the corner short.
 
 The two draw as one layer at the row's opacity, EOX everywhere with USGS over
 it, both over Liberty's land and water fills and under its roads, trails and

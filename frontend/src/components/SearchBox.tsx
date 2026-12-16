@@ -14,7 +14,6 @@ import {
   STATUS,
   SURFACE_CHIP_CARD,
   TAP,
-  TEXT,
 } from '../styles'
 import { IconClose, IconList, IconSearch } from './icons'
 import { coordinateLabel } from '../utils/points'

@@ -139,11 +139,12 @@ const DEPS = { onTerrainChange: () => {} }
 describe('addControls', () => {
   it('spends shift on pinning rather than box zoom, and puts each control in its corner', () => {
     const { map, added, boxZoom } = stub()
-    const { compass, locate, zoom, scale, terrain } = addControls(map, DEPS)
+    const { compass, locate, zoom, terrain } = addControls(map, DEPS)
     expect(boxZoom.disable).toHaveBeenCalledTimes(1)
     expect(added.map(([, , at]) => at)).toEqual(['top-right', 'top-right', 'top-right', 'top-right', 'bottom-left'])
-    // The five it hands back, for the rows and a desk's corner to stand them in.
-    expect(added.map(([, control]) => control)).toEqual([compass, locate, terrain, zoom, scale])
+    // The four it hands back, for a phone's foot and a desk's corner to stand
+    // them in; the scale stays in the corner it was added to.
+    expect(added.slice(0, 4).map(([, control]) => control)).toEqual([compass, locate, terrain, zoom])
     expect(terrain).toBeInstanceOf(TerrainControl)
   })
 

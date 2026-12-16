@@ -1,0 +1,27 @@
+# 0446. Rain radar, Snow depth and Cloud deck carry an opacity slider
+
+- Status: Accepted; amends [0250](0250-layers-palette-and-base-map-opacity.md) (which rows carry a slider) and [0435](0435-a-cloud-deck-layer-drawn-from-the-report.md) (how strong the cloud is drawn)
+- Date: 2026-12-15
+- Decider: the maintainer (TJ), on the preview of #1085: "Cloud Deck layer is 100% opacity. Same with Rain radar, and Snow Depth. These should probably have opacity sliders that default to 50% too, right?"
+- Issues and PRs: #1070, PR #1085
+- Cited in code as: record 0446
+- Guide: [`docs/STYLES.md`](../STYLES.md), `LAYER_ROW`; [`docs/USAGE.md`](../USAGE.md), Map layers; [`utils/`](../../frontend/src/utils/CLAUDE.md) guide: `layerOpacity.ts`, `viewPrefs.ts`; [`map/`](../../frontend/src/map/CLAUDE.md) guide: `overlays/radar.ts`, `overlays/snow.ts`, `cloudSea.ts`
+
+## Context
+
+Record 0250 gave the four Base map rows a slider and left the rest at a fixed strength. These three cover the ground the way the imagery does: the radar drew at 65%, the snow at 55% and the cloud at 100%.
+
+## Decision
+
+- All three rows carry the Base map rows' slider, from 0 to 100% and starting at 50%. Dragging one switches its layer on, and a double click puts it back.
+- The cloud's 50% is half of what it painted before, so its fog no longer hides the map under it.
+- A row greyed for being out of view greys its slider with it.
+- The levels are kept with the others in this browser, under the same stored key, and ride no link (record [0285](0285-link-carries-no-browser-habit.md)).
+
+## Alternatives rejected
+
+- Sliders on the hazards too. Their fills are light already, and a reader who turned a fire down to nothing would have a map that hides a danger while its box is checked.
+
+## Consequences
+
+- The radar and the snow draw fainter than they did, by 15 and 5 points, until a reader moves the slider.
