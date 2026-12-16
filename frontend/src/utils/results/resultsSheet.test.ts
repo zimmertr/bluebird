@@ -138,8 +138,8 @@ describe('the map chrome anchors', () => {
     expect(stylesSource).toContain("row: `relative z-20 h-8 ${PHONE_CHROME.h} ${YIELD_EMPTY}`")
     expect(stylesSource).toContain("chips: `flex h-8 ${PHONE_CHROME.h} items-center gap-1.5 ${YIELD_EMPTY}`")
     expect(stylesSource).toContain("h: 'max-lg:h-10'")
-    expect(MAP_ROWS_PX).toBe(12 + 32 + 12 + 32)
-    expect(PHONE_ROWS_PX).toBe(12 + 40 + 12 + 40)
+    expect(MAP_ROWS_PX).toBe(12 + 32 + CHIP_MENU_GAP_PX + 32)
+    expect(PHONE_ROWS_PX).toBe(12 + 40 + CHIP_MENU_GAP_PX + 40)
     // The phone's resting reserve keeps the column it was measured with.
     expect(RESTING_TOP_PX).toBe(156)
     expect(RESTING_TOP_PX).toBeGreaterThan(PHONE_ROWS_PX)
@@ -149,7 +149,7 @@ describe('the map chrome anchors', () => {
   // left of the map under the rows and that gap, above the same floor the
   // stack kept.
   it('caps a desk\'s legend card at the map under the rows, less the floor', () => {
-    expect(CHIP_MENU_GAP_PX).toBe(4)
+    expect(CHIP_MENU_GAP_PX).toBe(6)
     expect(legendMaxCss(0, false)).toBe(`calc(100cqh - ${ROWS} - ${CHIP_MENU_GAP_PX + LEGEND_GAP_PX}px)`)
     expect(stylesSource).toContain('[container-type:size]')
   })
@@ -181,17 +181,17 @@ describe('the map chrome anchors', () => {
   })
 
   // Beside a desk's open controls card (records 0363 and 0389) the chip row
-  // is the map's first row, 44px higher, whatever the card's height, and the
+  // is the map's first row, 38px higher, whatever the card's height, and the
   // legend's card stands the controls card's reach further right, so the
-  // line it clears the player under moves out by twice that: 1635px. Shut,
+  // line it clears the player under moves out by twice that: 1623px. Shut,
   // the rows are the two of a phone.
   it('ends the rows at the chip row beside an open controls card', () => {
-    expect(CARD_CHIPS_RISE_PX).toBe(44)
-    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1635)
-    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX - LEGEND_BESIDE_TRANSPORT_PX).toBe(2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX))
+    expect(CARD_CHIPS_RISE_PX).toBe(32 + CHIP_MENU_GAP_PX)
+    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1623)
+    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX - LEGEND_BESIDE_TRANSPORT_PX).toBe(2 * (DESK_CARD_W_PX + CHIP_MENU_GAP_PX))
     expect(legendRowsPx(false)).toBe(MAP_ROWS_PX)
     expect(legendRowsPx(true)).toBe(44)
-    expect(CARD_OPEN_ROW_VARS).toEqual({ '--legend-rows': '44px', '--legend-line': '1635px' })
+    expect(CARD_OPEN_ROW_VARS).toEqual({ '--legend-rows': '44px', '--legend-line': '1623px' })
   })
 
   // The line is where the bar's left edge stands one inset clear of the
@@ -338,10 +338,10 @@ describe('the resting height', () => {
 // their band under the chip row (#696; record 0448). The resting reserve above holds only until
 // the reader takes hold of a grip; this one holds however far they pull.
 describe('the drag cap', () => {
-  it('leaves the rows and the scale\'s band: 104 and 48', () => {
-    expect(PHONE_ROWS_PX).toBe(104)
+  it('leaves the rows and the scale\'s band: 98 and 48', () => {
+    expect(PHONE_ROWS_PX).toBe(98)
     expect(TRANSPORT_GAP_PX).toBe(48)
-    expect(DRAGGED_MAP_PX).toBe(152)
+    expect(DRAGGED_MAP_PX).toBe(146)
   })
 
   // With the player on, a full sheet also leaves the bar its room over the

@@ -2738,11 +2738,11 @@ describe('the map rows', () => {
   const phone = (recipe: string, prefix: string) => step(recipe.replace(/(^|\s)max-lg:/g, '$1phone-'), `phone-${prefix}`)
   const PHONE_BOTTOM = INSET + phone(MAP_ROWS.row, 'h') + GAP + phone(MAP_ROWS.chips, 'h')
 
-  it("stands a phone's chrome at 40px in 14px type, so its rows end 104px down", () => {
+  it("stands a phone's chrome at 40px in 14px type, so its rows end 98px down", () => {
     for (const recipe of [MAP_ROWS.row, MAP_ROWS.chips, MAP_PILL, MAP_CHIP, ANALYZE_SPLIT.shell]) expect(phone(recipe, 'h')).toBe(40)
     expect(phone(MAP_ROUND_BUTTON, 'size')).toBe(40)
     expect(PHONE_BOTTOM).toBe(PHONE_ROWS_PX)
-    expect(PHONE_BOTTOM).toBe(104)
+    expect(PHONE_BOTTOM).toBe(98)
     for (const recipe of [MAP_CHIP, MENU_TRIGGER.lead, MAP_TERRAIN_BUTTON, SEARCH_TYPE.text, SEARCH_TYPE.error, ANALYZE_SPLIT.run, ANALYZE_SPLIT.count]) {
       expect(tokens(recipe)).toContain('max-lg:text-sm')
     }
@@ -2752,12 +2752,12 @@ describe('the map rows', () => {
     expect(MAP_ZOOM_PAIR.in).not.toContain('max-lg:')
   })
 
-  it('measures 32 and 32 with 12 between, so the rows end 88px down', () => {
-    expect([ROW, GAP, CHIPS]).toEqual([32, 12, 32])
-    expect(BOTTOM).toBe(88)
-    // Two 44px presses meet in the gap rather than overlap (record 0254):
-    // each reaches 6px past its 32px control.
-    expect(GAP).toBe(44 - ROW)
+  it('measures 32 and 32 with 6 between, so the rows end 82px down', () => {
+    expect([ROW, GAP, CHIPS]).toEqual([32, 6, 32])
+    expect(BOTTOM).toBe(82)
+    // Two 38px presses meet in the gap rather than overlap (record 0254, TJ
+    // 2026-12-16): each reaches 3px past its 32px control.
+    expect(GAP).toBe(38 - ROW)
     expect(MAP_EDGE.publish).toContain(`[--map-edge-inset:${INSET / 16}rem]`)
     for (const part of [MAP_EDGE.top, MAP_EDGE.left, MAP_EDGE.right, 'pointer-events-none']) expect(MAP_ROWS.stack).toContain(part)
     // The rows yield their gaps; the stack must not hand them back.
@@ -2911,23 +2911,25 @@ describe('the phone chrome\'s hit areas', () => {
   const steps = (recipe: string, re: RegExp) => Number(recipe.match(re)![1]) * 4
 
   // A pseudo-element's inset is measured from inside the 1px border.
-  it('presses a 32px chip as 44, by a box 6px above and below it', () => {
+  // The two rows stand the map's 6px apart, so each press reaches half of it
+  // and the two meet (TJ, 2026-12-16).
+  it('presses a 32px chip as 38, by a box 3px above and below it', () => {
     for (const recipe of [MAP_CHIP]) {
       const seen = steps(recipe, /(?:^|\s)h-(\d+)(?:\s|$)/)
       const rim = Number(recipe.match(/(?:^|\s)touch:before:-inset-y-\[(\d+)px\](?:\s|$)/)![1])
       expect(tokens(recipe)).toContain('border')
       expect(seen).toBe(32)
-      expect(seen - 2 + 2 * rim).toBe(44)
+      expect(seen - 2 + 2 * rim).toBe(32 + CHIP_MENU_GAP_PX)
       expect(tokens(recipe)).toEqual(expect.arrayContaining(['relative', 'touch:before:absolute', 'touch:before:inset-x-0']))
     }
   })
 
-  it('presses the 32px pill\'s field as 44, 6px past each edge', () => {
+  it('presses the 32px pill\'s field as 38, 3px past each edge', () => {
     const seen = steps(MAP_PILL, /(?:^|\s)h-(\d+)(?:\s|$)/)
     const rim = Number(MAP_PILL_FIELD.match(/(?:^|\s)touch:-my-\[(\d+)px\](?:\s|$)/)![1])
     // No border of its own, so the field stretches to the whole pill.
     expect(tokens(MAP_PILL)).not.toContain('border')
-    expect(seen + 2 * rim).toBe(44)
+    expect(seen + 2 * rim).toBe(32 + CHIP_MENU_GAP_PX)
     expect(tokens(MAP_PILL_FIELD)).toContain('self-stretch')
     expect(searchBoxSource).toContain('${MAP_PILL_FIELD}')
   })
@@ -4779,17 +4781,18 @@ describe('the welcome dialog foot', () => {
 // One menu for every trigger at a desk (#714, record 0201): the Layers chip's
 // card made the general case.
 describe('the one menu', () => {
-  // A desk chip's menu stands 4px under it, closer than the chip row stands
-  // under the pill, or the card reads as a row of its own rather than its
-  // chip's menu (TJ, 2026-10-18). Every menu takes the same gap.
-  it("stands a menu closer under its trigger than the map's rows stand apart", () => {
+  // A desk chip's menu stands 6px under it, the one gap the map's buttons
+  // keep between their rows, between the chips and under every button, so
+  // the cluster reads as one even piece (TJ, 2026-12-16). Every menu takes it.
+  it("stands a menu under its trigger at the map's one gap", () => {
     const tokens = MAP_CHIP_MENU.split(' ')
     expect(tokens).toEqual(expect.arrayContaining(['absolute', 'left-0', 'top-full']))
     expect(tokens.filter((t) => /^rounded/.test(t))).toEqual([])
-    expect(CHIP_MENU_GAP_PX).toBe(4)
+    expect(CHIP_MENU_GAP_PX).toBe(6)
     expect(tokens).toContain(`mt-${CHIP_MENU_GAP_PX / 4}`)
-    const rowGapPx = Number(MAP_ROWS.stack.match(/(?:^|\s)gap-(\d+)/)![1]) * 4
-    expect(CHIP_MENU_GAP_PX).toBeLessThan(rowGapPx)
+    for (const recipe of [MAP_ROWS.stack, MAP_ROWS.lead, MAP_ROWS.chips, MAP_ROWS.chipColumn]) {
+      expect(recipe.split(/\s+/)).toContain(`gap-${CHIP_MENU_GAP_PX / 4}`)
+    }
   })
 
   // One card: the Layers menu's surface, whole corners, on the popover layer.
@@ -4885,8 +4888,8 @@ describe('the one menu', () => {
     expect(words(MAP_PILL)).toEqual(
       expect.arrayContaining(['after:border-edge', 'not-has-[input:focus]:has-aria-expanded:after:border-accent', 'has-[input:focus]:after:border-accent-ink']),
     )
-    // Seen at 32px and pressed at 44 under a finger, as the field beside it is.
-    expect(words(MENU_TRIGGER.lead)).toEqual(expect.arrayContaining(['relative', 'touch:before:absolute', 'touch:before:inset-x-0', 'touch:before:-inset-y-1.5']))
+    // Seen at 32px and pressed at 38 under a finger, as the field beside it is.
+    expect(words(MENU_TRIGGER.lead)).toEqual(expect.arrayContaining(['relative', 'touch:before:absolute', 'touch:before:inset-x-0', 'touch:before:-inset-y-[3px]']))
     expect(words(MENU_TRIGGER.lead)).toEqual(
       expect.arrayContaining(['-ml-[15px]', 'self-stretch', 'rounded-l-full', 'min-w-0', 'pl-[13px]', 'pr-[18px]', CONTROL_SIZE]),
     )
@@ -5158,7 +5161,7 @@ describe('the panel frame', () => {
     // Never taller than the map less one inset over and under it, the search
     // row over it with its gap (PR 1048) and the scale and the (i) under it
     // (record 0445), where the legend's card stops too.
-    expect(card).toContain(`max-h-[calc(100cqh-${(MAP_EDGE_INSET_PX + 32 + 4) / 16}rem-${LEGEND_GAP_PX}px)]`)
+    expect(card).toContain(`max-h-[calc(100cqh-${(MAP_EDGE_INSET_PX + 32 + CHIP_MENU_GAP_PX) / 16}rem-${LEGEND_GAP_PX}px)]`)
     // No clip: a menu opened in it hangs past a short card's foot.
     expect(card.some((w) => w.startsWith('overflow'))).toBe(false)
     // Open, the chip row stands beside the card rather than under it.

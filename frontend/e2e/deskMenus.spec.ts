@@ -31,11 +31,11 @@ const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqu
 // The card every portalled menu stands on, which says which side it opened to.
 const card = (page: Page) => page.locator('body > [data-side]')
 
-// A menu's place against its trigger: 4px off whichever side it opened on, and
+// A menu's place against its trigger: 6px off whichever side it opened on, and
 // one of the trigger's two edges shared.
 async function standsOff(trigger: Rect, menu: Rect, side: string | null) {
-  if (side === 'above') near(trigger.top - menu.bottom, 4)
-  else near(menu.top - trigger.bottom, 4)
+  if (side === 'above') near(trigger.top - menu.bottom, 6)
+  else near(menu.top - trigger.bottom, 6)
   expect(menu.width).toBeGreaterThanOrEqual(trigger.width - 0.5)
   const left = Math.abs(menu.left - trigger.left) <= 0.5
   const right = Math.abs(menu.right - trigger.right) <= 0.5

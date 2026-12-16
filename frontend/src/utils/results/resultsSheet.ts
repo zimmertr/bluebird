@@ -20,10 +20,10 @@ import { resolvePanelHeights } from '../layout'
 import { SHEET_SNAP_PX } from '../sheetDrag'
 
 /** Where a desk's two rows end, from the map's top edge (`MAP_ROWS`). */
-export const MAP_ROWS_PX = 88
+export const MAP_ROWS_PX = 82
 
 /** Where a phone's end: its rows are 40px each where a desk's are 32 (record 0447). */
-export const PHONE_ROWS_PX = 104
+export const PHONE_ROWS_PX = 98
 
 /**
  * The top a phone's resting sheet reserves map below: the inset the legend
@@ -413,12 +413,14 @@ export function legendBottomPx(liftPx: number, timelineShown: boolean): number {
 }
 
 /**
- * The gap between a chip and the menu standing under it at a desk (#714):
- * 4px, half the 8px between the pill and the chip row, so the card reads as
- * its chip's (TJ, 2026-10-18). `MAP_CHIP_MENU`'s `mt-1` in `styles.ts`; the
- * test there holds the two to one number.
+ * The gap between a chip and the menu standing under it (#714), and the one
+ * gap the map's buttons keep: 6px between the two rows, between the chips,
+ * and from any button to what hangs under it, so the cluster reads as one
+ * even piece (TJ, 2026-12-16; it was 4px under a button and 12px between the
+ * rows). `MAP_CHIP_MENU`'s `mt-1.5` and `MAP_ROWS`' gaps in `styles.ts`; the
+ * tests there hold them to this number.
  */
-export const CHIP_MENU_GAP_PX = 4
+export const CHIP_MENU_GAP_PX = 6
 
 /**
  * How far a desk's open controls card reaches in from the map's left edge
@@ -453,19 +455,19 @@ export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CA
 
 /**
  * The same line while the chip row stands beside a desk's open controls card
- * (record 0363): one inset past the card's right edge, so the legend card's
- * right edge is the controls card's width and that inset further in, and the
- * line is twice that wider. 1635px at the card's 392px.
+ * (record 0363): the map's one gap past the card's right edge, so the legend
+ * card's right edge is the controls card's width and that gap further in, and
+ * the line is twice that wider. 1623px at the card's 392px.
  */
 export const LEGEND_BESIDE_CARD_TRANSPORT_PX =
-  LEGEND_BESIDE_TRANSPORT_PX + 2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX)
+  LEGEND_BESIDE_TRANSPORT_PX + 2 * (DESK_CARD_W_PX + CHIP_MENU_GAP_PX)
 
 /**
  * How far up the chip row stands beside a desk's open controls card: the
- * search pill's 32px row and the 12px under it, which the card holds
+ * search pill's 32px row and the 6px under it, which the card holds
  * (`MAP_ROWS`). The chips are then the map's first row.
  */
-export const CARD_CHIPS_RISE_PX = 44
+export const CARD_CHIPS_RISE_PX = 38
 
 /**
  * Where the map's rows end around a desk's controls card, from the map's

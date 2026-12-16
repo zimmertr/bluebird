@@ -68,9 +68,9 @@ test('the desk legend card steps aside for the draw bar', async ({ page }) => {
   const box = (await bar.boundingBox())!
   expect(Math.round(box.x)).toBe(Math.round(legend.x))
   expect(Math.round(box.x + box.width)).toBe(Math.round(analyze.x + analyze.width))
-  // A menu's 4px under the chips, so its top meets the controls card's.
+  // The map's one 6px gap under the chips, so its top meets the controls card's.
   const card = (await page.locator('aside').first().boundingBox())!
-  expect(Math.round(box.y)).toBe(Math.round(legend.y + legend.height + 4))
+  expect(Math.round(box.y)).toBe(Math.round(legend.y + legend.height + 6))
   expect(Math.round(box.y)).toBe(Math.round(card.y))
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(key).toBeVisible()
@@ -167,18 +167,18 @@ for (const [width, side] of [
         while (getComputedStyle(map).containerType !== 'size') map = map.parentElement!
         return { maxHeight: parseFloat(getComputedStyle(box).maxHeight), mapW: map.clientWidth, mapH: map.clientHeight }
       })
-    // The chip row beside the card (44) and the gap under the chip (4), then
+    // The chip row beside the card (44) and the gap under the chip (6), then
     // the plain gap (the 24px (i) with 12px under it and over it) or the player's band (116).
     const floor = side === 'wide' ? 48 : 116
     await expect
       .poll(async () => {
         const at = await read()
-        return Math.abs(at.maxHeight - (at.mapH - 44 - 4 - floor))
+        return Math.abs(at.maxHeight - (at.mapH - 44 - 6 - floor))
       })
       .toBeLessThanOrEqual(0.5)
     const at = await read()
     test.info().annotations.push({ type: `legend cap ${width} px`, description: JSON.stringify(at) })
-    if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1635)
-    else expect(at.mapW).toBeLessThan(1635)
+    if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1623)
+    else expect(at.mapW).toBeLessThan(1623)
   })
 }

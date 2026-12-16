@@ -1926,15 +1926,15 @@ export const MAP_EDGE = {
   /**
    * On a phone, where the app's two rows span the map's top (#696), the
    * vendor's stack, which is the compass alone there, starts one inset below
-   * them rather than beside the pill: 104 + 12. While a ring is drawn the draw
-   * bar hangs under the rows (`MAP_ROWS.chipColumn`, at 108), 86px tall since
+   * them rather than beside the pill: 98 + 12. While a ring is drawn the draw
+   * bar hangs under the rows (`MAP_ROWS.chipColumn`, at 104), 86px tall since
    * the area's name took a line over its buttons (record 0384), so the stack
-   * starts one inset under it instead: 108 + 86 + 12. `map.css` reads
+   * starts one inset under it instead: 104 + 86 + 12. `map.css` reads
    * `--map-vendor-top` as the stack's top margin, and `styles.test.ts` holds
    * both numbers to the rows' geometry.
    */
-  belowRows: '[--map-vendor-top:116px]',
-  belowDrawBar: '[--map-vendor-top:206px]',
+  belowRows: '[--map-vendor-top:110px]',
+  belowDrawBar: '[--map-vendor-top:202px]',
 } as const
 
 /**
@@ -1992,7 +1992,7 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  */
 export const MAP_ROWS = {
   stack:
-    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none ` +
+    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-1.5 pointer-events-none ` +
     '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
     '[--map-chip:calc((var(--map-row)_-_6px)/2)] ' +
     '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)]',
@@ -2017,11 +2017,11 @@ export const MAP_ROWS = {
   /**
    * The search row and, at a desk while it is open, the controls card under
    * it (PR 1048): one column, so the chip row stands beside the two as one
-   * box while the card is open (record 0389). The card hangs 4px
+   * box while the card is open (record 0389). The card hangs 6px
    * under the bar, as every card hangs under the button that opens it
    * (`MAP_CHIP_MENU`), since the bar's controls end opens it (record 0389).
    */
-  lead: 'relative flex flex-col gap-1',
+  lead: 'relative flex flex-col gap-1.5',
   /**
    * The search row, raised over everything after it in the stack, the card
    * and the chip row included, so its list hangs over them whole: a
@@ -2055,12 +2055,12 @@ export const MAP_ROWS = {
   /**
    * The chip row and, while a ring is drawn, the draw bar under it (`DRAW_BAR`,
    * record 0455), one column as wide as the row, so the bar lines up with
-   * Legend and Analyze. The bar hangs 4px under the chips at both widths, the
-   * gap every menu hangs under its button (`CHIP_MENU_GAP_PX`): it stands where
-   * the legend's card does, and its top meets the controls card's beside it.
-   * Only the rows of buttons stand 12px apart (TJ, 2026-12-16).
+   * Legend and Analyze. The bar hangs the map's one 6px gap under the chips at
+   * both widths, the gap every menu hangs under its button (`CHIP_MENU_GAP_PX`)
+   * and the rows and the chips keep: it stands where the legend's card does,
+   * and its top meets the controls card's beside it (TJ, 2026-12-16).
    */
-  chipColumn: 'flex flex-col gap-1',
+  chipColumn: 'flex flex-col gap-1.5',
 } as const
 
 /**
@@ -2087,12 +2087,14 @@ export const MAP_PILL =
   `not-has-[input:focus]:has-aria-expanded:after:border-accent ${ACCENT.edgeFocus}`
 
 /**
- * The pill's field on a coarse pointer: 32px seen and 44 pressed at a desk's
- * width, 40 and 52 on a phone. The input is transparent, so it stretches to the pill's own height and reaches 6px past
- * it at each edge, which is a target the reader cannot see. The clear button is the dismiss role
+ * The pill's field on a coarse pointer: 32px seen and 38 pressed at a desk's
+ * width, 40 and 46 on a phone. The input is transparent, so it stretches to the pill's own height and reaches 3px past
+ * it at each edge, which is a target the reader cannot see: half the map's
+ * 6px gap, so the presses of the two rows meet in it rather than overlap (TJ,
+ * 2026-12-16; it was 44 at a desk while the rows stood 12px apart, record 0254). The clear button is the dismiss role
  * (`ICON_DISMISS`), a glyph with a 24px press, 32 under a finger.
  */
-export const MAP_PILL_FIELD = 'self-stretch touch:-my-[6px]'
+export const MAP_PILL_FIELD = 'self-stretch touch:-my-[3px]'
 
 /**
  * The controls button, the search pill's left end at a desk (PR 1048, the
@@ -2105,13 +2107,13 @@ export const MAP_PILL_FIELD = 'self-stretch touch:-my-[6px]'
  * runs to the rule (`pr-[18px]`, the 10px it had and the pill's 8px gap), so
  * its fill stops at the rule's place, the one edge between the halves lit or
  * not. The words keep the summary chip's roles (`MAP_CHIP_SUMMARY_TEXT`,
- * `MAP_CHIP_SUMMARY_REST`). Under a finger it presses 44px, 6px past the pill
+ * `MAP_CHIP_SUMMARY_REST`). Under a finger it presses 38px, 3px past the pill
  * at each edge as the field beside it does (`MAP_PILL_FIELD`).
  */
 const PILL_LEAD =
   `${CONTROL_SIZE} ${PHONE_CHROME.type} text-ink-strong -ml-[15px] self-stretch flex min-w-0 items-center gap-1.5 ` +
   `pl-[13px] pr-[18px] rounded-l-full whitespace-nowrap ${TRIGGER_STATE} ` +
-  "relative touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-1.5 touch:before:content-['']"
+  "relative touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-[3px] touch:before:content-['']"
 
 /**
  * The pill's two halves (PR 1048): a rule between the controls
@@ -2264,8 +2266,11 @@ export const MAP_CREDIT = {
 } as const
 
 /**
- * The chips' hit area on a coarse pointer: 32px seen and 44px pressed at a
- * desk's width, 40 and 52 on a phone, the way
+ * The chips' hit area on a coarse pointer: 32px seen and 38px pressed at a
+ * desk's width, 40 and 46 on a phone, 3px past each edge, half the map's 6px
+ * gap, so the presses of the two rows meet in it rather than overlap (TJ,
+ * 2026-12-16; 44 at a desk while the rows stood 12px apart, record 0254). The
+ * band is the way
  * Material's chips take their 48dp target: a band of map chrome with no
  * target above or below it keeps the 44 the rest of a finger's controls gave
  * up (`TAP`, record 0223). An invisible
@@ -2276,7 +2281,7 @@ export const MAP_CREDIT = {
  * height grows. The row's 6px gaps sit beside the chips, not above them, so no two
  * targets overlap, and the 8px over the row stays clear of the pill's.
  */
-const CHIP_HIT = "relative touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-[7px] touch:before:content-['']"
+const CHIP_HIT = "relative touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-[4px] touch:before:content-['']"
 
 /**
  * One chip in the map's chip row (#696): the pill's surface and height, the
@@ -2318,15 +2323,16 @@ const CHIP_FACE =
  * The reference every desk menu was made from (record 0201): the pill kept
  * whole and lit, as a phone's chip is, with the card set apart, because
  * squaring a 32px pill's bottom corners to join a card left a dome (TJ,
- * 2026-10-18). Apart by 4px, closer than the 8px between the pill and the
- * chip row: at that same 8px the card read as a third row rather than as its
- * chip's menu. `CHIP_MENU_GAP_PX` in `resultsSheet.ts` is the gap in pixels,
- * and every other menu stands that far under its trigger. The surface is
+ * 2026-10-18). Apart by 6px, the one gap the map's buttons keep: between
+ * the two rows, between the chips, and from a button to what hangs under it,
+ * so the cluster reads as one even piece (TJ, 2026-12-16; record 0455).
+ * `CHIP_MENU_GAP_PX` in `resultsSheet.ts` is the gap in pixels, and every
+ * other menu stands that far under its trigger. The surface is
  * `SURFACE_CHIP_CARD`'s: one fill and edge for both cards, the menu's shadow a
  * step over the legend's. Its 10px side inset is the one every menu's rows
  * stand at (`MENU.list` and `MENU.row`).
  */
-export const MAP_CHIP_MENU = 'absolute left-0 top-full mt-1 px-2.5 py-2'
+export const MAP_CHIP_MENU = 'absolute left-0 top-full mt-1.5 px-2.5 py-2'
 
 /**
  * The summary chip's words, `☰ Dec 9 to 13 NOAA GFS`: the chip that opens the
@@ -3169,7 +3175,7 @@ export const PANEL_MS = 300
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3rem-48px)] ` +
+    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.125rem-48px)] ` +
     `bg-panel ${CARD.frame} ${MENU_MOTION} ` +
     // Out of the column while it fades (record 0412), where it stood: the bar's
     // 32px and the column's 4px under it. The chip row turns to stand under

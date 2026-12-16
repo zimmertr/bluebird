@@ -72,7 +72,7 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const bar = (await page.getByRole('combobox', { name: 'Search for a place' }).locator('..').boundingBox())!
   expect({ x: bar.x, y: bar.y, width: bar.width }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX, width: CARD_PX })
   const open = (await card.boundingBox())!
-  expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: bar.y + bar.height + 4 })
+  expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: bar.y + bar.height + 6 })
 
   // The lit button is exactly the bar's height at a browser's zoom too, where
   // a border and a margin of 1px are not the same length (record 0426).

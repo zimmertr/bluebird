@@ -99,10 +99,10 @@ describe('placement', () => {
   const TRIGGER = { left: 20, top: 100, width: 120, height: 30 }
 
   // The Layers chip's gap, which every menu takes.
-  it('stands 4px under a trigger with room under it', async () => {
+  it('stands 6px under a trigger with room under it', async () => {
     const { user } = render(<Harness trigger={TRIGGER} />)
     await user.click(trigger())
-    expect(CHIP_MENU_GAP_PX).toBe(4)
+    expect(CHIP_MENU_GAP_PX).toBe(6)
     expect(card().style.top).toBe(`${100 + 30 + CHIP_MENU_GAP_PX}px`)
     expect(card().style.bottom).toBe('')
     expect(card().dataset.side).toBe('below')
