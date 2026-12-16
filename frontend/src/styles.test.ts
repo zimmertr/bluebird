@@ -946,21 +946,18 @@ describe('the destinations field', () => {
     expect(24 + 16 + 6 + 68.7).toBeGreaterThan((327 - 2 * 8) / 3)
   })
 
-  // A phone's tab (record 0449) is one scroller: nothing in it scrolls apart
-  // from a long coordinates box. The lists' search is the first row of their
-  // frame, which clips rather than hides, since a box that hides its overflow
-  // would be the scroller the sticky row reads. It sticks to the tab's top,
-  // which is the tab's 16px of padding up from where a sticky box would stop,
-  // and the browser's own scroll anchoring is off, because `BrowseList` holds
-  // the rows' place itself.
-  it('scrolls no list inside a phone\'s tab, and sticks the lists\' search to its top', () => {
+  // A phone's tab and its Lists page (records 0449 and 0451) are each one
+  // scroller: nothing in them scrolls apart from a long coordinates box. The
+  // lists' search is the first row of their frame, which clips rather than
+  // hides, since a box that hides its overflow would be the scroller the
+  // sticky row reads, and it sticks to the page's top.
+  it('scrolls no list inside a phone\'s tab or page, and sticks the lists\' search to its top', () => {
     for (const part of [...Object.values(STYLES.DESTINATION_PHONE_CHIP), ...Object.values(STYLES.BROWSE_IN_PLACE)]) {
       expect(part).not.toContain('overflow-y')
     }
-    expect(words(STYLES.BROWSE_IN_PLACE.top)).toEqual(expect.arrayContaining(['sticky', '-top-4', 'bg-recessed', 'border-b']))
+    expect(words(STYLES.BROWSE_IN_PLACE.top)).toEqual(expect.arrayContaining(['sticky', 'top-0', 'bg-recessed', 'border-b']))
     expect(words(STYLES.BROWSE_IN_PLACE.box)).toContain('overflow-clip')
     expect(STYLES.BROWSE_IN_PLACE.box).not.toContain('overflow-hidden')
-    expect(words(CONTROLS_SHEET.body)).toEqual(expect.arrayContaining(['py-4', '[overflow-anchor:none]']))
     // The rows are as tall as the rows of what is added over them.
     for (const row of [STYLES.BROWSE_IN_PLACE.input, STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_PHONE_CHIP.chip]) {
       expect(words(row)).toContain('min-h-9')
@@ -5213,7 +5210,7 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.summary)).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'truncate']))
     expect(panelSectionSource).toContain('aria-expanded={fold.open}')
     // The card's body is the panel's with the 8px between bands over and under.
-    expect(CONTROLS_SHEET.body).toBe(`flex min-h-0 flex-col [overflow-anchor:none] ${DESK_CARD.body.replace(' py-2 ', ' py-4 ')}`)
+    expect(CONTROLS_SHEET.body).toBe(`flex min-h-0 flex-col ${DESK_CARD.body.replace(' py-2 ', ' py-4 ')}`)
     expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.stack}`')
   })
 

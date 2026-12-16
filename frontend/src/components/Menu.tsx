@@ -1,4 +1,4 @@
-import { useContext, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useContext, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import type { PopoverBox } from '../utils/listbox'
 import { nextActiveIndex, optionDomId, pointerMoved } from '../utils/listbox'
@@ -319,6 +319,12 @@ interface MenuBrowseProps extends BrowseRows {
   onChange: (id: string) => void
   /** An element whose width the card takes: its descriptions wrap, so its rows have no width of their own. */
   widthRef: React.RefObject<HTMLElement | null>
+  /**
+   * A phone: the lists open as a page of the Controls sheet headed `Lists`,
+   * as the model list does (record 0450), each ticked to add it and
+   * unticked to take it away, so the page stays open over several picks.
+   */
+  sheet?: { ticked: NonNullable<ComponentProps<typeof BrowseList>['ticked']> }
 }
 
 /**
@@ -326,16 +332,18 @@ interface MenuBrowseProps extends BrowseRows {
  * Destinations section's List button opens at a desk. `MenuSelect` is a short
  * list a reader scans; this is one they search and browse. The keyboard goes
  * into the search box, and the card closes on a pick and never on a star or an
- * info press. A phone's tab shows the same list in place (record 0449).
+ * info press. A phone opens the same list as a page of its Controls sheet,
+ * where a tick adds a list and the page stays (TJ, 2026-12-16; record 0451).
  */
-export function MenuBrowse({ label, face, onChange, widthRef, ...rows }: MenuBrowseProps) {
+export function MenuBrowse({ label, face, onChange, widthRef, sheet, ...rows }: MenuBrowseProps) {
   const [open, setOpen] = useState(false)
   // A new list for each opening, so it forgets the last one's search and groups.
   const [openings, setOpenings] = useState(0)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // Closed to the hook on a phone, whose page places and dismisses itself.
   const { popoverRef, box, closing } = usePopover({
-    open,
+    open: open && !sheet,
     onOpenChange: setOpen,
     triggerRef,
     initialFocusRef: inputRef,
@@ -364,6 +372,11 @@ export function MenuBrowse({ label, face, onChange, widthRef, ...rows }: MenuBro
       >
         {face}
       </MenuButton>
+      {sheet && open && (
+        <Menu box={null} popoverRef={popoverRef} closing={false} sheet={{ heading: 'Lists', onClose: () => setOpen(false) }}>
+          <BrowseList key={openings} {...rows} label={label} ticked={sheet.ticked} />
+        </Menu>
+      )}
       {box && (
         <Menu box={box} popoverRef={popoverRef} closing={closing}>
           <BrowseList

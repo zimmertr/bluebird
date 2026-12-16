@@ -3388,13 +3388,8 @@ export const CONTROLS_SHEET = {
   tabOff: `text-ink-soft ${ACCENT.hoverText}`,
   /** The box the three tabs' panels share, one of them in it at a time. */
   panels: 'flex min-h-0 flex-1 flex-col',
-  /**
-   * A tab's panel, which scrolls on its own and keeps its place while another
-   * is up. The browser's own scroll anchoring is off, because the lists in the
-   * Destinations tab hold their own place as one is ticked (`BrowseList`), and
-   * the two together would move the tab twice.
-   */
-  body: `flex min-h-0 flex-col [overflow-anchor:none] ${panelBody('py-4')}`,
+  /** A tab's panel, which scrolls on its own and keeps its place while another is up. */
+  body: `flex min-h-0 flex-col ${panelBody('py-4')}`,
   /**
    * Forecast's and Metrics' tabs (record 0430), whose controls draw 24px in
    * rows that stay 32px apart: a finger has the same row to land on, the
@@ -3703,9 +3698,9 @@ export const DESTINATION_PART = {
 
 /**
  * The Destinations section's three add buttons (record 0355), `List`, which
- * opens the lists' menu (`MENU_TRIGGER.tile`), and `Area` and `Coordinates`,
- * which each open a part of the section (TJ,
- * 2026-12-11): one row, wearing one look, so the three read as ways to do one
+ * opens the lists' menu (`MENU_TRIGGER.tile`), a phone's page, `Area`, which
+ * starts an area, and `Coordinates`, which opens their box (TJ, 2026-12-11
+ * and 2026-12-16): one row at both widths, wearing one look, so the three read as ways to do one
  * thing. The two short ones share the room equally and `Coordinates` keeps
  * its own 114.7px, which a third of a phone's 327px (103.7px) could not hold.
  *
@@ -3715,8 +3710,9 @@ export const DESTINATION_PART = {
  * that said what it did, and the taller tile it made, went, so nothing in
  * the section moves when the first chip arrives. A trigger's states rather
  * than a button's hover fill, because one of them is a menu trigger and a
- * row that lit two different ways would not read as one. `Area` and
- * `Coordinates` light while the part each opened stands (record 0451).
+ * row that lit two different ways would not read as one. `Coordinates`
+ * lights while its box stands, and `Area` greys while an area is drawn
+ * (record 0451).
  *
  * `pair` is Done and Cancel in their place while an area is drawn: two halves
  * of the section's width, ending where the name field over them does.
@@ -3724,14 +3720,13 @@ export const DESTINATION_PART = {
 export const DESTINATION_ADD = {
   row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
   pair: 'grid grid-cols-2 gap-2',
-  draw: 'grid grid-cols-[auto_1fr_1fr] gap-2',
   tile: `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
 } as const
 
 /**
  * What is added, on a phone: the desk's chips in the desk's box (TJ,
  * 2026-12-16: "I think it looks cleaner"), sized for a finger. They were a
- * row each (records 0428 and 0449) because a desk chip's × is 20x24px; here
+ * row each (record 0428) because a desk chip's × is 20x24px; here
  * a chip is 36px tall, the height those rows were, and its × 32px wide. The
  * tab is still the one thing that scrolls.
  *
@@ -4084,17 +4079,15 @@ export const MENU_BROWSE = {
 } as const
 
 /**
- * The same list in place, in a phone's Destinations tab (record 0449), where
- * the tab is the one thing that scrolls.
+ * The same list ticked in place, on a phone's Lists page of the Controls
+ * sheet (records 0449 and 0451), where the page is the one thing that scrolls.
  *
- * - `root`, `tall`: the list, and the tab's whole height once it is searched
- *   or something is added (`BrowseList` says why).
+ * - `root`: the list, a step under the page's head.
  * - `box`: the field's frame round the search and the rows (TJ, 2026-12-16).
  *   Clipped rather than hidden, since a box that hides its overflow is a
  *   scroller to the sticky row inside it and would hold that row still.
  * - `top`, `glyph`, `input`: the search as the frame's first row, stuck to the
- *   tab's top over the frame's own fill. A sticky box stops at the padding's
- *   inner edge, so it climbs the tab's 16px back.
+ *   page's top over the frame's own fill.
  * - `rows`: each under a rule, the first one's drawn on the search row's own.
  * - `region`, `row`, `heading`, `description`: `MENU_BROWSE`'s own, 36px tall
  *   as the rows of what is added are, square so the rule runs straight.
@@ -4103,9 +4096,8 @@ export const MENU_BROWSE = {
  */
 export const BROWSE_IN_PLACE = {
   root: 'mt-4 flex-shrink-0',
-  tall: 'min-h-full',
   box: `${FIELD_LOOK} overflow-clip`,
-  top: `sticky -top-4 ${LAYER.base} ${RECESSED_FILL} flex items-center gap-2 border-b ${SURFACE_DIVIDER} pl-2.5`,
+  top: `sticky top-0 ${LAYER.base} ${RECESSED_FILL} flex items-center gap-2 border-b ${SURFACE_DIVIDER} pl-2.5`,
   glyph: 'flex-shrink-0 text-ink-soft',
   input: `min-h-9 w-full min-w-0 bg-transparent pr-2.5 placeholder-ink-soft ${FOCUS_RING_INSET}`,
   rows: '-mt-px',

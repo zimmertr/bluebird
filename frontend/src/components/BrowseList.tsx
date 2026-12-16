@@ -1,8 +1,8 @@
-import { Fragment, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { Fragment, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { matchesSearch, nextActiveIndex } from '../utils/listbox'
 import { shiftHeld } from '../utils/rangeSelect'
 import { useShiftRange } from '../hooks/useShiftRange'
-import { BROWSE_IN_PLACE, CHOICE_INPUT, DESTINATION_PART, MENU, MENU_BROWSE, SR_ONLY, TEXT } from '../styles'
+import { BROWSE_IN_PLACE, CHOICE_INPUT, MENU, MENU_BROWSE, SR_ONLY } from '../styles'
 import { IconFold, IconInfo, IconSearch, IconStar } from './icons'
 
 /** One row of a `BrowseList`: a thing to pick, with what a reader needs to choose it. */
@@ -41,14 +41,12 @@ interface Props extends BrowseRows {
   /** In a menu: a press on a row picks it. */
   onPick?: (id: string) => void
   /**
-   * In place, in a phone's Destinations tab (record 0449): each row is a
-   * checkbox, ticked while its id is in `ids`, and `onChange` sets every id a
-   * press reaches, which Shift makes a range (record 0209). The rows then
-   * stand in a field's box under the search, which sticks to the tab's top.
+   * On a phone's Lists page (record 0451): each row is a checkbox, ticked
+   * while its id is in `ids`, and `onChange` sets every id a press reaches,
+   * which Shift makes a range (record 0209). The rows then stand in a field's
+   * box under the search, which sticks to the page's top.
    */
   ticked?: { ids: readonly string[]; onChange: (ids: string[], on: boolean) => void }
-  /** In place, the name over the list. A menu's is its trigger's. */
-  heading?: string
   /** The search box, which a desk's menu hands the keyboard as it opens. */
   inputRef?: Ref<HTMLInputElement>
 }
@@ -65,7 +63,7 @@ const BROWSE_ITEMS = '[data-browse-item]'
 /**
  * Dozens of rows a reader searches and browses (#848, record 0281): the
  * ready-made lists, in the menu a desk's List button opens (`MenuBrowse`) and
- * in place in a phone's Destinations tab (record 0449). A search box on top,
+ * on the page a phone's List button opens (record 0451). A search box on top,
  * the starred rows under `Starred` once there are any, then each group as a
  * heading that opens in place. A group can stand inside another (#892): a
  * continent opens to its countries and a country to its regions, each level
@@ -90,7 +88,7 @@ const BROWSE_ITEMS = '[data-browse-item]'
  * It starts with every group shut, or the only top group open when there is
  * one: a lone heading over rows the reader would otherwise open every time.
  */
-export default function BrowseList({ label, items, groups, starred, onToggleStar, onPick, ticked, heading, inputRef }: Props) {
+export default function BrowseList({ label, items, groups, starred, onToggleStar, onPick, ticked, inputRef }: Props) {
   const rowsOf = (name: string) => items.filter((item) => item.group === name)
   // Every row under a heading, its own and those of the groups inside it.
   const rowsUnder = (name: string): number =>
@@ -104,7 +102,6 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
   // Every open group by name. A group inside a shut one stays out of it.
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(top.length === 1 ? [top[0].name] : []))
   const [described, setDescribed] = useState<string | null>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
   const baseId = useId()
@@ -155,20 +152,6 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
     const shown = searching ? found.flatMap(({ rows }) => rows) : [...starredRows, ...openRows(undefined)]
     ticked?.onChange(press(shown.map((item) => item.id), id, shiftHeld(e)), e.target.checked)
   }
-
-  // Ticking a list adds a row to what stands over this one in the tab, which
-  // would push the row out from under the finger that ticked it, and a reader
-  // often ticks several. So the tab scrolls by whatever this list moved.
-  const stoodAt = useRef<number | null>(null)
-  const tickedIds = ticked?.ids
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    if (!root || tickedIds === undefined) return
-    const now = root.offsetTop
-    const scroller = root.closest<HTMLElement>('[role="tabpanel"]')
-    if (stoodAt.current !== null && scroller) scroller.scrollTop += now - stoodAt.current
-    stoodAt.current = now
-  }, [tickedIds])
 
   // The arrow keys walk the rows a press picks or opens; Up from the first
   // goes back to the search box, where Down came from.
@@ -325,9 +308,6 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
       ref={inputRef}
       value={query}
       onChange={(e) => setQuery(e.target.value)}
-      // In the tab, the matches want the room under the search box, half of
-      // which a phone's keyboard takes.
-      onFocus={inPlace ? () => rootRef.current?.scrollIntoView?.({ block: 'start' }) : undefined}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowDown') return
         e.preventDefault()
@@ -355,16 +335,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
     )
   }
   return (
-    // At least the tab's height once it is searched or something is added, so
-    // a search that leaves two rows keeps its box where it was, and the tab
-    // has the room to scroll by what an added list pushed this one down.
-    <div
-      ref={rootRef}
-      className={searching || ticked.ids.length > 0 ? `${BROWSE_IN_PLACE.root} ${BROWSE_IN_PLACE.tall}` : BROWSE_IN_PLACE.root}
-    >
-      <div className={DESTINATION_PART.head}>
-        <h3 className={TEXT.subheading}>{heading}</h3>
-      </div>
+    <div className={BROWSE_IN_PLACE.root}>
       <div className={BROWSE_IN_PLACE.box}>
         <div ref={topRef} className={BROWSE_IN_PLACE.top}>
           <IconSearch className={BROWSE_IN_PLACE.glyph} />

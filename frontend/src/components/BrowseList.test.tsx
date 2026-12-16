@@ -7,8 +7,8 @@ import { BROWSE_IN_PLACE, MENU_BROWSE } from '../styles'
 
 // The ready-made lists a reader searches and browses (#848, record 0281),
 // under their regions: in the menu a desk's List button opens, where a press
-// picks a row, and in place in a phone's Destinations tab, where it ticks one
-// (record 0449).
+// picks a row, and on the page a phone's List button opens, where it ticks one
+// (record 0451).
 describe('BrowseList', () => {
   const GROUPS: readonly BrowseGroup[] = [
     { name: 'Washington', words: [] },
@@ -271,13 +271,13 @@ describe('BrowseList', () => {
     })
   })
 
-  // A phone's Destinations tab (record 0449): the same rows ticked rather than
-  // picked, with nothing to open or close round them.
+  // A phone's Lists page (record 0451): the same rows ticked rather than
+  // picked, so the page stays open over several.
   describe('in place', () => {
     function Ticked({ onChange = () => {} }: { onChange?: (ids: string[], on: boolean) => void }) {
       const [ids, setIds] = useState<readonly string[]>([])
       return (
-        <div role="tabpanel">
+        <div>
           <BrowseList
             label="Search by list"
             items={ITEMS}

@@ -7,14 +7,13 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DISABLED, DESTINATION_PART, DESTINATION_PHONE_CHIP, KIND_PILL } from '../styles'
+import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_PART, DESTINATION_PHONE_CHIP, KIND_PILL } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (records 0355 and 0451): the three buttons, the
-// hint line while nothing is added, the parts Area and Coordinates open and
-// close, what is added, the draw readout while an area is drawn, the kinds
-// the areas look for, and the coordinates box, which frames a paste but never
-// a keystroke.
+// hint line while nothing is added, what is added, Area's part with the draw
+// readout while an area is drawn and the kinds the areas look for, and the
+// coordinates box, which frames a paste but never a keystroke.
 
 type Props = ComponentProps<typeof DestinationsSection>
 
@@ -64,7 +63,6 @@ const noBox = () => screen.queryByRole('textbox', { name: /^Custom destination c
 const byList = () => screen.getByRole('button', { name: /^Search by list/ })
 const byArea = () => screen.getByRole('button', { name: /^Search by area/ }) as HTMLButtonElement
 const byCoordinates = () => screen.getByRole('button', { name: 'Coordinates' })
-const byDraw = () => screen.getByRole('button', { name: 'Draw' }) as HTMLButtonElement
 // The parts on screen, by name, in order.
 const parts = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent)
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -99,7 +97,7 @@ describe('DestinationsSection', () => {
     // word, and the empty box holds the hint until something is added in its
     // place (record 0451).
     it('offers List, Area and Coordinates, with the hint in the empty box until anything is added', () => {
-      const hint = 'Add by list, area, coordinates, search, or select from the map.'
+      const hint = 'Add by list, area, coordinates, search, or a map selection.'
       const faces = () => [byList().textContent, byArea().textContent, byCoordinates().textContent]
       const { rerender } = render(<DestinationsSection {...props()} />)
       expect(faces()).toEqual(['List', 'Area', 'Coordinates'])
@@ -118,7 +116,7 @@ describe('DestinationsSection', () => {
       const { user, rerender } = render(<DestinationsSection {...props({ onPointAtMapPois })} />)
       await user.hover(byList())
       expect(onPointAtMapPois).not.toHaveBeenCalledWith(true)
-      await user.hover(screen.getByText('Add by list, area, coordinates, search, or select from the map.'))
+      await user.hover(screen.getByText('Add by list, area, coordinates, search, or a map selection.'))
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
       rerender(<DestinationsSection {...props({ onPointAtMapPois, places: [place()] })} />)
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
@@ -129,49 +127,44 @@ describe('DestinationsSection', () => {
     it('hands the map\'s search the keyboard from the empty box', async () => {
       const onFocusSearch = vi.fn()
       const { user } = render(<DestinationsSection {...props({ onFocusSearch })} />)
-      await user.click(screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or select from the map.' }))
+      await user.click(screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or a map selection.' }))
       expect(onFocusSearch).toHaveBeenCalledOnce()
     })
 
-    // Each opens its part under its own name and closes it on the next press
-    // (TJ, 2026-12-16), in the buttons' order whichever came first, under
-    // Added, which always stands.
-    // The coordinates open inside Added, under what else is added, in place
-    // of its empty line (TJ, 2026-12-16).
-    it('opens and closes the parts from Area and Coordinates, the coordinates inside Added', async () => {
+    // Coordinates opens its box inside Added, under what else is added, in
+    // place of its empty line, and closes it on the next press (TJ,
+    // 2026-12-16).
+    it('opens and closes the coordinates inside Added from Coordinates', async () => {
       const { user } = render(<DestinationsSection {...props()} />)
-      const hint = () => screen.queryByRole('button', { name: 'Add by list, area, coordinates, search, or select from the map.' })
+      const hint = () => screen.queryByRole('button', { name: 'Add by list, area, coordinates, search, or a map selection.' })
       expect(parts()).toEqual(['Added'])
-      expect([byArea(), byCoordinates()].map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
+      expect(byCoordinates().getAttribute('aria-expanded')).toBe('false')
       await user.click(byCoordinates())
-      await user.click(byArea())
-      expect(parts()).toEqual(['Added', 'Area'])
-      expect([byArea(), byCoordinates()].map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'true'])
+      expect(byCoordinates().getAttribute('aria-expanded')).toBe('true')
       expect(hint()).toBeNull()
       const box = coordinates().closest(`[class="${DESTINATION_FIELD.frame}"]`)!
       expect(follows(screen.getByRole('heading', { name: 'Added' }), box)).toBe(true)
-      expect(follows(box, screen.getByRole('heading', { name: 'Area' }))).toBe(true)
       // The box's last part, with no heading of its own (TJ, 2026-12-16).
       expect(within(box as HTMLElement).queryByRole('heading')).toBeNull()
-      await user.click(byArea())
       await user.click(byCoordinates())
       expect(parts()).toEqual(['Added'])
       expect(noBox()).toBe(true)
       expect(hint()).toBeTruthy()
     })
 
-    // Area opens its part and starts nothing: the press that draws is in it,
-    // beside the kinds, which can be picked first (TJ, 2026-12-16).
-    it('starts an area from Draw, and offers no new one at the cap', async () => {
+    // Area adds an area as List adds a list: its press starts the drawing
+    // (TJ, 2026-12-16), and it greys while one is drawn and at the cap.
+    it('starts an area from Area, greyed while drawing and at the cap', async () => {
       const onStartArea = vi.fn()
       const { user, rerender } = render(<DestinationsSection {...props({ onStartArea })} />)
+      expect(byArea().getAttribute('aria-expanded')).toBeNull()
       await user.click(byArea())
-      expect(onStartArea).not.toHaveBeenCalled()
-      await user.click(byDraw())
       expect(onStartArea).toHaveBeenCalledOnce()
+      rerender(<DestinationsSection {...props({ onStartArea, drawing: true })} />)
+      expect(byArea().disabled).toBe(true)
       const full = Array.from({ length: MAX_AREAS }, () => AREA)
       rerender(<DestinationsSection {...props({ areas: full, areaKm2s: full.map(() => 1) })} />)
-      expect(byDraw().disabled).toBe(true)
+      expect(byArea().disabled).toBe(true)
     })
 
     it('adds a list from the menu, under its region', async () => {
@@ -427,28 +420,25 @@ describe('DestinationsSection', () => {
       expect(screen.getByText('Large polygon areas may be slow and hit limits.')).toBeTruthy()
     })
 
-    // Draw, Done, Cancel and the name stand from the moment Area opens, the
-    // ones that cannot act yet greyed, so drawing moves nothing (TJ,
-    // 2026-12-16). Done waits for three points, and Cancel is the way out at
-    // any count. The add buttons stay, Area greyed while its part is in use.
-    it('stands Draw, Done and Cancel together, greying what cannot act yet', async () => {
+    // While an area is drawn its part holds its name and Done and Cancel,
+    // Done greyed until the ring has three points; with no drawing there is
+    // nothing for them to do, and the part holds the kinds alone.
+    it('stands the name, Done and Cancel while an area is drawn, Done waiting for three points', async () => {
       const onFinishDrawing = vi.fn()
       const onCancelDrawing = vi.fn()
       const done = () => screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement
       const cancel = () => screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement
-      const name = () => screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement
-      const off = () => [byDraw(), done(), cancel(), name()].map((el) => el.disabled)
-      const { user, rerender } = render(<DestinationsSection {...props({ onFinishDrawing, onCancelDrawing })} />)
-      await user.click(byArea())
-      expect(off()).toEqual([false, true, true, true])
-      expect(byDraw().parentElement!.className).toBe(DESTINATION_ADD.draw)
+      const { user, rerender } = render(<DestinationsSection {...props({ ...ONE_AREA, onFinishDrawing, onCancelDrawing })} />)
+      expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Area name' })).toBeNull()
       rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 2, onFinishDrawing, onCancelDrawing })} />)
-      expect(off()).toEqual([true, true, false, false])
+      expect([done().disabled, cancel().disabled]).toEqual([true, false])
+      expect(done().parentElement!.className).toBe(`${DESTINATION_ADD.pair} my-2`)
       expect([byList(), byArea(), byCoordinates()].map((b) => (b as HTMLButtonElement).disabled)).toEqual([false, true, false])
       await user.click(cancel())
       expect(onCancelDrawing).toHaveBeenCalledOnce()
       rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 3, onFinishDrawing, onCancelDrawing })} />)
-      await user.click(screen.getByRole('button', { name: 'Done' }))
+      await user.click(done())
       expect(onFinishDrawing).toHaveBeenCalledOnce()
     })
 
@@ -465,7 +455,7 @@ describe('DestinationsSection', () => {
       )
       const field = screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement
       expect(field.placeholder).toBe('Area 2')
-      expect(field.className).toBe(`${AREA_NAME_FIELD} ${DISABLED} my-2`)
+      expect(field.className).toBe(AREA_NAME_FIELD)
       await user.type(field, 'F')
       expect(onDraftNameChange).toHaveBeenLastCalledWith('F')
       await user.type(field, '{Enter}')
@@ -487,17 +477,16 @@ describe('DestinationsSection', () => {
       expect(screen.getByRole('button', { name: 'Remove Foobar' })).toBeTruthy()
     })
 
-    // Draw greys under the press that starts the mode, so Cancel, the first
-    // that can act, takes the keyboard, and Draw takes it back as the mode
-    // ends and Cancel greys (#576).
-    it('hands the keyboard to Cancel on starting an area, and back to Draw on ending it', async () => {
+    // Area greys under the press that starts the drawing, so Cancel takes
+    // the keyboard, and Area takes it back as the drawing ends and Cancel
+    // goes (#576).
+    it('hands the keyboard to Cancel on starting an area, and back to Area on ending it', async () => {
       const { user, rerender } = render(<DestinationsSection {...props()} />)
       await user.click(byArea())
-      await user.click(byDraw())
       rerender(<DestinationsSection {...props({ drawing: true })} />)
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
-      rerender(<DestinationsSection {...props()} />)
-      expect(document.activeElement).toBe(byDraw())
+      rerender(<DestinationsSection {...props(ONE_AREA)} />)
+      expect(document.activeElement).toBe(byArea())
       expect(parts()).toEqual(['Added', 'Area'])
     })
   })
@@ -508,21 +497,17 @@ describe('DestinationsSection', () => {
         (name) => screen.getByRole('checkbox', { name }) as HTMLInputElement,
       )
 
-    // They can be picked before there is an area. A share link's area and one
-    // being drawn open the part without a press.
-    it('stands under Area, live before there is an area, and opens for one drawn or restored', async () => {
-      const { user, unmount, rerender } = render(<DestinationsSection {...props()} />)
+    // The kinds stand in Area's part, which stands while an area is drawn or
+    // any is there, a share link's included, and never grey.
+    it('stands under Area while an area is drawn or there, live while drawing', () => {
+      const { unmount, rerender } = render(<DestinationsSection {...props()} />)
       expect(screen.queryByRole('checkbox', { name: 'Peaks' })).toBeNull()
-      await user.click(byArea())
-      expect(typeBoxes().some((b) => b.disabled)).toBe(false)
-      await user.click(byArea())
       rerender(<DestinationsSection {...props({ drawing: true })} />)
       expect(parts()).toEqual(['Added', 'Area'])
-      expect(byDraw().disabled).toBe(true)
+      expect(typeBoxes().some((b) => b.disabled)).toBe(false)
       unmount()
       render(<DestinationsSection {...props(ONE_AREA)} />)
       expect(screen.getByRole('checkbox', { name: 'Peaks' })).toBeTruthy()
-      expect(byDraw()).toBeTruthy()
     })
 
     it('adds and removes a kind from the set, Crags between Peaks and Lakes', async () => {
@@ -571,14 +556,13 @@ describe('DestinationsSection', () => {
       expect(typeBoxes().some((b) => b.disabled)).toBe(false)
     })
 
-    // Opening Area with no area and no kind ticks Peaks, so the line Peaks
-    // brings is there before drawing starts rather than arriving with it.
-    it('ticks Peaks as Area opens with no area and no kind', async () => {
+    // The first area with no kind ticked ticks Peaks, so the line Peaks
+    // brings is there as drawing starts.
+    it('ticks Peaks as Area starts the first area with no kind', async () => {
       const setDestinationTypes = vi.fn()
       const { user, rerender } = render(<DestinationsSection {...props({ destinationTypes: [], setDestinationTypes })} />)
       await user.click(byArea())
       expect(setDestinationTypes).toHaveBeenCalledExactlyOnceWith(['peak'])
-      await user.click(byArea())
       rerender(<DestinationsSection {...props({ ...ONE_AREA, destinationTypes: [], setDestinationTypes })} />)
       await user.click(byArea())
       expect(setDestinationTypes).toHaveBeenCalledOnce()
@@ -610,9 +594,9 @@ describe('DestinationsSection', () => {
     })
   })
 
-  // A phone's tab (records 0428, 0449 and 0451): the desk's line, the two
-  // buttons, the parts they open, what is added as the desk's chips at a
-  // finger's size, then the ready-made lists in place, each ticked to add it.
+  // A phone's tab (records 0428 and 0451): the desk's line, the desk's three
+  // buttons, what is added as the desk's chips at a finger's size, and Area's
+  // part with the kinds alone.
   describe('on a phone', () => {
     const baker = place()
     const list = PRESET_LISTS[0]
@@ -625,7 +609,7 @@ describe('DestinationsSection', () => {
       const onRemovePlace = vi.fn()
       const { user } = render(phone({ ...added, onEditArea, onFramePlace, onRemovePlace }))
       const heading = screen.getByRole('heading', { name: 'Added' })
-      expect(parts()).toEqual(['Added', 'Area', 'Lists'])
+      expect(parts()).toEqual(['Added', 'Area'])
       const chips = [...document.querySelectorAll(`[class="${DESTINATION_PHONE_CHIP.chip}"]`)]
       expect(chips.map((chip) => chip.textContent)).toEqual([`${list.name} ${list.peaks}`, 'Area 1 ~453 km²', 'Mount Baker'])
       expect(chips[0].parentElement!.className).toBe(DESTINATION_FIELD.chips)
@@ -646,7 +630,7 @@ describe('DestinationsSection', () => {
       const onPointAtMapPois = vi.fn()
       const onFocusSearch = vi.fn()
       const { user } = render(phone({ onPointAtMapPois, onFocusSearch }))
-      const hint = screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or select from the map.' })
+      const hint = screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or a map selection.' })
       expect(hint.className).toBe(DESTINATION_PHONE_CHIP.empty)
       expect(follows(screen.getByRole('heading', { name: 'Added' }), hint)).toBe(true)
       await user.click(hint)
@@ -688,34 +672,33 @@ describe('DestinationsSection', () => {
     })
 
     // The sheet is shut while an area is drawn, and the draw bar on the map
-    // holds its name, Done and Cancel, so the part holds the press that starts
-    // and the kinds (record 0451).
-    it("holds Draw alone in Area's part, with no readout", async () => {
+    // holds its name, Done and Cancel, so the part holds the kinds alone
+    // (record 0451).
+    it("holds the kinds alone in Area's part, with no readout", async () => {
       const onStartArea = vi.fn()
       const { user, rerender } = render(phone({ onStartArea }))
       await user.click(byArea())
-      await user.click(byDraw())
       expect(onStartArea).toHaveBeenCalledOnce()
+      rerender(phone({ drawing: true, drawPointCount: 3, draftAreaKm2: 779 }))
+      expect(parts()).toEqual(['Added', 'Area'])
       for (const name of ['Done', 'Cancel']) expect(screen.queryByRole('button', { name })).toBeNull()
       expect(screen.queryByRole('textbox', { name: 'Area name' })).toBeNull()
-      rerender(phone({ drawing: true, drawPointCount: 3, draftAreaKm2: 779 }))
       expect(screen.queryByText(/points placed/)).toBeNull()
     })
 
-    // The lists stand in the tab, so there is no List button to open them: a
-    // tick adds one and an untick takes it away.
-    it('stands Area and Coordinates over the lists, each list ticked to add it', async () => {
+    // List, Area and Coordinates, as at a desk (TJ, 2026-12-16). List opens
+    // the lists as a page headed Lists, where a tick adds one and an untick
+    // takes it away, and the page stays over several.
+    it('stands List, Area and Coordinates, List opening the lists to tick', async () => {
       const [add, remove] = [vi.fn(), vi.fn()]
       const { user, rerender } = render(phone({ presetLists: { ids: [], add, remove } }))
-      expect(screen.queryByRole('button', { name: /^Search by list/ })).toBeNull()
-      expect([byArea().textContent, byCoordinates().textContent]).toEqual(['Area', 'Coordinates'])
-      expect(byArea().parentElement!.className).toBe(DESTINATION_ADD.pair)
-      const lists = screen.getByRole('group', { name: 'Search by list' })
-      // Last, since they run as long as the reader opens them.
-      expect(parts()).toEqual(['Added', 'Lists'])
-      expect(follows(byArea(), lists)).toBe(true)
+      expect([byList().textContent, byArea().textContent, byCoordinates().textContent]).toEqual(['List', 'Area', 'Coordinates'])
+      expect(byArea().parentElement!.className).toBe(DESTINATION_ADD.row)
+      expect(screen.queryByRole('group', { name: 'Search by list' })).toBeNull()
+      await user.click(byList())
+      const page = screen.getByRole('dialog', { name: 'Lists' })
       await openRegion(user, list.region)
-      const tick = () => within(lists).getByRole<HTMLInputElement>('checkbox', { name: `${list.name} ${peaks(list.peaks)}` })
+      const tick = () => within(page).getByRole<HTMLInputElement>('checkbox', { name: `${list.name} ${peaks(list.peaks)}` })
       expect(tick().checked).toBe(false)
       await user.click(tick())
       expect(add).toHaveBeenCalledExactlyOnceWith(list.id)
