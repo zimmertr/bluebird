@@ -76,7 +76,7 @@ The `Makefile` is the list of commands, and every target has the same shape.
 This is `make test-frontend`, typed out:
 
 ```bash
-docker run --rm -v "$PWD":/repo -w /repo/frontend node:$(cat .node-version)-alpine \
+docker run --rm -v "$PWD":/repo -w /repo/frontend mirror.gcr.io/library/node:$(cat .node-version)-alpine \
   sh -c "npm ci --ignore-scripts && npm test"
 ```
 

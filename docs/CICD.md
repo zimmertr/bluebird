@@ -1563,7 +1563,7 @@ itself. The fill's `debian:trixie-slim` and the test
 database's `postgres:19-trixie` are pinned the same way (#760). The test database's PostGIS package names its major (`postgresql-19-postgis-3`), so a major bump of that tag moves the package in the same PR. A Node major bump also fails `Backend Tests` until the
 same PR moves `.node-version` to match, which is what keeps CI on the image's
 runtime. Base-OS *patch* fixes no longer arrive unannounced at the next build:
-they come as that digest PR.
+they come as that digest PR. Every Docker Hub image, these and the Makefile's, is pulled through `mirror.gcr.io`, Google's cache of Docker Hub, so a Docker Hub outage or rate limit doesn't fail CI, and Renovate still reads its tags and publish dates from Docker Hub (zimmertr/yggdrasil record 0070).
 
 The merge is the Renovate app's, so no token of this repo drives it. A merge
 made with the default `GITHUB_TOKEN` would be suppressed by GitHub's recursion

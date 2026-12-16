@@ -6,8 +6,8 @@
 
 # The Node major lives in .node-version alone. CI reads it through setup-node,
 # and a backend test fails when the Dockerfile's base image disagrees with it.
-NODE_IMAGE := node:$(shell cat .node-version)-alpine
-PYTHON_IMAGE := python:3.15-slim
+NODE_IMAGE := mirror.gcr.io/library/node:$(shell cat .node-version)-alpine
+PYTHON_IMAGE := mirror.gcr.io/library/python:3.15-slim
 # Pinned because ruff's default rule set changes between releases.
 RUFF_VERSION := 0.16.0
 # The pip-compile Renovate runs (`constraints.pipTools` in
@@ -83,7 +83,7 @@ lint-backend:
 # platform that installs the lock. pip-compile keeps every pin it already has
 # unless asked; add --upgrade-package NAME to move one.
 lock-backend:
-	docker run --rm -v "$(CURDIR)":/repo -w /repo/backend python:3.15-alpine sh -c "pip install --root-user-action=ignore pip-tools==$(PIP_TOOLS_VERSION) && pip-compile --generate-hashes --allow-unsafe --strip-extras --output-file=requirements.txt requirements.in && pip-compile --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-dev.txt requirements-dev.in"
+	docker run --rm -v "$(CURDIR)":/repo -w /repo/backend mirror.gcr.io/library/python:3.15-alpine sh -c "pip install --root-user-action=ignore pip-tools==$(PIP_TOOLS_VERSION) && pip-compile --generate-hashes --allow-unsafe --strip-extras --output-file=requirements.txt requirements.in && pip-compile --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-dev.txt requirements-dev.in"
 
 # Not checks: each prints line and branch coverage per module and writes an
 # HTML report (frontend/coverage/, backend/htmlcov/). No floor, on purpose: a
@@ -109,7 +109,7 @@ lighthouse:
 	docker build -t bluebird:lh .
 	-docker network create lh-net
 	docker run -d --rm --name lh-target --network lh-net bluebird:lh
-	docker run --rm --network lh-net -v "$(CURDIR)":/repo -w /repo -e CHROME_PATH=/usr/bin/chromium-browser --entrypoint sh zenika/alpine-chrome:with-node -c "npx -y @lhci/cli@0.15.x autorun --config=.github/lighthouserc.js --collect.url=http://lh-target:8000/"
+	docker run --rm --network lh-net -v "$(CURDIR)":/repo -w /repo -e CHROME_PATH=/usr/bin/chromium-browser --entrypoint sh mirror.gcr.io/zenika/alpine-chrome:with-node -c "npx -y @lhci/cli@0.15.x autorun --config=.github/lighthouserc.js --collect.url=http://lh-target:8000/"
 	docker rm -f lh-target
 
 # The browser suite, shaped like the audit above: the built image serving on a
