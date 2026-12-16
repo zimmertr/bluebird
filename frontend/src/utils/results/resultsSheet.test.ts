@@ -9,6 +9,7 @@ import {
   FAB_STRIP_PX,
   CONTROLS_MAP_PX,
   MAP_ROWS_PX,
+  PHONE_ROWS_PX,
   PLAYER_ROOM_PX,
   LEGEND_GAP_PX,
   LEGEND_STACK_PX,
@@ -50,7 +51,6 @@ import {
   sheetChromePx,
   sheetHeightPx,
   transportBottomPx,
-  CREDIT_LINE_PX,
   MAP_BUTTON_GAP_PX,
   mapButtonsBottomPx,
   mapButtonsFit,
@@ -110,7 +110,7 @@ describe("a phone's map buttons", () => {
     const fab = fabBottomPx(mapPx - DRAGGED_MAP_PX, mapPx)
     expect(mapButtonsFit(mapButtonsBottomPx(fab, false), mapPx)).toBe(false)
     // The last room that holds them: an inset under the rows.
-    const last = mapPx - MAP_ROWS_PX - MAP_BUTTON_GAP_PX - 3 * 32 - 2 * MAP_BUTTON_GAP_PX
+    const last = mapPx - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX - 3 * 40 - 2 * MAP_BUTTON_GAP_PX
     expect([mapButtonsFit(last, mapPx), mapButtonsFit(last + 1, mapPx)]).toEqual([true, false])
   })
 })
@@ -135,15 +135,18 @@ describe('the map chrome anchors', () => {
   })
 
   // The rows are four numbers in the role (`MAP_ROWS`): the 12px inset, the
-  // 32px pill row, 12px between and the 32px chip row. Their sum is what every
-  // anchor under them reads, a desk's legend card included (#714).
+  // pill row, 12px between and the chip row, each row 32px at a desk and 40
+  // on a phone (record 0447). Their sum is what every anchor under them
+  // reads, a desk's legend card included (#714).
   it('ends the rows where the role\'s four numbers do, at both widths', () => {
-    expect(stylesSource).toContain("row: `relative z-20 h-8 ${YIELD_EMPTY}`")
-    expect(stylesSource).toContain("chips: `flex h-8 items-center gap-1.5 ${YIELD_EMPTY}`")
+    expect(stylesSource).toContain("row: `relative z-20 h-8 ${PHONE_CHROME.h} ${YIELD_EMPTY}`")
+    expect(stylesSource).toContain("chips: `flex h-8 ${PHONE_CHROME.h} items-center gap-1.5 ${YIELD_EMPTY}`")
+    expect(stylesSource).toContain("h: 'max-lg:h-10'")
     expect(MAP_ROWS_PX).toBe(12 + 32 + 12 + 32)
+    expect(PHONE_ROWS_PX).toBe(12 + 40 + 12 + 40)
     // The phone's resting reserve keeps the column it was measured with.
     expect(RESTING_TOP_PX).toBe(156)
-    expect(RESTING_TOP_PX).toBeGreaterThan(MAP_ROWS_PX)
+    expect(RESTING_TOP_PX).toBeGreaterThan(PHONE_ROWS_PX)
   })
 
   // A desk's legend card hangs 4px under its chip and scrolls inside what is
@@ -155,11 +158,11 @@ describe('the map chrome anchors', () => {
     expect(stylesSource).toContain('[container-type:size]')
   })
 
-  // The credits reach under the legend on a narrow desk (record 0432), so it
-  // stops its own inset over them.
-  it("stops a desk's legend card an inset over the credits", () => {
-    expect(LEGEND_GAP_PX - CREDIT_LINE_PX).toBe(MAP_EDGE_INSET_PX)
-    expect(TRANSPORT_GAP_PX).toBeGreaterThan(CREDIT_LINE_PX)
+  // The scale and the (i) stand under the legend at the map's left (record
+  // 0445), so it stops its own inset over the library's 22px scale box and
+  // the margin under that.
+  it("stops a desk's legend card an inset over the scale", () => {
+    expect(LEGEND_GAP_PX).toBe(CORNER_MARGIN_PX + 22 + MAP_EDGE_INSET_PX)
   })
 
   // With the player on, the card clears its band only on a map narrow enough
@@ -336,11 +339,11 @@ describe('the resting height', () => {
 // strip under the chip row (#696). The resting reserve above holds only until
 // the reader takes hold of a grip; this one holds however far they pull.
 describe('the drag cap', () => {
-  it('leaves the rows and the button\'s strip: 88 and 16 + 56 + 16', () => {
-    expect(MAP_ROWS_PX).toBe(88)
+  it('leaves the rows and the button\'s strip: 104 and 16 + 56 + 16', () => {
+    expect(PHONE_ROWS_PX).toBe(104)
     expect(FAB_STRIP_PX).toBe(FAB_INSET_PX + FAB_PX + FAB_INSET_PX)
     expect([FAB_INSET_PX, FAB_PX, FAB_STRIP_PX]).toEqual([16, 56, 88])
-    expect(DRAGGED_MAP_PX).toBe(176)
+    expect(DRAGGED_MAP_PX).toBe(192)
   })
 
   // With the player on, a full sheet also leaves the bar its room over the
@@ -377,7 +380,7 @@ describe('the drag cap', () => {
     // The button at the sheet's edge and an inset under the rows.
     const fab = fabBottomPx(capped, VIEWPORT)
     expect(fab).toBe(capped + FAB_INSET_PX)
-    expect(VIEWPORT - fab - FAB_PX).toBe(MAP_ROWS_PX + FAB_INSET_PX)
+    expect(VIEWPORT - fab - FAB_PX).toBe(PHONE_ROWS_PX + FAB_INSET_PX)
   })
 })
 
@@ -409,7 +412,7 @@ describe('full screen', () => {
     expect(fabShiftPx(200, 0, mapPx)).toBe(0)
     expect(fabShiftPx(200, 100, mapPx)).toBe(-100)
     expect(fabShiftPx(200, -50, mapPx)).toBe(50)
-    const highest = mapPx - MAP_ROWS_PX - FAB_INSET_PX - FAB_PX
+    const highest = mapPx - PHONE_ROWS_PX - FAB_INSET_PX - FAB_PX
     expect(fabShiftPx(200, 2000, mapPx)).toBe(fabBottomPx(200, mapPx) - highest)
   })
 
@@ -445,7 +448,7 @@ describe('the Analyze button', () => {
     const lift = 844 - DRAGGED_MAP_PX
     expect(fabBottomPx(lift, 844)).toBe(lift + FAB_INSET_PX)
     const fab = fabBottomPx(lift + 60, 844)
-    expect(844 - fab - FAB_PX).toBe(MAP_ROWS_PX + FAB_INSET_PX)
+    expect(844 - fab - FAB_PX).toBe(PHONE_ROWS_PX + FAB_INSET_PX)
   })
 
   // The player's bottom 8px over the button's top, and off the map while
@@ -454,7 +457,7 @@ describe('the Analyze button', () => {
     expect(transportBottomPx(transportStandPx(120))).toBe(120 + FAB_PX + FAB_GAP_PX)
     expect(transportFits(16, 844)).toBe(true)
     const top = (fab: number) => fab + FAB_PX + FAB_GAP_PX + TRANSPORT_HEIGHT_PX
-    const highest = 844 - MAP_ROWS_PX - FAB_INSET_PX
+    const highest = 844 - PHONE_ROWS_PX - FAB_INSET_PX
     expect(transportFits(highest - top(0), 844)).toBe(true)
     expect(transportFits(highest - top(0) + 1, 844)).toBe(false)
   })

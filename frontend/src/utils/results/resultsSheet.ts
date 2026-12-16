@@ -19,8 +19,11 @@
 import { resolvePanelHeights } from '../layout'
 import { SHEET_SNAP_PX } from '../sheetDrag'
 
-/** Where the map's two rows end, from the map's top edge (`MAP_ROWS`), at both widths since #714. */
+/** Where a desk's two rows end, from the map's top edge (`MAP_ROWS`). */
 export const MAP_ROWS_PX = 88
+
+/** Where a phone's end: its rows are 40px each where a desk's are 32 (record 0447). */
+export const PHONE_ROWS_PX = 104
 
 /**
  * The top a phone's resting sheet reserves map below: the inset the legend
@@ -28,7 +31,7 @@ export const MAP_ROWS_PX = 88
  * 44px rows 4px apart from a 12px inset.
  *
  * A phone has stood no legend on its map since #696, its key being the Legend
- * sheet's, and no column since its two rows (`MAP_ROWS_PX`). The number stays
+ * sheet's, and no column since its two rows (`PHONE_ROWS_PX`). The number stays
  * on purpose: the sheet rests where it has since #249, so its half height is
  * the one a reader knows. Its full height is the Analyze button's
  * (`DRAGGED_MAP_PX`).
@@ -83,26 +86,15 @@ export const FAB_GAP_PX = 8
 export const LEGEND_STACK_PX = 182
 
 /**
- * A desk's credits in the map's bottom-right corner (`MAP_CORNER.credit`,
- * record 0432): the library's 22px scale box and 1px over and under it. The
- * cards at the map's left stop clear of it too: at 1024px the line reaches
- * under them.
- */
-export const CREDIT_LINE_PX = 24
-
-/** The gap the legend keeps below itself when no timeline is on: the map's 12px inset over the credits. */
-export const LEGEND_GAP_PX = CREDIT_LINE_PX + 12
-
-/**
  * The gap between the top of the results and the bottom of the forecast player:
  * the band MapLibre's two bottom controls stand in, one per corner, each
  * centred in it by `map.css`.
  *
  * Sized by the taller control plus the library's own margin on BOTH sides of
  * it. Measured in Chrome on macOS 2026-09-13 against maplibre-gl's stylesheet:
- * the compact attribution a phone gets is a 20px line plus 2px of padding top
- * and bottom (`CORNER_CONTROL_PX`), the scale bar is a 20px line plus its 2px
- * rule, and the expanded attribution a desk gets is a bare 20px line. The
+ * the attribution's (i) is a 20px line plus 2px of padding top
+ * and bottom (`CORNER_CONTROL_PX`), and the scale bar is a 20px line plus its 2px
+ * rule. The
  * library keeps 10px between a control and the container's edge
  * (`CORNER_MARGIN_PX`), and the band keeps that same 10px between the control
  * and the player above it, so a control is exactly as far from the player as
@@ -120,6 +112,13 @@ export const LEGEND_GAP_PX = CREDIT_LINE_PX + 12
 export const CORNER_CONTROL_PX = 24
 export const CORNER_MARGIN_PX = 10
 export const TRANSPORT_GAP_PX = CORNER_CONTROL_PX + 2 * CORNER_MARGIN_PX
+
+/**
+ * The gap a desk's legend and controls cards keep below themselves when no
+ * timeline is on: the same band, since the scale and the (i) stand in it under
+ * them (record 0445). The controls card spells it in `DESK_CARD.card`.
+ */
+export const LEGEND_GAP_PX = TRANSPORT_GAP_PX
 
 /**
  * The transport's own height, in its tallest state: the axis switch appears
@@ -187,7 +186,7 @@ export const RESTING_MAP_PX = RESTING_TOP_PX + LEGEND_STACK_PX + TRANSPORT_BAND_
  * stand under a full sheet. The player now stands above the button, and a
  * full sheet leaves it its room too while it is on (`PLAYER_ROOM_PX`).
  */
-export const DRAGGED_MAP_PX = MAP_ROWS_PX + FAB_STRIP_PX
+export const DRAGGED_MAP_PX = PHONE_ROWS_PX + FAB_STRIP_PX
 
 /**
  * The room the player takes above the button: its bar and the gap under it.
@@ -245,7 +244,7 @@ export const DOCKED_GRIP_PX = 8
  */
 export function dockedMapFloorPx(gripCount: number, barPx: number = RESULTS_BAR_PX): number {
   // The legend card hangs from its chip, so its top is where the rows end, at
-  // either pointer: the rows are the same 92px under a finger.
+  // either pointer: the rows are the same height under a finger.
   const reserve = MAP_ROWS_PX + LEGEND_STACK_PX + TRANSPORT_BAND_PX
   return reserve + barPx + gripCount * DOCKED_GRIP_PX
 }
@@ -544,7 +543,7 @@ export function legendMaxCss(liftPx: number, timelineShown: boolean): string {
  * a list it opens.
  */
 export function fabBottomPx(liftPx: number, mapPx: number): number {
-  const highest = mapPx - MAP_ROWS_PX - FAB_INSET_PX - FAB_PX
+  const highest = mapPx - PHONE_ROWS_PX - FAB_INSET_PX - FAB_PX
   return Math.min(liftPx + FAB_INSET_PX, highest)
 }
 
@@ -611,16 +610,16 @@ export function transportStandPx(fabBottom: number): number {
  */
 export function transportFits(fabBottom: number, mapPx: number): boolean {
   const top = fabBottom + FAB_PX + FAB_GAP_PX + TRANSPORT_HEIGHT_PX
-  return top <= mapPx - MAP_ROWS_PX - FAB_INSET_PX
+  return top <= mapPx - PHONE_ROWS_PX - FAB_INSET_PX
 }
 
 /**
  * A phone's map buttons (record 0433): 3D and locate, with the compass over
- * them while the map is turned or tilted, 12px apart, which is where two 44px
- * presses meet on 32px buttons (record 0254), and the same 12px over what
- * they stand on.
+ * them while the map is turned or tilted, 40px each (record 0447) and 12px
+ * apart, which is where two presses reaching 6px past a button meet (record
+ * 0254), and the same 12px over what they stand on.
  */
-const MAP_BUTTON_PX = 32
+const MAP_BUTTON_PX = 40
 export const MAP_BUTTON_GAP_PX = 12
 
 /**
@@ -640,7 +639,7 @@ export function mapButtonsBottomPx(fabBottom: number, playerShown: boolean): num
  */
 export function mapButtonsFit(bottomPx: number, mapPx: number): boolean {
   const top = bottomPx + 3 * MAP_BUTTON_PX + 2 * MAP_BUTTON_GAP_PX
-  return top <= mapPx - MAP_ROWS_PX - MAP_BUTTON_GAP_PX
+  return top <= mapPx - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX
 }
 
 /** Where the timeline transport's bottom edge goes, on the same terms. */

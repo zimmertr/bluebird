@@ -36,9 +36,6 @@ const TILE_PX = 256
 /** Zoomed out past this a tile covers a whole range and the deck is a smear across it. */
 const CLOUD_MINZOOM = 6
 
-/** Drawn whole: the cloud's opacity is in the tile, set by where the ground stands. */
-const CLOUD_PAINT: maplibregl.RasterLayerSpecification['paint'] = { 'raster-opacity': 1, 'raster-fade-duration': 0 }
-
 let field: readonly DeckPoint[] = []
 let served = false
 
@@ -80,6 +77,12 @@ function serveCloudTiles(dem: DemGrids): void {
 }
 
 export interface CloudSeaLayer {
+  /**
+   * The row's opacity level as 0 to 1, over the tile's own, which says whether
+   * the ground stands inside the cloud or under it. Held for a layer not yet
+   * added.
+   */
+  opacity(level: number): void
   /** The deck at the hour drawn, or null to take the layer away. */
   update(points: readonly DeckPoint[] | null): void
 }
@@ -91,6 +94,7 @@ export interface CloudSeaLayer {
 export function mountCloudSea(map: maplibregl.Map, demTiles: () => Promise<DemGrids>): CloudSeaLayer {
   let version = 0
   let shown = false
+  let level = 1
 
   const template = () => `${CLOUD_SCHEME}://{z}/{x}/{y}?v=${version}`
   function retile() {
@@ -111,7 +115,7 @@ export function mountCloudSea(map: maplibregl.Map, demTiles: () => Promise<DemGr
       maxzoom: DEM_MAXZOOM,
       attribution: MAPTERHORN_ATTRIBUTION,
     })
-    addLayerAt(map, { id: CLOUD_LAYER, type: 'raster', source: CLOUD_SOURCE, paint: CLOUD_PAINT })
+    addLayerAt(map, { id: CLOUD_LAYER, type: 'raster', source: CLOUD_SOURCE, paint: { 'raster-opacity': level, 'raster-fade-duration': 0 } })
   }
   function hide() {
     if (map.getLayer(CLOUD_LAYER)) map.removeLayer(CLOUD_LAYER)
@@ -119,6 +123,10 @@ export function mountCloudSea(map: maplibregl.Map, demTiles: () => Promise<DemGr
   }
 
   return {
+    opacity(next) {
+      level = next
+      if (map.getLayer(CLOUD_LAYER)) map.setPaintProperty(CLOUD_LAYER, 'raster-opacity', level)
+    },
     update(points) {
       field = points ?? []
       shown = points !== null && points.length > 0

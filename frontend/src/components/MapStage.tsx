@@ -232,7 +232,7 @@ export default function MapStage({
   const [compassSlot, setCompassSlot] = useState<HTMLDivElement | null>(null)
   const [terrainSlot, setTerrainSlot] = useState<HTMLDivElement | null>(null)
   // A desk's corner (`MapCorner`, record 0174), which stands the compass, the
-  // locate button, the zoom pair, the credits and the scale.
+  // 3D button, the locate button and the zoom pair.
   const [cornerSlots, setCornerSlots] = useState<CornerSlots | null>(null)
   // The search has the keyboard or its list out, which folds a phone's legend.
   const [searching, setSearching] = useState(false)
@@ -448,7 +448,7 @@ export default function MapStage({
           showRelief={overlays.showRelief}
           showSlope={overlays.showSlope}
           showSatellite={overlays.showSatellite}
-          baseOpacity={overlays.baseOpacity}
+          layerOpacity={overlays.layerOpacity}
           showTerrain={overlays.showTerrain}
           onTerrainChange={overlays.setShowTerrain}
           showFireActivity={overlays.showFireActivity}
@@ -506,8 +506,7 @@ export default function MapStage({
         }
         covered={layout.overMapRows}
       />
-      {/* A desk's map buttons over the strip of credits and the scale along
-          the map's foot (record 0174, record 0432). */}
+      {/* A desk's map buttons, in the map's bottom-right corner (record 0174). */}
       {isDesktop && <MapCorner onSlots={setCornerSlots} />}
       {/* The foot of a phone's map: Analyze and its message count (record
           0135, record 0377), under the map's buttons (record 0433). */}

@@ -36,7 +36,7 @@ import { BASEMAP_STYLE_OPTIONS } from '../utils/basemapCredit'
 import { createPopupBoard } from '../map/popups'
 import { createCentring } from '../map/centring'
 import { CAMERA_MS, FIT_PADDING_PX, PLACE_PADDING_PX } from '../map/mapStyles'
-import { type BaseOpacity, opacityOf } from '../utils/baseMapOpacity'
+import { type LayerOpacity, opacityOf } from '../utils/layerOpacity'
 import type { DeckPoint } from '../utils/cloudSea'
 import type { GridCell, GridSpec, GridStyle } from '../utils/forecastGrid/forecastGrid'
 import type { FailingLayer } from '../utils/layerFailures'
@@ -192,10 +192,10 @@ interface Props {
   // elevation tiles as the relief (`map/slope.ts`).
   showSlope: boolean
   showSatellite: boolean
-  // The four Base map rows' opacity levels, whole percents (record 0250).
+  // The layers' opacity levels, whole percents (records 0250 and 0446).
   // One object that changes only when a level does, so the memo holds
   // through every other render.
-  baseOpacity: BaseOpacity
+  layerOpacity: LayerOpacity
   // Whether the map stands the ground up in 3D on the same elevation tiles
   // (#799), which the map's own 3D button shows and asks to change through
   // `onTerrainChange`. A state setter, so stable: the button is made once,
@@ -291,8 +291,7 @@ interface Props {
   // stands in (#799); null at a desk and before the rows mount.
   terrainSlot: HTMLElement | null
   // A desk's corner, every slot at once (`MapCorner`, record 0174): the
-  // compass, the locate button and the zoom pair, and the credit line with
-  // the scale at its end. Null on a phone and before the corner mounts, when
+  // compass, the 3D button, the locate button and the zoom pair. Null on a phone and before the corner mounts, when
   // each control keeps its library corner.
   cornerSlots: CornerSlots | null
 }
@@ -337,7 +336,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       showSnow,
       cloudDeck,
       showSatellite,
-      baseOpacity,
+      layerOpacity,
       showFireActivity,
       showContours,
       showRelief,
@@ -380,9 +379,6 @@ const MapView = forwardRef<MapViewHandle, Props>(
     // The library's controls, which stand at the right of a phone's two rows
     // and in a desk's corner (`placeControl`).
     const controlsRef = useRef<MapControls | null>(null)
-    // The attribution, which the effect below re-adds at each breakpoint and
-    // a desk's corner stands in its credit line.
-    const attributionRef = useRef<maplibregl.AttributionControl | null>(null)
     // Gated on the width as well as the corner being there, because the
     // corner goes a render after the width does: its slots are still in hand,
     // detached, in the render that crosses to a phone.
@@ -781,6 +777,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       // The 3D button's press reads the latest handler at the moment it is
       // pressed, as every handler made once does.
       controlsRef.current = addControls(map, { onTerrainChange: (on) => controller.inputs.onTerrainChange(on) })
+      addAttribution(map)
       // Before `load`: a style that fails never gets there.
       // The first load is timed from the page's start, which is what a reader
       // waits through before they can draw (record 0339).
@@ -856,7 +853,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
 
     // Each control follows its slot: into a phone's rows or a desk's corner
     // while they are up, and back to its library corner when they go. The
-    // zoom pair and the scale have a slot in a desk's corner alone.
+    // zoom pair has a slot in a desk's corner alone.
     // After the map is built, which an effect declared above these has done.
     useEffect(() => {
       const map = mapRef.current
@@ -881,31 +878,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       const controls = controlsRef.current
       if (!map || !controls) return
       placeControl(map, controls.zoom, corner?.zoom ?? null)
-      placeControl(map, controls.scale, corner?.scale ?? null, { corner: 'bottom-left' })
     }, [corner])
-
-    // The attribution at the sheet's own breakpoint rather than the library's
-    // 640px: between the two the map is wide enough for the line but the
-    // layout is the phone's, where the band it sits in is the one the results
-    // sheet and the forecast player leave. Re-added rather than updated,
-    // because `compact` is read once when the control is constructed.
-    useEffect(() => {
-      const map = mapRef.current
-      if (!map) return
-      const control = addAttribution(map, !isDesktop)
-      attributionRef.current = control
-      return () => {
-        if (mapRef.current === map) map.removeControl(control)
-      }
-    }, [isDesktop])
-    // Into a desk's credit line. Declared after the effect above, so a width
-    // change places the control that effect has just added.
-    useEffect(() => {
-      const map = mapRef.current
-      const control = attributionRef.current
-      if (!map || !control) return
-      placeControl(map, control, corner?.credit ?? null, { corner: isDesktop ? 'bottom-right' : 'bottom-left' })
-    }, [corner, isDesktop])
 
     // Markers, and the hour they are colored for. `playbackIndex` joins the
     // deps because a scrub is a re-render of the same rows at a different hour:
@@ -992,22 +965,29 @@ const MapView = forwardRef<MapViewHandle, Props>(
       if (mapReady) featuresRef.current?.smoke.update({ show: showSmoke })
     }, [showSmoke, mapReady])
 
+    const snowOpacity = opacityOf(layerOpacity.snow)
     useEffect(() => {
-      if (mapReady) featuresRef.current?.snow.update({ show: showSnow })
-    }, [showSnow, mapReady])
+      if (mapReady) featuresRef.current?.snow.update({ show: showSnow, opacity: snowOpacity })
+    }, [showSnow, snowOpacity, mapReady])
 
+    // The level first, so a layer added now is drawn at it.
+    const cloudOpacity = opacityOf(layerOpacity.cloud)
+    useEffect(() => {
+      if (mapReady) featuresRef.current?.cloud.opacity(cloudOpacity)
+    }, [cloudOpacity, mapReady])
     useEffect(() => {
       if (mapReady) featuresRef.current?.cloud.update(cloudDeck)
     }, [cloudDeck, mapReady])
 
-    const satelliteOpacity = opacityOf(baseOpacity.satellite)
+    const satelliteOpacity = opacityOf(layerOpacity.satellite)
     useEffect(() => {
       if (mapReady) featuresRef.current?.imagery.update({ show: showSatellite, opacity: satelliteOpacity })
     }, [showSatellite, satelliteOpacity, mapReady])
 
+    const radarOpacity = opacityOf(layerOpacity.radar)
     useEffect(() => {
-      if (mapReady) featuresRef.current?.radar.update({ show: showRadar, index: radarIndex })
-    }, [showRadar, radarIndex, mapReady])
+      if (mapReady) featuresRef.current?.radar.update({ show: showRadar, index: radarIndex, opacity: radarOpacity })
+    }, [showRadar, radarIndex, radarOpacity, mapReady])
 
     // The ground (#799): the relief, the contours and the 3D terrain on one
     // elevation model, which loads the first time any of them is on.
@@ -1021,9 +1001,9 @@ const MapView = forwardRef<MapViewHandle, Props>(
 
     // The three elevation rows' levels, before or after their layers exist:
     // a layer added later is drawn at the level held.
-    const reliefOpacity = opacityOf(baseOpacity.relief)
-    const contourOpacity = opacityOf(baseOpacity.topo)
-    const slopeOpacity = opacityOf(baseOpacity.slope)
+    const reliefOpacity = opacityOf(layerOpacity.relief)
+    const contourOpacity = opacityOf(layerOpacity.topo)
+    const slopeOpacity = opacityOf(layerOpacity.slope)
     useEffect(() => {
       if (mapReady) {
         featuresRef.current?.terrain.opacity({ relief: reliefOpacity, contours: contourOpacity, slope: slopeOpacity })

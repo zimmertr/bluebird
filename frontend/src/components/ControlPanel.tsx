@@ -11,7 +11,7 @@ import { distinctRows } from '../utils/customList'
 import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, PANEL_HEADER, TEXT } from '../styles'
 import { useScrollShadows } from '../hooks/useScrollShadows'
 import type { PanelMessages } from '../hooks/usePanelMessages'
-import { MetricFamily } from '../metrics'
+import { MetricFamily, rankedOver } from '../metrics'
 import { Constraints } from '../utils/analysis/clientAnalyze'
 import { type AutoAnalyzeStep, autoAnalyzeStep } from '../utils/analysis/analyzeGate'
 import { ForecastSelection } from '../utils/calendar/calendar'
@@ -288,7 +288,7 @@ export default function ControlPanel({
           tripHours={tripHours}
           setTripHours={setTripHours}
           rowKeys={rowKeys}
-          pointSample={pointSample}
+          over={rankedOver(selection.kind, pointSample)}
           constraints={constraints}
           setConstraints={setConstraints}
           onClearFilters={onClearFilters}

@@ -488,14 +488,13 @@ describe('MapStage', () => {
     expect(last().terrainSlot).toBe(screen.getByTestId('terrain'))
   })
 
-  // A desk's buttons, credit line and scale stand in the map's bottom-right
-  // corner (record 0174), whose slots reach the map together; a phone's map
-  // has no corner.
+  // A desk's buttons stand in the map's bottom-right corner (record 0174),
+  // whose slots reach the map together; a phone's map has no corner.
   it('hands the map a desk\'s corner, and none on a phone', () => {
     seen.mapView.length = 0
     const { container, rerender } = render(<MapStage {...props()} />)
     const corner = seen.mapView[seen.mapView.length - 1].cornerSlots as Record<string, HTMLElement>
-    expect(Object.keys(corner)).toEqual(['compass', 'terrain', 'locate', 'zoom', 'credit', 'scale'])
+    expect(Object.keys(corner)).toEqual(['compass', 'terrain', 'locate', 'zoom'])
     for (const slot of Object.values(corner)) expect(container.contains(slot)).toBe(true)
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
     expect(seen.mapView[seen.mapView.length - 1].cornerSlots).toBeNull()
@@ -574,7 +573,7 @@ describe('MapStage', () => {
 
   // A phone's opened credits stand on Analyze's row, or over it on a narrow
   // map (map.css), and over the player either way while it is up (record
-  // 0432). A desk's are a strip and lift for nothing.
+  // 0432). A desk's have neither beside them and lift for nothing.
   it('publishes how far a phone\'s credits stand over the foot', () => {
     const { container, rerender } = render(<MapStage {...props()} />)
     const lifts = () =>

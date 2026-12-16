@@ -9,7 +9,7 @@ import ModelsPicker from './ModelsPicker'
 import RemovedPicker from './RemovedPicker'
 import ResultsBar from './ResultsBar'
 import ResultsPanels, { type ResultsPanelsProps } from './ResultsPanels'
-import { resultsHeading } from '../metrics'
+import { type RankedOver, resultsHeading } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { LAYER, SAFE_AREA, SR_ONLY, SURFACE_SHEET } from '../styles'
 
@@ -39,6 +39,8 @@ interface ResultsSheetProps
   isDesktop: boolean
   /** The ranking's direction, which the bar's title names. */
   sortDesc: boolean
+  /** What the report's numbers were read over, which the title says. */
+  over: RankedOver
   /** The score ranks the field in place of `sortBy` (record 0359). */
   byScore: boolean
   /** The displayed rows, the title's parts and the header sort (`usePresentedReport`). */
@@ -125,6 +127,7 @@ export default function ResultsSheet({
   removals,
   analysisSeq,
   sortBy,
+  over,
   pointSample,
   forecastTimes,
   playbackIndex,
@@ -194,7 +197,7 @@ export default function ResultsSheet({
   // bar on every keystroke and announcing each one would drown the reader.
   // Set while rendering, the way React derives state from a prop that moved,
   // so the words land in the same commit as the rows.
-  const heading = resultsHeading(sortBy, sortDesc, pointSample, rowCount, pending.length, byScore)
+  const heading = resultsHeading(sortBy, sortDesc, over, rowCount, pending.length, byScore)
   const [announced, setAnnounced] = useState({ seq: analysisSeq, text: '' })
   if (announced.seq !== analysisSeq) setAnnounced({ seq: analysisSeq, text: heading })
 
@@ -232,7 +235,7 @@ export default function ResultsSheet({
             sortBy={sortBy}
             sortDesc={sortDesc}
             byScore={byScore}
-            pointSample={pointSample}
+            over={over}
             rowCount={rowCount}
             pendingCount={pending.length}
             windowTitle={windowTitle}

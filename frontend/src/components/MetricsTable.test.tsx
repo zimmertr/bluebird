@@ -26,7 +26,7 @@ function props(over: Partial<Props> = {}): Props {
     setTripHours: noop,
     setSortDesc: noop,
     rowKeys: { ...DEFAULT_FAMILY_KEY },
-    pointSample: false,
+    over: 'window',
     constraints: NO_CONSTRAINTS,
     setConstraints: noop,
     onClearFilters: noop,
@@ -139,9 +139,9 @@ describe('MetricsTable', () => {
   })
 
   it('hides every aggregate choice for a single-hour window', () => {
-    render(<MetricsTable {...props({ pointSample: true })} />)
+    render(<MetricsTable {...props({ over: 'current' })} />)
     expect(screen.queryAllByRole('button', { name: / aggregate / })).toEqual([])
-    render(<MetricsTable {...props({ pointSample: true, phone: true })} />)
+    render(<MetricsTable {...props({ over: 'current', phone: true })} />)
     expect(screen.queryAllByRole('button', { name: / aggregate / })).toEqual([])
   })
 
@@ -400,7 +400,7 @@ describe('MetricsTable', () => {
     })
 
     it('hides the trip length for a single-hour window', () => {
-      render(<MetricsTable {...props({ pointSample: true })} />)
+      render(<MetricsTable {...props({ over: 'current' })} />)
       expect(screen.queryByRole('button', { name: /^Trip length / })).toBeNull()
     })
 

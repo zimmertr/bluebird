@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useMapOverlays } from './useMapOverlays'
-import { DEFAULT_BASE_OPACITY } from '../utils/baseMapOpacity'
+import { DEFAULT_LAYER_OPACITY } from '../utils/layerOpacity'
 import { VIEW_KEY, readViewPrefs } from '../utils/viewPrefs'
 
 // Hoisted: a link's restored state is one object for the session.
@@ -15,8 +15,8 @@ const LINK = {
   showSlope: true,
 }
 // A browser that kept nothing, and one that kept both habits.
-const NOTHING = { showPlayer: null, baseOpacity: null }
-const KEPT = { showPlayer: false, baseOpacity: { ...DEFAULT_BASE_OPACITY, slope: 70 } }
+const NOTHING = { showPlayer: null, layerOpacity: null }
+const KEPT = { showPlayer: false, layerOpacity: { ...DEFAULT_LAYER_OPACITY, slope: 70 } }
 
 afterEach(() => {
   localStorage.clear()
@@ -76,10 +76,10 @@ describe('useMapOverlays', () => {
   it('opens the player and the opacity levels on what this browser kept, whatever the link says', () => {
     const opened = renderHook(() => useMapOverlays(LINK, true, KEPT)).result.current
     expect(opened.playerShown).toBe(false)
-    expect(opened.baseOpacity).toEqual({ ...DEFAULT_BASE_OPACITY, slope: 70 })
+    expect(opened.layerOpacity).toEqual({ ...DEFAULT_LAYER_OPACITY, slope: 70 })
     const fresh = renderHook(() => useMapOverlays(LINK, true, NOTHING)).result.current
     expect(fresh.showPlayer).toBeNull()
-    expect(fresh.baseOpacity).toEqual(DEFAULT_BASE_OPACITY)
+    expect(fresh.layerOpacity).toEqual(DEFAULT_LAYER_OPACITY)
   })
 
   it('keeps a decision about the player and a moved level in this browser', () => {
@@ -88,14 +88,14 @@ describe('useMapOverlays', () => {
     // start are not answers.
     expect(localStorage.getItem(VIEW_KEY)).toBe('{}')
     act(() => result.current.setShowPlayer(false))
-    act(() => result.current.setBaseOpacity('satellite', 80))
+    act(() => result.current.setLayerOpacity('satellite', 80))
     expect(readViewPrefs()).toMatchObject({
       showPlayer: false,
-      baseOpacity: { ...DEFAULT_BASE_OPACITY, satellite: 80 },
+      layerOpacity: { ...DEFAULT_LAYER_OPACITY, satellite: 80 },
     })
     // A level put back where it starts is no answer again.
-    act(() => result.current.setBaseOpacity('satellite', DEFAULT_BASE_OPACITY.satellite))
-    expect(readViewPrefs().baseOpacity).toBeNull()
+    act(() => result.current.setLayerOpacity('satellite', DEFAULT_LAYER_OPACITY.satellite))
+    expect(readViewPrefs().layerOpacity).toBeNull()
     expect(readViewPrefs().showPlayer).toBe(false)
   })
 
@@ -106,6 +106,6 @@ describe('useMapOverlays', () => {
     expect(result.current.setShowRadar).toBe(before.setShowRadar)
     expect(result.current.setShowPlayer).toBe(before.setShowPlayer)
     expect(result.current.setShowTerrain).toBe(before.setShowTerrain)
-    expect(result.current.setBaseOpacity).toBe(before.setBaseOpacity)
+    expect(result.current.setLayerOpacity).toBe(before.setLayerOpacity)
   })
 })

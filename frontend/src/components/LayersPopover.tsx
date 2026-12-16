@@ -11,7 +11,6 @@ import {
   CHIP_CARD_W,
   CHOICE_INPUT,
   CHOICE_ROW,
-  LAYER_GRID,
   LAYER_ROW,
   MAP_CHIP_MENU,
   MENU,
@@ -25,7 +24,7 @@ import { pitchLabel, reachKmFor } from '../utils/forecastGrid/forecastGrid'
 import { useExit } from '../hooks/useExit'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { useLayerReach } from '../hooks/useLayerReach'
-import { type BaseLayer, OPACITY_DEFAULT } from '../utils/baseMapOpacity'
+import { type OpacityLayer, OPACITY_DEFAULT } from '../utils/layerOpacity'
 import type { LayerCoverage } from '../utils/layerCoverage'
 import type { MapViewHandle } from './MapView'
 import { CLOSURE_ROW_LABELS } from '../utils/closures'
@@ -42,7 +41,7 @@ import { WILDFIRE_ROW_LABEL } from '../utils/wildfires'
 // and the forecast player share it, because they are the same kind of choice:
 // about what the map shows, never about what the analysis asks for. The label
 // takes the row's free space, so the press that switches a layer lands
-// anywhere left of a base-map row's slider.
+// anywhere left of a row's slider.
 function layerSwitch({
   key,
   label,
@@ -101,8 +100,8 @@ interface LayerSpec {
   onChange: (on: boolean) => void
   disabled?: boolean
   note?: string
-  /** A Base map row's opacity slider, by its layer (record 0250). */
-  opacity?: BaseLayer
+  /** The row's opacity slider, by its layer (records 0250 and 0446). */
+  opacity?: OpacityLayer
 }
 
 interface LayersPopoverProps {
@@ -182,8 +181,8 @@ export default function LayersPopover({
     setShowFireActivity,
     setShowPlayer,
     playerShown,
-    baseOpacity,
-    setBaseOpacity,
+    layerOpacity,
+    setLayerOpacity,
   } = overlays
   const {
     gridOffered,
@@ -208,10 +207,10 @@ export default function LayersPopover({
   // portal at the end of the body, would read as outside the column here.
   const popoverOpen = layersOpen && !sheet
   const closeSheet = useCallback(() => setLayersOpen(false), [])
-  // The base-map row whose slider a finger is dragging on a phone, which the
+  // The row whose slider a finger is dragging on a phone, which the
   // sheet steps aside for (record 0250), or null. Pointer presses only: the
   // keyboard moves a level a step at a time and keeps the sheet.
-  const [tuning, setTuning] = useState<BaseLayer | null>(null)
+  const [tuning, setTuning] = useState<OpacityLayer | null>(null)
   const endTuning = useCallback(() => setTuning(null), [])
   const press = useShiftRange(open)
   // Names each group's heading, which the group points at for its name.
@@ -283,8 +282,10 @@ export default function LayersPopover({
       // the world, and so does the imagery, from USGS over the United States
       // and from EOX everywhere else.
       rows: [
-        // Each carries its opacity slider (record 0250); the other ten rows
-        // switch a layer and carry none.
+        // Each carries its opacity slider (record 0250), as the three Forecast
+        // rows that cover the ground with a picture do (record 0446). The rest
+        // draw lines, points and tints a reader sees the map through already,
+        // and the grid has its coverage.
         { key: 'satellite', label: 'Satellite', checked: showSatellite, onChange: setShowSatellite, opacity: 'satellite' },
         // The contour lines, under the name a reader looks for them by. The
         // key is the link's flag, `topo`.
@@ -332,13 +333,14 @@ export default function LayersPopover({
           checked: showRadar,
           onChange: setShowRadar,
           disabled: outOfView.has('radar'),
+          opacity: 'radar',
         },
-        { key: 'snow', label: SNOW_ROW_LABEL, checked: showSnow, onChange: setShowSnow, disabled: outOfView.has('snow') },
+        { key: 'snow', label: SNOW_ROW_LABEL, checked: showSnow, onChange: setShowSnow, disabled: outOfView.has('snow'), opacity: 'snow' },
         // Drawn from the report's forecasts (record 0435), so grey over a
         // report with no cloud reading, as the grid's row is and with no
         // `note` either. Before any report this row and the two under it may
         // be ticked, and draw once one lands (record 0441).
-        { key: 'cloud', label: CLOUD_ROW_LABEL, checked: showCloud, onChange: setShowCloud, disabled: !cloudOffered },
+        { key: 'cloud', label: CLOUD_ROW_LABEL, checked: showCloud, onChange: setShowCloud, disabled: !cloudOffered, opacity: 'cloud' },
         // Grey, too, over a report whose ranked metric has no number anywhere
         // (#803, M5). That carries no `note`, for the player's reason; the
         // archive's older sentence stays.
@@ -370,15 +372,16 @@ export default function LayersPopover({
   ]
   const layers = MAP_LAYERS.flatMap((group) => group.rows)
 
-  // A base-map row's opacity slider (record 0250), the menu's own `SLIDER`
+  // A row's opacity slider (record 0250), the menu's own `SLIDER`
   // well with the level at the left and `Opacity` at the right, drawn the
   // coverage slider's way below: the line twice, muted on the well and in
   // the fill's ink inside it, the top copy clipped to the fill. While the
   // layer is off the slider keeps its level in a fill without the accent,
   // and a drag on it switches the layer back on at the level it sets. Live:
   // a level is a paint property, never a fetch, so nothing waits for release.
-  const opacitySlider = (layer: LayerSpec & { opacity: BaseLayer }) => {
-    const level = baseOpacity[layer.opacity]
+  // It greys with a row whose layer can draw nothing, as the grid's does.
+  const opacitySlider = (layer: LayerSpec & { opacity: OpacityLayer }) => {
+    const level = layerOpacity[layer.opacity]
     const line = (
       <div className="pointer-events-none absolute inset-0 flex items-center justify-between px-2">
         <span className={SLIDER.value}>{level}%</span>
@@ -400,13 +403,14 @@ export default function LayersPopover({
           min={0}
           max={100}
           step={5}
+          disabled={layer.disabled === true}
           value={level}
           onChange={(e) => {
-            setBaseOpacity(layer.opacity, Number(e.target.value))
+            setLayerOpacity(layer.opacity, Number(e.target.value))
             if (!layer.checked) layer.onChange(true)
           }}
           // A double-click puts the level back where it starts.
-          onDoubleClick={() => setBaseOpacity(layer.opacity, OPACITY_DEFAULT)}
+          onDoubleClick={() => setLayerOpacity(layer.opacity, OPACITY_DEFAULT)}
           // On a phone the sheet steps aside while a finger drags, so the
           // map being tuned is in sight. The input holds the pointer, so its
           // release lands here wherever the finger ends.
@@ -425,7 +429,7 @@ export default function LayersPopover({
   }
 
   // The forecast grid's style and coverage, on its own row at the right where
-  // a Base map row carries its opacity slider (LAYER_GRID). Like those
+  // the other rows carry an opacity slider. Like those
   // sliders they stand while the grid is off, and using one switches it on;
   // they grey with the row while there is nothing the grid could draw. The
   // coverage drag previews live (`gridReachDraft`) and commits on release,
@@ -445,7 +449,7 @@ export default function LayersPopover({
       </div>
     )
     return (
-      <div className={`${sheet ? LAYER_GRID.reachSheet : LAYER_GRID.reach} ${SLIDER.well}`}>
+      <div className={`${sheet ? LAYER_ROW.sliderSheet : LAYER_ROW.slider} ${SLIDER.well}`}>
         <div className={`absolute inset-0 ${SLIDER.idle}`}>{line}</div>
         <div className={`absolute inset-0 ${ACCENT.fill}`} style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }}>
           {line}

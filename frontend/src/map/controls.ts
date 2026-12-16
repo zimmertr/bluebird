@@ -2,14 +2,13 @@
  * The map's controls: the compass, the geolocate button, the zoom pair, the
  * scale, and the attribution, and the one MapLibre default this app turns off.
  *
- * A desk stands them in the map's bottom-right corner (`MapCorner`, record
- * 0174), as Google Maps does: the compass, the locate button and the zoom pair
- * in a column over the credits, which carry the scale at its end. A
- * phone stands the compass, 3D and the locate button over its Analyze button
- * (`PhoneFoot`, record 0433) and its scale and (i) at the bottom left, and shows no
- * zoom pair, since a pinch zooms there (#696): the pair waits in the library's
- * top-right corner, which `map.css` hides it in. `MapView` moves each control
- * into its slot (`placeControl`).
+ * A desk stands the compass, 3D, the locate button and the zoom pair in a
+ * column at the map's bottom right (`MapCorner`, record 0174). A phone stands
+ * the first three over its Analyze button (`PhoneFoot`, record 0433) and shows
+ * no zoom pair, since a pinch zooms there (#696): the pair waits in the
+ * library's top-right corner, which `map.css` hides it in. `MapView` moves
+ * each control into its slot (`placeControl`). The scale and the credits' (i)
+ * stay in the library's bottom-left corner at both widths (record 0445).
  *
  * The fifth button is the app's own, the 3D switch (#799, `TerrainControl`),
  * a MapLibre control so it stands among the library's and moves with them,
@@ -37,7 +36,6 @@ export interface MapControls {
   locate: GeolocateControl
   /** The zoom pair, which only a desk's corner stands. */
   zoom: NavigationControl
-  scale: ScaleControl
   /** The 3D button, under the compass at either width. */
   terrain: TerrainControl
 }
@@ -49,18 +47,16 @@ export interface CornerSlots {
   terrain: HTMLElement
   locate: HTMLElement
   zoom: HTMLElement
-  /** In the credit line, for the attribution. */
-  credit: HTMLElement
-  /** At the credit line's end, for the scale. */
-  scale: HTMLElement
 }
-
-/** A library corner, where a control stands while no slot holds it. */
-type Corner = 'top-right' | 'bottom-left' | 'bottom-right'
 
 /** Hands a role to markup the library made, one class at a time. */
 function dress(element: Element | null | undefined, role: string): void {
   element?.classList.add(...role.split(/\s+/).filter(Boolean))
+}
+
+/** Something a marker's card keeps clear of, as `placeControl` marks what it stands back in its corner. */
+function markOverlay(control: { _container?: HTMLElement }): void {
+  control._container?.toggleAttribute('data-map-overlay', true)
 }
 
 /** Every button a control drew, in the app's map button. */
@@ -154,13 +150,13 @@ export function addControls(map: maplibregl.Map, deps: { onTerrainChange: (on: b
   const zoom = new NavigationControl({ showCompass: false })
   map.addControl(zoom, 'top-right')
   dressZoomPair(zoom._container)
-  // The scale's corner is the bottom left, where a phone's stands beside the
-  // (i) in the one band the map's bottom chrome reserves (`TRANSPORT_GAP_PX`
-  // in `utils/results/resultsSheet.ts`). A desk's stands at the end of the credit line
-  // in the bottom-right corner instead (`MapCorner`).
+  // The scale's corner is the bottom left, beside the credits' (i)
+  // (`addAttribution`), in the one band the map's bottom chrome reserves
+  // (`TRANSPORT_GAP_PX` in `utils/results/resultsSheet.ts`).
   const scale = new ScaleControl({ maxWidth: SCALE_MAX_WIDTH_PX })
   map.addControl(scale, 'bottom-left')
-  return { compass, locate, zoom, scale, terrain }
+  markOverlay(scale)
+  return { compass, locate, zoom, terrain }
 }
 
 /**
@@ -170,32 +166,30 @@ export function addControls(map: maplibregl.Map, deps: { onTerrainChange: (on: b
  * is moved rather than a second one built, so its states and its permission
  * prompt stay the library's; the library keeps its handle on the element
  * wherever it stands, and removes it from wherever it is when the map goes.
- * Back in its corner it takes the place it was added in: the compass first in
- * the top right (`first`), and every other control after what is there.
+ * Back in its corner, the top right, it takes the place it was added in: the
+ * compass first (`first`), and every other control after what is there.
  */
 export function placeControl(
   map: maplibregl.Map,
   control: { _container?: HTMLElement },
   slot: HTMLElement | null,
-  { first = false, corner = 'top-right' }: { first?: boolean; corner?: Corner } = {},
+  { first = false }: { first?: boolean } = {},
 ): void {
   const element = control._container
   if (!element) return
-  // A control in its library corner is something a card keeps clear of, as
-  // a phone's scale and its (i) are on the Analyze button's row; one in a
+  // A control in its library corner is something a card keeps clear of; one in a
   // slot is inside a surface that is marked already (`MapRows`, `MapCorner`),
   // and marking it too would count its box twice in the fit, which takes
   // what it avoids as disjoint (`visibleArea` in `utils/popup/popupFit.ts`).
   element.toggleAttribute('data-map-overlay', !slot)
-  const home = slot ?? map.getContainer().querySelector(`.maplibregl-ctrl-${corner}`)
+  const home = slot ?? map.getContainer().querySelector('.maplibregl-ctrl-top-right')
   if (!home || element.parentElement === home) return
   if (first && !slot) home.prepend(element)
   else home.appendChild(element)
 }
 
 /**
- * The widest the scale bar draws, which is the width of its box at the end
- * of a desk's credit line (`MAP_CORNER.scale`).
+ * The widest the scale bar draws.
  *
  * 120px, 20 over the library's default, so the label fits the app's 11px
  * floor (record 0222): the bar draws as narrow as half this width, and at 11px
@@ -265,10 +259,9 @@ export const MAPLIBRE_ATTRIBUTION =
   '<a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">© MapLibre</a>'
 
 /**
- * The app's mark, which heads the card a phone's (i) opens (record 0405): the
- * logo and `Bluebird Forecast`. In the library's control rather than beside
- * it, so it opens and folds with the credits. A desk's line has none (record
- * 0432).
+ * The app's mark, which heads the card the (i) opens (record 0405): the logo
+ * and `Bluebird Forecast`. In the library's control rather than beside it, so
+ * it opens and folds with the credits.
  * Hidden from a screen reader, which hears the name from the page's title and
  * the card's heading.
  */
@@ -290,26 +283,23 @@ export function creditMark(doc: Document): HTMLElement {
 }
 
 /**
- * The attribution, spelled out in a desk's corner and behind the library's
- * own (i) on a phone, folded until it is pressed. OpenStreetMap's guideline
- * asks a small screen to show its credit before the reader starts using the
- * map and lets it fold after, or to carry it on a splash screen: the welcome
- * message, which every first visit opens on, carries it (`WelcomeModal`,
- * record 0432). Returns the control, so the caller can take it down when the width
- * changes: `compact` is read once, when the control is constructed.
+ * The credits, behind the library's own (i) beside the scale at every width
+ * (record 0445), folded until it is pressed. OpenStreetMap's guideline lets an
+ * interactive map fold its credit behind an (i), and takes one shown as the
+ * app starts in place of one on the map: the welcome message, which every
+ * first visit opens on, carries it (`WelcomeModal`, record 0432).
  */
-export function addAttribution(map: maplibregl.Map, compact: boolean): AttributionControl {
-  // The library draws these two before the sources' credits, so the line
+export function addAttribution(map: maplibregl.Map): AttributionControl {
+  // The library draws these two before the sources' credits, so the card
   // reads MapLibre, then Open-Meteo, then the basemap's.
   const control = new AttributionControl({
-    compact,
+    compact: true,
     customAttribution: [MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION],
   })
-  // A compact credit stands beside the scale at the bottom left on a phone
-  // (#696), so the right of the map's foot is map (`map.css`). A desk's
-  // stands at the bottom right until `MapView` moves it into the corner's
-  // credit line (`MapCorner`).
-  map.addControl(control, compact ? 'bottom-left' : 'bottom-right')
+  // Beside the scale (#696, `map.css`), so the right of the map's foot is a
+  // phone's Analyze and a desk's buttons.
+  map.addControl(control, 'bottom-left')
+  markOverlay(control)
   // The app's chrome (record 0147): the credits on the floating box, their
   // (i) a round dark button. `map.css` takes the box off a folded card.
   dress(control._container, MAP_CREDIT.card)
@@ -317,7 +307,7 @@ export function addAttribution(map: maplibregl.Map, compact: boolean): Attributi
   // Before the credits rather than in them: the library rewrites the inner
   // line whenever a source's credit changes, and would drop the mark.
   const inner = control._innerContainer
-  if (compact) inner?.before(creditMark(inner.ownerDocument))
+  inner?.before(creditMark(inner.ownerDocument))
   // The library adds a compact attribution OPEN and folds it on the first
   // drag (maplibre-gl 6.8, `_updateCompact` and `_updateCompactMinimize`
   // in attribution_control.ts), so until the reader moved the map the
@@ -328,6 +318,6 @@ export function addAttribution(map: maplibregl.Map, compact: boolean): Attributi
   map.getContainer()
     .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')
     ?.classList.remove('maplibregl-compact-show')
-  if (compact) wireCreditCard(control._container, control._compactButton)
+  wireCreditCard(control._container, control._compactButton)
   return control
 }

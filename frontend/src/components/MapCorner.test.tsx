@@ -12,23 +12,18 @@ describe('MapCorner', () => {
     const { container, unmount } = render(<MapCorner onSlots={onSlots} />)
     expect(onSlots).toHaveBeenCalledOnce()
     const slots = onSlots.mock.calls[0][0]!
-    const [stack, credit] = container.querySelectorAll('[data-map-overlay]')
+    const stack = container.firstElementChild!
     // The compass on top, the 3D button under it (#799), the locate button,
     // then the zoom pair (TJ, 2026-10-20).
     expect([...stack.children]).toEqual([slots.compass, slots.terrain, slots.locate, slots.zoom])
-    // The credits, then the scale at the line's end.
-    expect([...credit.children]).toEqual([slots.credit, slots.scale])
     unmount()
     expect(onSlots).toHaveBeenCalledTimes(2)
     expect(onSlots).toHaveBeenLastCalledWith(null)
   })
 
-  // A popup keeps clear of the column and the line, rather than of the box
-  // around them, which is mostly map.
-  it('marks the column and the line for a popup to keep clear of', () => {
+  it('marks the column for a popup to keep clear of', () => {
     const { container } = render(<MapCorner onSlots={() => {}} />)
     const marked = [...container.querySelectorAll('[data-map-overlay]')]
-    expect(marked.map((el) => el.className)).toEqual([MAP_CORNER.stack, MAP_CORNER.credit])
-    expect(container.firstElementChild?.hasAttribute('data-map-overlay')).toBe(false)
+    expect(marked.map((el) => el.className)).toEqual([MAP_CORNER.stack])
   })
 })

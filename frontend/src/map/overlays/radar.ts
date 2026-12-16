@@ -27,17 +27,6 @@ import { radarPaints, readRadarAt, rereadRadarAt } from '../../utils/radarPoint'
 import { clampIndex } from '../../utils/timeline'
 
 /**
- * How solid the radar frame on screen is drawn.
- *
- * Light enough that basemap labels survive underneath it, which is the point of
- * a radar overlay on a map you are also reading place names off. Named because
- * two places need the same number (the layer's opening paint and the opacity
- * flip that advances a frame) and a frame that faded up to a different value
- * than it appeared at would pulse every time the loop wrapped.
- */
-export const RADAR_OPACITY = 0.65
-
-/**
  * How far apart the loop's frames are armed after the layer is switched on.
  *
  * One frame is ~35 tiles at the zooms this overlay is read at, so twelve of
@@ -57,7 +46,8 @@ export function activeOffset(offsets: readonly number[], index: number): number 
 }
 
 export interface RadarOverlay {
-  update(next: { show: boolean; index: number }): void
+  /** The row's switch, the playhead's frame, and the row's opacity level as 0 to 1. */
+  update(next: { show: boolean; index: number; opacity: number }): void
   dispose(): void
 }
 
@@ -118,7 +108,9 @@ export function mountRadar(
           visibility: 'none',
         },
         paint: {
-          'raster-opacity': RADAR_OPACITY,
+          // Every frame waits unseen, and `showFrame` gives the one on screen
+          // the row's level.
+          'raster-opacity': 0,
           // A frame change is an opacity flip between two layers, so the
           // library's own cross-fade would fight it and leave both frames
           // half-drawn for a moment, at 500 ms a frame.
@@ -189,7 +181,7 @@ export function mountRadar(
   // Which radar frame is on screen. Every armed frame is rendered at all times
   // and only its opacity moves, so advancing is a flip between two layers that
   // both already hold their tiles: no fetch, no fade, no gap.
-  function showFrame(index: number) {
+  function showFrame(index: number, opacity: number) {
     const offsets = radarOffsets()
     const active = activeOffset(offsets, index)
     // A new frame is a new picture under an open card and under a resting
@@ -203,13 +195,13 @@ export function mountRadar(
       // playhead lands on it, or scrubbing in the first second after a toggle
       // would land on nothing.
       if (offset === active) map.setLayoutProperty(id, 'visibility', 'visible')
-      map.setPaintProperty(id, 'raster-opacity', offset === active ? RADAR_OPACITY : 0)
+      map.setPaintProperty(id, 'raster-opacity', offset === active ? opacity : 0)
     }
     if (moved) deps.popups.refreshPoint('radar')
   }
 
   return {
-    update({ show, index }) {
+    update({ show, index, opacity }) {
       const was = showing
       showing = show
       if (show && !was) {
@@ -223,7 +215,7 @@ export function mountRadar(
         tiles.drop('radar-')
         deps.popups.refreshPoint('radar')
       }
-      if (show) showFrame(index)
+      if (show) showFrame(index, opacity)
     },
     dispose() {
       stopWarmUp()

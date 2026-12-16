@@ -37,6 +37,7 @@ import {
   RANKED_FAMILIES,
   UNIT,
   familyOf,
+  type RankedOver,
   rankingTitle,
   windowAggregate,
 } from '../metrics'
@@ -234,12 +235,12 @@ interface Props {
   // row's dropdown goes through setSortBy, which is what makes a dropdown
   // change activate its row.
   rowKeys: Record<MetricFamily, SortBy>
-  // Whether the panel's When selection is a single hourly stamp. The aggregate
-  // dropdowns hide then, because min, average and maximum of one hour are the
+  // What the panel's When selection spans, which the collapsed heading says. The
+  // aggregate dropdowns hide over a single hour, because min, average and maximum of one hour are the
   // same number, the same way the calendar's Hours row hides under a selection
   // that takes no hours. It reads the panel rather than the analyzed report, so
   // the dropdowns follow a When switch before it is analyzed.
-  pointSample: boolean
+  over: RankedOver
   constraints: Constraints
   setConstraints: (c: Constraints) => void
   // Clears every bound and the results cap. No bound can widen past what the
@@ -283,7 +284,7 @@ export default function MetricsTable({
   tripHours,
   setTripHours,
   rowKeys,
-  pointSample,
+  over,
   constraints,
   setConstraints,
   onClearFilters,
@@ -297,6 +298,7 @@ export default function MetricsTable({
   fold,
   shown,
 }: Props) {
+  const pointSample = over !== 'window'
   // What Clear filters offers to undo, and therefore whether it is enabled.
   // The button is always drawn: a control that appears and disappears moves
   // everything under it and has to be found again, where a disabled one stays
@@ -380,7 +382,7 @@ export default function MetricsTable({
       fold={fold}
       shown={shown}
       dense
-      summary={rankingTitle(sortBy, sortDesc, pointSample, byScore)}
+      summary={rankingTitle(sortBy, sortDesc, over, byScore)}
     >
       <div className={METRICS_GRID}>
         {/* The one direction. Pressing a half never changes WHAT ranks, the

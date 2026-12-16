@@ -243,7 +243,7 @@ for (const width of [360, 390]) {
       }
     })
     test.info().annotations.push({ type: `search row ${width} px`, description: JSON.stringify(at) })
-    expect(at.terrain.width).toBe(32)
+    expect(at.terrain.width).toBe(40)
     expect(at.terrain.height).toBe(at.locate.height)
     expect(at.terrain.left).toBe(at.locate.left)
     expect(Math.round(at.locate.top - at.terrain.bottom)).toBe(12)

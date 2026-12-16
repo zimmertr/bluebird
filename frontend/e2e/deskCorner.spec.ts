@@ -1,11 +1,11 @@
 import { test, expect, resultRows, DESTINATION_NAMES, openControls } from './fixtures'
 import type { Page } from '@playwright/test'
 
-// A desk's map corner (record 0174), laid out as Google Maps lays out its own
-// (TJ, 2026-10-20): the credits flush in the bottom-right corner, on the
-// results' edge, with the scale at their right (record 0432), and over them the compass, the 3D button (#799), the locate button and the zoom pair, 24px in from the
-// map's right edge, 6px apart and 10px above the line. Measured on the live controls, since jsdom
-// lays nothing out.
+// A desk's map corner (record 0174): the compass, the 3D button (#799), the
+// locate button and the zoom pair in a column at the map's bottom right, 12px
+// in from its edge and 6px apart, its foot level with the scale and the
+// credits' (i) at the map's left (record 0445). Measured on the live
+// controls, since jsdom lays nothing out.
 
 async function corner(page: Page) {
   return page.evaluate(() => {
@@ -15,7 +15,6 @@ async function corner(page: Page) {
     }
     const q = (selector: string) => document.querySelector(selector)
     const compass = q('.maplibregl-ctrl-compass') as HTMLButtonElement
-    const line = q('.maplibregl-ctrl-attrib')!.closest('[data-map-overlay]')!
     const column = compass.closest('[data-map-overlay]')!
     return {
       map: box(q('.maplibregl-map')),
@@ -24,18 +23,19 @@ async function corner(page: Page) {
       locate: box(q('.maplibregl-ctrl-geolocate')),
       zoomIn: box(q('.maplibregl-ctrl-zoom-in')),
       zoomOut: box(q('.maplibregl-ctrl-zoom-out')),
-      line: box(line),
-      marks: document.querySelectorAll('.credit-mark').length,
+      info: box(q('.maplibregl-ctrl-attrib-button')),
+      card: box(q('.maplibregl-ctrl-attrib')),
       credits: [...document.querySelectorAll('.maplibregl-ctrl-attrib a')].map(box),
       scale: box(q('.maplibregl-ctrl-scale')),
       scaleLabel: q('.maplibregl-ctrl-scale')!.textContent,
       compassDisabled: compass.disabled,
       compassOpacity: getComputedStyle(compass).opacity,
-      // The library's corners hold nothing once the corner has every control.
-      libraryCorners: [...document.querySelectorAll('.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right')]
-        .map((el) => el.childElementCount),
-      // Every other surface a popup keeps clear of, which the corner must not stand on.
-      others: [...document.querySelectorAll('[data-map-overlay]')].filter((el) => el !== line && el !== column).map(box),
+      // The library's right corners hold nothing once the column has its
+      // buttons; its bottom left keeps the scale and the credits.
+      libraryCorners: ['top-right', 'bottom-left', 'bottom-right'].map((at) => q(`.maplibregl-ctrl-${at}`)!.childElementCount),
+      // Every other surface a popup keeps clear of, which the column must not
+      // stand on.
+      others: [...document.querySelectorAll('[data-map-overlay]')].filter((el) => el !== column).map(box),
     }
   })
 }
@@ -47,7 +47,7 @@ for (const [width, height, panel] of [
   [1440, 900, 'shut'],
   [1024, 768, 'open'],
 ] as const) {
-  test(`a desk's map buttons stand over the credits at ${width} px, panel ${panel}`, async ({ page }) => {
+  test(`a desk's map buttons stand at its bottom right at ${width} px, panel ${panel}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -66,49 +66,51 @@ for (const [width, height, panel] of [
     const at = await corner(page)
     test.info().annotations.push({ type: `desk corner ${width} px`, description: JSON.stringify(at) })
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(0.5)
-    // Flush in the corner and no wider than what it holds: the credits 10px in
-    // at its left, the scale 8px in at its right, and no name of the app's.
-    near(at.line.right, at.map.right)
-    near(at.line.bottom, at.map.bottom)
-    expect(at.line.left).toBeGreaterThan(at.map.left)
-    near(at.credits[0].left, at.line.left + 10)
-    expect(at.marks).toBe(0)
-    near(at.scale.right, at.line.right - 8)
-    // Every credit on the one line between the two, 14px apart.
-    expect(at.credits).toHaveLength(6)
-    for (const [n, credit] of at.credits.entries()) {
-      near(credit.top, at.credits[0].top)
-      if (n > 0) near(credit.left - at.credits[n - 1].right, 14)
-    }
-    expect(at.credits[5].right).toBeLessThanOrEqual(at.scale.left)
-    // The scale keeps the vendor's 22px box on the line's 20px line, so the
-    // line is 24px tall with 1px over and under it.
+    // The scale in the map's bottom-left corner, 10px up, and the (i) beside it.
+    near(at.scale.left, at.map.left + 12)
+    near(at.scale.bottom, at.map.bottom - 10)
     near(at.scale.height, 22)
-    near(at.line.height, 24)
-    // The column: 32px buttons 24px in, 6px apart, the zoom pair joined, and
-    // 10px above the line.
+    expect(at.info.left).toBeGreaterThan(at.scale.right)
+    expect(at.info.left - at.scale.right).toBeLessThanOrEqual(12)
+    expect(Math.abs(at.info.bottom - at.scale.bottom)).toBeLessThanOrEqual(1)
+    for (const credit of at.credits) expect(credit.width).toBe(0)
+    // The column: 32px buttons 12px in, 6px apart, the zoom pair joined, its
+    // foot on the scale's.
     for (const button of [at.compass, at.terrain, at.locate, at.zoomIn, at.zoomOut]) {
       near(button.width, 32)
-      near(button.right, at.map.right - 24)
+      near(button.right, at.map.right - 12)
     }
     near(at.terrain.top - at.compass.bottom, 6)
     near(at.locate.top - at.terrain.bottom, 6)
     near(at.zoomIn.top - at.locate.bottom, 6)
     near(at.zoomOut.top, at.zoomIn.bottom)
-    near(at.line.top - at.zoomOut.bottom, 10)
+    near(at.zoomOut.bottom, at.scale.bottom)
     // North up: the compass is there, greyed.
     expect(at.compassDisabled).toBe(true)
     expect(at.compassOpacity).toBe('0.4')
-    expect(at.libraryCorners).toEqual([0, 0, 0])
+    expect(at.libraryCorners).toEqual([0, 2, 0])
     for (const other of at.others) {
-      expect(overlaps(other, at.line)).toBe(false)
       expect(overlaps(other, { ...at.compass, bottom: at.zoomOut.bottom })).toBe(false)
     }
 
-    // + zooms, and the credits keep their place while the scale changes.
+    // The (i) opens the credits as a card where the two stood, one a line,
+    // and a press on the map folds it and does nothing else (record 0437).
+    const shown = page.locator('.maplibregl-ctrl-attrib.maplibregl-compact-show')
+    await page.locator('.maplibregl-ctrl-attrib-button').click()
+    await expect(shown).toHaveCount(1)
+    const open = await corner(page)
+    test.info().annotations.push({ type: `desk credits ${width} px`, description: JSON.stringify(open) })
+    expect([open.scale.width, open.info.width]).toEqual([0, 0])
+    near(open.card.left, open.map.left + 12)
+    near(open.card.bottom, open.map.bottom - 10)
+    expect(open.credits).toHaveLength(6)
+    for (const [n, credit] of open.credits.entries()) if (n > 0) near(credit.top - open.credits[n - 1].top, 26)
+    await page.mouse.click(open.map.right - 120, open.map.top + open.map.height / 2)
+    await expect(shown).toHaveCount(0)
+    await expect(page.locator('.maplibregl-popup')).toHaveCount(0)
+
     await page.locator('.maplibregl-ctrl-zoom-in').click()
     await expect.poll(async () => (await corner(page)).scaleLabel).not.toBe(at.scaleLabel)
-    near((await corner(page)).credits[0].left, at.credits[0].left)
   })
 }
 

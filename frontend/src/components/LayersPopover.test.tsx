@@ -4,7 +4,7 @@ import LayersPopover from './LayersPopover'
 import { render } from '../testSupport/render'
 import { ACCENT, CHOICE_INPUT, LAYER_ROW, MAP_CHIP_MENU, MENU, MENU_CHEVRON, MENU_GROUP, SHEET_ASIDE } from '../styles'
 import { IconChevron } from './icons'
-import { DEFAULT_BASE_OPACITY } from '../utils/baseMapOpacity'
+import { DEFAULT_LAYER_OPACITY } from '../utils/layerOpacity'
 import type { ViewBounds } from '../utils/layerCoverage'
 
 // Every switch off, the grid allowed and off, and nothing spanning time.
@@ -39,8 +39,8 @@ const OVERLAYS = {
   setShowTerrain: () => {},
   setShowPlayer: () => {},
   playerShown: false,
-  baseOpacity: DEFAULT_BASE_OPACITY,
-  setBaseOpacity: () => {},
+  layerOpacity: DEFAULT_LAYER_OPACITY,
+  setLayerOpacity: () => {},
 }
 const GRID = {
   gridOffered: true,
@@ -486,20 +486,20 @@ describe('LayersPopover', () => {
   // one switches the grid on.
   // A double-click on any slider puts it back where it starts, 50%.
   it('puts every slider back at its start on a double-click', () => {
-    const setBaseOpacity = vi.fn()
+    const setLayerOpacity = vi.fn()
     const resetGridReach = vi.fn()
     render(
       <LayersPopover
         mapRef={MAP}
         coverage={COVERAGE}
-        overlays={{ ...OVERLAYS, setBaseOpacity }}
+        overlays={{ ...OVERLAYS, setLayerOpacity }}
         grid={{ ...GRID, resetGridReach }}
         playerOffered
       />,
     )
     open()
     fireEvent.doubleClick(screen.getByRole('slider', { name: 'Satellite opacity' }))
-    expect(setBaseOpacity).toHaveBeenLastCalledWith('satellite', 50)
+    expect(setLayerOpacity).toHaveBeenLastCalledWith('satellite', 50)
     fireEvent.doubleClick(screen.getByRole('slider', { name: 'Coverage' }))
     expect(resetGridReach).toHaveBeenCalledOnce()
   })
@@ -582,16 +582,18 @@ describe('LayersPopover', () => {
     expect(boxes.filter((b) => b.checked).map((b) => b.closest('label')!.textContent)).toEqual(['Satellite', 'Smoke'])
   })
 
-  // An opacity slider on the four Base map rows alone, at its row's right,
-  // reading its level and the word; none on a Hazards or Forecast row.
-  it('carries an opacity slider on each base-map row and on no other', () => {
+  // An opacity slider on every row that covers the ground with a picture, at
+  // its row's right, reading its level and the word; none on a Hazards row,
+  // and the grid's slider is its coverage (record 0446).
+  it('carries an opacity slider on each row that draws a picture, and on no other', () => {
     render(
       <LayersPopover
         mapRef={MAP}
         coverage={COVERAGE}
-        overlays={{ ...OVERLAYS, baseOpacity: { ...DEFAULT_BASE_OPACITY, slope: 70 } }}
+        overlays={{ ...OVERLAYS, layerOpacity: { ...DEFAULT_LAYER_OPACITY, slope: 70 } }}
         grid={GRID}
         playerOffered
+        cloudOffered
       />,
     )
     open()
@@ -601,8 +603,12 @@ describe('LayersPopover', () => {
       'Topographic opacity',
       'Shaded relief opacity',
       'Slope angle opacity',
+      'Rain radar opacity',
+      'Snow depth opacity',
+      'Cloud deck opacity',
     ])
-    expect(sliders.map((s) => s.value)).toEqual(['50', '50', '50', '70'])
+    expect(sliders.map((s) => s.value)).toEqual(['50', '50', '50', '70', '50', '50', '50'])
+    expect(sliders.map((s) => s.disabled)).toEqual(Array(7).fill(false))
     const slope = sliders[3].parentElement!
     expect(slope.textContent).toBe('70%Opacity70%Opacity')
     expect(slope.className).toContain(LAYER_ROW.slider)
@@ -612,6 +618,15 @@ describe('LayersPopover', () => {
     expect(screen.getByRole('group', { name: 'Hazards' }).querySelector('input[type="range"]')).toBeNull()
   })
 
+  // A row whose layer can draw nothing greys its slider with it: a drag there
+  // would switch on a layer its own box will not.
+  it('greys a slider with its row', () => {
+    render(<LayersPopover mapRef={MAP} coverage={COVERAGE} overlays={OVERLAYS} grid={GRID} playerOffered cloudOffered={false} />)
+    open()
+    expect((screen.getByRole('slider', { name: 'Cloud deck opacity' }) as HTMLInputElement).disabled).toBe(true)
+    expect((screen.getByRole('slider', { name: 'Satellite opacity' }) as HTMLInputElement).disabled).toBe(false)
+  })
+
   // A slider looks the same whether its layer is on or off, and keeps its
   // level while off (record 0250).
   it('draws an off layer\'s slider as an on one\'s and keeps its level', () => {
@@ -619,7 +634,7 @@ describe('LayersPopover', () => {
       <LayersPopover
         mapRef={MAP}
         coverage={COVERAGE}
-        overlays={{ ...OVERLAYS, showRelief: true, baseOpacity: { ...DEFAULT_BASE_OPACITY, topo: 20 } }}
+        overlays={{ ...OVERLAYS, showRelief: true, layerOpacity: { ...DEFAULT_LAYER_OPACITY, topo: 20 } }}
         grid={GRID}
         playerOffered
       />,
@@ -636,24 +651,24 @@ describe('LayersPopover', () => {
   // slider checks its box at the level it sets, as a muted volume slider
   // unmutes.
   it('sets a level, and switches an off layer on as its slider moves', () => {
-    const setBaseOpacity = vi.fn()
+    const setLayerOpacity = vi.fn()
     const setShowSlope = vi.fn()
     const setShowSatellite = vi.fn()
     render(
       <LayersPopover
         mapRef={MAP}
         coverage={COVERAGE}
-        overlays={{ ...OVERLAYS, showSatellite: true, setBaseOpacity, setShowSlope, setShowSatellite }}
+        overlays={{ ...OVERLAYS, showSatellite: true, setLayerOpacity, setShowSlope, setShowSatellite }}
         grid={GRID}
         playerOffered
       />,
     )
     open()
     fireEvent.change(screen.getByRole('slider', { name: 'Satellite opacity' }), { target: { value: '80' } })
-    expect(setBaseOpacity).toHaveBeenLastCalledWith('satellite', 80)
+    expect(setLayerOpacity).toHaveBeenLastCalledWith('satellite', 80)
     expect(setShowSatellite).not.toHaveBeenCalled()
     fireEvent.change(screen.getByRole('slider', { name: 'Slope angle opacity' }), { target: { value: '35' } })
-    expect(setBaseOpacity).toHaveBeenLastCalledWith('slope', 35)
+    expect(setLayerOpacity).toHaveBeenLastCalledWith('slope', 35)
     expect(setShowSlope).toHaveBeenCalledWith(true)
   })
 

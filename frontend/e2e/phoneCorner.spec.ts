@@ -54,7 +54,7 @@ for (const [width, place] of [
     // The scale and the (i) go, and the card stands whole on the map.
     expect([open.scale.width, open.info.width]).toEqual([0, 0])
     expect(open.card.left).toBeGreaterThanOrEqual(open.map.left)
-    expect(open.card.top).toBeGreaterThan(open.map.top + 88)
+    expect(open.card.top).toBeGreaterThan(open.map.top + 104)
     if (place === 'beside') {
       expect(Math.abs(open.card.bottom - open.fab.bottom)).toBeLessThanOrEqual(1)
       expect(open.card.right).toBeLessThanOrEqual(open.fab.left - 8)

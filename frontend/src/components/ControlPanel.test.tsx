@@ -513,7 +513,7 @@ describe('in a desk\'s card', () => {
     )
     // The results title's words without the count (PR 1048).
     expect(head('metrics').getAttribute('aria-expanded')).toBe('false')
-    expect(head('metrics').textContent).toBe(`Metrics: ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, false)}`)
+    expect(head('metrics').textContent).toBe(`Metrics: ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, 'window')}`)
     // Collapsed, a section's controls stay mounted, so a field keeps its text.
     expect(bodyOf('metrics').className.split(' ')).toEqual(expect.arrayContaining([CARD_SECTION.shut, CARD_SECTION.unseen]))
   })

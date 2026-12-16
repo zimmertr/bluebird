@@ -28,7 +28,7 @@
 import { addProtocol } from 'maplibre-gl'
 import type * as maplibregl from 'maplibre-gl'
 import { FEET_PER_METER } from '../utils/basemapPoi'
-import { OPACITY_DEFAULT, opacityOf, overDefault } from '../utils/baseMapOpacity'
+import { OPACITY_DEFAULT, opacityOf, overDefault } from '../utils/layerOpacity'
 import { LABEL_FONT } from '../utils/labelFonts'
 import { DEM_MAXZOOM, DEM_TILES, MAPTERHORN_HREF } from '../utils/terrainSources'
 import { addLayerAt } from './layerOrder'

@@ -1646,6 +1646,32 @@ export const CAPTION_LIFTED = 'text-xs text-ink-mid'
 export const SEARCH_KIND = `${CAPTION_LIFTED} font-semibold`
 
 /**
+ * The map's chrome on a phone, a step over a desk's (the maintainer on a
+ * Pixel 10 Pro, 2026-12-15; record 0447): the search pill, the chips and the
+ * map's round buttons are 40px where a desk's are 32, and their words 14px
+ * where a desk's are 12. Variants beside each role's desk size, so a desk
+ * keeps what it had. Analyze, the scale and the (i) are the size they were.
+ * `PHONE_ROWS_PX` and `MAP_BUTTON_PX` in `resultsSheet.ts` are the same 40 in
+ * pixels, and `map.css` draws the buttons' glyphs to match.
+ */
+const PHONE_CHROME = {
+  h: 'max-lg:h-10',
+  size: 'max-lg:size-10',
+  type: 'max-lg:text-sm',
+} as const
+
+/**
+ * The search field's words and its results' (record 0447): the control size
+ * and the caption under it at a desk, each a step larger on a phone.
+ */
+export const SEARCH_TYPE = {
+  text: `${TEXT.control} ${PHONE_CHROME.type}`,
+  caption: `${CAPTION_LIFTED} max-lg:text-xs`,
+  kind: `${SEARCH_KIND} max-lg:text-xs`,
+  error: `${CONTROL_SIZE} ${PHONE_CHROME.type}`,
+} as const
+
+/**
  * The idle half of a segmented choice: the ranking direction toggle's unchosen
  * side, and the calendar's Hours toggle.
  *
@@ -1843,7 +1869,7 @@ export const CHART_CARD = {
  * (records 0174 and 0246). The rows are nowrap, so the widest, "Forecast
  * player", sets it, 128.7px with the padding (measured 2026-10-29 in the
  * browser suite's Chromium), until a row with a 120px column at its right
- * (`LAYER_ROW.slider`, `LAYER_GRID.controls`) widens it.
+ * (`LAYER_ROW.slider`) widens it.
  *
  * It was the width of the whole left column until #714, when the search field
  * became the pill and the buttons became chips at both widths.
@@ -1873,8 +1899,8 @@ export const CHIP_CARD_W = {
 export const MAP_EDGE = {
   /**
    * On the map wrapper: publishes the inset to the app's chrome and the
-   * vendor's, and the credit line's type size — the ramp's smallest step, the
-   * second spelling of `MICRO_SIZE` — to `map.css`, which has no call site to
+   * vendor's, and the credits' type size (the ramp's smallest step, the
+   * second spelling of `MICRO_SIZE`) to `map.css`, which has no call site to
    * hand `TEXT.micro` to. And the map's own height, as a size container: a
    * desk's legend card hangs from its chip in the rows and scrolls inside
    * what is left of the map below them (`legendMaxPx`), which only `cqh` can
@@ -1893,15 +1919,15 @@ export const MAP_EDGE = {
   /**
    * On a phone, where the app's two rows span the map's top (#696), the
    * vendor's stack, which is the compass alone there, starts one inset below
-   * them rather than beside the pill: 88 + 12. While a ring is drawn the draw
-   * bar stands under the rows (`MAP_ROWS.drawBar`, at 100), 86px tall since
+   * them rather than beside the pill: 104 + 12. While a ring is drawn the draw
+   * bar stands under the rows (`MAP_ROWS.drawBar`, at 116), 86px tall since
    * the area's name took a line over its buttons (record 0384), so the stack
-   * starts one inset under it instead: 100 + 86 + 12. `map.css` reads
+   * starts one inset under it instead: 116 + 86 + 12. `map.css` reads
    * `--map-vendor-top` as the stack's top margin, and `styles.test.ts` holds
    * both numbers to the rows' geometry.
    */
-  belowRows: '[--map-vendor-top:100px]',
-  belowDrawBar: '[--map-vendor-top:198px]',
+  belowRows: '[--map-vendor-top:116px]',
+  belowDrawBar: '[--map-vendor-top:214px]',
 } as const
 
 /**
@@ -1943,8 +1969,9 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  *
  * The geometry is four numbers, and every other anchor on the map's top is
  * built from them: the map's 12px inset (`MAP_EDGE`), the 32px first row, 12px
- * between the rows and the 32px chip row. So the rows end 88px down the map at
- * both widths, and `styles.test.ts` holds each anchor below to that sum.
+ * between the rows and the 32px chip row. So the rows end 88px down a desk's
+ * map, and 104px down a phone's, whose rows are 40px each (`PHONE_CHROME`).
+ * `styles.test.ts` holds each anchor below to those sums.
  *
  * A phone's rows span the map. A desk's are as wide as the wider of the pill
  * and the chip row (`lg:w-max`, no narrower than the pill's `lg:min-w-80`),
@@ -1978,7 +2005,7 @@ export const MAP_ROWS = {
    * picker) is in the same stacking context, and at the same `z-10` a later
    * box paints over an earlier one (PR 1048, where the list sat under them).
    */
-  row: `relative z-20 h-8 ${YIELD_EMPTY}`,
+  row: `relative z-20 h-8 ${PHONE_CHROME.h} ${YIELD_EMPTY}`,
   /**
    * Where the pill stands: across a phone's whole row, the controls button at
    * its left end (record 0433), and at a desk the controls card's 392px
@@ -1988,20 +2015,20 @@ export const MAP_ROWS = {
   /**
    * The second row: one line of chips, 6px apart, never wrapping. The rows
    * stand 12px apart, as a phone's map buttons do (`MAP_SLOT`), because a
-   * finger's press reaches 6px past each 32px control (44 in all), so 12px
-   * is where two presses meet without one taking the other's (record 0254).
+   * finger's press reaches 6px past each control, so 12px is where two
+   * presses meet without one taking the other's (record 0254).
    */
-  chips: `flex h-8 items-center gap-1.5 ${YIELD_EMPTY}`,
+  chips: `flex h-8 ${PHONE_CHROME.h} items-center gap-1.5 ${YIELD_EMPTY}`,
   /**
-   * The draw bar on a phone (#687): under the chip row, 12px below it (88 +
+   * The draw bar on a phone (#687): under the chip row, 12px below it (104 +
    * 12), so every chip stays in reach while a ring is drawn and the foot of
    * the map stays the notices' and the player's.
    */
-  drawBar: 'top-[100px]',
+  drawBar: 'top-[116px]',
 } as const
 
 /**
- * The search field as a pill (#696): the floating surface at the row's 32px,
+ * The search field as a pill (#696): the floating surface at the row's height,
  * fully rounded, its icon and its clear button inside 15px of padding, the
  * mockup's 14 and the edge's 1. `styles.test.ts` holds the fill, edge and blur
  * to `SURFACE_FLOATING`'s.
@@ -2019,13 +2046,13 @@ export const MAP_ROWS = {
  * 1px smaller all round (record 0426). The field's own focus outranks it.
  */
 export const MAP_PILL =
-  `relative bg-floating/95 ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm h-8 flex items-center gap-2 px-[15px] ` +
+  `relative bg-floating/95 ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm h-8 ${PHONE_CHROME.h} flex items-center gap-2 px-[15px] ` +
   "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-edge after:transition-colors after:content-[''] " +
   `not-has-[input:focus]:has-aria-expanded:after:border-accent ${ACCENT.edgeFocus}`
 
 /**
- * The pill's field on a coarse pointer: 32px seen, 44 pressed. The input is
- * transparent, so it stretches to the pill's own height and reaches 6px past
+ * The pill's field on a coarse pointer: 32px seen and 44 pressed at a desk's
+ * width, 40 and 52 on a phone. The input is transparent, so it stretches to the pill's own height and reaches 6px past
  * it at each edge, which is a target the reader cannot see. The clear button is the dismiss role
  * (`ICON_DISMISS`), a glyph with a 24px press, 32 under a finger.
  */
@@ -2046,7 +2073,7 @@ export const MAP_PILL_FIELD = 'self-stretch touch:-my-[6px]'
  * at each edge as the field beside it does (`MAP_PILL_FIELD`).
  */
 const PILL_LEAD =
-  `${CONTROL_SIZE} text-ink-strong -ml-[15px] self-stretch flex min-w-0 items-center gap-1.5 ` +
+  `${CONTROL_SIZE} ${PHONE_CHROME.type} text-ink-strong -ml-[15px] self-stretch flex min-w-0 items-center gap-1.5 ` +
   `pl-[13px] pr-[18px] rounded-l-full whitespace-nowrap ${TRIGGER_STATE} ` +
   "relative touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-1.5 touch:before:content-['']"
 
@@ -2071,13 +2098,14 @@ export const MAP_PILL_RULE = { rest: `${RULE} bg-edge`, lit: `${RULE} invisible`
  * the summary then has 155px, which holds every single day and same-month
  * range with every model but Meteo-France ARPEGE, the widest being
  * `Dec 22–28 · UK Met Office` at 151.3px (measured 2026-12-11 on the preview).
+ * At a phone's 14px the placeholder is 157.4px, so its field keeps 160.
  */
-export const MAP_PILL_ROOM = 'min-w-34'
+export const MAP_PILL_ROOM = 'min-w-34 max-lg:min-w-40'
 
 /**
  * A map button: the locate button and the compass, at both widths (TJ,
- * 2026-10-14; record 0147). 32px and round, as the chips are tall (record
- * 0254), in the pill's dark chrome, with
+ * 2026-10-14; record 0147). Round, and as tall as the chips (records 0254
+ * and 0447), in the pill's dark chrome, with
  * the app's focus ring. Under the pointer its glyph takes the accent, as every
  * control's label does (record 0251): at rest `map.css` keeps the library's
  * own drawings, and under the pointer it draws the same paths as a mask in
@@ -2093,7 +2121,7 @@ export const MAP_PILL_ROOM = 'min-w-34'
  * into one capsule instead (`MAP_ZOOM_PAIR`).
  */
 export const MAP_ROUND_BUTTON =
-  `size-8 bg-floating/95 border border-edge ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm ` +
+  `size-8 ${PHONE_CHROME.size} bg-floating/95 border border-edge ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm ` +
   `transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`
 
 /**
@@ -2106,7 +2134,7 @@ export const MAP_ROUND_BUTTON =
  * markup outside React is set once and the pressed state is the button's
  * own attribute; `map-terrain` is the hook that rule is keyed on.
  */
-export const MAP_TERRAIN_BUTTON = `map-terrain ${MAP_ROUND_BUTTON} ${TEXT.control} font-bold`
+export const MAP_TERRAIN_BUTTON = `map-terrain ${MAP_ROUND_BUTTON} ${TEXT.control} ${PHONE_CHROME.type} font-bold`
 
 /**
  * Where a phone stands its map buttons (record 0433): a column at the map's
@@ -2128,45 +2156,27 @@ export const MAP_SLOT = {
 } as const
 
 /**
- * A desk's map corner (record 0174), laid out as Google Maps lays out its own
- * (TJ, 2026-10-20): the credits in the corner itself, on the results' edge,
- * with the scale at their end, and over them at the right a column of
- * the compass, the locate button and the zoom pair, 24px in from the map's
- * right edge, 6px apart and 10px above the credits, 12px apart on a touch
- * screen, where each press reaches 6px past its button (record 0254). A phone keeps its
- * buttons over Analyze (`MAP_SLOT`) and has no zoom pair.
+ * A desk's map corner (record 0174): a column in the bottom-right corner of
+ * the compass, 3D, locate and the zoom pair, the map's inset in from its right
+ * edge and 10px up, which stands its foot level with the scale and the (i) at
+ * the other end of the map's foot. 6px apart, 12px on a touch screen, where
+ * each press reaches 6px past its button (record 0254). A phone keeps its
+ * buttons over Analyze (`MAP_SLOT`) and has no zoom pair. The credits stood
+ * here too, as a line, until they folded behind the (i) at every width
+ * (record 0445).
  *
  * Each piece is the library's own control, moved into a slot here
- * (`placeControl`), so it keeps the library's states. `box` rides the lift
- * the library's bottom corners ride, 0 at a desk, and takes no press of its
- * own. `stack` is the column and `credit` the line, each a surface a popup
- * stands clear of (`MapCorner` marks them), and each keyed `map-corner` for
- * `map.css`, which takes the library's margins off what stands in them and
- * the floating box off the credit line inside this one. The credits are text
- * on the map (TJ, 2026-12-15; record 0432): flush in its bottom-right corner,
- * as wide as they are, on the floating box's fill at 40%, so the map shows
- * through and the line reads as the map's own rather than as a bar over the
- * results. No edge and no shadow. What keeps the words readable over any
- * ground is a halo of the same fill round each (`map.css`), the way the map
- * draws its own labels. `slot` holds a control in its
- * row as if the slot were not there. `scale` is a box as wide as the bar can
- * draw (`SCALE_MAX_WIDTH_PX`), the bar flush at its right, so the credits
- * stay put while the bar grows and shrinks with the zoom.
+ * (`placeControl`), so it keeps the library's states. The column rides the
+ * lift the library's bottom corners ride, 0 at a desk, and yields a press
+ * between its buttons to the map. `map-corner` is the hook `map.css` takes
+ * the library's margins off under. `slot` holds a control in its row as if
+ * the slot were not there.
  */
 export const MAP_CORNER = {
-  box: `absolute inset-x-0 bottom-[var(--map-corner-lift,0px)] flex flex-col items-end gap-2.5 pointer-events-none ${LAYER.base}`,
-  stack: 'map-corner mr-6 flex flex-col items-end gap-1.5 touch:gap-3',
-  // `leading-5` is the library's own 20px line, which the map's container
-  // gives its controls and the corner, outside it, does not: without it the
-  // scale shrank to 17px from the 22px box record 0162 holds it to.
-  // The box takes its own presses, where the column above it yields them:
-  // it is one floating banner to a reader, and a press on its padding or in
-  // the gap beside the scale dragged the map while the text beside it could
-  // be selected (TJ, 2026-11-03).
-  credit:
-    'map-corner pointer-events-auto flex items-center gap-2.5 py-px pl-2.5 pr-2 leading-5 bg-floating/40 rounded-tl-md',
+  stack:
+    `map-corner absolute ${MAP_EDGE.right} bottom-[calc(var(--map-corner-lift,0px)+10px)] ` +
+    `flex flex-col items-end gap-1.5 touch:gap-3 pointer-events-none ${LAYER.base}`,
   slot: 'contents',
-  scale: 'flex w-30 justify-end',
 } as const
 
 /**
@@ -2188,11 +2198,11 @@ export const MAP_ZOOM_PAIR = {
 } as const
 
 /**
- * The map's credits in the app's chrome (record 0147): on a phone a round
- * dark (i), smaller than the map's buttons at the library's 24px so it stands
- * in the corner band with the scale (`CORNER_CONTROL_PX`), with the same 44px
- * rim under a finger, and the card it opens (record 0432), one credit a line
- * under the app's name; and a desk's line (`MAP_CORNER.credit`), always out.
+ * The map's credits in the app's chrome (record 0147): a round (i), smaller
+ * than the map's buttons at the library's 24px so it stands in the corner
+ * band with the scale (`CORNER_CONTROL_PX`), with the same 44px rim under a
+ * finger, and the card it opens (records 0432 and 0445), one credit a line
+ * under the app's name.
  * `map/controls.ts` hands these to the library's markup; `map.css` takes the
  * surface off a folded card, so only the button shows, and dresses the links,
  * which the library rewrites whenever a source's credit changes.
@@ -2205,12 +2215,11 @@ export const MAP_CREDIT = {
     `${ACCENT.hoverText} ${FOCUS_RING}`,
   card: `${SURFACE_FLOATING} text-ink-soft`,
   /**
-   * The app's mark at the head of a phone's card (records 0405 and 0432): the
+   * The app's mark at the head of the card (records 0405 and 0432): the
    * logo and the name on the head band every card wears, in a section
    * heading's 14px bold where the credits are 11px in the soft ink, so the
    * two weights tell the app's name from its providers'. `credit-mark` is the
-   * hook `map.css` hides it under while the card is folded behind its (i). A
-   * desk's line carries the credits alone.
+   * hook `map.css` hides it under while the card is folded behind its (i).
    */
   mark: `credit-mark flex items-center gap-2 px-3 py-2 ${CARD_HEAD_BAND}`,
   logo: 'size-5 flex-shrink-0 object-cover',
@@ -2218,7 +2227,8 @@ export const MAP_CREDIT = {
 } as const
 
 /**
- * The chips' hit area on a coarse pointer: 32px seen, 44px pressed, the way
+ * The chips' hit area on a coarse pointer: 32px seen and 44px pressed at a
+ * desk's width, 40 and 52 on a phone, the way
  * Material's chips take their 48dp target: a band of map chrome with no
  * target above or below it keeps the 44 the rest of a finger's controls gave
  * up (`TAP`, record 0223). An invisible
@@ -2232,7 +2242,7 @@ export const MAP_CREDIT = {
 const CHIP_HIT = "relative touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-[7px] touch:before:content-['']"
 
 /**
- * One chip in the map's chip row (#696): the pill's surface at 32px, the
+ * One chip in the map's chip row (#696): the pill's surface and height, the
  * control size at the normal weight and 12px of padding a side, then
  * `TRIGGER_STATE`, which every trigger ends in. A chip takes its content's
  * width; Layers and Legend say at their call sites that they never shrink,
@@ -2246,14 +2256,15 @@ const CHIP_HIT = "relative touch:before:absolute touch:before:inset-x-0 touch:be
  * 4.5:1 a label owes (2.66:1 on the darker fill the theme first had, where it
  * hid the summary chip's menu glyph, #706).
  *
- * 12px, the search pill's size above it (record 0222). The mockup drew the
+ * 12px at a desk and 14px on a phone, the search pill's sizes above it
+ * (records 0222 and 0447). The mockup drew the
  * row at 13px (#696), between the compact tier's 12 and the reading tier's
  * 14, the one size off the ramp, and the chips stood a step apart from the
  * pill in the same column of chrome.
  */
 const CHIP_FACE =
   `bg-floating/95 border border-edge ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm ` +
-  `${CONTROL_SIZE} text-ink-strong h-8 flex items-center gap-1.5 px-3 whitespace-nowrap ${CHIP_HIT} ` +
+  `${CONTROL_SIZE} ${PHONE_CHROME.type} text-ink-strong h-8 ${PHONE_CHROME.h} flex items-center gap-1.5 px-3 whitespace-nowrap ${CHIP_HIT} ` +
   TRIGGER_STATE
 
 /**
@@ -2927,7 +2938,7 @@ export const BOTTOM_SHEET = {
    * list leaves the top of the map in view. Not the most it rises: once a
    * drag holds it, `ceiling` takes this one's place (record 0291).
    */
-  opening: 'max-h-[calc(100dvh-100px)]',
+  opening: 'max-h-[calc(100dvh-116px)]',
   /**
    * The same while the tutorial holds the sheet open: the tour's card stands
    * between the chip and the sheet (`sheetBetween` in `tour/place.ts`), so the
@@ -2935,7 +2946,7 @@ export const BOTTOM_SHEET = {
    * At the cap above, the Layers list's fourteenth row pushed the card onto
    * the chip it explains.
    */
-  toured: 'max-h-[calc(100dvh-300px)]',
+  toured: 'max-h-[calc(100dvh-316px)]',
   /**
    * The most any sheet stands at, the Controls sheet too: the box it stands
    * in less the status bar's band (record 0291). A percentage of that box
@@ -3125,8 +3136,9 @@ export const PANEL_MS = 300
  * moves them (TJ, 2026-12-11; record 0389). Shut, the card is hidden and the
  * chip row stands under the search bar, at the map's left edge.
  *
- * Never taller than the map less one inset over and under it and the search
- * row with its gap (12 + 12 + 32 + 4 = 60px): the map's wrapper is a size
+ * Never taller than the map less the inset over it, the search
+ * row with its gap (12 + 32 + 4 = 48px) over it and the scale's band under it
+ * (`TRANSPORT_GAP_PX`), where the (i) is pressed: the map's wrapper is a size
  * container (`MAP_EDGE.publish`), and past that the card's body scrolls. The
  * panel's own fill, so every ratio measured on the panel holds, with the
  * edge, corners and shadow of a box floating on the map
@@ -3139,7 +3151,7 @@ export const PANEL_MS = 300
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem-24px)] ` +
+    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3rem-44px)] ` +
     `bg-panel ${CARD.frame} ${MENU_MOTION} ` +
     // Out of the column while it fades (record 0412), where it stood: the bar's
     // 32px and the column's 4px under it. The chip row turns to stand under
@@ -4041,7 +4053,10 @@ export const MENU_BROWSE = {
 
 /**
  * A row of the Layers menu (record 0250): the menu's checkbox, the layer's
- * name, and on the four Base map rows an opacity slider at the right. At a
+ * name, and an opacity slider at the right of the rows that cover the ground
+ * with a picture: the four Base map rows, the radar, the snow and the cloud
+ * (record 0446). The forecast grid's coverage slider is the same well on the
+ * same column, with its value alone. At a
  * desk and on a phone's sheet alike. The record built the row with an eye in
  * place of the box, drawn over a hidden checkbox; the maintainer chose the
  * box back the same day, so the row is `CHOICE_ROW` with `CHOICE_INPUT`, as
@@ -4073,13 +4088,15 @@ export const MENU_BROWSE = {
  *   the way a muted volume slider unmutes (the maintainer, 2026-10-29,
  *   record 0250). A dimmed slider that still acted would look disabled and
  *   behave enabled.
+ * - It fades as `DISABLED` fades a control while its row greys, since its
+ *   layer can draw nothing there for a level to show.
  */
 export const LAYER_ROW = {
   cardRows: SHEET_RULES,
   cardRow: 'min-h-7',
   line: 'flex items-center gap-2',
-  slider: 'relative h-5 w-30 flex-shrink-0 overflow-hidden',
-  sliderSheet: 'relative h-8 w-1/2 flex-shrink-0 overflow-hidden',
+  slider: 'relative h-5 w-30 flex-shrink-0 overflow-hidden has-[:disabled]:opacity-40',
+  sliderSheet: 'relative h-8 w-1/2 flex-shrink-0 overflow-hidden has-[:disabled]:opacity-40',
 } as const
 
 /**
@@ -4210,24 +4227,6 @@ export const LEGEND_GRID_STYLE_WORDS = {
   stack: 'inline-grid text-center',
   word: '[grid-area:1/1]',
   hidden: 'invisible',
-} as const
-
-/**
- * The forecast grid's coverage slider on its own Layers row, at the right
- * where the Base map rows carry their opacity sliders, the same well with its
- * value alone, since `Coverage` beside it would stand under the thumb at the
- * default half on a desk's 120px; `Coverage` is its accessible name
- * (the maintainer, 2026-10-29).
- * The grid's style switches from its legend line (`LEGEND_GRID_STYLE`); the
- * icon that stood here first was taken off the row on 2026-10-30.
- *
- * - `reach` / `reachSheet`: `LAYER_ROW`'s slider sizes, so the five sliders
- *   stand on one column. It fades as `DISABLED` fades a control while its
- *   input is disabled, since the row greys when there is nothing to grid.
- */
-export const LAYER_GRID = {
-  reach: 'relative h-5 w-30 flex-shrink-0 overflow-hidden has-[:disabled]:opacity-40',
-  reachSheet: 'relative h-8 w-1/2 flex-shrink-0 overflow-hidden has-[:disabled]:opacity-40',
 } as const
 
 /**

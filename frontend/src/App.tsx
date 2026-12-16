@@ -14,6 +14,7 @@ import SkipLink from './components/SkipLink'
 import MapStage from './components/MapStage'
 import ResultsSheet from './components/ResultsSheet'
 import WelcomeModal from './components/WelcomeModal'
+import { rankedOver } from './metrics'
 
 // The tutorial's overlay is a chunk of its own, fetched on the first press
 // (#536): most readers never open it, and with it in the main bundle the cold
@@ -952,6 +953,7 @@ export default function App() {
           sortBy={view.sortBy}
           sortDesc={view.sortDesc}
           byScore={shownByScore}
+          over={rankedOver(view.kind, pointSample)}
           pointSample={pointSample}
           forecastTimes={forecastTimes}
           playbackIndex={playbackIndex}

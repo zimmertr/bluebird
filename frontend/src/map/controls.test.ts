@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from 'vitest'
 const { fakeElement, fakeDocument } = vi.hoisted(() => {
   type Fake = {
     classes: Set<string>
+    attrs: Set<string>
+    toggleAttribute: (name: string, on: boolean) => void
     classList: { add: (...c: string[]) => void; toggle: (c: string, on: boolean) => void; remove: (c: string) => void }
     buttons: Fake[]
     querySelectorAll: (selector: string) => Fake[]
@@ -14,8 +16,11 @@ const { fakeElement, fakeDocument } = vi.hoisted(() => {
   }
   const fakeElement = (...initial: string[]): Fake => {
     const classes = new Set(initial)
+    const attrs = new Set<string>()
     const el: Fake = {
       classes,
+      attrs,
+      toggleAttribute: (name, on) => void (on ? attrs.add(name) : attrs.delete(name)),
       classList: {
         add: (...c) => c.forEach((x) => classes.add(x)),
         toggle: (c, on) => void (on ? classes.add(c) : classes.delete(c)),
@@ -237,47 +242,47 @@ describe('the compass while north-up', () => {
 })
 
 describe('addAttribution', () => {
-  it('credits MapLibre and Open-Meteo, and folds a phone\'s on add', () => {
+  type Control = {
+    options: Record<string, unknown>
+    _container: Fake
+    _compactButton: Fake
+    _innerContainer: { ahead: { classes: Set<string> }[] }
+  }
+  const add = () => {
     const { map, added, removed } = stub()
+    return { control: addAttribution(map) as unknown as Control, added, removed }
+  }
+
+  // Folded behind the (i) beside the scale, at a desk as on a phone (record 0445).
+  it('credits MapLibre and Open-Meteo, folded on add beside the scale', () => {
     wireCreditCard.mockClear()
-    const control = addAttribution(map, true) as unknown as { options: Record<string, unknown>; _container: Fake; _compactButton: Fake }
+    const { control, added, removed } = add()
     expect(control.options).toEqual({ customAttribution: [MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION], compact: true })
-    // The opened card folds at a press elsewhere; a desk's strip never folds.
+    // The opened card folds at a press elsewhere.
     expect(wireCreditCard.mock.calls).toEqual([[control._container, control._compactButton]])
-    addAttribution(stub().map, false)
-    expect(wireCreditCard).toHaveBeenCalledTimes(1)
-    // Compact is a phone's, where the credit stands beside the scale (#696).
     expect(added.map(([, , at]) => at)).toEqual(['bottom-left'])
     expect(removed).toEqual(['maplibregl-compact-show'])
   })
 
-  // The app's chrome on the line and its (i) (record 0147), at both widths.
-  it('dresses the line as the floating box and its (i) as a round button', () => {
-    for (const compact of [true, false]) {
-      const { map } = stub()
-      const control = addAttribution(map, compact) as unknown as { _container: Fake; _compactButton: Fake }
-      for (const c of roleOf(MAP_CREDIT.card)) expect(control._container.classes.has(c), c).toBe(true)
-      for (const c of roleOf(MAP_CREDIT.button)) expect(control._compactButton.classes.has(c), c).toBe(true)
-    }
+  // The app's chrome on the card and its (i) (record 0147).
+  it('dresses the card as the floating box and its (i) as a round button', () => {
+    const { control } = add()
+    for (const c of roleOf(MAP_CREDIT.card)) expect(control._container.classes.has(c), c).toBe(true)
+    for (const c of roleOf(MAP_CREDIT.button)) expect(control._compactButton.classes.has(c), c).toBe(true)
   })
 
-  // The app's mark heads a phone's card (record 0405): before the credits,
-  // which the library rewrites, so a new source's credit keeps it. A desk's
-  // line is the credits alone (record 0432).
-  it("stands the app's mark before a phone's credits, and none at a desk", () => {
-    const ahead = (compact: boolean) =>
-      (addAttribution(stub().map, compact) as unknown as { _innerContainer: { ahead: { classes: Set<string> }[] } })._innerContainer.ahead
-    expect(ahead(false)).toHaveLength(0)
-    expect(ahead(true)).toHaveLength(1)
-    for (const c of roleOf(MAP_CREDIT.mark)) expect(ahead(true)[0].classes.has(c), c).toBe(true)
+  // The app's mark heads the card (record 0405): before the credits, which
+  // the library rewrites, so a new source's credit keeps it.
+  it("stands the app's mark before the credits", () => {
+    const { ahead } = add().control._innerContainer
+    expect(ahead).toHaveLength(1)
+    for (const c of roleOf(MAP_CREDIT.mark)) expect(ahead[0].classes.has(c), c).toBe(true)
   })
 
-  // The same line at a desk, spelled out rather than folded.
-  it('carries the Open-Meteo credit spelled out as well as compact', () => {
-    const { map, added } = stub()
-    const control = addAttribution(map, false) as unknown as { options: { customAttribution: string[] } }
-    expect(control.options.customAttribution).toContain(OPEN_METEO_ATTRIBUTION)
-    expect(added.map(([, , at]) => at)).toEqual(['bottom-right'])
+  // It stands in its library corner at both widths, where a marker's card
+  // keeps clear of it (TJ, 2026-11-04).
+  it('is something a marker\'s card keeps clear of', () => {
+    expect(add().control._container.attrs.has('data-map-overlay')).toBe(true)
   })
 })
 
@@ -298,8 +303,8 @@ describe('creditMark', () => {
 })
 
 // The library's own controls, moved rather than rebuilt (#696): into a
-// phone's slots at the right of its rows or a desk's corner, and back to the
-// library corner each was added in, the compass first in the top right.
+// phone's slots over Analyze or a desk's corner, and back to the library's
+// top-right corner, the compass first.
 describe('placeControl', () => {
   // No DOM in this project, so the boxes are the few members the move reads:
   // where a control stands, an append and a prepend that move it, and the
@@ -362,38 +367,21 @@ describe('placeControl', () => {
     expect(selectors).toEqual(['.maplibregl-ctrl-top-right', '.maplibregl-ctrl-top-right'])
   })
 
-  // The scale and the attribution have bottom corners of their own, which a
-  // desk's corner takes them out of and gives them back to.
-  it('puts a control back in the corner it is named', () => {
-    const bottomLeft = box()
-    const slot = box()
-    const scaleEl = box()
-    bottomLeft.appendChild(scaleEl)
-    const selectors: string[] = []
-    const map = mapWith({ '.maplibregl-ctrl-bottom-left': bottomLeft }, selectors)
-    placeControl(map, control(scaleEl), slot as unknown as HTMLElement, { corner: 'bottom-left' })
-    expect(scaleEl.parentElement).toBe(slot)
-    placeControl(map, control(scaleEl), null, { corner: 'bottom-left' })
-    expect(scaleEl.parentElement).toBe(bottomLeft)
-    expect(selectors).toEqual(['.maplibregl-ctrl-bottom-left'])
-  })
-
-  // A card keeps clear of a control in its library corner, a phone's scale
-  // and (i) (TJ, 2026-11-04), and not of one in a slot, whose surface is
-  // marked already: a box counted twice would be taken off a card's view
-  // twice.
+  // A card keeps clear of a control in its library corner, and not of one in
+  // a slot, whose surface is marked already: a box counted twice would be
+  // taken off a card's view twice.
   it('marks a control a card keeps clear of only while it stands in its library corner', () => {
-    const bottomLeft = box()
+    const corner = box()
     const slot = box()
-    const creditEl = box()
-    bottomLeft.appendChild(creditEl)
-    const map = mapWith({ '.maplibregl-ctrl-bottom-left': bottomLeft }, [])
-    placeControl(map, control(creditEl), null, { corner: 'bottom-left' })
-    expect(creditEl.attrs.has('data-map-overlay')).toBe(true)
-    placeControl(map, control(creditEl), slot as unknown as HTMLElement, { corner: 'bottom-left' })
-    expect(creditEl.attrs.has('data-map-overlay')).toBe(false)
-    placeControl(map, control(creditEl), null, { corner: 'bottom-left' })
-    expect(creditEl.attrs.has('data-map-overlay')).toBe(true)
+    const zoomEl = box()
+    corner.appendChild(zoomEl)
+    const map = mapWith({ '.maplibregl-ctrl-top-right': corner }, [])
+    placeControl(map, control(zoomEl), null)
+    expect(zoomEl.attrs.has('data-map-overlay')).toBe(true)
+    placeControl(map, control(zoomEl), slot as unknown as HTMLElement)
+    expect(zoomEl.attrs.has('data-map-overlay')).toBe(false)
+    placeControl(map, control(zoomEl), null)
+    expect(zoomEl.attrs.has('data-map-overlay')).toBe(true)
   })
 })
 

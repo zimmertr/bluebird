@@ -14,6 +14,7 @@ import {
   formatPrecipTotal,
   metricLabel,
   rankedNoun,
+  rankedOver,
   rankingTitle,
   resultsHeading,
   windowAggregate,
@@ -260,40 +261,53 @@ describe('windowAggregate', () => {
 // one composition (#576).
 describe('resultsHeading', () => {
   it('names the direction, the ranked metric and the count', () => {
-    expect(resultsHeading('precip_total_in', false, false, '5 of 5', 0)).toBe('Lowest Total Precipitation (5 of 5)')
-    expect(resultsHeading('wind_max_mph', true, false, '3 of 9', 0)).toBe('Highest Max Wind (3 of 9)')
+    expect(resultsHeading('precip_total_in', false, 'window', '5 of 5', 0)).toBe('Lowest Total Precipitation (5 of 5)')
+    expect(resultsHeading('wind_max_mph', true, 'window', '3 of 9', 0)).toBe('Highest Max Wind (3 of 9)')
     // Under the score (record 0361), whatever the metric says.
-    expect(resultsHeading('wind_max_mph', true, false, '3 of 9', 0, true)).toBe('Highest Bluebird score (3 of 9)')
-    expect(resultsHeading('wind_max_mph', false, false, null, 4, true)).toBe('Lowest Bluebird score (0 of 4)')
+    expect(resultsHeading('wind_max_mph', true, 'window', '3 of 9', 0, true)).toBe('Highest Bluebird score (3 of 9)')
+    expect(resultsHeading('wind_max_mph', false, 'window', null, 4, true)).toBe('Lowest Bluebird score (0 of 4)')
   })
 
   it('counts zero over the destinations waiting before any report', () => {
-    expect(resultsHeading('temp_avg_f', false, false, null, 2)).toBe('Lowest Avg Temperature (0 of 2)')
+    expect(resultsHeading('temp_avg_f', false, 'window', null, 2)).toBe('Lowest Avg Temperature (0 of 2)')
   })
 })
 
 // The collapsed Metrics heading says the bar's title without its count (PR 1048).
 describe('rankingTitle', () => {
   it('is the results title without the count', () => {
-    expect(rankingTitle('precip_total_in', false, false)).toBe('Lowest Total Precipitation')
-    expect(rankingTitle('wind_max_mph', true, false, true)).toBe('Highest Bluebird score')
-    expect(rankingTitle('wind_max_mph', false, false, true)).toBe('Lowest Bluebird score')
+    expect(rankingTitle('precip_total_in', false, 'window')).toBe('Lowest Total Precipitation')
+    expect(rankingTitle('wind_max_mph', true, 'window', true)).toBe('Highest Bluebird score')
+    expect(rankingTitle('wind_max_mph', false, 'window', true)).toBe('Lowest Bluebird score')
   })
 })
 
 describe('rankedNoun', () => {
-  // The header's window caption fixes the tense ("as of 12:09 PM"), so a point
-  // sample takes no qualifier here or it gets stated twice.
-  it('qualifies a window ranking and leaves a point sample bare', () => {
-    expect(rankedNoun('precip_total_in', false)).toBe('Total Precipitation')
-    expect(rankedNoun('temp_avg_f', false)).toBe('Avg Temperature')
-    expect(rankedNoun('wind_max_mph', false)).toBe('Max Wind')
-    expect(rankedNoun('temp_min_f', false)).toBe('Min Temperature')
-    expect(rankedNoun('precip_total_in', true)).toBe('Precipitation')
-    expect(rankedNoun('wind_max_mph', true)).toBe('Wind')
-    expect(rankedNoun('aqi_avg', true)).toBe('AQI')
-    expect(rankedNoun('snowfall_total_in', false)).toBe('Total Snowfall')
-    expect(rankedNoun('snowfall_total_in', true)).toBe('Snowfall')
+  it('qualifies a window ranking by its aggregate and leaves a picked hour bare', () => {
+    expect(rankedNoun('precip_total_in', 'window')).toBe('Total Precipitation')
+    expect(rankedNoun('temp_avg_f', 'window')).toBe('Avg Temperature')
+    expect(rankedNoun('wind_max_mph', 'window')).toBe('Max Wind')
+    expect(rankedNoun('temp_min_f', 'window')).toBe('Min Temperature')
+    expect(rankedNoun('precip_total_in', 'hour')).toBe('Precipitation')
+    expect(rankedNoun('wind_max_mph', 'hour')).toBe('Wind')
+    expect(rankedNoun('aqi_avg', 'hour')).toBe('AQI')
+    expect(rankedNoun('snowfall_total_in', 'window')).toBe('Total Snowfall')
+    expect(rankedNoun('snowfall_total_in', 'hour')).toBe('Snowfall')
+  })
+
+  // The When switch's word, where a window says its aggregate (TJ, 2026-12-15).
+  it('says Current for the hour it is now', () => {
+    expect(rankedNoun('aqi_avg', 'current')).toBe('Current AQI')
+    expect(rankingTitle('aqi_avg', false, 'current')).toBe('Lowest Current AQI')
+    expect(resultsHeading('aqi_avg', false, 'current', '1 of 1', 0)).toBe('Lowest Current AQI (1 of 1)')
+    // The score names no aggregate over a window either.
+    expect(rankingTitle('aqi_avg', true, 'current', true)).toBe('Highest Bluebird score')
+  })
+
+  it('reads the span off the selection', () => {
+    expect(rankedOver('now', true)).toBe('current')
+    expect(rankedOver('days', true)).toBe('hour')
+    expect(rankedOver('days', false)).toBe('window')
   })
 })
 

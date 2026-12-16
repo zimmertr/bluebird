@@ -77,7 +77,7 @@ export const SLOPE_BANDS: readonly SlopeBand[] = [
  * rock and snow, which is what a reader looks at a steep slope to see. The
  * relief under it shows through at half. The row's slider moves it from 0 to
  * 1 since record 0250, and the default stays here: `OPACITY_DEFAULT` in
- * `baseMapOpacity.ts` is this half as a percent.
+ * `layerOpacity.ts` is this half as a percent.
  */
 export const SLOPE_ALPHA = 0.5
 

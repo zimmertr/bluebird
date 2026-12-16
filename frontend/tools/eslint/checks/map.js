@@ -361,9 +361,9 @@ export const MAP = [
     require: [
       {
         selector:
-          'FunctionDeclaration[id.name="addAttribution"] CallExpression[callee.property.name="addControl"][arguments.1.test.name="compact"][arguments.1.consequent.value="bottom-left"][arguments.1.alternate.value="bottom-right"]',
+          'FunctionDeclaration[id.name="addAttribution"] CallExpression[callee.property.name="addControl"][arguments.1.value="bottom-left"]',
         count: 1,
-        message: 'Add the attribution in addAttribution: bottom left when compact, bottom right otherwise.',
+        message: 'Add the attribution in addAttribution, at the bottom left beside the scale.',
       },
       {
         selector:

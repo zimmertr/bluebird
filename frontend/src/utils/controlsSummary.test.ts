@@ -63,7 +63,7 @@ describe('controlsSummary', () => {
 // through the one function that spells it.
 describe('the Metrics summary', () => {
   it('is the ranking title the results bar reads', () => {
-    expect(metricsTableSource).toContain('summary={rankingTitle(sortBy, sortDesc, pointSample, byScore)}')
+    expect(metricsTableSource).toContain('summary={rankingTitle(sortBy, sortDesc, over, byScore)}')
   })
 
   // The models compared beside the ranking one follow its name, as the

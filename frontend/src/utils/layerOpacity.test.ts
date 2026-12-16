@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BASE_LAYERS,
-  DEFAULT_BASE_OPACITY,
+  OPACITY_LAYERS,
+  DEFAULT_LAYER_OPACITY,
   OPACITY_DEFAULT,
   clampOpacity,
   opacityOf,
   overDefault,
-} from './baseMapOpacity'
+} from './layerOpacity'
 import { SLOPE_ALPHA } from './slopeAngle'
 
-describe('the base-map opacity levels', () => {
+describe('the layers\' opacity levels', () => {
   // Every slider starts at half, the strength each layer drew at before it
   // had one (record 0250), and the slope's tuned strength is that half.
   it('starts every layer at half, the slope\'s tuned strength', () => {
     expect(OPACITY_DEFAULT).toBe(50)
-    expect(BASE_LAYERS).toEqual(['satellite', 'topo', 'relief', 'slope'])
-    expect(DEFAULT_BASE_OPACITY).toEqual({ satellite: 50, topo: 50, relief: 50, slope: 50 })
+    expect(OPACITY_LAYERS).toEqual(['satellite', 'topo', 'relief', 'slope', 'radar', 'snow', 'cloud'])
+    expect(Object.keys(DEFAULT_LAYER_OPACITY)).toEqual(OPACITY_LAYERS)
+    expect(new Set(Object.values(DEFAULT_LAYER_OPACITY))).toEqual(new Set([50]))
     expect(opacityOf(OPACITY_DEFAULT)).toBe(SLOPE_ALPHA)
   })
 

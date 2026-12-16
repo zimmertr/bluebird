@@ -64,7 +64,7 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   // A metric's radio takes the ranking; the column stays, and the link says so.
   await expect(page.getByRole('radio', { name: 'Bluebird score', exact: true })).toBeChecked()
   await page.getByRole('radio', { name: 'AQI', exact: true }).check()
-  await expect(title(page, `Lowest AQI (${count} of ${count})`)).toBeVisible()
+  await expect(title(page, `Lowest Current AQI (${count} of ${count})`)).toBeVisible()
   await expect(title(page, /^Highest Bluebird score/)).toHaveCount(0)
   await expect(page.getByRole('radio', { name: 'Bluebird score', exact: true })).not.toBeChecked()
   expect(await scores(page)).toHaveLength(count)

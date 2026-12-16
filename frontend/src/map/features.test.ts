@@ -109,10 +109,10 @@ describe('mountFeatures', () => {
   // under the rain whichever comes first (record 0268).
   it('puts the radar and the snow in their slots when they are switched on', () => {
     const { stub, features } = setup()
-    features.radar.update({ show: true, index: 0 })
+    features.radar.update({ show: true, index: 0, opacity: 0.5 })
     // The warm-up's timer, which this test has no use for.
     features.radar.dispose()
-    features.snow.update({ show: true })
+    features.snow.update({ show: true, opacity: 0.5 })
     const at = stub.stack.indexOf('forecast-grid-fill')
     expect(stub.stack.slice(at, at + 9)).toEqual([
       'forecast-grid-fill',

@@ -65,6 +65,21 @@ describe('mountCloudSea', () => {
     expect(stub.stack).toEqual(['forecast-grid-fill'])
   })
 
+  // The row's slider (record 0446): held until the layer is there, then paint
+  // on the tiles it has.
+  it('draws at the level it was last given, before or after it is added', async () => {
+    const stub = stubMap({ layers: [] })
+    const layer = mountCloudSea(stub.map, async () => demOf(async () => flat(900)))
+    layer.opacity(0.5)
+    layer.update([RAINIER])
+    await settle()
+    expect(stub.paint[CLOUD_LAYER]['raster-opacity']).toBe(0.5)
+    const source = { ...stub.sources }
+    layer.opacity(0.8)
+    expect(stub.paint[CLOUD_LAYER]['raster-opacity']).toBe(0.8)
+    expect(stub.sources).toEqual(source)
+  })
+
   it('stays off when it is switched off while the elevation loads', async () => {
     const stub = stubMap({ layers: [] })
     const layer = mountCloudSea(stub.map, async () => demOf(async () => flat(900)))
