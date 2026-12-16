@@ -306,6 +306,9 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
   const search = (
     <input
       ref={inputRef}
+      // Spelled, so the frame in place can light on this field alone and not
+      // on a row's checkbox (`BROWSE_IN_PLACE.box`).
+      type="text"
       value={query}
       onChange={(e) => setQuery(e.target.value)}
       onKeyDown={(e) => {

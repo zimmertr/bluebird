@@ -120,7 +120,11 @@ describe('DestinationsSection', () => {
     it('hands the map\'s search the keyboard from the empty box', async () => {
       const onFocusSearch = vi.fn()
       const { user } = render(<DestinationsSection {...props({ onFocusSearch })} />)
-      await user.click(screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or a map selection.' }))
+      const box = screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or a map selection.' })
+      // A press takes no keyboard of its own, so a second one while the
+      // search has it does not blur the search first.
+      expect(fireEvent.mouseDown(box)).toBe(false)
+      await user.click(box)
       expect(onFocusSearch).toHaveBeenCalledOnce()
     })
 

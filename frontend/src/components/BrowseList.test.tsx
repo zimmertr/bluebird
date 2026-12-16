@@ -325,6 +325,9 @@ describe('BrowseList', () => {
     it('searches with the search box standing over the rows', async () => {
       const { user } = render(<Ticked />)
       expect(search().parentElement!.className).toBe(BROWSE_IN_PLACE.top)
+      // Its type is what the frame's focus edge reads, and no checkbox has it.
+      expect(search().getAttribute('type')).toBe('text')
+      expect(search().parentElement!.parentElement!.className).toBe(BROWSE_IN_PLACE.box)
       await user.type(search(), 'montana')
       expect(tick('Wyoming 13ers')).toBeTruthy()
       expect(screen.queryByRole('checkbox', { name: /Bulger/ })).toBeNull()

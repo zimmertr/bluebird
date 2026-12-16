@@ -15,7 +15,7 @@ A phone draws an area with its Controls sheet shut, so its name, readout, Done a
 
 - The draw bar stands on the map at both widths, under the chip row: the area's name, the point count and, once the ring closes, its size, then Done and Cancel. Past the size cap the size says so, alone, in the error ink.
 - It is as wide as the chip row, Legend to Analyze, and no wider: it takes the row's width and gives none of its own.
-- It hangs 4px under a desk's chips, as a card hangs under its chip, and 12px under a phone's, where it stood.
+- It stands 12px under the chips at both widths, the gap between the search bar and the chips, since it is a row of the map's rather than a card hanging from a chip (TJ, 2026-12-16, on the preview: a desk's first stood 4px under, as a card does).
 - A desk's legend card steps aside while a ring is drawn, since the bar hangs where the card does, and comes back as the drawing ends. The forecast player steps out at both widths, as it did on a phone.
 - The Area part holds the kinds alone at both widths, and the large area's note under them.
 - The bar's Cancel takes the keyboard Area greys under, and Area takes it back as the drawing ends.

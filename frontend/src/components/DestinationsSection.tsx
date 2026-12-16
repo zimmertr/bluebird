@@ -532,6 +532,11 @@ export default function DestinationsSection({
       <button
         type="button"
         className={phone ? DESTINATION_PHONE_CHIP.empty : DESTINATION_FIELD.empty}
+        // A press leaves the keyboard where it is, so a second press while
+        // the search has it does not blur it and hand it back, which unfolded
+        // the controls button beside the field and folded it again (TJ,
+        // 2026-12-16). The click still hands the search the keyboard.
+        onMouseDown={(e) => e.preventDefault()}
         onClick={onFocusSearch}
         onMouseEnter={() => onPointAtMapPois(true)}
         onMouseLeave={() => onPointAtMapPois(false)}

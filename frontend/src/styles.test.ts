@@ -956,6 +956,11 @@ describe('the destinations field', () => {
     expect(words(STYLES.BROWSE_IN_PLACE.top)).toEqual(expect.arrayContaining(['sticky', 'top-0', 'bg-recessed', 'border-b']))
     expect(words(STYLES.BROWSE_IN_PLACE.box)).toContain('overflow-clip')
     expect(STYLES.BROWSE_IN_PLACE.box).not.toContain('overflow-hidden')
+    // The frame lights on the search's focus, as a field's edge does, and the
+    // bare input wears no ring of its own (TJ, 2026-12-16).
+    expect(words(STYLES.BROWSE_IN_PLACE.box)).toContain('has-[input[type=text]:focus]:border-mark')
+    expect(words(STYLES.BROWSE_IN_PLACE.input)).toContain('focus:outline-none')
+    expect(STYLES.BROWSE_IN_PLACE.input).not.toMatch(/outline-2/)
     // The rows are as tall as the rows of what is added over them.
     for (const row of [STYLES.BROWSE_IN_PLACE.input, STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_PHONE_CHIP.chip]) {
       expect(words(row)).toContain('min-h-9')
@@ -2874,12 +2879,10 @@ describe('the map rows', () => {
   // rows or under the draw bar, and the bottom sheet's card at most to one
   // inset under the chips, so a long list leaves the top of the map in view.
   it('builds every anchor under the rows from the rows\' sum', () => {
-    // The bar hangs the rows' gap under a phone's chips, and at a desk the
-    // 4px a card hangs under its chip (record 0455).
+    // The bar hangs the rows' gap under the chips at both widths (record 0455).
     const drawBarTop = PHONE_BOTTOM + step(MAP_ROWS.chipColumn, 'gap')
     expect(drawBarTop).toBe(PHONE_BOTTOM + GAP)
-    expect(words(MAP_ROWS.chipColumn)).toContain('lg:gap-1')
-    expect(words(MAP_CHIP_MENU)).toContain('mt-1')
+    expect(MAP_ROWS.chipColumn).not.toMatch(/lg:gap/)
     const vendor = (cls: string) => Number(cls.match(/--map-vendor-top:(\d+)px/)![1])
     expect(vendor(MAP_EDGE.belowRows)).toBe(PHONE_BOTTOM + INSET)
     // The draw bar: the area's 32px name field (`TAP`) over its 32px buttons,

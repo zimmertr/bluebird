@@ -2055,11 +2055,11 @@ export const MAP_ROWS = {
   /**
    * The chip row and, while a ring is drawn, the draw bar under it (`DRAW_BAR`,
    * record 0455), one column as wide as the row, so the bar lines up with
-   * Legend and Analyze. On a phone it stands the rows' 12px under the chips
-   * (104 + 12), and at a desk the 4px every card hangs under its chip
-   * (`MAP_CHIP_MENU`), the bar standing where Legend's card would.
+   * Legend and Analyze, and the rows' 12px under the chips at both widths,
+   * as the chips stand under the search bar (TJ, 2026-12-16): the bar is a
+   * row of the map's rather than a card hanging from a chip.
    */
-  chipColumn: 'flex flex-col gap-3 lg:gap-1',
+  chipColumn: 'flex flex-col gap-3',
 } as const
 
 /**
@@ -4075,7 +4075,10 @@ export const MENU_BROWSE = {
  * - `root`: the list, a step under the page's head.
  * - `box`: the field's frame round the search and the rows (TJ, 2026-12-16).
  *   Clipped rather than hidden, since a box that hides its overflow is a
- *   scroller to the sticky row inside it and would hold that row still.
+ *   scroller to the sticky row inside it and would hold that row still. Its
+ *   edge takes the mark while the search has the keyboard, as `FIELD`'s and
+ *   the Added box's do, rather than a ring round the bare input, which left
+ *   out the magnifier and stood over the caret (TJ, 2026-12-16).
  * - `top`, `glyph`, `input`: the search as the frame's first row, stuck to the
  *   page's top over the frame's own fill.
  * - `rows`: each under a rule, the first one's drawn on the search row's own.
@@ -4086,10 +4089,10 @@ export const MENU_BROWSE = {
  */
 export const BROWSE_IN_PLACE = {
   root: 'mt-4 flex-shrink-0',
-  box: `${FIELD_LOOK} overflow-clip`,
+  box: `${FIELD_LOOK} overflow-clip has-[input[type=text]:focus]:border-mark`,
   top: `sticky top-0 ${LAYER.base} ${RECESSED_FILL} flex items-center gap-2 border-b ${SURFACE_DIVIDER} pl-2.5`,
   glyph: 'flex-shrink-0 text-ink-soft',
-  input: `min-h-9 w-full min-w-0 bg-transparent pr-2.5 placeholder-ink-soft ${FOCUS_RING_INSET}`,
+  input: 'min-h-9 w-full min-w-0 bg-transparent pr-2.5 placeholder-ink-soft focus:outline-none',
   rows: '-mt-px',
   region:
     `${TEXT.control} flex min-h-9 w-full cursor-pointer items-center gap-1.5 border-t ${SURFACE_DIVIDER} px-2.5 ` +
