@@ -4247,7 +4247,7 @@ describe('the credit card', () => {
   })
 
   it('lifts over the player', () => {
-    expect(mapCss).toContain('margin-bottom: calc(10px + var(--map-credit-rise, 0px));')
+    expect(mapCss).toContain('margin-bottom: calc(var(--map-edge-inset) + var(--map-credit-rise, 0px));')
     expect(mapStageSource).toContain("'--map-credit-rise': ")
   })
 

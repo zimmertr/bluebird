@@ -513,7 +513,7 @@ describe('DestinationsSection', () => {
       expect(typeBoxes().map((b) => b.checked)).toEqual([true, true, false, false, true])
       rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 3, areaCount: 1, ...ticked })} />)
       expect(typeBoxes().some((b) => b.disabled)).toBe(false)
-      rerender(<DestinationsSection {...props({ ...ONE_AREA, ...ticked, areaTooLarge: true })} />)
+      rerender(<DestinationsSection {...props({ ...ONE_AREA, ...ticked, drawing: true, areaTooLarge: true })} />)
       expect(typeBoxes().every((b) => b.disabled)).toBe(true)
     })
 

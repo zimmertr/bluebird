@@ -86,10 +86,10 @@ describe('bothOpensWithRoom', () => {
   const desk = (availPx: number) => bothOpensWithRoom(availPx, 220, dockedMapFloorPx(2))
 
   it('opens on Both only where the table would rest above its floor', () => {
-    expect(dockedMapFloorPx(2)).toBe(434)
-    // 434 + 220 + 120: the chart takes its 220 and leaves the table its floor.
-    expect(desk(774)).toBe(false)
-    expect(desk(775)).toBe(true)
+    expect(dockedMapFloorPx(2)).toBe(438)
+    // 438 + 220 + 120: the chart takes its 220 and leaves the table its floor.
+    expect(desk(778)).toBe(false)
+    expect(desk(779)).toBe(true)
   })
 
   it('takes 1024x768 to Table and leaves 1280x800 and 1440x900 on Both', () => {
