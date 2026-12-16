@@ -12,6 +12,7 @@ import type { MapViewHandle } from './components/MapView'
 import AppDrawer from './components/AppDrawer'
 import SkipLink from './components/SkipLink'
 import MapStage from './components/MapStage'
+import type { SearchBoxHandle } from './components/SearchBox'
 import ResultsSheet from './components/ResultsSheet'
 import WelcomeModal from './components/WelcomeModal'
 import { rankedOver } from './metrics'
@@ -209,6 +210,12 @@ export default function App() {
   // The Destinations section is hovered, which glows every clickable
   // feature on the map: a press on one adds it, and no control says so.
   const [poisPointed, setPoisPointed] = useState(false)
+  // The map's search bar, held here so the panel's empty Destinations box can
+  // hand it the keyboard (record 0451). On a phone the bar takes the press
+  // over the Controls sheet's dim and shuts the sheet as it takes the
+  // keyboard, so the focus alone is the whole of it.
+  const searchBoxRef = useRef<SearchBoxHandle>(null)
+  const focusSearch = useCallback(() => searchBoxRef.current?.focus(), [])
   // The basemap style is failing to load: the map reports it and the panel's
   // messages say so (#580).
   const [basemapFailed, setBasemapFailed] = useState(false)
@@ -846,6 +853,7 @@ export default function App() {
       caps={caps}
       mapRef={mapRef}
       onPointAtMapPois={setPoisPointed}
+      onFocusSearch={focusSearch}
       onFramePlace={framePlace}
       messages={shownMessages}
       autoAnalyze={autoAnalyze}
@@ -938,6 +946,7 @@ export default function App() {
           maxPolygonPoints={caps.maxPolygonPoints}
           lowerSheetFirst={resultsView.lowerSheetFirst}
           raiseSheetThen={resultsView.raiseSheetThen}
+          searchBoxRef={searchBoxRef}
         />
 
         <ResultsSheet

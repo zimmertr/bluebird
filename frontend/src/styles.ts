@@ -3650,6 +3650,17 @@ export const COORD_BOX = {
  */
 export const DESTINATION_FIELD = {
   frame: `${FIELD_LOOK} p-1.5`,
+  /**
+   * The box before anything is added (TJ, 2026-12-16; record 0451): the
+   * frame at one chip row's height, 38px, holding the hint in the
+   * placeholder ink where the first chip's name will stand (the frame's 6px
+   * and a chip's 8px), so the first one added lands in a box already there.
+   * A press puts the keyboard in the map's search bar, since the box looks
+   * like a field and the search is where a name is typed. The field's look
+   * without `TEXT.control`'s ink, which would compete with the placeholder's
+   * by stylesheet order.
+   */
+  empty: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} flex min-h-[38px] w-full cursor-text items-center px-3.5 py-1.5 text-left text-xs text-ink-soft ${FOCUS_RING}`,
   chips: 'flex flex-wrap gap-1.5',
   glyph: 'mr-1.5 inline-block flex-shrink-0 align-[-1px]',
   /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
@@ -3670,8 +3681,6 @@ export const DESTINATION_FIELD = {
  *   no kind itself (TJ, 2026-12-16). The elbow runs from the foot of the row
  *   over it, across the gap between the two, to the middle of its own, so it
  *   holds at a finger's row height and at a mouse's.
- * - `empty`: what stands under `Added` before anything is, the height of one
- *   row of it at either width, 36px inside its 1px edges.
  */
 const SUB_ELBOW =
   'relative w-2.5 flex-shrink-0 self-stretch before:absolute before:inset-x-0 before:bottom-1/2 ' +
@@ -3680,7 +3689,6 @@ export const DESTINATION_PART = {
   block: 'mt-3 flex-shrink-0 max-lg:mt-4',
   head: 'mb-1.5 flex items-center justify-between gap-2',
   clear: `${CONTROL_SIZE} ${LINK_ACTION} ${FOCUS_RING} -my-1 -mr-1 px-1 py-1 cursor-pointer`,
-  empty: 'flex min-h-[38px] items-center',
   sub: { desk: 'mt-1.5 flex items-center gap-1.5 pl-[7px]', phone: 'mt-2 flex items-center gap-1.5 pl-4' },
   elbow: { desk: `${SUB_ELBOW} before:-top-1.5`, phone: `${SUB_ELBOW} before:-top-2` },
 } as const
@@ -3726,6 +3734,8 @@ export const DESTINATION_ADD = {
 const DESTINATION_ROW_FACE = 'flex min-w-0 flex-1 items-center gap-2 self-stretch text-left'
 export const DESTINATION_ROWS = {
   box: `${FIELD_LOOK} divide-y divide-rule px-1.5`,
+  /** The box before anything is added, as `DESTINATION_FIELD.empty` is: one row's height, the hint where a row's name stands. */
+  empty: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} flex min-h-[38px] w-full cursor-text items-center px-3 py-1.5 text-left text-xs text-ink-soft ${FOCUS_RING}`,
   row: 'flex min-h-9 items-center gap-2 px-1.5',
   press: `${DESTINATION_ROW_FACE} cursor-pointer ${FOCUS_RING_INSET}`,
   face: DESTINATION_ROW_FACE,

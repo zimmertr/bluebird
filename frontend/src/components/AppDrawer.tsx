@@ -117,6 +117,8 @@ interface AppDrawerProps {
   mapRef: RefObject<MapViewHandle | null>
   /** The Destinations hint line is hovered: the map's clickable features wear a cue. */
   onPointAtMapPois: (on: boolean) => void
+  /** A press on the empty box of what is added: the keyboard goes to the map's search bar. */
+  onFocusSearch: () => void
   /** A place picked in the panel's search, which stands there at a desk alone (record 0355). */
   /** A place's chip: the camera goes to it. */
   onFramePlace: (place: Place) => void
@@ -166,6 +168,7 @@ export default function AppDrawer({
   caps,
   mapRef,
   onPointAtMapPois,
+  onFocusSearch,
   onFramePlace,
   messages,
   autoAnalyze,
@@ -232,6 +235,7 @@ export default function AppDrawer({
         onCancelDrawing: drawMode.handleCancelDrawing,
         draftAreaKm2: destinationInputs.draftAreaKm2,
         onPointAtMapPois,
+        onFocusSearch,
         destinationTypes: destinationInputs.destinationTypes,
         setDestinationTypes: destinationInputs.setDestinationTypes,
         includeUnnamedPeaks: destinationInputs.includeUnnamedPeaks,

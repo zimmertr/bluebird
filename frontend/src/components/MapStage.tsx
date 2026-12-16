@@ -169,6 +169,8 @@ export interface MapStageProps {
    * how a tap on the map that opens a card gives it room, as a row's press does.
    */
   lowerSheetFirst: (then: () => void) => void
+  /** The search bar, which App holds so the panel's empty Destinations box can hand it the keyboard. */
+  searchBoxRef: RefObject<SearchBoxHandle | null>
   /**
    * Raises a phone's folded results sheet, then does what it is handed
    * (`useRowFocus`): how Add to analysis shows the row it adds (record 0392).
@@ -221,8 +223,8 @@ export default function MapStage({
   maxPolygonPoints,
   lowerSheetFirst,
   raiseSheetThen,
+  searchBoxRef,
 }: MapStageProps) {
-  const searchBoxRef = useRef<SearchBoxHandle>(null)
   // The slots on a phone's foot, which the map stands its own buttons in
   // (#696; record 0433). State rather than a ref, so the map hears a slot
   // arrive and go; at a desk there are none, and the buttons stand in the

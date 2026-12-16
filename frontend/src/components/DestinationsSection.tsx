@@ -121,6 +121,9 @@ export interface DestinationsSectionProps {
   // clickable places: the map is a way in that has no control here, so the
   // cue shows where it is (PR 1048, where the whole section set it off).
   onPointAtMapPois: (on: boolean) => void
+  // A press on the empty box of what is added: the keyboard goes to the
+  // map's search bar, where a name is typed (record 0451).
+  onFocusSearch: () => void
   // A set: the areas can look for several kinds at once, and none checked
   // means they discover nothing.
   destinationTypes: DiscoveryType[]
@@ -200,6 +203,7 @@ export default function DestinationsSection({
   draftAreaKm2,
   maxAreaKm2,
   onPointAtMapPois,
+  onFocusSearch,
   destinationTypes,
   setDestinationTypes,
   includeUnnamedPeaks,
@@ -622,13 +626,15 @@ export default function DestinationsSection({
       </button>
     ),
     nothingAdded ? (
-      <p
-        className={`${TEXT.helper} ${DESTINATION_PART.empty}`}
+      <button
+        type="button"
+        className={phone ? DESTINATION_ROWS.empty : DESTINATION_FIELD.empty}
+        onClick={onFocusSearch}
         onMouseEnter={() => onPointAtMapPois(true)}
         onMouseLeave={() => onPointAtMapPois(false)}
       >
         Add by list, area, coordinates, search, or select from the map.
-      </p>
+      </button>
     ) : phone ? (
       <div className={DESTINATION_ROWS.box}>{chips}</div>
     ) : (

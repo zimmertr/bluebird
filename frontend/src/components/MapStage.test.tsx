@@ -225,6 +225,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     maxPolygonPoints: MAX_POLYGON_POINTS,
     lowerSheetFirst: LOWER_SHEET_FIRST,
     raiseSheetThen: RAISE_SHEET_THEN,
+    searchBoxRef: createRef(),
     onOpenControls: NOOP,
     controlsSummary: { window: 'Current', model: 'NOAA GFS', more: '' },
     messages: MESSAGES,

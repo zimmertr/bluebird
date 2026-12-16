@@ -38,6 +38,7 @@ function props(over: Partial<Props> = {}): Props {
     draftAreaKm2: null,
     maxAreaKm2: 100_000,
     onPointAtMapPois: noop,
+    onFocusSearch: noop,
     destinationTypes: ['peak'],
     setDestinationTypes: noop,
     includeUnnamedPeaks: false,
@@ -95,23 +96,24 @@ describe('DestinationsSection', () => {
   describe('the three ways to add', () => {
     // Each is its word alone, List, Area and Coordinates (TJ, 2026-12-11),
     // before anything is added and after (PR 1048), its name holding that
-    // word, and the hint line stands under them until something is.
-    it('offers List, Area and Coordinates, with the hint line until anything is added', () => {
+    // word, and the empty box holds the hint until something is added in its
+    // place (record 0451).
+    it('offers List, Area and Coordinates, with the hint in the empty box until anything is added', () => {
       const hint = 'Add by list, area, coordinates, search, or select from the map.'
       const faces = () => [byList().textContent, byArea().textContent, byCoordinates().textContent]
       const { rerender } = render(<DestinationsSection {...props()} />)
       expect(faces()).toEqual(['List', 'Area', 'Coordinates'])
       expect(byCoordinates().parentElement!.className).toBe(DESTINATION_ADD.row)
-      expect(screen.getByText(hint).className).toContain(DESTINATION_PART.empty)
+      expect(screen.getByRole('button', { name: hint }).className).toBe(DESTINATION_FIELD.empty)
       expect(screen.getByRole('heading', { name: 'Added' })).toBeTruthy()
       rerender(<DestinationsSection {...props(ONE_AREA)} />)
       expect(faces()).toEqual(['List', 'Area', 'Coordinates'])
       expect(screen.queryByText(hint)).toBeNull()
     })
 
-    // The hint line alone glows the map's places (PR 1048, where the whole
-    // section did), and the glow goes with the line.
-    it('glows the map\'s places while the hint line is hovered, and only then', async () => {
+    // The empty box alone glows the map's places (PR 1048, where the whole
+    // section did), and the glow goes with it.
+    it('glows the map\'s places while the empty box is hovered, and only then', async () => {
       const onPointAtMapPois = vi.fn()
       const { user, rerender } = render(<DestinationsSection {...props({ onPointAtMapPois })} />)
       await user.hover(byList())
@@ -120,6 +122,15 @@ describe('DestinationsSection', () => {
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
       rerender(<DestinationsSection {...props({ onPointAtMapPois, places: [place()] })} />)
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
+    })
+
+    // It looks like a field, and the map's search bar is where a name is
+    // typed, so a press hands the search the keyboard (TJ, 2026-12-16).
+    it('hands the map\'s search the keyboard from the empty box', async () => {
+      const onFocusSearch = vi.fn()
+      const { user } = render(<DestinationsSection {...props({ onFocusSearch })} />)
+      await user.click(screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or select from the map.' }))
+      expect(onFocusSearch).toHaveBeenCalledOnce()
     })
 
     // Each opens its part under its own name and closes it on the next press
@@ -605,11 +616,15 @@ describe('DestinationsSection', () => {
     })
 
     // With nothing added, the desk's line and the desk's cue (TJ, 2026-12-15).
-    it('says where a destination comes from while nothing is added, and glows the map from the line', async () => {
+    it('says where a destination comes from while nothing is added, and glows the map from the box', async () => {
       const onPointAtMapPois = vi.fn()
-      const { user } = render(phone({ onPointAtMapPois }))
-      const hint = screen.getByText('Add by list, area, coordinates, search, or select from the map.')
+      const onFocusSearch = vi.fn()
+      const { user } = render(phone({ onPointAtMapPois, onFocusSearch }))
+      const hint = screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or select from the map.' })
+      expect(hint.className).toBe(DESTINATION_ROWS.empty)
       expect(follows(screen.getByRole('heading', { name: 'Added' }), hint)).toBe(true)
+      await user.click(hint)
+      expect(onFocusSearch).toHaveBeenCalledOnce()
       await user.hover(hint)
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
       await user.unhover(hint)
