@@ -58,12 +58,13 @@ for (const width of [360, 390, 430]) {
     near(open.card.bottom, folded.info.top - 8)
     expect(open.card.top).toBeGreaterThan(open.map.top + 104)
     expect(open.card.right).toBeLessThanOrEqual(open.locate.left - 8)
-    // One credit a line, a © only where its provider asks, none cut by the card.
-    expect(open.lines.map((l) => l.text).sort()).toEqual([
+    // One credit a line, a © only where its provider asks, in alphabetical
+    // order with the © set aside, none cut by the card.
+    expect(open.lines.map((l) => l.text)).toEqual([
       'MapLibre',
+      '© Mapterhorn',
       'Open-Meteo.com',
       'OpenFreeMap',
-      '© Mapterhorn',
       '© OpenMapTiles',
       '© OpenStreetMap contributors',
     ])

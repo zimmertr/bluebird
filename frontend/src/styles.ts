@@ -1857,13 +1857,17 @@ export const CHART_CARD = {
  * 74.7 + 8 + 74.1 = 156.8px of content, so 176.8px with the 20px of side
  * padding a card carries. The countdown switches to minutes past 99s, so that
  * row's widest case is bounded. 184 left 7.2px; at 176 (`w-44`) the wait line
- * wraps. 224 since #799, whose fire activity key is one line like Smoke's:
+ * wraps. 224 from #799, whose fire activity key is one line like Smoke's:
  * the name, "Fire activity (FIRMS)", and three 16px starburst chips, 109.4 +
  * 8 + 52 = 169.4px of content, 189.4px with the padding (measured 2026-10-29
  * in the browser suite's Chromium, whose sans is wider than macOS's, so the
- * number errs wide). 184 would not hold it; 224 leaves 34.6px, and the card
- * keeps that width because the maintainer fixed it there on 2026-10-29.
- * Re-measure before lengthening a line in it.
+ * number errs wide). 184 would not hold it.
+ *
+ * Since the providers left its lines for the credits card (record 0453) it is
+ * the chip row's width (`--map-row`, `MAP_ROWS.stack`), so its right edge is
+ * Layers' (TJ, 2026-12-16; record 0452): 205.5px at a desk, which leaves the
+ * fire activity key 16.1px, and with every layer on no line wraps (measured
+ * on the preview, 2026-12-16). Re-measure before lengthening a line in it.
  *
  * ## The Layers menu, `menu`
  *
@@ -1881,7 +1885,7 @@ export const CHART_CARD = {
  * became the pill and the buttons became chips at both widths.
  */
 export const CHIP_CARD_W = {
-  key: 'w-56',
+  key: 'w-(--map-row)',
   menu: 'w-max min-w-full',
 } as const
 
@@ -1997,16 +2001,20 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
 export const MAP_ROWS = {
   stack:
     `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none ` +
-    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-chip:calc((var(--map-lead)_-_6px)/2)] ' +
-    '[--map-run:calc(392px_-_var(--map-lead)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-lead)_-_6px)]',
+    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
+    '[--map-chip:calc((var(--map-row)_-_6px)/2)] ' +
+    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)]',
   /**
    * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
    * new window or model never moves the field beside it. Not while the
-   * search folds it to its ☰. `stack` publishes the width, and Legend and
-   * Layers are half of it each, less the 6px between them (`CHIP_FACE`), so
-   * the two end where it does. Analyze with its count takes the rest of the
-   * pill's width (`--map-run`, `ANALYZE_SPLIT`), under the search field, so
-   * the two rows share both edges and the split (TJ, 2026-12-16).
+   * search folds it to its ☰. `stack` publishes the width, and the chip row
+   * under it (`--map-row`) ends 2.5px short of it, so the 6px between Layers
+   * and Analyze is centred on the pill's rule, which stands a pixel wide at
+   * the button's edge (`MAP_PILL_RULE`; TJ, 2026-12-16). Legend and Layers
+   * are half of that row each, less the 6px between them (`CHIP_FACE`).
+   * Analyze with its count takes the rest of the pill's width (`--map-run`,
+   * `ANALYZE_SPLIT`), under the search field, so the two rows share both
+   * edges and the split (TJ, 2026-12-16).
    *
    * A desk's 208px is the pill's 392 less what the field needs beside it: the
    * rule, the magnifier, the whole placeholder (`MAP_PILL_ROOM`) and the

@@ -1710,11 +1710,14 @@ describe('shared recipes', () => {
   it('gives the legend card its width and the Layers menu its content\'s', () => {
     const MEASURED = { fireKey: 169.4, waitLine: 156.8, layersMenu: 128.7, reachValue: 16 + 39.4 }
     const pad = 2 * stepPx(MAP_CHIP_MENU, 'px')
-    expect(CHIP_CARD_W.key).toBe('w-56')
-    expect(stepPx(CHIP_CARD_W.key, 'w')).toBeGreaterThanOrEqual(Math.max(MEASURED.fireKey, MEASURED.waitLine) + pad)
+    // The chip row's width, so its right edge is Layers' (record 0452).
+    expect(CHIP_CARD_W.key).toBe('w-(--map-row)')
+    expect(MAP_ROWS.stack).toContain('[--map-row:calc(var(--map-lead)_-_2.5px)]')
+    const row = Number(MAP_ROWS.stack.match(/\[--map-lead:(\d+)px\]/)![1]) - 2.5
+    expect(row).toBeGreaterThanOrEqual(Math.max(MEASURED.fireKey, MEASURED.waitLine) + pad)
     // As wide as its widest row and never narrower than its chip.
     expect(CHIP_CARD_W.menu).toBe('w-max min-w-full')
-    expect(MEASURED.layersMenu).toBeLessThan(stepPx(CHIP_CARD_W.key, 'w'))
+    expect(MEASURED.layersMenu).toBeLessThan(row)
     // The coverage slider stands on the opacity sliders' column, at their
     // sizes, its value alone with room to spare.
     expect(stepPx(LAYER_ROW.slider, 'w') - MEASURED.reachValue).toBeGreaterThanOrEqual(8)
@@ -4901,19 +4904,25 @@ describe('the one menu', () => {
     const phone = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(100cqw_-_(\d+)px\)\)\]/)!
     expect(Number(phone[2])).toBe(2 * MAP_EDGE_INSET_PX + beside(40 * 4))
     expect(words(MAP_ROWS.leadButton)).toEqual(['w-(--map-lead)', 'flex-shrink-0'])
-    // Legend and Layers are half of it each, less their gap, so the two end
-    // where it does, and Analyze with its count takes the rest of the pill's
-    // width, so it ends where the pill does (TJ, 2026-12-16).
+    // The chip row ends where the gap between Layers and Analyze is centred
+    // on the pill's 1px rule, which stands at the button's edge (TJ,
+    // 2026-12-16): half the rule past the edge, less half the gap.
     const gap = stepPx(MAP_ROWS.chips, 'gap')
-    expect(MAP_ROWS.stack).toContain(`[--map-chip:calc((var(--map-lead)_-_${gap}px)/2)]`)
+    const shortBy = gap / 2 - 1 / 2
+    expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', '-ml-2']))
+    expect(MAP_ROWS.stack).toContain(`[--map-row:calc(var(--map-lead)_-_${shortBy}px)]`)
+    // Legend and Layers are half of that row each, less their gap, and
+    // Analyze with its count takes the rest of the pill's width, so it ends
+    // where the pill does (TJ, 2026-12-16).
+    expect(MAP_ROWS.stack).toContain(`[--map-chip:calc((var(--map-row)_-_${gap}px)/2)]`)
     expect(words(MENU_TRIGGER.chip)).toEqual(expect.arrayContaining(['w-(--map-chip)', 'justify-center', 'max-lg:px-0']))
-    expect(MAP_ROWS.stack).toContain(`[--map-run:calc(${DESK_CARD_W_PX}px_-_var(--map-lead)_-_${gap}px)]`)
-    expect(MAP_ROWS.stack).toContain(`max-lg:[--map-run:calc(100cqw_-_${2 * MAP_EDGE_INSET_PX}px_-_var(--map-lead)_-_${gap}px)]`)
+    expect(MAP_ROWS.stack).toContain(`[--map-run:calc(${DESK_CARD_W_PX}px_-_var(--map-row)_-_${gap}px)]`)
+    expect(MAP_ROWS.stack).toContain(`max-lg:[--map-run:calc(100cqw_-_${2 * MAP_EDGE_INSET_PX}px_-_var(--map-row)_-_${gap}px)]`)
     expect(words(ANALYZE_SPLIT.shell)).toContain('w-(--map-run)')
-    // A desk's run is 178px, room for `Analyzing…` and a two-digit count.
-    expect(DESK_CARD_W_PX - lead - gap).toBe(178)
+    // A desk's run is 180.5px, room for `Analyzing…` and a two-digit count.
+    expect(DESK_CARD_W_PX - (lead - shortBy) - gap).toBe(180.5)
     // At 360px a phone's half holds `Legend` at 14px, 48px, inside its edges.
-    expect((360 - Number(phone[2]) - 6) / 2 - 2).toBeGreaterThanOrEqual(48)
+    expect((360 - Number(phone[2]) - shortBy - 6) / 2 - 2).toBeGreaterThanOrEqual(48)
     expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
     // Lit, the rule keeps its box, so the field never moves.
     expect(words(MAP_PILL_RULE.lit).filter((w) => w !== 'invisible')).toEqual(words(MAP_PILL_RULE.rest).filter((w) => w !== 'bg-edge'))

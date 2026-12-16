@@ -244,20 +244,14 @@ export default function DestinationsSection({
   const { starred, toggleStar } = useStarredLists(LIST_IDS)
   const unread = csvBlank ? 0 : unreadLines(customCsv).filter(Boolean).length
 
-  // Opening the coordinates is the one press that moves the keyboard: the
-  // reader just asked to type. The box mounts in the commit the press causes,
-  // so the keyboard moves once it is drawn; a box already open takes it at once.
-  const focusBoxRef = useRef(false)
+  // Opening the coordinates shows the box and leaves the keyboard where it
+  // is, as Area shows its part without drawing: on a phone a focused box
+  // raises the keyboard over the part the reader just opened (record 0451).
+  // Their chip on a box already open brings it into view instead.
   const openCoordinates = () => {
-    if (csvBoxRef.current) return csvBoxRef.current.focus()
+    if (csvBoxRef.current) return csvBoxRef.current.scrollIntoView({ block: 'nearest' })
     setCoordinatesOpen(true)
-    focusBoxRef.current = true
   }
-  useLayoutEffect(() => {
-    if (!focusBoxRef.current || !csvBoxRef.current) return
-    focusBoxRef.current = false
-    csvBoxRef.current.focus()
-  })
 
   const chipCount = areas.length + presetLists.ids.length + places.length + (csvBlank ? 0 : 1)
   const nothingAdded = chipCount === 0
@@ -633,7 +627,7 @@ export default function DestinationsSection({
         onMouseEnter={() => onPointAtMapPois(true)}
         onMouseLeave={() => onPointAtMapPois(false)}
       >
-        Search by name, or select a destination from the map.
+        Add by list, area, coordinates, search, or select from the map.
       </p>
     ) : phone ? (
       <div className={DESTINATION_ROWS.box}>{chips}</div>

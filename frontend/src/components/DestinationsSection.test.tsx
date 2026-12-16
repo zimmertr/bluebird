@@ -97,7 +97,7 @@ describe('DestinationsSection', () => {
     // before anything is added and after (PR 1048), its name holding that
     // word, and the hint line stands under them until something is.
     it('offers List, Area and Coordinates, with the hint line until anything is added', () => {
-      const hint = 'Search by name, or select a destination from the map.'
+      const hint = 'Add by list, area, coordinates, search, or select from the map.'
       const faces = () => [byList().textContent, byArea().textContent, byCoordinates().textContent]
       const { rerender } = render(<DestinationsSection {...props()} />)
       expect(faces()).toEqual(['List', 'Area', 'Coordinates'])
@@ -116,7 +116,7 @@ describe('DestinationsSection', () => {
       const { user, rerender } = render(<DestinationsSection {...props({ onPointAtMapPois })} />)
       await user.hover(byList())
       expect(onPointAtMapPois).not.toHaveBeenCalledWith(true)
-      await user.hover(screen.getByText('Search by name, or select a destination from the map.'))
+      await user.hover(screen.getByText('Add by list, area, coordinates, search, or select from the map.'))
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
       rerender(<DestinationsSection {...props({ onPointAtMapPois, places: [place()] })} />)
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
@@ -268,13 +268,21 @@ describe('DestinationsSection', () => {
     })
 
     // A closed box is still part of the analysis, so its chip stands and opens
-    // it again.
+    // it again, and on an open box brings it into view, the keyboard staying
+    // where it was (record 0451).
     it('opens the coordinates from their chip', async () => {
+      const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
       const { user } = render(<DestinationsSection {...props({ customCsv: '1,2', parsedCount: 1 })} />)
       await user.click(byCoordinates())
       expect(noBox()).toBe(true)
-      await user.click(screen.getByRole('button', { name: 'Coordinates 1' }))
-      expect(document.activeElement).toBe(coordinates())
+      const chip = screen.getByRole('button', { name: 'Coordinates 1' })
+      await user.click(chip)
+      expect(document.activeElement).toBe(chip)
+      expect(scrolled).not.toHaveBeenCalled()
+      await user.click(chip)
+      expect(scrolled.mock.contexts).toEqual([coordinates()])
+      expect(document.activeElement).toBe(chip)
+      scrolled.mockRestore()
     })
 
     // Clear all stands beside Added once there are two chips, and takes every
@@ -600,7 +608,7 @@ describe('DestinationsSection', () => {
     it('says where a destination comes from while nothing is added, and glows the map from the line', async () => {
       const onPointAtMapPois = vi.fn()
       const { user } = render(phone({ onPointAtMapPois }))
-      const hint = screen.getByText('Search by name, or select a destination from the map.')
+      const hint = screen.getByText('Add by list, area, coordinates, search, or select from the map.')
       expect(follows(screen.getByRole('heading', { name: 'Added' }), hint)).toBe(true)
       await user.hover(hint)
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
@@ -615,7 +623,8 @@ describe('DestinationsSection', () => {
       const { user, rerender } = render(phone({ setCustomCsv }))
       expect(noBox()).toBe(true)
       await openBox(user)
-      expect(document.activeElement).toBe(coordinates())
+      // Shown, with the keyboard left on the button, so a phone raises none.
+      expect(document.activeElement).toBe(byCoordinates())
       rerender(phone({ ...added, setCustomCsv, customCsv: '1,2,Mine', parsedCount: 1 }))
       const heading = screen.getByRole('heading', { name: 'Added' })
       expect(follows(heading, coordinates())).toBe(true)
@@ -681,12 +690,15 @@ describe('DestinationsSection', () => {
   describe('the coordinates box', () => {
     afterEach(() => vi.restoreAllMocks())
 
-    it('opens an empty box on Coordinates and hands it the keyboard', async () => {
+    // As Area shows its part without drawing, Coordinates shows the box and
+    // leaves the keyboard on the button (record 0451).
+    it('opens an empty box on Coordinates and leaves the keyboard where it was', async () => {
       const setCustomCsv = vi.fn()
       const { user } = render(<DestinationsSection {...props({ setCustomCsv })} />)
       expect(noBox()).toBe(true)
       await openBox(user)
-      expect(document.activeElement).toBe(coordinates())
+      expect(coordinates()).toBeTruthy()
+      expect(document.activeElement).toBe(byCoordinates())
       // Nothing to clear yet.
       expect(screen.queryByRole('button', { name: 'Clear all coordinates' })).toBeNull()
       expect(setCustomCsv).not.toHaveBeenCalled()

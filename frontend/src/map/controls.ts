@@ -29,7 +29,7 @@ import type * as maplibregl from 'maplibre-gl'
 import { DISABLED, MAP_CREDIT, MAP_ROUND_BUTTON, MAP_TERRAIN_BUTTON, MAP_ZOOM_PAIR } from '../styles'
 import { logoUrl } from '../logo'
 import { creditLink } from '../utils/creditLink'
-import { wireCreditCard } from './creditCard'
+import { keepCreditsSorted, wireCreditCard } from './creditCard'
 
 /** The controls `MapView` stands in slots: on a phone's results sheet and in a desk's corner. */
 export interface MapControls {
@@ -289,8 +289,8 @@ export function creditMark(doc: Document): HTMLElement {
  * first visit opens on, carries it (`WelcomeModal`, record 0432).
  */
 export function addAttribution(map: maplibregl.Map): AttributionControl {
-  // The library draws these two before the sources' credits, so the card
-  // reads MapLibre, then Open-Meteo, then the basemap's.
+  // The library orders every credit by the length of its markup;
+  // `keepCreditsSorted` puts them in alphabetical order on the card.
   const control = new AttributionControl({
     compact: true,
     customAttribution: [MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION],
@@ -316,6 +316,7 @@ export function addAttribution(map: maplibregl.Map): AttributionControl {
     dress(card, MAP_CREDIT.card)
     card.append(creditMark(doc), inner)
     control._container.prepend(card)
+    keepCreditsSorted(inner)
   }
   // The library adds a compact attribution OPEN and folds it on the first
   // drag (maplibre-gl 6.8, `_updateCompact` and `_updateCompactMinimize`

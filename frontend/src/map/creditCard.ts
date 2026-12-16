@@ -40,3 +40,29 @@ export function wireCreditCard(card: HTMLElement, button: HTMLElement): void {
     button.focus({ preventScroll: true })
   })
 }
+
+/** A credit's words as the card orders them, a leading © set aside. */
+export function creditKey(words: string): string {
+  return words.replace(/^©\s*/, '').trim()
+}
+
+/**
+ * Keeps the credits in alphabetical order, a © set aside (TJ, 2026-12-16;
+ * record 0453), so a reader finds a provider where they would look for it.
+ * The library orders them by the length of their markup and writes the line
+ * again whenever a layer's credit comes or goes, so the order is put back
+ * after every rewrite. Putting it back is itself a change the observer sees,
+ * and finds the links already in order.
+ */
+export function keepCreditsSorted(inner: HTMLElement): void {
+  const sort = () => {
+    const links = [...inner.querySelectorAll('a')]
+    const sorted = [...links].sort((a, b) =>
+      creditKey(a.textContent ?? '').localeCompare(creditKey(b.textContent ?? ''), 'en', { sensitivity: 'base' }),
+    )
+    if (sorted.every((link, n) => link === links[n])) return
+    inner.append(...sorted)
+  }
+  sort()
+  new MutationObserver(sort).observe(inner, { childList: true })
+}

@@ -2,8 +2,9 @@ import { test, expect, FIRE_DETECTION } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The fire activity key (#799) is one line like Smoke's: the layer's name and
-// three starburst icons, 12, 24 and 48 drawn on them, side by side. The chip menus are
-// 224px wide so the line holds, and a phone's Legend sheet is wider still.
+// three starburst icons, 12, 24 and 48 drawn on them, side by side. A desk's
+// legend card is the chip row's 205.5px, which holds the line, and a phone's
+// Legend sheet is wider still.
 // One row means the three chips' boxes share a top.
 async function chipTops(page: Page) {
   // The section's line: its name and the three chips beside it, which the

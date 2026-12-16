@@ -93,9 +93,9 @@ vi.mock('maplibre-gl', () => {
   }
 })
 
-// The card's ways shut are its own suite's (`creditCard.test.tsx`).
-const { wireCreditCard } = vi.hoisted(() => ({ wireCreditCard: vi.fn() }))
-vi.mock('./creditCard', () => ({ wireCreditCard }))
+// The card's ways shut and its order are its own suite's (`creditCard.test.tsx`).
+const { wireCreditCard, keepCreditsSorted } = vi.hoisted(() => ({ wireCreditCard: vi.fn(), keepCreditsSorted: vi.fn() }))
+vi.mock('./creditCard', () => ({ wireCreditCard, keepCreditsSorted }))
 
 import type * as maplibregl from 'maplibre-gl'
 import {
@@ -261,10 +261,12 @@ describe('addAttribution', () => {
   // Folded behind the (i) beside the scale, at a desk as on a phone (record 0445).
   it('credits MapLibre and Open-Meteo, folded on add beside the scale', () => {
     wireCreditCard.mockClear()
+    keepCreditsSorted.mockClear()
     const { control, added, removed } = add()
     expect(control.options).toEqual({ customAttribution: [MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION], compact: true })
-    // The opened card folds at a press elsewhere.
+    // The opened card folds at a press elsewhere, and keeps its credits in order.
     expect(wireCreditCard.mock.calls).toEqual([[control._container, control._compactButton]])
+    expect(keepCreditsSorted.mock.calls).toEqual([[control._innerContainer]])
     expect(added.map(([, , at]) => at)).toEqual(['bottom-left'])
     expect(removed).toEqual(['maplibregl-compact-show'])
   })
