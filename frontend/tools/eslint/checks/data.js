@@ -162,13 +162,19 @@ export const DATA = [
     name: 'panel-limit-props',
     files: ['src/components/ControlPanel.tsx'],
     require: [
-      { selector: member('maxAreaKm2', 'TSNumberKeyword'), message: 'The panel takes maxAreaKm2 as a number prop.' },
       { selector: member('archiveDays', 'TSNumberKeyword'), message: 'The panel takes archiveDays as a number prop.' },
       {
         selector: member('aqiForecastDays', 'TSNumberKeyword'),
         message: 'The panel takes aqiForecastDays as a number prop.',
       },
     ],
+  },
+  {
+    // The area cap reaches the draw bar, which names it past an oversized
+    // ring (record 0455), as a prop for the same reason.
+    name: 'draw-bar-limit-prop',
+    files: ['src/components/MapDrawBar.tsx'],
+    require: [{ selector: member('maxAreaKm2', 'TSNumberKeyword'), message: 'The draw bar takes maxAreaKm2 as a number prop.' }],
   },
   {
     // The panel's messages read the same limits off the state App hands them
