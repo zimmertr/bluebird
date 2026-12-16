@@ -47,6 +47,42 @@ describe('mountCloudSea', () => {
   })
   const settle = () => new Promise((resolve) => setTimeout(resolve))
 
+  // Firefox leaves raw pixels unmultiplied unless it is told, and MapLibre then
+  // adds a translucent tile's colour to the map whole, which drew the deck
+  // white at any opacity (TJ, 2026-12-15).
+  it('hands MapLibre tiles whose colour is multiplied by their alpha', async () => {
+    const createImageBitmap = vi.fn(async (..._args: unknown[]) => 'bitmap')
+    vi.stubGlobal('createImageBitmap', createImageBitmap)
+    vi.stubGlobal(
+      'ImageData',
+      class {
+        constructor(
+          readonly data: Uint8ClampedArray,
+          readonly width: number,
+          readonly height: number,
+        ) {}
+      },
+    )
+    try {
+      // A module of its own, since the scheme is registered once for the page.
+      vi.resetModules()
+      const fresh = await import('./cloudSea')
+      const layer = fresh.mountCloudSea(stubMap({ layers: [] }).map, async () => demOf(async () => flat(900)))
+      layer.update([RAINIER])
+      await settle()
+      const load = addProtocol.mock.calls[0][1] as (r: { url: string }, a: AbortController) => Promise<{ data: unknown }>
+      for (const at of ['10/165/360', '10/200/360']) {
+        expect(await load({ url: `${CLOUD_SCHEME}://${at}?v=0` }, new AbortController())).toEqual({ data: 'bitmap' })
+      }
+      expect(createImageBitmap.mock.calls.map((c) => [(c[0] as ImageData).width, c[1]])).toEqual([
+        [256, { premultiplyAlpha: 'premultiply' }],
+        [1, { premultiplyAlpha: 'premultiply' }],
+      ])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('loads no elevation and adds no layer until it is handed a field', async () => {
     const stub = stubMap({ layers: ['forecast-grid-fill'] })
     const demTiles = vi.fn(async () => demOf(async () => flat(900)))

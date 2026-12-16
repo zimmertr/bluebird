@@ -172,8 +172,7 @@ function props(over: Over = {}): Props {
 }
 
 // The panel under the hook that feeds it, and a desk's Analyze beside it on
-// the map, wired as App and the map's rows wire them. A phone's Analyze is the
-// map's foot, which is not this suite's.
+// the map, wired as App and the map's rows wire them.
 function Panel(over: Over) {
   const messages = usePanelMessages(state(over))
   return (
@@ -181,7 +180,6 @@ function Panel(over: Over) {
       <ControlPanel {...props(over)} messages={messages} />
       {!over.phone && (
         <AnalyzeSplit
-          size="chip"
           analyzeEnabled={messages.analyzeEnabled}
           word={over.actionWord ?? 'Analyze'}
           onAnalyze={over.onAnalyze ?? (() => {})}

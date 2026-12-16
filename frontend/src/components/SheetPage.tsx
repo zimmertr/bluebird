@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, type PointerEvent, type ReactNode } from 'react'
+import { createContext, useEffect, useId, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialog } from '../hooks/useDialog'
 import { BOTTOM_SHEET, CONTROLS_SHEET, SHEET_PAGE } from '../styles'

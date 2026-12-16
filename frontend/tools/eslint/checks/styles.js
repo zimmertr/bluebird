@@ -149,7 +149,7 @@ const PANEL = {
 }
 // The panel's messages (record 0377): the list the Analyze split's count
 // opens, the split with the one live region inside it, and the phone's foot,
-// which places the split.
+// which held the split until it joined the chip row (record 0448).
 const MESSAGES = {
   list: 'src/components/MessageList.tsx',
   split: 'src/components/AnalyzeSplit.tsx',
@@ -343,7 +343,7 @@ export const STYLES = [
     // styles.test.ts holds to it. A menu file that reaches for the helper's
     // type itself is where the two would part again.
     name: 'style-menu-description',
-    files: ['src/components/Menu.tsx', 'src/components/ModelPicker.tsx'],
+    files: ['src/components/BrowseList.tsx', 'src/components/ModelPicker.tsx'],
     require: [
       {
         selector: `${role('MENU_BROWSE')}[property.name="description"], ${role('MODEL_ROW')}[property.name="description"]`,
@@ -461,7 +461,7 @@ export const STYLES = [
     // how a disclosure says which state it is in.
     name: 'style-menu-trigger',
     files: SOURCES,
-    ignores: [...TESTS, 'src/components/Menu.tsx', MESSAGES.split, 'src/components/PanelSection.tsx'],
+    ignores: [...TESTS, 'src/components/Menu.tsx', 'src/components/BrowseList.tsx', MESSAGES.split, 'src/components/PanelSection.tsx'],
     probe: 'src/components/ResultsBar.tsx',
     ban: [
       {
@@ -616,7 +616,7 @@ export const STYLES = [
     ],
   },
   {
-    // A phone's map buttons stand over its Analyze (record 0433).
+    // A phone's map buttons stand in their slots on its results sheet (record 0433).
     name: 'style-map-buttons',
     files: ['src/components/PhoneFoot.tsx'],
     require: [

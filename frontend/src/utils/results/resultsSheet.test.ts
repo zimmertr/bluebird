@@ -3,10 +3,6 @@ import { clampPanelHeight, resolvePanelHeights } from '../layout'
 import {
   DEFAULT_PANEL_HEIGHT,
   DRAGGED_MAP_PX,
-  FAB_GAP_PX,
-  FAB_INSET_PX,
-  FAB_PX,
-  FAB_STRIP_PX,
   CONTROLS_MAP_PX,
   MAP_ROWS_PX,
   PHONE_ROWS_PX,
@@ -26,12 +22,10 @@ import {
   draggedMapFloorPx,
   fullScreenMapFloorPx,
   sheetTopRelease,
-  fabShiftPx,
+  footShiftPx,
   controlsSheetPx,
-  fabBottomPx,
-  phoneCornerLiftPx,
+  phoneFootPx,
   transportFits,
-  transportStandPx,
   legendBottomPx,
   legendMaxCss,
   legendRowsPx,
@@ -93,22 +87,23 @@ describe('sheetHeightPx', () => {
 // A phone's 3D, locate and compass (record 0433).
 describe("a phone's map buttons", () => {
   const mapPx = 700
-  it('stand over Analyze, or over the player while it is up, and rise with both', () => {
-    const fab = fabBottomPx(0, mapPx)
-    expect(mapButtonsBottomPx(fab, false)).toBe(FAB_INSET_PX + FAB_PX + MAP_BUTTON_GAP_PX)
-    expect(mapButtonsBottomPx(fab, true) - mapButtonsBottomPx(fab, false)).toBe(PLAYER_ROOM_PX)
-    expect(mapButtonsBottomPx(fabBottomPx(200, mapPx), false) - mapButtonsBottomPx(fab, false)).toBe(200)
+  // On the scale's line (record 0448), which is the library's margin up.
+  it('stand level with the scale, or over the player while it is up, and rise with both', () => {
+    const foot = phoneFootPx(0, mapPx)
+    expect(mapButtonsBottomPx(foot, false)).toBe(CORNER_MARGIN_PX)
+    expect(mapButtonsBottomPx(foot, true)).toBe(transportBottomPx(foot) + TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX)
+    expect(mapButtonsBottomPx(phoneFootPx(200, mapPx), false)).toBe(200 + CORNER_MARGIN_PX)
   })
 
   it('have room with the results at rest, the player and the compass up', () => {
     // At rest the sheet leaves `RESTING_MAP_PX` of map, whatever the screen.
-    const fab = fabBottomPx(mapPx - RESTING_MAP_PX, mapPx)
-    expect(mapButtonsFit(mapButtonsBottomPx(fab, true), mapPx)).toBe(true)
+    const foot = phoneFootPx(mapPx - RESTING_MAP_PX, mapPx)
+    expect(mapButtonsFit(mapButtonsBottomPx(foot, true), mapPx)).toBe(true)
   })
 
   it('step off where a sheet dragged high would stand them on the chips', () => {
-    const fab = fabBottomPx(mapPx - DRAGGED_MAP_PX, mapPx)
-    expect(mapButtonsFit(mapButtonsBottomPx(fab, false), mapPx)).toBe(false)
+    const foot = phoneFootPx(mapPx - DRAGGED_MAP_PX, mapPx)
+    expect(mapButtonsFit(mapButtonsBottomPx(foot, false), mapPx)).toBe(false)
     // The last room that holds them: an inset under the rows.
     const last = mapPx - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX - 3 * 40 - 2 * MAP_BUTTON_GAP_PX
     expect([mapButtonsFit(last, mapPx), mapButtonsFit(last + 1, mapPx)]).toEqual([true, false])
@@ -335,26 +330,25 @@ describe('the resting height', () => {
   })
 })
 
-// The drag is capped where a full sheet still leaves the Analyze button its
-// strip under the chip row (#696). The resting reserve above holds only until
+// The drag is capped where a full sheet still leaves the scale and the (i)
+// their band under the chip row (#696; record 0448). The resting reserve above holds only until
 // the reader takes hold of a grip; this one holds however far they pull.
 describe('the drag cap', () => {
-  it('leaves the rows and the button\'s strip: 104 and 16 + 56 + 16', () => {
+  it('leaves the rows and the scale\'s band: 104 and 44', () => {
     expect(PHONE_ROWS_PX).toBe(104)
-    expect(FAB_STRIP_PX).toBe(FAB_INSET_PX + FAB_PX + FAB_INSET_PX)
-    expect([FAB_INSET_PX, FAB_PX, FAB_STRIP_PX]).toEqual([16, 56, 88])
-    expect(DRAGGED_MAP_PX).toBe(192)
+    expect(TRANSPORT_GAP_PX).toBe(44)
+    expect(DRAGGED_MAP_PX).toBe(148)
   })
 
   // With the player on, a full sheet also leaves the bar its room over the
-  // button, so a chart and its playhead stay on screen together.
+  // band, so a chart and its playhead stay on screen together.
   it('leaves the player its room while it is on, and it fits there', () => {
-    expect(PLAYER_ROOM_PX).toBe(FAB_GAP_PX + TRANSPORT_HEIGHT_PX)
+    expect(PLAYER_ROOM_PX).toBe(TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX)
     expect(draggedMapFloorPx(2, true) - draggedMapFloorPx(2)).toBe(PLAYER_ROOM_PX)
     const mapPx = 740
     const lift = mapPx - DRAGGED_MAP_PX - PLAYER_ROOM_PX
-    expect(transportFits(fabBottomPx(lift, mapPx), mapPx)).toBe(true)
-    expect(transportFits(fabBottomPx(lift + 1, mapPx), mapPx)).toBe(false)
+    expect(transportFits(phoneFootPx(lift, mapPx), mapPx)).toBe(true)
+    expect(transportFits(phoneFootPx(lift + 1, mapPx), mapPx)).toBe(false)
   })
 
   // `clampPanelHeight` is given a map floor rather than a sheet height, and the
@@ -366,7 +360,7 @@ describe('the drag cap', () => {
     expect(sheetHeightPx({ collapsed: false, gripCount, panelsPx })).toBe(availPx - DRAGGED_MAP_PX)
   })
 
-  it('stops a long drag with the button\'s strip left under the rows', () => {
+  it('stops a long drag with the scale\'s band left under the rows', () => {
     const VIEWPORT = 757
     const { table } = resolvePanelHeights(288, 280, {
       chartShown: false,
@@ -377,10 +371,8 @@ describe('the drag cap', () => {
     const lift = (panelsPx: number) => sheetHeightPx({ collapsed: false, gripCount: 1, panelsPx })
     const capped = lift(clampPanelHeight(table, 600, 0, VIEWPORT, draggedMapFloorPx(1)))
     expect(capped).toBe(VIEWPORT - DRAGGED_MAP_PX)
-    // The button at the sheet's edge and an inset under the rows.
-    const fab = fabBottomPx(capped, VIEWPORT)
-    expect(fab).toBe(capped + FAB_INSET_PX)
-    expect(VIEWPORT - fab - FAB_PX).toBe(PHONE_ROWS_PX + FAB_INSET_PX)
+    expect(phoneFootPx(capped, VIEWPORT)).toBe(capped)
+    expect(VIEWPORT - capped - TRANSPORT_GAP_PX).toBe(PHONE_ROWS_PX)
   })
 })
 
@@ -405,18 +397,17 @@ describe('full screen', () => {
     expect(sheetTopRelease(120, cap, full)).toBe('hold')
   })
 
-  // A drag moves the map's foot by what the button would move, as a
-  // transform: with the sheet, and no higher than one inset under the rows.
-  it('moves the foot with the sheet, up to the button\'s highest place', () => {
+  // A drag moves the map's foot as a transform: with the sheet, and no higher
+  // than one band under the rows.
+  it('moves the foot with the sheet, up to its highest place', () => {
     const mapPx = 740
-    expect(fabShiftPx(200, 0, mapPx)).toBe(0)
-    expect(fabShiftPx(200, 100, mapPx)).toBe(-100)
-    expect(fabShiftPx(200, -50, mapPx)).toBe(50)
-    const highest = mapPx - PHONE_ROWS_PX - FAB_INSET_PX - FAB_PX
-    expect(fabShiftPx(200, 2000, mapPx)).toBe(fabBottomPx(200, mapPx) - highest)
+    expect(footShiftPx(200, 0, mapPx)).toBe(0)
+    expect(footShiftPx(200, 100, mapPx)).toBe(-100)
+    expect(footShiftPx(200, -50, mapPx)).toBe(50)
+    expect(footShiftPx(200, 2000, mapPx)).toBe(200 - (mapPx - DRAGGED_MAP_PX))
   })
 
-  // The band between the cap and the top is the rows and the button's strip,
+  // The band between the cap and the top is the rows and the scale's band,
   // wider than the snap, so a release short of the top lands on the cap.
   it('is farther above the cap than the snap reaches', () => {
     expect(draggedMapFloorPx(1) - fullScreenMapFloorPx(1)).toBe(DRAGGED_MAP_PX)
@@ -424,42 +415,28 @@ describe('full screen', () => {
   })
 })
 
-// The phone's Analyze button (record 0135): one thing moves it, the sheet,
-// and the player stands on it. The notice band it used to rise over went
-// with the message badge (record 0208).
-describe('the Analyze button', () => {
-  it('rides the sheet\'s top edge 16px above it at any height', () => {
-    for (const lift of [0, 84, 300]) expect(fabBottomPx(lift, 844)).toBe(lift + FAB_INSET_PX)
+// The foot of a phone's map (records 0135 and 0448): the scale, the (i), the
+// player and the map's buttons, and the one thing that moves them, the sheet.
+describe("a phone's foot", () => {
+  it("rides the sheet's top edge at any height", () => {
+    for (const lift of [0, 84, 300]) expect(phoneFootPx(lift, 844)).toBe(lift)
   })
 
-  // The scale, the (i) and the opened credit line stand on the button's
-  // row with their bottoms on the button's bottom edge (TJ, 2026-10-14): each
-  // stands on the library's 10px margin inside the corner band, so the band
-  // starts that margin under the button.
-  it('stands the map corners on the button\'s bottom edge', () => {
-    const fab = 120
-    expect(CORNER_MARGIN_PX).toBe(10)
-    expect(phoneCornerLiftPx(fab) + CORNER_MARGIN_PX).toBe(fab)
-  })
-
-  // A sheet dragged to its cap puts the button under the chip row, and no
-  // lift past the cap raises it over the rows.
+  // A sheet dragged to its cap puts the band under the chip row, and no lift
+  // past the cap raises it over the rows.
   it('never rises over the rows', () => {
-    const lift = 844 - DRAGGED_MAP_PX
-    expect(fabBottomPx(lift, 844)).toBe(lift + FAB_INSET_PX)
-    const fab = fabBottomPx(lift + 60, 844)
-    expect(844 - fab - FAB_PX).toBe(PHONE_ROWS_PX + FAB_INSET_PX)
+    const cap = 844 - DRAGGED_MAP_PX
+    expect(phoneFootPx(cap, 844)).toBe(cap)
+    expect(phoneFootPx(cap + 60, 844)).toBe(cap)
   })
 
-  // The player's bottom 8px over the button's top, and off the map while
-  // that would cross the rows.
+  // Over the band, and off the map while that would cross the rows.
   it('carries the player, which steps off when there is no room', () => {
-    expect(transportBottomPx(transportStandPx(120))).toBe(120 + FAB_PX + FAB_GAP_PX)
-    expect(transportFits(16, 844)).toBe(true)
-    const top = (fab: number) => fab + FAB_PX + FAB_GAP_PX + TRANSPORT_HEIGHT_PX
-    const highest = 844 - PHONE_ROWS_PX - FAB_INSET_PX
-    expect(transportFits(highest - top(0), 844)).toBe(true)
-    expect(transportFits(highest - top(0) + 1, 844)).toBe(false)
+    expect(transportBottomPx(phoneFootPx(120, 844))).toBe(120 + TRANSPORT_GAP_PX)
+    expect(transportFits(0, 844)).toBe(true)
+    const highest = 844 - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX - TRANSPORT_BAND_PX
+    expect(transportFits(highest, 844)).toBe(true)
+    expect(transportFits(highest + 1, 844)).toBe(false)
   })
 })
 
@@ -580,10 +557,10 @@ describe('the default panel heights', () => {
 })
 
 // The Controls sheet (#696; record 0427): the panel on a phone, a fixed share
-// of the map at one height on every tab, which leaves the rows and the strip
-// a full results sheet leaves the button.
+// of the map at one height on every tab, which leaves the rows and more map
+// than a full results sheet does.
 describe('the Controls sheet', () => {
-  it('leaves the rows and the button\'s strip above it', () => {
+  it('leaves the rows and a strip of map above it', () => {
     expect(CONTROLS_MAP_PX).toBe(194)
     expect(CONTROLS_MAP_PX).toBeGreaterThan(DRAGGED_MAP_PX)
     expect(controlsSheetPx(844)).toBe(844 - CONTROLS_MAP_PX)

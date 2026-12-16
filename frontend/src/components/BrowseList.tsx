@@ -325,7 +325,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
       onChange={(e) => setQuery(e.target.value)}
       // In the tab, the matches want the room under the search box, half of
       // which a phone's keyboard takes.
-      onFocus={inPlace ? () => rootRef.current?.scrollIntoView({ block: 'start' }) : undefined}
+      onFocus={inPlace ? () => rootRef.current?.scrollIntoView?.({ block: 'start' }) : undefined}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowDown') return
         e.preventDefault()

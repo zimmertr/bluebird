@@ -25,7 +25,7 @@ afterEach(() => document.body.replaceChildren())
 describe('spendPress', () => {
   it('keeps the click of that press from the map, and hands it the next', () => {
     const { canvas, onMap, press } = page()
-    spendPress(press(canvas))
+    expect(spendPress(press(canvas))).toBe(true)
     fireEvent.click(canvas)
     expect(onMap).not.toHaveBeenCalled()
     press(canvas)
@@ -35,7 +35,7 @@ describe('spendPress', () => {
 
   it('leaves a press on a button alone', () => {
     const { button, canvas, onMap, onButton, press } = page()
-    spendPress(press(button))
+    expect(spendPress(press(button))).toBe(false)
     fireEvent.click(button)
     expect(onButton).toHaveBeenCalledOnce()
     press(canvas)

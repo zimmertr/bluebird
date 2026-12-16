@@ -83,7 +83,6 @@ import {
   LINK,
   LINK_ACTION,
   CAPTION_LIFTED,
-  SEARCH_KIND,
   SEARCH_TYPE,
   BOTTOM_SHEET,
   CONTROLS_SHEET,
@@ -107,7 +106,6 @@ import {
   MAP_CHIP_MENU,
   MAP_CHIP_SUMMARY_REST,
   MAP_CHIP_SUMMARY_TEXT,
-  MAP_FAB_SLOT,
   ANALYZE_SPLIT,
   MESSAGE_LIST,
   MESSAGE_MARK,
@@ -943,13 +941,22 @@ describe('the destinations field', () => {
     expect(24 + 16 + 6 + 68.7).toBeGreaterThan((327 - 2 * 8) / 3)
   })
 
-  // A phone's tab (record 0442) is one scroller: nothing in it scrolls apart
-  // from the coordinates box, which grows into the height left and never under
-  // five lines.
-  it('lets a phone\'s coordinates box grow, and scrolls no list inside the tab', () => {
-    for (const part of Object.values(STYLES.DESTINATION_ROWS)) expect(part).not.toContain('overflow-y')
-    expect(words(STYLES.DESTINATION_ROWS.coordinates)).toContain('flex-auto')
-    expect(words(COORD_BOX.frame)).toEqual(expect.arrayContaining(['flex-auto', 'min-h-24']))
+  // A phone's tab (record 0449) is one scroller: nothing in it scrolls apart
+  // from the coordinates box, five lines tall. The lists' search box sticks to
+  // the tab's top, which is the tab's 16px of padding up from where a sticky
+  // box would stop, and the browser's own scroll anchoring is off, because
+  // `BrowseList` holds the rows' place itself.
+  it('scrolls no list inside a phone\'s tab, and sticks the lists\' search to its top', () => {
+    for (const part of [...Object.values(STYLES.DESTINATION_ROWS), ...Object.values(STYLES.BROWSE_IN_PLACE)]) {
+      expect(part).not.toContain('overflow-y')
+    }
+    expect(words(STYLES.BROWSE_IN_PLACE.top)).toEqual(expect.arrayContaining(['sticky', '-top-4', 'bg-panel', '-mx-4', 'px-4']))
+    expect(words(CONTROLS_SHEET.body)).toEqual(expect.arrayContaining(['py-4', '[overflow-anchor:none]']))
+    // The rows are as tall as the rows of what is added over them.
+    for (const row of [STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_ROWS.row]) {
+      expect(words(row)).toContain('min-h-9')
+    }
+    expect(words(COORD_BOX.frame)).toContain('h-24')
     expect(words(COORD_BOX.areaFill)).toEqual(expect.arrayContaining(['h-full', 'resize-none']))
     const shared = (recipe: string) => words(recipe).filter((w) => !/^(h-|resize-)/.test(w))
     expect(shared(COORD_BOX.areaFill)).toEqual(shared(COORD_BOX.area))
@@ -1025,6 +1032,7 @@ describe('shared recipes', () => {
       LAYER.sheetRaised,
       LAYER.overlay,
       LAYER.scrim,
+      LAYER.liveRows,
       LAYER.drawer,
       LAYER.popover,
       LAYER.modal,
@@ -1048,6 +1056,10 @@ describe('shared recipes', () => {
     // Analyze button, and stays under the analysis overlay (#837).
     expect(depth(LAYER.sheetRaised)).toBeGreaterThan(depth(LAYER.mapControls))
     expect(depth(LAYER.sheetRaised)).toBeLessThan(depth(LAYER.overlay))
+    // A phone's rows stand over the Controls sheet's dim, so Analyze is in
+    // reach, and under the sheet itself (record 0448).
+    expect(depth(LAYER.liveRows)).toBeGreaterThan(depth(LAYER.scrim))
+    expect(depth(LAYER.liveRows)).toBeLessThan(depth(LAYER.drawer))
   })
 
   // The map timeline's scrubber (#121). A real range input arrives knowing
@@ -1753,8 +1765,9 @@ describe('shared recipes', () => {
   // A result's kind is the lifted caption, ink and size alike, set at the
   // heading weight so it reads apart from the name beside it (record 0222).
   it('sets a search result\'s kind in the lifted caption at the heading weight', () => {
-    expect(SEARCH_KIND.split(' ').filter((c) => c !== 'font-semibold').join(' ')).toBe(CAPTION_LIFTED)
-    expect(SEARCH_KIND.split(' ')).toContain('font-semibold')
+    const kind = SEARCH_TYPE.kind.split(' ').filter((c) => !c.startsWith('max-lg:'))
+    expect(kind.filter((c) => c !== 'font-semibold').join(' ')).toBe(CAPTION_LIFTED)
+    expect(kind).toContain('font-semibold')
     expect(TEXT.subheading.split(' ')).toContain('font-semibold')
   })
 
@@ -2713,17 +2726,17 @@ describe('the map rows', () => {
   const PHONE_BOTTOM = INSET + phone(MAP_ROWS.row, 'h') + GAP + phone(MAP_ROWS.chips, 'h')
 
   it("stands a phone's chrome at 40px in 14px type, so its rows end 104px down", () => {
-    for (const recipe of [MAP_ROWS.row, MAP_ROWS.chips, MAP_PILL, MAP_CHIP]) expect(phone(recipe, 'h')).toBe(40)
+    for (const recipe of [MAP_ROWS.row, MAP_ROWS.chips, MAP_PILL, MAP_CHIP, ANALYZE_SPLIT.shell]) expect(phone(recipe, 'h')).toBe(40)
     expect(phone(MAP_ROUND_BUTTON, 'size')).toBe(40)
     expect(PHONE_BOTTOM).toBe(PHONE_ROWS_PX)
     expect(PHONE_BOTTOM).toBe(104)
-    for (const recipe of [MAP_CHIP, MENU_TRIGGER.lead, MAP_TERRAIN_BUTTON, SEARCH_TYPE.text, SEARCH_TYPE.error]) {
+    for (const recipe of [MAP_CHIP, MENU_TRIGGER.lead, MAP_TERRAIN_BUTTON, SEARCH_TYPE.text, SEARCH_TYPE.error, ANALYZE_SPLIT.run, ANALYZE_SPLIT.count]) {
       expect(tokens(recipe)).toContain('max-lg:text-sm')
     }
     // A result's second line and its kind step with its name.
     for (const recipe of [SEARCH_TYPE.caption, SEARCH_TYPE.kind]) expect(tokens(recipe)).toContain('max-lg:text-xs')
-    // The zoom pair and the split Analyze in the chip row are a desk's alone.
-    for (const recipe of [MAP_ZOOM_PAIR.in, ANALYZE_SPLIT.chip]) expect(recipe).not.toContain('max-lg:')
+    // The zoom pair is a desk's alone.
+    expect(MAP_ZOOM_PAIR.in).not.toContain('max-lg:')
   })
 
   it('measures 32 and 32 with 12 between, so the rows end 88px down', () => {
@@ -2758,16 +2771,15 @@ describe('the map rows', () => {
     for (const recipe of [MAP_PILL, MAP_ROUND_BUTTON]) expect(tokens(recipe)).toContain(RADIUS.pill)
   })
 
-  // A phone's map buttons stand in a column over Analyze, on its edge (record
-  // 0433), 12px apart, where two 44px presses on 32px buttons meet (record
+  // A phone's map buttons stand in a column at the map's right edge, the inset
+  // every map control keeps (records 0433 and 0448), 12px apart, where two 44px presses on 32px buttons meet (record
   // 0254). Each slot is the button's own size, so a hidden compass leaves no
   // gap behind it.
-  it("stands a phone's map buttons over Analyze, a press apart", () => {
+  it("stands a phone's map buttons in a column, a press apart", () => {
     expect(step(MAP_ROUND_BUTTON, 'size')).toBe(ROW)
     expect(step(MAP_SLOT.stack, 'gap')).toBe(MAP_BUTTON_GAP_PX)
     expect(MAP_BUTTON_GAP_PX).toBe(44 - ROW)
-    const edge = tokens(MAP_FAB_SLOT).find((t) => t.startsWith('right-'))!
-    expect(tokens(MAP_SLOT.stack)).toEqual(expect.arrayContaining(['absolute', edge, 'flex-col', LAYER.mapControls]))
+    expect(tokens(MAP_SLOT.stack)).toEqual(expect.arrayContaining(['absolute', MAP_EDGE.right, 'flex-col', LAYER.mapControls]))
     // The class map.css keys the vendor group's margin on.
     expect(tokens(MAP_SLOT.slot)).toEqual(['map-slot', 'has-[.compass-idle]:hidden'])
     expect(mapCss).toContain('.map-slot .maplibregl-ctrl-group')
@@ -2809,7 +2821,8 @@ describe('the map rows', () => {
   // weight. The 13px the mockup drew them at (#696) was the one size off the
   // ramp, so no role may drift back onto it.
   it('sets the chips at the control size with 12px a side', () => {
-    expect(sizes(MAP_CHIP)).toEqual([CONTROL_SIZE])
+    // 12px at a desk and 14 on a phone (record 0447).
+    expect(sizes(MAP_CHIP)).toEqual([CONTROL_SIZE, 'text-sm'])
     const recipes = Object.values(STYLES).flatMap((v) =>
       typeof v === 'string' ? [v] : Object.values(v as Record<string, unknown>).filter((x): x is string => typeof x === 'string'),
     )
@@ -3086,10 +3099,12 @@ describe('the phone chrome\'s hit areas', () => {
     for (const decl of ['background: transparent;', 'box-shadow: none;', 'gap: 4px;']) expect(group).toContain(decl)
     expect(rule('.maplibregl-ctrl-top-right .maplibregl-ctrl + .maplibregl-ctrl')).toContain('margin-top: 4px;')
     expect(rule('.maplibregl-ctrl-group .maplibregl-ctrl-icon')).toContain('filter: invert(1) hue-rotate(180deg);')
-    // The library's 29px glyphs held 29/40 of a 40px button; at 32 they keep
-    // that share (record 0254).
-    expect(MAP_ROUND_BUTTON).toMatch(/(^|\s)size-8(\s|$)/)
-    expect(rule('.maplibregl-ctrl-group .maplibregl-ctrl-icon')).toContain(`background-size: ${Math.round((29 / 40) * 32)}px;`)
+    // The library's 29px glyphs stand as drawn on a phone's 40px button (record
+    // 0447); on a desk's 32 they keep that share (record 0254).
+    expect(tokens(MAP_ROUND_BUTTON)).toEqual(expect.arrayContaining(['size-8', 'max-lg:size-10']))
+    expect(rule('.maplibregl-ctrl-group .maplibregl-ctrl-icon')).toContain('background-size: var(--map-glyph);')
+    expect(mapCss).toMatch(/\n\.maplibregl-ctrl-group \{\s*--map-glyph: 29px;/)
+    expect(mapCss).toMatch(new RegExp(String.raw`@media \(min-width: 64rem\) \{\s*\.maplibregl-ctrl-group \{\s*--map-glyph: ${Math.round((29 / 40) * 32)}px;`))
     // The light theme's buttons are light, so its glyphs keep the library's
     // own dark drawing (#706).
     expect(rule(':root[data-theme="light"] .maplibregl-ctrl-group .maplibregl-ctrl-icon')).toContain('filter: none;')
@@ -3147,81 +3162,59 @@ describe('the phone chrome\'s hit areas', () => {
     expect(mapCss).toMatch(/\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \{\s*background: transparent;\s*border-width: 0;/)
   })
 
-  it('leaves the Analyze button at 56, over the floor already', () => {
-    expect(steps(ANALYZE_SPLIT.fab, /(?:^|\s)h-(\d+)(?:\s|$)/)).toBe(56)
-  })
 })
 
 // Analyze and the message count as one split (PR 1048, record 0377): a
-// chip's capsule at the end of a desk's chip row, and Material's extended
-// floating action button on a phone (#696; record 0135).
+// chip's capsule at the end of the map's chip row at either width (record 0448).
 describe('the Analyze split', () => {
   const tokens = (recipe: string) => recipe.split(/\s+/).filter(Boolean)
 
   // One shell on the chips' surface, the halves clipped to its corners, so
   // each lights to the shell's curve and a focus ring is drawn inside it.
   it('holds both halves in one clipped shell on the chips\' surface', () => {
-    for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
-      expect(tokens(shell)).toEqual(expect.arrayContaining(['relative', 'flex', 'overflow-hidden', 'bg-floating']))
-    }
-    for (const half of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.runFab, ANALYZE_SPLIT.countFab]) {
-      expect(half).toContain(FOCUS_RING_INSET)
-    }
+    expect(tokens(ANALYZE_SPLIT.shell)).toEqual(expect.arrayContaining(['relative', 'flex', 'overflow-hidden', 'bg-floating']))
+    for (const half of [ANALYZE_SPLIT.run, ANALYZE_SPLIT.count]) expect(half).toContain(FOCUS_RING_INSET)
   })
 
-  // A desk's is a chip: 32px, a pill, the chips' resting shadow.
-  it("stands a desk's split as a chip", () => {
-    expect(tokens(ANALYZE_SPLIT.chip)).toEqual(expect.arrayContaining(['h-8', RADIUS.pill, ELEVATION.raised]))
-    for (const half of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.countChip]) expect(half).toContain(CONTROL_SIZE)
-  })
-
-  // A phone's is 56px with a 16px corner, in a slot 16px off the right edge,
-  // at the deepest shadow; the slot places it, so the split keeps its shape.
-  it("stands a phone's split 56px tall with a 16px corner, in a slot 16px off the right edge", () => {
-    // A pill like the desk's chip, on RADIUS's scale (record 0399).
-    expect(tokens(ANALYZE_SPLIT.fab)).toEqual(expect.arrayContaining(['h-14', RADIUS.pill, ELEVATION.overlay]))
-    expect(tokens(MAP_FAB_SLOT)).toEqual(['absolute', 'right-4', LAYER.mapControls])
-    expect(ANALYZE_SPLIT.fab).not.toMatch(/(^|\s)(absolute|right-|z-)/)
-    for (const half of [ANALYZE_SPLIT.runFab, ANALYZE_SPLIT.countFab]) expect(half).toContain(TEXT.cta)
+  // The chips' own shape beside it: their height, their capsule and their
+  // resting shadow, at either width.
+  it('stands as a chip', () => {
+    expect(tokens(ANALYZE_SPLIT.shell)).toEqual(expect.arrayContaining(['h-8', RADIUS.pill, ELEVATION.raised]))
+    for (const half of [ANALYZE_SPLIT.run, ANALYZE_SPLIT.count]) expect(sizes(half)).toEqual(sizes(MAP_CHIP))
   })
 
   // The run half wears the accent fill under its white label at either width
   // (record 0368), whose measurements are the accent fill's, pinned above.
   it('fills the run half in the accent under its white label', () => {
-    for (const recipe of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.runFab]) {
-      expect(token(recipe, 'bg')).toBe('accent')
-      expect(token(recipe, 'text')).toBe('on-fill')
-      expect(token(recipe, 'hover:bg')).toBe('accent-hover')
-    }
+    expect(token(ANALYZE_SPLIT.run, 'bg')).toBe('accent')
+    expect(token(ANALYZE_SPLIT.run, 'text')).toBe('on-fill')
+    expect(token(ANALYZE_SPLIT.run, 'hover:bg')).toBe('accent-hover')
     expect(TOKENS).not.toContain('act')
   })
 
-  // A press shows on a phone's run half itself (TJ, 2026-10-14), Material's
-  // way: a state layer of the label's ink at 12% and the shadow dropping a
-  // step, and never on a disabled button.
-  it("shows a press on a phone's run half with a state layer and a lower shadow", () => {
-    const t = tokens(ANALYZE_SPLIT.runFab)
+  // A press shows on the run half itself (TJ, 2026-10-14), Material's way: a
+  // state layer of the label's ink at 12%, and never on a disabled button.
+  it('shows a press on the run half with a state layer', () => {
+    const t = tokens(ANALYZE_SPLIT.run)
     expect(t).toEqual(
       expect.arrayContaining([
         'after:absolute',
         'after:inset-0',
-        `after:bg-${token(ANALYZE_SPLIT.runFab, 'text')}`,
+        `after:bg-${token(ANALYZE_SPLIT.run, 'text')}`,
         'after:opacity-0',
         'enabled:active:after:opacity-[0.12]',
         'after:pointer-events-none',
       ]),
     )
-    expect(ELEVATION.raised).toBe('shadow-lg')
-    expect(t).toContain(`enabled:active:${ELEVATION.raised}`)
     expect(t.some((c) => c.startsWith('disabled:') || c === 'active:after:opacity-[0.12]')).toBe(false)
   })
 
   // The count half lights as a trigger does while its list is out, and the
   // mark on it turns the fill's label colour with it.
   it('lights the count half as a trigger lights', () => {
-    for (const half of [ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.countFab]) {
-      expect(tokens(half)).toEqual(expect.arrayContaining(['group/count', 'aria-expanded:bg-accent', 'aria-expanded:text-on-fill', 'tabular-nums']))
-    }
+    expect(tokens(ANALYZE_SPLIT.count)).toEqual(
+      expect.arrayContaining(['group/count', 'aria-expanded:bg-accent', 'aria-expanded:text-on-fill', 'tabular-nums']),
+    )
     expect(MESSAGE_MARK.count).toContain('group-aria-expanded/count:text-on-fill')
   })
 
@@ -3230,30 +3223,23 @@ describe('the Analyze split', () => {
   // 40%; and 1px of the shell's surface parts them, lit or not (TJ,
   // 2026-12-11), drawn inside the edge, which a gap between the halves cut.
   it("edges both halves in the run half's fill, greyed with it, a hairline apart", () => {
-    for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
-      expect(shell).not.toMatch(/(^|\s)gap-/)
-      expect(tokens(shell)).toContain('bg-floating')
-      expect(tokens(shell)).not.toContain('border')
+    const { shell, run, count } = ANALYZE_SPLIT
+    expect(shell).not.toMatch(/(^|\s)gap-/)
+    expect(tokens(shell)).toContain('bg-floating')
+    expect(tokens(shell)).not.toContain('border')
+    expect(tokens(run)).toEqual(expect.arrayContaining(['peer/run', 'border', 'border-r-0', 'border-accent', 'last-of-type:border-r']))
+    expect(tokens(count)).toEqual(expect.arrayContaining(['border', 'border-l-0', 'border-accent']))
+    expect(tokens(count)).not.toContain('border-edge')
+    expect(tokens(count)).toEqual(
+      expect.arrayContaining(['relative', 'before:absolute', 'before:inset-y-0', 'before:left-0', 'before:w-px', 'before:bg-floating']),
+    )
+    const fade = BLOCKED.match(/opacity-(\d+)/)![1]
+    expect(DISABLED).toContain(`disabled:opacity-${fade}`)
+    for (const off of ['peer-aria-disabled/run', 'peer-disabled/run']) {
+      expect(tokens(count)).toContain(`${off}:not-aria-expanded:border-accent/${fade}`)
     }
-    for (const run of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.runFab]) {
-      expect(tokens(run)).toEqual(expect.arrayContaining(['peer/run', 'border', 'border-r-0', 'border-accent', 'last-of-type:border-r']))
-    }
-    for (const count of [ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.countFab]) {
-      expect(tokens(count)).toEqual(expect.arrayContaining(['border', 'border-l-0', 'border-accent']))
-      expect(tokens(count)).not.toContain('border-edge')
-      expect(tokens(count)).toEqual(
-        expect.arrayContaining(['relative', 'before:absolute', 'before:inset-y-0', 'before:left-0', 'before:w-px', 'before:bg-floating']),
-      )
-      const fade = BLOCKED.match(/opacity-(\d+)/)![1]
-      expect(DISABLED).toContain(`disabled:opacity-${fade}`)
-      for (const off of ['peer-aria-disabled/run', 'peer-disabled/run']) {
-        expect(tokens(count)).toContain(`${off}:not-aria-expanded:border-accent/${fade}`)
-      }
-    }
-    expect(tokens(ANALYZE_SPLIT.runChip)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
-    expect(tokens(ANALYZE_SPLIT.countChip)).toContain('rounded-r-full')
-    expect(tokens(ANALYZE_SPLIT.runFab)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
-    expect(tokens(ANALYZE_SPLIT.countFab)).toContain('rounded-r-full')
+    expect(tokens(run)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
+    expect(tokens(count)).toContain('rounded-r-full')
   })
 
   // Every word in one grid cell, so the run half is the widest word's width.
@@ -3270,12 +3256,13 @@ describe('the bottom sheet', () => {
 
   it('stands over everything a phone\'s map holds, modal over a dim', () => {
     for (const recipe of [BOTTOM_SHEET.scrim, BOTTOM_SHEET.card]) expect(recipe).toContain(LAYER.popover)
-    // The Analyze button among it: every sheet's dim covers the button where
-    // it stands, and the sheet's modality keeps it from a press, so the foot
-    // neither hides it nor makes it inert (record 0207). The one inert is a
-    // full-screen results sheet's, which covers the button whole (#837).
-    expect(zOf(MAP_FAB_SLOT.match(/(?:^|\s)(z-\S+)/)![1])).toBeLessThan(zOf(LAYER.popover))
-    expect(phoneFootSource.match(/\binert=\{[^}]*\}/g)).toEqual(['inert={covered || !mapButtonsShown}', 'inert={covered}'])
+    // The rows and the map's buttons among it: a menu sheet's dim covers them
+    // where they stand, and its modality keeps them from a press, so the foot
+    // neither hides nor makes itself inert for one (record 0207). Its one
+    // inert is a full-screen results sheet's, which covers it whole (#837),
+    // and a sheet too high to leave it room.
+    for (const under of [LAYER.mapControls, LAYER.liveRows]) expect(zOf(under)).toBeLessThan(zOf(LAYER.popover))
+    expect(phoneFootSource.match(/\binert=\{[^}]*\}/g)).toEqual(['inert={covered || !mapButtonsShown}'])
     expect(tokens(BOTTOM_SHEET.scrim)).toEqual(expect.arrayContaining(['fixed', 'inset-0']))
     expect(darkStep(token(BOTTOM_SHEET.dim, 'bg'))).toBe('black')
     expect(BOTTOM_SHEET.dim).toMatch(/(^|\s)bg-scrim\/\d+(\s|$)/)
@@ -3450,12 +3437,12 @@ describe('the Controls sheet', () => {
   })
 
   // Its dim is the whole screen, fixed to the viewport like a menu sheet's,
-  // one layer under the card: over the map, the button and the results
-  // sheet (record 0207).
+  // one layer under the card: over the map, its buttons and the results
+  // sheet (record 0207). The map's rows alone come up over it (record 0448).
   it('dims the whole screen one layer under the card', () => {
     expect(words(CONTROLS_SHEET.scrim)).toEqual(['fixed', 'inset-0', LAYER.scrim])
     expect(zOf(LAYER.scrim)).toBeLessThan(zOf(LAYER.drawer))
-    for (const under of [LAYER.base, LAYER.sheet, LAYER.mapControls, MAP_FAB_SLOT.match(/(?:^|\s)(z-\S+)/)![1]]) {
+    for (const under of [LAYER.base, LAYER.sheet, LAYER.mapControls]) {
       expect(zOf(under)).toBeLessThan(zOf(LAYER.scrim))
     }
     expect(bottomSheetSource).toContain('kept ? CONTROLS_SHEET.scrim : BOTTOM_SHEET.scrim')
@@ -4238,9 +4225,7 @@ describe('a desk\'s map corner', () => {
 })
 
 // The credits, opened from the (i) (records 0432 and 0445): a card where the
-// scale and the (i) stood, a phone's with its bottom on the Analyze button's,
-// lifted over the player while that is up and over Analyze itself on a map too
-// narrow for the two.
+// (i) and the scale stood, a phone's lifted over the player while that is up.
 describe('the credit card', () => {
   const open = '.maplibregl-ctrl-attrib.maplibregl-compact-show'
 
@@ -4250,11 +4235,18 @@ describe('the credit card', () => {
     )
   })
 
-  it('lifts over the player, and over Analyze on a narrow map', () => {
-    expect(mapCss).toContain('--credit-rise: var(--map-credit-beside, 0px);')
-    expect(mapCss).toMatch(/@container \(width < 412px\) \{\s*\.maplibregl-ctrl-attrib\.maplibregl-compact-show \{\s*--credit-rise: var\(--map-credit-over, 0px\);/)
-    expect(mapCss).toContain('margin-bottom: calc(10px + var(--credit-rise));')
-    for (const name of ['beside', 'over']) expect(mapStageSource).toContain(`'--map-credit-${name}': `)
+  it('lifts over the player', () => {
+    expect(mapCss).toContain('margin-bottom: calc(10px + var(--map-credit-rise, 0px));')
+    expect(mapStageSource).toContain("'--map-credit-rise': ")
+  })
+
+  // The (i) is the corner's first member and the scale follows it, so a zoom
+  // that changes the scale's length leaves the (i) where it is. The library
+  // puts the credits ahead of the scale itself, so nothing reorders them.
+  it('stands the (i) first, at the inset, and the scale after it', () => {
+    expect(mapCss).toMatch(/\.maplibregl-ctrl-bottom-left > \.maplibregl-ctrl-attrib\.maplibregl-compact \{\s*margin-left: var\(--map-edge-inset\);\s*margin-right: 0;/)
+    expect(mapCss).toMatch(/\.maplibregl-ctrl-bottom-left > \.maplibregl-ctrl-scale \{\s*margin-left: 8px;/)
+    expect(mapCss).not.toMatch(/(^|\s)order: /)
   })
 
   // A card of six 26px lines has nothing under it to show through them.
@@ -4847,7 +4839,7 @@ describe('the one menu', () => {
   it('keeps the trigger shapes and no more', () => {
     expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'lead', 'segment', 'square', 'tile'])
     expect(MENU_TRIGGER.tile).toBe(DESTINATION_ADD.tile)
-    expect(sizes(MENU_TRIGGER.chip)).toEqual([CONTROL_SIZE])
+    expect(sizes(MENU_TRIGGER.chip)).toEqual([CONTROL_SIZE, 'text-sm'])
     expect(MENU_TRIGGER.bar).toBe(ACTION_ITEM)
     expect(Object.keys(MENU_CHEVRON).sort()).toEqual(Object.keys(MENU_TRIGGER).sort())
   })

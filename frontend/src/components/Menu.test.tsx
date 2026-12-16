@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import Menu, { MenuBrowse, MenuButton, MenuSelect, type BrowseGroup, type BrowseItem } from './Menu'
+import Menu, { MenuBrowse, MenuButton, MenuSelect } from './Menu'
 import { usePopover } from '../hooks/usePopover'
 import { placeAt, render, type Box } from '../testSupport/render'
-import { ACCENT, MENU, MENU_BROWSE, MENU_CHEVRON, MENU_TRIGGER, SURFACE_CHIP_CARD } from '../styles'
+import { ACCENT, MENU, MENU_CHEVRON, MENU_TRIGGER, SURFACE_CHIP_CARD } from '../styles'
 import { CHIP_MENU_GAP_PX } from '../utils/results/resultsSheet'
 
 // The one menu every desk control opens (#714; record 0201): `usePopover`
@@ -554,414 +554,70 @@ describe('MenuSelect', () => {
   })
 })
 
-// The menu a reader searches and browses (#848, record 0281): the Coordinate
-// list field's, with its lists under regions.
+// The menu a reader searches and browses (#848, record 0281), behind a desk's
+// List button. What the list itself does is `BrowseList.test.tsx`'s.
 describe('MenuBrowse', () => {
-  const GROUPS: readonly BrowseGroup[] = [
-    { name: 'Washington', words: [] },
-    { name: 'Northern Rockies', words: ['Idaho', 'Montana', 'Wyoming'] },
-    // A group with no row is never shown.
-    { name: 'Alaska', words: [] },
-  ]
-  const ITEMS: readonly BrowseItem[] = [
-    { id: 'wa-bulger-list', name: 'The Bulger List', description: 'The Bulger hundred.', group: 'Washington', count: 100 },
-    { id: 'wa-top-100', name: 'Washington Top 100', description: 'The hundred highest.', group: 'Washington', count: 100 },
-    { id: 'wy-13ers', name: 'Wyoming 13ers', description: 'Every Wyoming 13er.', group: 'Northern Rockies', count: 35 },
-    { id: 'id-one', name: 'Lone Peak List', description: 'One peak.', group: 'Northern Rockies', count: 1 },
-  ]
-
-  function Browse({
-    initial = '',
-    onChange = () => {},
-    sheet = false,
-    stars = [],
-  }: {
-    initial?: string
-    onChange?: (v: string) => void
-    sheet?: boolean
-    stars?: readonly string[]
-  }) {
-    const [value, setValue] = useState(initial)
-    const [starred, setStarred] = useState<readonly string[]>(stars)
+  function Browse({ onChange = () => {} }: { onChange?: (id: string) => void }) {
     const rowRef = useRef<HTMLDivElement>(null)
     return (
       <div ref={rowRef}>
         <MenuBrowse
-          label="Coordinate list"
-          placeholder="Select a list"
-          value={value}
-          items={ITEMS}
-          groups={GROUPS}
-          onChange={(v) => {
-            setValue(v)
-            onChange(v)
-          }}
-          starred={starred}
-          onToggleStar={(id) => setStarred((held) => (held.includes(id) ? held.filter((x) => x !== id) : [...held, id]))}
+          label="Search by list"
+          face="List"
+          items={[
+            { id: 'wa-bulger-list', name: 'The Bulger List', description: 'The Bulger hundred.', group: 'Washington', count: 100 },
+            { id: 'or-cascades', name: 'Oregon Cascades', description: 'The volcanoes.', group: 'Oregon', count: 12 },
+          ]}
+          groups={[
+            { name: 'Oregon', words: [] },
+            { name: 'Washington', words: [] },
+          ]}
+          onChange={onChange}
+          starred={[]}
+          onToggleStar={() => {}}
           widthRef={rowRef}
-          sheet={sheet}
-          className="w-40"
         />
-        <button>Elsewhere</button>
       </div>
     )
   }
-
-  const field = (reads?: string) =>
-    screen.getByRole('button', { name: `Coordinate list ${reads ?? 'Select a list'}` })
+  const button = () => screen.getByRole('button', { name: 'Search by list' })
   const search = () => screen.getByRole('textbox', { name: 'Search lists' })
   const region = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} \\d+ lists?$`) })
   const pick = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} \\d+ peaks?$`) })
-  const noPick = (name: string) => screen.queryByRole('button', { name: new RegExp(`^${name} \\d+ peaks?$`) }) === null
-  const star = (name: string) => screen.getByRole('button', { name: `Star ${name}` })
 
-  // The field reads its placeholder at rest and is named by its label and the
-  // placeholder, since a name must hold the words a control shows (WCAG 2.5.3,
-  // record 0288), and by its label and its pick after one.
-  it('is a field named by its label and what it reads, at rest and after a pick', async () => {
+  it('is a button that opens on the search box', async () => {
     const { user } = render(<Browse />)
-    expect(field().textContent).toContain('Select a list')
-    expect(field().getAttribute('aria-haspopup')).toBe('dialog')
-    expect(field().className).toBe(`${MENU_TRIGGER.field} w-40`)
-    expect(field().getAttribute('aria-labelledby')!.split(' ')).toHaveLength(2)
-    await user.click(field())
-    await user.click(region('Washington'))
-    await user.click(pick('The Bulger List'))
-    expect(field('The Bulger List').getAttribute('aria-labelledby')!.split(' ')).toHaveLength(2)
-  })
-
-  // A visible heading can name the field instead (record 0288): the reader
-  // then hears the heading and what the field shows.
-  it('takes its name from a visible heading when given one', () => {
-    render(
-      <>
-        <h3 id="list-heading">List search</h3>
-        <MenuBrowse
-          label="Coordinate list"
-          placeholder="Select a list"
-          labelledBy="list-heading"
-          value=""
-          items={ITEMS}
-          groups={GROUPS}
-          onChange={() => {}}
-          starred={[]}
-          onToggleStar={() => {}}
-          widthRef={{ current: null }}
-          className="w-40"
-        />
-      </>,
-    )
-    expect(screen.getByRole('button', { name: 'List search Select a list' }).textContent).toContain('Select a list')
-  })
-
-  it('opens on the search box with every group that holds a row, each shut and counted', async () => {
-    const { user } = render(<Browse />)
-    await user.click(field())
+    expect(button().textContent).toBe('List')
+    expect(button().getAttribute('aria-haspopup')).toBe('dialog')
+    expect(button().className).toBe(MENU_TRIGGER.tile)
+    await user.click(button())
     expect(document.activeElement).toBe(search())
-    expect(search().getAttribute('placeholder')).toBe('Search lists')
-    expect(region('Washington').getAttribute('aria-expanded')).toBe('false')
-    expect(region('Washington').textContent).toBe('Washington 2 lists')
-    expect(region('Northern Rockies').textContent).toBe('Northern Rockies 2 lists')
-    expect(screen.queryByRole('button', { name: /^Alaska/ })).toBeNull()
-    expect(noPick('The Bulger List')).toBe(true)
-    // No Starred group until something is starred.
-    expect(screen.queryByText('Starred')).toBeNull()
+    expect(screen.getByRole('group', { name: 'Search by list' }).className).toBe(MENU.list)
   })
 
-  it('opens each group in place, each row ending in its count', async () => {
-    const { user } = render(<Browse />)
-    await user.click(field())
-    await user.click(region('Washington'))
-    expect(region('Washington').getAttribute('aria-expanded')).toBe('true')
-    const rows = screen.getByRole('group', { name: 'Washington' })
-    expect(region('Washington').getAttribute('aria-controls')).toBe(rows.id)
-    expect(rows.className).toBe(MENU_BROWSE.nest)
-    expect(pick('The Bulger List').textContent).toBe('The Bulger List 100 peaks')
-    // A second group opens beside the first rather than shutting it.
-    await user.click(region('Northern Rockies'))
-    expect(region('Washington').getAttribute('aria-expanded')).toBe('true')
-    expect(pick('The Bulger List')).toBeTruthy()
-    await user.click(region('Washington'))
-    expect(region('Washington').getAttribute('aria-expanded')).toBe('false')
-    expect(noPick('The Bulger List')).toBe(true)
-    // One peak is a peak.
-    expect(pick('Lone Peak List').textContent).toBe('Lone Peak List 1 peak')
-    await user.click(region('Northern Rockies'))
-    expect(noPick('Wyoming 13ers')).toBe(true)
-  })
-
-  it('picks a row, closes, and opens next on the picked row\'s group with the row current', async () => {
+  it('closes on a pick, and opens next with the last search and groups forgotten', async () => {
     const onChange = vi.fn()
     const { user } = render(<Browse onChange={onChange} />)
-    await user.click(field())
-    await user.click(region('Northern Rockies'))
-    await user.click(pick('Wyoming 13ers'))
-    expect(onChange).toHaveBeenCalledExactlyOnceWith('wy-13ers')
+    await user.click(button())
+    await user.click(region('Washington'))
+    await user.click(pick('The Bulger List'))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('wa-bulger-list')
     expect(screen.queryByRole('textbox', { name: 'Search lists' })).toBeNull()
-    await user.click(field('Wyoming 13ers'))
-    expect(region('Northern Rockies').getAttribute('aria-expanded')).toBe('true')
-    expect(pick('Wyoming 13ers').getAttribute('aria-current')).toBe('true')
-    expect(pick('Wyoming 13ers').className).toContain(MENU.current)
-    expect(pick('Lone Peak List').getAttribute('aria-current')).toBeNull()
-    // The row already held is not picked again.
-    await user.click(pick('Wyoming 13ers'))
-    expect(onChange).toHaveBeenCalledOnce()
-  })
-
-  // A lone heading over rows a reader would have to open every time.
-  it('opens the only group there is', async () => {
-    const { user } = render(
-      <MenuBrowse
-        label="Coordinate list"
-        placeholder="Select a list"
-        value=""
-        items={ITEMS.filter((item) => item.group === 'Washington')}
-        groups={GROUPS}
-        onChange={() => {}}
-        starred={[]}
-        onToggleStar={() => {}}
-        widthRef={{ current: null }}
-        className="w-40"
-      />,
-    )
-    await user.click(field())
-    expect(region('Washington').getAttribute('aria-expanded')).toBe('true')
-    expect(pick('The Bulger List')).toBeTruthy()
-  })
-
-  it('searches names, headings and a group\'s other words, and shows each match with its description', async () => {
-    const { user } = render(<Browse stars={['wa-bulger-list']} />)
-    await user.click(field())
-    await user.type(search(), 'top')
-    // The matches stand in for Starred and the groups.
-    expect(screen.queryByRole('group', { name: 'Starred' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /\d+ lists?$/ })).toBeNull()
-    const found = screen.getByRole('group', { name: 'Washington' })
-    expect(within(found).getByText('Washington').className).toBe(MENU_BROWSE.heading)
-    expect(pick('Washington Top 100')).toBeTruthy()
-    expect(noPick('The Bulger List')).toBe(true)
-    expect(screen.getByText('The hundred highest.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'About Washington Top 100' })).toBeNull()
-    // A heading finds its rows, and so does a state the heading does not name.
-    await user.clear(search())
-    await user.type(search(), 'washington')
-    expect(pick('The Bulger List')).toBeTruthy()
-    expect(pick('Washington Top 100')).toBeTruthy()
-    await user.clear(search())
-    await user.type(search(), 'montana')
-    expect(pick('Wyoming 13ers')).toBeTruthy()
-    expect(pick('Lone Peak List')).toBeTruthy()
-    expect(noPick('The Bulger List')).toBe(true)
-    // Every word, in any order and any case.
-    await user.clear(search())
-    await user.type(search(), '13ERS wyo')
-    expect(pick('Wyoming 13ers')).toBeTruthy()
-    expect(noPick('Lone Peak List')).toBe(true)
-  })
-
-  it('says so when a search finds nothing, and comes back when the box is emptied', async () => {
-    const { user } = render(<Browse />)
-    await user.click(field())
-    await user.type(search(), 'everest')
-    expect(screen.getByRole('status').textContent).toBe('Nothing found.')
-    await user.clear(search())
-    expect(screen.queryByRole('status')).toBeNull()
-    expect(region('Washington')).toBeTruthy()
-  })
-
-  it('forgets the last search, group and description when it opens again', async () => {
-    const { user } = render(<Browse />)
-    await user.click(field())
+    await user.click(button())
+    expect(region('Washington').getAttribute('aria-expanded')).toBe('false')
     await user.type(search(), 'bulger')
     await user.keyboard('{Escape}')
-    await user.click(field())
+    await user.click(button())
     expect((search() as HTMLInputElement).value).toBe('')
-    expect(region('Washington').getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('walks the rows a press picks or opens with the arrow keys, from the search box and back', async () => {
+  it('opens with the arrow keys, and closes on Escape with the keyboard back on the button', async () => {
     const { user } = render(<Browse />)
-    await user.click(field())
-    await user.click(region('Washington'))
-    search().focus()
-    await user.keyboard('{ArrowDown}')
-    expect(document.activeElement).toBe(region('Washington'))
-    await user.keyboard('{ArrowDown}')
-    expect(document.activeElement).toBe(pick('The Bulger List'))
-    await user.keyboard('{End}')
-    const items = document.querySelectorAll('[data-browse-item]')
-    expect(document.activeElement).toBe(items[items.length - 1])
-    await user.keyboard('{Home}')
-    expect(document.activeElement).toBe(region('Washington'))
-    await user.keyboard('{ArrowUp}')
-    expect(document.activeElement).toBe(search())
-    // A star is reached by Tab, never by the arrows, and the arrows leave it be.
-    star('The Bulger List').focus()
-    await user.keyboard('{ArrowDown}')
-    expect(document.activeElement).toBe(star('The Bulger List'))
-  })
-
-  it('opens from the field with the arrow keys, and closes on Escape with the keyboard back on the field', async () => {
-    const { user } = render(<Browse />)
-    field().focus()
+    button().focus()
     await user.keyboard('{ArrowDown}')
     expect(document.activeElement).toBe(search())
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Search lists' })).toBeNull())
-    expect(document.activeElement).toBe(field())
-  })
-
-  // A phone: the same rows in a sheet headed by the field's name, and the
-  // keyboard stays down until the reader taps the search box.
-  it('opens in a sheet on a phone, with the search box unfocused', async () => {
-    const { user } = render(<Browse sheet />)
-    await user.click(field())
-    const dialog = screen.getByRole('dialog', { name: 'Coordinate list' })
-    expect(within(dialog).getByRole('textbox', { name: 'Search lists' })).toBeTruthy()
-    expect(document.activeElement).not.toBe(search())
-    await user.click(region('Washington'))
-    await user.click(pick('The Bulger List'))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(field('The Bulger List')).toBeTruthy()
-  })
-
-  // The sheet's body is the one scroller on a phone, so the rows carry no
-  // scroll box of their own there: one never overflowed and swallowed every
-  // flick, which left a long list's foot out of reach.
-  it('scrolls its rows in the card at a desk and in the sheet on a phone', async () => {
-    const rows = () => screen.getByRole('group', { name: 'Coordinate list' })
-    const desk = render(<Browse />)
-    await desk.user.click(field())
-    expect(rows().className).toBe(MENU.list)
-    desk.unmount()
-    const phone = render(<Browse sheet />)
-    await phone.user.click(field())
-    expect(rows().className).toBe(MENU.sheetList)
-  })
-
-  // Groups inside groups (#892): a continent opens to its countries and a
-  // country to its regions, and a row can sit under a heading at any depth.
-  describe('with groups inside groups', () => {
-    const TREE: readonly BrowseGroup[] = [
-      { name: 'North America', words: [] },
-      { name: 'United States', words: [], parent: 'North America' },
-      { name: 'Washington', words: [], parent: 'United States' },
-      { name: 'Canada', words: ['Alberta'], parent: 'North America' },
-      { name: 'Europe', words: [] },
-      { name: 'Scotland', words: [], parent: 'Europe' },
-      // No row under it at any depth, so neither heading is shown.
-      { name: 'Asia', words: [] },
-      { name: 'Japan', words: [], parent: 'Asia' },
-    ]
-    const ROWS: readonly BrowseItem[] = [
-      { id: 'wa-bulger-list', name: 'The Bulger List', description: 'The Bulger hundred.', group: 'Washington', count: 100 },
-      { id: 'canada-rockies', name: 'Canadian Rockies', description: 'The Rockies.', group: 'Canada', count: 54 },
-      { id: 'north-america-high-points', name: 'Country High Points', description: 'One a country.', group: 'North America', count: 44 },
-      { id: 'scotland-munros', name: 'Munros', description: 'Scotland.', group: 'Scotland', count: 282 },
-    ]
-
-    function Tree({ initial = '' }: { initial?: string }) {
-      const [value, setValue] = useState(initial)
-      return (
-        <MenuBrowse
-          label="Coordinate list"
-          placeholder="Select a list"
-          value={value}
-          items={ROWS}
-          groups={TREE}
-          onChange={setValue}
-          starred={[]}
-          onToggleStar={() => {}}
-          widthRef={{ current: null }}
-          className="w-40"
-        />
-      )
-    }
-    const shut = (name: string) => screen.queryByRole('button', { name: new RegExp(`^${name} \\d+ lists?$`) }) === null
-    const isOpen = (name: string) => region(name).getAttribute('aria-expanded')
-
-    it('counts every row under a heading, and shows no heading with none', async () => {
-      const { user } = render(<Tree />)
-      await user.click(field())
-      expect(region('North America').textContent).toBe('North America 3 lists')
-      expect(region('Europe').textContent).toBe('Europe 1 list')
-      expect(shut('Asia')).toBe(true)
-      // A group inside another waits for its parent to open.
-      expect(shut('United States')).toBe(true)
-      expect(noPick('Country High Points')).toBe(true)
-    })
-
-    it("opens any number of groups at once, a heading's groups before its own rows", async () => {
-      const { user } = render(<Tree />)
-      await user.click(field())
-      await user.click(region('North America'))
-      const inside = screen.getByRole('group', { name: 'North America' })
-      expect(inside.className).toBe(MENU_BROWSE.nest)
-      expect([...inside.querySelectorAll('[data-browse-item]')].map((each) => each.textContent)).toEqual([
-        'United States 1 list',
-        'Canada 1 list',
-        'Country High Points 44 peaks',
-      ])
-      await user.click(region('United States'))
-      await user.click(region('Washington'))
-      expect(pick('The Bulger List')).toBeTruthy()
-      expect(isOpen('North America')).toBe('true')
-      expect(isOpen('United States')).toBe('true')
-      // Each level is set in from the one above it.
-      expect(screen.getByRole('group', { name: 'Washington' }).parentElement).toBe(
-        screen.getByRole('group', { name: 'United States' }),
-      )
-      // A sibling opens beside the path, and another continent beside both.
-      await user.click(region('Canada'))
-      expect(isOpen('United States')).toBe('true')
-      expect(pick('The Bulger List')).toBeTruthy()
-      expect(pick('Canadian Rockies')).toBeTruthy()
-      await user.click(region('Europe'))
-      expect(isOpen('North America')).toBe('true')
-      expect(isOpen('Europe')).toBe('true')
-      // Shutting a group shuts it alone and leaves its parent open.
-      await user.click(region('Canada'))
-      expect(isOpen('Canada')).toBe('false')
-      expect(isOpen('North America')).toBe('true')
-      expect(pick('The Bulger List')).toBeTruthy()
-      // Shutting a parent shuts every group inside it, so it opens again one
-      // level deep.
-      await user.click(region('North America'))
-      expect(shut('United States')).toBe(true)
-      expect(isOpen('Europe')).toBe('true')
-      await user.click(region('North America'))
-      expect(isOpen('United States')).toBe('false')
-      expect(noPick('The Bulger List')).toBe(true)
-    })
-
-    it("opens on the picked row's group and every group above it", async () => {
-      const { user } = render(<Tree initial="wa-bulger-list" />)
-      await user.click(field('The Bulger List'))
-      expect(isOpen('North America')).toBe('true')
-      expect(isOpen('United States')).toBe('true')
-      expect(isOpen('Washington')).toBe('true')
-      expect(pick('The Bulger List').getAttribute('aria-current')).toBe('true')
-    })
-
-    it('finds a row by the name and the other words of any group above it', async () => {
-      const { user } = render(<Tree />)
-      await user.click(field())
-      await user.type(search(), 'europe')
-      expect(within(screen.getByRole('group', { name: 'Scotland' })).getByText('Scotland').className).toBe(
-        MENU_BROWSE.heading,
-      )
-      expect(pick('Munros')).toBeTruthy()
-      expect(noPick('The Bulger List')).toBe(true)
-      await user.clear(search())
-      await user.type(search(), 'north america')
-      expect(pick('The Bulger List')).toBeTruthy()
-      expect(pick('Canadian Rockies')).toBeTruthy()
-      expect(pick('Country High Points')).toBeTruthy()
-      expect(noPick('Munros')).toBe(true)
-      await user.clear(search())
-      await user.type(search(), 'alberta')
-      expect(pick('Canadian Rockies')).toBeTruthy()
-      expect(noPick('Country High Points')).toBe(true)
-    })
+    expect(document.activeElement).toBe(button())
   })
 })

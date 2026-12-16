@@ -7,7 +7,7 @@ import { render } from '../testSupport/render'
 import { panelMessages, place, resultRow } from '../testSupport/fixtures'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { MAX_POLYGON_POINTS } from '../utils/drawGeometry'
-import { DRAGGED_MAP_PX, FAB_INSET_PX, phoneCornerLiftPx, mapButtonsBottomPx, transportStandPx } from '../utils/results/resultsSheet'
+import { CORNER_MARGIN_PX, DRAGGED_MAP_PX, mapButtonsBottomPx } from '../utils/results/resultsSheet'
 import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE } from '../styles'
 import { DESK_CARD_REACH_PX } from '../utils/results/resultsSheet'
 import type { Place } from '../utils/geocode'
@@ -42,38 +42,27 @@ vi.mock('./TimelineTransport', () => ({
 }))
 vi.mock('./PhoneFoot', () => ({
   default: (props: {
-    fabBottomPx: number
     mapButtonsPx: number
     mapButtonsShown: boolean
     onLocateSlot: (slot: HTMLDivElement | null) => void
     onCompassSlot: (slot: HTMLDivElement | null) => void
     onTerrainSlot: (slot: HTMLDivElement | null) => void
-    analyzeEnabled: boolean
-    word: string
-    onAnalyze: () => void
-    messages: { count: number }
     covered: boolean
   }) => (
     <div
       data-testid="foot"
-      data-fab={String(props.fabBottomPx)}
       data-buttons={props.mapButtonsShown ? String(props.mapButtonsPx) : 'away'}
-      data-word={props.word}
-      data-count={String(props.messages.count)}
       data-covered={String(props.covered)}
     >
       <div data-testid="compass" ref={props.onCompassSlot} />
       <div data-testid="terrain" ref={props.onTerrainSlot} />
       <div data-testid="locate" ref={props.onLocateSlot} />
-      <button onClick={props.onAnalyze} disabled={!props.analyzeEnabled}>
-        Analyze
-      </button>
     </div>
   ),
 }))
 vi.mock('./AnalyzeSplit', () => ({
-  default: (props: { size: string; analyzeEnabled: boolean; word: string; onAnalyze: () => void; messages: { count: number } }) => (
-    <div data-testid="split" data-size={props.size} data-word={props.word} data-count={String(props.messages.count)}>
+  default: (props: { sheet: boolean; analyzeEnabled: boolean; word: string; onAnalyze: () => void; messages: { count: number } }) => (
+    <div data-testid="split" data-sheet={String(props.sheet)} data-word={props.word} data-count={String(props.messages.count)}>
       <button onClick={props.onAnalyze} disabled={!props.analyzeEnabled}>
         Analyze
       </button>
@@ -89,7 +78,7 @@ vi.mock('./MapRows', () => ({
     controlsSummary: { window: string; model: string }
     layers: ReactNode
     legend: ReactNode
-    analyze?: ReactNode
+    analyze: ReactNode
     covered: boolean
     card?: (search: ReactNode) => ReactNode
   }) => (
@@ -515,13 +504,13 @@ describe('MapStage', () => {
   })
 
   // Analyze and its count on the panel's own gate, command and messages
-  // (record 0377): the end of a desk's chip row, and a phone's foot (#696).
-  it("stands Analyze in a desk's rows and at a phone's foot, on the panel's gate, command and messages", () => {
+  // (record 0377), the end of the chip row at both widths (record 0448).
+  it("stands Analyze in the rows at both widths, on the panel's gate, command and messages", () => {
     const onAnalyze = vi.fn()
     const { rerender } = render(<MapStage {...props({ onAnalyze, actionWord: 'Try again' })} />)
     expect(screen.queryByTestId('foot')).toBeNull()
     expect(screen.getByTestId('rows').contains(screen.getByTestId('split'))).toBe(true)
-    expect(screen.getByTestId('split').dataset.size).toBe('chip')
+    expect(screen.getByTestId('split').dataset.sheet).toBe('false')
     expect(screen.getByTestId('split').dataset.word).toBe('Try again')
     fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
     expect(onAnalyze).toHaveBeenCalledOnce()
@@ -532,34 +521,46 @@ describe('MapStage', () => {
       messages: [{ key: 'blocker:dates', text: 'Pick a date.', severity: 'info' }],
     })
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, onAnalyze, messages: shut })} />)
-    expect(screen.queryByTestId('split')).toBeNull()
+    expect(screen.getByTestId('rows').contains(screen.getByTestId('split'))).toBe(true)
+    expect(screen.getByTestId('split').dataset.sheet).toBe('true')
     expect((screen.getByRole('button', { name: 'Analyze' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByTestId('foot').dataset.count).toBe('1')
+    expect(screen.getByTestId('split').dataset.count).toBe('1')
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, onAnalyze })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
     expect(onAnalyze).toHaveBeenCalledOnce()
     // The word is App's (#736), the same one the panel's button reads.
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, actionWord: 'Try again' })} />)
-    expect(screen.getByTestId('foot').dataset.word).toBe('Try again')
+    expect(screen.getByTestId('split').dataset.word).toBe('Try again')
   })
 
-  // One thing moves the button (record 0135): the sheet it rides. The
-  // player stands on the button.
+  // A phone's Analyze is in reach over the open Controls sheet, and its run
+  // and what lands stand on the map under it. A desk's card shuts when the
+  // report lands (record 0356), not on the press.
+  it("shuts a phone's controls as it runs, and leaves a desk's card", () => {
+    const onCloseControls = vi.fn()
+    const onAnalyze = vi.fn()
+    const { rerender } = render(<MapStage {...props({ isDesktop: false, sidebarOpen: true, onCloseControls, onAnalyze })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
+    expect([onCloseControls.mock.calls.length, onAnalyze.mock.calls.length]).toEqual([1, 1])
+    rerender(<MapStage {...props({ isDesktop: true, sidebarOpen: true, onCloseControls, onAnalyze })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
+    expect([onCloseControls.mock.calls.length, onAnalyze.mock.calls.length]).toEqual([1, 2])
+  })
+
+  // One thing moves a phone's foot (record 0135): the sheet it rides.
   it('rides the sheet and carries the player', () => {
     const layout = { ...LAYOUT, sheetLiftPx: 104 }
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     render(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout, timeline })} />)
-    const fab = 104 + FAB_INSET_PX
-    expect(screen.getByTestId('foot').dataset.fab).toBe(String(fab))
-    expect(screen.getByTestId('transport').dataset.lift).toBe(String(transportStandPx(fab)))
+    expect(screen.getByTestId('transport').dataset.lift).toBe('104')
     // And the map's own buttons stand on the player (record 0433).
-    expect(screen.getByTestId('foot').dataset.buttons).toBe(String(mapButtonsBottomPx(fab, true)))
+    expect(screen.getByTestId('foot').dataset.buttons).toBe(String(mapButtonsBottomPx(104, true)))
   })
 
-  // A full-screen sheet (#837) covers the rows and the button, which the
+  // A full-screen sheet (#837) covers the rows and the map's buttons, which the
   // stage hands that cover so they go out of reach under it. The column is
   // the one a drag moves the foot of.
-  it('hands the rows and the button a full-screen sheet\'s cover, and the drag its column', () => {
+  it('hands the rows and the map\'s buttons a full-screen sheet\'s cover, and the drag its column', () => {
     const phone = { isDesktop: false, sidebarOpen: false }
     const stageRef = createRef<HTMLDivElement>()
     const { container, rerender } = render(<MapStage {...props({ ...phone, layout: { ...LAYOUT, stageRef } })} />)
@@ -571,19 +572,17 @@ describe('MapStage', () => {
     expect(screen.getByTestId('foot').dataset.covered).toBe('true')
   })
 
-  // A phone's opened credits stand on Analyze's row, or over it on a narrow
-  // map (map.css), and over the player either way while it is up (record
-  // 0432). A desk's have neither beside them and lift for nothing.
+  // A phone's opened credits stand where the (i) did, and over the player while
+  // it is up (record 0432). A desk's player stands beside them.
   it('publishes how far a phone\'s credits stand over the foot', () => {
     const { container, rerender } = render(<MapStage {...props()} />)
-    const lifts = () =>
-      ['--map-credit-beside', '--map-credit-over'].map((v) => (container.firstElementChild as HTMLElement).style.getPropertyValue(v))
-    expect(lifts()).toEqual(['', ''])
+    const rise = () => (container.firstElementChild as HTMLElement).style.getPropertyValue('--map-credit-rise')
+    expect(rise()).toBe('')
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
-    expect(lifts()).toEqual(['0px', '68px'])
+    expect(rise()).toBe('0px')
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, timeline })} />)
-    expect(lifts()).toEqual(['144px', '144px'])
+    expect(rise()).toBe(`${mapButtonsBottomPx(0, true) - CORNER_MARGIN_PX}px`)
   })
 
   // The search and the controls each take a phone's screen, so its legend
@@ -600,18 +599,17 @@ describe('MapStage', () => {
     expect(aside()).toBe('true')
   })
 
-  // A sheet at its highest leaves the button its strip and no room for the
+  // A sheet at its highest leaves the scale its band and no room for the
   // player, which steps off rather than standing over the chips.
   it('takes the player off a phone\'s map while a sheet leaves it no room', () => {
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     const layout = { ...LAYOUT, sheetLiftPx: 800 - DRAGGED_MAP_PX }
     render(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout, timeline })} />)
     expect(screen.queryByTestId('transport')).toBeNull()
-    expect(screen.getByTestId('foot').dataset.fab).toBe(String(800 - DRAGGED_MAP_PX + FAB_INSET_PX))
     expect(screen.getByTestId('foot').dataset.buttons).toBe('away')
   })
 
-  // The Controls sheet opens over the foot (record 0207): the button, the
+  // The Controls sheet opens over the foot (record 0207): its buttons, the
   // player and the corner stay where they stood, on the results sheet's edge.
   it('moves nothing on the foot while the Controls sheet is up', () => {
     const layout = { ...LAYOUT, sheetLiftPx: 104 }
@@ -620,24 +618,23 @@ describe('MapStage', () => {
     const { container, rerender } = render(<MapStage {...phone(false)} />)
     const foot = () => screen.getByTestId('foot').dataset
     const shut = {
-      fab: foot().fab,
+      buttons: foot().buttons,
       player: screen.getByTestId('transport').dataset.lift,
       corner: (container.firstElementChild as HTMLElement).style.getPropertyValue('--map-corner-lift'),
     }
     rerender(<MapStage {...phone(true)} />)
-    expect(foot().fab).toBe(shut.fab)
+    expect(foot().buttons).toBe(shut.buttons)
     expect(screen.getByTestId('transport').dataset.lift).toBe(shut.player)
     expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--map-corner-lift')).toBe(shut.corner)
   })
 
-  // A phone's scale and (i) stand on the button's row (record 0140); a desk's
-  // on the results' edge, as before.
-  it("stands a phone's map corners on the button's row", () => {
+  // The scale and the (i) stand on the results' edge at both widths (record 0448).
+  it("stands the map's corners on the results' edge", () => {
     const layout = { ...LAYOUT, sheetLiftPx: 104 }
     const { container, rerender } = render(<MapStage {...props({ layout })} />)
     const stage = () => container.firstElementChild as HTMLElement
     expect(stage().style.getPropertyValue('--map-corner-lift')).toBe(`${LAYOUT.mapCornerLift}px`)
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout })} />)
-    expect(stage().style.getPropertyValue('--map-corner-lift')).toBe(`${phoneCornerLiftPx(104 + FAB_INSET_PX)}px`)
+    expect(stage().style.getPropertyValue('--map-corner-lift')).toBe('104px')
   })
 })

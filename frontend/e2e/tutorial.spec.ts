@@ -447,7 +447,7 @@ test.describe('at a tall desk window', () => {
       }),
     )
     await page.goto('/tutorial')
-    await expect(page.getByText(/^You are viewing a preview release/)).toBeVisible()
+    await expect(page.getByText(/^Preview release, PR/)).toBeVisible()
     await expect(heading(page)).toHaveText('Destinations')
     for (let i = 1; i < STEPS.length; i++) await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText('Markers')

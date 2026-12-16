@@ -3370,8 +3370,13 @@ export const CONTROLS_SHEET = {
   tabOff: `text-ink-soft ${ACCENT.hoverText}`,
   /** The box the three tabs' panels share, one of them in it at a time. */
   panels: 'flex min-h-0 flex-1 flex-col',
-  /** A tab's panel, which scrolls on its own and keeps its place while another is up. */
-  body: `flex min-h-0 flex-col ${panelBody('py-4')}`,
+  /**
+   * A tab's panel, which scrolls on its own and keeps its place while another
+   * is up. The browser's own scroll anchoring is off, because the lists in the
+   * Destinations tab hold their own place as one is ticked (`BrowseList`), and
+   * the two together would move the tab twice.
+   */
+  body: `flex min-h-0 flex-col [overflow-anchor:none] ${panelBody('py-4')}`,
   /**
    * Forecast's and Metrics' tabs (record 0430), whose controls draw 24px in
    * rows that stay 32px apart: a finger has the same row to land on, the
@@ -3574,8 +3579,8 @@ export const FIELD =
  * - `frame`: a phone's box, a field of its own (record 0442): the field's
  *   look on the wrapper, since the textarea inside has no edge of its own, and
  *   the field's focus edge on `focus-within`. Two columns, the gutter as wide
- *   as its widest number and the textarea the rest. It grows into the height
- *   its tab has left, five lines at least.
+ *   as its widest number and the textarea the rest. A
+ *   phone's, five lines tall.
  * - `gutter`: a mirror column rather than an editor library. CodeMirror or
  *   Monaco would number the lines, and either would spend much of the
  *   headroom left under the cold load's script budget
@@ -3603,13 +3608,13 @@ export const FIELD =
  *   line on screen and one number; a long name scrolls sideways. The
  *   textarea takes its type from the frame (`font: inherit`, Tailwind's
  *   base), so the two columns cannot drift onto two sizes.
- * - `areaFill`: the same textarea as tall as a phone's `frame`, whose height
- *   is the tab's, so it has no corner to drag.
+ * - `areaFill`: the same textarea as tall as a phone's `frame`, so it
+ *   has no corner to drag.
  */
 const COORD_AREA =
   'w-full min-w-0 bg-transparent p-2 whitespace-pre overflow-x-auto focus:outline-none placeholder-ink-soft'
 export const COORD_BOX = {
-  frame: `${FIELD_LOOK} grid min-h-24 flex-auto grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
+  frame: `${FIELD_LOOK} grid h-24 grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
   /**
    * The box inside the Destinations field's frame (TJ, 2026-12-11): the
    * frame draws the edge and lights it, so the box draws only the rule over

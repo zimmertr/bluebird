@@ -23,8 +23,7 @@ interface Props {
   /**
    * Inside the Destinations field's frame (TJ, 2026-12-11), which draws the
    * edge: the box draws only a rule over itself (`COORD_BOX.embedded`).
-   * Without it the box is a field of its own that takes the height its tab
-   * has left, a phone's (record 0442).
+   * Without it the box is a field of its own, a phone's (record 0449).
    */
   embedded?: boolean
 }

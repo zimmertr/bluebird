@@ -4,7 +4,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
-import { DESK_CARD, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_MS, MENU_TRIGGER } from '../styles'
+import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_MS, MENU_TRIGGER } from '../styles'
 
 // The search has a suite of its own; what this one needs from it is the
 // report that the field has the keyboard, which steps the chip row aside, and
@@ -36,6 +36,7 @@ function rows(over: Partial<Parameters<typeof MapRows>[0]> = {}) {
       controlsSummary={{ window: 'Current', model: 'NOAA GFS', more: '' }}
       layers={<button>Layers</button>}
       legend={<button>Legend</button>}
+      analyze={<button>Analyze</button>}
       {...over}
     />
   )
@@ -89,18 +90,35 @@ describe('MapRows', () => {
   })
 
   // Legend before Layers, so the card open by default hangs over the map's
-  // left edge (TJ, 2026-10-18).
-  it('stands the Legend and Layers chips it is handed alone in the row', () => {
+  // left edge (TJ, 2026-10-18), and Analyze at the end, as at a desk (record
+  // 0448).
+  it('stands Legend, Layers and Analyze in the row', () => {
     render(rows())
     const row = screen.getByRole('button', { name: 'Legend' }).parentElement!
-    expect([...row.children].map((c) => c.textContent)).toEqual(['Legend', 'Layers'])
+    expect([...row.children].map((c) => c.textContent)).toEqual(['Legend', 'Layers', 'Analyze'])
+    expect(row.className).toBe(MAP_ROWS.chips)
   })
 
-  // A phone's Analyze is the floating button at the map's foot (record
-  // 0135), so its rows carry none.
-  it("carries no Analyze on a phone", () => {
-    render(rows())
-    expect(screen.queryByRole('button', { name: /^Analyz/ })).toBeNull()
+  // The rows stand over the dim the Controls sheet draws, so Analyze runs
+  // what the sheet says without shutting it first, and the field, whose
+  // results would hang over the sheet, shuts it as it takes the keyboard.
+  it("stays over a phone's Controls sheet, which the search shuts", () => {
+    const onCloseControls = vi.fn()
+    const { container, rerender } = render(rows({ onCloseControls }))
+    const stack = container.firstElementChild as HTMLElement
+    const chips = screen.getByRole('button', { name: 'Legend' }).parentElement!
+    expect(stack.className).toContain(LAYER.mapControls)
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(onCloseControls).not.toHaveBeenCalled()
+    rerender(rows({ onCloseControls, sidebarOpen: true }))
+    expect(stack.className).toContain(LAYER.liveRows)
+    expect(chips.className).toBe(`${MAP_ROWS.chips} ${MAP_ROWS.chipsUnderSheet}`)
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(onCloseControls).toHaveBeenCalledOnce()
+    // A desk's controls are a card beside them, and nothing is dimmed.
+    rerender(rows({ onCloseControls, sidebarOpen: true, desk: true }))
+    expect(stack.className).toContain(LAYER.mapControls)
+    expect(chips.className).toBe(MAP_ROWS.chips)
   })
 
   // The chips stand while the search is open, at either width (the
@@ -289,7 +307,7 @@ describe('MapRows at a desk', () => {
   // card is open or shut (record 0377).
   it('stands the Analyze it is handed after Layers, the card open or shut', () => {
     for (const sidebarOpen of [false, true]) {
-      const { unmount } = render(rows({ desk: true, sidebarOpen, analyze: <button>Analyze</button> }))
+      const { unmount } = render(rows({ desk: true, sidebarOpen }))
       const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
       expect(names.slice(-3)).toEqual(['Legend', 'Layers', 'Analyze'])
       expect(screen.getByRole('button', { name: 'Analyze' }).parentElement).toBe(
@@ -297,12 +315,6 @@ describe('MapRows at a desk', () => {
       )
       unmount()
     }
-  })
-
-  it('keeps Legend and Layers while the panel is open', () => {
-    render(rows({ desk: true, sidebarOpen: true }))
-    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    expect(names.slice(-2)).toEqual(['Legend', 'Layers'])
   })
 
   // Closing the panel makes it inert under a keyboard inside it, and the
