@@ -2874,14 +2874,14 @@ describe('the map rows', () => {
     expect(MAP_CHIP).not.toMatch(/hover:border/)
   })
 
-  // Everything else on a phone's top stands under the rows: the draw bar 8px
-  // under the chips, the vendor's stack (the compass) one inset under the
+  // Everything else on a phone's top stands under the rows: the draw bar a
+  // menu's 4px under the chips, the vendor's stack (the compass) one inset under the
   // rows or under the draw bar, and the bottom sheet's card at most to one
   // inset under the chips, so a long list leaves the top of the map in view.
   it('builds every anchor under the rows from the rows\' sum', () => {
-    // The bar hangs the rows' gap under the chips at both widths (record 0455).
+    // The bar hangs a menu's gap under the chips at both widths (record 0455).
     const drawBarTop = PHONE_BOTTOM + step(MAP_ROWS.chipColumn, 'gap')
-    expect(drawBarTop).toBe(PHONE_BOTTOM + GAP)
+    expect(drawBarTop).toBe(PHONE_BOTTOM + CHIP_MENU_GAP_PX)
     expect(MAP_ROWS.chipColumn).not.toMatch(/lg:gap/)
     const vendor = (cls: string) => Number(cls.match(/--map-vendor-top:(\d+)px/)![1])
     expect(vendor(MAP_EDGE.belowRows)).toBe(PHONE_BOTTOM + INSET)

@@ -68,6 +68,10 @@ test('the desk legend card steps aside for the draw bar', async ({ page }) => {
   const box = (await bar.boundingBox())!
   expect(Math.round(box.x)).toBe(Math.round(legend.x))
   expect(Math.round(box.x + box.width)).toBe(Math.round(analyze.x + analyze.width))
+  // A menu's 4px under the chips, so its top meets the controls card's.
+  const card = (await page.locator('aside').first().boundingBox())!
+  expect(Math.round(box.y)).toBe(Math.round(legend.y + legend.height + 4))
+  expect(Math.round(box.y)).toBe(Math.round(card.y))
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(key).toBeVisible()
 })

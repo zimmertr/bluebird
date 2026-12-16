@@ -1927,14 +1927,14 @@ export const MAP_EDGE = {
    * On a phone, where the app's two rows span the map's top (#696), the
    * vendor's stack, which is the compass alone there, starts one inset below
    * them rather than beside the pill: 104 + 12. While a ring is drawn the draw
-   * bar stands under the rows (`MAP_ROWS.chipColumn`, at 116), 86px tall since
+   * bar hangs under the rows (`MAP_ROWS.chipColumn`, at 108), 86px tall since
    * the area's name took a line over its buttons (record 0384), so the stack
-   * starts one inset under it instead: 116 + 86 + 12. `map.css` reads
+   * starts one inset under it instead: 108 + 86 + 12. `map.css` reads
    * `--map-vendor-top` as the stack's top margin, and `styles.test.ts` holds
    * both numbers to the rows' geometry.
    */
   belowRows: '[--map-vendor-top:116px]',
-  belowDrawBar: '[--map-vendor-top:214px]',
+  belowDrawBar: '[--map-vendor-top:206px]',
 } as const
 
 /**
@@ -2055,11 +2055,12 @@ export const MAP_ROWS = {
   /**
    * The chip row and, while a ring is drawn, the draw bar under it (`DRAW_BAR`,
    * record 0455), one column as wide as the row, so the bar lines up with
-   * Legend and Analyze, and the rows' 12px under the chips at both widths,
-   * as the chips stand under the search bar (TJ, 2026-12-16): the bar is a
-   * row of the map's rather than a card hanging from a chip.
+   * Legend and Analyze. The bar hangs 4px under the chips at both widths, the
+   * gap every menu hangs under its button (`CHIP_MENU_GAP_PX`): it stands where
+   * the legend's card does, and its top meets the controls card's beside it.
+   * Only the rows of buttons stand 12px apart (TJ, 2026-12-16).
    */
-  chipColumn: 'flex flex-col gap-3',
+  chipColumn: 'flex flex-col gap-1',
 } as const
 
 /**
