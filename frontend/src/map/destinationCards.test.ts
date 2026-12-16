@@ -179,6 +179,7 @@ import { shownMarkup } from '../testSupport/shownMarkup'
 import { mapInputs, resultRow } from '../testSupport/fixtures'
 import { stubMap } from '../testSupport/stubMap'
 import { AGGREGATE } from '../metrics'
+import { CARD_ACTION } from '../styles'
 import { displayedColumns } from '../utils/tableColumns'
 import { type CardView, destinationPopupHtml, spotPlace } from '../utils/destinationCard'
 import type { SpotMarkers } from './spotMarkers'
@@ -791,7 +792,8 @@ describe('sections', () => {
     const remove = button(popups[0].html)
     expect(remove.slice(1, 3)).toEqual(['remove', 'Remove from analysis'])
     expect(remove[4]).toBe('Remove')
-    expect(remove[3]).toBe(add[3])
+    expect(add[3]).toBe(CARD_ACTION.add)
+    expect(remove[3]).toBe(CARD_ACTION.remove)
   })
 
   // The forecast section's fine print says when the report was analyzed.

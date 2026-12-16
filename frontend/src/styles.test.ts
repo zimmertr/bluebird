@@ -4412,25 +4412,17 @@ describe('the scale bar', () => {
     for (const r of [...measure(dark), ...measure(light)]) expect(r).toBeGreaterThanOrEqual(4.5)
   })
 
-  // In a desk's credit line (record 0174) it stands on the line's floating
-  // surface instead, so it sheds the scrim and draws its ends in its ink in
-  // both themes. Measured 2026-10-20: the ink on the line's 95% fill over a
-  // white map and a black one, dark theme then light, for the label and the
-  // ends alike.
-  it('stands on the credit line\'s surface in a desk\'s corner, its ends in its ink', () => {
-    const corner = mapCss.match(/\n\.map-corner \.maplibregl-ctrl-scale \{[^}]*\}/)?.[0] ?? ''
-    expect(corner).toContain('background-color: transparent;')
-    expect(corner).toContain(`border-color: var(--ui-${ink});`)
-    // One line there: the credit line is its one ground.
-    expect(mapCss).toMatch(/\n\.map-corner \.maplibregl-ctrl-scale::after \{\s*content: none;\s*\}/)
+  // In a desk's credit line it has the line's band behind it, so it sheds the
+  // scrim and nothing else: its label stands on the halo the words do, which
+  // the credit line's own tests measure, and its ends keep the two lines
+  // measured below, since the band lets the map through (record 0432).
+  it('sheds its scrim alone in a desk\'s credit line, keeping the two lines its ends are drawn in', () => {
+    const own = [...mapCss.matchAll(/\n\.map-corner \.maplibregl-ctrl-scale \{([^}]*)\}/g)].map((m) => m[1])
+    expect(own.filter((body) => body.includes('background-color: transparent;'))).toHaveLength(1)
+    for (const body of own) expect(body).not.toContain('border')
+    expect(mapCss).not.toContain('.map-corner .maplibregl-ctrl-scale::after')
     // After the scale's own rule, which it ties on specificity.
-    expect(mapCss.indexOf(corner)).toBeGreaterThan(mapCss.indexOf(rule))
-    const floating = token(SURFACE_FLOATING, 'bg')
-    const measure = (hex: (name: string) => string) =>
-      ['#ffffff', '#000000'].map((map) => ratio(hex(ink), over(hex(floating), 0.95, map)))
-    expect(measure(dark)).toEqual([10.19, 12.16])
-    expect(measure(light)).toEqual([16.29, 14.64])
-    for (const r of [...measure(dark), ...measure(light)]) expect(r).toBeGreaterThanOrEqual(4.5)
+    expect(mapCss.lastIndexOf('\n.map-corner .maplibregl-ctrl-scale {')).toBeGreaterThan(mapCss.indexOf(rule))
   })
 
   // The ruler's ends past the 3:1 a graphic owes on either map (#799): the
