@@ -72,8 +72,10 @@ for (const [width, height] of [
       const sheet = page.getByRole('dialog', { name: 'Controls', includeHidden: true })
       await expect(sheet).toHaveAttribute('aria-modal', 'true')
       await expect(sheet).not.toHaveAttribute('inert')
-      // Once the slide has landed: its top where its share of the map puts it.
-      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(194)
+      // Once the slide has landed: its top where its share of the map puts it,
+      // or lower where the map has room over the height Metrics needs
+      // (record 0454).
+      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(Math.max(194, height - 571))
 
       // A cue arriving while a control changes joins the live region at once
       // and the count, with no list open and nothing on the sheet.
@@ -185,3 +187,29 @@ for (const [width, height] of [
     })
   })
 }
+
+// The sheet stops at the height its tallest tab needs (record 0454): on a
+// map with room over it, Metrics stands whole, with no more than a few
+// pixels under its last row.
+test.describe('on a tall phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the Controls sheet is as tall as the Metrics tab, and no taller', async ({ page }) => {
+    await page.goto(RING)
+    await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+    await page.getByRole('button', { name: /^Open controls/ }).tap()
+    await page.getByRole('tab', { name: 'Metrics' }).tap()
+    const panel = page.getByRole('tabpanel', { name: 'Metrics' })
+    await expect(panel).toBeVisible()
+    const fit = await panel.evaluate((el) => {
+      const kids = [...el.children]
+      const top = kids[0].getBoundingClientRect().top
+      const bottom = kids[kids.length - 1].getBoundingClientRect().bottom
+      const pad = parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom)
+      return { room: el.clientHeight, needs: Math.round(bottom - top + pad), scrolls: el.scrollHeight > el.clientHeight }
+    })
+    console.log(`metrics tab at 390x844: ${JSON.stringify(fit)}`)
+    expect(fit.scrolls).toBe(false)
+    expect(fit.room - fit.needs).toBeLessThanOrEqual(4)
+  })
+})

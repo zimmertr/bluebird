@@ -3,6 +3,7 @@ import { clampPanelHeight, resolvePanelHeights } from '../layout'
 import {
   DEFAULT_PANEL_HEIGHT,
   DRAGGED_MAP_PX,
+  CONTROLS_FIT_PX,
   CONTROLS_MAP_PX,
   MAP_ROWS_PX,
   PHONE_ROWS_PX,
@@ -559,14 +560,24 @@ describe('the default panel heights', () => {
   })
 })
 
-// The Controls sheet (#696; record 0427): the panel on a phone, a fixed share
-// of the map at one height on every tab, which leaves the rows and more map
+// The Controls sheet (#696; record 0427): the panel on a phone, a share of
+// the map at one height on every tab, which leaves the rows and more map
 // than a full results sheet does.
 describe('the Controls sheet', () => {
   it('leaves the rows and a strip of map above it', () => {
     expect(CONTROLS_MAP_PX).toBe(194)
     expect(CONTROLS_MAP_PX).toBeGreaterThan(DRAGGED_MAP_PX)
-    expect(controlsSheetPx(844)).toBe(844 - CONTROLS_MAP_PX)
+    expect(controlsSheetPx(740)).toBe(740 - CONTROLS_MAP_PX)
+  })
+
+  // Never taller than its tallest tab needs (record 0454), the home
+  // indicator's band on top, so a tall phone shows more map.
+  it('stops at the height Metrics needs, and the home indicator\'s band', () => {
+    expect(CONTROLS_FIT_PX).toBe(571)
+    expect(controlsSheetPx(765)).toBe(571)
+    expect(controlsSheetPx(844)).toBe(571)
+    expect(controlsSheetPx(844, 34)).toBe(605)
+    expect(controlsSheetPx(740, 34)).toBe(740 - CONTROLS_MAP_PX)
   })
 
   // Never under half the map (#927; record 0292): a phone held sideways

@@ -544,20 +544,33 @@ export function footShiftPx(liftPx: number, risePx: number, mapPx: number): numb
 
 /**
  * The map the Controls sheet leaves on a phone (record 0427): 194px, so its
- * top stands 194px down the map at every size and on every tab. At that
- * height the Metrics tab, the tallest, stands whole on a 390x760 map at the
- * sheet's 24px controls, and a strip of map stays in view above it.
+ * top stands 194px down the map on every tab, and lower on a map tall enough
+ * that the sheet reaches `CONTROLS_FIT_PX` first (record 0454).
  */
 export const CONTROLS_MAP_PX = 194
 
 /**
- * The Controls sheet's height on a phone whose map is `mapPx` tall: the map
- * less `CONTROLS_MAP_PX`, and never under half the map (#927; record 0292).
- * Upright, that is well under half the map; sideways, the strip would take
- * most of the screen and leave the sheet little more than its tabs.
+ * The most the Controls sheet opens at, less the home indicator's band: the
+ * height its tallest tab, Metrics, stands whole in (record 0454). Measured
+ * 2026-12-16 on the preview of PR 1085 at a phone's width: 434px of rows and
+ * the tab's 16px either side, and 105px of grip, tabs and foot. A taller
+ * phone shows more map over it rather than empty room under the rows; the
+ * browser suite fails a sheet this leaves Metrics scrolling in, or one with
+ * more than a few pixels to spare.
  */
-export function controlsSheetPx(mapPx: number): number {
-  return Math.max(mapPx - CONTROLS_MAP_PX, Math.round(Math.max(0, mapPx) / 2))
+export const CONTROLS_FIT_PX = 571
+
+/**
+ * The Controls sheet's height on a phone whose map is `mapPx` tall and whose
+ * home indicator's band is `safeBottomPx`: the map less `CONTROLS_MAP_PX`,
+ * never under half the map (#927; record 0292) and never over what its
+ * tallest tab needs (record 0454). Upright, the strip is well under half the
+ * map; sideways, it would take most of the screen and leave the sheet little
+ * more than its tabs.
+ */
+export function controlsSheetPx(mapPx: number, safeBottomPx = 0): number {
+  const share = Math.max(mapPx - CONTROLS_MAP_PX, Math.round(Math.max(0, mapPx) / 2))
+  return Math.min(share, CONTROLS_FIT_PX + safeBottomPx)
 }
 
 /**

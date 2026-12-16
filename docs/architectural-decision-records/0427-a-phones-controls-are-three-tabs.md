@@ -1,6 +1,6 @@
 # 0427. A phone's controls are three tabs over a fixed foot
 
-- Status: Accepted; amends [0424](0424-the-browser-remembers-the-controls-sections.md) (a phone), [0207](0207-phone-controls-sheet-is-modal.md) (the sheet's top row and the map it leaves)
+- Status: Accepted; amends [0424](0424-the-browser-remembers-the-controls-sections.md) (a phone), [0207](0207-phone-controls-sheet-is-modal.md) (the sheet's top row and the map it leaves); amended by [0454](0454-the-controls-sheet-stops-at-what-metrics-needs.md) (the sheet stops at the height Metrics needs)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ): "I like tabs", over sections that fold as a desk's do, and the last tab used as the one that opens
 - Issues and PRs: #1070, PR #1085

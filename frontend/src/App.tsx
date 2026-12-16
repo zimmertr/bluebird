@@ -839,7 +839,7 @@ export default function App() {
       returnRef={returnRef}
       isDesktop={isDesktop}
       sheetHeld={controlsHeld}
-      sheetRestPx={controlsSheetPx(layout.mapPx)}
+      sheetRestPx={controlsSheetPx(layout.mapPx, safeBottomPx)}
       onSheetHeld={setControlsHeld}
       onClose={closeDrawer}
       tourRuns={tour.index !== null}
