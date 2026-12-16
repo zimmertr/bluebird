@@ -398,7 +398,7 @@ export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: 
 export async function startArea(page: Page) {
   const area = page.getByRole('button', { name: /^Search by area/ })
   if ((await area.getAttribute('aria-expanded')) !== 'true') await area.click()
-  await page.getByRole('button', { name: 'Draw on the map' }).click()
+  await page.getByRole('button', { name: 'Draw', exact: true }).click()
 }
 
 // A new area's three points, not yet Done.

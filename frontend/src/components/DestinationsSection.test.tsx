@@ -7,7 +7,7 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DISABLED, DESTINATION_PART, DESTINATION_ROWS, KIND_PILL } from '../styles'
+import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DISABLED, DESTINATION_PART, DESTINATION_PHONE_CHIP, KIND_PILL } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (records 0355 and 0451): the three buttons, the
@@ -64,7 +64,7 @@ const noBox = () => screen.queryByRole('textbox', { name: /^Custom destination c
 const byList = () => screen.getByRole('button', { name: /^Search by list/ })
 const byArea = () => screen.getByRole('button', { name: /^Search by area/ }) as HTMLButtonElement
 const byCoordinates = () => screen.getByRole('button', { name: 'Coordinates' })
-const byDraw = () => screen.getByRole('button', { name: 'Draw on the map' }) as HTMLButtonElement
+const byDraw = () => screen.getByRole('button', { name: 'Draw' }) as HTMLButtonElement
 // The parts on screen, by name, in order.
 const parts = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent)
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -162,7 +162,7 @@ describe('DestinationsSection', () => {
 
     // Area opens its part and starts nothing: the press that draws is in it,
     // beside the kinds, which can be picked first (TJ, 2026-12-16).
-    it('starts an area from Draw on the map, and offers no new one at the cap', async () => {
+    it('starts an area from Draw, and offers no new one at the cap', async () => {
       const onStartArea = vi.fn()
       const { user, rerender } = render(<DestinationsSection {...props({ onStartArea })} />)
       await user.click(byArea())
@@ -611,23 +611,25 @@ describe('DestinationsSection', () => {
   })
 
   // A phone's tab (records 0428, 0449 and 0451): the desk's line, the two
-  // buttons, the parts they open, what is added on a row each, then the
-  // ready-made lists in place, each ticked to add it.
+  // buttons, the parts they open, what is added as the desk's chips at a
+  // finger's size, then the ready-made lists in place, each ticked to add it.
   describe('on a phone', () => {
     const baker = place()
     const list = PRESET_LISTS[0]
     const added = { ...ONE_AREA, places: [baker], presetLists: { ids: [list.id], add: vi.fn(), remove: vi.fn() } }
     const phone = (over: Partial<Props> = {}) => <DestinationsSection {...props({ phone: true, ...over })} />
 
-    it('stands the kinds over what is added, each thing on a row with its size and its ×', async () => {
+    it('stands the kinds over what is added, each thing a chip with its size and its ×, in the desk\'s box', async () => {
       const onEditArea = vi.fn()
       const onFramePlace = vi.fn()
       const onRemovePlace = vi.fn()
       const { user } = render(phone({ ...added, onEditArea, onFramePlace, onRemovePlace }))
       const heading = screen.getByRole('heading', { name: 'Added' })
       expect(parts()).toEqual(['Added', 'Area', 'Lists'])
-      const rows = [...document.querySelectorAll(`[class="${DESTINATION_ROWS.row}"]`)]
-      expect(rows.map((row) => row.textContent)).toEqual([`${list.name} ${list.peaks}`, 'Area 1 ~453 km²', 'Mount Baker '])
+      const chips = [...document.querySelectorAll(`[class="${DESTINATION_PHONE_CHIP.chip}"]`)]
+      expect(chips.map((chip) => chip.textContent)).toEqual([`${list.name} ${list.peaks}`, 'Area 1 ~453 km²', 'Mount Baker'])
+      expect(chips[0].parentElement!.className).toBe(DESTINATION_FIELD.chips)
+      expect(screen.getByRole('button', { name: 'Remove Mount Baker' }).className).toContain(DESTINATION_PHONE_CHIP.remove)
       await user.click(screen.getByRole('button', { name: 'Area 1 ~453 km²' }))
       expect(onEditArea).toHaveBeenCalledExactlyOnceWith(0)
       await user.click(screen.getByRole('button', { name: 'Mount Baker' }))
@@ -645,7 +647,7 @@ describe('DestinationsSection', () => {
       const onFocusSearch = vi.fn()
       const { user } = render(phone({ onPointAtMapPois, onFocusSearch }))
       const hint = screen.getByRole('button', { name: 'Add by list, area, coordinates, search, or select from the map.' })
-      expect(hint.className).toBe(DESTINATION_ROWS.empty)
+      expect(hint.className).toBe(DESTINATION_PHONE_CHIP.empty)
       expect(follows(screen.getByRole('heading', { name: 'Added' }), hint)).toBe(true)
       await user.click(hint)
       expect(onFocusSearch).toHaveBeenCalledOnce()
@@ -667,7 +669,7 @@ describe('DestinationsSection', () => {
       rerender(phone({ ...added, setCustomCsv, customCsv: '1,2,Mine', parsedCount: 1 }))
       const heading = screen.getByRole('heading', { name: 'Added' })
       expect(follows(heading, coordinates())).toBe(true)
-      expect(coordinates().closest(`[class="${DESTINATION_ROWS.box}"]`)).toBeTruthy()
+      expect(coordinates().closest(`[class="${DESTINATION_FIELD.frame}"]`)).toBeTruthy()
       expect(screen.getByText('1 destination parsed')).toBeTruthy()
     })
 
@@ -688,7 +690,7 @@ describe('DestinationsSection', () => {
     // The sheet is shut while an area is drawn, and the draw bar on the map
     // holds its name, Done and Cancel, so the part holds the press that starts
     // and the kinds (record 0451).
-    it("holds Draw on the map alone in Area's part, with no readout", async () => {
+    it("holds Draw alone in Area's part, with no readout", async () => {
       const onStartArea = vi.fn()
       const { user, rerender } = render(phone({ onStartArea }))
       await user.click(byArea())

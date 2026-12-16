@@ -3729,29 +3729,26 @@ export const DESTINATION_ADD = {
 } as const
 
 /**
- * What is added, on a phone (records 0428 and 0449): a row each in one
- * recessed box. The tab is the one thing that scrolls: a box scrolling inside
- * it would leave a finger two lists to tell apart.
+ * What is added, on a phone: the desk's chips in the desk's box (TJ,
+ * 2026-12-16: "I think it looks cleaner"), sized for a finger. They were a
+ * row each (records 0428 and 0449) because a desk chip's × is 20x24px; here
+ * a chip is 36px tall, the height those rows were, and its × 32px wide. The
+ * tab is still the one thing that scrolls.
  *
- * - `box`: the Destinations field's look round the rows.
- * - `row`: 36px, the thing's kind, its name, its count or size in the quiet
- *   ink at the right, and the ×, with a rule between rows. `press` is the
- *   whole of it but the ×, for an area (which opens for editing) and a place
- *   (which the map goes to); `face` is a list's, which does nothing.
+ * - `chip`: the chip's shape and fill at 36px.
+ * - `label`: a pressable chip's name, an area's (which opens for editing) and
+ *   a place's (which the map goes to); `text` is a list's, which does nothing.
+ * - `remove`: the × at the chip's full height.
+ * - `empty`: the box before anything is added, as tall as the box with one
+ *   chip in it (the frame's 6px either side of the chip's 36px and its two
+ *   1px edges), the hint where a chip's name stands.
  */
-const DESTINATION_ROW_FACE = 'flex min-w-0 flex-1 items-center gap-2 self-stretch text-left'
-export const DESTINATION_ROWS = {
-  box: `${FIELD_LOOK} divide-y divide-rule px-1.5 has-[textarea:focus]:border-mark`,
-  /** The reader's coordinates as the box's last part, edge to edge under the rule the rows share (record 0451). */
-  coords: '-mx-1.5',
-  /** The box before anything is added, as `DESTINATION_FIELD.empty` is: one row's height, the hint where a row's name stands. */
-  empty: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} flex min-h-[38px] w-full cursor-text items-center px-3 py-1.5 text-left text-xs text-ink-soft ${FOCUS_RING}`,
-  row: 'flex min-h-9 items-center gap-2 px-1.5',
-  press: `${DESTINATION_ROW_FACE} cursor-pointer ${FOCUS_RING_INSET}`,
-  face: DESTINATION_ROW_FACE,
-  glyph: 'flex-shrink-0 text-ink-soft',
-  name: 'min-w-0 truncate',
-  quiet: `ml-auto flex-shrink-0 text-ink-soft ${FIGURES}`,
+export const DESTINATION_PHONE_CHIP = {
+  chip: `${CHIP_SHAPE} min-h-9 bg-raised text-ink`,
+  label: `min-w-0 cursor-pointer truncate py-2 pl-3 ${FOCUS_RING}`,
+  text: 'min-w-0 truncate py-2 pl-3',
+  remove: 'h-9 w-8',
+  empty: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} flex min-h-[50px] w-full cursor-text items-center px-4.5 py-1.5 text-left text-xs text-ink-soft ${FOCUS_RING}`,
 } as const
 
 /**

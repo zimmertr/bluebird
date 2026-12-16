@@ -10,7 +10,7 @@ import {
   DESTINATION_ADD,
   DESTINATION_FIELD,
   DESTINATION_PART,
-  DESTINATION_ROWS,
+  DESTINATION_PHONE_CHIP,
   DISABLED,
   ICON_DISMISS,
   KIND_PILL,
@@ -305,50 +305,28 @@ export default function DestinationsSection({
         )}
       </>
     )
-    if (phone) {
-      const words = (
-        <>
-          {glyph}
-          <span className={DESTINATION_ROWS.name}>{label}</span>{' '}
-          {quiet !== null && <span className={DESTINATION_ROWS.quiet}>{quiet}</span>}
-        </>
-      )
-      return (
-        <div key={key} className={DESTINATION_ROWS.row}>
-          {onPress ? (
-            <button type="button" onClick={onPress} className={DESTINATION_ROWS.press}>
-              {words}
-            </button>
-          ) : (
-            <span className={DESTINATION_ROWS.face}>{words}</span>
-          )}
-          <button type="button" aria-label={`Remove ${removes}`} onClick={onRemove} className={`${ICON_DISMISS.button} ${CHIP.remove}`}>
-            <IconClose size={ICON_DISMISS.glyph} />
-          </button>
-        </div>
-      )
-    }
+    // A phone's chip is the desk's at a finger's size (TJ, 2026-12-16).
     return (
-      <span key={key} className={CHIP.rest}>
+      <span key={key} className={phone ? DESTINATION_PHONE_CHIP.chip : CHIP.rest}>
         {onPress ? (
-          <button type="button" onClick={onPress} className={CHIP.label}>
+          <button type="button" onClick={onPress} className={phone ? DESTINATION_PHONE_CHIP.label : CHIP.label}>
             {face}
           </button>
         ) : (
-          <span className={DESTINATION_FIELD.text}>{face}</span>
+          <span className={phone ? DESTINATION_PHONE_CHIP.text : DESTINATION_FIELD.text}>{face}</span>
         )}
-        <button type="button" aria-label={`Remove ${removes}`} onClick={onRemove} className={`${ICON_DISMISS.button} ${CHIP.remove}`}>
+        <button
+          type="button"
+          aria-label={`Remove ${removes}`}
+          onClick={onRemove}
+          className={`${ICON_DISMISS.button} ${phone ? DESTINATION_PHONE_CHIP.remove : CHIP.remove}`}
+        >
           <IconClose size={ICON_DISMISS.glyph} />
         </button>
       </span>
     )
   }
-  const glyph = (Icon: typeof IconList) =>
-    phone ? (
-      <Icon size="inline" className={DESTINATION_ROWS.glyph} />
-    ) : (
-      <Icon size="chip" className={DESTINATION_FIELD.glyph} />
-    )
+  const glyph = (Icon: typeof IconList) => <Icon size="chip" className={DESTINATION_FIELD.glyph} />
 
   const chips = [
     ...presetLists.ids.map((id) => {
@@ -468,7 +446,7 @@ export default function DestinationsSection({
   // the rule: the gutter and the format line say what the box is, and Added's
   // Clear all and the chip's × empty it.
   const coordinatesBlock = coordinatesOpen && (
-    <div className={phone ? DESTINATION_ROWS.coords : DESTINATION_FIELD.coords}>
+    <div className={DESTINATION_FIELD.coords}>
       <CoordinateBox
         inset
         ref={csvBoxRef}
@@ -538,7 +516,7 @@ export default function DestinationsSection({
       disabled={drawing || areas.length >= MAX_AREAS}
       className={`${BUTTON_SECONDARY} ${DISABLED} ${phone ? 'mb-2 w-full' : ''}`}
     >
-      Draw on the map
+      Draw
     </button>
   )
   const areaPart =
@@ -638,21 +616,13 @@ export default function DestinationsSection({
     showHint ? (
       <button
         type="button"
-        className={phone ? DESTINATION_ROWS.empty : DESTINATION_FIELD.empty}
+        className={phone ? DESTINATION_PHONE_CHIP.empty : DESTINATION_FIELD.empty}
         onClick={onFocusSearch}
         onMouseEnter={() => onPointAtMapPois(true)}
         onMouseLeave={() => onPointAtMapPois(false)}
       >
         Add by list, area, coordinates, search, or select from the map.
       </button>
-    ) : phone ? (
-      <>
-        <div className={DESTINATION_ROWS.box}>
-          {chips}
-          {coordinatesBlock}
-        </div>
-        {coordinatesCaption}
-      </>
     ) : (
       <>
         <div className={DESTINATION_FIELD.frame}>

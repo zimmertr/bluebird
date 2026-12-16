@@ -925,9 +925,7 @@ describe('the destinations field', () => {
   // the ink the lifted caption is measured on the raised fill in.
   it('frames the chips in a box with the field\'s look, lit only from the coordinates, and quiets a chip\'s count', () => {
     expect(DESTINATION_FIELD.frame).not.toContain('focus-within')
-    for (const frame of [DESTINATION_FIELD.frame, STYLES.DESTINATION_ROWS.box]) {
-      expect(token(frame, 'has-[textarea:focus]:border')).toBe(token(COORD_BOX.frame, 'focus-within:border'))
-    }
+    expect(token(DESTINATION_FIELD.frame, 'has-[textarea:focus]:border')).toBe(token(COORD_BOX.frame, 'focus-within:border'))
     // Inside the box the coordinates wear no frame of their own.
     expect(words(COORD_BOX.inset)).toEqual([...words(TEXT.control), 'grid', 'grid-cols-[auto_minmax(0,1fr)]'])
     expect(words(CAPTION_LIFTED)).toContain(CHIP.count)
@@ -956,7 +954,7 @@ describe('the destinations field', () => {
   // and the browser's own scroll anchoring is off, because `BrowseList` holds
   // the rows' place itself.
   it('scrolls no list inside a phone\'s tab, and sticks the lists\' search to its top', () => {
-    for (const part of [...Object.values(STYLES.DESTINATION_ROWS), ...Object.values(STYLES.BROWSE_IN_PLACE)]) {
+    for (const part of [...Object.values(STYLES.DESTINATION_PHONE_CHIP), ...Object.values(STYLES.BROWSE_IN_PLACE)]) {
       expect(part).not.toContain('overflow-y')
     }
     expect(words(STYLES.BROWSE_IN_PLACE.top)).toEqual(expect.arrayContaining(['sticky', '-top-4', 'bg-recessed', 'border-b']))
@@ -964,7 +962,7 @@ describe('the destinations field', () => {
     expect(STYLES.BROWSE_IN_PLACE.box).not.toContain('overflow-hidden')
     expect(words(CONTROLS_SHEET.body)).toEqual(expect.arrayContaining(['py-4', '[overflow-anchor:none]']))
     // The rows are as tall as the rows of what is added over them.
-    for (const row of [STYLES.BROWSE_IN_PLACE.input, STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_ROWS.row]) {
+    for (const row of [STYLES.BROWSE_IN_PLACE.input, STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_PHONE_CHIP.chip]) {
       expect(words(row)).toContain('min-h-9')
     }
   })
