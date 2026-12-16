@@ -1,5 +1,4 @@
-// Must trip: a polygon block that lost its colours, and a point count spelled
-// without DrawReadout.
+// Must trip: an Area part whose large-area note lost its colour.
 export default function DestinationsSection() {
-  return <p>Draw</p>
+  return <p>Large polygon areas may be slow and hit limits.</p>
 }

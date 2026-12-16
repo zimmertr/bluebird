@@ -1919,10 +1919,7 @@ export const MAP_EDGE = {
   publish: '[--map-edge-inset:0.75rem] [--map-credit-size:11px] [container-type:size]',
   /** The left edge every floating box on the map's left shares. */
   left: 'left-[var(--map-edge-inset)]',
-  /**
-   * The right edge, for the one box that spans the map: the phone's draw bar
-   * (`DRAW_BAR`), which stands the same inset off both sides.
-   */
+  /** The right edge, for a box that spans the map: a phone's rows (`MAP_ROWS.stack`). */
   right: 'right-[var(--map-edge-inset)]',
   /** The top edge the map's rows take. */
   top: 'top-[var(--map-edge-inset)]',
@@ -1930,7 +1927,7 @@ export const MAP_EDGE = {
    * On a phone, where the app's two rows span the map's top (#696), the
    * vendor's stack, which is the compass alone there, starts one inset below
    * them rather than beside the pill: 104 + 12. While a ring is drawn the draw
-   * bar stands under the rows (`MAP_ROWS.drawBar`, at 116), 86px tall since
+   * bar stands under the rows (`MAP_ROWS.chipColumn`, at 116), 86px tall since
    * the area's name took a line over its buttons (record 0384), so the stack
    * starts one inset under it instead: 116 + 86 + 12. `map.css` reads
    * `--map-vendor-top` as the stack's top margin, and `styles.test.ts` holds
@@ -1941,22 +1938,17 @@ export const MAP_EDGE = {
 } as const
 
 /**
- * The draw bar on a phone (#687): while a ring is being drawn, the panel's
- * readout and its Done and Cancel stand on the map, because Search by area
- * closes the drawer on a phone and left the map with no way to finish but
- * reopening Controls.
+ * The draw bar (#687; record 0455): while a ring is drawn, the area's name,
+ * the readout, Done and Cancel on the map, at both widths, hanging under the
+ * chip row (`MAP_ROWS.chipColumn`). A floating box, as tall as its 32px name
+ * field over its 32px buttons plus the box's padding (record 0384).
  *
- * A floating box like the player it stands in place of, the map's own inset
- * off both sides, and as tall as its 32px buttons plus the box's padding:
- * 366 by 46 on a 390px phone, with the area's name field a line over them
- * (record 0384). Its bottom is the player's (`transportBottomPx`),
- * which puts it in the band above the scale bar that the legend stack already
- * clears. Phone only: a desk keeps Done and Cancel in the docked panel beside
- * the map, where they were never out of reach.
+ * It takes the chip row's width and gives none of its own (`w-0 min-w-full`):
+ * a desk's rows are as wide as their widest member (`lg:w-max`), and a bar
+ * as wide as its words would have stood wider than Legend to Analyze (TJ,
+ * 2026-12-16). The rows take no press, so the bar takes its own back.
  */
-export const DRAW_BAR =
-  `${SURFACE_FLOATING} ${LAYER.base} absolute ${MAP_EDGE.left} ${MAP_EDGE.right} ` +
-  'flex flex-wrap items-center gap-2 px-3 py-1.5'
+export const DRAW_BAR = `${SURFACE_FLOATING} pointer-events-auto w-0 min-w-full flex flex-wrap items-center gap-2 px-3 py-1.5`
 
 /**
  * On a box laid over the map: the box gives its empty area back to the map,
@@ -2061,11 +2053,13 @@ export const MAP_ROWS = {
    */
   chipsUnderSheet: '[&>*:not(:last-child)]:pointer-events-none [&>*:not(:last-child)]:brightness-60',
   /**
-   * The draw bar on a phone (#687): under the chip row, 12px below it (104 +
-   * 12), so every chip stays in reach while a ring is drawn and the foot of
-   * the map stays the notices' and the player's.
+   * The chip row and, while a ring is drawn, the draw bar under it (`DRAW_BAR`,
+   * record 0455), one column as wide as the row, so the bar lines up with
+   * Legend and Analyze. On a phone it stands the rows' 12px under the chips
+   * (104 + 12), and at a desk the 4px every card hangs under its chip
+   * (`MAP_CHIP_MENU`), the bar standing where Legend's card would.
    */
-  drawBar: 'top-[116px]',
+  chipColumn: 'flex flex-col gap-3 lg:gap-1',
 } as const
 
 /**
@@ -3713,13 +3707,9 @@ export const DESTINATION_PART = {
  * row that lit two different ways would not read as one. `Coordinates`
  * lights while its box stands, and `Area` greys while an area is drawn
  * (record 0451).
- *
- * `pair` is Done and Cancel in their place while an area is drawn: two halves
- * of the section's width, ending where the name field over them does.
  */
 export const DESTINATION_ADD = {
   row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
-  pair: 'grid grid-cols-2 gap-2',
   tile: `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
 } as const
 

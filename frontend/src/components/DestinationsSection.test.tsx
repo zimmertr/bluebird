@@ -7,7 +7,7 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_PART, DESTINATION_PHONE_CHIP, KIND_PILL } from '../styles'
+import { DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_PART, DESTINATION_PHONE_CHIP, KIND_PILL } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (records 0355 and 0451): the three buttons, the
@@ -22,20 +22,13 @@ function props(over: Partial<Props> = {}): Props {
   return {
     areas: [],
     areaNames: [],
-    editingArea: null,
-    draftName: '',
-    onDraftNameChange: noop,
     areaKm2s: [],
     drawing: false,
-    drawPointCount: 0,
     onStartArea: noop,
     onEditArea: noop,
     onRemoveArea: noop,
-    onFinishDrawing: noop,
-    onCancelDrawing: noop,
     areaTooLarge: false,
     draftAreaKm2: null,
-    maxAreaKm2: 100_000,
     onPointAtMapPois: noop,
     onFocusSearch: noop,
     destinationTypes: ['peak'],
@@ -387,88 +380,25 @@ describe('DestinationsSection', () => {
   })
 
   describe('drawing an area', () => {
-    // The approved readout (record 0355): what to do, how far the ring is
-    // from an area, then both ways to finish.
-    it('says what to do, then counts to three, then names both ways to finish', () => {
-      const { rerender } = render(<DestinationsSection {...props({ drawing: true })} />)
-      expect(screen.getByText('Press the map to place points')).toBeTruthy()
-      rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 2 })} />)
-      expect(screen.getByText('2 of 3 points placed')).toBeTruthy()
-      rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 4, draftAreaKm2: 779 })} />)
-      expect(screen.getByText('4 points placed. Press Done or Analyze.')).toBeTruthy()
-    })
 
-    // The count and the area share one line (#687), at the right of the
-    // part's name, where they come and go without moving anything (TJ,
-    // 2026-12-16). Past the cap the size says so, alone.
-    it("puts the count and the area beside the part's name, the size alone past the cap", () => {
-      const { rerender } = render(<DestinationsSection {...props({ drawing: true, drawPointCount: 3, draftAreaKm2: 779 })} />)
-      const counter = screen.getByText('3 points placed. Press Done or Analyze.')
-      const area = screen.getByText('~779 km²')
-      expect(area.parentElement).toBe(counter.parentElement)
-      expect(area.parentElement!.parentElement).toBe(screen.getByRole('heading', { name: 'Area' }).parentElement)
-      expect(area.parentElement!.className).toContain('whitespace-nowrap')
-      rerender(
-        <DestinationsSection {...props({ drawing: true, drawPointCount: 4, draftAreaKm2: 120_000, areaTooLarge: true })} />,
-      )
-      expect(screen.getByText(/~120,000 km² \(max 100,000 km²\)/)).toBeTruthy()
-      expect(screen.queryByText(/points placed/)).toBeNull()
-    })
 
     it('warns a large area that is still under the cap', () => {
-      render(<DestinationsSection {...props({ drawing: true, drawPointCount: 4, draftAreaKm2: 50_000 })} />)
+      render(<DestinationsSection {...props({ drawing: true, draftAreaKm2: 50_000 })} />)
       expect(screen.getByText('Large polygon areas may be slow and hit limits.')).toBeTruthy()
     })
 
-    // While an area is drawn its part holds its name and Done and Cancel,
-    // Done greyed until the ring has three points; with no drawing there is
-    // nothing for them to do, and the part holds the kinds alone.
-    it('stands the name, Done and Cancel while an area is drawn, Done waiting for three points', async () => {
-      const onFinishDrawing = vi.fn()
-      const onCancelDrawing = vi.fn()
-      const done = () => screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement
-      const cancel = () => screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement
-      const { user, rerender } = render(<DestinationsSection {...props({ ...ONE_AREA, onFinishDrawing, onCancelDrawing })} />)
-      expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+    // While an area is drawn the draw bar on the map holds its name, the
+    // readout, Done and Cancel (record 0455), so the part holds the kinds
+    // alone, and Area greys until the drawing ends.
+    it('holds the kinds alone while an area is drawn, with Area greyed', () => {
+      render(<DestinationsSection {...props({ drawing: true })} />)
+      expect(parts()).toEqual(['Added', 'Area'])
+      for (const name of ['Done', 'Cancel']) expect(screen.queryByRole('button', { name })).toBeNull()
       expect(screen.queryByRole('textbox', { name: 'Area name' })).toBeNull()
-      rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 2, onFinishDrawing, onCancelDrawing })} />)
-      expect([done().disabled, cancel().disabled]).toEqual([true, false])
-      expect(done().parentElement!.className).toBe(`${DESTINATION_ADD.pair} my-2`)
+      expect(screen.queryByText(/points|Press the map/)).toBeNull()
       expect([byList(), byArea(), byCoordinates()].map((b) => (b as HTMLButtonElement).disabled)).toEqual([false, true, false])
-      await user.click(cancel())
-      expect(onCancelDrawing).toHaveBeenCalledOnce()
-      rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 3, onFinishDrawing, onCancelDrawing })} />)
-      await user.click(done())
-      expect(onFinishDrawing).toHaveBeenCalledOnce()
     })
 
-    // An area's name (record 0384): a field over Done and Cancel, its
-    // placeholder the number the area would have, and Enter in it Done once
-    // the ring can be one.
-    it("names the area open for editing, Enter in its field being Done", async () => {
-      const onDraftNameChange = vi.fn()
-      const onFinishDrawing = vi.fn()
-      const { user, rerender } = render(
-        <DestinationsSection
-          {...props({ ...ONE_AREA, drawing: true, drawPointCount: 2, onDraftNameChange, onFinishDrawing })}
-        />,
-      )
-      const field = screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement
-      expect(field.placeholder).toBe('Area 2')
-      expect(field.className).toBe(AREA_NAME_FIELD)
-      await user.type(field, 'F')
-      expect(onDraftNameChange).toHaveBeenLastCalledWith('F')
-      await user.type(field, '{Enter}')
-      expect(onFinishDrawing).not.toHaveBeenCalled()
-      rerender(
-        <DestinationsSection
-          {...props({ ...ONE_AREA, drawing: true, drawPointCount: 3, editingArea: 0, draftName: 'Foobar', onFinishDrawing })}
-        />,
-      )
-      expect((screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement).placeholder).toBe('Area 1')
-      await user.type(screen.getByRole('textbox', { name: 'Area name' }), '{Enter}')
-      expect(onFinishDrawing).toHaveBeenCalledOnce()
-    })
 
     // A named area's chip, its × and the collapsed line say its name.
     it('shows a named area by its name', () => {
@@ -477,14 +407,13 @@ describe('DestinationsSection', () => {
       expect(screen.getByRole('button', { name: 'Remove Foobar' })).toBeTruthy()
     })
 
-    // Area greys under the press that starts the drawing, so Cancel takes
-    // the keyboard, and Area takes it back as the drawing ends and Cancel
-    // goes (#576).
-    it('hands the keyboard to Cancel on starting an area, and back to Area on ending it', async () => {
+    // Area greys under the press that starts the drawing, and the draw bar's
+    // Cancel takes the keyboard (`MapDrawBar`); Area takes it back as the
+    // drawing ends (#576).
+    it('hands the keyboard back to Area as the drawing ends', async () => {
       const { user, rerender } = render(<DestinationsSection {...props()} />)
       await user.click(byArea())
       rerender(<DestinationsSection {...props({ drawing: true })} />)
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
       rerender(<DestinationsSection {...props(ONE_AREA)} />)
       expect(document.activeElement).toBe(byArea())
       expect(parts()).toEqual(['Added', 'Area'])
@@ -549,7 +478,7 @@ describe('DestinationsSection', () => {
     // 2026-12-16; record 0451, which ended 0160's grey).
     it('keeps the kinds live while an area is drawn', () => {
       const ticked = { destinationTypes: ['peak', 'crag'] as DiscoveryType[], includeUnnamedPeaks: true }
-      const { rerender } = render(<DestinationsSection {...props({ drawing: true, drawPointCount: 2, ...ticked })} />)
+      const { rerender } = render(<DestinationsSection {...props({ drawing: true, ...ticked })} />)
       expect(typeBoxes().some((b) => b.disabled)).toBe(false)
       expect(typeBoxes().map((b) => b.checked)).toEqual([true, true, false, false, true])
       rerender(<DestinationsSection {...props({ ...ONE_AREA, ...ticked, drawing: true, areaTooLarge: true })} />)
@@ -672,14 +601,14 @@ describe('DestinationsSection', () => {
     })
 
     // The sheet is shut while an area is drawn, and the draw bar on the map
-    // holds its name, Done and Cancel, so the part holds the kinds alone
-    // (record 0451).
+    // holds its name, Done and Cancel, so the part holds the kinds alone, as
+    // a desk's does (record 0455).
     it("holds the kinds alone in Area's part, with no readout", async () => {
       const onStartArea = vi.fn()
       const { user, rerender } = render(phone({ onStartArea }))
       await user.click(byArea())
       expect(onStartArea).toHaveBeenCalledOnce()
-      rerender(phone({ drawing: true, drawPointCount: 3, draftAreaKm2: 779 }))
+      rerender(phone({ drawing: true, draftAreaKm2: 779 }))
       expect(parts()).toEqual(['Added', 'Area'])
       for (const name of ['Done', 'Cancel']) expect(screen.queryByRole('button', { name })).toBeNull()
       expect(screen.queryByRole('textbox', { name: 'Area name' })).toBeNull()

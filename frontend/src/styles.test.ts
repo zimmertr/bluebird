@@ -941,8 +941,6 @@ describe('the destinations field', () => {
       expect(words(DESTINATION_ADD.tile)).toEqual(expect.arrayContaining(words(word)))
     }
     expect(DESTINATION_ADD.row).toContain('grid-cols-[1fr_1fr_auto]')
-    // Two buttons in the three-column row would stop a gap short of the edge.
-    expect(words(DESTINATION_ADD.pair)).toEqual(['grid', 'grid-cols-2', 'gap-2'])
     expect(24 + 16 + 6 + 68.7).toBeGreaterThan((327 - 2 * 8) / 3)
   })
 
@@ -2881,8 +2879,12 @@ describe('the map rows', () => {
   // rows or under the draw bar, and the bottom sheet's card at most to one
   // inset under the chips, so a long list leaves the top of the map in view.
   it('builds every anchor under the rows from the rows\' sum', () => {
-    const drawBarTop = px(MAP_ROWS.drawBar, 'top')
+    // The bar hangs the rows' gap under a phone's chips, and at a desk the
+    // 4px a card hangs under its chip (record 0455).
+    const drawBarTop = PHONE_BOTTOM + step(MAP_ROWS.chipColumn, 'gap')
     expect(drawBarTop).toBe(PHONE_BOTTOM + GAP)
+    expect(words(MAP_ROWS.chipColumn)).toContain('lg:gap-1')
+    expect(words(MAP_CHIP_MENU)).toContain('mt-1')
     const vendor = (cls: string) => Number(cls.match(/--map-vendor-top:(\d+)px/)![1])
     expect(vendor(MAP_EDGE.belowRows)).toBe(PHONE_BOTTOM + INSET)
     // The draw bar: the area's 32px name field (`TAP`) over its 32px buttons,
@@ -4744,12 +4746,14 @@ describe('the results bar buttons', () => {
   })
 })
 
-describe('the phone draw bar', () => {
-  it('floats on the map at the column inset from both sides', () => {
+// The draw bar floats on the map at the chip row's width and takes none of
+// its own, so a desk's rows, as wide as their widest member, stay Legend to
+// Analyze wide (TJ, 2026-12-16; record 0455).
+describe('the draw bar', () => {
+  it('floats at the chip row\'s width and takes its presses back from the rows', () => {
     expect(DRAW_BAR).toContain(SURFACE_FLOATING)
-    expect(DRAW_BAR).toContain(MAP_EDGE.left)
-    expect(DRAW_BAR).toContain(MAP_EDGE.right)
-    expect(DRAW_BAR).toContain(LAYER.base)
+    expect(words(DRAW_BAR)).toEqual(expect.arrayContaining(['w-0', 'min-w-full', 'pointer-events-auto']))
+    expect(DRAW_BAR).not.toContain('absolute')
   })
 })
 

@@ -336,6 +336,16 @@ describe('the desk\'s Legend chip', () => {
     expect(card.className).toContain('overflow-y-auto')
   })
 
+  // The draw bar hangs where the card does while a ring is drawn (record
+  // 0455), so the card steps aside and comes back, its fold untouched.
+  it('steps aside while a ring is drawn, and comes back after', () => {
+    const { rerender } = render(<Legend {...BASE} overlays={SMOKE_AND_RADAR} drawing />)
+    expect(screen.queryByText(/Smoke/)).toBeNull()
+    rerender(<Legend {...BASE} overlays={SMOKE_AND_RADAR} />)
+    expect(screen.getByText(/Smoke/)).toBeTruthy()
+    expect(readViewPrefs().legendOpen).not.toBe(false)
+  })
+
   it('folds and unfolds on a press, and remembers which', () => {
     render(<Legend {...BASE} overlays={SMOKE_AND_RADAR} />)
     fireEvent.click(screen.getByRole('button', { name: 'Legend' }))

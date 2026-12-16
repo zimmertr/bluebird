@@ -1,4 +1,4 @@
-import { test, expect, message, openSection, startArea } from './fixtures'
+import { test, expect, openSection, startArea } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // At a desk the legend is a card under its chip (#714; record 0174), as tall
@@ -32,27 +32,44 @@ async function probe(page: Page): Promise<Probe> {
   })
 }
 
+// What stands a little under the card is the map: the topmost element at the
+// point, which is where a click goes. A drawn ring no longer proves it, since
+// the card steps aside for the draw bar while a ring is drawn (record 0455).
 test('a click under the desk legend card reaches the map', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/?wildfires=1')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  await startArea(page)
-  // Drawing shuts the controls, so the point is read once nothing but the
-  // map or the legend stands at it.
+  // The controls card shut, so nothing but the map or the legend stands at
+  // the point.
+  const controls = page.getByRole('button', { name: /^Open controls/ })
+  if ((await controls.getAttribute('aria-expanded')) === 'true') await controls.click()
   await expect.poll(async () => (await probe(page)).hit).toBe('map')
   const measured = await probe(page)
   testInfo.annotations.push({ type: 'probe', description: JSON.stringify(measured) })
   // A card that ran to the map's foot would leave no point under it at all.
   expect(measured.cardHeight).toBeLessThan(200)
+})
 
-  // The panel's own readout is the proof a vertex landed.
-  const counter = message(page, 'Add at least 2 more points')
-  // Retried because a click counts only once MapLibre has attached the draw
-  // handler, which nothing on the page announces (see `drawRing`).
-  await expect(async () => {
-    if ((await counter.count()) === 0) await page.mouse.click(measured.x, measured.y)
-    await expect(counter).toBeAttached({ timeout: 1_500 })
-  }).toPass({ timeout: 20_000 })
+// The card steps aside while a ring is drawn, the draw bar hanging where it
+// does (record 0455), and comes back as the drawing ends.
+test('the desk legend card steps aside for the draw bar', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/?wildfires=1')
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  const key = page.getByText('Active wildfires').first()
+  await expect(key).toBeVisible()
+  await openSection(page, 'Destinations')
+  await startArea(page)
+  await expect(key).toBeHidden()
+  const bar = page.getByRole('textbox', { name: 'Area name' }).locator('..')
+  // As wide as Legend to Analyze, and no wider (TJ, 2026-12-16).
+  const legend = (await page.getByRole('button', { name: 'Legend' }).boundingBox())!
+  const analyze = (await page.locator('[data-tour="analyze-split"]').boundingBox())!
+  const box = (await bar.boundingBox())!
+  expect(Math.round(box.x)).toBe(Math.round(legend.x))
+  expect(Math.round(box.x + box.width)).toBe(Math.round(analyze.x + analyze.width))
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(key).toBeVisible()
 })
 
 // A phone's keys are in a sheet the Legend chip opens, and the map holds no

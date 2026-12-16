@@ -43,15 +43,9 @@ vi.mock('./ControlPanel', () => ({
 const NOOP = () => {}
 const DRAW = {
   drawing: false,
-  drawPointCount: 0,
-  editing: null,
-  draftName: '',
-  setDraftName: NOOP,
   startArea: NOOP,
   editArea: NOOP,
   removeArea: NOOP,
-  doneDrawing: NOOP,
-  handleCancelDrawing: NOOP,
 }
 const INPUTS = {
   areas: [],

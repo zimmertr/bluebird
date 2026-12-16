@@ -52,15 +52,9 @@ interface AppDrawerProps {
   drawMode: Pick<
     DrawMode,
     | 'drawing'
-    | 'drawPointCount'
-    | 'editing'
-    | 'draftName'
-    | 'setDraftName'
     | 'startArea'
     | 'editArea'
     | 'removeArea'
-    | 'doneDrawing'
-    | 'handleCancelDrawing'
   >
   /** The discovery inputs: the areas, the lists, the places, the kinds and the coordinates box (`useDestinationInputs`). */
   destinationInputs: Pick<
@@ -222,17 +216,11 @@ export default function AppDrawer({
       destinations={{
         areas: destinationInputs.areas,
         areaNames: destinationInputs.areaNames,
-        editingArea: drawMode.editing,
-        draftName: drawMode.draftName,
-        onDraftNameChange: drawMode.setDraftName,
         areaKm2s: destinationInputs.areaKm2s,
         drawing: drawMode.drawing,
-        drawPointCount: drawMode.drawPointCount,
         onStartArea: drawMode.startArea,
         onEditArea: drawMode.editArea,
         onRemoveArea: drawMode.removeArea,
-        onFinishDrawing: drawMode.doneDrawing,
-        onCancelDrawing: drawMode.handleCancelDrawing,
         draftAreaKm2: destinationInputs.draftAreaKm2,
         onPointAtMapPois,
         onFocusSearch,
@@ -273,7 +261,6 @@ export default function AppDrawer({
       forecastModels={caps.forecastModels}
       defaultForecastModel={caps.defaultForecastModel}
       maxLimit={caps.maxLimit}
-      maxAreaKm2={caps.maxPolygonAreaKm2}
       archiveDays={caps.archiveDays}
       aqiForecastDays={caps.aqiForecastDays}
       autoAnalyze={autoAnalyze}

@@ -548,6 +548,11 @@ interface MapLegendProps {
    * the tutorial starts from the controls.
    */
   stepsAside?: boolean
+  /**
+   * A ring is being drawn: a desk's card steps aside for the draw bar, which
+   * hangs where it does (record 0455), and comes back as the drawing ends.
+   */
+  drawing?: boolean
 }
 
 /**
@@ -571,6 +576,7 @@ export default function MapLegend({
   timelineShown,
   initiallyOpen,
   stepsAside = false,
+  drawing = false,
 }: MapLegendProps) {
   const [deskOpen, setDeskOpen] = useState(initiallyOpen)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -582,7 +588,7 @@ export default function MapLegend({
   useEffect(() => {
     if (!shown || stepsAside) setSheetOpen(false)
   }, [shown, stepsAside])
-  const open = (sheet ? sheetOpen : deskOpen) && shown
+  const open = (sheet ? sheetOpen : deskOpen && !drawing) && shown
   // A desk's card folds the way it opened, over `MOTION.menu`'s 150ms.
   const chipRef = useRef<HTMLButtonElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)

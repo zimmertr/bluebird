@@ -949,25 +949,36 @@ export const STYLES = [
     ],
   },
   {
-    // The one bare STATUS outside the list, pinned by count: the polygon's
-    // draw counter colours its captions by state. Its point count is
-    // `DrawReadout`, which the phone's draw bar renders too (#687), so the
-    // section keeps the area's two; a third is a message that wandered out
-    // of the list.
+    // The bare STATUS outside the list, pinned by count: the area being drawn
+    // colours its captions by state. The Area part keeps the large area's
+    // note; a second is a message that wandered out of the list.
     name: 'style-draw-counter',
     files: [PANEL.destinations],
     require: [
       {
         selector: fromExport('DestinationsSection', role('STATUS')),
-        count: 2,
-        message: 'The polygon block colours its area and its area warning by STATUS.',
+        count: 1,
+        message: 'The Area part colours its large-area note by STATUS.',
+      },
+    ],
+  },
+  {
+    // The draw bar's half (record 0455): the ring's size past the cap, and
+    // the point count, which is `DrawReadout`.
+    name: 'style-draw-bar',
+    files: ['src/components/MapDrawBar.tsx'],
+    require: [
+      {
+        selector: fromExport('MapDrawBar', role('STATUS')),
+        count: 1,
+        message: 'The draw bar colours the size past the cap by STATUS.',
       },
       { selector: 'JSXOpeningElement[name.name="DrawReadout"]', count: 1, message: 'Say the point count with DrawReadout.' },
     ],
   },
   {
-    // The point count's three states, each coloured by STATUS: the other half
-    // of style-draw-counter's five.
+    // The point count's three states, each coloured by STATUS: with the
+    // note and the size, the five STATUS colours a drawing wears.
     name: 'style-draw-readout',
     files: ['src/components/DrawReadout.tsx'],
     require: [

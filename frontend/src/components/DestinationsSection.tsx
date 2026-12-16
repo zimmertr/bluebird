@@ -1,9 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentProps, type ReactNode } from 'react'
 import { CustomDestination, DiscoveryType, GeoPolygon } from '../types'
 import {
-  AREA_NAME_FIELD,
-  BUTTON_ACCENT,
-  BUTTON_SECONDARY,
   CHIP,
   CHOICE_INPUT,
   CHOICE_ROW,
@@ -24,12 +21,11 @@ import { shiftHeld } from '../utils/rangeSelect'
 import { parseCustomCsv, unreadLines } from '../utils/customDestinations'
 import { PRESET_LISTS, PRESET_REGIONS, presetListById } from '../utils/presetLists'
 import { useStarredLists } from '../hooks/useStarredLists'
-import { AREA_NAME_MAX, MAX_AREAS, areaLabel } from '../utils/drawGeometry'
+import { MAX_AREAS, areaLabel } from '../utils/drawGeometry'
 import type { Place } from '../utils/geocode'
 import { MenuBrowse, MenuButton } from './Menu'
 import { type BrowseGroup, type BrowseItem } from './BrowseList'
 import CoordinateBox from './CoordinateBox'
-import DrawReadout from './DrawReadout'
 import { grouped } from '../utils/numbers'
 import { IconArea, IconCheck, IconClose, IconCoordinates, IconList, IconPin } from './icons'
 import PanelSection, { type SectionFold } from './PanelSection'
@@ -90,33 +86,23 @@ export interface DestinationsSectionProps {
   areas: readonly GeoPolygon[]
   /** The name the reader gave each area, by index, which its chip shows (record 0384). */
   areaNames: readonly string[]
-  /** The area open for editing, by index, or null for a new one (`useDrawMode.editing`). */
-  editingArea: number | null
-  /** The name typed for the area open for editing, and its setter (`useDrawMode`). */
-  draftName: string
-  onDraftNameChange: (name: string) => void
   /** Each area's size, in the same order, which its chip prints. */
   areaKm2s: readonly number[]
   // Is the map in draw mode? Drawing is entered and left explicitly (#118) so
   // that outside it a click on the map belongs to whatever is under it — a
   // basemap peak, a result marker, or the pan itself.
   drawing: boolean
-  drawPointCount: number
   /** Search by area: a new area. */
   onStartArea: () => void
   /** An area's chip: that area, editable. */
   onEditArea: (index: number) => void
   /** An area's ×. */
   onRemoveArea: (index: number) => void
-  onFinishDrawing: () => void
-  /** Leaves draw mode, the areas as they were. */
-  onCancelDrawing: () => void
   // The gate's reading of the area being drawn, handed down rather than
   // derived again here so the section and the gate cannot disagree.
   areaTooLarge: boolean
-  /** The size of the area being drawn, or null outside draw mode. */
+  /** The size of the area being drawn, or null outside draw mode, which a large one's note reads. */
   draftAreaKm2: number | null
-  maxAreaKm2: number
   // Hovering the hint line, and nothing else in the section, glows the map's
   // clickable places: the map is a way in that has no control here, so the
   // cue shows where it is (PR 1048, where the whole section set it off).
@@ -159,7 +145,7 @@ export interface DestinationsSectionProps {
 /** What the panel hands down whole; the rest it derives from its messages and limits. */
 export type DestinationsInputs = Omit<
   DestinationsSectionProps,
-  'areaTooLarge' | 'parsedCount' | 'maxAreaKm2' | 'phone' | 'fold' | 'shown'
+  'areaTooLarge' | 'parsedCount' | 'phone' | 'fold' | 'shown'
 >
 
 /**
@@ -187,20 +173,13 @@ export type DestinationsInputs = Omit<
 export default function DestinationsSection({
   areas,
   areaNames,
-  editingArea,
-  draftName,
-  onDraftNameChange,
   areaKm2s,
   drawing,
-  drawPointCount,
   onStartArea,
   onEditArea,
   onRemoveArea,
-  onFinishDrawing,
-  onCancelDrawing,
   areaTooLarge,
   draftAreaKm2,
-  maxAreaKm2,
   onPointAtMapPois,
   onFocusSearch,
   destinationTypes,
@@ -234,11 +213,10 @@ export default function DestinationsSection({
     if (areas.length === 0 && destinationTypes.length === 0) setDestinationTypes(['peak'])
     onStartArea()
   }
-  // Area greys under the press that starts an area and Cancel comes, and the
-  // other way about as it ends, so each hands the other the keyboard (#576).
+  // Area greys under the press that starts an area, and the draw bar's Cancel
+  // takes the keyboard (`MapDrawBar`); Area takes it back as the drawing ends
+  // (#576).
   const areaRef = useRef<HTMLButtonElement>(null)
-  const cancelRef = useRef<HTMLButtonElement>(null)
-  useTakeOrphanedFocus(cancelRef, drawing)
   useTakeOrphanedFocus(areaRef, !drawing, true)
   const csvBoxRef = useRef<HTMLTextAreaElement>(null)
   const addRowRef = useRef<HTMLDivElement>(null)
@@ -497,64 +475,15 @@ export default function DestinationsSection({
       <span>{label}</span>
     </label>
   )
-  // The ring's count and, once it closes, its size, in the place a part keeps
-  // its command, so they come and go without moving anything. Past the cap the
-  // size says so, and says it alone.
-  const readout = drawing && !phone && (
-    <div className={`${TEXT.caption} flex flex-wrap items-baseline justify-end gap-x-2 whitespace-nowrap`}>
-      {!areaTooLarge && <DrawReadout drawPointCount={drawPointCount} whole />}
-      {draftAreaKm2 !== null && (
-        <p className={areaTooLarge ? STATUS.error : undefined}>
-          ~{grouped(Math.round(draftAreaKm2))} km²
-          {areaTooLarge && ` (max ${grouped(maxAreaKm2)} km²)`}
-        </p>
-      )}
-    </div>
-  )
-  // While an area is drawn its name and the two commands that end the
-  // drawing stand over the kinds, Done greyed until the ring has three
-  // points. A phone draws on the map with the sheet shut, where the draw bar
-  // holds them (`MapDrawBar`), so its part holds the kinds alone.
+  // The kinds the areas look for, while an area is drawn or any is there.
+  // The area's name, its readout, Done and Cancel stand in the draw bar on
+  // the map at both widths (`MapDrawBar`, record 0455).
   const areaPart =
     areaShown &&
     part(
       'Area',
-      readout,
+      null,
       <>
-        {drawing && !phone && (
-          <>
-            {/* The area's name (record 0384), its number until it has one;
-                Enter in it is Done, as Enter on the map is. */}
-            <input
-              type="text"
-              aria-label="Area name"
-              placeholder={`Area ${(editingArea ?? areas.length) + 1}`}
-              value={draftName}
-              maxLength={AREA_NAME_MAX}
-              onChange={(e) => onDraftNameChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && drawPointCount >= 3) {
-                  e.preventDefault()
-                  onFinishDrawing()
-                }
-              }}
-              className={AREA_NAME_FIELD}
-            />
-            <div className={`${DESTINATION_ADD.pair} my-2`}>
-              <button
-                type="button"
-                onClick={onFinishDrawing}
-                disabled={drawPointCount < 3}
-                className={`${BUTTON_ACCENT} ${DISABLED}`}
-              >
-                Done
-              </button>
-              <button ref={cancelRef} type="button" onClick={onCancelDrawing} className={BUTTON_SECONDARY}>
-                Cancel
-              </button>
-            </div>
-          </>
-        )}
         <div className={phone ? KIND_PILL.row : 'flex flex-wrap items-center gap-x-3 gap-y-1.5'}>
           {DESTINATION_TYPES.map(({ value, label }) =>
             kind(label, {

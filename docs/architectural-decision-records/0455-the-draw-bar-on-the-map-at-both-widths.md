@@ -1,0 +1,33 @@
+# 0455. The draw bar stands on the map at both widths
+
+- Status: Accepted; amends [0132](0132-phone-draw-bar.md) (the bar is no longer a phone's alone) and [0451](0451-area-draws-and-a-phones-list-opens-a-page.md) (a desk's Area part no longer holds the name, Done and Cancel)
+- Date: 2026-12-16
+- Decider: the maintainer (TJ), on the preview of #1085: "Does it make sense to have the input box for the polygon name? Could that be defined on the map too like Mobile?", then on an interactive mockup, choosing the bar under the buttons with no draft chip in Added: "This looks fine, but the width of the area menu should align with the Legend and Analyze buttons. Not be wider."
+- Issues and PRs: #1070, PR #1085
+- Cited in code as: record 0455; TJ, 2026-12-16
+- Guide: [`docs/USAGE.md`](../USAGE.md), Drawing an area; [`docs/STYLES.md`](../STYLES.md), `DRAW_BAR`; [`components/`](../../frontend/src/components/CLAUDE.md) guide: `MapDrawBar.tsx`, `MapRows.tsx`, `MapStage.tsx`, `DestinationsSection.tsx`
+
+## Context
+
+A phone draws an area with its Controls sheet shut, so its name, readout, Done and Cancel stand in a bar on the map under the chip row. A desk kept them in the Destinations section's Area part, where the name field, Done and Cancel arrived over the kinds as drawing started, and the readout stood beside the part's name. The same task had two layouts, and at a desk the commands that end a drawing stood away from the map it is drawn on.
+
+## Decision
+
+- The draw bar stands on the map at both widths, under the chip row: the area's name, the point count and, once the ring closes, its size, then Done and Cancel. Past the size cap the size says so, alone, in the error ink.
+- It is as wide as the chip row, Legend to Analyze, and no wider: it takes the row's width and gives none of its own.
+- It hangs 4px under a desk's chips, as a card hangs under its chip, and 12px under a phone's, where it stood.
+- A desk's legend card steps aside while a ring is drawn, since the bar hangs where the card does, and comes back as the drawing ends. The forecast player steps out at both widths, as it did on a phone.
+- The Area part holds the kinds alone at both widths, and the large area's note under them.
+- The bar's Cancel takes the keyboard Area greys under, and Area takes it back as the drawing ends.
+
+## Alternatives rejected
+
+- The name, Done and Cancel in the Area part, as the preview had them. The desk and the phone drew an area two ways.
+- The bar where the controls card stands, with the card shut while drawing, as a phone's sheet shuts. The kinds would be out of reach while the area they search is drawn.
+- A bar centred at the map's foot. It stood away from the chips and the search, where every other control on the map starts.
+- A chip for the area being drawn in Added, holding its name. A field inside a chip is a small target, and Done and Cancel still needed a place.
+
+## Consequences
+
+- One component draws the drawing's controls at both widths, and the section no longer takes the drawing's name, count, cap or handlers.
+- The linter's `style-draw-counter` pins the section's one `STATUS` colour, the note, and `style-draw-bar` pins the bar's, the size past the cap.

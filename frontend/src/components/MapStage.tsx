@@ -72,7 +72,7 @@ export interface MapStageProps {
   /** The areas, the link's restored points and the searched places, with the setters the map calls. */
   destinationInputs: Pick<
     DestinationInputs,
-    'areas' | 'areaNames' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace' | 'presetLists'
+    'areas' | 'areaNames' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace' | 'presetLists' | 'draftAreaKm2'
   >
   /** Registers a place picked in the search field or clicked on the map, and removes a ranked row from its card. */
   removals: Pick<Removals, 'registerPlace' | 'removeResult'>
@@ -164,6 +164,8 @@ export interface MapStageProps {
   onLayerFailing: (layer: FailingLayer, failing: boolean) => void
   /** The most positions a drawn ring may carry, from /api/capabilities. */
   maxPolygonPoints: number
+  /** The largest area a ring may enclose, from /api/capabilities, which the draw bar names past it. */
+  maxAreaKm2: number
   /**
    * Lowers a phone's results sheet, then does what it is handed (`useRowFocus`):
    * how a tap on the map that opens a card gives it room, as a row's press does.
@@ -221,6 +223,7 @@ export default function MapStage({
   onBasemapFailed,
   onLayerFailing,
   maxPolygonPoints,
+  maxAreaKm2,
   lowerSheetFirst,
   raiseSheetThen,
   searchBoxRef,
@@ -320,10 +323,10 @@ export default function MapStage({
     setScoreInfoOpen(true)
   }, [])
 
-  // The phone's draw bar stands under the chip row while a ring is drawn
-  // (#687, #696), and the player steps out meanwhile: playback is no use
-  // while points are being placed.
-  const drawBarShown = drawMode.drawing && !isDesktop
+  // The draw bar hangs under the chip row while a ring is drawn, at both
+  // widths (#687; record 0455), and the player steps out meanwhile, as a
+  // desk's legend card does: neither is any use while points are being placed.
+  const drawBarShown = drawMode.drawing
   // What stands at the foot of a phone's map rides the results sheet, up to
   // one band under the rows: the scale and the (i), the player over them,
   // which steps off while a sheet dragged high leaves it no room, and the
@@ -363,6 +366,7 @@ export default function MapStage({
       timelineShown={timelineShown}
       initiallyOpen={legendInitiallyOpen}
       stepsAside={searching || sidebarOpen}
+      drawing={drawBarShown}
     />
   )
 
@@ -507,6 +511,21 @@ export default function MapStage({
           />
         }
         covered={layout.overMapRows}
+        drawBar={
+          drawBarShown && (
+            <MapDrawBar
+              drawPointCount={drawMode.drawPointCount}
+              draftName={drawMode.draftName}
+              onDraftNameChange={drawMode.setDraftName}
+              areaNumber={(drawMode.editing ?? destinationInputs.areas.length) + 1}
+              draftAreaKm2={destinationInputs.draftAreaKm2}
+              areaTooLarge={messages.areaTooLarge}
+              maxAreaKm2={maxAreaKm2}
+              onDone={drawMode.doneDrawing}
+              onCancel={drawMode.handleCancelDrawing}
+            />
+          )
+        }
       />
       {/* A desk's map buttons, in the map's bottom-right corner (record 0174). */}
       {isDesktop && <MapCorner onSlots={setCornerSlots} />}
@@ -525,16 +544,6 @@ export default function MapStage({
           contributes a past axis, a multi-hour report a forecast one, and
           a smoke analysis contributes neither (two passes a day is not an
           animation). */}
-      {drawBarShown && (
-        <MapDrawBar
-          drawPointCount={drawMode.drawPointCount}
-          draftName={drawMode.draftName}
-          onDraftNameChange={drawMode.setDraftName}
-          areaNumber={(drawMode.editing ?? destinationInputs.areas.length) + 1}
-          onDone={drawMode.doneDrawing}
-          onCancel={drawMode.handleCancelDrawing}
-        />
-      )}
       {timelineShown && timelineAxis !== null && (
         <TimelineTransport
           axis={timelineAxis}

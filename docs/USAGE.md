@@ -66,16 +66,16 @@ Under its band, every card on the map is a stack of sections: a marker's, a neut
 
 ### c. Search by area
 
-Press **Area** to start an area. Its part of the section opens under **Added** with the name field, then **Done** and **Cancel**, then the kinds it looks for. While drawing, each click on the map drops a point and the shape previews live as you add them. The line at the right of **Area** says where you are: `Press the map to place points`, then `2 of 3 points placed`, then that you can finish. **Done** stays greyed until there are three points, and the **Area** button above stays greyed until you finish or cancel.
+Press **Area** to start an area. A bar opens on the map under **Legend**, **Layers** and **Analyze**, holding the name field, a line that says where you are, **Done** and **Cancel**. The kinds the area looks for stand in the section under **Added**. While drawing, each click on the map drops a point and the shape previews live as you add them. The line in the bar says `Press the map to place points`, then `2 of 3 points placed`, then that you can finish. **Done** stays greyed until there are three points, and the **Area** button stays greyed until you finish or cancel.
 
 - You need at least 3 points for an area.
-- The estimated bounding-box area is shown in km² beside the point count while you draw. Past the size limit it shows alone, with the limit.
+- The estimated bounding-box area is shown in km² beside the point count while you draw. Past the size limit it shows alone, with the limit. The forecast player, and the legend at a desk, step aside while you draw and come back when you finish.
 - Drag a vertex to move it, drag a midpoint handle to add one, or click a vertex to remove it.
 - Once the shape is closed, a click lands on the edge nearest to it rather than at the end of the outline, so clicking across the shape widens the side you pointed at instead of folding the shape over itself.
 - Type a name in the field over **Done** and **Cancel** if you'd like one, for example `Enchantments`. It's optional: an area you don't name keeps its number, which the field shows until you type.
 - Press **Done**, or the Enter key, to finish. Analyze finishes for you.
 - Press **Cancel**, or the Escape key, to leave without keeping your changes. A new area is dropped, and an edited one goes back to the shape it had.
-- On a phone the controls close while you draw, so the name field, the point count, **Done** and **Cancel** stand in a bar on the map, just under the chips. **Done**, **Cancel**, Enter and Escape open the controls again, with the new area's chip under Destinations. Analyze leaves them closed, since you are going to the results.
+- On a phone the controls close while you draw, since they cover the map. **Done**, **Cancel**, Enter and Escape open the controls again, with the new area's chip under Destinations. Analyze leaves them closed, since you are going to the results.
 
 Each area you finish gets a chip and a label on the map, its name or `Area 2`, in the same lettering as the destination names around it. Draw up to ten; **Area** greys at the tenth. Press an area's chip, or click its outline or its label on the map, to pick its shape back up and edit it, and press its × to throw it away. The outline thickens under your pointer so you can tell it's clickable. Outside draw mode the areas stay on the map with no handles, so panning and zooming around your results can't nudge a corner, and a click inside an area still belongs to whatever sits under it. A shared link keeps the names. Each area is searched on its own and the results are pooled, so a destination two areas share is listed once, and the size limit holds for each area rather than for all of them together.
 

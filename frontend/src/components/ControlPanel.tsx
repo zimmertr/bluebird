@@ -96,12 +96,8 @@ interface Props {
   /** The theme button, at the end of the footer (record 0423). */
   theme?: ReactNode
   maxLimit: number
-  // Live polygon-area gate from /api/capabilities, same contract as maxLimit
-  // above: the deployment's number, with a compiled fallback behind it. The
-  // polygon block prints it beside an oversized ring's area.
-  maxAreaKm2: number
   // How far back the calendar may reach, from /api/capabilities: the archive
-  // endpoint's reach, same contract as the two ceilings above.
+  // endpoint's reach, same contract as maxLimit above.
   archiveDays: number
   // How far ahead air quality reaches, from /api/capabilities: what dims the
   // calendar's later days.
@@ -156,7 +152,6 @@ export default function ControlPanel({
   tutorialWaits,
   theme,
   maxLimit,
-  maxAreaKm2,
   archiveDays,
   aqiForecastDays,
   phone = false,
@@ -249,7 +244,6 @@ export default function ControlPanel({
         <DestinationsSection
           {...destinations}
           areaTooLarge={areaTooLarge}
-          maxAreaKm2={maxAreaKm2}
           parsedCount={customCount}
           phone={phone}
           fold={fold('destinations')}

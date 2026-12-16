@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createRef, type ReactNode } from 'react'
 import MapStage, { type MapStageProps } from './MapStage'
 import type { MapViewHandle } from './MapView'
@@ -8,7 +8,7 @@ import { panelMessages, place, resultRow } from '../testSupport/fixtures'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { MAX_POLYGON_POINTS } from '../utils/drawGeometry'
 import { CORNER_MARGIN_PX, DRAGGED_MAP_PX, mapButtonsBottomPx } from '../utils/results/resultsSheet'
-import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE } from '../styles'
+import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE, STATUS } from '../styles'
 import { DESK_CARD_REACH_PX } from '../utils/results/resultsSheet'
 import type { Place } from '../utils/geocode'
 
@@ -23,12 +23,13 @@ vi.mock('./MapView', () => ({
 }))
 vi.mock('./MapLegend', async (original) => ({
   ...(await original<typeof import('./MapLegend')>()),
-  default: (props: { sections: readonly unknown[]; sheet: boolean; stepsAside: boolean }) => (
+  default: (props: { sections: readonly unknown[]; sheet: boolean; stepsAside: boolean; drawing: boolean }) => (
     <div
       data-testid="legend"
       data-sections={String(props.sections.length)}
       data-sheet={String(props.sheet)}
       data-aside={String(props.stepsAside)}
+      data-drawing={String(props.drawing)}
     />
   ),
 }))
@@ -81,6 +82,7 @@ vi.mock('./MapRows', () => ({
     analyze: ReactNode
     covered: boolean
     card?: (search: ReactNode) => ReactNode
+    drawBar?: ReactNode
   }) => (
     <div
       data-testid="rows"
@@ -95,6 +97,7 @@ vi.mock('./MapRows', () => ({
       {props.layers}
       {props.analyze}
       {props.legend}
+      <div data-testid="draw-bar-slot">{props.drawBar}</div>
     </div>
   ),
 }))
@@ -113,6 +116,7 @@ const INPUTS: MapStageProps['destinationInputs'] = {
   places: [],
   removePlace: NOOP,
   presetLists: { ids: [], add: NOOP, remove: NOOP, rows: [], arriving: false },
+  draftAreaKm2: null,
 }
 const TIMELINE = {
   forecastTimes: [1, 2],
@@ -223,6 +227,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     onBasemapFailed: ON_BASEMAP_FAILED,
     onLayerFailing: ON_LAYER_FAILING,
     maxPolygonPoints: MAX_POLYGON_POINTS,
+    maxAreaKm2: 100_000,
     lowerSheetFirst: LOWER_SHEET_FIRST,
     raiseSheetThen: RAISE_SHEET_THEN,
     searchBoxRef: createRef(),
@@ -353,25 +358,25 @@ describe('MapStage', () => {
     expect(screen.getByTestId('transport').dataset.label).toBe('AQI')
   })
 
-  // Search by area closes the drawer on a phone, so Done and Cancel come to the
-  // map (#687). They are the panel's own two presses, the bar stands under the
-  // chip row (#696), and the player steps out while it is up.
-  it('puts Done and Cancel on the map while a phone draws, and the player away', async () => {
+  // Done and Cancel come to the map while a ring is drawn, at both widths
+  // (#687; record 0455): the panel's own two presses, in the bar the rows
+  // hang under the chip row, and the player steps out while it is up.
+  it('puts Done and Cancel on the map while a ring is drawn, and the player away', async () => {
     const doneDrawing = vi.fn()
     const handleCancelDrawing = vi.fn()
     const drawing = { ...DRAW, drawing: true, drawPointCount: 2, doneDrawing, handleCancelDrawing }
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     const { user, rerender } = render(<MapStage {...props({ drawMode: drawing, isDesktop: false, sidebarOpen: false, timeline })} />)
     expect(screen.queryByTestId('transport')).toBeNull()
-    expect(screen.getByText('2 of 3 points placed')).toBeTruthy()
-    const done = screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement
+    const slot = screen.getByTestId('draw-bar-slot')
+    expect(within(slot).getByText('2 of 3 points placed')).toBeTruthy()
+    const done = within(slot).getByRole('button', { name: 'Done' }) as HTMLButtonElement
     expect(done.disabled).toBe(true)
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(within(slot).getByRole('button', { name: 'Cancel' }))
     expect(handleCancelDrawing).toHaveBeenCalledOnce()
 
     rerender(<MapStage {...props({ drawMode: { ...drawing, drawPointCount: 3 }, isDesktop: false, sidebarOpen: false, timeline })} />)
-    // Free to wrap in the bar, where Done and Cancel share the line; the
-    // panel keeps it whole beside the area.
+    // Free to wrap in the bar, where Done and Cancel share the line.
     expect(screen.getByText('3 points placed. Press Done or Analyze.').className).not.toContain('whitespace-nowrap')
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(doneDrawing).toHaveBeenCalledOnce()
@@ -387,12 +392,29 @@ describe('MapStage', () => {
     expect(screen.getByTestId('transport')).toBeTruthy()
   })
 
-  it('keeps a desk drawing in the panel, with the player where it was', () => {
+  // A desk draws in the same bar (record 0455), and its legend card steps
+  // aside for it, since the bar hangs where the card does.
+  it('puts a desk\'s drawing in the bar too, the legend card aside', () => {
     const drawing = { ...DRAW, drawing: true, drawPointCount: 2 }
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
-    render(<MapStage {...props({ drawMode: drawing, timeline })} />)
-    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+    const { rerender } = render(<MapStage {...props({ drawMode: drawing, timeline })} />)
+    expect(within(screen.getByTestId('draw-bar-slot')).getByRole('button', { name: 'Done' })).toBeTruthy()
+    expect(screen.queryByTestId('transport')).toBeNull()
+    expect(screen.getByTestId('legend').dataset.drawing).toBe('true')
+    rerender(<MapStage {...props({ timeline })} />)
+    expect(screen.getByTestId('legend').dataset.drawing).toBe('false')
     expect(screen.getByTestId('transport')).toBeTruthy()
+  })
+
+  // Its size once the ring closes, in the error ink with the cap past it.
+  it('names the ring\'s size in the bar, and the cap past it', () => {
+    const drawing = { ...DRAW, drawing: true, drawPointCount: 4 }
+    const inputs = { ...INPUTS, draftAreaKm2: 120_000 }
+    const { rerender } = render(<MapStage {...props({ drawMode: drawing, destinationInputs: { ...INPUTS, draftAreaKm2: 472.4 } })} />)
+    expect(screen.getByText('~472 km²')).toBeTruthy()
+    rerender(<MapStage {...props({ drawMode: drawing, destinationInputs: inputs, messages: { ...MESSAGES, areaTooLarge: true } })} />)
+    expect(screen.getByText(/~120,000 km² \(max 100,000 km²\)/).className).toBe(STATUS.error)
+    expect(screen.queryByText(/points placed/)).toBeNull()
   })
 
   it('reopens the controls', () => {

@@ -175,7 +175,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `LEGEND_GRID_STYLE_WORDS` | That button's word, held at the wider name's width: `Smooth` and `Blocks` stand in one grid cell, the one not shown invisible, so the button keeps one size as it switches |
 | `SHEET_ASIDE` | A phone sheet stepping aside while a finger drags one of its sliders: `dim` lifts the scrim, `card` hides the card and every row in it, and `keep` brings back the one row being dragged on the sheet's fill with its edge and shadow (record [0250](architectural-decision-records/0250-layers-palette-and-base-map-opacity.md)). Only the Layers sheet does it |
 | `MODEL_ROW` | A row of the model list: the box first, a hairline (`SURFACE_DIVIDER`) between rows with 8px over and under each, every name semibold (`name`). The fill follows a mouse (`MENU.hover`) and the keyboard while the list shows its ring (`keys`, through `list`'s `group/list`), never a finger (record [0225](architectural-decision-records/0225-model-rows-box-first-ruled.md)) |
-| `DRAW_BAR` | The draw bar on a phone: the area's name field on a line of its own (`DRAW_BAR_NAME`, record 0384), then the polygon readout, Done and Cancel on the map while a ring is drawn, a floating box at the map's inset off both sides, standing where the player stands. A desk keeps them in the docked panel |
+| `DRAW_BAR` | The draw bar: the area's name field on a line of its own (`DRAW_BAR_NAME`, record 0384), then the polygon readout, Done and Cancel on the map while a ring is drawn, a floating box under the chip row at its width and none of its own, at both widths (`MAP_ROWS.chipColumn`, record [0455](architectural-decision-records/0455-the-draw-bar-on-the-map-at-both-widths.md)) |
 | `MAP_EDGE` | How far anything floating on the map stands off its edge: 12px, published once as `--map-edge-inset` on the map wrapper and read by the map's rows and MapLibre's own control stack; `left` and `right` are the inset as utilities. The same publisher carries `--map-credit-size` at the ramp's smallest step, so `map.css` can size the library's credits from the ramp |
 | `MICRO_SIZE` | The ramp's smallest step as a utility, 11px since #687. `MAP_EDGE.publish` spells the same 11px a second time as a custom property, and `CHART_TICK_PX` a third as the number Recharts takes, because Tailwind compiles no interpolated class and the library's credit line has no call site; `styles.test.ts` holds the two to one number |
 | `METRICS_GRID` | The Metrics table: label, aggregate menu, Min box, Max box; the control columns are `auto`, sized by the roles their controls wear |
@@ -1211,12 +1211,12 @@ sentence kept for the live region. The boxes the list used to stack, one
 tinted box per severity, are gone, since every other menu on the map is a
 card of plain rows.
 Record: [0377](architectural-decision-records/0377-analyze-is-a-split-on-the-map-and-the-messages-a-menu.md)
-The one bare `STATUS` text left in the panel is the polygon's draw counter,
-which is a field's own readout beside the field rather than a message about the
-analysis; the linter's `style-draw-counter` check pins it by count. Since #687
-the point count is `DrawReadout`, which the panel and the phone's draw bar both
-render, so `style-draw-readout` pins its four states there and the panel keeps
-two.
+The bare `STATUS` text left outside the list is a drawing's readout, which is
+a field's own readout beside the field rather than a message about the
+analysis. The panel keeps the large area's note (`style-draw-counter`), and the
+draw bar the ring's size past the cap and the point count, which is
+`DrawReadout` (`style-draw-bar`, `style-draw-readout`; record
+[0455](architectural-decision-records/0455-the-draw-bar-on-the-map-at-both-widths.md)).
 Record: [0208](architectural-decision-records/0208-analyze-button-counts-the-messages.md)
 The coordinates box's gutter is the second bare `STATUS`, for the same reason:
 it numbers a line the parse drops in the error ink, through `COORD_BOX.flagged`,

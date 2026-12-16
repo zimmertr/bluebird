@@ -44,6 +44,8 @@ interface MapRowsProps {
   analyze: ReactNode
   /** A full-screen results sheet stands over the rows (#837), which are out of reach until it comes down. */
   covered?: boolean
+  /** While a ring is drawn, the draw bar (`MapDrawBar`), which hangs under the chip row at its width (record 0455). */
+  drawBar?: ReactNode
 }
 
 /**
@@ -87,6 +89,7 @@ export default function MapRows({
   legend,
   analyze,
   covered = false,
+  drawBar,
 }: MapRowsProps) {
   const [searching, setSearching] = useState(false)
   // A phone's Controls sheet is up: the rows stand over its dim (record 0448).
@@ -208,15 +211,18 @@ export default function MapRows({
           the chips as it does over the card (`MAP_ROWS.row`), so a pick
           leaves Legend and Layers where they were (PR 1048, the maintainer,
           2026-12-10). */}
-      <div ref={chipsRef} {...{ [GLIDE_ATTR]: '' }} data-map-overlay={card ? '' : undefined} className={underSheet ? `${MAP_ROWS.chips} ${MAP_ROWS.chipsUnderSheet}` : MAP_ROWS.chips}>
-        {/* Legend first, so its card, the one open by default, hangs over
-            the map's left edge and covers less of it (TJ, 2026-10-18). */}
-        {legend}
-        {layers}
-        {/* The one Analyze, always here, at the row's end: next to the
-            search a reader just used and the menus beside it, whether the
-            controls are open or shut (records 0377 and 0448). */}
-        {analyze}
+      <div className={MAP_ROWS.chipColumn}>
+        <div ref={chipsRef} {...{ [GLIDE_ATTR]: '' }} data-map-overlay={card ? '' : undefined} className={underSheet ? `${MAP_ROWS.chips} ${MAP_ROWS.chipsUnderSheet}` : MAP_ROWS.chips}>
+          {/* Legend first, so its card, the one open by default, hangs over
+              the map's left edge and covers less of it (TJ, 2026-10-18). */}
+          {legend}
+          {layers}
+          {/* The one Analyze, always here, at the row's end: next to the
+              search a reader just used and the menus beside it, whether the
+              controls are open or shut (records 0377 and 0448). */}
+          {analyze}
+        </div>
+        {drawBar}
       </div>
     </div>
   )

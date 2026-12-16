@@ -92,17 +92,11 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
   return {
     areas: [],
     areaNames: [],
-    editingArea: null,
-    draftName: '',
-    onDraftNameChange: noop,
     areaKm2s: [],
     drawing: false,
-    drawPointCount: 0,
     onStartArea: noop,
     onEditArea: noop,
     onRemoveArea: noop,
-    onFinishDrawing: noop,
-    onCancelDrawing: noop,
     draftAreaKm2: null,
     onPointAtMapPois: noop,
     onFocusSearch: noop,
@@ -122,7 +116,7 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
 }
 
 // The members of an override that are the section's rather than the panel's.
-const DESTINATION_KEYS = ['drawing', 'drawPointCount', 'destinationTypes', 'customCsv', 'places'] as const
+const DESTINATION_KEYS = ['drawing', 'destinationTypes', 'customCsv', 'places'] as const
 function pick<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Partial<Pick<T, K>> {
   return Object.fromEntries(keys.filter((k) => k in from).map((k) => [k, from[k]])) as Partial<Pick<T, K>>
 }
@@ -162,7 +156,6 @@ function props(over: Over = {}): Props {
     capabilitiesSettled: false,
     onAutoAnalyze: noop,
     maxLimit: 1500,
-    maxAreaKm2: 100_000,
     archiveDays: 365,
     aqiForecastDays: 5,
     charted: ['precip'],

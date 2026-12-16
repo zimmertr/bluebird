@@ -944,6 +944,7 @@ export default function App() {
           onBasemapFailed={setBasemapFailed}
           onLayerFailing={onLayerFailing}
           maxPolygonPoints={caps.maxPolygonPoints}
+          maxAreaKm2={caps.maxPolygonAreaKm2}
           lowerSheetFirst={resultsView.lowerSheetFirst}
           raiseSheetThen={resultsView.raiseSheetThen}
           searchBoxRef={searchBoxRef}
