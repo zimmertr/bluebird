@@ -895,8 +895,8 @@ round chrome with the word `3D` at the control size in bold
 `aria-pressed`, which is the accent fill `ACCENT.fill` paints (white 4.56:1 in
 both themes). The credits' (i) is the same dark
 round button at the library's 24px (`MAP_CREDIT.button`), and it opens a card
-(`MAP_CREDIT.card`): the logo and the name on the cards' head band
-(`CARD_HEAD_BAND`), then one credit a line, 26px each, a © only where its
+(`MAP_CREDIT.card`) of one credit a line, 26px each, with no heading over
+them (record [0456](architectural-decision-records/0456-the-credits-card-holds-the-credits-alone.md)), a © only where its
 provider asks for one. It stands 8px over the (i), its left edge on the (i)'s,
 and over the player on a phone while that is up, leaving the (i) and the scale
 where they are. A second press on the (i), a press outside it, Escape or a

@@ -106,7 +106,6 @@ import {
   TerrainControl,
   addAttribution,
   addControls,
-  creditMark,
   placeControl,
 } from './controls'
 import { DISABLED, MAP_CREDIT, MAP_ROUND_BUTTON, MAP_TERRAIN_BUTTON, MAP_ZOOM_PAIR, RADIUS } from '../styles'
@@ -282,37 +281,18 @@ describe('addAttribution', () => {
     for (const c of roleOf(MAP_CREDIT.card)) expect(card.classes.has(c), c).toBe(true)
   })
 
-  // The app's mark heads the card (record 0405): before the credits, which
-  // the library rewrites, so a new source's credit keeps it.
-  it("heads the card with the app's mark, then the credits", () => {
+  // The card holds the credits and nothing over them (record 0456).
+  it('holds the credits alone', () => {
     const { control } = add()
     const [card] = control._container.ahead
     expect(control._container.ahead).toHaveLength(1)
-    const [mark, credits] = card.children
-    for (const c of roleOf(MAP_CREDIT.mark)) expect(mark.classes.has(c), c).toBe(true)
-    expect(credits).toBe(control._innerContainer)
+    expect(card.children).toEqual([control._innerContainer])
   })
 
   // It stands in its library corner at both widths, where a marker's card
   // keeps clear of it (TJ, 2026-11-04).
   it('is something a marker\'s card keeps clear of', () => {
     expect(add().control._container.attrs.has('data-map-overlay')).toBe(true)
-  })
-})
-
-// The mark itself: the logo and the name in their roles, out of a screen
-// reader's hearing, which has the name from the title and the card.
-describe('creditMark', () => {
-  it('builds the logo and the name, hidden from a screen reader', () => {
-    type Node = { tag: string; attrs: Record<string, string>; classes: Set<string>; textContent: string; children: Node[] }
-    const mark = creditMark(fakeDocument() as unknown as Document) as unknown as Node
-    expect(mark.attrs['aria-hidden']).toBe('true')
-    const [logo, word] = mark.children
-    expect(logo.tag).toBe('img')
-    expect(logo.attrs.alt).toBe('')
-    for (const c of roleOf(MAP_CREDIT.logo)) expect(logo.classes.has(c), c).toBe(true)
-    expect(word.textContent).toBe('Bluebird Forecast')
-    for (const c of roleOf(MAP_CREDIT.word)) expect(word.classes.has(c), c).toBe(true)
   })
 })
 

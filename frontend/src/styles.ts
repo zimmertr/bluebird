@@ -2240,7 +2240,7 @@ export const MAP_ZOOM_PAIR = {
  * than the map's buttons at the library's 24px so it stands in the corner
  * band with the scale (`CORNER_CONTROL_PX`), with the same 44px rim under a
  * finger, and the card it opens (records 0432 and 0445), one credit a line
- * under the app's name, standing 8px over the (i) with its left edge on the
+ * and nothing over them (record 0456), standing 8px over the (i) with its left edge on the
  * (i)'s, so the (i) and the scale stay put and a second press folds it
  * (record 0453).
  * `map/controls.ts` hands these to the library's markup; `map.css` hides a
@@ -2254,15 +2254,6 @@ export const MAP_CREDIT = {
     `size-6 bg-floating/95 border border-edge ${RADIUS.pill} text-ink-mid transition-colors ` +
     `${ACCENT.hoverText} ${FOCUS_RING}`,
   card: `credit-card absolute left-0 bottom-full w-max ${SURFACE_FLOATING} text-ink-soft`,
-  /**
-   * The app's mark at the head of the card (records 0405 and 0432): the
-   * logo and the name on the head band every card wears, in a section
-   * heading's 14px bold where the credits are 11px in the soft ink, so the
-   * two weights tell the app's name from its providers'.
-   */
-  mark: `flex items-center gap-2 px-3 py-2 ${CARD_HEAD_BAND}`,
-  logo: 'size-5 flex-shrink-0 object-cover',
-  word: 'text-sm font-bold text-ink-strong whitespace-nowrap',
 } as const
 
 /**

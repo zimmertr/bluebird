@@ -4190,12 +4190,9 @@ describe('a desk\'s map corner', () => {
     expect(MAP_CORNER.slot).toBe('contents')
   })
 
-  // The app's mark heads the card (record 0405) in a section heading's
-  // type where the credits are the micro size in the soft ink (record 0432),
-  // and folds with the card behind its (i).
-  it("heads the credits with the app's mark, apart from them by weight", () => {
-    expect(tokens(MAP_CREDIT.mark)).toEqual(expect.arrayContaining(tokens(BOTTOM_SHEET.band).filter((t) => /^(bg|border|shadow)-/.test(t))))
-    expect(tokens(MAP_CREDIT.word)).toEqual(expect.arrayContaining(['text-sm', 'font-bold', 'whitespace-nowrap']))
+  // The card holds the credits alone (record 0456) and folds behind its (i).
+  it('folds the credits card behind its (i)', () => {
+    expect(Object.keys(MAP_CREDIT)).toEqual(['button', 'card'])
     expect(tokens(MAP_CREDIT.card)).toContain('credit-card')
     expect(mapCss).toMatch(
       /\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \.credit-card \{\s*display: none;/,
@@ -4207,7 +4204,7 @@ describe('a desk\'s map corner', () => {
     const soft = token(MAP_CREDIT.card, 'text')
     expect(rule('.maplibregl-ctrl-attrib a')).toContain(`color: var(--ui-${soft});`)
     for (const theme of [dark, light]) {
-      for (const ink of [token(MAP_CREDIT.word, 'text'), soft]) expect(ratio(theme(ink), theme('panel')), ink).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(theme(soft), theme('panel')), soft).toBeGreaterThanOrEqual(4.5)
     }
   })
 

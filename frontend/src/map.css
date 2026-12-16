@@ -636,8 +636,7 @@
   backdrop-filter: none;
 }
 
-/* The card, with the app's mark at its head (`MAP_CREDIT.mark`, record
- * 0405), folds behind the (i), shut until pressed. */
+/* The card folds behind the (i), shut until pressed. */
 .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .credit-card {
   display: none;
 }

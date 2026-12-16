@@ -1,6 +1,6 @@
 # 0405. The app's mark leads the credit line
 
-- Status: Accepted; amends [0174](0174-desk-map-rows.md) (the credit line opens with the mark). Amended by [0432](0432-the-credits-read-as-one-set.md) (the mark heads a phone's credit card, a section heading's size, and a desk's line has none).
+- Status: Superseded by [0456](0456-the-credits-card-holds-the-credits-alone.md); amended [0174](0174-desk-map-rows.md) (the credit line opens with the mark). Amended by [0432](0432-the-credits-read-as-one-set.md) (the mark heads a phone's credit card, a section heading's size, and a desk's line has none).
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 26: "Lead the credit bar", and on a phone "Only when attribution is shown"
 - Issues and PRs: PR #1048

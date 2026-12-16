@@ -27,7 +27,6 @@ import {
 } from 'maplibre-gl'
 import type * as maplibregl from 'maplibre-gl'
 import { DISABLED, MAP_CREDIT, MAP_ROUND_BUTTON, MAP_TERRAIN_BUTTON, MAP_ZOOM_PAIR } from '../styles'
-import { logoUrl } from '../logo'
 import { creditLink } from '../utils/creditLink'
 import { keepCreditsSorted, wireCreditCard } from './creditCard'
 
@@ -258,30 +257,6 @@ export const OPEN_METEO_ATTRIBUTION = creditLink('https://open-meteo.com/', 'Ope
 export const MAPLIBRE_ATTRIBUTION = creditLink('https://maplibre.org/', 'MapLibre')
 
 /**
- * The app's mark, which heads the card the (i) opens (record 0405): the logo
- * and `Bluebird Forecast`. In the library's control rather than beside it, so
- * it opens and folds with the credits.
- * Hidden from a screen reader, which hears the name from the page's title and
- * the card's heading.
- */
-export function creditMark(doc: Document): HTMLElement {
-  const mark = doc.createElement('span')
-  mark.setAttribute('aria-hidden', 'true')
-  dress(mark, MAP_CREDIT.mark)
-  const logo = doc.createElement('img')
-  logo.setAttribute('src', logoUrl)
-  logo.setAttribute('alt', '')
-  logo.setAttribute('width', '256')
-  logo.setAttribute('height', '256')
-  dress(logo, MAP_CREDIT.logo)
-  const word = doc.createElement('span')
-  word.textContent = 'Bluebird Forecast'
-  dress(word, MAP_CREDIT.word)
-  mark.append(logo, word)
-  return mark
-}
-
-/**
  * The credits, behind the library's own (i) before the scale at every width
  * (record 0445), folded until it is pressed. OpenStreetMap's guideline lets an
  * interactive map fold its credit behind an (i), and takes one shown as the
@@ -304,17 +279,17 @@ export function addAttribution(map: maplibregl.Map): AttributionControl {
   // credits on a card of their own that opens over it rather than the
   // library's control grown around it, so the (i) and the scale hold still
   // and a second press on the (i) folds it (TJ, 2026-12-16; record 0453).
-  // The mark stands before the credits rather than in them: the library
-  // rewrites their line whenever a source's credit changes, and would drop
-  // it. The card comes before the (i) in the markup, so a screen reader and
-  // Tab meet it top to bottom.
+  // The card holds the credits alone: the app's name headed it while it was
+  // the one place a shut panel left the brand, and the card is shut more
+  // often than the panel (record 0456). The card comes before the (i) in the
+  // markup, so a screen reader and Tab meet it top to bottom.
   dress(control._compactButton, MAP_CREDIT.button)
   const inner = control._innerContainer
   if (inner) {
     const doc = inner.ownerDocument
     const card = doc.createElement('div')
     dress(card, MAP_CREDIT.card)
-    card.append(creditMark(doc), inner)
+    card.append(inner)
     control._container.prepend(card)
     keepCreditsSorted(inner)
   }
