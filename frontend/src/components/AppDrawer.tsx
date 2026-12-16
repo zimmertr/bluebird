@@ -96,8 +96,8 @@ interface AppDrawerProps {
     RankingKnobs,
     | 'sortBy'
     | 'setSortBy'
-    | 'sortDesc'
-    | 'setSortDesc'
+    | 'rankDesc'
+    | 'setRankDesc'
     | 'byScore'
     | 'rankByScore'
     | 'tripHours'
@@ -191,8 +191,8 @@ export default function AppDrawer({
   const {
     sortBy,
     setSortBy,
-    sortDesc,
-    setSortDesc,
+    rankDesc,
+    setRankDesc,
     byScore,
     rankByScore,
     tripHours,
@@ -255,8 +255,8 @@ export default function AppDrawer({
       messages={messages}
       sortBy={sortBy}
       setSortBy={setSortBy}
-      sortDesc={sortDesc}
-      setSortDesc={setSortDesc}
+      sortDesc={rankDesc}
+      setSortDesc={setRankDesc}
       byScore={byScore}
       onRankByScore={rankByScore}
       tripHours={tripHours}

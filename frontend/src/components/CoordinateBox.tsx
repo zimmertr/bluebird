@@ -23,6 +23,8 @@ interface Props {
   /**
    * Inside the Destinations field's frame (TJ, 2026-12-11), which draws the
    * edge: the box draws only a rule over itself (`COORD_BOX.embedded`).
+   * Without it the box is a field of its own that takes the height its tab
+   * has left, a phone's (record 0442).
    */
   embedded?: boolean
 }
@@ -90,7 +92,7 @@ export default function CoordinateBox({
         placeholder={placeholder}
         rows={rows}
         wrap="off"
-        className={COORD_BOX.area}
+        className={embedded ? COORD_BOX.area : COORD_BOX.areaFill}
       />
     </div>
   )

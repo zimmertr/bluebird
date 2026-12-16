@@ -334,12 +334,14 @@ export default function LayersPopover({
           disabled: outOfView.has('radar'),
         },
         { key: 'snow', label: SNOW_ROW_LABEL, checked: showSnow, onChange: setShowSnow, disabled: outOfView.has('snow') },
-        // Drawn from the report's forecasts (record 0435), so grey while
-        // there are none, as the grid's row is and with no `note` either.
+        // Drawn from the report's forecasts (record 0435), so grey over a
+        // report with no cloud reading, as the grid's row is and with no
+        // `note` either. Before any report this row and the two under it may
+        // be ticked, and draw once one lands (record 0441).
         { key: 'cloud', label: CLOUD_ROW_LABEL, checked: showCloud, onChange: setShowCloud, disabled: !cloudOffered },
-        // Grey, too, with nothing to grid (#803, M5): before any report, and
-        // over one whose ranked metric has no number anywhere. Those two carry
-        // no `note`, for the player's reason; the archive's older sentence stays.
+        // Grey, too, over a report whose ranked metric has no number anywhere
+        // (#803, M5). That carries no `note`, for the player's reason; the
+        // archive's older sentence stays.
         {
           key: 'grid',
           label: 'Forecast grid',

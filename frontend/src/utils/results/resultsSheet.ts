@@ -83,14 +83,15 @@ export const FAB_GAP_PX = 8
 export const LEGEND_STACK_PX = 182
 
 /**
- * A desk's credit strip along the map's foot (`MAP_CORNER.credit`, record
- * 0432): the library's 22px scale box, 2px over and under it and the 1px rule
- * on the strip's top edge.
+ * A desk's credits in the map's bottom-right corner (`MAP_CORNER.credit`,
+ * record 0432): the library's 22px scale box and 1px over and under it. The
+ * cards at the map's left stop clear of it too: at 1024px the line reaches
+ * under them.
  */
-export const CREDIT_STRIP_PX = 27
+export const CREDIT_LINE_PX = 24
 
-/** The gap the legend keeps below itself when no timeline is on: the map's 12px inset over the credit strip. */
-export const LEGEND_GAP_PX = CREDIT_STRIP_PX + 12
+/** The gap the legend keeps below itself when no timeline is on: the map's 12px inset over the credits. */
+export const LEGEND_GAP_PX = CREDIT_LINE_PX + 12
 
 /**
  * The gap between the top of the results and the bottom of the forecast player:
@@ -139,15 +140,15 @@ export const TRANSPORT_BAND_PX = TRANSPORT_GAP_PX + TRANSPORT_HEIGHT_PX
 /**
  * The sheet's header bar, which is also the sheet's collapsed height.
  *
- * 71px on a coarse pointer: 12px of padding, the 20px title row, the 4px
- * gap, the 34px actions line (the mode switch and the button group, 32px
- * controls in a 1px-bordered well, record 0223, side by side on one line
- * since #687 drops their words where the bar is narrow, `BAR_LABEL`), and the
- * sheet's own 1px top border. The rule under the bar is the grip's, counted
- * in `GRIP_PX`. Measured 2026-10-22 at 360, 390, 402 and 430 wide on a coarse
- * pointer. It was 84 with 44px controls and a rule of its own, 104 when the
- * actions were links that wrapped onto a second row, and briefly 106 when
- * they were buttons that wrapped onto three.
+ * 87px on a coarse pointer: 12px of padding, the 32px title row, as tall as
+ * its collapse chevron (record 0443), the 8px gap, the 34px actions line (the
+ * mode switch and the button group, 32px controls in a 1px-bordered well,
+ * record 0223, side by side on one line since #687 drops their words where the
+ * bar is narrow, `BAR_LABEL`), and the sheet's own 1px top border. The rule
+ * under the bar is the grip's, counted in `GRIP_PX`. It was 71 while the
+ * chevron was pulled into a 20px row, 84 with 44px controls and a rule of its
+ * own, 104 when the actions were links that wrapped onto a second row, and
+ * briefly 106 when they were buttons that wrapped onto three.
  *
  * Re-measure when the bar gains a member, because one glyph more than the
  * line holds at 360px wide wraps the group and moves this number.
@@ -159,7 +160,7 @@ export const TRANSPORT_BAND_PX = TRANSPORT_GAP_PX + TRANSPORT_HEIGHT_PX
  * because an estimate that was 20px out put a different gap under the player in
  * every results mode. Re-measure if a member joins or leaves the bar.
  */
-export const SHEET_HEADER_PX = 71
+export const SHEET_HEADER_PX = 87
 
 /**
  * One drag grip, of which the sheet carries one or two. `h-2` is 8px, but

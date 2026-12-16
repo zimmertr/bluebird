@@ -478,17 +478,24 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   // `score` only where `sort` or `desc` is written too, so a link from after
   // the score is never read as one from before it, which named its metric
   // ranking with those alone. A score ranking with neither writes nothing,
-  // and so does a state with no `byScore` at all, as before.
+  // and so does a state with no `byScore` at all, as before. A score ranking
+  // turned over says `score-lowest` (record 0440): `desc` is the metric's, and
+  // links that carry it beside `rank=score` are already shared.
   {
     key: 'rank',
     encode: (state) => {
       if (state.byScore === undefined) return null
       if (!state.byScore) return 'metric'
+      if (state.scoreDesc === false) return 'score-lowest'
       return state.sortBy !== DEFAULT_SORT || state.sortDesc ? 'score' : null
     },
     decode: (raw, out) => {
       if (raw === 'metric') out.byScore = false
       else if (raw === 'score') out.byScore = true
+      else if (raw === 'score-lowest') {
+        out.byScore = true
+        out.scoreDesc = false
+      }
     },
   },
   // The trip length the score reads its best stretch at (record 0361), in
@@ -865,6 +872,7 @@ export const FIELD_PARAMS = {
   sortBy: ['sort'],
   sortDesc: ['desc'],
   byScore: ['rank'],
+  scoreDesc: ['rank'],
   tripHours: ['trip'],
   rowKeys: ['sort', ...RANKED_FAMILIES.map(aggregateParam)],
   constraints: [

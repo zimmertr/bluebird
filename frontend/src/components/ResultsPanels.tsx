@@ -28,7 +28,6 @@ import {
 } from '../styles'
 import { usePaneMotion } from '../hooks/usePaneMotion'
 import { useScrollShadows } from '../hooks/useScrollShadows'
-import { rankedChartMetric } from '../utils/chart/chartData'
 
 // Lazy, because `recharts` is the one large library the first screen does not
 // need: the map mounts before any chart exists, and a reader who never opens
@@ -205,8 +204,6 @@ export default function ResultsPanels({
   // Over the tutorial's demonstration the chart draws the tour's own panels
   // (#850): temperature, and on the Panels card and the two after it the
   // three beside it, each list one identity from `useTour`.
-  // The ranking's chart, held on its panel (record 0400).
-  const rankedChart = rankedChartMetric(sortBy, byScore)
   const tourMetrics = chartTour.metrics
   const {
     tableRows,
@@ -330,7 +327,6 @@ export default function ResultsPanels({
                         onPick={chartMetrics.pick}
                         onAdd={chartMetrics.add}
                         onRemove={chartMetrics.remove}
-                        held={tourMetrics ? undefined : rankedChart}
                         onMove={chartMetrics.move}
                         layout={tourMetrics ? null : chartMetrics.layout}
                         layoutMenuOpen={chartTour.layoutOpen}
@@ -338,6 +334,7 @@ export default function ResultsPanels({
                         onLayout={chartMetrics.setLayout}
                         sortBy={sortBy}
                         sortDesc={sortDesc}
+                        byScore={byScore}
                         colorFor={chart.colorFor}
                         sharedNames={shared}
                         playheadMs={playbackIndex !== null ? forecastTimes[playbackIndex] ?? null : null}

@@ -192,12 +192,11 @@ export interface LegendInputs {
     | 'showRadar'
     | 'showSmoke'
     | 'showSnow'
-    | 'showCloud'
     | 'showFireActivity'
     | 'showSlope'
   >
-  /** Whether the report has a cloud reading for the Cloud deck layer to draw (`hasDeck`). */
-  cloudOffered?: boolean
+  /** Whether the Cloud deck layer draws anything: it is on, over a report with a reading. */
+  cloudDrawn?: boolean
   /** The forecast grid's state and its row (`useGridLayer`). */
   grid: Pick<GridLayer, 'gridPainted' | 'gridCued' | 'gridFailed' | 'gridLegend' | 'gridStyle' | 'setGridStyle'>
 }
@@ -214,7 +213,7 @@ export type LegendSectionSpec = Parameters<typeof legendSection>[0]
  * and, with a suffix of their own, the fire chips'.
  */
 export function legendSections(
-  { sortBy, byScore = false, scoreInfo, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, cloudOffered = false, grid }: LegendInputs,
+  { sortBy, byScore = false, scoreInfo, markerScale, hasColoredMarkers, rankedFieldHasValue, overlays, cloudDrawn = false, grid }: LegendInputs,
   smokeId: string,
 ): LegendSectionSpec[] {
   const {
@@ -224,7 +223,6 @@ export function legendSections(
     showRadar,
     showSmoke,
     showSnow,
-    showCloud,
     showFireActivity,
     showSlope,
   } = overlays
@@ -487,7 +485,7 @@ export function legendSections(
     // The report's cloud deck on the ground (record 0435): the two tones it
     // paints, inside the deck and under it. No credit, since the deck is the
     // forecast's, and no row while there is no deck to draw.
-    ...(showCloud && cloudOffered
+    ...(cloudDrawn
       ? [{ label: CLOUD_ROW_LABEL, swatch: <span className={SWATCH_TWO_TONE} style={cloudSwatch()} /> }]
       : []),
     // No swatch: the grid's colours are the metric key's, which

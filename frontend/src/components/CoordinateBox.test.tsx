@@ -43,7 +43,7 @@ describe('CoordinateBox', () => {
     expect(gutter().getAttribute('aria-hidden')).toBe('true')
     expect(gutter().className).toBe(COORD_BOX.gutter)
     expect(box().getAttribute('wrap')).toBe('off')
-    expect(box().className).toBe(COORD_BOX.area)
+    expect(box().className).toBe(COORD_BOX.areaFill)
     expect(box().parentElement!.className).toBe(COORD_BOX.frame)
   })
 

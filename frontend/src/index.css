@@ -171,6 +171,9 @@ body {
   --color-ok: var(--ui-ok);
   --color-warn: var(--ui-warn);
   --color-danger: var(--ui-danger);
+  /* The fill of a button that takes something away, under `on-fill`. */
+  --color-danger-fill: var(--ui-danger-fill);
+  --color-danger-fill-hover: var(--ui-danger-fill-hover);
   --color-info: var(--ui-info);
   /* The tint a hovered row lifts by, a range thumb, and the dim under a
      modal. */
@@ -258,6 +261,8 @@ body {
   --ui-ok: var(--color-green-400);
   --ui-warn: var(--color-amber-300);
   --ui-danger: var(--color-red-400);
+  --ui-danger-fill: #b91c1c;
+  --ui-danger-fill-hover: #991b1b;
   --ui-info: var(--color-sky-300);
   --ui-lift: var(--color-white);
   --ui-thumb: var(--color-white);
@@ -327,6 +332,8 @@ body {
      amber's own family, redder, and 28 degrees of hue from the danger red. */
   --ui-warn: #973c00;
   --ui-danger: #93000a;
+  --ui-danger-fill: #b91c1c;
+  --ui-danger-fill-hover: #93000a;
   --ui-info: #0b4a73;
   --ui-lift: #181c21;
   --ui-thumb: #181c21;

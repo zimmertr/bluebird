@@ -180,10 +180,10 @@ describe('a ranked card: remove', () => {
 
   it('offers the clicked feature\'s remove, in its title row', () => {
     const html = rankedHtml({ ...base, removable: true })
-    expect(html).toContain(cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis'))
+    expect(html).toContain(cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis', 'remove'))
     // The same button as the clicked feature's remove, word, name and look.
     const poi = labelHtml({ name: 'Mount Rainier', lat: 46.85, lon: -121.76, kind: 'peak' }, true)
-    expect(poi).toContain(cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis'))
+    expect(poi).toContain(cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis', 'remove'))
     // Beside the name, left of the ×, ahead of the body, so a capped card
     // keeps it in view with its name (TJ, 2026-11-04).
     expect(html).toMatch(inTitleRow('remove'))
@@ -555,7 +555,7 @@ describe('a pending card', () => {
   it('offers the remove on every pending destination, as its table row does', () => {
     for (const source of ['search', 'csv', 'polygon'] as const) {
       expect(pendingHtml({ pending: { ...at, source } })).toContain(
-        cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis'),
+        cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis', 'remove'),
       )
     }
   })
@@ -643,8 +643,8 @@ describe('a label card', () => {
   // `Add` and `Remove` on its face, the whole phrase its name for a screen
   // reader (TJ, 2026-11-04).
   it('dresses both its buttons as the one card button, a word named by its phrase', () => {
-    expect(labelHtml(RAINIER, false)).toContain(cardButton(`${CARD_ACTION_ATTR}="add"`, 'Add', 'Add to analysis'))
-    expect(labelHtml(RAINIER, true)).toContain(cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis'))
+    expect(labelHtml(RAINIER, false)).toContain(cardButton(`${CARD_ACTION_ATTR}="add"`, 'Add', 'Add to analysis', 'add'))
+    expect(labelHtml(RAINIER, true)).toContain(cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis', 'remove'))
     expect(labelHtml(RAINIER, false)).toMatch(/aria-label="Add to analysis"[^>]*>Add<\/button>/)
     expect(labelHtml(RAINIER, true)).toMatch(/aria-label="Remove from analysis"[^>]*>Remove<\/button>/)
   })
@@ -750,9 +750,9 @@ describe('a spot card', () => {
   })
 
   it('offers to add the point, and once added to take it back out', () => {
-    expect(spotHtml(48.79012, -121.83211, [])).toContain(cardButton(`${CARD_ACTION_ATTR}="add"`, 'Add', 'Add to analysis'))
+    expect(spotHtml(48.79012, -121.83211, [])).toContain(cardButton(`${CARD_ACTION_ATTR}="add"`, 'Add', 'Add to analysis', 'add'))
     expect(spotHtml(48.79012, -121.83211, [], { added: true })).toContain(
-      cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis'),
+      cardButton(`${CARD_ACTION_ATTR}="remove"`, 'Remove', 'Remove from analysis', 'remove'),
     )
   })
 

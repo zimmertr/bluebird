@@ -44,8 +44,8 @@ describe('useRankingKnobs', () => {
 
   // The score ranks a new visit (record 0359). It is a knob beside the metric
   // and its direction, so the panel keeps both while the score ranks, and
-  // picking either is how a reader lets go of it.
-  it('opens ranked on the score, and a metric or a direction lets go of it', () => {
+  // picking a metric is how a reader lets go of it.
+  it('opens ranked on the score, and a metric lets go of it', () => {
     const { result } = renderHook(() => useRankingKnobs(null, 1500))
     expect(result.current.byScore).toBe(true)
     expect(result.current.liveKnobs.byScore).toBe(true)
@@ -56,8 +56,23 @@ describe('useRankingKnobs', () => {
     expect(result.current.byScore).toBe(true)
     // The metric it let go of is still the panel's, for when it is picked again.
     expect(result.current.sortBy).toBe('wind_max_mph')
-    act(() => result.current.setSortDesc(true))
-    expect(result.current.byScore).toBe(false)
+  })
+
+  // Lowest and Highest turn over what ranks and never change what ranks, and
+  // the score and the metrics each keep their own (record 0440).
+  it("turns over the ranking in force, the score's direction apart from the metric's", () => {
+    const { result } = renderHook(() => useRankingKnobs(null, 1500))
+    expect(result.current.rankDesc).toBe(true)
+    act(() => result.current.setRankDesc(false))
+    expect(result.current).toMatchObject({ byScore: true, rankDesc: false, scoreDesc: false, sortDesc: false })
+    expect(result.current.liveKnobs.sortDesc).toBe(false)
+    act(() => result.current.setSortBy('wind_max_mph'))
+    act(() => result.current.setRankDesc(true))
+    expect(result.current).toMatchObject({ byScore: false, rankDesc: true, scoreDesc: false, sortDesc: true })
+    act(() => result.current.rankByScore())
+    expect(result.current.rankDesc).toBe(false)
+    const linked = renderHook(() => useRankingKnobs({ byScore: true, scoreDesc: false }, 1500))
+    expect(linked.result.current.rankDesc).toBe(false)
   })
 
   // The trip length the score reads its best stretch at (record 0361): a knob

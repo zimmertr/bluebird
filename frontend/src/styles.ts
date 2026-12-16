@@ -1217,6 +1217,16 @@ export const ICON_FRAMED = {
   // square less 3px each way, the 32px touch square less 8. The results'
   // collapse chevron and the pinned chart card's × (`CHART_CARD.unpin`).
   inLine: '-my-[3px] touch:-my-2',
+  /**
+   * The results' collapse chevron on a phone (record 0443), on a band of the
+   * face's own `raised` fill, where a framed button showed only its faint
+   * frame: the panel's fill and the control edge, the two the buttons in the
+   * row under it wear, so it reads as one of them. At its full 32px in the
+   * row, with no margin pulling it in.
+   */
+  onBand:
+    `flex size-8 flex-shrink-0 items-center justify-center ${RADIUS.control} border border-edge bg-panel ` +
+    `text-ink-strong ${PRESS_24} transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
   glyph: 'control',
 } as const
 
@@ -1283,7 +1293,7 @@ export const CARD_BODY_END = 'pb-4'
 export const CARD_TITLE_ROW = 'min-h-5.5 touch:min-h-8'
 
 /**
- * A card's one action, `Add` or `Remove`, in its title row left of the ×
+ * A card's one action, `add` or `remove`, in its title row left of the ×
  * (TJ, 2026-11-04, the card button lab's treatment 6), where it was a foot of
  * its own under the body. `BUTTON_ACCENT`'s look, its fill, label, type,
  * corners, hover and ring, at the ×'s height rather than the panel button's
@@ -1303,10 +1313,21 @@ export const CARD_TITLE_ROW = 'min-h-5.5 touch:min-h-8'
  * lights to. Spelled here
  * rather than composed from `BUTTON_ACCENT`, whose padding and tap target
  * would race these by stylesheet order.
+ *
+ * `remove` is the same button in red (record 0444), so the one that takes a
+ * place away does not look like the one that adds it. The fill is a token of
+ * its own (`danger-fill`), since the `danger` ink is a text colour, too light
+ * in the dark theme to hold a white label: the label reads 6.47:1 on it in
+ * both themes. The edge is that ink, 4.3:1 dark and 7.05:1 light on the band
+ * (measured 2026-12-15).
  */
-export const CARD_ACTION =
-  `flex h-5.5 w-16 shrink-0 items-center justify-center whitespace-nowrap border border-accent-ink px-2 text-xs ` +
-  `${RADIUS.control} transition-colors ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING} touch:h-8`
+const CARD_ACTION_SHAPE =
+  `flex h-5.5 w-16 shrink-0 items-center justify-center whitespace-nowrap border px-2 text-xs ` +
+  `${RADIUS.control} transition-colors ${FOCUS_RING} touch:h-8`
+export const CARD_ACTION = {
+  add: `${CARD_ACTION_SHAPE} border-accent-ink ${ACCENT.fill} ${ACCENT.fillHover}`,
+  remove: `${CARD_ACTION_SHAPE} border-danger bg-danger-fill text-on-fill hover:bg-danger-fill-hover`,
+} as const
 
 /**
  * A glyph drawn inside a field rather than beside it: the chevron a field
@@ -2108,7 +2129,7 @@ export const MAP_SLOT = {
 
 /**
  * A desk's map corner (record 0174), laid out as Google Maps lays out its own
- * (TJ, 2026-10-20): the credits along the map's foot, on the results' edge,
+ * (TJ, 2026-10-20): the credits in the corner itself, on the results' edge,
  * with the scale at their end, and over them at the right a column of
  * the compass, the locate button and the zoom pair, 24px in from the map's
  * right edge, 6px apart and 10px above the credits, 12px apart on a touch
@@ -2121,11 +2142,13 @@ export const MAP_SLOT = {
  * own. `stack` is the column and `credit` the line, each a surface a popup
  * stands clear of (`MapCorner` marks them), and each keyed `map-corner` for
  * `map.css`, which takes the library's margins off what stands in them and
- * the floating box off the credit line inside this one. The credits are a
- * strip the map's whole width (record 0432), `CREDIT_STRIP_PX` tall, in the
- * floating box's fill and blur with one rule along its top: a status bar
- * rather than a box in the corner, whose one rounded corner matched nothing
- * beside it. No shadow, which would fall on the results under it. `slot` holds a control in its
+ * the floating box off the credit line inside this one. The credits are text
+ * on the map (TJ, 2026-12-15; record 0432): flush in its bottom-right corner,
+ * as wide as they are, on the floating box's fill at 40%, so the map shows
+ * through and the line reads as the map's own rather than as a bar over the
+ * results. No edge and no shadow. What keeps the words readable over any
+ * ground is a halo of the same fill round each (`map.css`), the way the map
+ * draws its own labels. `slot` holds a control in its
  * row as if the slot were not there. `scale` is a box as wide as the bar can
  * draw (`SCALE_MAX_WIDTH_PX`), the bar flush at its right, so the credits
  * stay put while the bar grows and shrinks with the zoom.
@@ -2141,8 +2164,7 @@ export const MAP_CORNER = {
   // the gap beside the scale dragged the map while the text beside it could
   // be selected (TJ, 2026-11-03).
   credit:
-    'map-corner pointer-events-auto flex w-full items-center gap-2.5 py-0.5 pl-3.5 pr-2 leading-5 ' +
-    'bg-floating/95 border-t border-edge backdrop-blur-sm',
+    'map-corner pointer-events-auto flex items-center gap-2.5 py-px pl-2.5 pr-2 leading-5 bg-floating/40 rounded-tl-md',
   slot: 'contents',
   scale: 'flex w-30 justify-end',
 } as const
@@ -2170,7 +2192,7 @@ export const MAP_ZOOM_PAIR = {
  * dark (i), smaller than the map's buttons at the library's 24px so it stands
  * in the corner band with the scale (`CORNER_CONTROL_PX`), with the same 44px
  * rim under a finger, and the card it opens (record 0432), one credit a line
- * under the app's name; and a desk's strip (`MAP_CORNER.credit`), always out.
+ * under the app's name; and a desk's line (`MAP_CORNER.credit`), always out.
  * `map/controls.ts` hands these to the library's markup; `map.css` takes the
  * surface off a folded card, so only the button shows, and dresses the links,
  * which the library rewrites whenever a source's credit changes.
@@ -2183,19 +2205,15 @@ export const MAP_CREDIT = {
     `${ACCENT.hoverText} ${FOCUS_RING}`,
   card: `${SURFACE_FLOATING} text-ink-soft`,
   /**
-   * The app's mark at the head of the credits (PR 1048; the maintainer,
-   * 2026-12-11; records 0405 and 0432): the logo and the name, in a section
+   * The app's mark at the head of a phone's card (records 0405 and 0432): the
+   * logo and the name on the head band every card wears, in a section
    * heading's 14px bold where the credits are 11px in the soft ink, so the
-   * two weights tell the app's name from its providers'. `strip` stands it at
-   * the left of a desk's strip, on the strip's 20px line; `card` heads a
-   * phone's card on the head band every card wears. `credit-mark` is the hook
-   * `map.css` hides it under while a phone's card is folded behind its (i).
+   * two weights tell the app's name from its providers'. `credit-mark` is the
+   * hook `map.css` hides it under while the card is folded behind its (i). A
+   * desk's line carries the credits alone.
    */
-  mark: {
-    strip: 'credit-mark float-left mr-6 flex h-5 items-center gap-1.5',
-    card: `credit-mark flex items-center gap-2 px-3 py-2 ${CARD_HEAD_BAND}`,
-  },
-  logo: { strip: 'size-4.5 flex-shrink-0 object-cover', card: 'size-5 flex-shrink-0 object-cover' },
+  mark: `credit-mark flex items-center gap-2 px-3 py-2 ${CARD_HEAD_BAND}`,
+  logo: 'size-5 flex-shrink-0 object-cover',
   word: 'text-sm font-bold text-ink-strong whitespace-nowrap',
 } as const
 
@@ -3121,7 +3139,7 @@ export const PANEL_MS = 300
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem-27px)] ` +
+    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.75rem-24px)] ` +
     `bg-panel ${CARD.frame} ${MENU_MOTION} ` +
     // Out of the column while it fades (record 0412), where it stood: the bar's
     // 32px and the column's 4px under it. The chip row turns to stand under
@@ -3532,10 +3550,11 @@ export const FIELD =
  * a field whose lines are numbered in a gutter, with each line the parse
  * drops flagged there.
  *
- * - `frame`: the field's look on the wrapper, since the textarea inside has
- *   no edge of its own, and the field's focus edge on `focus-within`. Two
- *   columns, the gutter as wide as its widest number and the textarea the
- *   rest. No `TAP.height`: two rows of text stand 48px, over any finger's.
+ * - `frame`: a phone's box, a field of its own (record 0442): the field's
+ *   look on the wrapper, since the textarea inside has no edge of its own, and
+ *   the field's focus edge on `focus-within`. Two columns, the gutter as wide
+ *   as its widest number and the textarea the rest. It grows into the height
+ *   its tab has left, five lines at least.
  * - `gutter`: a mirror column rather than an editor library. CodeMirror or
  *   Monaco would number the lines, and either would spend much of the
  *   headroom left under the cold load's script budget
@@ -3563,9 +3582,13 @@ export const FIELD =
  *   line on screen and one number; a long name scrolls sideways. The
  *   textarea takes its type from the frame (`font: inherit`, Tailwind's
  *   base), so the two columns cannot drift onto two sizes.
+ * - `areaFill`: the same textarea as tall as a phone's `frame`, whose height
+ *   is the tab's, so it has no corner to drag.
  */
+const COORD_AREA =
+  'w-full min-w-0 bg-transparent p-2 whitespace-pre overflow-x-auto focus:outline-none placeholder-ink-soft'
 export const COORD_BOX = {
-  frame: `${FIELD_LOOK} grid grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
+  frame: `${FIELD_LOOK} grid min-h-24 flex-auto grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
   /**
    * The box inside the Destinations field's frame (TJ, 2026-12-11): the
    * frame draws the edge and lights it, so the box draws only the rule over
@@ -3577,9 +3600,8 @@ export const COORD_BOX = {
   flagged:
     `relative ${STATUS.error} before:absolute before:top-1/2 before:-translate-y-1/2 before:-ml-1.5 ` +
     'before:size-1 before:rounded-full before:bg-current',
-  area:
-    'w-full min-w-0 bg-transparent p-2 resize-y whitespace-pre overflow-x-auto ' +
-    'focus:outline-none placeholder-ink-soft',
+  area: `${COORD_AREA} resize-y`,
+  areaFill: `${COORD_AREA} h-full resize-none`,
 } as const
 
 /**
@@ -3640,32 +3662,27 @@ export const DESTINATION_FIELD = {
  * `pair` is Done and Cancel in their place while an area is drawn: two halves
  * of the section's width, ending where the name field over them does.
  */
-const destinationAddFace = (inset: string) => `${TEXT.control} ${TAP.action} ${inset} py-1.5 ${RADIUS.control} bg-raised`
-const DESTINATION_ADD_FACE = destinationAddFace('px-3')
 export const DESTINATION_ADD = {
   row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
-  /**
-   * A phone's row, three equal buttons (record 0428). A third of a 360px
-   * phone's room is 100.7px, so `Coordinates`, 90.7px of glyph, gap and word,
-   * takes a 4px inset for the other two's 12.
-   */
-  thirds: 'grid grid-cols-3 gap-2',
-  tileTight: `${destinationAddFace('px-1')} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
   pair: 'grid grid-cols-2 gap-2',
-  tile: `${DESTINATION_ADD_FACE} flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
+  tile: `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
 } as const
 
 /**
- * The Destinations tab on a phone (record 0428): what is added on a row
- * each, in one recessed box, with the room under the ways to add it and the
- * kinds.
+ * The Destinations tab on a phone (records 0428 and 0442): each way to add a
+ * field under its name, the kinds, what is added on a row each in one recessed
+ * box, and the coordinates box in the height left. The tab is the one thing
+ * that scrolls: a box scrolling inside it would leave a finger two lists to
+ * tell apart.
  *
- * - `top`, `block`, `head`, `note`: the parts round the box, each at its own
- *   height, so the box alone gives way when the tab is short of room.
- * - `box`: the Destinations field's look. `boxScrolls` takes the height left
- *   and scrolls what does not fit, down to three rows; under that the whole
- *   tab scrolls, as it does on a phone held sideways. `boxWhole` is a box of
- *   one or two rows, which never scrolls.
+ * - `fields`, `label`, `list`: the ways to add, their names in the ink of
+ *   `Find in areas`, and the lists' trigger, the full width with its words at
+ *   the left.
+ * - `block`, `head`, `note`: the parts under them, each at its own height, the
+ *   16px between two parts being `fields`' own gap.
+ * - `coordinates`: the last part, which grows; what it holds never shrinks
+ *   under its own height.
+ * - `box`: the Destinations field's look round the rows.
  * - `row`: 36px, the thing's kind, its name, its count or size in the quiet
  *   ink at the right, and the ×, with a rule between rows. `press` is the
  *   whole of it but the ×, for an area (which opens for editing) and a place
@@ -3673,13 +3690,13 @@ export const DESTINATION_ADD = {
  */
 const DESTINATION_ROW_FACE = 'flex min-w-0 flex-1 items-center gap-2 self-stretch text-left'
 export const DESTINATION_ROWS = {
-  top: 'flex flex-shrink-0 flex-col gap-3',
+  fields: 'flex flex-col gap-4',
+  label: `${TEXT.subheading} mb-1.5`,
+  list: 'w-full py-1.5 pl-2.5 text-left',
   block: 'mt-4 flex-shrink-0',
-  head: 'mt-4 mb-1.5 flex min-h-6 flex-shrink-0 items-center justify-between gap-2',
-  box: `${FIELD_LOOK} focus-within:border-mark p-1.5`,
-  boxScrolls: `${SCROLL_BARS} min-h-28 overflow-y-auto overscroll-contain`,
-  boxWhole: 'flex-shrink-0',
-  rows: 'divide-y divide-rule',
+  head: 'mb-1.5 flex items-center justify-between gap-2',
+  coordinates: 'mt-4 flex flex-auto flex-col',
+  box: `${FIELD_LOOK} divide-y divide-rule px-1.5`,
   row: 'flex min-h-9 items-center gap-2 px-1.5',
   press: `${DESTINATION_ROW_FACE} cursor-pointer ${FOCUS_RING_INSET}`,
   face: DESTINATION_ROW_FACE,
@@ -4488,9 +4505,10 @@ export const TABLE = {
   /**
    * A body cell: 8px over and under since record 0360, so a row stands 32px
    * where 6px made it 28, and rows part by their own height now that no rule
-   * is drawn between them (`row`).
+   * is drawn between them (`row`). 6px on a phone, whose rows stand 32px on
+   * the score's 20px strip and whose sheet has few to spare (record 0443).
    */
-  cell: 'px-2 py-2',
+  cell: 'px-2 py-2 max-lg:py-1.5',
   /**
    * The two cells a reader's eye goes to first (record 0360): the name in the
    * strong ink at 600, where it was 500 in the table's ink, and the score at
@@ -4640,13 +4658,10 @@ export const TABLE = {
   },
   /**
    * The most a phone's Name column takes before a reader sizes it (#696;
-   * record 0142, narrowed by record 0304): its widest name and the cell's
-   * padding, but never more than 34% of the results sheet, 122px at 360 wide
-   * and 133 at 390, where it was 45% (162 and 175). The 40px it gives back
-   * is a metric column more on a 360px phone, and a long name wraps to a
-   * second line rather than truncating (`nameText`). So a column
-   * that stands still leaves the columns scrolling past it most of the
-   * screen. It stood at its widest name, 210px on the sample report, which
+   * record 0142, narrowed by records 0304 and 0443): its widest name and the
+   * cell's padding, but never more than 30% of the results sheet, 108px at
+   * 360 wide and 124 at 412, so a column that stands still leaves the columns
+   * scrolling past it most of the screen. It stood at its widest name, 210px on the sample report, which
    * left a 360px phone 150px for every number. On the name's line inside the
    * cell (`cqi` is the table's scroller, `@container`), less the cell's `px-2`
    * either side, so the name truncates as it does in a column sized narrow;
@@ -4654,15 +4669,20 @@ export const TABLE = {
    * fits the column, whose width is then theirs, and off at a desk, whose
    * table has the room.
    */
-  nameCap: 'max-lg:max-w-[calc(34cqi-1rem)]',
+  nameCap: 'max-lg:max-w-[calc(30cqi-1rem)]',
   /**
-   * The name itself inside that cap (#825; record 0304): one line at a desk,
-   * where the column has the room, and up to two lines on a phone, broken at
-   * a space, so `Bears Breast Mountain` reads whole in a 122px column instead
-   * of as `Bears Brea…`. A name that needs a third line ends in an ellipsis
-   * on the second, and the popup a row tap opens shows it whole.
+   * The name itself inside that cap: one line at both widths, ending in an
+   * ellipsis where it is cut (record 0443). A second line on a phone made
+   * every row with a long name half as tall again, and the popup a row tap
+   * opens shows the name whole.
    */
-  nameText: 'min-w-0 flex-1 text-left truncate max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:leading-tight',
+  nameText: 'min-w-0 flex-1 text-left truncate',
+  /**
+   * The link out at the cell's right edge, a desk's alone (record 0443): on a
+   * phone it took 22px of a 108px column, and the popup a row tap opens has
+   * the same link beside the name.
+   */
+  nameLink: `shrink-0 max-lg:hidden ${ICON_ACTION}`,
   /**
    * The rank cell's two faces, the number and the remove ×, laid in ONE grid
    * cell so the column is as wide as the wider face at all times and a hover

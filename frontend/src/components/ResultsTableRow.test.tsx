@@ -138,14 +138,15 @@ describe('a ranked row', () => {
     expect(cells.map((td) => td.classList.contains('tabular-nums'))).toEqual([false, true, true, true, false])
   })
 
-  // A phone's stuck Name column stops at 34% of the sheet until the reader
-  // sizes it (records 0142 and 0304), and the name wraps to two lines inside
-  // that.
+  // A phone's stuck Name column stops at 30% of the sheet until the reader
+  // sizes it (records 0142 and 0443), the name on one line inside that and the
+  // link out left to the card.
   it('caps its unsized name on a phone, and leaves a sized one alone', () => {
     const { rerender } = inTable(<ResultsTableRow {...props()} />)
     const line = () => screen.getByRole('button', { name: 'Center map on Mount Adams' }).parentElement!
     expect(line().className).toContain(TABLE.nameCap)
     expect(screen.getByRole('button', { name: 'Center map on Mount Adams' }).className).toContain('truncate')
+    expect(screen.getByRole('link', { name: /^Open Mount Adams in an external map/ }).className).toBe(TABLE.nameLink)
     rerender(
       <table>
         <tbody>

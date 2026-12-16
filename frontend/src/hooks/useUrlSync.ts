@@ -23,6 +23,8 @@ export interface UrlSyncInputs {
   sortDesc: boolean
   /** Whether the score ranks the field in place of the metric (record 0359). */
   byScore: boolean
+  /** The score's own direction (record 0440). */
+  scoreDesc: boolean
   tripHours: ShareableState['tripHours']
   /** The aggregate each metric row's dropdown holds. */
   rowKeys: ShareableState['rowKeys']
@@ -103,6 +105,7 @@ export function useUrlSync({
   sortBy,
   sortDesc,
   byScore,
+  scoreDesc,
   tripHours,
   rowKeys,
   constraints,
@@ -214,6 +217,7 @@ export function useUrlSync({
         sortBy,
         sortDesc,
         byScore,
+        scoreDesc,
         tripHours,
         rowKeys,
         constraints,
@@ -258,6 +262,7 @@ export function useUrlSync({
     sortBy,
     sortDesc,
     byScore,
+    scoreDesc,
     tripHours,
     rowKeys,
     constraints,

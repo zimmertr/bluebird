@@ -623,7 +623,7 @@ export function MenuBrowse({
             openMenu()
           }
         }}
-        className={face === undefined ? `${className} text-center` : className}
+        className={className}
       >
         {face ?? (
           <>

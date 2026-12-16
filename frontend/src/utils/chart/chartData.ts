@@ -66,22 +66,9 @@ export const MAX_CHART_PANELS = 4
 /** The slots a session opens on: the score alone, the ranking it opens on (PR 1048). */
 export const DEFAULT_CHART: ChartMetrics = ['score']
 
-/** The chart metric a ranking draws: the score's hours, or the ranked metric's family (record 0400). */
+/** The chart metric a ranking draws: the score's hours, or the ranked metric's family (record 0439). */
 export function rankedChartMetric(sortBy: SortBy, byScore: boolean): ChartMetric {
   return byScore ? 'score' : familyOf(sortBy)
-}
-
-/**
- * A link's slots under the ranking it opens on (record 0400): `ranked` moves
- * to the first slot, or is drawn there, the last slot giving way at
- * `MAX_CHART_PANELS`, so an old link that named another first still opens
- * with the ranking's chart leading. A list it already leads comes back as it
- * was. A ranking that changes later takes the slot (`followRanking`).
- */
-export function leadWith(metrics: ChartMetrics, ranked: ChartMetric): ChartMetrics {
-  if (metrics[0] === ranked) return metrics
-  const rest = metrics.filter((m) => m !== ranked)
-  return [ranked, ...rest].slice(0, MAX_CHART_PANELS)
 }
 
 /**
@@ -90,6 +77,8 @@ export function leadWith(metrics: ChartMetrics, ranked: ChartMetric): ChartMetri
  * had already drawn the new one elsewhere the two trade places (`pickMetric`),
  * so a change of ranking moves the chart rather than adding one (the
  * maintainer, 2026-12-11). A list it already leads comes back as it was.
+ * Between two changes the first slot is the reader's like any other (record
+ * 0439).
  */
 export function followRanking(metrics: ChartMetrics, ranked: ChartMetric): ChartMetrics {
   if (metrics[0] === ranked) return metrics
@@ -101,13 +90,10 @@ export function followRanking(metrics: ChartMetrics, ranked: ChartMetric): Chart
  * Put a metric in slot `index`, from its picker. One rule for every slot: a
  * metric another slot already holds swaps the two rather than drawing one
  * family twice. Answers the same list when nothing moves, so a memoized chart
- * is handed the value it already has. The ranking's panel is `held` (record
- * 0400): its slot takes no other metric, and no other slot takes it, since
- * either would move it from the lead.
+ * is handed the value it already has.
  */
-export function pickMetric(metrics: ChartMetrics, index: number, metric: ChartMetric, held?: ChartMetric): ChartMetrics {
+export function pickMetric(metrics: ChartMetrics, index: number, metric: ChartMetric): ChartMetrics {
   if (index < 0 || index >= metrics.length || metrics[index] === metric) return metrics
-  if (held !== undefined && (metrics[index] === held || metric === held)) return metrics
   const next = [...metrics]
   const other = metrics.indexOf(metric)
   if (other >= 0) next[other] = metrics[index]
@@ -123,26 +109,23 @@ export function addMetric(metrics: ChartMetrics): ChartMetrics {
 }
 
 /**
- * Take slot `index` away, any slot but the ranking's while it ranks (`held`,
- * record 0400) and the last one left (record 0390). An empty chart greyed
+ * Take slot `index` away, any slot but the last one left (record 0390), the
+ * ranking's included (record 0439). An empty chart greyed
  * `Chart` and `Both` and left only the Metrics table's small chart buttons to
  * bring one back.
  */
-export function removeMetric(metrics: ChartMetrics, index: number, held?: ChartMetric): ChartMetrics {
-  if (index < 0 || index >= metrics.length || metrics.length <= 1 || metrics[index] === held) return metrics
+export function removeMetric(metrics: ChartMetrics, index: number): ChartMetrics {
+  if (index < 0 || index >= metrics.length || metrics.length <= 1) return metrics
   return metrics.filter((_, i) => i !== index)
 }
 
 /**
  * Move the panel in slot `from` to slot `to` (#499; TJ 2026-10-30), the
  * others closing up behind it, so the panels follow the row's new order.
- * Nothing moves into or out of the ranking's slot, which leads (`held`,
- * record 0400). A move that changes nothing hands the same list back.
+ * A move that changes nothing hands the same list back.
  */
-export function moveMetric(metrics: ChartMetrics, from: number, to: number, held?: ChartMetric): ChartMetrics {
+export function moveMetric(metrics: ChartMetrics, from: number, to: number): ChartMetrics {
   if (from < 0 || from >= metrics.length || to < 0 || to >= metrics.length || from === to) return metrics
-  const lead = held === undefined ? -1 : metrics.indexOf(held)
-  if (lead >= 0 && (from === lead || to === lead)) return metrics
   const next = metrics.slice()
   const [moved] = next.splice(from, 1)
   next.splice(to, 0, moved)
@@ -154,16 +137,15 @@ export function moveMetric(metrics: ChartMetrics, from: number, to: number, held
  * Metrics table's chart toggles (record 0290). One press is one key; a Shift
  * press is the range it reaches (record 0209). Drawing appends in the order
  * given and stops at `MAX_CHART_PANELS`, so a range past the cap draws what
- * fits; taking away skips the ranking's (`held`, record 0400) and stops at
- * the last one left (record 0390). A press that changes nothing hands the
- * same list back.
+ * fits; taking away stops at the last one left (record 0390). A press that
+ * changes nothing hands the same list back.
  */
-export function chartFamilies(metrics: ChartMetrics, keys: readonly ChartMetric[], on: boolean, held?: ChartMetric): ChartMetrics {
+export function chartFamilies(metrics: ChartMetrics, keys: readonly ChartMetric[], on: boolean): ChartMetrics {
   let next = metrics
   for (const key of keys) {
     const at = next.indexOf(key)
     if (on && at < 0 && next.length < MAX_CHART_PANELS) next = [...next, key]
-    else if (!on && at >= 0 && next.length > 1 && key !== held) next = next.filter((_, i) => i !== at)
+    else if (!on && at >= 0 && next.length > 1) next = next.filter((_, i) => i !== at)
   }
   return next
 }

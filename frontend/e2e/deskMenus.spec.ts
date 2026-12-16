@@ -142,18 +142,14 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   // A window of days, because a single hour has no aggregate to choose.
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
 
-  // The first panel is the ranked metric's and held (record 0400), so the
-  // pick is a second panel's.
-  await page.getByRole('button', { name: 'Add a panel' }).click()
-  const metric = page.getByRole('button', { name: /^Metric 2 / })
+  const metric = page.getByRole('button', { name: /^Metric 1 / })
   await metric.click()
-  const list = page.getByRole('listbox', { name: 'Metric 2' })
+  const list = page.getByRole('listbox', { name: 'Metric 1' })
   await expect(list).toBeVisible()
   const options = list.getByRole('option')
   const current = await list.getByRole('option', { selected: true }).textContent()
   const labels = await options.allTextContents()
-  // The ranked metric is the first panel's and held, so not that one either.
-  const other = labels.filter((l) => l !== current && l !== 'Bluebird score').at(-1)!
+  const other = labels.filter((l) => l !== current).at(-1)!
   const at = await rect(metric)
   await standsOff(at, await rect(card(page)), await card(page).getAttribute('data-side'))
   await list.getByRole('option', { name: other, exact: true }).click()
@@ -265,9 +261,6 @@ test.describe('a long Removed count at 1024', () => {
 test('every trigger lights the one way while open and rests as it was after', async ({ page }) => {
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
   await page.getByRole('button', { name: 'Show both chart and table' }).click()
-  // The first panel is the ranked metric's and held (record 0400), so the
-  // chart's trigger is a second panel's.
-  await page.getByRole('button', { name: 'Add a panel' }).click()
   const away = () => page.mouse.move(1, 1)
   const look = (l: Locator) =>
     l.evaluate((el) => {
@@ -292,7 +285,7 @@ test('every trigger lights the one way while open and rests as it was after', as
     ['model picker', page.getByRole('button', { name: /^Forecast model:/ }), null],
     ['calendar', page.getByRole('button', { name: /^When\b/ }), null],
     ['aggregate', page.getByRole('button', { name: /^Temperature aggregate / }), pick('Temperature aggregate')],
-    ['chart metric', page.getByRole('button', { name: /^Metric 2 / }), pick('Metric 2')],
+    ['chart metric', page.getByRole('button', { name: /^Metric 1 / }), pick('Metric 1')],
   ]
   const lit = new Set<string>()
   const lifted = new Set<string>()

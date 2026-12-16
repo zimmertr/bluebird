@@ -471,7 +471,7 @@
 
 /* A desk's corner (`MAP_CORNER`, record 0174) takes the library's margins off
  * every control standing in it, as a phone's slots do. The credit line there
- * is the floating box itself, so the attribution in it sheds the box
+ * has a band of its own, so the attribution in it sheds the box
  * `MAP_CREDIT.card` gives it everywhere else, and its padding with it. */
 .map-corner .maplibregl-ctrl {
   margin: 0;
@@ -638,8 +638,8 @@
   backdrop-filter: none;
 }
 
-/* The app's mark leads the credits (`MAP_CREDIT.mark`, record 0405), and on a
- * phone it folds with them behind the (i), shut until pressed. */
+/* The app's mark heads a phone's card (`MAP_CREDIT.mark`, record 0405) and
+ * folds with it behind the (i), shut until pressed. */
 .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .credit-mark {
   display: none;
 }
@@ -651,7 +651,7 @@
  * styles.ts, published on the map wrapper by `MAP_EDGE.publish` the way the
  * inset above is. `basemapCredit.test.ts` and `controls.test.ts` hold every
  * credit to being a link, since one that was not would vanish here. Not
- * underlined: nothing in the strip is anything but a link, and the accent
+ * underlined: nothing in the line is anything but a link, and the accent
  * under a pointer says the rest. */
 .maplibregl-ctrl-attrib-inner {
   font-size: 0;
@@ -671,18 +671,30 @@
   color: var(--ui-accent-ink);
 }
 
-/* A desk's strip: the mark floated to its left (`MAP_CREDIT.mark.strip`) and
- * the credits at its right, before the scale. A float rather than a flex row,
- * because the library's element is a `details`, whose contents a browser may
- * keep in a box of its own that no flex on the `details` reaches. */
-.map-corner .maplibregl-ctrl-attrib {
-  flex: 1 1 0;
-  min-width: 0;
-  text-align: right;
+/* A desk's line of text on the map (record 0432). The band behind it is 40% of
+ * the floating fill, too little to hold a word on its own over snow or over
+ * the light ground, so each word stands on a halo of that fill at full
+ * strength, as the map's own labels do. `styles.test.ts` measures the inks on
+ * the halo. */
+.map-corner .maplibregl-ctrl-attrib a {
+  color: var(--ui-ink);
 }
 
-.map-corner .maplibregl-ctrl-attrib a {
+.map-corner .maplibregl-ctrl-attrib a:hover {
+  color: var(--ui-accent-ink);
+}
+
+.map-corner .maplibregl-ctrl-attrib a + a {
   margin-left: 14px;
+}
+
+.map-corner .maplibregl-ctrl-attrib a,
+.map-corner .maplibregl-ctrl-scale {
+  text-shadow:
+    0 0 2px var(--ui-floating),
+    0 0 2px var(--ui-floating),
+    0 0 3px var(--ui-floating),
+    0 0 3px var(--ui-floating);
 }
 
 /* A phone's card (record 0432): one credit a line under the app's name on the
@@ -850,19 +862,12 @@
   border-color: var(--ui-recessed);
 }
 
-/* In a desk's credit line (`MAP_CORNER`, record 0174) the scale stands on the
- * line's own surface rather than on the map, so it takes no scrim, and its
- * ends are one line in its label's ink in both themes: the dark theme's ends,
- * drawn dark for the map, all but vanished on the dark line (2026-10-20), and
- * the line is the one ground there, so the inner line has nothing to answer.
- * The ink on that surface is measured in `styles.test.ts`. */
+/* In a desk's credit line (`MAP_CORNER`, record 0174) the scale takes no scrim
+ * of its own, since the line's band is behind it. It keeps the two lines its
+ * ends are drawn in everywhere else, dark and light, which read on any ground
+ * the band lets through. */
 .map-corner .maplibregl-ctrl-scale {
   background-color: transparent;
-  border-color: var(--ui-ink);
-}
-
-.map-corner .maplibregl-ctrl-scale::after {
-  content: none;
 }
 
 /* Where the library's own bottom controls go, which is not always the bottom.

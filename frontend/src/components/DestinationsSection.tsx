@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentProps } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentProps } from 'react'
 import { CustomDestination, DiscoveryType, GeoPolygon } from '../types'
 import {
   AREA_NAME_FIELD,
@@ -172,11 +172,11 @@ export type DestinationsInputs = Omit<
  * place's goes to it. The kinds the areas look for stand under them once
  * there is an area.
  *
- * On a phone (record 0428) the same parts stand in another order: the kinds
- * over what is added, so a long list cannot push them out of sight, and each
- * thing added on a row of its own in a box that takes the height left and is
- * all that scrolls. The kinds are pills a finger can hit, the same checkboxes
- * under them.
+ * On a phone (records 0428 and 0442) the tab has the room to show each way to
+ * add as a field under its own name, the coordinates box included, so nothing
+ * has to be opened to see what can go in. The kinds stand under the area's,
+ * as pills a finger can hit over the same checkboxes, then each thing added on
+ * a row of its own, then the box, which takes the height left.
  */
 export default function DestinationsSection({
   areas,
@@ -219,10 +219,13 @@ export default function DestinationsSection({
   // readers add a ready-made list and never need it.
   const [customOpen, setCustomOpen] = useState(false)
   const csvBlank = customCsv.trim() === ''
-  const boxShown = !csvBlank || customOpen
+  // A phone's box always stands, so there it counts as added once it holds rows.
+  const boxShown = !csvBlank || (customOpen && !phone)
   const csvBoxRef = useRef<HTMLTextAreaElement>(null)
   const addRowRef = useRef<HTMLDivElement>(null)
   const { starred, toggleStar } = useStarredLists(LIST_IDS)
+  const listId = useId()
+  const areaId = useId()
   const unread = csvBlank ? 0 : unreadLines(customCsv).filter(Boolean).length
 
   // Coordinates is the one add that moves the keyboard: the reader just
@@ -368,6 +371,18 @@ export default function DestinationsSection({
     places.forEach((place) => onRemovePlace(place.lat, place.lon))
   }
 
+  // The lists' menu, behind a desk's tile or a phone's field (record 0442).
+  const lists = {
+    label: 'Search by list',
+    value: '',
+    items: LIST_ITEMS,
+    groups: LIST_GROUPS,
+    onChange: presetLists.add,
+    starred,
+    onToggleStar: toggleStar,
+    widthRef: addRowRef,
+  }
+
   // The parts, which a desk and a phone stand in an order of their own.
   const ways = drawing ? (
     <div>
@@ -419,21 +434,38 @@ export default function DestinationsSection({
         </button>
       </div>
     </div>
+  ) : phone ? (
+    <div ref={addRowRef} className={DESTINATION_ROWS.fields}>
+      <div>
+        <p id={listId} className={DESTINATION_ROWS.label}>
+          List
+        </p>
+        <MenuBrowse {...lists} placeholder="Select a list" labelledBy={listId} sheet className={DESTINATION_ROWS.list} />
+      </div>
+      <div>
+        <p id={areaId} className={DESTINATION_ROWS.label}>
+          Area
+        </p>
+        <button
+          type="button"
+          id={`${areaId}-draw`}
+          aria-labelledby={`${areaId} ${areaId}-draw`}
+          onClick={onStartArea}
+          disabled={areas.length >= MAX_AREAS}
+          className={`${DESTINATION_ADD.tile} w-full`}
+        >
+          <IconArea />
+          Draw on the map
+        </button>
+      </div>
+    </div>
   ) : (
-    <div ref={addRowRef} className={phone ? DESTINATION_ADD.thirds : DESTINATION_ADD.row}>
+    <div ref={addRowRef} className={DESTINATION_ADD.row}>
       {/* Each named by what it does, its word on the face (TJ,
           2026-12-11): the name holds the face's word (WCAG 2.5.3). */}
       <MenuBrowse
-        label="Search by list"
+        {...lists}
         placeholder="Search by list"
-        value=""
-        items={LIST_ITEMS}
-        groups={LIST_GROUPS}
-        onChange={presetLists.add}
-        starred={starred}
-        onToggleStar={toggleStar}
-        widthRef={addRowRef}
-        sheet={phone}
         className=""
         face={
           <>
@@ -452,7 +484,7 @@ export default function DestinationsSection({
         <IconArea />
         Area
       </button>
-      <button type="button" onClick={openCoordinates} className={phone ? DESTINATION_ADD.tileTight : DESTINATION_ADD.tile}>
+      <button type="button" onClick={openCoordinates} className={DESTINATION_ADD.tile}>
         <IconCoordinates />
         Coordinates
       </button>
@@ -473,6 +505,39 @@ export default function DestinationsSection({
     </p>
   )
 
+  const coordinates = (
+    <CoordinateBox
+      embedded={!phone}
+      ref={csvBoxRef}
+      aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
+      value={customCsv}
+      onKeyDown={() => (csvPasteRef.current = false)}
+      onPaste={() => (csvPasteRef.current = true)}
+      onChange={(e) => {
+        const wasPaste = csvPasteRef.current
+        csvPasteRef.current = false
+        setCustomOpen(true)
+        setCustomCsv(e.target.value)
+        if (wasPaste) {
+          const points = parseCustomCsv(e.target.value)
+          if (points.length > 0) onCsvPasted(points)
+        }
+      }}
+      placeholder={COORDINATES_PLACEHOLDER}
+      rows={2}
+    />
+  )
+  const removeCoordinates = (
+    <button
+      type="button"
+      aria-label={`Remove ${CUSTOM_LABEL}`}
+      onClick={closeCoordinates}
+      className={ICON_DISMISS.button}
+    >
+      <IconClose size={ICON_DISMISS.glyph} />
+    </button>
+  )
+
   // The reader's own coordinates under what is added, in the same box, named
   // with their × over them (TJ, 2026-12-11).
   const editor = boxShown && (
@@ -483,35 +548,9 @@ export default function DestinationsSection({
     >
       <div className={DESTINATION_FIELD.editorHead}>
         {CUSTOM_LABEL}
-        <button
-          type="button"
-          aria-label={`Remove ${CUSTOM_LABEL}`}
-          onClick={closeCoordinates}
-          className={ICON_DISMISS.button}
-        >
-          <IconClose size={ICON_DISMISS.glyph} />
-        </button>
+        {removeCoordinates}
       </div>
-      <CoordinateBox
-        embedded
-        ref={csvBoxRef}
-        aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
-        value={customCsv}
-        onKeyDown={() => (csvPasteRef.current = false)}
-        onPaste={() => (csvPasteRef.current = true)}
-        onChange={(e) => {
-          const wasPaste = csvPasteRef.current
-          csvPasteRef.current = false
-          setCustomOpen(true)
-          setCustomCsv(e.target.value)
-          if (wasPaste) {
-            const points = parseCustomCsv(e.target.value)
-            if (points.length > 0) onCsvPasted(points)
-          }
-        }}
-        placeholder={COORDINATES_PLACEHOLDER}
-        rows={2}
-      />
+      {coordinates}
     </div>
   )
 
@@ -584,30 +623,25 @@ export default function DestinationsSection({
     >
       {phone ? (
         <>
-          <div className={DESTINATION_ROWS.top}>
-            {ways}
-            {hint}
-          </div>
+          <div className="flex-shrink-0">{ways}</div>
           {kinds}
-          {!nothingAdded && (
-            <>
+          {chips.length > 0 && (
+            <div className={DESTINATION_ROWS.block}>
               <div className={DESTINATION_ROWS.head}>
                 <h3 className={TEXT.subheading}>Added</h3>
                 {clear}
               </div>
-              {/* Three rows and more give up height before anything over them
-                  does; fewer stand whole. */}
-              <div
-                className={`${DESTINATION_ROWS.box} ${
-                  chips.length > 2 || boxShown ? DESTINATION_ROWS.boxScrolls : DESTINATION_ROWS.boxWhole
-                }`}
-              >
-                {chips.length > 0 && <div className={DESTINATION_ROWS.rows}>{chips}</div>}
-                {editor}
-              </div>
-              {parsed && <div className={DESTINATION_ROWS.note}>{parsed}</div>}
-            </>
+              <div className={DESTINATION_ROWS.box}>{chips}</div>
+            </div>
           )}
+          <div className={DESTINATION_ROWS.coordinates}>
+            <div className={DESTINATION_ROWS.head}>
+              <p className={TEXT.subheading}>{CUSTOM_LABEL}</p>
+              {!csvBlank && removeCoordinates}
+            </div>
+            {coordinates}
+          </div>
+          {(parsed || hint) && <div className={DESTINATION_ROWS.note}>{parsed || hint}</div>}
         </>
       ) : (
         <>

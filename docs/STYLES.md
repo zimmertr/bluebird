@@ -60,7 +60,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `BUTTON_SECONDARY` | Secondary action beside something else |
 | `BUTTON_ACCENT` | Leading action in a pair: Done button in draw mode |
 | `DESTINATION_ADD` | The Destinations section's three add buttons, `List`, `Area` and `Coordinates`: one row in one face, the two short ones sharing the room and `Coordinates` at its own width (record [0380](architectural-decision-records/0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md)), `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states. `pair` is Done and Cancel in their place while an area is drawn, two halves of the same width (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
-| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone. Everything added stands on a 36px row in one box, which takes the height left and is all that scrolls; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on. Its three add buttons are `DESTINATION_ADD.thirds` (record [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md)) |
+| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone. Each way to add is a field under its name (`fields`, `label`, `list`): the lists, an area, and the coordinates box, which grows into the height left (`coordinates`, `COORD_BOX.frame`). Everything added stands on a 36px row in one box between them, and the tab scrolls as one; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on (records [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md) and [0442](architectural-decision-records/0442-a-phones-destinations-tab-shows-its-fields.md)) |
 | `AREA_NAME_FIELD` | An area's name, typed while the area is open for editing: the panel's text field across the section's width over Done and Cancel (record 0384) |
 | `DESTINATION_FIELD` | The field every destination added stands in as a `CHIP`: a field's edge and fill around the chips and, at a desk, the search under them, its edge lit while the search has the keyboard; `text` is a chip's name that does nothing when pressed, a list's (record 0355); `clear` is `Clear all` on the section's heading row, the results bar's text action; `frameEditing`, `editor`, `editorAfterChips` and `editorHead` hold the coordinates box in the frame under the chips, named over it with its × (record 0380) |
 | `ACTION_GROUP` / `ACTION_ITEM` | The results bar's Columns, Models, Removed and Download CSV as one group in the mode switch's look: the same bordered well, the same half and height, the same idle fill, a divider between each two, and a 6px inset so a glyph alone is 28px wide and passes target spacing on a fine pointer. They were underlined links, then ghost buttons that wrapped to three rows on a phone. Under a finger each is 44 wide and 32 tall, and presses 44 (`BAR_PRESS`) |
@@ -237,7 +237,7 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `ICON_DISMISS` | A bare × inside the thing it removes, 12px, in the soft ink with the accent under a pointer: a chip's, a chart panel's metric (`segment`, its focus ring inside), the search's text, a message's, the tutorial card's. The call site adds the box its host needs (`CHIP.remove`, `CHART_PICKER.remove`, `MESSAGE_LIST.dismiss`); the role's invisible square makes the press 24px at a desk and 32 under a finger. The linter's `icon-button-role` check fails a button around a close, plus or chevron glyph that names neither role; the table row's hover ×, the map's round buttons and the player's play button are the exceptions (record [0369](architectural-decision-records/0369-two-icon-button-roles.md)) |
 | `INFO_BUTTON` | The (i) beside a name, on a card on the map and in the app: a 24px box, 32px under a finger, with the control radius for its focus ring. It names no colour: on a map card its ink is the popup's glyph grey, set in the card's markup, and it takes the accent under the pointer through `data-popup-glyph` in `map.css`, as the band's link-out glyph does (record [0366](architectural-decision-records/0366-the-card-explains-the-score-and-a-scoring-page-has-the-rule.md)) |
 | `CARD_RESIZE` | The handle in a card's bottom-right corner that a pointer or a finger drags to size the card (#832): a 16px box with the grip 2px in from both edges, 32px under a finger, a phone control's size. No focus ring, since it is pointer-only and never focused. Like `CARD_FOLD` it names no colour: its grip wears the popup's glyph grey and takes the accent under the pointer through `data-popup-glyph`, 5.56:1 and 6.71:1 on the dark card, 8.34:1 and 5.74:1 on the light (record [0270](architectural-decision-records/0270-a-card-body-between-a-quarter-and-three-quarters-and-a-resize-handle.md)) |
-| `CARD_ACTION` | A card's one button, **Add** or **Remove**, in its title row left of the × (2026-11-04): `BUTTON_ACCENT`'s fill, label, type, corners, hover and ring at the ×'s 22px, 32px under a finger. One width, 64px, for both words: `Remove` measures 44.95px at 12px on a Mac, plus 8px a side and the edge, so a press that turns **Add** into **Remove** moves nothing. It stands 8px off the × at a desk and under a finger, the results bar's gap between its groups: `map.css`'s `--popup-action-clear` takes 8px back out of the touch lane's wider air. The accent fill reads 2.72:1 off the dark header band and 3.43:1 off the light one, so it wears a 1px edge in the accent ink, 5.69:1 and 4.85:1 (record [0266](architectural-decision-records/0266-every-card-is-a-stack-of-foldable-layer-sections.md)) |
+| `CARD_ACTION` | A card's one button, **Add** or **Remove**, in its title row left of the × (2026-11-04): `BUTTON_ACCENT`'s fill, label, type, corners, hover and ring at the ×'s 22px, 32px under a finger. One width, 64px, for both words: `Remove` measures 44.95px at 12px on a Mac, plus 8px a side and the edge, so a press that turns **Add** into **Remove** moves nothing. It stands 8px off the × at a desk and under a finger, the results bar's gap between its groups: `map.css`'s `--popup-action-clear` takes 8px back out of the touch lane's wider air. The accent fill reads 2.72:1 off the dark header band and 3.43:1 off the light one, so it wears a 1px edge in the accent ink, 5.69:1 and 4.85:1. `add` is that look and `remove` is the same button in `danger-fill`, its white label 6.47:1 in both themes and its edge the `danger` ink, 4.3:1 and 7.05:1 on the band (record [0444](architectural-decision-records/0444-remove-is-red.md)) (record [0266](architectural-decision-records/0266-every-card-is-a-stack-of-foldable-layer-sections.md)) |
 | `CARD_TITLE_ROW` | A card's title row, at least the ×'s height, 22px at a desk and 32px under a finger, so the title, the button and the × share a centre line |
 | `CARD_BODY_END` | The bottom padding of a card's body: the grip's 16px at a desk and under a finger. At a desk the handle stands under the last section and never over a folded heading's chevron; under a finger `CARD_RESIZE`'s 32px box rises 16px over the body's last corner, the grip staying in the card's corner, where a 32px end read as an empty section under a folded heading. The last heading's chevron gives up the bottom 16px of its box across its right 22px to the handle there (2026-11-04, record [0270](architectural-decision-records/0270-a-card-body-between-a-quarter-and-three-quarters-and-a-resize-handle.md)) |
 | `ICON_ACTION` | Icon that acts on hover |
@@ -302,6 +302,7 @@ utilities and ride the same block as plain variables: the accent ring's glow
 | `range` / `range-hover` | sky-950 / sky-900 | `#cfe5ff` / `#bcdafc` | `DAY.range` |
 | `on-fill` | white | `#ffffff` | the label on any accent fill |
 | `ok`, `warn`, `danger`, `info` | green-400, amber-300, red-400, sky-300 | `#1d6b33`, `#973c00`, `#93000a`, `#0b4a73` | `STATUS`, `MESSAGE_MARK` |
+| `danger-fill` / `danger-fill-hover` | `#b91c1c` / `#991b1b` | `#b91c1c` / `#93000a` | `CARD_ACTION.remove` |
 | `lift`, `thumb`, `scrim` | white, white, black | `#181c21`, `#181c21`, black | a hovered row's tint, a range thumb, the dim under a modal |
 
 The light values are the maintainer's palette from #706, the Material light
@@ -414,7 +415,7 @@ A bare popup's one action, ✕ Remove point, is `BUTTON_ACCENT` itself, worn as
 its class list: a popup is in the same document as the panel, and Tailwind
 emits a class for any name in the source. A card's one action, **Add** or
 **Remove**, stands in its title row left of the × and wears `CARD_ACTION`,
-the same fill, label, type, corners, hover and ring at the ×'s height, one
+the same label, type, corners, hover and ring at the ×'s height, one
 width for both words, with a 1px edge in the accent ink so it reads off the
 dark header band. Its name for a screen reader is the whole phrase, Add to
 analysis or Remove from analysis (record [0266](architectural-decision-records/0266-every-card-is-a-stack-of-foldable-layer-sections.md)).
@@ -757,7 +758,7 @@ and a truncated reason is worse than a second line.
 
 ### Results bar fold point
 
-The results bar is one line when its container is 896px or wider, and two lines below that: the title row (ranking summary, window, collapse chevron) and the actions row (mode switch, Columns, Models, Removed, Download CSV). The actions row is two groups (#687, the maintainer on #709): the mode switch, and the buttons right-justified against the bar's right edge, at least 16px apart on the folded line (`gap-x-4`, which the 19px a 360px phone leaves between the two glyph groups can hold) and 24px on one line (`gap-x-6`). The bar's words show only where both groups fit on one line labelled, `BAR_LABEL`'s 584px of content, measured 2026-10-13: the labelled switch is 176.7px, the labelled group with `Removed (1)` 377.8px, the gap 16px, and two more digits of a Removed count 13.4px. A desk's bar is the window's width since #825, the controls being a card over the map (record 0363): at 1024 wide it has 1000px and keeps its words, chevrons included. At a desk the three menu buttons carry them, the labelled group is 437.8px (measured 2026-10-20), and a three-digit Removed count fits the line, where it wrapped the group in the 640px the bar had beside the docked panel; every phone from 360 to 430 wide shows the switch and the glyphs on one line, Removed or not, and the sheet's header is 84px in every one of those states, which is `SHEET_HEADER_PX` in `frontend/src/utils/results/resultsSheet.ts`. Re-measure both together. At 1440x900 the bar is 35px, one line, the same as before the buttons; beside the docked panel at 1024x768 it was 59px, two lines, and at that width it is now the one line too, being past the 896px fold.
+The results bar is one line when its container is 896px or wider, and two lines below that: the title row (ranking summary, window, collapse chevron) and the actions row (mode switch, Columns, Models, Removed, Download CSV). The actions row is two groups (#687, the maintainer on #709): the mode switch, and the buttons right-justified against the bar's right edge, at least 16px apart on the folded line (`gap-x-4`, which the 19px a 360px phone leaves between the two glyph groups can hold) and 24px on one line (`gap-x-6`). The bar's words show only where both groups fit on one line labelled, `BAR_LABEL`'s 584px of content, measured 2026-10-13: the labelled switch is 176.7px, the labelled group with `Removed (1)` 377.8px, the gap 16px, and two more digits of a Removed count 13.4px. A desk's bar is the window's width since #825, the controls being a card over the map (record 0363): at 1024 wide it has 1000px and keeps its words, chevrons included. At a desk the three menu buttons carry them, the labelled group is 437.8px (measured 2026-10-20), and a three-digit Removed count fits the line, where it wrapped the group in the 640px the bar had beside the docked panel; every phone from 360 to 430 wide shows the switch and the glyphs on one line, Removed or not, and the sheet's header is 87px in every one of those states, its title row standing as tall as the 32px collapse chevron in it (`ICON_FRAMED.onBand`, record [0443](architectural-decision-records/0443-a-phones-results-fit-more.md)), which is `SHEET_HEADER_PX` in `frontend/src/utils/results/resultsSheet.ts`. Re-measure both together. At 1440x900 the bar is 35px, one line, the same as before the buttons; beside the docked panel at 1024x768 it was 59px, two lines, and at that width it is now the one line too, being past the 896px fold.
 
 The four actions are one `ACTION_GROUP` of `ACTION_ITEM` buttons, the mode switch's sibling in look and height, each a glyph and a word (#687). They were underlined links, so the one bar carried four control styles; the linter's `style-results-bar` check now requires the four items, the one group and `BAR_LABEL` on all seven words, and fails a link anywhere in the bar. The Open-Meteo credit that stood at the end of the row is in the map's credits, beside MapLibre's and the basemap's, where a credit reads as one rather than as a fifth action, and where it stands in every results mode. Record: [0133](architectural-decision-records/0133-results-bar-buttons-and-footnote-credit.md)
 
@@ -785,15 +786,16 @@ card's width, and the rest of the map's top is the map's. A phone's pill runs
 the width of the map. The map's buttons stand in its bottom-right corner instead, as
 Google Maps stands its own (`MAP_CORNER`): the compass, 3D, the locate button
 and the zoom pair, 24px in, 6px apart and 10px over the credits. The credits
-are a strip along the map's whole foot, 27px tall with one rule on its top
-edge: the app's logo and name at the left (`MAP_CREDIT.mark`), the six credits
-after it 14px apart, and the scale at the right end (measured by
-`e2e/deskCorner.spec.ts`). The name is a section heading's 14px bold in the
-strong ink and the credits are 11px in the soft one, the accent under the
-pointer, so the two weights tell the app's name from its providers'. Every
-credit wears the ©, and the bar MapLibre writes between them is drawn at no
-size. The column of buttons yields the gaps between them to the map; the strip
-does not, since a reader expects a press on it to select its text. Records:
+are one 24px line in that corner (`MAP_CORNER.credit`), the six of them 14px
+apart with the scale after them, on a band of the floating fill at 40%, so the
+map shows through (measured by `e2e/deskCorner.spec.ts`). A band that faint
+leaves 11px words at about 2.5:1 over the light map in the dark theme, so each
+word has a halo of the same fill, as the map's own labels do, and the ink
+alone carries the contrast. Every credit wears the ©, and the bar MapLibre
+writes between them is drawn at no size. The app's logo and name
+(`MAP_CREDIT.mark`) head a phone's credit card only. The column of buttons
+yields the gaps between them to the map; the line does not, since a reader
+expects a press on it to select its text. Records:
 [0405](architectural-decision-records/0405-the-apps-mark-leads-the-credit-line.md),
 [0432](architectural-decision-records/0432-the-credits-read-as-one-set.md). The zoom pair is one
 capsule (`MAP_ZOOM_PAIR`), whose halves light their glyph in the accent under
@@ -903,9 +905,9 @@ lines, dark outside and light inside in both themes, because the map under it
 is Liberty's light ground or the satellite imagery's forest and snow: the dark
 line clears 14.41:1 or better on snow and on Liberty, the light one 7.72:1 or
 better on a forest, and the two stand 14.46:1 apart (record
-[0243](architectural-decision-records/0243-map-reads-on-a-dark-ground.md)). In a desk's credit strip
-it stands on the strip instead, so there it takes no scrim and draws its ends
-in one line of its ink (record 0174). Its label is 11px, the floor, on a bar that draws up
+[0243](architectural-decision-records/0243-map-reads-on-a-dark-ground.md)). At a desk it
+stands at the end of the credit line (record 0432), with the credits' halo
+under its label in the scrim's place. Its label is 11px, the floor, on a bar that draws up
 to 120px so `1000 km` stays inside its narrowest bar (`e2e/scaleBar.spec.ts`,
 record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md); 110 until Inter, record [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md)).
 Record: [0162](architectural-decision-records/0162-scale-bar-on-the-theme-ground.md)
@@ -991,9 +993,10 @@ The top shade's unlayered rule in `index.css` makes every other header cell
 Every header sets its unit beside its name in the micro step
 (`TABLE.headUnit`, record
 [0396](architectural-decision-records/0396-every-header-keeps-its-unit-inline.md)).
-On a phone Name opens no wider than 34% of the
-sheet (`TABLE.nameCap`), and a longer name wraps to a second line
-(`TABLE.nameText`; record [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md)). A name, a number that
+On a phone Name opens no wider than 30% of the
+sheet (`TABLE.nameCap`), a longer name ends in an ellipsis (`TABLE.nameText`),
+its link out is left to the card (`TABLE.nameLink`), and a cell has 6px over
+and under, so a row stands 32px (record [0443](architectural-decision-records/0443-a-phones-results-fit-more.md)). A name, a number that
 links to Windy and a footnote mark are links in their text's own colour
 (`LINK_QUIET`): no underline at rest at a desk, one on hover and keyboard
 focus, and a thin one at rest in the secondary ink on a touch screen, which

@@ -28,7 +28,7 @@ import { IconChart } from './icons'
 import { useShiftRange } from '../hooks/useShiftRange'
 import { SCORE_COL } from '../utils/tableColumns'
 import { shiftHeld } from '../utils/rangeSelect'
-import { MAX_CHART_PANELS, rankedChartMetric, type ChartMetric, type ChartMetrics } from '../utils/chart/chartData'
+import { MAX_CHART_PANELS, type ChartMetric, type ChartMetrics } from '../utils/chart/chartData'
 import {
   AGGREGATE,
   FAMILY_KEYS,
@@ -219,11 +219,12 @@ const DIRECTIONS = [
 interface Props {
   sortBy: SortBy
   setSortBy: (s: SortBy) => void
+  /** The direction of the ranking in force, the score's or the metric's (record 0440). */
   sortDesc: boolean
   setSortDesc: (d: boolean) => void
   /** Whether the score ranks the field in place of a metric (record 0359). */
   byScore: boolean
-  /** Rank by the score. A metric's radio or a direction lets go of it. */
+  /** Rank by the score. A metric's radio or aggregate lets go of it. */
   onRankByScore: () => void
   /** How long a stretch of daylight the score reads (record 0361). */
   tripHours: TripHours
@@ -231,7 +232,7 @@ interface Props {
   // Each metric row's aggregate choice (#291), active row included. App owns
   // the invariant that the active family's entry equals sortBy; changing any
   // row's dropdown goes through setSortBy, which is what makes a dropdown
-  // change activate its row the way the direction toggle always has.
+  // change activate its row.
   rowKeys: Record<MetricFamily, SortBy>
   // Whether the panel's When selection is a single hourly stamp. The aggregate
   // dropdowns hide then, because min, average and maximum of one hour are the
@@ -317,11 +318,9 @@ export default function MetricsTable({
 
   // A chart toggle's press, with Shift reaching every row between it and the
   // last one pressed (record 0209). A greyed row a range crosses is left out;
-  // past the chart's cap a range draws what fits (`chartFamilies`). The ranked
-  // row's chart is held on while it ranks (record 0400, as record 0290 had
-  // it), and so is the last one charted, since a chart always has one (record
-  // 0390). The table is always open, so the anchor lives as long as the panel
-  // does.
+  // past the chart's cap a range draws what fits (`chartFamilies`). The last
+  // one charted is held on, since a chart always has one (record 0390). The
+  // table is always open, so the anchor lives as long as the panel does.
   const pressRange = useShiftRange(true)
   const full = charted.length >= MAX_CHART_PANELS
   const greyed = (key: ChartMetric) => key !== 'score' && unanswered.has(key)
@@ -334,12 +333,11 @@ export default function MetricsTable({
     )
   }
   // One row's chart toggle. No title: a tooltip does not exist on touch, and
-  // the pressed state is announced. The ranked row's and the last row charted
-  // stay lit and take no press (records 0390 and 0400).
-  const ranked = rankedChartMetric(sortBy, byScore)
+  // the pressed state is announced. The last row charted stays lit and takes
+  // no press (record 0390).
   function chartToggle(key: ChartMetric, name: string, inert: boolean) {
     const drawn = charted.includes(key)
-    const held = drawn && (key === ranked || charted.length <= 1)
+    const held = drawn && charted.length <= 1
     return (
       <button
         type="button"
@@ -385,8 +383,8 @@ export default function MetricsTable({
       summary={rankingTitle(sortBy, sortDesc, pointSample, byScore)}
     >
       <div className={METRICS_GRID}>
-        {/* The one direction. Pressing a half never changes WHICH metric
-            ranks; the radios own that. Two grid cells rather than a row of
+        {/* The one direction. Pressing a half never changes WHAT ranks, the
+            score included (record 0440); the radios own that. Two grid cells rather than a row of
             its own: the label spans the label and dropdown columns like
             each metric row's label below, and the segment spans the two box columns, so
             it is the boxes' width in both states and every control in the
@@ -400,10 +398,10 @@ export default function MetricsTable({
           {DIRECTIONS.map((dir, i) => (
             <button
               key={dir.label}
-              aria-pressed={!byScore && sortDesc === dir.desc}
+              aria-pressed={sortDesc === dir.desc}
               onClick={() => setSortDesc(dir.desc)}
               className={`${SEGMENT_ITEM} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
-                !byScore && sortDesc === dir.desc ? ACCENT.fill : SEGMENT_IDLE
+                sortDesc === dir.desc ? ACCENT.fill : SEGMENT_IDLE
               }`}
             >
               {dir.label}

@@ -87,9 +87,17 @@ describe('usePresentedReport', () => {
       expect(second.score!).toBeGreaterThan(first.score!)
     })
 
-    it('ranks on it, highest first, while the score ranks', () => {
-      const { result } = renderHook(() => usePresentedReport(scoredInputs({ liveKnobs: { ...KNOBS, byScore: true } })))
-      expect(names(result.current.results)).toEqual(['Calm', 'Windy'])
+    it('ranks on it, in the direction the knobs carry, while the score ranks', () => {
+      const ranked = (sortDesc: boolean) =>
+        renderHook(() =>
+          usePresentedReport(
+            scoredInputs({ liveKnobs: { ...KNOBS, byScore: true, sortDesc }, view: { ...VIEW, sortDesc } }),
+          ),
+        ).result.current
+      expect(names(ranked(true).results)).toEqual(['Calm', 'Windy'])
+      expect(ranked(true).detailSort).toEqual({ key: 'score', dir: 'desc' })
+      expect(names(ranked(false).results)).toEqual(['Windy', 'Calm'])
+      expect(ranked(false).detailSort).toEqual({ key: 'score', dir: 'asc' })
     })
 
     // The trip length is a knob like the ranking (record 0361): the best
@@ -129,7 +137,7 @@ describe('usePresentedReport', () => {
     it('passes the tutorial\'s demonstration as it arrives and ranks it by its score', () => {
       const field = [resultRow({ name: 'Low', latitude: 46.1, score: 20 }), resultRow({ name: 'High', latitude: 46.3, score: 80 })]
       const { result } = renderHook(() =>
-        usePresentedReport(scoredInputs({ universe: field, demoKnobs: { ...KNOBS, byScore: true } })),
+        usePresentedReport(scoredInputs({ universe: field, demoKnobs: { ...KNOBS, byScore: true, sortDesc: true } })),
       )
       expect(names(result.current.results)).toEqual(['High', 'Low'])
       expect(result.current.results.find((r) => r.name === 'High')?.score_hours).toBeUndefined()

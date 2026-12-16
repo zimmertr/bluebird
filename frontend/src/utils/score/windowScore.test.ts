@@ -8,6 +8,7 @@ import {
   SCORE_PARTS,
   TRIP_HOURS,
   byScore,
+  scoreComparator,
   scoreRow,
   scoreRows,
   tripHoursOf,
@@ -281,6 +282,17 @@ describe('byScore', () => {
     const zero = scored(row(() => ({ wind: 60 })))
     expect([none, zero].sort(byScore)).toEqual([zero, none])
     expect(byScore(none, none)).toBe(0)
+  })
+
+  it('turns over with the ranking, a row with no score still last', () => {
+    const none = scored(resultRow({ series: undefined }))
+    const zero = scored(row(() => ({ wind: 60 })))
+    const fine = scored(row())
+    expect([none, fine, zero].sort(scoreComparator(false))).toEqual([zero, fine, none])
+    expect([none, zero, fine].sort(scoreComparator(true))).toEqual([fine, zero, none])
+    const storm = scored(row(() => ({ deck: 12_000, top: 16_000, wind: 37, temp: 20, precip: 0.06 })))
+    const gale = scored(row(() => ({ wind: 55, temp: 30 })))
+    expect([gale, storm].sort(scoreComparator(false))).toEqual([storm, gale])
   })
 })
 

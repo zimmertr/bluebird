@@ -347,12 +347,14 @@ describe('presentResults', () => {
     expect(rows.map((r) => r.name)).toEqual(['Dry', 'Untagged', 'Mid', 'Wet'])
   })
 
-  // The score ranks best first whatever the metric's direction says, and a
-  // row with none sorts last (record 0359).
-  it('ranks by the score, best first, when the score ranks the field', () => {
+  // A row with no score sorts last in either direction (records 0359 and
+  // 0440).
+  it('ranks by the score, in either direction, when the score ranks the field', () => {
     const scored = universe.map((r, i) => ({ ...r, score: [40, 90, null, 65][i] }))
-    const { rows } = presentResults(scored, { ...KNOBS, byScore: true }, NONE)
-    expect(rows.map((r) => r.name)).toEqual(['Dry', 'Untagged', 'Wet', 'Mid'])
+    const order = (sortDesc: boolean) =>
+      presentResults(scored, { ...KNOBS, byScore: true, sortDesc }, NONE).rows.map((r) => r.name)
+    expect(order(true)).toEqual(['Dry', 'Untagged', 'Wet', 'Mid'])
+    expect(order(false)).toEqual(['Wet', 'Untagged', 'Dry', 'Mid'])
     expect(presentResults(scored, { ...KNOBS, byScore: false }, NONE).rows.map((r) => r.name)).toEqual([
       'Dry',
       'Untagged',

@@ -262,9 +262,9 @@ describe('resultsHeading', () => {
   it('names the direction, the ranked metric and the count', () => {
     expect(resultsHeading('precip_total_in', false, false, '5 of 5', 0)).toBe('Lowest Total Precipitation (5 of 5)')
     expect(resultsHeading('wind_max_mph', true, false, '3 of 9', 0)).toBe('Highest Max Wind (3 of 9)')
-    // Under the score (record 0361), whatever the metric and its direction say.
-    expect(resultsHeading('wind_max_mph', false, false, '3 of 9', 0, true)).toBe('Highest Bluebird score (3 of 9)')
-    expect(resultsHeading('wind_max_mph', false, false, null, 4, true)).toBe('Highest Bluebird score (0 of 4)')
+    // Under the score (record 0361), whatever the metric says.
+    expect(resultsHeading('wind_max_mph', true, false, '3 of 9', 0, true)).toBe('Highest Bluebird score (3 of 9)')
+    expect(resultsHeading('wind_max_mph', false, false, null, 4, true)).toBe('Lowest Bluebird score (0 of 4)')
   })
 
   it('counts zero over the destinations waiting before any report', () => {
@@ -276,7 +276,8 @@ describe('resultsHeading', () => {
 describe('rankingTitle', () => {
   it('is the results title without the count', () => {
     expect(rankingTitle('precip_total_in', false, false)).toBe('Lowest Total Precipitation')
-    expect(rankingTitle('wind_max_mph', false, false, true)).toBe('Highest Bluebird score')
+    expect(rankingTitle('wind_max_mph', true, false, true)).toBe('Highest Bluebird score')
+    expect(rankingTitle('wind_max_mph', false, false, true)).toBe('Lowest Bluebird score')
   })
 })
 

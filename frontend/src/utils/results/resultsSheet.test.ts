@@ -50,7 +50,7 @@ import {
   sheetChromePx,
   sheetHeightPx,
   transportBottomPx,
-  CREDIT_STRIP_PX,
+  CREDIT_LINE_PX,
   MAP_BUTTON_GAP_PX,
   mapButtonsBottomPx,
   mapButtonsFit,
@@ -155,11 +155,11 @@ describe('the map chrome anchors', () => {
     expect(stylesSource).toContain('[container-type:size]')
   })
 
-  // The credits run the map's whole foot (record 0432), so a legend stops its
-  // own inset over them.
+  // The credits reach under the legend on a narrow desk (record 0432), so it
+  // stops its own inset over them.
   it("stops a desk's legend card an inset over the credits", () => {
-    expect(LEGEND_GAP_PX - CREDIT_STRIP_PX).toBe(MAP_EDGE_INSET_PX)
-    expect(TRANSPORT_GAP_PX).toBeGreaterThan(CREDIT_STRIP_PX)
+    expect(LEGEND_GAP_PX - CREDIT_LINE_PX).toBe(MAP_EDGE_INSET_PX)
+    expect(TRANSPORT_GAP_PX).toBeGreaterThan(CREDIT_LINE_PX)
   })
 
   // With the player on, the card clears its band only on a map narrow enough
@@ -466,7 +466,7 @@ describe('the camera padding', () => {
   const defaults = { chartPx: 288, tablePx: 280 }
 
   it('is the lift the sheet reserves at 402x874', () => {
-    // The sheet's chrome plus a default-height table (71 + 24 + 280) is 375,
+    // The sheet's chrome plus a default-height table (87 + 24 + 280) is 391,
     // and the resting reserve leaves 412 at this height (874 less
     // `RESTING_MAP_PX`), so the table stands at its own default and the lift
     // is the sheet's own height. #454's last 14px are what bought that: at a
@@ -480,7 +480,7 @@ describe('the camera padding', () => {
       availPx: 874,
       ...defaults,
     })
-    expect(lift).toBe(375)
+    expect(lift).toBe(391)
     expect(874 - lift).toBeGreaterThanOrEqual(RESTING_MAP_PX)
   })
 
@@ -503,7 +503,7 @@ describe('the camera padding', () => {
       ...defaults,
     })
     expect(lift).toBe(sheetChromePx(1) + 120)
-    expect(lift).toBe(215)
+    expect(lift).toBe(231)
     expect(650 - lift).toBeLessThan(RESTING_MAP_PX)
   })
 

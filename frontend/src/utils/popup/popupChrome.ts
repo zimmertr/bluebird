@@ -304,13 +304,14 @@ export function popupButton(attr: string, label: string): string {
  * A card's one action, for `popupCard`'s title row (TJ, 2026-11-04): the
  * short word on the button, `Add` or `Remove`, and the whole phrase as its
  * name, `Add to analysis`, since a screen reader hears the button apart from
- * the title the word leans on. `CARD_ACTION` is `BUTTON_ACCENT`'s look at the
- * ×'s height and one width for both words. `attr` is the attribute the map
+ * the title the word leans on. `look` is one of `CARD_ACTION`'s two, the
+ * accent or the red (record 0444), each at the ×'s height and one width for
+ * both words. `attr` is the attribute the map
  * finds it by, written whole (`data-card-action="add"`); the word and the
  * name are the app's own strings.
  */
-export function cardButton(attr: string, word: string, label: string): string {
-  return `<button type="button" ${attr} aria-label="${label}" class="${CARD_ACTION}">${word}</button>`
+export function cardButton(attr: string, word: string, label: string, look: keyof typeof CARD_ACTION): string {
+  return `<button type="button" ${attr} aria-label="${label}" class="${CARD_ACTION[look]}">${word}</button>`
 }
 
 /**

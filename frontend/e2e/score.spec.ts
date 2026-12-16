@@ -51,9 +51,17 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   expect(ranked[0] - taken.reduce((sum, n) => sum + n, 0)).toBe(100)
   await expect(popup.getByText('Points lost')).toHaveCount(0)
 
-  // A metric's radio takes the ranking; the column stays, and the link says so.
+  // Lowest turns the score's own ranking over, and the link says so (record
+  // 0440).
   await openControls(page)
   await openSection(page, 'Metrics')
+  await page.getByRole('button', { name: 'Lowest', exact: true }).click()
+  await expect(title(page, `Lowest Bluebird score (${count} of ${count})`)).toBeVisible()
+  await expect.poll(() => scores(page)).toEqual([...ranked].sort((a, b) => a - b))
+  await expect.poll(() => new URL(page.url()).searchParams.get('rank')).toBe('score-lowest')
+  await page.getByRole('button', { name: 'Highest', exact: true }).click()
+
+  // A metric's radio takes the ranking; the column stays, and the link says so.
   await expect(page.getByRole('radio', { name: 'Bluebird score', exact: true })).toBeChecked()
   await page.getByRole('radio', { name: 'AQI', exact: true }).check()
   await expect(title(page, `Lowest AQI (${count} of ${count})`)).toBeVisible()

@@ -233,8 +233,8 @@ export default function ResultsBar({
       ref={barRef}
       className={`@container flex-shrink-0 px-3 py-1.5 bg-raised ${sheet ? '' : `border-t ${PANEL_EDGE}`}`}
     >
-      <div className="flex flex-col gap-1 @4xl:flex-row @4xl:items-center @4xl:gap-2">
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
+      <div className={`flex flex-col @4xl:flex-row @4xl:items-center @4xl:gap-2 ${sheet ? 'gap-2' : 'gap-1'}`}>
+        <div className={`flex min-w-0 flex-1 gap-2 ${sheet ? 'items-center' : 'items-baseline'}`}>
           {/* Before the first analysis the title is the same ranked
               phrase the sidebar has selected, with a zero count —
               "Lowest Total Precipitation (0 of 2)" — so the bar reads
@@ -251,11 +251,13 @@ export default function ResultsBar({
           )}
           {/* The chevron rides the title row when the bar is folded so
               collapsing never needs the second row; its wide twin sits
-              at the end of the actions row below. */}
+              at the end of the actions row below. A phone's is a full
+              button in the row, 8px clear of the group under it, where it
+              was pulled into the line and crowded Download (record 0443). */}
           <button
             onClick={toggleCollapsed}
             aria-label={resultsCollapsed ? 'Expand results' : 'Collapse results'}
-            className={`${ICON_FRAMED.button} ${ICON_FRAMED.inLine} ml-auto @4xl:hidden`}
+            className={`${sheet ? ICON_FRAMED.onBand : `${ICON_FRAMED.button} ${ICON_FRAMED.inLine}`} ml-auto @4xl:hidden`}
           >
             <IconChevron up={resultsCollapsed} />
           </button>

@@ -357,11 +357,10 @@ export function rankingTitle(
   sortBy: SortBy,
   sortDesc: boolean,
   pointSample: boolean,
-  // The score ranks the field, best first (record 0359).
+  // The score ranks the field in place of `sortBy` (record 0359).
   byScore = false,
 ): string {
-  if (byScore) return `Highest ${SCORE_NOUN}`
-  return `${sortDesc ? 'Highest' : 'Lowest'} ${rankedNoun(sortBy, pointSample)}`
+  return `${sortDesc ? 'Highest' : 'Lowest'} ${byScore ? SCORE_NOUN : rankedNoun(sortBy, pointSample)}`
 }
 
 /**

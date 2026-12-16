@@ -2,9 +2,8 @@ import { test, expect, resultRows, DESTINATION_NAMES, openControls } from './fix
 import type { Page } from '@playwright/test'
 
 // A desk's map corner (record 0174), laid out as Google Maps lays out its own
-// (TJ, 2026-10-20): the credits in a strip along the map's whole foot, on the
-// results' edge, the app's name at its left and the scale at its right
-// (record 0432), and over it the compass, the 3D button (#799), the locate button and the zoom pair, 24px in from the
+// (TJ, 2026-10-20): the credits flush in the bottom-right corner, on the
+// results' edge, with the scale at their right (record 0432), and over them the compass, the 3D button (#799), the locate button and the zoom pair, 24px in from the
 // map's right edge, 6px apart and 10px above the line. Measured on the live controls, since jsdom
 // lays nothing out.
 
@@ -26,7 +25,7 @@ async function corner(page: Page) {
       zoomIn: box(q('.maplibregl-ctrl-zoom-in')),
       zoomOut: box(q('.maplibregl-ctrl-zoom-out')),
       line: box(line),
-      mark: box(q('.credit-mark')),
+      marks: document.querySelectorAll('.credit-mark').length,
       credits: [...document.querySelectorAll('.maplibregl-ctrl-attrib a')].map(box),
       scale: box(q('.maplibregl-ctrl-scale')),
       scaleLabel: q('.maplibregl-ctrl-scale')!.textContent,
@@ -48,7 +47,7 @@ for (const [width, height, panel] of [
   [1440, 900, 'shut'],
   [1024, 768, 'open'],
 ] as const) {
-  test(`a desk's map buttons stand over the credit strip at ${width} px, panel ${panel}`, async ({ page }) => {
+  test(`a desk's map buttons stand over the credits at ${width} px, panel ${panel}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -67,25 +66,25 @@ for (const [width, height, panel] of [
     const at = await corner(page)
     test.info().annotations.push({ type: `desk corner ${width} px`, description: JSON.stringify(at) })
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(0.5)
-    // The strip runs the map's whole foot, the name at its left inside 14px
-    // and the scale at its right inside 8px.
-    near(at.line.left, at.map.left)
+    // Flush in the corner and no wider than what it holds: the credits 10px in
+    // at its left, the scale 8px in at its right, and no name of the app's.
     near(at.line.right, at.map.right)
-    near(at.mark.left, at.line.left + 14)
     near(at.line.bottom, at.map.bottom)
+    expect(at.line.left).toBeGreaterThan(at.map.left)
+    near(at.credits[0].left, at.line.left + 10)
+    expect(at.marks).toBe(0)
     near(at.scale.right, at.line.right - 8)
     // Every credit on the one line between the two, 14px apart.
     expect(at.credits).toHaveLength(6)
-    expect(at.credits[0].left).toBeGreaterThan(at.mark.right)
     for (const [n, credit] of at.credits.entries()) {
       near(credit.top, at.credits[0].top)
       if (n > 0) near(credit.left - at.credits[n - 1].right, 14)
     }
     expect(at.credits[5].right).toBeLessThanOrEqual(at.scale.left)
     // The scale keeps the vendor's 22px box on the line's 20px line, so the
-    // line is 27px tall with its 2px padding and its 1px top edge.
+    // line is 24px tall with 1px over and under it.
     near(at.scale.height, 22)
-    near(at.line.height, 27)
+    near(at.line.height, 24)
     // The column: 32px buttons 24px in, 6px apart, the zoom pair joined, and
     // 10px above the line.
     for (const button of [at.compass, at.terrain, at.locate, at.zoomIn, at.zoomOut]) {

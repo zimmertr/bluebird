@@ -261,15 +261,15 @@ describe('addAttribution', () => {
     }
   })
 
-  // The app's mark leads the line at both widths (record 0405): before the
-  // credits, which the library rewrites, so a new source's credit keeps it.
-  it("stands the app's mark before the credits", () => {
-    for (const compact of [true, false]) {
-      const { map } = stub()
-      const control = addAttribution(map, compact) as unknown as { _innerContainer: { ahead: { classes: Set<string> }[] } }
-      expect(control._innerContainer.ahead).toHaveLength(1)
-      for (const c of roleOf(MAP_CREDIT.mark[compact ? 'card' : 'strip'])) expect(control._innerContainer.ahead[0].classes.has(c), c).toBe(true)
-    }
+  // The app's mark heads a phone's card (record 0405): before the credits,
+  // which the library rewrites, so a new source's credit keeps it. A desk's
+  // line is the credits alone (record 0432).
+  it("stands the app's mark before a phone's credits, and none at a desk", () => {
+    const ahead = (compact: boolean) =>
+      (addAttribution(stub().map, compact) as unknown as { _innerContainer: { ahead: { classes: Set<string> }[] } })._innerContainer.ahead
+    expect(ahead(false)).toHaveLength(0)
+    expect(ahead(true)).toHaveLength(1)
+    for (const c of roleOf(MAP_CREDIT.mark)) expect(ahead(true)[0].classes.has(c), c).toBe(true)
   })
 
   // The same line at a desk, spelled out rather than folded.
@@ -286,16 +286,14 @@ describe('addAttribution', () => {
 describe('creditMark', () => {
   it('builds the logo and the name, hidden from a screen reader', () => {
     type Node = { tag: string; attrs: Record<string, string>; classes: Set<string>; textContent: string; children: Node[] }
-    for (const shape of ['strip', 'card'] as const) {
-      const mark = creditMark(fakeDocument() as unknown as Document, shape === 'card') as unknown as Node
-      expect(mark.attrs['aria-hidden']).toBe('true')
-      const [logo, word] = mark.children
-      expect(logo.tag).toBe('img')
-      expect(logo.attrs.alt).toBe('')
-      for (const c of roleOf(MAP_CREDIT.logo[shape])) expect(logo.classes.has(c), c).toBe(true)
-      expect(word.textContent).toBe('Bluebird Forecast')
-      for (const c of roleOf(MAP_CREDIT.word)) expect(word.classes.has(c), c).toBe(true)
-    }
+    const mark = creditMark(fakeDocument() as unknown as Document) as unknown as Node
+    expect(mark.attrs['aria-hidden']).toBe('true')
+    const [logo, word] = mark.children
+    expect(logo.tag).toBe('img')
+    expect(logo.attrs.alt).toBe('')
+    for (const c of roleOf(MAP_CREDIT.logo)) expect(logo.classes.has(c), c).toBe(true)
+    expect(word.textContent).toBe('Bluebird Forecast')
+    for (const c of roleOf(MAP_CREDIT.word)) expect(word.classes.has(c), c).toBe(true)
   })
 })
 

@@ -368,7 +368,19 @@ async function placeVertices(page: Page, vertices: readonly [number, number][]) 
 // whose sheet shows them whole.
 export async function openSection(page: Page, name: 'Destinations' | 'Forecast' | 'Metrics') {
   const head = page.locator('aside h2').getByRole('button', { name: new RegExp(`^${name}`) })
-  if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'false') await head.click()
+  if ((await head.count()) === 0 || (await head.getAttribute('aria-expanded')) !== 'false') return
+  await head.click()
+  // The section slides open, so what stands in it is measured once it has: a
+  // menu opened on the way read 55px off its field.
+  await page.locator('aside').evaluate((el) =>
+    Promise.all(
+      el
+        .getAnimations({ subtree: true })
+        // A spinner never finishes.
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  )
 }
 
 // The other way: a section folded, where a spec needs the card short.
@@ -380,10 +392,14 @@ export async function foldSection(page: Page, name: 'Destinations' | 'Forecast' 
 // The chip a finished area stands as, `Area 1` then `~453 km²` (record 0355, PR 1048).
 export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} ~`) })
 
+// Starts an area: a desk's button, or a phone's under its `Area` (record 0442).
+export const startArea = (page: Page) =>
+  page.getByRole('button', { name: /^(Search by area|Area Draw on the map)/ }).click()
+
 // A new area's three points, not yet Done.
 export async function startRing(page: Page) {
   await openSection(page, 'Destinations')
-  await page.getByRole('button', { name: /^Search by area/ }).click()
+  await startArea(page)
   await placeVertices(page, [
     [520, 260],
     [760, 300],
@@ -425,7 +441,7 @@ export async function redrawRing(page: Page, vertices: readonly [number, number]
   await openControls(page)
   await openSection(page, 'Destinations')
   await page.getByRole('button', { name: 'Remove Area 1', exact: true }).click()
-  await page.getByRole('button', { name: /^Search by area/ }).click()
+  await startArea(page)
   await placeVertices(page, vertices)
   await page.getByRole('button', { name: 'Done' }).click()
 }

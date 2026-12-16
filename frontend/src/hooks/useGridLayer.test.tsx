@@ -112,17 +112,19 @@ describe('useGridLayer', () => {
     expect([off.gridAvailable, off.gridOn]).toEqual([true, false])
   })
 
-  // Nothing to grid before a report (#803, M5): the row greys and nothing is
-  // fetched, while the reader's tick stands for the report to come.
-  it('offers the row only over a report it can draw on', () => {
+  // Before a report nothing is fetched, and the reader's tick stands for the
+  // report to come (record 0441).
+  it('offers the row before a report and over one it can draw on', () => {
     const before = renderHook(() => useGridLayer(inputs({ analyzed: null, universe: null }))).result.current
     expect([before.gridAvailable, before.gridOn, before.gridOffered, before.gridArchived]).toEqual([
       false,
       false,
-      false,
+      true,
       false,
     ])
     expect(last().enabled).toBe(false)
+    const landing = renderHook(() => useGridLayer(inputs({ universe: [] }))).result.current
+    expect(landing.gridOffered).toBe(true)
     const archive = renderHook(() => useGridLayer(inputs({ analyzed: ARCHIVE }))).result.current
     expect([archive.gridOffered, archive.gridArchived]).toEqual([false, true])
     const report = renderHook(() => useGridLayer(inputs())).result.current

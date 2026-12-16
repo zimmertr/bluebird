@@ -29,6 +29,7 @@ function inputs(over: Partial<UrlSyncInputs> = {}): UrlSyncInputs {
     sortBy: DEFAULT_SORT,
     sortDesc: false,
     byScore: true,
+    scoreDesc: true,
     tripHours: 8,
     rowKeys: DEFAULT_FAMILY_KEY,
     constraints: NO_CONSTRAINTS,

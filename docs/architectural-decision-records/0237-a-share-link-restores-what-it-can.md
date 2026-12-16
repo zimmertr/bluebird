@@ -1,6 +1,6 @@
 # 0237. A share link restores what it can and says what it could not, its run on open is decided once, and the grid row greys with nothing to draw
 
-- Status: Accepted. Amends 0117 (a greyed Layers row still ticked can be unticked) and 0016 (the grid row greys before any report).
+- Status: Accepted. Amends 0117 (a greyed Layers row still ticked can be unticked) and 0016 (the grid row greys before any report). Amended by [0441](0441-a-forecast-layer-can-be-switched-on-first.md) (it can be ticked before one).
 - Date: 2026-10-28
 - Decider: the maintainer (TJ), on issue #803, decisions of 2026-10-27: M3 drops the run-on-open flag, M4 clamps a link's dates on restore, M5 greys the grid row the way the player's greys, M6 adds three info lines, and M8 (the archive's `title` on the grid row) is left as it stands. The three sentences are the issue's approved strings. Which drops count (a garbled ring, list or model id as well as one over a cap), the month arrows paging back from either side, a greyed ticked row staying live for unticking, and the grid's fetch not following the ranking are Claude's calls, flagged on the PR.
 - Issues and PRs: #803, #808, #511, #622, #619, #676, #460

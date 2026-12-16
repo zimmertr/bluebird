@@ -1,4 +1,4 @@
-# 0432. The map's credits read as one set: a strip at a desk, a card on a phone, each with its mark
+# 0432. The map's credits read as one set: a line at a desk, a card on a phone, each with its mark
 
 - Status: Accepted; supersedes [0268](0268-the-corner-credits-the-basemap-in-each-providers-words.md) (which credits wear the mark, and the pipe between them); amends [0405](0405-the-apps-mark-leads-the-credit-line.md) (the mark's type and place) and [0174](0174-desk-map-rows.md) (the credits run the map's width)
 - Date: 2026-12-15
@@ -13,7 +13,8 @@ The credits were a box in a desk's bottom-right corner with one rounded corner, 
 
 ## Decision
 
-- At a desk the credits are a strip along the map's whole foot, 27px tall: the app's logo and name at the left in a section heading's weight, the credits in quiet 11px beside it, and the scale at the right end.
+- At a desk the credits are one line in the map's bottom right corner, with the scale after them, on a band of the floating fill you can see the map through (40%). The first version of this record gave them a strip along the map's whole foot with the app's logo and name at its left. Standing right over the results bar, in the same fill and at nearly the same height, it read as the table's header (the maintainer, 2026-12-15: "It almost feels like a results table header and it shouldn't"). The app's name is at the top of the controls, so the line does without it.
+- At 40% the band alone would leave the words at about 2.5:1 over the light map in the dark theme. Each word therefore has a halo of the same fill, the way the map's own labels do.
 - On a phone the (i) opens a card: the same logo and name on the cards' head band, then one credit a line. A press outside it, Escape or a drag of the map shuts it. Under 412px of width it stands over the Analyze button, and beside it on a wider phone.
 - Space parts the credits. The pipe is still in the library's markup, and `map.css` draws nothing for it.
 - All six wear the mark: `© MapLibre`, `© Open-Meteo.com`, `© Mapterhorn`, `© OpenFreeMap`, `© OpenMapTiles`, `© OpenStreetMap contributors`. No provider asks for the line without one, and three ask for the words with it.
@@ -31,4 +32,4 @@ Read 2026-12-14: the OpenStreetMap Foundation's attribution guideline allows a c
 ## Consequences
 
 - The imagery layers' own credits, `© USGS` and `© EOX Sentinel-2 cloudless`, join the six while their layer is on and wear the mark with them (the maintainer, 2026-12-15). USGS's photographs are public domain and it asks for a credit, so the mark there is for the line's look. The full lines both ask for are in `NOTICES.md`.
-- The desk's controls card and legend stop 27px higher, clear of the strip.
+- The line is 24px tall and stands on the map, which has the strip's 27px back. The desk's controls card and legend stop 24px higher, clear of it.

@@ -7,7 +7,7 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_ROWS, KIND_PILL } from '../styles'
+import { AREA_NAME_FIELD, COORD_BOX, DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_ROWS, KIND_PILL } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (record 0355): Search by list and Search by
@@ -507,8 +507,9 @@ describe('DestinationsSection', () => {
     })
   })
 
-  // A phone's tab (record 0428): the same parts in another order, what is
-  // added on a row each, and the kinds as pills over them.
+  // A phone's tab (records 0428 and 0442): each way to add a field under its
+  // name, the kinds as pills, what is added on a row each, then the
+  // coordinates box, which always stands.
   describe('on a phone', () => {
     const baker = place()
     const list = PRESET_LISTS[0]
@@ -548,13 +549,19 @@ describe('DestinationsSection', () => {
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
     })
 
-    // The box gives up height first once it holds enough rows to scroll.
-    it('scrolls the box alone once it holds more than two things', () => {
-      const boxOf = () => screen.getByText(baker.label).closest(`[class*="${DESTINATION_ROWS.box}"]`)!.className
-      const { rerender } = render(phone({ places: [baker] }))
-      expect(boxOf()).toContain(DESTINATION_ROWS.boxWhole)
-      rerender(phone(added))
-      expect(boxOf()).toContain(DESTINATION_ROWS.boxScrolls)
+    // The box is a field, so it stands empty; it counts as added, and gets
+    // its ×, once it holds rows.
+    it('stands the coordinates box under what is added, with an × once it holds rows', async () => {
+      const setCustomCsv = vi.fn()
+      const { user, rerender } = render(phone({ setCustomCsv }))
+      expect(coordinates().className).toBe(COORD_BOX.areaFill)
+      expect(screen.queryByRole('button', { name: 'Remove Custom coordinates' })).toBeNull()
+      rerender(phone({ ...added, setCustomCsv, customCsv: '1,2,Mine', parsedCount: 1 }))
+      const heading = screen.getByRole('heading', { name: 'Added' })
+      expect(heading.compareDocumentPosition(coordinates()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.getByText('1 destination parsed')).toBeTruthy()
+      await user.click(screen.getByRole('button', { name: 'Remove Custom coordinates' }))
+      expect(setCustomCsv).toHaveBeenLastCalledWith('')
     })
 
     it('draws the kinds as pills over real checkboxes, Unnamed peaks last while Peaks is on', async () => {
@@ -569,11 +576,14 @@ describe('DestinationsSection', () => {
       expect(screen.queryByRole('checkbox', { name: 'Unnamed peaks' })).toBeNull()
     })
 
-    it('stands the three ways to add in equal columns', () => {
-      render(phone())
-      const tile = screen.getByRole('button', { name: 'Coordinates' })
-      expect(tile.parentElement!.className).toBe(DESTINATION_ADD.thirds)
-      expect(tile.className).toBe(DESTINATION_ADD.tileTight)
+    // Each field's name is read with it, as it is seen over it.
+    it('stands the lists and the area as fields under their names', async () => {
+      const onStartArea = vi.fn()
+      const { user } = render(phone({ onStartArea }))
+      expect(screen.getByRole('button', { name: 'List Select a list' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Coordinates' })).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'Area Draw on the map' }))
+      expect(onStartArea).toHaveBeenCalledOnce()
     })
   })
 

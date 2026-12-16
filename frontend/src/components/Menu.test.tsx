@@ -622,7 +622,7 @@ describe('MenuBrowse', () => {
     const { user } = render(<Browse />)
     expect(field().textContent).toContain('Select a list')
     expect(field().getAttribute('aria-haspopup')).toBe('dialog')
-    expect(field().className).toBe(`${MENU_TRIGGER.field} w-40 text-center`)
+    expect(field().className).toBe(`${MENU_TRIGGER.field} w-40`)
     expect(field().getAttribute('aria-labelledby')!.split(' ')).toHaveLength(2)
     await user.click(field())
     await user.click(region('Washington'))

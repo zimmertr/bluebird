@@ -170,6 +170,8 @@ export default function App() {
   const {
     sortBy,
     sortDesc,
+    scoreDesc,
+    rankDesc,
     byScore,
     tripHours,
     rowKeys,
@@ -364,7 +366,7 @@ export default function App() {
   } = timeline
 
   // The cloud deck on the ground (record 0435), from the report's own hours.
-  const cloud = useCloudDeck(showCloud, shownUniverse, playbackIndex, forecastTimes.length)
+  const cloud = useCloudDeck(showCloud, shownUniverse, playbackIndex)
 
   // ── The forecast grid (#246) ──────────────────────────────────────────────
   const gridLayer = useGridLayer({
@@ -424,16 +426,16 @@ export default function App() {
   const { view, pointSample } = reportView(
     shownAnalyzed,
     demo?.analyzed.sortBy ?? sortBy,
-    demo?.analyzed.sortDesc ?? sortDesc,
+    demo?.analyzed.sortDesc ?? rankDesc,
     selection.kind,
     panelWindowMs,
   )
-  const readerRanking = useMemo(() => ({ sortBy, sortDesc }), [sortBy, sortDesc])
+  const readerRanking = useMemo(() => ({ sortBy, sortDesc: rankDesc }), [sortBy, rankDesc])
   const preview = usePreview()
   // The chart's metric slots (#499), here rather than in the results view
   // because the address bar's sync below carries them. The reader's ranking,
   // never the demonstration's, so the tour moves none of the reader's slots;
-  // its chart leads and is held (record 0400).
+  // a new one puts its chart first (record 0439).
   const chartMetrics = useChartMetrics(restored?.chart, storedView.chartLayout, rankedChartMetric(sortBy, byScore))
 
   const report = usePresentedReport({
@@ -477,6 +479,7 @@ export default function App() {
     sortBy,
     sortDesc,
     byScore,
+    scoreDesc,
     tripHours,
     rowKeys,
     constraints,

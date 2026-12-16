@@ -4,7 +4,7 @@
  *
  * A desk stands them in the map's bottom-right corner (`MapCorner`, record
  * 0174), as Google Maps does: the compass, the locate button and the zoom pair
- * in a column over the credit strip, which carries the scale at its end. A
+ * in a column over the credits, which carry the scale at its end. A
  * phone stands the compass, 3D and the locate button over its Analyze button
  * (`PhoneFoot`, record 0433) and its scale and (i) at the bottom left, and shows no
  * zoom pair, since a pinch zooms there (#696): the pair waits in the library's
@@ -195,7 +195,7 @@ export function placeControl(
 
 /**
  * The widest the scale bar draws, which is the width of its box at the end
- * of a desk's credit strip (`MAP_CORNER.scale`).
+ * of a desk's credit line (`MAP_CORNER.scale`).
  *
  * 120px, 20 over the library's default, so the label fits the app's 11px
  * floor (record 0222): the bar draws as narrow as half this width, and at 11px
@@ -265,25 +265,23 @@ export const MAPLIBRE_ATTRIBUTION =
   '<a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">© MapLibre</a>'
 
 /**
- * The app's mark, which leads the credits (record 0405): the logo and
- * `Bluebird Forecast`, so the name stays on the map with the controls card
- * shut, the way Google Maps keeps its own at the head of its credits. In the
- * library's control rather than beside it, so it stands on a desk's one strip
- * and heads the card a phone's (i) opens, which is shut until pressed.
+ * The app's mark, which heads the card a phone's (i) opens (record 0405): the
+ * logo and `Bluebird Forecast`. In the library's control rather than beside
+ * it, so it opens and folds with the credits. A desk's line has none (record
+ * 0432).
  * Hidden from a screen reader, which hears the name from the page's title and
  * the card's heading.
  */
-export function creditMark(doc: Document, compact: boolean): HTMLElement {
-  const shape = compact ? 'card' : 'strip'
+export function creditMark(doc: Document): HTMLElement {
   const mark = doc.createElement('span')
   mark.setAttribute('aria-hidden', 'true')
-  dress(mark, MAP_CREDIT.mark[shape])
+  dress(mark, MAP_CREDIT.mark)
   const logo = doc.createElement('img')
   logo.setAttribute('src', logoUrl)
   logo.setAttribute('alt', '')
   logo.setAttribute('width', '256')
   logo.setAttribute('height', '256')
-  dress(logo, MAP_CREDIT.logo[shape])
+  dress(logo, MAP_CREDIT.logo)
   const word = doc.createElement('span')
   word.textContent = 'Bluebird Forecast'
   dress(word, MAP_CREDIT.word)
@@ -292,7 +290,7 @@ export function creditMark(doc: Document, compact: boolean): HTMLElement {
 }
 
 /**
- * The attribution, spelled out along a desk's foot and behind the library's
+ * The attribution, spelled out in a desk's corner and behind the library's
  * own (i) on a phone, folded until it is pressed. OpenStreetMap's guideline
  * asks a small screen to show its credit before the reader starts using the
  * map and lets it fold after, or to carry it on a splash screen: the welcome
@@ -310,7 +308,7 @@ export function addAttribution(map: maplibregl.Map, compact: boolean): Attributi
   // A compact credit stands beside the scale at the bottom left on a phone
   // (#696), so the right of the map's foot is map (`map.css`). A desk's
   // stands at the bottom right until `MapView` moves it into the corner's
-  // credit strip (`MapCorner`).
+  // credit line (`MapCorner`).
   map.addControl(control, compact ? 'bottom-left' : 'bottom-right')
   // The app's chrome (record 0147): the credits on the floating box, their
   // (i) a round dark button. `map.css` takes the box off a folded card.
@@ -319,7 +317,7 @@ export function addAttribution(map: maplibregl.Map, compact: boolean): Attributi
   // Before the credits rather than in them: the library rewrites the inner
   // line whenever a source's credit changes, and would drop the mark.
   const inner = control._innerContainer
-  inner?.before(creditMark(inner.ownerDocument, compact))
+  if (compact) inner?.before(creditMark(inner.ownerDocument))
   // The library adds a compact attribution OPEN and folds it on the first
   // drag (maplibre-gl 6.8, `_updateCompact` and `_updateCompactMinimize`
   // in attribution_control.ts), so until the reader moved the map the

@@ -9,7 +9,7 @@ interface Props {
 
 /**
  * A desk's map corner (record 0174), laid out as Google Maps lays out its own
- * (TJ, 2026-10-20): the credit line flush in the bottom-right corner with the
+ * (TJ, 2026-10-20): the credits flush in the bottom-right corner with the
  * scale at its end, and over it a column of the compass, the 3D button (#799),
  * the locate button and the zoom pair. Empty slots, each handed to `MapView`,
  * which stands the control in it (`placeControl`), so every button keeps the

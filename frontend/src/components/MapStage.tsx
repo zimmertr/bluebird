@@ -304,7 +304,7 @@ export default function MapStage({
     hasColoredMarkers,
     rankedFieldHasValue,
     overlays,
-    cloudOffered,
+    cloudDrawn: cloudDeck !== null,
     grid,
   }
   const legend = legendSections(legendInputs, smokeId)

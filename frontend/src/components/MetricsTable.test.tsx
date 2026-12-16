@@ -70,15 +70,20 @@ describe('MetricsTable', () => {
   })
 
   // One number for the whole day out (record 0359): its radio is the checked
-  // one while it ranks, no metric's is, neither direction is lit, and a press
-  // on it asks for the score.
+  // one while it ranks, no metric's is, its own direction is lit (record
+  // 0440), and a press on it asks for the score.
   it('checks the score alone while it ranks, and asks for it on a press', () => {
     const onRankByScore = vi.fn()
-    const { rerender } = render(<MetricsTable {...props({ byScore: true, onRankByScore })} />)
+    const setSortDesc = vi.fn()
+    const { rerender } = render(
+      <MetricsTable {...props({ byScore: true, sortDesc: true, setSortDesc, onRankByScore })} />,
+    )
     expect((screen.getByRole('radio', { name: 'Bluebird score' }) as HTMLInputElement).checked).toBe(true)
     expect(screen.getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked)).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Lowest' }).getAttribute('aria-pressed')).toBe('false')
-    expect(screen.getByRole('button', { name: 'Highest' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Highest' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Lowest' }))
+    expect(setSortDesc).toHaveBeenLastCalledWith(false)
     rerender(<MetricsTable {...props({ byScore: false, onRankByScore })} />)
     expect((screen.getByRole('radio', { name: 'Bluebird score' }) as HTMLInputElement).checked).toBe(false)
     fireEvent.click(screen.getByRole('radio', { name: 'Bluebird score' }))
@@ -295,24 +300,16 @@ describe('MetricsTable', () => {
       }
     })
 
-    // The ranked row's panel is held while it ranks (record 0400); any other
-    // is taken away by its toggle.
-    it("holds the ranked row's panel and takes any other away", async () => {
+    // Any row's panel is taken away by its toggle, the ranked row's included
+    // (record 0439).
+    it("takes any row's panel away, the ranked row's included", async () => {
       const onChart = vi.fn()
-      const { user } = render(<MetricsTable {...props({ charted: ['precip', 'wind'], onChart })} />)
-      expect(toggle('precip').getAttribute('aria-disabled')).toBe('true')
+      const { user } = render(<MetricsTable {...props({ charted: ['score', 'precip'], byScore: true, onChart })} />)
+      expect(scoreToggle().hasAttribute('aria-disabled')).toBe(false)
+      await user.click(scoreToggle())
+      expect(onChart).toHaveBeenLastCalledWith(['score'], false)
       await user.click(toggle('precip'))
-      expect(onChart).not.toHaveBeenCalled()
-      expect(toggle('wind').hasAttribute('aria-disabled')).toBe(false)
-      await user.click(toggle('wind'))
-      expect(onChart).toHaveBeenLastCalledWith(['wind'], false)
-    })
-
-    // Under the score it is the score's row that is held.
-    it("holds the score's panel while the score ranks", () => {
-      render(<MetricsTable {...props({ charted: ['score', 'precip'], byScore: true })} />)
-      expect(scoreToggle().getAttribute('aria-disabled')).toBe('true')
-      expect(toggle('precip').hasAttribute('aria-disabled')).toBe(false)
+      expect(onChart).toHaveBeenLastCalledWith(['precip'], false)
     })
 
     // A chart always has one (record 0390): the last row charted stays lit

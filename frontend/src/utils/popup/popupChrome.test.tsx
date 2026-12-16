@@ -326,8 +326,8 @@ describe('the header band', () => {
 // The card's one action stands in its title row, left of the ×, where it had
 // a foot of its own under the body (TJ, 2026-11-04, the lab's treatment 6).
 describe('the card\'s button', () => {
-  const ADD = cardButton('data-card-action="add"', 'Add', 'Add to analysis')
-  const REMOVE = cardButton('data-card-action="remove"', 'Remove', 'Remove from analysis')
+  const ADD = cardButton('data-card-action="add"', 'Add', 'Add to analysis', 'add')
+  const REMOVE = cardButton('data-card-action="remove"', 'Remove', 'Remove from analysis', 'remove')
   const card = (action: string, body = '<p>rows</p>') =>
     mount(popupCard({ title: 'Title', link: { href: 'https://example.com', label: 'Open' }, body, action }))
 
@@ -341,15 +341,16 @@ describe('the card\'s button', () => {
     expect(remove.textContent).toBe('Remove')
   })
 
-  // One role, so one width for both words: a press on Add that turns the
-  // card's button into Remove moves nothing (TJ, 2026-11-04).
-  it('wears one role, at one width, whichever word it says', () => {
+  // One width for both words, so a press on Add that turns the card's button
+  // into Remove moves nothing (TJ, 2026-11-04), and a colour each (record
+  // 0444).
+  it('wears its own colour at one width, whichever word it says', () => {
     const classes = [ADD, REMOVE].map((html) => {
       cleanup()
       return mount(html).querySelector('button')!.getAttribute('class')
     })
-    expect(classes).toEqual([CARD_ACTION, CARD_ACTION])
-    expect(CARD_ACTION.split(' ')).toContain('w-16')
+    expect(classes).toEqual([CARD_ACTION.add, CARD_ACTION.remove])
+    for (const look of Object.values(CARD_ACTION)) expect(look.split(' ')).toContain('w-16')
   })
 
   it('stands at the end of the title row, after the name and its link, clear of the ×', () => {

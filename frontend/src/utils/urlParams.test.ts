@@ -197,6 +197,12 @@ describe('the codec table against the links it wrote before', () => {
     expect(withSort).toContain('rank=score')
     expect(decodeState(withSort)?.byScore).toBe(true)
     expect(decodeState('rank=metric')?.byScore).toBe(false)
+    // The score's own direction (record 0440), never the metric's `desc`.
+    const lowest = encodeState({ ...scored, scoreDesc: false }, DEFAULT_MODEL)
+    expect(lowest).toContain('rank=score-lowest')
+    expect(decodeState(lowest)).toMatchObject({ byScore: true, scoreDesc: false })
+    expect(encodeState({ ...scored, scoreDesc: true }, DEFAULT_MODEL)).toBe(encodeState(scored, DEFAULT_MODEL))
+    expect(decodeState('rank=score&desc=1')?.scoreDesc).toBeUndefined()
     expect(decodeState('sort=wind_max_mph')?.byScore).toBe(false)
     expect(decodeState('desc=1')?.byScore).toBe(false)
     expect(decodeState('limit=7')?.byScore).toBeUndefined()

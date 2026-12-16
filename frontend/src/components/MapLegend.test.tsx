@@ -17,7 +17,6 @@ const NONE = {
   showRadar: false,
   showSmoke: false,
   showSnow: false,
-  showCloud: false,
   showFireActivity: false,
   showSlope: false,
 }
@@ -82,12 +81,11 @@ describe('MapLegend', () => {
       showRadar: true,
       showSmoke: true,
       showSnow: true,
-      showCloud: true,
       showFireActivity: true,
       showSlope: true,
     }
     const grid = { ...NO_GRID, gridPainted: true, gridLegend: { label: 'Forecast grid', value: '3 km', kind: 'pitch' as const } }
-    const sections = legendSections({ ...BASE, hasColoredMarkers: true, overlays: ALL, cloudOffered: true, grid }, 'id')
+    const sections = legendSections({ ...BASE, hasColoredMarkers: true, overlays: ALL, cloudDrawn: true, grid }, 'id')
     expect(sections.map((s) => s.label)).toEqual([
       'Temperature (°F)',
       'Slope angle',
@@ -105,9 +103,8 @@ describe('MapLegend', () => {
 
   // The layer draws the report's own forecasts, so with none it has no key.
   it('keys the cloud deck only while there is a deck to draw', () => {
-    const overlays = { ...NONE, showCloud: true }
-    expect(legendSections({ ...BASE, overlays }, 'id')).toEqual([])
-    const [section] = legendSections({ ...BASE, overlays, cloudOffered: true }, 'id')
+    expect(legendSections(BASE, 'id')).toEqual([])
+    const [section] = legendSections({ ...BASE, cloudDrawn: true }, 'id')
     expect([section.label, section.credit]).toEqual(['Cloud deck', undefined])
   })
 

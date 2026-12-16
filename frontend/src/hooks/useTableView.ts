@@ -57,7 +57,7 @@ export interface TableViewInputs {
   sortBy: SortBy
   /** The Bluebird score ranks, so no metric group leads, whatever `sortBy` holds (`rankedGroup`). */
   byScore: boolean
-  /** The ranking's direction: with `sortBy`, the order the rows arrive in. */
+  /** The direction of the ranking in force, the order the rows arrive in. */
   sortDesc: boolean
   /** Whether the window is a single hour, which relabels every metric column. */
   pointSample: boolean
@@ -323,10 +323,10 @@ export function useTableView({
   // ranking at best for one row per place, and under a comparison it pulled
   // each place's models apart (ranks reading 1, 1, 1, 2, 1, 2, 3), where
   // `modelRowsFor` hands them over grouped with the report's row first.
-  // Under the score the ranking is the score, best first, whatever `sortBy`
+  // Under the score the ranking is the score, whatever `sortBy`
   // still holds, or every scored report was re-sorted and a comparison's
   // models pulled apart (TJ, 2026-12-11).
-  const rankingOrder = byScore ? isRankingOrder(detailSort, SCORE_KEY, true) : isRankingOrder(detailSort, sortBy, sortDesc)
+  const rankingOrder = isRankingOrder(detailSort, byScore ? SCORE_KEY : sortBy, sortDesc)
   const tableRows = useMemo(() => {
     const value = (r: DestinationResult) =>
       detailSort.key === RANK_KEY
