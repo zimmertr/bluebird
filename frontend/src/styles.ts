@@ -2773,28 +2773,44 @@ export const PANEL_EDGE = 'border-edge'
 export const SURFACE_DIVIDER = 'border-rule'
 
 /**
- * The welcome dialog's actions, in a foot that stays in view while the body
- * scrolls (#687).
+ * The welcome dialog's header and body, which shrink together until the whole
+ * message stands in the window (`useFitZoom`, TJ 2026-12-15; record 0438): a
+ * first visit reads it at a glance, its last line included. The padding is the
+ * app's cards' own 16px, which is also the room that buys the type.
+ */
+export const WELCOME = {
+  /** Either part that shrinks. */
+  part: '[zoom:var(--fit,1)]',
+  header: `flex items-center gap-3 px-4 py-3 border-b ${SURFACE_DIVIDER}`,
+  body: 'px-4 py-3 space-y-2.5',
+  logo: `w-10 h-10 ${RADIUS.surface} object-cover flex-shrink-0`,
+  steps: 'space-y-2',
+  /** The last line, over the two buttons it leads to. */
+  close: `border-t ${SURFACE_DIVIDER} pt-2.5 text-center`,
+} as const
+
+/**
+ * The welcome dialog's actions, in a foot that stays in view where the body
+ * has to scroll (#687), which is a window too short for `FIT_FLOOR`.
  *
- * At 1024x768 and on a phone both actions sat below the fold of a dialog the
- * reader had to scroll to find them in. The foot sticks to the card's bottom
- * edge inside its scroll box, on the card's own slate-800 (so the body slides
- * under it rather than showing through), parted from the body by the quiet
- * rule and padded like the header above it.
+ * The foot sticks to the card's bottom edge inside its scroll box, on the
+ * card's own slate-800 (so the body slides under it rather than showing
+ * through), parted from the body by the quiet rule. The two actions stand side
+ * by side, which gives the message above them a button's height.
  *
  * `secondary` is `BUTTON_PRIMARY`'s button in `BUTTON_SECONDARY`'s fill: the
- * same 14px semibold label, padding and 8px corners, so the two stacked
- * actions read as one pair that differs only in which leads (record 0222).
- * Its ink is named because
- * `TEXT.cta` carries none, where the primary's white comes with its fill.
+ * same 14px semibold label, padding and 8px corners, so the two actions read
+ * as one pair that differs only in which leads (record 0222). Its ink is named
+ * because `TEXT.cta` carries none, where the primary's white comes with its
+ * fill.
  */
 export const DIALOG_FOOT = {
-  bar: `sticky bottom-0 bg-panel border-t ${SURFACE_DIVIDER} px-6 py-4 space-y-2`,
+  bar: `sticky bottom-0 bg-panel border-t ${SURFACE_DIVIDER} px-4 py-2.5 grid grid-cols-2 gap-x-2`,
   secondary:
     `${TEXT.cta} text-ink ${TAP.action} w-full py-2.5 ${RADIUS.surface} transition-colors ` +
     `bg-raised hover:bg-raised-hover ${FOCUS_RING}`,
   /** OpenStreetMap's credit under the two, small and quiet but in view (record 0432). 24px to press. */
-  credit: `${TEXT.micro} ${LINK_QUIET} block py-1 text-center`,
+  credit: `${TEXT.micro} ${LINK_QUIET} col-span-2 block pt-2 pb-0.5 text-center`,
 } as const
 
 /**

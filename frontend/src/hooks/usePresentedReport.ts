@@ -16,6 +16,8 @@ import { grouped } from '../utils/numbers'
 // A module constant rather than an inline `new Set()`, which would be a fresh
 // identity on every render and rebuild the pending list underneath the map.
 const NO_CUSTOM: ReadonlySet<string> = new Set()
+// One array, so the memoized table and map see the same prop on every render.
+const NO_PENDING: PendingDestination[] = []
 
 export interface PresentedReportInputs {
   universe: DestinationResult[] | null
@@ -353,7 +355,11 @@ export function usePresentedReport({
     detailSort: shownDetailSort,
     sortDetail,
     tableSort,
-    pending,
+    // None while the tutorial's demonstration stands in for the report: the
+    // reader's own unanalyzed rows stood over its twenty and were all a step
+    // about the results had to show (TJ, 2026-12-15). They come back with the
+    // reader's report, and the commit cue below counts them throughout.
+    pending: demoKnobs ? NO_PENDING : pending,
     // The reader's own rows alone, which is what the commit cue counts: they
     // are inputs to the next analysis, where a found row is its output.
     customPendingCount: customPending.length,

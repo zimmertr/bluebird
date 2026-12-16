@@ -180,6 +180,7 @@ import {
 import { METRIC_SCALE, hexToRgb } from './utils/colors'
 import { RADAR_ROW_LABEL } from './utils/radar'
 import { SNOW_RAMP, SNOW_ROW_LABEL } from './utils/snowDepth'
+import { CLOUD_ROW_LABEL } from './utils/cloudSea'
 import { WILDFIRE_ROW_LABEL } from './utils/wildfires'
 import { SMOKE_ROW_LABEL } from './utils/smoke'
 import { CLOSURE_ROW_LABELS } from './utils/closures'
@@ -3622,6 +3623,7 @@ describe('the map layer rows', () => {
   const NAMED: Record<string, string> = {
     RADAR_ROW_LABEL,
     SNOW_ROW_LABEL,
+    CLOUD_ROW_LABEL,
     WILDFIRE_ROW_LABEL,
     FIRE_ACTIVITY_ROW_LABEL,
     SMOKE_ROW_LABEL,

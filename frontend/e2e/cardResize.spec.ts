@@ -308,12 +308,14 @@ test('a wheel over a card is handed to the map', async ({ page }) => {
       if (e.target === box) w.heard += 1
     })
   })
-  // Over the title, which scrolls nothing, a few notches as a wheel turns,
+  // Over the foot, which scrolls nothing, a few notches as a wheel turns,
   // found again for each: the card rides its point as the map zooms, and the
-  // body under the title scrolls for itself while the card is capped.
+  // body above the foot scrolls for itself while the card is capped. The foot
+  // rather than the title, because the card rises a little with each notch and
+  // its title is the first of it to leave the top of the map.
   for (let i = 0; i < 4; i += 1) {
-    const title = (await card.locator('strong').first().boundingBox())!
-    await page.mouse.move(title.x + 10, title.y + title.height / 2)
+    const foot = (await card.getByText('Analyzed:').boundingBox())!
+    await page.mouse.move(foot.x + 10, foot.y + foot.height / 2)
     await page.mouse.wheel(0, 100)
     await page.waitForTimeout(60)
   }

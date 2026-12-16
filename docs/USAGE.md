@@ -58,7 +58,7 @@ The slope on a card is the ground's angle at the place's point, with a swatch of
 
 A neutral dot, a destination not yet forecast, opens a card too, whenever you are not drawing: its name, its coordinates, and what is known of it. A destination named by its coordinates alone, a pasted pair or an added spot, has the pair as its title, with the glyph that opens CalTopo there, and the pair again under it, then **Coordinates** with its height and slope, so every card has the same three lines. A point with no height of its own shows the ground's, before an analysis and after it. Its card offers **Remove** beside its ×, as its row in the results table offers ×, whatever named the destination; a removed one is listed under Removed, where it can be put back. Its name in the results table opens the same card.
 
-Click anywhere else on the map for a card about that spot. Its title is the coordinates, and the glyph beside them opens CalTopo there. Under the title are the coordinates again, then **Coordinates** with the ground's height and slope, the same three lines every card has, and under that what each layer you have on says there. While the card is open the spot wears a blue dot, the blue every destination wears before it is analyzed, so the card's tip always points at something. **Add** makes the spot a destination, the same as pasting its coordinates into the search box, and the next **Analyze** forecasts it. While a card is open, a click on the map closes it; hold Shift to open another beside it.
+Click anywhere else on the map for a card about that spot. Where a menu, the search results or a phone's credits are open, the first click or tap puts them away and the next one opens the card. Its title is the coordinates, and the glyph beside them opens CalTopo there. Under the title are the coordinates again, then **Coordinates** with the ground's height and slope, the same three lines every card has, and under that what each layer you have on says there. While the card is open the spot wears a blue dot, the blue every destination wears before it is analyzed, so the card's tip always points at something. **Add** makes the spot a destination, the same as pasting its coordinates into the search box, and the next **Analyze** forecasts it. While a card is open, a click on the map closes it; hold Shift to open another beside it.
 
 A result's card has a **Bluebird score** section over its forecast. Folded, its heading carries the score, `Bluebird score: 46`, the way a folded section of the controls card says what it is set to. Open, the score stands in the section, and under it is a line for each thing that can take points from it: **Visibility** (whether the destination stands clear of the cloud), **Wind**, **Temperature**, **Precipitation** and **AQI**, each with a bar and what it left of 100, such as `72` for a factor that cost 28 points. A full bar cost nothing, so the shortest bar is what cost the destination the most. The (i) beside the score says what the score does not read: avalanche danger, snow on the ground and trail conditions. `N/A` means the forecast had nothing to say about that one, and it cost nothing.
 
@@ -862,8 +862,9 @@ What lands in the file:
   alike, numbered by a leading **Rank** column.
 - Every column there is, under the same headers and in the same order, whatever
   the table is showing or how you arranged it: every aggregate of every metric
-  (a single-hour analysis repeats its one value under each), **Model**, and both
-  safety columns. Every file has the same header, so a script can read any of
+  (a single-hour analysis repeats its one value under each), **Model**, the
+  **Bluebird score** with its **Best window** (date included, as on a card),
+  and both safety columns. Every file has the same header, so a script can read any of
   them.
 - The **Wildfire (mi)** column. Until the fire check answers, every ranked row
   reads `N/A` there, never a blank, which would say the row was checked and

@@ -30,5 +30,5 @@ Read 2026-12-14: the OpenStreetMap Foundation's attribution guideline allows a c
 
 ## Consequences
 
-- The imagery layers' own credits, USGS's and EOX's, are sentences their providers word and carry no mark. They join the six while their layer is on.
+- The imagery layers' own credits, `© USGS` and `© EOX Sentinel-2 cloudless`, join the six while their layer is on and wear the mark with them (the maintainer, 2026-12-15). USGS's photographs are public domain and it asks for a credit, so the mark there is for the line's look. The full lines both ask for are in `NOTICES.md`.
 - The desk's controls card and legend stop 27px higher, clear of the strip.

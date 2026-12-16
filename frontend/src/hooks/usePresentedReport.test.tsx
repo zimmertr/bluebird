@@ -215,6 +215,21 @@ describe('usePresentedReport', () => {
     expect(result.current.pending).toHaveLength(0)
   })
 
+  // The reader's own unanalyzed rows stood over the demonstration's twenty,
+  // so a step about the results showed rows with no numbers (TJ, 2026-12-15).
+  it('hands out no pending row under the demonstration, and counts them for the commit cue all the same', () => {
+    const places = [place()]
+    let demoKnobs: PresentationKnobs | null = KNOBS
+    const { result, rerender } = renderHook(() =>
+      usePresentedReport(inputs({ places, coverage: null, demoKnobs })),
+    )
+    expect(result.current.pending).toEqual([])
+    expect(result.current.customPendingCount).toBe(1)
+    demoKnobs = null
+    rerender()
+    expect(result.current.pending).toHaveLength(1)
+  })
+
   // #782: a ring's found destinations are pending until their forecasts land,
   // after the reader's own rows and in the order discovery gave.
   describe('a ring\'s found field', () => {

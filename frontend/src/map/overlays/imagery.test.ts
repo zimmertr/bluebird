@@ -117,11 +117,11 @@ describe('mountImagery', () => {
     // which keeps it to one line at a desk; the full lines are in NOTICES.md.
     expect(spec(IMAGERY_EOX)).toHaveProperty(
       'attribution',
-      '<a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOX Sentinel-2 cloudless</a>',
+      '<a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">© EOX Sentinel-2 cloudless</a>',
     )
     expect(spec(IMAGERY_USGS)).toHaveProperty(
       'attribution',
-      '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener noreferrer">USGS</a>',
+      '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener noreferrer">© USGS</a>',
     )
   })
 

@@ -417,3 +417,5 @@ A new record that reverses an old one says `Supersedes 00NN` in its status line.
 | [0434](0434-a-row-and-its-marker-light-each-other.md) | A row in the table and its marker on the map light each other | 2026-12-15 | Accepted | `USAGE.md`; `STYLES.md`; `hooks/` guide: `useHoverLink.ts`; `map/` guide: `resultsLayer.ts` |
 | [0435](0435-a-cloud-deck-layer-drawn-from-the-report.md) | A Cloud deck layer draws the report's own cloud on the ground | 2026-12-15 | Accepted | `USAGE.md`; `DATA.md`; `utils/`, `map/` and `hooks/` guides: `cloudSea.ts`, `useCloudDeck.ts` |
 | [0436](0436-the-tutorial-lights-whole-controls.md) | The tutorial lights a whole button, a whole column and a whole tab | 2026-12-15 | Accepted; amends 0151 | `USAGE.md`; `frontend/src/` guide: the tutorial |
+| [0437](0437-a-tap-that-dismisses-does-nothing-else.md) | A tap on the map that dismisses something does nothing else | 2026-12-15 | Accepted | `USAGE.md`; `utils/` guide: `spentPress.ts` |
+| [0438](0438-the-welcome-message-fits-the-window.md) | The welcome message shrinks to fit the window | 2026-12-15 | Accepted; amends 0432 | `STYLES.md`; `hooks/` guide: `useFitZoom.ts` |

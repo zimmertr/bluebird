@@ -81,12 +81,14 @@ const IMAGERY_TILE_SIZE = 256
 // Each provider by a short name, carried by its source so the map corner
 // credits it while the layer draws. The full lines each asks for are in
 // `NOTICES.md`; EOX's asks for its line in the map, and the maintainer chose
-// the short names on 2026-10-28 to keep a desk's corner to one line.
+// the short names on 2026-10-28 to keep a desk's corner to one line, and the
+// mark on them on 2026-12-15, so every credit on the map reads the same way
+// (record 0432).
 // USGS links where the data sources list does.
 const USGS_ATTRIBUTION =
-  '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener noreferrer">USGS</a>'
+  '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener noreferrer">© USGS</a>'
 const EOX_ATTRIBUTION =
-  '<a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOX Sentinel-2 cloudless</a>'
+  '<a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">© EOX Sentinel-2 cloudless</a>'
 
 /**
  * The ground layers that stand above the imagery, which it cannot cover and

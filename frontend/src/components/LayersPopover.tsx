@@ -3,6 +3,7 @@ import type { GridLayer } from '../hooks/useGridLayer'
 import type { MapOverlays } from '../hooks/useMapOverlays'
 import { useShiftRange } from '../hooks/useShiftRange'
 import { shiftHeld } from '../utils/rangeSelect'
+import { spendPress } from '../utils/spentPress'
 import BottomSheet from './BottomSheet'
 import { MenuButton } from './Menu'
 import {
@@ -239,7 +240,9 @@ export default function LayersPopover({
   useEffect(() => {
     if (!popoverOpen) return
     function onDown(e: PointerEvent) {
-      if (!layersRef.current?.contains(e.target as Node)) setLayersOpen(false)
+      if (layersRef.current?.contains(e.target as Node)) return
+      setLayersOpen(false)
+      spendPress(e)
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') setLayersOpen(false)

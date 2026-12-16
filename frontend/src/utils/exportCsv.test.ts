@@ -4,9 +4,12 @@ import { closureWarning, fireWarning, pendingDestination, resultRow } from '../t
 import { normalizeWindow } from './forecastWindow'
 import { geoKey } from './points'
 import { UNAVAILABLE } from './unavailableCell'
+import { bestWindowLabel } from './score/bestWindow'
 import {
+  BEST_WINDOW_COL,
   CLOSURE_COL,
   MODEL_COL,
+  SCORE_COL,
   WILDFIRE_COL,
   displayedColumns,
 } from './tableColumns'
@@ -46,8 +49,26 @@ describe('reportCsv', () => {
   // whatever the table shows or the checks have answered.
   it('writes every column whatever the checks and the table say', () => {
     const full = header(reportCsv(inputs()))
-    expect(full).toEqual(expect.arrayContaining([WILDFIRE_COL.label, CLOSURE_COL.label, MODEL_COL.label]))
+    expect(full).toEqual(
+      expect.arrayContaining([WILDFIRE_COL.label, CLOSURE_COL.label, MODEL_COL.label, SCORE_COL.label, BEST_WINDOW_COL.label]),
+    )
     expect(header(reportCsv(inputs({ fireStatus: 'loading', closureStatus: 'unavailable' })))).toEqual(full)
+  })
+
+  // The two stand after the name, as on screen (TJ, 2026-12-15), and the best
+  // window carries its date, which a file read a month later needs.
+  it('writes the score and its best window after the name', () => {
+    const start = Date.UTC(2026, 6, 4, 15)
+    const end = Date.UTC(2026, 6, 4, 23)
+    const scored = resultRow({ name: 'Near', score: 83.4, best_start_ms: start, best_end_ms: end })
+    const csv = reportCsv(inputs({ rows: [scored] }))
+    const head = header(csv)
+    const at = head.indexOf('Name')
+    expect(head.slice(at + 1, at + 3)).toEqual([SCORE_COL.label, BEST_WINDOW_COL.label])
+    // Quoted, because the date holds commas.
+    expect(csv.split('\r\n')[1]).toContain(`Near,83,"${bestWindowLabel(start, end)}"`)
+    // A row with no score leaves both blank.
+    expect(reportCsv(inputs()).split('\r\n')[1]).toMatch(/Near,,,/)
   })
 
   // A check that has not answered writes N/A, never a blank that reads as clear.

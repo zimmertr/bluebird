@@ -1091,15 +1091,12 @@ Nothing is drawn between the section's two blocks. `METRIC_HEAD_GAP` is the whol
 
 ### Welcome dialog height
 
-The welcome dialog is a `max-w-md` card on a `p-4` backdrop, so it is 448px wide at a desktop width and 328px wide on a 360px phone, where the copy wraps further. Measured 2026-09-16 in Chrome 153 on macOS, against the built bundle.
+The welcome dialog is a `max-w-md` card, read whole on a first visit, so it never scrolls on a phone held upright or at a desk. `useFitZoom` draws its header and body (`WELCOME.part`) at the largest `zoom` that fits the window, between full size and `FIT_FLOOR` (0.75). The two actions in `DIALOG_FOOT` keep their size, side by side. Record: [0438](architectural-decision-records/0438-the-welcome-message-fits-the-window.md), which has the size it reaches in each window.
 
-- The card's content column is **821px** tall at 448px wide and **1029px** tall at 328px wide
-- The backdrop's padding and the card's border take 34px of the window, so a card that does not scroll needs **855px** of viewport height at a desktop width and **1063px** at a phone width
-- The dialog has neither: a 768px-tall desktop viewport leaves it 734px and a 360 x 640 phone leaves it 606px, so it scrolls at both
+- A 412 x 732 phone reads the body copy at 12.5px and a 360 x 640 one at 10.8px, measured 2026-12-15 in Chrome
+- Below about 620px of height at a phone's width the card scrolls at the floor, with the actions stuck to its foot
 
-**There is no no-scroll budget to spend.** `max-h-full overflow-y-auto` is what the card wears instead, so the dialog is read by scrolling rather than at a glance. Since #687 the two actions stand in `DIALOG_FOOT`, which sticks to the card's bottom edge inside that scroll box, so Search now and Take the tutorial are on screen at 1024x768 before the reader scrolls at all. That is why the third step covers the whole Metrics table in one line rather than a step per question: another step lengthens a card the reader already scrolls. `WelcomeModal.tsx` points here for these numbers.
-
-**Re-measure condition:** a new step, a change to the `PROSE` sizes the card is set in, or copy that adds a line to any step. The binding case is the phone: the desktop column is 208px shorter.
+**Re-measure condition:** a new step, or copy that adds a line to any step. Every line is paid for in type size.
 
 ## Tailwind v4 facts
 

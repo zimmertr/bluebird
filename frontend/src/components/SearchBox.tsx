@@ -22,6 +22,7 @@ import { IconClose, IconList, IconSearch } from './icons'
 import { coordinateLabel } from '../utils/points'
 import { TYPE_COL } from '../utils/tableColumns'
 import { pointerMoved } from '../utils/listbox'
+import { spendPress } from '../utils/spentPress'
 
 // The panel under the field, in both of the states it has: the list of places,
 // and the line that says why there is no list. One recipe, because they are one
@@ -145,7 +146,8 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
     onExpandedRef.current?.(expanded)
   }, [expanded])
 
-  // Click/tap away dismisses the dropdown or error but keeps the query
+  // Click/tap away dismisses the dropdown or error but keeps the query, and on
+  // the map it does nothing else (record 0437)
   useEffect(() => {
     if (!open) return
     function onDown(e: MouseEvent | TouchEvent) {
@@ -157,6 +159,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
       setError(null)
       setListsShut(true)
       setHighlight(-1)
+      spendPress(e)
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('touchstart', onDown)

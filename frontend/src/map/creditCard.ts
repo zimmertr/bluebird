@@ -1,10 +1,13 @@
 /**
  * A phone's credits, opened (record 0432): the card the (i) folds out, which a
- * press anywhere else, or Escape, folds away again. The library's own toggle
+ * press anywhere else, or Escape, folds away again. A press on the map does
+ * only that (`spendPress`, record 0437). The library's own toggle
  * is the (i) itself, which the open card hides, since a card of six links
  * needs no control of its own on it; a drag of the map folds it too, which is
  * the library's.
  */
+
+import { spendPress } from '../utils/spentPress'
 
 /** The library's class for a compact attribution folded out. */
 const SHOWN = 'maplibregl-compact-show'
@@ -17,7 +20,9 @@ export function wireCreditCard(card: HTMLElement, button: HTMLElement): void {
     doc.removeEventListener('pointerdown', onPress, true)
   }
   const onPress = (e: Event) => {
-    if (!card.contains(e.target as Node | null)) fold()
+    if (card.contains(e.target as Node | null)) return
+    fold()
+    spendPress(e)
   }
   // The card takes the keyboard from the (i) it hides, so Tab goes on to its
   // links and Escape reaches it.

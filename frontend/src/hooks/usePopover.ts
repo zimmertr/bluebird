@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { popoverBox, type PopoverBox } from '../utils/listbox'
 import { CHIP_MENU_GAP_PX } from '../utils/results/resultsSheet'
+import { spendPress } from '../utils/spentPress'
 import { useExit } from './useExit'
 import { finishGlide } from './useGlide'
 import { useTakeOrphanedFocus } from './useFocusHandoff'
@@ -291,6 +292,7 @@ export function usePopover({
       if (popoverRef.current?.contains(target) || triggerRef.current?.contains(target)) return
       if (ownPressRef?.current?.contains(target)) return
       onOpenChange(false)
+      spendPress(e)
     }
 
     document.addEventListener('keydown', onKeyDown)

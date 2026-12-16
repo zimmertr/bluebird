@@ -14,6 +14,7 @@
 
 import { DestinationResult } from '../../types'
 import {
+  BEST_WINDOW_KEY,
   CLOSURE_COL,
   CLOSURE_KEY,
   ColDef,
@@ -32,6 +33,7 @@ import { MINUTE_MS, type ResolvedWindow } from '../forecastWindow'
 import { geoKey } from '../points'
 import { UNAVAILABLE } from '../unavailableCell'
 import { isSnowDepthKey, snowCellText } from '../snowCeiling'
+import { bestWindowLabel } from '../score/bestWindow'
 
 /**
  * The leading position column, named rather than numbered.
@@ -157,6 +159,12 @@ function cell(row: DestinationResult, col: ColDef, modelFallback?: string | null
   if (terrainMarks && readAtTerrainHeight(row)) {
     if (col.key === 'name') return `${row.name}${TERRAIN_HEIGHT_MARK}`
     if (col.key === 'elevation_ft') return String(row.terrain_ft)
+  }
+  // The best window is two instants on the row and one cell, as in the table,
+  // but with the date always on it (the card's own wording): `Sat 8 AM` names
+  // no day in a file opened a month later.
+  if (col.key === BEST_WINDOW_KEY) {
+    return row.best_start_ms != null && row.best_end_ms != null ? bestWindowLabel(row.best_start_ms, row.best_end_ms) : ''
   }
   const raw = row[col.key]
   if (raw == null) return col.csvNull ?? ''
