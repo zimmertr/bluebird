@@ -19,7 +19,7 @@ curl -sSf -o "$WORK/cb.zip" https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_20
 mkdir "$WORK/shp"
 unzip -q "$WORK/cb.zip" -d "$WORK/shp"
 
-docker run --rm -v "$WORK:/work" -v "$HERE:/tool:ro" node:26-alpine sh -euc '
+docker run --rm -v "$WORK:/work" -v "$HERE:/tool:ro" mirror.gcr.io/library/node:26-alpine sh -euc '
   cd /tmp
   npm install --silent --no-audit --no-fund --ignore-scripts mapshaper@0.7.95 >/dev/null
   ms() { node_modules/.bin/mapshaper "$@" -quiet; }
