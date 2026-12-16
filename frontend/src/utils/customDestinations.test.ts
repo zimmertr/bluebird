@@ -33,6 +33,15 @@ describe('parseCustomCsv', () => {
     ])
   })
 
+  // A field is a number whole or not at all: a number with letters in it,
+  // or after it, reads as no row rather than as the number it starts with
+  // (TJ, 2026-12-16).
+  it('drops a row whose coordinate only starts with a number', () => {
+    const csv = ['48.52521, -120.19asdf513,foobar', '48.5x,-120.1', '48.5,-120.1 W', '1e1,10', '48.,-.5']
+    expect(parseCustomCsv(csv.join('\n'))).toEqual([{ name: '48, -0.5', latitude: 48, longitude: -0.5 }])
+    expect(unreadLines(csv.join('\n'))).toEqual([true, true, true, true, false])
+  })
+
   it('drops a row outside the valid coordinate range', () => {
     const csv = [
       '95.5,-121.1',

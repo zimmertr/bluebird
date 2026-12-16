@@ -50,13 +50,17 @@ describe('CoordinateBox', () => {
     expect(MAX_ROWS).toBe(12)
   })
 
-  it('hides the gutter from a screen reader and wraps no line', () => {
-    render(<CoordinateBox {...props({ value: '46.85,-121.76' })} />)
+  it('hides the gutter from a screen reader, wraps no line and checks no spelling', () => {
+    const { rerender } = render(<CoordinateBox {...props({ value: '46.85,-121.76' })} />)
     expect(gutter().getAttribute('aria-hidden')).toBe('true')
     expect(gutter().className).toBe(COORD_BOX.gutter)
     expect(box().getAttribute('wrap')).toBe('off')
+    expect(box().getAttribute('spellcheck')).toBe('false')
     expect(box().className).toBe(COORD_BOX.area)
     expect(box().parentElement!.className).toBe(COORD_BOX.frame)
+    // Inside the Added box it wears no frame of its own (record 0451).
+    rerender(<CoordinateBox {...props({ value: '46.85,-121.76', inset: true })} />)
+    expect(box().parentElement!.className).toBe(COORD_BOX.inset)
   })
 
   it('flags a line the parse drops, and no blank, comment or good line', () => {

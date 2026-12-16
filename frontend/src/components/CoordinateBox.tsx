@@ -98,6 +98,8 @@ export default function CoordinateBox({
         placeholder={placeholder}
         rows={Math.min(Math.max(unread.length, MIN_LINES) + 1, MAX_ROWS)}
         wrap="off"
+        // Numbers and place names, which a spell checker only underlines.
+        spellCheck={false}
         className={COORD_BOX.area}
       />
     </div>
