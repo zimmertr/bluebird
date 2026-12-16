@@ -7,8 +7,9 @@ import type { Page } from '@playwright/test'
 // One row means the three chips' boxes share a top.
 async function chipTops(page: Page) {
   // The section's line: its name and the three chips beside it, which the
-  // Layers menu's row of the same name does not carry.
-  const row = page.locator("xpath=//span[text()='Fire activity']/parent::div[count(.//svg)=3]")
+  // Layers menu's row of the same name does not carry. An SVG element is in a
+  // namespace of its own, which a bare `svg` in XPath does not reach.
+  const row = page.locator("xpath=//span[text()='Fire activity']/parent::div[count(.//*[local-name()='svg'])=3]")
   await expect(row).toContainText('Fire activity')
   await expect(row.locator('svg')).toHaveCount(3)
   await expect(row.locator('svg').first()).toBeVisible()

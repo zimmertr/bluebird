@@ -4242,6 +4242,7 @@ describe('a desk\'s map corner', () => {
 // 8px over the (i), its left edge on the (i)'s, which leaves the (i) and the
 // scale where they stand, a phone's lifted over the player while that is up.
 describe('the credit card', () => {
+  const tokens = (recipe: string) => recipe.split(/\s+/).filter(Boolean)
   const rule = (selector: string) => {
     const at = mapCss.indexOf(`\n${selector} {`)
     return at < 0 ? '' : mapCss.slice(at, mapCss.indexOf('}', at))
