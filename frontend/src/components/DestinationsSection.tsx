@@ -251,19 +251,22 @@ export default function DestinationsSection({
   // Opening the coordinates shows the box and leaves the keyboard where it
   // is, as Area shows its part without drawing: on a phone a focused box
   // raises the keyboard over the part the reader just opened (record 0451).
-  // Their chip on a box already open brings it into view instead.
-  const openCoordinates = () => {
-    if (csvBoxRef.current) return csvBoxRef.current.scrollIntoView({ block: 'nearest' })
-    setCoordinatesOpen(true)
-  }
+  // Their chip goes as the box opens in its place, so the keyboard it held
+  // goes to the Coordinates button, which closes the box again.
+  const openCoordinates = () => setCoordinatesOpen(true)
+  const coordinatesRef = useRef<HTMLButtonElement>(null)
+  useTakeOrphanedFocus(coordinatesRef, coordinatesOpen, true)
 
   const chipCount = areas.length + presetLists.ids.length + places.length + (csvBlank ? 0 : 1)
   const nothingAdded = chipCount === 0
+  // The empty box's hint stands until something is added or the reader's
+  // coordinates open in the box.
+  const showHint = nothingAdded && !coordinatesOpen
   // The hint line goes with the first chip, perhaps under the pointer, which
   // would leave the map's places glowing with nothing hovered.
   useEffect(() => {
-    if (!nothingAdded) onPointAtMapPois(false)
-  }, [nothingAdded, onPointAtMapPois])
+    if (!showHint) onPointAtMapPois(false)
+  }, [showHint, onPointAtMapPois])
   // A chip's × removes the chip it stands in, which would park the keyboard
   // on the body; the first control left in the add row takes it (#576).
   useLayoutEffect(() => {
@@ -365,9 +368,10 @@ export default function DestinationsSection({
         onRemovePlace(place.lat, place.lon),
       ),
     ),
-    // The reader's own rows as one thing, so a closed box still says it is
-    // part of the analysis.
-    ...(csvBlank
+    // The reader's own rows as one thing while their box is shut, so a
+    // closed box still says it is part of the analysis; open, the box stands
+    // in the chip's place (record 0451).
+    ...(csvBlank || coordinatesOpen
       ? []
       : [
           chip('coordinates', glyph(IconCoordinates), COORDINATES_LABEL, grouped(parsedCount), openCoordinates, () =>
@@ -421,6 +425,7 @@ export default function DestinationsSection({
         Area
       </MenuButton>
       <MenuButton
+        ref={coordinatesRef}
         shape="tile"
         open={coordinatesOpen}
         chevron={false}
@@ -443,49 +448,55 @@ export default function DestinationsSection({
     </div>
   )
 
-  const coordinatesPart =
-    coordinatesOpen &&
-    part(
-      COORDINATES_LABEL,
-      !csvBlank && (
-        <button
-          type="button"
-          // Named apart from the one over everything added.
-          aria-label={`Clear all ${COORDINATES_LABEL.toLowerCase()}`}
-          onClick={() => {
-            setCustomCsv('')
-            csvBoxRef.current?.focus()
-          }}
-          className={DESTINATION_PART.clear}
-        >
-          Clear all
-        </button>
-      ),
-      <>
-        <CoordinateBox
-          ref={csvBoxRef}
-          aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
-          value={customCsv}
-          onKeyDown={() => (csvPasteRef.current = false)}
-          onPaste={() => (csvPasteRef.current = true)}
-          onChange={(e) => {
-            const wasPaste = csvPasteRef.current
-            csvPasteRef.current = false
-            setCustomCsv(e.target.value)
-            if (wasPaste) {
-              const points = parseCustomCsv(e.target.value)
-              if (points.length > 0) onCsvPasted(points)
-            }
-          }}
-          placeholder={COORDINATES_PLACEHOLDER}
-        />
+  // The reader's coordinates, inside the Added box under everything else
+  // added (TJ, 2026-12-16: "I really liked the previous custom coordinates
+  // design where it appended to the added box"), under their name and their
+  // own Clear all.
+  const coordinatesBlock = coordinatesOpen && (
+    <div className={phone ? DESTINATION_ROWS.coords : DESTINATION_FIELD.coords}>
+      <div className={phone ? DESTINATION_ROWS.coordsHead : DESTINATION_FIELD.coordsHead}>
+        <h4 className={TEXT.subheading}>{COORDINATES_LABEL}</h4>
         {!csvBlank && (
-          <p className={`${TEXT.helper} mt-1.5`}>
-            {parsedCount} destination{parsedCount !== 1 ? 's' : ''} parsed{unreadTail(unread)}
-          </p>
+          <button
+            type="button"
+            // Named apart from the one over everything added.
+            aria-label={`Clear all ${COORDINATES_LABEL.toLowerCase()}`}
+            onClick={() => {
+              setCustomCsv('')
+              csvBoxRef.current?.focus()
+            }}
+            className={DESTINATION_PART.clear}
+          >
+            Clear all
+          </button>
         )}
-      </>,
-    )
+      </div>
+      <CoordinateBox
+        inset
+        ref={csvBoxRef}
+        aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
+        value={customCsv}
+        onKeyDown={() => (csvPasteRef.current = false)}
+        onPaste={() => (csvPasteRef.current = true)}
+        onChange={(e) => {
+          const wasPaste = csvPasteRef.current
+          csvPasteRef.current = false
+          setCustomCsv(e.target.value)
+          if (wasPaste) {
+            const points = parseCustomCsv(e.target.value)
+            if (points.length > 0) onCsvPasted(points)
+          }
+        }}
+        placeholder={COORDINATES_PLACEHOLDER}
+      />
+    </div>
+  )
+  // What the parse made of the rows, under the box rather than in it.
+  const coordinatesCaption = coordinatesOpen && !csvBlank && (
+    <p className={`${TEXT.helper} mt-1.5`}>
+      {parsedCount} destination{parsedCount !== 1 ? 's' : ''} parsed{unreadTail(unread)}
+    </p>
+  )
 
   const onKind = (value: DiscoveryType) => (e: ChangeEvent<HTMLInputElement>) => {
     const reached = new Set(pressType(TYPE_ORDER, value, shiftHeld(e)))
@@ -612,20 +623,21 @@ export default function DestinationsSection({
     )
 
   // What is added, first under the buttons (TJ, 2026-12-16): it is what a run
-  // ranks, and over the parts it holds still while they open and close. Until
-  // there is anything it stands empty at the height of one row and says where
-  // the rest comes from, so a first destination moves nothing under it. The
+  // ranks, and over the parts it holds still while they open and close. It is
+  // one box from the start: empty, it says where the rest comes from in the
+  // placeholder ink, and a press puts the keyboard in the map's search bar;
+  // the reader's coordinates open in it under the chips (record 0451). The
   // search is the map's bar and a place is pressed on the map, neither of
-  // which has a control here; hovering the line, and only it, glows the places
-  // the map can add (PR 1048).
+  // which has a control here; hovering the empty box, and only it, glows the
+  // places the map can add (PR 1048).
   const addedPart = part(
     'Added',
-    chips.length > 1 && (
+    chipCount > 1 && (
       <button type="button" onClick={clearAll} className={DESTINATION_PART.clear}>
         Clear all
       </button>
     ),
-    nothingAdded ? (
+    showHint ? (
       <button
         type="button"
         className={phone ? DESTINATION_ROWS.empty : DESTINATION_FIELD.empty}
@@ -636,11 +648,21 @@ export default function DestinationsSection({
         Add by list, area, coordinates, search, or select from the map.
       </button>
     ) : phone ? (
-      <div className={DESTINATION_ROWS.box}>{chips}</div>
+      <>
+        <div className={DESTINATION_ROWS.box}>
+          {chips}
+          {coordinatesBlock}
+        </div>
+        {coordinatesCaption}
+      </>
     ) : (
-      <div className={DESTINATION_FIELD.frame}>
-        <div className={DESTINATION_FIELD.chips}>{chips}</div>
-      </div>
+      <>
+        <div className={DESTINATION_FIELD.frame}>
+          {chips.length > 0 && <div className={DESTINATION_FIELD.chips}>{chips}</div>}
+          {coordinatesBlock}
+        </div>
+        {coordinatesCaption}
+      </>
     ),
   )
 
@@ -662,7 +684,6 @@ export default function DestinationsSection({
       {ways}
       {addedPart}
       {areaPart}
-      {coordinatesPart}
       {phone && (
         <BrowseList
           {...lists}

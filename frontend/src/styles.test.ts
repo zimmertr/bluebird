@@ -918,11 +918,18 @@ describe('the destinations field', () => {
     expect(DESTINATION_FIELD.text).not.toContain(FOCUS_RING)
   })
 
-  // The box holds chips alone now the search is the map's bar (PR 1048), so
-  // it lights no edge of its own, and a chip's count is in the ink the
-  // lifted caption is measured on the raised fill in.
-  it('frames the chips in a box with the field\'s look, and quiets a chip\'s count', () => {
+  // The search is the map's bar (PR 1048), so a chip's focus lights no edge
+  // of the box; the reader's coordinates open inside it (record 0451), and
+  // the edge lights while their textarea has the keyboard, with the field's
+  // focus edge, as the coordinates box's own frame does. A chip's count is in
+  // the ink the lifted caption is measured on the raised fill in.
+  it('frames the chips in a box with the field\'s look, lit only from the coordinates, and quiets a chip\'s count', () => {
     expect(DESTINATION_FIELD.frame).not.toContain('focus-within')
+    for (const frame of [DESTINATION_FIELD.frame, STYLES.DESTINATION_ROWS.box]) {
+      expect(token(frame, 'has-[textarea:focus]:border')).toBe(token(COORD_BOX.frame, 'focus-within:border'))
+    }
+    // Inside the box the coordinates wear no frame of their own.
+    expect(words(COORD_BOX.inset)).toEqual([...words(TEXT.control), 'grid', 'grid-cols-[auto_minmax(0,1fr)]'])
     expect(words(CAPTION_LIFTED)).toContain(CHIP.count)
   })
 

@@ -17,6 +17,12 @@ interface Props {
   onPaste?: ClipboardEventHandler<HTMLTextAreaElement>
   placeholder: string
   'aria-label': string
+  /**
+   * Inside another field's frame, the Destinations section's Added box
+   * (record 0451): the gutter and the textarea without a frame of their own,
+   * so the box is one field.
+   */
+  inset?: boolean
   /** The textarea itself, for a caller that hands it the keyboard. */
   ref?: Ref<HTMLTextAreaElement>
 }
@@ -52,6 +58,7 @@ export default function CoordinateBox({
   onPaste,
   placeholder,
   'aria-label': ariaLabel,
+  inset = false,
   ref,
 }: Props) {
   const areaRef = useRef<HTMLTextAreaElement>(null)
@@ -72,7 +79,7 @@ export default function CoordinateBox({
   }, [value])
 
   return (
-    <div className={COORD_BOX.frame}>
+    <div className={inset ? COORD_BOX.inset : COORD_BOX.frame}>
       <div ref={gutterRef} aria-hidden="true" className={COORD_BOX.gutter}>
         {unread.map((flagged, i) => (
           <span key={i} className={flagged ? `${COORD_BOX.line} ${COORD_BOX.flagged}` : COORD_BOX.line}>

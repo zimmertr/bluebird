@@ -136,19 +136,27 @@ describe('DestinationsSection', () => {
     // Each opens its part under its own name and closes it on the next press
     // (TJ, 2026-12-16), in the buttons' order whichever came first, under
     // Added, which always stands.
-    it('opens and closes the parts from Area and Coordinates, in the buttons\' order', async () => {
+    // The coordinates open inside Added, under what else is added, in place
+    // of its empty line (TJ, 2026-12-16).
+    it('opens and closes the parts from Area and Coordinates, the coordinates inside Added', async () => {
       const { user } = render(<DestinationsSection {...props()} />)
+      const hint = () => screen.queryByRole('button', { name: 'Add by list, area, coordinates, search, or select from the map.' })
       expect(parts()).toEqual(['Added'])
       expect([byArea(), byCoordinates()].map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
       await user.click(byCoordinates())
       await user.click(byArea())
-      expect(parts()).toEqual(['Added', 'Area', 'Coordinates'])
+      expect(parts()).toEqual(['Added', 'Area'])
       expect([byArea(), byCoordinates()].map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'true'])
+      expect(hint()).toBeNull()
+      const box = coordinates().closest(`[class="${DESTINATION_FIELD.frame}"]`)!
+      expect(follows(screen.getByRole('heading', { name: 'Added' }), box)).toBe(true)
+      expect(follows(box, screen.getByRole('heading', { name: 'Area' }))).toBe(true)
+      expect(within(box as HTMLElement).getByRole('heading', { level: 4 }).textContent).toBe('Coordinates')
       await user.click(byArea())
-      expect(parts()).toEqual(['Added', 'Coordinates'])
       await user.click(byCoordinates())
       expect(parts()).toEqual(['Added'])
       expect(noBox()).toBe(true)
+      expect(hint()).toBeTruthy()
     })
 
     // Area opens its part and starts nothing: the press that draws is in it,
@@ -237,9 +245,10 @@ describe('DestinationsSection', () => {
           })}
         />,
       )
-      expect(chipNames()).toEqual([list.name, 'Area 1', 'Mount Baker', 'Coordinates'])
-      expect(parts()).toEqual(['Added', 'Area', 'Coordinates'])
-      expect(screen.getByRole('button', { name: 'Coordinates 1' })).toBeTruthy()
+      // The rows stand open in the box, so there is no chip for them.
+      expect(chipNames()).toEqual([list.name, 'Area 1', 'Mount Baker'])
+      expect(parts()).toEqual(['Added', 'Area'])
+      expect(coordinates()).toBeTruthy()
       // The count or size follows the name with no mark between (PR 1048),
       // in the box that stands only with a chip in it.
       expect(screen.getByText(String(list.peaks)).previousSibling?.textContent).toBe(' ')
@@ -274,26 +283,23 @@ describe('DestinationsSection', () => {
       expect(onRemoveArea).toHaveBeenCalledExactlyOnceWith(1)
       await user.click(screen.getByRole('button', { name: 'Remove Mount Baker' }))
       expect(onRemovePlace).toHaveBeenCalledExactlyOnceWith(baker.lat, baker.lon)
+      // Their chip stands while their box is shut.
+      await user.click(byCoordinates())
       await user.click(screen.getByRole('button', { name: 'Remove Coordinates' }))
       expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
     })
 
     // A closed box is still part of the analysis, so its chip stands and opens
-    // it again, and on an open box brings it into view, the keyboard staying
-    // where it was (record 0451).
-    it('opens the coordinates from their chip', async () => {
-      const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+    // it again in the chip's place, the keyboard going to the Coordinates
+    // button rather than into the box (record 0451).
+    it('opens the coordinates from their chip, in its place', async () => {
       const { user } = render(<DestinationsSection {...props({ customCsv: '1,2', parsedCount: 1 })} />)
       await user.click(byCoordinates())
       expect(noBox()).toBe(true)
-      const chip = screen.getByRole('button', { name: 'Coordinates 1' })
-      await user.click(chip)
-      expect(document.activeElement).toBe(chip)
-      expect(scrolled).not.toHaveBeenCalled()
-      await user.click(chip)
-      expect(scrolled.mock.contexts).toEqual([coordinates()])
-      expect(document.activeElement).toBe(chip)
-      scrolled.mockRestore()
+      await user.click(screen.getByRole('button', { name: 'Coordinates 1' }))
+      expect(coordinates()).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Coordinates 1' })).toBeNull()
+      expect(document.activeElement).toBe(byCoordinates())
     })
 
     // Clear all stands beside Added once there are two chips, and takes every

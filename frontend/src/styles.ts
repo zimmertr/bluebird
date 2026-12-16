@@ -3629,6 +3629,8 @@ export const FIELD =
  */
 export const COORD_BOX = {
   frame: `${FIELD_LOOK} grid grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
+  /** The same columns inside the Added box's frame (record 0451), which wears the look and lights while the textarea has the keyboard. */
+  inset: `${TEXT.control} grid grid-cols-[auto_minmax(0,1fr)]`,
   gutter: `${TEXT.caption} h-0 min-h-full overflow-hidden select-none border-r ${SURFACE_DIVIDER} pt-2 pb-8 pl-3 pr-1.5 text-right ${FIGURES}`,
   line: 'block',
   flagged:
@@ -3649,7 +3651,15 @@ export const COORD_BOX = {
  * - `glyph`: a chip's kind, before its label, in the chip's ink.
  */
 export const DESTINATION_FIELD = {
-  frame: `${FIELD_LOOK} p-1.5`,
+  frame: `${FIELD_LOOK} p-1.5 has-[textarea:focus]:border-mark`,
+  /**
+   * The reader's coordinates inside the box, under the chips (TJ,
+   * 2026-12-16; record 0451): edge to edge of the frame with a rule over
+   * them, or the whole box when nothing else is added. `head` is their name
+   * and their own Clear all, where a chip's name stands.
+   */
+  coords: '-mx-1.5 -mb-1.5 mt-1.5 border-t border-rule first:-mt-1.5 first:border-t-0',
+  coordsHead: 'flex min-h-8 items-center justify-between gap-2 pl-3.5 pr-2.5',
   /**
    * The box before anything is added (TJ, 2026-12-16; record 0451): the
    * frame at one chip row's height, 38px, holding the hint in the
@@ -3733,7 +3743,10 @@ export const DESTINATION_ADD = {
  */
 const DESTINATION_ROW_FACE = 'flex min-w-0 flex-1 items-center gap-2 self-stretch text-left'
 export const DESTINATION_ROWS = {
-  box: `${FIELD_LOOK} divide-y divide-rule px-1.5`,
+  box: `${FIELD_LOOK} divide-y divide-rule px-1.5 has-[textarea:focus]:border-mark`,
+  /** The reader's coordinates as the box's last part, edge to edge under the rule the rows share (record 0451). */
+  coords: '-mx-1.5',
+  coordsHead: 'flex min-h-9 items-center justify-between gap-2 pl-3 pr-1.5',
   /** The box before anything is added, as `DESTINATION_FIELD.empty` is: one row's height, the hint where a row's name stands. */
   empty: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} flex min-h-[38px] w-full cursor-text items-center px-3 py-1.5 text-left text-xs text-ink-soft ${FOCUS_RING}`,
   row: 'flex min-h-9 items-center gap-2 px-1.5',
