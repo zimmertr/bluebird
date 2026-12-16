@@ -23,7 +23,7 @@ import type * as maplibregl from 'maplibre-gl'
 import { type DeckPoint, cloudRaster, sampleHeights, tileInReach } from '../utils/cloudSea'
 import { DEM_MAXZOOM } from '../utils/terrainSources'
 import { addLayerAt } from './layerOrder'
-import { type DemGrids, isNotFound } from './slope'
+import { type DemGrids, isNotFound, tileBitmap } from './slope'
 import { MAPTERHORN_ATTRIBUTION } from './terrain'
 
 export const CLOUD_SCHEME = 'bluebird-cloud'
@@ -72,7 +72,7 @@ function serveCloudTiles(dem: DemGrids): void {
   addProtocol(CLOUD_SCHEME, async (request, abort) => {
     const [z, x, y] = address(request.url)
     const rgba = await cloudTile(dem, field, z, x, y, abort)
-    return { data: await createImageBitmap(rgba ? new ImageData(rgba, TILE_PX, TILE_PX) : new ImageData(1, 1)) }
+    return { data: await (rgba ? tileBitmap(rgba, TILE_PX, TILE_PX) : tileBitmap(new Uint8ClampedArray(4), 1, 1)) }
   })
 }
 

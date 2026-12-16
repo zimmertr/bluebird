@@ -889,10 +889,11 @@
 
 /* The attribution joins the scale at the bottom left (#696, and at a desk
  * since record 0445), so the right of the map's foot is the map buttons', whose
- * own foot is on the same line (record 0448). The corner turns into a row, the scale
- * first (`order`, since the library inserts a bottom control before the ones
- * already there) and the (i) beside it, the library's own bottom-left form of
- * the button. The opened card grows UP from the band's bottom edge, for the
+ * own foot is on the same line (record 0448). The corner turns into a row, the
+ * (i) first and the scale after it, so the (i) holds still while the scale
+ * changes length under a zoom (TJ, 2026-12-15). That is the order they stand
+ * in already: the library puts a bottom control before the ones there, and the
+ * credits are added after the scale. The opened card grows UP from the band's bottom edge, for the
  * reason the column above reverses: in a row
  * the band is the cross axis, where an auto top margin would anchor an
  * overflowing item to the top and grow it down behind the sheet, so each
@@ -908,20 +909,20 @@
   margin-bottom: 10px;
 }
 
-.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib {
-  order: 1;
-}
-
 .maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
   margin-bottom: calc(10px + var(--map-credit-rise, 0px));
 }
 
 /* The corner's first member stands the map's own inset in from its edge, under
  * the pill and the cards, where the vendor's 10px stood it 2px out of line:
- * the scale, or the opened card in its place. */
-.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-scale,
-.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
+ * the (i), or the card it opens into. The scale stands 8px after it. */
+.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib.maplibregl-compact {
   margin-left: var(--map-edge-inset);
+  margin-right: 0;
+}
+
+.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-scale {
+  margin-left: 8px;
 }
 
 /* A desk's controls card runs down to the scale's band, where the opened

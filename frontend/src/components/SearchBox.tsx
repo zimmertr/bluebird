@@ -143,10 +143,11 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
     onExpandedRef.current?.(expanded)
   }, [expanded])
 
-  // Click/tap away dismisses the dropdown or error but keeps the query, and on
-  // the map it does nothing else (record 0437)
+  // Click/tap away dismisses the dropdown or error but keeps the query. On the
+  // map it does nothing else (record 0437), and that holds for the field alone,
+  // with nothing under it: the press lets the keyboard go and is spent.
   useEffect(() => {
-    if (!open) return
+    if (!expanded) return
     function onDown(e: MouseEvent | TouchEvent) {
       // The lead stands in the pill but is no part of the search: pressing
       // it opens the controls card, which the list would hang over.
@@ -156,7 +157,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
       setError(null)
       setListsShut(true)
       setHighlight(-1)
-      spendPress(e)
+      if (spendPress(e)) inputRef.current?.blur()
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('touchstart', onDown)
@@ -164,7 +165,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('touchstart', onDown)
     }
-  }, [open])
+  }, [expanded])
 
   function choose(option: Option) {
     setQuery('')

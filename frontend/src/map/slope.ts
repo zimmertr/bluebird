@@ -96,10 +96,19 @@ export interface DemGrids {
   getDemTile(z: number, x: number, y: number, abortController?: AbortController): Promise<HeightGrid>
 }
 
-/** Turns a tile's RGBA into what MapLibre draws; `createImageBitmap` in the browser. */
+/** Turns a tile's RGBA into what MapLibre draws; `tileBitmap` in the browser. */
 type ToImage = (rgba: Uint8ClampedArray<ArrayBuffer>, width: number, height: number) => Promise<ImageBitmap>
 
-const toBitmap: ToImage = (rgba, width, height) => createImageBitmap(new ImageData(rgba, width, height))
+/**
+ * A painted tile as the bitmap MapLibre uploads. The option is spelled because
+ * the browsers differ without it: MapLibre reads a bitmap's colour as already
+ * multiplied by its alpha, which Chrome and Safari do to raw pixels and
+ * Firefox does not. There a translucent tile's colour was added to the map
+ * whole, so the cloud deck drew white at any opacity (measured 2026-12-16 in
+ * Firefox 159).
+ */
+export const tileBitmap: ToImage = (rgba, width, height) =>
+  createImageBitmap(new ImageData(rgba, width, height), { premultiplyAlpha: 'premultiply' })
 
 /**
  * The addresses of elevation tiles that answered 404, as `z/x/y`, for the
@@ -201,7 +210,7 @@ export async function demFillTile(
   abort: AbortController,
   deps: { toImage?: ToImage; missing?: MissingTiles } = {},
 ): Promise<ImageBitmap> {
-  const { toImage = toBitmap, missing = new Set() } = deps
+  const { toImage = tileBitmap, missing = new Set() } = deps
   const found = await finestUnder(dem, z, x, y, abort, missing)
   const at = coveringTile(z, x, y, found.level)
   const grid = found.centre ?? (await dem.getDemTile(found.level, at.x, at.y, abort))
@@ -234,7 +243,7 @@ export async function slopeTile(
   abort: AbortController,
   deps: { toImage?: ToImage; missing?: MissingTiles } = {},
 ): Promise<ImageBitmap> {
-  const { toImage = toBitmap, missing = new Set() } = deps
+  const { toImage = tileBitmap, missing = new Set() } = deps
   const { level, centre } = await finestUnder(dem, z, x, y, abort, missing)
 
   const at = coveringTile(z, x, y, level)

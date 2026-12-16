@@ -283,7 +283,7 @@ export function creditMark(doc: Document): HTMLElement {
 }
 
 /**
- * The credits, behind the library's own (i) beside the scale at every width
+ * The credits, behind the library's own (i) before the scale at every width
  * (record 0445), folded until it is pressed. OpenStreetMap's guideline lets an
  * interactive map fold its credit behind an (i), and takes one shown as the
  * app starts in place of one on the map: the welcome message, which every
@@ -296,8 +296,9 @@ export function addAttribution(map: maplibregl.Map): AttributionControl {
     compact: true,
     customAttribution: [MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION],
   })
-  // Beside the scale (#696, `map.css`), so the right of the map's foot is the
-  // map buttons'.
+  // Beside the scale (#696), and before it: the library puts a bottom control
+  // ahead of the ones there, which keeps the (i) still while the scale changes
+  // length. The right of the map's foot is the map buttons'.
   map.addControl(control, 'bottom-left')
   markOverlay(control)
   // The app's chrome (record 0147): the credits on the floating box, their
