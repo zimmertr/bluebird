@@ -1,6 +1,6 @@
 # 0428. A phone's Destinations tab lists what is added on rows, under pills for the kinds
 
-- Status: Accepted; amends [0355](0355-destinations-are-chips-with-several-areas-and-lists.md) (a phone draws rows where a desk draws chips). Amended by [0442](0442-a-phones-destinations-tab-shows-its-fields.md) (the three buttons are fields, and the tab scrolls as one)
+- Status: Accepted; amends [0355](0355-destinations-are-chips-with-several-areas-and-lists.md) (a phone draws rows where a desk draws chips). Amended by [0442](0442-a-phones-destinations-tab-shows-its-fields.md) (the three buttons are fields, and the tab scrolls as one). Amended by [0449](0449-a-phones-lists-stand-in-the-destinations-tab.md) (the lists stand in the tab, and List has no button)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on the mockup: a desk's words on the three buttons, and the Unnamed peaks checkbox left as it is ("I don't like the unnamed peaks checkbox change ,revert that")
 - Issues and PRs: #1070, PR #1085

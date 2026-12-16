@@ -409,7 +409,7 @@
   }
 }
 
-/* The slots over a phone's Analyze button (`MAP_SLOT`, record 0433): the
+/* The slots at the foot of a phone's map (`MAP_SLOT`, record 0433): the
  * compass, 3D and the locate button. The group takes the slot's place, so the
  * library's margin goes. */
 .map-slot .maplibregl-ctrl-group {

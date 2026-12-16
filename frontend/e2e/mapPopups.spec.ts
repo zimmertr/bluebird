@@ -241,6 +241,21 @@ test.describe('on a phone', () => {
       await expect(popups.getByText('Area closure: Probe Area Closure', { exact: true })).toBeVisible({ timeout: 1_500 })
     }).toPass({ timeout: 20_000 })
 
+    // With the search field holding the keyboard, a tap on the same ground
+    // only leaves the field (record 0437; TJ, 2026-12-15).
+    await popups.locator('.maplibregl-popup-close-button').tap()
+    await expect(popups).toHaveCount(0)
+    const field = page.getByRole('combobox', { name: 'Search for a place' })
+    await field.tap()
+    await expect(field).toBeFocused()
+    await page.touchscreen.tap(middle.x, middle.y + 120)
+    await expect(field).not.toBeFocused()
+    // Past the map's double tap, and long enough for a card to have opened.
+    await page.waitForTimeout(600)
+    await expect(popups).toHaveCount(0)
+    await page.touchscreen.tap(middle.x, middle.y + 120)
+    await expect(popups).toHaveCount(1)
+
     // A tap on any ground closes the open card (TJ, 2026-11-04), so the
     // first tap lands clear of it, above the card where the rows leave room
     // and under it where they do not: the card stands 8px clear of the

@@ -26,15 +26,15 @@ const padBottom = (page: Page, selector: string) =>
     .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
 
 // Every surface that keeps clear of the band, and one that must not move: the
-// Analyze button over the map before a run, the results sheet's foot after
+// locate button at the map's foot before a run, the results sheet's foot after
 // one, the Controls sheet's foot, and the controls chip at the top.
 async function foot(page: Page) {
   await page.goto(RING)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const viewport = page.viewportSize()!.height
-  const fab = page.locator('[data-tour="analyze"]')
-  await expect(fab).toBeVisible()
-  const fabGap = viewport - (await fab.boundingBox())!.y
+  const locate = page.locator('.maplibregl-ctrl-geolocate')
+  await expect(locate).toBeVisible()
+  const footGap = viewport - (await locate.boundingBox())!.y
   const chipTop = (await page.getByRole('button', { name: /^Open controls/ }).boundingBox())!.y
   await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
   await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
@@ -48,7 +48,7 @@ async function foot(page: Page) {
     .getByRole('link', { name: 'Terms' })
     .evaluate((el) => parseFloat(getComputedStyle(el.closest('div')!).paddingBottom))
   // Left open: the next reading starts from a fresh load.
-  return { fabGap, chipTop, resultsPad, controlsPad }
+  return { footGap, chipTop, resultsPad, controlsPad }
 }
 
 test.describe('the safe area on a phone', () => {
@@ -60,7 +60,7 @@ test.describe('the safe area on a phone', () => {
     const none = await foot(page)
     await reportInsets(page, IPHONE_BAND)
     const band = await foot(page)
-    expect(band.fabGap - none.fabGap).toBe(IPHONE_BAND)
+    expect(band.footGap - none.footGap).toBe(IPHONE_BAND)
     expect(band.resultsPad - none.resultsPad).toBe(IPHONE_BAND)
     expect(band.controlsPad - none.controlsPad).toBe(IPHONE_BAND)
     expect(band.chipTop).toBe(none.chipTop)

@@ -56,9 +56,8 @@ test('a click under the desk legend card reaches the map', async ({ page }, test
 })
 
 // A phone's keys are in a sheet the Legend chip opens, and the map holds no
-// legend box at all; the chip row leaves its right end empty, and a press
-// there is the map's.
-test('a phone keeps its keys in the Legend sheet, and the row\'s empty end is the map\'s', async ({ page }) => {
+// legend box at all; the gap between the rows is the map's to press.
+test('a phone keeps its keys in the Legend sheet, and the gap between the rows is the map\'s', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/?wildfires=1')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -66,17 +65,17 @@ test('a phone keeps its keys in the Legend sheet, and the row\'s empty end is th
   await expect(legend).toBeEnabled()
   await expect(page.getByText('Active wildfires')).toHaveCount(0)
 
-  // Layers is the row's last chip, after Legend (TJ, 2026-10-18), and the
-  // controls button is in the search bar (record 0433).
-  const end = await page.getByRole('button', { name: 'Layers', exact: true }).evaluate((chip) => {
-    const row = chip.parentElement!.getBoundingClientRect()
-    const right = chip.getBoundingClientRect().right
-    const x = Math.round((right + row.right) / 2)
-    const y = Math.round(row.top + row.height / 2)
-    return { free: Math.round(row.right - right), hit: !!document.elementFromPoint(x, y)?.closest('.maplibregl-canvas-container') }
+  // Analyze is the row's last member, after Legend and Layers (record 0448),
+  // and the row ends inside the map's edge.
+  const at = await page.locator('[data-tour="analyze"]').evaluate((run) => {
+    const split = run.parentElement!.getBoundingClientRect()
+    const x = Math.round(split.left + split.width / 2)
+    // Half of the 12px over the row.
+    const y = Math.round(split.top - 6)
+    return { right: split.right, hit: !!document.elementFromPoint(x, y)?.closest('.maplibregl-canvas-container') }
   })
-  expect(end.free).toBeGreaterThan(10)
-  expect(end.hit).toBe(true)
+  expect(at.right).toBeLessThanOrEqual(360 - 12 + 0.5)
+  expect(at.hit).toBe(true)
 
   await legend.click()
   const sheet = page.getByRole('dialog', { name: 'Legend' })

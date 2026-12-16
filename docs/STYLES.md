@@ -60,7 +60,9 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `BUTTON_SECONDARY` | Secondary action beside something else |
 | `BUTTON_ACCENT` | Leading action in a pair: Done button in draw mode |
 | `DESTINATION_ADD` | The Destinations section's three add buttons, `List`, `Area` and `Coordinates`: one row in one face, the two short ones sharing the room and `Coordinates` at its own width (record [0380](architectural-decision-records/0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md)), `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states. `pair` is Done and Cancel in their place while an area is drawn, two halves of the same width (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
-| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone. Each way to add is a field under its name (`fields`, `label`, `list`): the lists, an area, and the coordinates box, which grows into the height left (`coordinates`, `COORD_BOX.frame`). Everything added stands on a 36px row in one box between them, and the tab scrolls as one; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on (records [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md) and [0442](architectural-decision-records/0442-a-phones-destinations-tab-shows-its-fields.md)) |
+| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone: a desk's line and its **Area** and **Coordinates** buttons, the kinds, then everything added on a 36px row in one box, and the ready-made lists under it all (`BROWSE_IN_PLACE`). The tab scrolls as one; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on (records [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md) and [0449](architectural-decision-records/0449-a-phones-lists-stand-in-the-destinations-tab.md)) |
+| `MENU_BROWSE` / `BROWSE_IN_PLACE` | The ready-made lists, searched and browsed by region: the rows of a desk's **List** menu, and the same rows in place in a phone's tab, 36px tall in a field's frame with a checkbox each and the search box stuck to the tab's top |
+| `SHEET_PAGE` | A menu opened inside a phone's Controls sheet, as a page over its tabs and panel: the title behind a back arrow on the head band where the tabs stood, with Done where it was (record [0450](architectural-decision-records/0450-a-menu-in-the-controls-sheet-is-a-page-of-it.md)) |
 | `AREA_NAME_FIELD` | An area's name, typed while the area is open for editing: the panel's text field across the section's width over Done and Cancel (record 0384) |
 | `DESTINATION_FIELD` | The field every destination added stands in as a `CHIP`: a field's edge and fill around the chips and, at a desk, the search under them, its edge lit while the search has the keyboard; `text` is a chip's name that does nothing when pressed, a list's (record 0355); `clear` is `Clear all` on the section's heading row, the results bar's text action; `frameEditing`, `editor`, `editorAfterChips` and `editorHead` hold the coordinates box in the frame under the chips, named over it with its × (record 0380) |
 | `ACTION_GROUP` / `ACTION_ITEM` | The results bar's Columns, Models, Removed and Download CSV as one group in the mode switch's look: the same bordered well, the same half and height, the same idle fill, a divider between each two, and a 6px inset so a glyph alone is 28px wide and passes target spacing on a fine pointer. They were underlined links, then ghost buttons that wrapped to three rows on a phone. Under a finger each is 44 wide and 32 tall, and presses 44 (`BAR_PRESS`) |
@@ -144,7 +146,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `STATUS.info` | Neutral fact about the data |
 | `MESSAGE_MARK` | A message's mark in its kind's ink, before its words in the list and on the Analyze split's count: `STATUS`'s three inks, and the accent's ink for a change since the last analysis; also the arrival's swell and ring |
 | `MESSAGE_LIST` | The list the Analyze split's count opens, as the Layers menu is built: a 340px card at a desk, a sheet on a phone, a heading per group, a rule between groups and none between the rows of one (record 0378), and each row a mark, the words and the dismiss × (absent from a blocker's row) |
-| `ANALYZE_SPLIT` | Analyze and the message count as one split under one outline: a chip at the end of a desk's chip row, a 56px floating button on a phone; the run half in the accent fill under its white label (record 0368), reading `Try again` after a failed run (record 0169), and the count half lit as a trigger while its list is out. Both halves are edged in the run half's fill, greyed with it, so neither looks smaller (record [0426](architectural-decision-records/0426-a-two-part-button-wears-one-edge.md)) |
+| `ANALYZE_SPLIT` | Analyze and the message count as one split under one outline: a chip at the end of the map's chip row, 32px tall at a desk and 40px on a phone (record [0448](architectural-decision-records/0448-a-phones-analyze-ends-the-chip-row.md)); the run half in the accent fill under its white label (record 0368), reading `Try again` after a failed run (record 0169), and the count half lit as a trigger while its list is out. Both halves are edged in the run half's fill, greyed with it, so neither looks smaller (record [0426](architectural-decision-records/0426-a-two-part-button-wears-one-edge.md)) |
 
 **Spacing and sizing**
 
@@ -152,7 +154,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 |---|---|
 | `RADIUS.control` | Form controls, small buttons, inline chips |
 | `RADIUS.surface` | Floating cards, dropdowns |
-| `RADIUS.pill` | Pills, dots, spinners, progress bars, and everything that stands on the map and presses: the chips, the map buttons, the search pill, a phone's floating Analyze. The three roles are the whole scale (record [0399](architectural-decision-records/0399-one-radius-scale.md)) |
+| `RADIUS.pill` | Pills, dots, spinners, progress bars, and everything that stands on the map and presses: the chips, the map buttons, the search pill, Analyze. The three roles are the whole scale (record [0399](architectural-decision-records/0399-one-radius-scale.md)) |
 | `TAP.action` | Button-shaped tap target: 32px tall and 44 wide on coarse pointers (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
 | `TAP.row` | Left-aligned tap target: 32px height on coarse pointers |
 | `TAP.height` | Height-only tap target for already-laid-out content. All three read their 32px from `--tap`, which `CONTROLS_SHEET.dense` sets to 24px for a phone's Forecast and Metrics tabs, whose rows stay 32px apart (record [0430](architectural-decision-records/0430-a-phones-forecast-and-metrics-tabs-are-dense.md)) |
@@ -163,7 +165,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `MAP_CHIP_MENU` | Where a chip's menu stands at a desk: a whole card from the chip's left edge, 4px under it, at its own `CHIP_CARD_W` width. That is closer than the 8px between the pill and the chip row, so the card reads as its chip's menu and not as another row. Not joined: the chip keeps its pill and is lit while the card is out. The caller picks the surface: `SURFACE_CHIP_CARD.menu` for the Layers menu, `.key` for the legend card. Every other desk menu copies this card |
 | `TRIGGER_STATE` | Every state a trigger has, in one string every shape ends in: `ACCENT.hoverText`, the accent fill, ink and edge while open, `DISABLED` and `FOCUS_RING`. No focus edge and no pressed fill (record [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)) |
 | `MENU_TRIGGER` | The trigger shapes, on purpose: `chip` for a pill on the map, `field` for a field in the panel or over the chart, `bar` for a button in the results bar's group, and `tile` for Search by list, which wears `DESTINATION_ADD.tile` beside Search by area (record 0355). Each is a surface, a size and a resting ink ending in `TRIGGER_STATE`, so they differ in nothing a pointer, a keyboard or an open menu can see (record [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)). `MenuButton` in `components/Menu.tsx` is the only wearer |
-| `MENU_CHEVRON` | Where each shape's chevron stands: `IconChevron` after the label, down while the menu is shut and up while it is open. The chip's is pulled 4px into its padding and the bar button's 2px, so each sits as far from the right edge as the label does from the left; the field's stands at the right of the room the field reserves. Each takes its trigger's ink. A phone's chips and bar buttons have none, because their sheets rise from below |
+| `MENU_CHEVRON` | Where each shape's chevron stands: `IconChevron` after the label, down while the menu is shut and up while it is open. The chip's is pulled 4px into its padding and the bar button's 2px, so each sits as far from the right edge as the label does from the left; the field's stands at the right of the room the field reserves. Each takes its trigger's ink. A phone's chips and bar buttons have none, because their sheets rise from below, and a field in the Controls sheet points right, at the page it opens (record [0450](architectural-decision-records/0450-a-menu-in-the-controls-sheet-is-a-page-of-it.md)) |
 | `MENU` | The parts of the one menu: `card` (the chip card's `menu` surface on `LAYER.popover`), `foot` (a foot ruled off by `SURFACE_DIVIDER`; a menu has no header, its trigger names it, record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)), `list` (the scrolling rows on `SCROLL_BARS`), `row` and `option` (the Layers menu's 10px inset, `option` adding the control size and the touch row for a list you pick from), `cardRow` (a Layers row's inset, pulled out so its fill starts where a list row's does, 20px apart like every menu's rows), `active` (the raised fill under the pointer or the keyboard), `hover` (the same fill on every enabled checkbox row), `current` (the value a field shows, in semibold, with no check mark), `description` (the sentence under a row's name that says what the row is, italic at the 11px step in the caption's soft ink in every menu, 5.56:1 on the dark card and 8.91:1 on the light: a model's summary and a coordinate list's description alike, record [0283](architectural-decision-records/0283-a-menu-rows-description-is-italic.md)) and `heading` (a word over a group of rows, read and never pressed: the caption step in semibold, sentence case, 5.56:1 dark and 8.91:1 light on the card; the Layers menu's Base map, Hazards and Forecast, record [0249](architectural-decision-records/0249-layers-in-three-groups.md)) |
 | `MENU_GROUP` | A group of the Layers menu's rows under its `MENU.heading` (record [0249](architectural-decision-records/0249-layers-in-three-groups.md)). At a desk `card` sets each group 6px under the one over it, the first none, and `cardHeading` keeps 2px under the heading, the gap a row keeps, with no rule. On a phone's sheet `sheet` draws the sheet's own rule between the heading and each row, `sheetHeading` stands 6px under the rule over it and 2px over the next, 25px tall to a row's 33, and `sheetRow` is a row's 32px |
 | `MENU_BROWSE` | The parts of the menu a reader searches and browses, the Search by list menu's (#848, record [0281](architectural-decision-records/0281-coordinate-lists-in-a-manifest-and-a-browsing-menu.md)): `top` (the strip the search box stands in, over a hairline), `input` (the search box, `FIELD` at the Coordinate list field's inset, so 28px at a desk and 32 on touch), `heading` (`MENU.heading` at a row's inset, over the starred rows and a search's matches), `region` (a region's heading, which is pressed: the control type in semibold with the fold mark and its list count), `fold` (the fold mark's faint ink), `count` (a list or peak count in the caption's ink and tabular figures, 12px because it stands inside a pressed row), `nest` (what stands under a heading, 8px in at each level: the headings under it, then its rows, #892), `row` (one list: star, name and count, info button, with the raised fill under the pointer), `pick` (the name and count, the press that picks), `mark` (the star and the info button: a 14px glyph in a box 22px wide, 32 under a finger), `markOff` and `markOn` (the faint glyph, and the accent ink a starred star and an open info button hold; two roles because two colour utilities on one element resolve by stylesheet order), `description` (what a list is, under its row: `MENU.description`, wrapping, set in 22px under the name), `empty` (the line a search with no match leaves) and `other` (`Custom coordinates`, an option under the rule) |
@@ -210,6 +212,7 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `LAYER.mapControls` | The map's top-left cluster and what it opens: over the sheet and the map chrome the Layers popover hangs across |
 | `LAYER.overlay` | Analysis overlay card |
 | `LAYER.scrim` | The Controls sheet's dim: over the map, its chrome and the results sheet |
+| `LAYER.liveRows` | The map's rows while a phone's Controls sheet is up: over its dim, under the sheet (record [0448](architectural-decision-records/0448-a-phones-analyze-ends-the-chip-row.md)) |
 | `LAYER.drawer` | The panel: a phone's Controls sheet |
 | `LAYER.popover` | Every menu `Menu.tsx` draws, and every phone bottom sheet (above the panel, below modal) |
 | `LAYER.modal` | Modal dialogs |
@@ -460,7 +463,7 @@ button against the panel's in a browser. Record: [0163](architectural-decision-r
 | The legend is one box, in the Layers menu's order | `styles.test.ts` | One `SURFACE_CHIP_CARD.key` in the block, every section built by `legendSection`, and the sections written in the menu's order with the metric key first and no sort |
 | A tick on a strip clears AA | `styles.test.ts` | `RAMP_INK` pins three measurements: white and slate-900 straight onto the ramps, which both fail, and slate-200 on the scrim, which is the one that passes |
 | The chip cards hang one way, the legend at its width and the Layers menu at its content's | `styles.test.ts`, `checks/styles.js` | `MAP_CHIP_MENU` and `CHIP_CARD_W.key` worn once by the legend card, `MAP_CHIP_MENU` and `CHIP_CARD_W.menu` once by the Layers menu; `style-map-chrome` fails a width, offset or chip height spelled beside the roles |
-| The map's rows, a phone's sheets and its Analyze button are built from one sum, and every target is 32 on a finger, 44 around the chips | `styles.test.ts` | `MAP_ROWS`' 88px at a desk and 104px on a phone and every anchor under it, the chips', pill's and locate button's hit areas, `ANALYZE_SPLIT`'s 56px on a phone and 32px chip at a desk, its reserved width, `BOTTOM_SHEET`'s 32px rows, the chips at the control size, `SAFE_AREA` under every sheet, `CONTROLS_SHEET` and the sticky Name column |
+| The map's rows and a phone's sheets are built from one sum, and every target is 32 on a finger, 44 around the chips | `styles.test.ts` | `MAP_ROWS`' 88px at a desk and 104px on a phone and every anchor under it, the chips', pill's and locate button's hit areas, `ANALYZE_SPLIT`'s 40px on a phone and 32px at a desk, its reserved width, `BOTTOM_SHEET`'s 32px rows, the chips at the control size, `SAFE_AREA` under every sheet, `CONTROLS_SHEET` and the sticky Name column |
 | The control column is derived, not chosen | `styles.test.ts` | `CONTROL_W` equals two `METRIC_BOX_W` plus the grid gap; the picker, chart-select, metric-label and segment-half budgets are summed from measured words |
 | No bottom offset is spelled in a component | `checks/app.js` | Ban `bottom-*` in `App.tsx`, `MapLegend.tsx` and `TimelineTransport.tsx`, and `justify-end` / auto margins on the legend card |
 | The accent ratios are pinned | `styles.test.ts` | 4.56, 3.20, 3.04, 3.91 and the 4.02 hover are literals a change must re-measure, and in light 4.56, 4.06, 3.54, 3.17, 4.56 and the 6.45 hover |
@@ -765,8 +768,8 @@ The mode switch wears `SEGMENT_FLUID`, not `SEGMENT`: the panel's segment role b
 
 ### Map chrome
 
-The map carries two rows across its top at both widths, and a phone's map has
-Analyze and the map's own buttons at its foot
+The map carries two rows across its top at both widths, and one line of the
+(i), the scale and the map's own buttons at its foot
 (`MAP_ROWS`, `MAP_PILL`, `MAP_ROUND_BUTTON`, `MAP_CHIP`, `ANALYZE_SPLIT` in `styles.ts`).
 The rows are four numbers, the map's 12px inset, the first row, 12px
 between and the chip row. Each row is 32px at a desk and 40px on a phone, so
@@ -789,15 +792,16 @@ card's width, and the rest of the map's top is the map's. A phone's pill runs
 the width of the map. The map's buttons stand in its bottom-right corner instead, as
 Google Maps stands its own (`MAP_CORNER`): the compass, 3D, the locate button
 and the zoom pair, 12px in, 6px apart and 10px up. The column yields the gaps
-between its buttons to the map. The scale stands at the map's other corner with
-the credits' (i) beside it, at both widths (`MAP_CREDIT`, below; record
-[0445](architectural-decision-records/0445-a-desks-credits-fold-behind-the-i.md)),
-its foot level with the column's (`e2e/deskCorner.spec.ts`), and a desk's
+between its buttons to the map. The credits' (i) stands at the map's
+other corner with the scale 8px after it, at both widths (`MAP_CREDIT`, below;
+record [0445](architectural-decision-records/0445-a-desks-credits-fold-behind-the-i.md)),
+so a zoom that changes the scale's length leaves the (i) where it was. The
+line's foot is level with the column's (`e2e/deskCorner.spec.ts`), and a desk's
 controls card and legend stop 12px over it. The zoom pair is one
 capsule (`MAP_ZOOM_PAIR`), whose halves light their glyph in the accent under
 the pointer, as every map button does (record
-[0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)). The chip row holds Legend and then Layers at both
-widths, so the legend card, open by default, hangs over the map's left edge. Their menus open as whole cards 4px under
+[0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)). The chip row holds Legend, Layers and then
+Analyze at both widths, so the legend card, open by default, hangs over the map's left edge. Their menus open as whole cards 4px under
 the chip (`MAP_CHIP_MENU`), each chip carrying a chevron that points down while
 its card is shut and up while it is open (`MENU_CHEVRON.chip`). A phone's chips
 carry none, because a sheet rises from below. The two cards wear one surface,
@@ -820,21 +824,16 @@ either side (`MAP_PILL_FIELD`). A touch screen at a desk's width sees 32 and
 presses 44. Each is the role's, never a `touch:` utility at a
 call site.
 
-Analyze is Material's extended floating action button: 56px tall, 16px off
-the right edge and off whatever it stands on, a pill like every other control
-on the map, where Material's 16px corner was the one radius off the app's
-three roles (record
-[0399](architectural-decision-records/0399-one-radius-scale.md)), the call to
-action's type on the accent fill (`ANALYZE_SPLIT.fab`, `runFab`), with the
-message count as its second half when there is one. Its three words (`Analyze`,
-`Analyzing…`, `Try again`; record 0169) stand in one grid cell, so it is as
-wide as the widest. Measured 2026-10-14 in the Playwright
-image's Chromium at 360, 390 and 430 wide: the button 120.1px, `Analyze` 52.9
-and `Analyzing…` 80.1. A press
-shows by `MAP_FAB_PRESSED`, Material's pressed state: a state layer of the
-label's white at 12% and the shadow a step lower while held, on either
-pointer, and never a grey after a run.
-Record: [0135](architectural-decision-records/0135-phone-opens-on-the-map.md)
+Analyze ends the chip row at both widths, a pill as tall as the chips beside
+it, in semibold on the accent fill (`ANALYZE_SPLIT`), with the message count as
+its second half when there is one. Its three words (`Analyze`, `Analyzing…`,
+`Try again`; record 0169) stand in one grid cell, so it is as wide as the
+widest. A press shows by a state layer of the label's white at 12% while it is
+held (`RUN_PRESSED`), on either pointer, and never a grey after a run. While a
+phone's Controls sheet is up the rows stand over its dim (`LAYER.liveRows`), so
+Analyze, its count and the search take a press, and Legend and Layers are drawn
+at the dim's 60% and pass theirs to it (`MAP_ROWS.chipsUnderSheet`).
+Record: [0448](architectural-decision-records/0448-a-phones-analyze-ends-the-chip-row.md)
 
 The chart's pickers stand in one row above the panels at a desk, 8px apart;
 on a phone each stands over its own panel's top left (`CHART_PICKER.bar`)
@@ -874,10 +873,10 @@ and [0447](architectural-decision-records/0447-a-phones-map-buttons-are-40px.md)
 each by `map/controls.ts` because the library makes the markup, and a desk's
 zoom pair the same chrome joined (`MAP_ZOOM_PAIR`). A desk stands them in its
 corner (`MAP_CORNER`). A phone stands the compass, 3D and the locate button in a
-column over Analyze (`MAP_SLOT`), in the same order and 12px apart, 16px in
-from the edge as Analyze is. The column rides the results sheet with it, stands
-on the player while that is up, and goes where a sheet dragged high leaves no
-room for it (`mapButtonsFit`). Its zoom pair stays hidden in the library's
+column at the map's bottom right too (`MAP_SLOT`), in the same order and 12px
+apart, 12px in, with its foot on the scale's line. The column rides the results
+sheet with the (i) and the scale, stands on the player while that is up, and
+goes where a sheet dragged high leaves no room for it (`mapButtonsFit`). Its zoom pair stays hidden in the library's
 corner. While the map is north-up and flat the compass is disabled: greyed by
 `DISABLED` at a desk, so the column keeps one shape, and gone on a phone, where
 it tops the column (record [0433](architectural-decision-records/0433-a-phones-map-buttons-stand-over-analyze.md)). The 3D button (#799) is the one map button the
@@ -890,8 +889,8 @@ both themes). The credits' (i) is the same dark
 round button at the library's 24px (`MAP_CREDIT.button`), and it opens a card
 (`MAP_CREDIT.card`): the logo and the name on the cards' head band
 (`CARD_HEAD_BAND`), then one credit a line, 26px each. It hides the
-(i) and the scale while it is open, and stands where they did: at a desk in the
-corner, on a phone beside Analyze, or over it on a map under 412px wide. A press outside it, Escape or a drag of the
+(i) and the scale while it is open, and stands where they did, over the player
+on a phone while that is up. A press outside it, Escape or a drag of the
 map shuts it (record [0432](architectural-decision-records/0432-the-credits-read-as-one-set.md)). The compass needle is redrawn rather than inverted,
 red-500 north and slate-50 south edged in slate-600, its north in the accent
 under the pointer, and the (i)'s glyph is centred on its button's whole box. The scale bar is a ruler on the map, not a
@@ -913,11 +912,8 @@ the same outline, a count half carries the worst message's mark
 (`MESSAGE_MARK`) and the count, and is not drawn while there is nothing to
 count. A press on it, or on the run half while a blocker greys it
 (`BLOCKED`), opens the messages as a sheet headed Messages
-(`MESSAGE_LIST.sheet`); at a desk the same split, a chip at the end of the
-Legend and Layers row, opens them as a card under itself
-(`MESSAGE_LIST.card`). The split stands 16px over the results sheet's edge,
-and the scale and the (i) on its row, each with its bottom on the split's
-bottom edge.
+(`MESSAGE_LIST.sheet`) on a phone, and at a desk as a card under itself
+(`MESSAGE_LIST.card`).
 Record: [0208](architectural-decision-records/0208-analyze-button-counts-the-messages.md)
 Record: [0377](architectural-decision-records/0377-analyze-is-a-split-on-the-map-and-the-messages-a-menu.md)
 
@@ -943,8 +939,8 @@ under half the map, so a phone held sideways opens it at half the screen
 rather than as a strip (record
 [0292](architectural-decision-records/0292-controls-sheet-opens-at-half-the-map-at-least.md)). Its dim
 stands one layer under its card (`scrim` on `LAYER.scrim`). It pushes nothing.
-The button, the scale and the (i) stay where they stood under the dim, as
-under every phone sheet. The controls button is lit while the sheet is up, its
+The scale, the (i) and the map's buttons stay where they stood under the dim, as
+under every phone sheet, and the map's rows stand over it (`LAYER.liveRows`). The controls button is lit while the sheet is up, its
 words white on the accent fill. The sheet carries no messages and no count. Its
 foot holds the document links and the theme button under every tab
 (`CONTROLS_SHEET.foot`).
@@ -968,7 +964,7 @@ scrolled to. The Controls sheet ends in a foot, so the foot takes the band
 (`CONTROLS_SHEET.foot`). 0 on a desk.
 Record: [0145](architectural-decision-records/0145-safe-area-bottom.md), [0152](architectural-decision-records/0152-sheets-end-above-the-home-indicator.md)
 
-A phone's map rows and its Analyze button stand above a resting results
+A phone's map rows and its map buttons stand above a resting results
 sheet (`LAYER.mapControls`). For a whole drag and at full screen the sheet
 takes `LAYER.sheetRaised`, one step over them and under the analysis overlay,
 so it slides over them; at full screen they are `inert` under it.
@@ -1387,8 +1383,8 @@ At a desk the chart's metric and each Metrics row's aggregate are menus. A
 native select opens the platform's own list, which no stylesheet reaches. The
 arrow keys, Enter, Space and Escape work as on a select, and the keyboard
 returns to the field when the list closes. On a phone the same menu opens as a
-bottom sheet headed by the field's name, as the model list does; the app has
-no native select.
+bottom sheet headed by the field's name, or inside the Controls sheet as a page
+of it, as the model list does; the app has no native select.
 Record: [0201](architectural-decision-records/0201-one-menu-for-every-trigger.md) Record: [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)
 
 The Layers chip's card is where the one menu came from. Squaring a 32px pill's
@@ -1401,10 +1397,12 @@ Record: [0174](architectural-decision-records/0174-desk-map-rows.md)
 On a phone every menu is a sheet instead (`BottomSheet`, `BOTTOM_SHEET`): a
 card from the bottom edge over a dimmed map, with a grip, its heading and
 Done, and rows a finger's 32px tall with a rule between them (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)). Layers and
-Legend from the chip row, the model list from the Controls
-sheet, and Columns, Models and Removed from the results bar open in it. The
-model list is `Menu`'s rows in a sheet (`sheet`), so it is written once for
-both widths. The Legend sheet dims nothing and takes no press from the map
+Legend from the chip row, Messages from Analyze's count, and Columns, Models and
+Removed from the results bar open in it. A menu opened inside the Controls sheet
+is a page of that sheet instead (`SHEET_PAGE`): its title and a back arrow where
+the tabs stood, the sheet at the height it had (record
+[0450](architectural-decision-records/0450-a-menu-in-the-controls-sheet-is-a-page-of-it.md)). Either way the rows are
+`Menu`'s, written once for both widths. The Legend sheet dims nothing and takes no press from the map
 (`besideMap`), and its title row wears the cards' head band, as its card at a
 desk does (record [0431](architectural-decision-records/0431-a-phones-legend-leaves-the-map-usable.md)). The Controls sheet is the same sheet, kept
 mounted (above). The dim covers the whole screen, the search row and the chips

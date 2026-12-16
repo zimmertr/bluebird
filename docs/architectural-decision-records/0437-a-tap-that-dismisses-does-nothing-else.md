@@ -15,6 +15,7 @@ The search results, the phone's credits, the Layers card and every menu shut on 
 
 - A press on the map that shuts one of these does only that (`spendPress` in `utils/spentPress.ts`). The next tap is the map's.
 - It holds at a desk and on a phone alike.
+- The search field counts while it has the keyboard, with or without results under it: a press on the map leaves the field and opens no card (TJ, 2026-12-15).
 - A press on a button keeps its click, so going from one menu to the next is still one press.
 - The legend stays open under a tap on the map. It is opened to be read beside the map, so nothing dismisses it but its own button.
 

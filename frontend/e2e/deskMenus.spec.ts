@@ -321,18 +321,31 @@ test('every trigger lights the one way while open and rests as it was after', as
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the model list opens as a bottom sheet, and the calendar stands in the tab', async ({ page }) => {
+  // Record 0450: a menu inside the Controls sheet is a page of that sheet,
+  // not a second sheet over it, and its title goes back to the tab.
+  test('the model list opens as a page of the sheet, and the calendar stands in the tab', async ({ page }) => {
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: /^Open controls/ }).tap()
     await page.getByRole('tab', { name: 'Forecast' }).tap()
 
+    const tab = page.getByRole('tab', { name: 'Forecast' })
+    const sheetTop = async () => Math.round((await page.locator('[role="dialog"]').first().boundingBox())!.y)
+    await expect.poll(sheetTop).toBe(194)
     await page.getByRole('button', { name: /^Forecast model:/ }).tap()
     const models = page.getByRole('dialog', { name: 'Model' })
     await expect(models.getByRole('listbox', { name: 'Forecast model' })).toBeVisible()
     await expect(card(page)).toHaveCount(0)
-    await models.getByRole('button', { name: 'Done' }).tap()
+    // It takes the tabs' place, in a sheet that stays where it was.
+    const over = await tab.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[role="dialog"]')?.querySelector('h2')?.textContent
+    })
+    expect(over).toBe('Model')
+    expect(await sheetTop()).toBe(194)
+    await models.getByRole('button', { name: 'Model', exact: true }).tap()
     await expect(models).toHaveCount(0)
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
 
     // The month is there under Current, and a day pressed on it chooses
     // Dates (record 0429).
@@ -347,10 +360,9 @@ test.describe('on a phone', () => {
     await expect(card(page)).toHaveCount(0)
   })
 
-  // The chart's metric and the aggregates open the one menu's sheet as the
-  // model list does, headed by the field's name (record 0252): a phone has no
-  // native select.
-  test('the chart metric and an aggregate open as bottom sheets too', async ({ page }) => {
+  // The aggregates open the same way, headed by the field's name (record
+  // 0252): a phone has no native select.
+  test('an aggregate opens as a page of the sheet too', async ({ page }) => {
     await page.goto(`/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await expect(page.locator('select')).toHaveCount(0)

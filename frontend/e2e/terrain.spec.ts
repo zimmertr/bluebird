@@ -217,11 +217,11 @@ test('a link carrying terrain and no camera opens tilted, with the button presse
 })
 
 // On a phone the 3D button stands over the locate button, the same round
-// button 12px from it, and the two over Analyze on its right edge (record
-// 0433). The pill runs the map's width, with the controls button in its left
+// button 12px from it, with its foot on the scale's line (records 0433 and
+// 0448). The pill runs the map's width, with the controls button in its left
 // end, and still holds its placeholder whole at the narrowest phone.
 for (const width of [360, 390]) {
-  test(`a phone stands the 3D and locate buttons over Analyze at ${width} px`, async ({ page }) => {
+  test(`a phone stands the 3D and locate buttons at the map's foot at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/?view=-121.76,46.853,11')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -239,7 +239,7 @@ for (const width of [360, 390]) {
         field: input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
         words: ctx.measureText(input.placeholder).width,
         controls: box(document.querySelector('button[aria-label^="Open controls"]')!).toJSON(),
-        fab: box(document.querySelector('[data-tour="analyze"]')!.parentElement!).toJSON(),
+        scale: box(document.querySelector('.maplibregl-ctrl-scale')!).toJSON(),
       }
     })
     test.info().annotations.push({ type: `search row ${width} px`, description: JSON.stringify(at) })
@@ -247,8 +247,8 @@ for (const width of [360, 390]) {
     expect(at.terrain.height).toBe(at.locate.height)
     expect(at.terrain.left).toBe(at.locate.left)
     expect(Math.round(at.locate.top - at.terrain.bottom)).toBe(12)
-    expect(Math.round(at.fab.top - at.locate.bottom)).toBe(12)
-    expect(Math.round(at.locate.right)).toBe(width - 16)
+    expect(Math.abs(at.scale.bottom - at.locate.bottom)).toBeLessThanOrEqual(1)
+    expect(Math.round(at.locate.right)).toBe(width - 12)
     // The pill from edge to edge, 12px in, the controls in its left end.
     expect([Math.round(at.pill.left), Math.round(at.pill.right)]).toEqual([12, width - 12])
     expect(Math.round(at.controls.left - at.pill.left)).toBeLessThanOrEqual(1)

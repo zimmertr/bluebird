@@ -18,6 +18,10 @@ Record 0250 gave the four Base map rows a slider and left the rest at a fixed st
 - A row greyed for being out of view greys its slider with it.
 - The levels are kept with the others in this browser, under the same stored key, and ride no link (record [0285](0285-link-carries-no-browser-habit.md)).
 
+## Evidence
+
+In Firefox the cloud looked solid at 50% and at 100% alike (TJ, 2026-12-15). The slider worked. Firefox hands `createImageBitmap` an `ImageData`'s colours without multiplying them by their alpha, where Chromium and WebKit multiply, so the map added the cloud's colour at full strength and took only the alpha from the slider: ground of 229, 239, 214 came out white at 25%. The tiles now ask for `premultiplyAlpha: 'premultiply'`, and the three engines agree (Playwright 1.65.2's builds, 2026-12-15). Radar and snow arrive as PNGs, which all three multiply.
+
 ## Alternatives rejected
 
 - Sliders on the hazards too. Their fills are light already, and a reader who turned a fire down to nothing would have a map that hides a danger while its box is checked.

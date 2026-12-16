@@ -3,12 +3,10 @@ import type { Page } from '@playwright/test'
 
 // On a phone the Controls sheet opens the way Legend and Layers do (TJ,
 // 2026-10-21; record 0207): a modal sheet over the dimmed map that pushes
-// nothing. The Analyze button, the scale and the (i) stand where they stood,
-// under the dim and out of reach. A cue that arrives while a control changes
-// goes to the count beside Analyze (record 0377), which is under the dim too, so it reads once the sheet closes: the band that used to carry it
-// on the sheet's edge is gone. Every sheet leaves the button the same way:
-// mounted where it stands, and kept from a press by the sheet's dim and
-// modality alone.
+// nothing. The scale, the (i) and the map's buttons stand where they stood,
+// under the dim and out of reach. The search bar and Analyze stand over it
+// (record 0448), so a run and its messages take one press from inside the
+// controls. The Layers sheet dims Analyze with the rest.
 
 const RING = '/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55'
 
@@ -38,11 +36,11 @@ async function geometry(page: Page) {
     // What stands over the button's middle: a sheet's card, or the dim.
     const over = topAt(fab)
     const fabUnder = !over || fab?.contains(over) ? null : over.closest('[role="dialog"]') ? 'card' : 'dim'
-    // The split stands at the right edge, and grows to the left when its
-    // count half arrives, so it is placed by its right, top and bottom.
+    // The split ends the chip row, and grows to the right when its count
+    // half arrives, so it is placed by its left, top and bottom.
     const shell = box(fab?.parentElement ?? null)
     return {
-      fab: shell && { top: shell.top, bottom: shell.bottom, right: shell.right },
+      fab: shell && { top: shell.top, bottom: shell.bottom, left: shell.left },
       scale: box(document.querySelector('.maplibregl-ctrl-scale')),
       info: box(document.querySelector('.maplibregl-ctrl-attrib-button')),
       fabTakesPress: hit(fab),
@@ -58,7 +56,7 @@ for (const [width, height] of [
   test.describe(`at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
-    test('the Controls sheet opens over the dim, moves nothing under it, and leaves the cue to the count', async ({ page }) => {
+    test('the Controls sheet opens over the dim, moves nothing under it, and leaves Analyze and its count in reach', async ({ page }) => {
       await page.goto(RING)
       await expect(page.locator('.maplibregl-canvas')).toBeVisible()
       await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
@@ -90,26 +88,53 @@ for (const [width, height] of [
       expect(open.fab).toEqual(shut.fab)
       expect(open.scale).toEqual(shut.scale)
       expect(open.info).toEqual(shut.info)
-      // Analyze takes no press: the sheet or its dim stands over it. The
-      // button itself is as it was, neither inert nor greyed.
-      expect(open.fabTakesPress).toBe(false)
-      await expect(fab).not.toHaveAttribute('inert')
+      // Analyze takes a press over the dim, and the chips beside it do not:
+      // a finger on Layers lands on the dim.
+      expect(open.fabTakesPress).toBe(true)
       await expect(fab).toBeEnabled()
+      const onLayers = await page.getByRole('button', { name: 'Layers', exact: true, includeHidden: true }).evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+      })
+      expect(onLayers).toBe(false)
 
-      // A press on the dim closes it, as Done does, and the button is back
-      // in reach with the count beside it; a tap on the count opens the
-      // messages as a sheet holding the cue under its label.
-      await page.touchscreen.tap(width / 2, 30)
-      await expect(sheet).toHaveAttribute('inert', '')
-      await expect.poll(async () => (await geometry(page)).fabTakesPress).toBe(true)
-      const back = await geometry(page)
-      expect(back.fab).toEqual(shut.fab)
+      // A tap on the count opens the messages over the controls, holding the
+      // cue under its label, and Done gives the controls back.
       await countHalf.tap()
       const messages = page.getByRole('dialog', { name: 'Messages' })
       await expect(messages).toBeVisible()
       await expect(messages.getByText(CUE_LABEL)).toBeVisible()
       await messages.getByRole('button', { name: 'Done' }).tap()
       await expect(messages).toHaveCount(0)
+      await expect(sheet).not.toHaveAttribute('inert')
+
+      // A press on the dim closes the sheet, as Done does: on the strip of
+      // map between the rows and the sheet.
+      await page.touchscreen.tap(width / 2, 150)
+      await expect(sheet).toHaveAttribute('inert', '')
+
+      // With the sheet up again, one press runs what it says, and the run
+      // shuts it.
+      await page.getByRole('button', { name: /^Open controls/ }).tap()
+      await expect(sheet).not.toHaveAttribute('inert')
+      await fab.tap()
+      await expect(sheet).toHaveAttribute('inert', '')
+      await expect(page.locator('[role="status"]', { hasText: CUE })).toHaveCount(0)
+    })
+
+    // The search field is in reach over the sheet too, and takes the sheet
+    // down as it takes the keyboard: its list would hang over it.
+    test('the search field shuts the Controls sheet as it takes the keyboard', async ({ page }) => {
+      await page.goto(RING)
+      await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+      await page.getByRole('button', { name: /^Open controls/ }).tap()
+      const sheet = page.getByRole('dialog', { name: 'Controls', includeHidden: true })
+      await expect(sheet).not.toHaveAttribute('inert')
+      const field = page.getByRole('combobox', { name: 'Search for a place', includeHidden: true })
+      const at = (await field.boundingBox())!
+      await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2)
+      await expect(sheet).toHaveAttribute('inert', '')
+      await expect(field).toBeFocused()
     })
 
     // A menu sheet follows the same rule (TJ, 2026-10-21): the button stays

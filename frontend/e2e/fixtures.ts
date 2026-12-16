@@ -393,9 +393,9 @@ export async function foldSection(page: Page, name: 'Destinations' | 'Forecast' 
 // The chip a finished area stands as, `Area 1` then `~453 km²` (record 0355, PR 1048).
 export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} ~`) })
 
-// Starts an area: a desk's button, or a phone's under its `Area` (record 0442).
+// Starts an area, from the same button at both widths (record 0449).
 export const startArea = (page: Page) =>
-  page.getByRole('button', { name: /^(Search by area|Area Draw on the map)/ }).click()
+  page.getByRole('button', { name: /^Search by area/ }).click()
 
 // A new area's three points, not yet Done.
 export async function startRing(page: Page) {

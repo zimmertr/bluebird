@@ -507,8 +507,8 @@ test('a link to /tutorial opens the tour on a phone, and the keys walk it', asyn
 test.describe('on a phone with a report', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  // #696: the Analyze step lights the floating button 8px out on every side,
-  // its corners the button's 16px plus that pad (record 0151); the Results
+  // #696: the Analyze step lights the split 8px out on every side, its
+  // corners the button's own plus that pad (record 0151); the Results
   // step opens a sheet the reader lowered to rest in Table view before it
   // lights it, and the end of the tour leaves it open (record 0150).
   test('walks a lowered report: the Analyze light, the Layers sheet, the table and the chart', async ({ page }) => {

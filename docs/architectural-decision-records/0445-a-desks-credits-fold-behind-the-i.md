@@ -1,6 +1,6 @@
 # 0445. A desk's credits fold behind the (i), as a phone's do
 
-- Status: Accepted; amends [0432](0432-the-credits-read-as-one-set.md) (the desk's line goes; the card serves both widths) and [0174](0174-desk-map-rows.md) (the buttons' column stands in the corner with nothing under it, and the scale moves to the bottom left)
+- Status: Accepted; amends [0432](0432-the-credits-read-as-one-set.md) (the desk's line goes; the card serves both widths) and [0174](0174-desk-map-rows.md) (the buttons' column stands in the corner with nothing under it, and the scale moves to the bottom left); amended by [0448](0448-a-phones-analyze-ends-the-chip-row.md) (the (i) stands before the scale)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on the preview of #1085: "Why don't we just bring the mobile design to desktop? Map scale on bottom left with (i) next to it that opens to attribution menu when clicked? And is automatically dismissed when you click elsewhere in the app?"
 - Issues and PRs: #1070, PR #1085

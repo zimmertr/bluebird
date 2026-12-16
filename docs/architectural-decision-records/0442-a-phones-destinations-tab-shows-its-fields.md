@@ -1,6 +1,6 @@
 # 0442. A phone's Destinations tab shows its fields
 
-- Status: Accepted; amends [0428](0428-a-phones-destinations-are-rows-under-pills.md) (the three buttons are fields, and the tab is what scrolls)
+- Status: Superseded by [0449](0449-a-phones-lists-stand-in-the-destinations-tab.md) (the lists fill the tab, and the coordinates box waits for its button). Amended [0428](0428-a-phones-destinations-are-rows-under-pills.md) (the three buttons are fields, and the tab is what scrolls)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on a page of mockups: "the Destinations tab is way too empty. Maybe we should show the list picker, coordinates box, etc by default to fill the space?"
 - Issues and PRs: PR #1085

@@ -3576,7 +3576,7 @@ export const FIELD =
  * a field whose lines are numbered in a gutter, with each line the parse
  * drops flagged there.
  *
- * - `frame`: a phone's box, a field of its own (record 0442): the field's
+ * - `frame`: a phone's box, a field of its own (record 0449): the field's
  *   look on the wrapper, since the textarea inside has no edge of its own, and
  *   the field's focus edge on `focus-within`. Two columns, the gutter as wide
  *   as its widest number and the textarea the rest. A

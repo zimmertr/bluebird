@@ -28,8 +28,8 @@ export interface Size {
 
 /**
  * How far the spotlight reaches past a control's own edge (#696): 8px, so a
- * floating button's shadow and a chip's edge stand inside the light rather
- * than on its rim, which is where 6px left the phone's Analyze button.
+ * button's shadow and a chip's edge stand inside the light rather than on its
+ * rim, which is where 6px left a phone's Analyze.
  */
 export const SPOTLIGHT_PAD = 8
 /** The gap between the spotlight and the card. */
@@ -180,9 +180,9 @@ export function cornerRadius(corners: readonly string[]): number {
 
 /**
  * How far the light reaches past the target: `SPOTLIGHT_PAD` around a control
- * and around any target rounded on every corner (the phone's Analyze button,
- * the Layers chip), none around a section, a column or a square box, whose
- * own padding or edges already bound it.
+ * and around any target rounded on every corner (Analyze, the Layers chip),
+ * none around a section, a column or a square box, whose own padding or edges
+ * already bound it.
  */
 export function spotPad(spot: TourSpot | undefined, radiusPx: number): number {
   return spot === 'control' || radiusPx > 0 ? SPOTLIGHT_PAD : 0

@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test'
 
 // A desk's map corner (record 0174): the compass, the 3D button (#799), the
 // locate button and the zoom pair in a column at the map's bottom right, 12px
-// in from its edge and 6px apart, its foot level with the scale and the
-// credits' (i) at the map's left (record 0445). Measured on the live
+// in from its edge and 6px apart, its foot level with the
+// credits' (i) and the scale at the map's left (records 0445 and 0448). Measured on the live
 // controls, since jsdom lays nothing out.
 
 async function corner(page: Page) {
@@ -66,12 +66,12 @@ for (const [width, height, panel] of [
     const at = await corner(page)
     test.info().annotations.push({ type: `desk corner ${width} px`, description: JSON.stringify(at) })
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(0.5)
-    // The scale in the map's bottom-left corner, 10px up, and the (i) beside it.
-    near(at.scale.left, at.map.left + 12)
+    // The (i) in the map's bottom-left corner, 10px up, and the scale after
+    // it, so a zoom that changes the scale's length leaves the (i) still.
+    near(at.info.left, at.map.left + 12)
+    near(at.scale.left, at.info.right + 8)
     near(at.scale.bottom, at.map.bottom - 10)
     near(at.scale.height, 22)
-    expect(at.info.left).toBeGreaterThan(at.scale.right)
-    expect(at.info.left - at.scale.right).toBeLessThanOrEqual(12)
     expect(Math.abs(at.info.bottom - at.scale.bottom)).toBeLessThanOrEqual(1)
     for (const credit of at.credits) expect(credit.width).toBe(0)
     // The column: 32px buttons 12px in, 6px apart, the zoom pair joined, its
@@ -111,6 +111,7 @@ for (const [width, height, panel] of [
 
     await page.locator('.maplibregl-ctrl-zoom-in').click()
     await expect.poll(async () => (await corner(page)).scaleLabel).not.toBe(at.scaleLabel)
+    expect((await corner(page)).info).toEqual(at.info)
   })
 }
 

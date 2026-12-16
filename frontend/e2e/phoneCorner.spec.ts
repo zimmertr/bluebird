@@ -1,21 +1,20 @@
 import { test, expect, expectRanked } from './fixtures'
 import type { Page } from '@playwright/test'
 
-// A phone's scale and its credits' (i) stand on the Analyze button's row with
-// their bottoms on the button's bottom edge (TJ, 2026-10-14). The (i) opens a
-// card in their place (record 0432): the app's name and one credit a line,
-// its bottom on that edge where the two fit side by side, and clear over the
-// button where the map is too narrow.
+// The foot of a phone's map (record 0448): the credits' (i) at its left, the
+// scale 8px after it, so a zoom that changes the scale's length moves neither,
+// and the map's own buttons at its right with their foot on the same line,
+// 10px over the results. The (i) opens a card in the two's place (record
+// 0432): the app's name and one credit a line.
 
 async function corner(page: Page) {
   return page.evaluate(() => {
     const box = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect
     const at = (selector: string) => box(document.querySelector(selector)!)
-    // The split's shell, which is what the card keeps clear of.
-    const fab = document.querySelector('[data-tour="analyze"]')!.parentElement!
     return {
       map: at('.maplibregl-map'),
-      fab: box(fab),
+      results: at('[data-tour="results"]'),
+      locate: at('.maplibregl-ctrl-geolocate'),
       scale: at('.maplibregl-ctrl-scale'),
       info: at('.maplibregl-ctrl-attrib-button'),
       card: at('.maplibregl-ctrl-attrib'),
@@ -24,12 +23,8 @@ async function corner(page: Page) {
   })
 }
 
-for (const [width, place] of [
-  [360, 'over'],
-  [390, 'over'],
-  [430, 'beside'],
-] as const) {
-  test(`the credits open as a card ${place} the Analyze button at ${width} px`, async ({ page }) => {
+for (const width of [360, 390, 430]) {
+  test(`the (i), the scale and the map's buttons share a line, and the credits open as a card at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -40,8 +35,13 @@ for (const [width, place] of [
 
     const folded = await corner(page)
     test.info().annotations.push({ type: `corner ${width} px folded`, description: JSON.stringify(folded) })
-    expect(Math.abs(folded.scale.bottom - folded.fab.bottom)).toBeLessThanOrEqual(1)
-    expect(Math.abs(folded.info.bottom - folded.fab.bottom)).toBeLessThanOrEqual(1)
+    const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1)
+    near(folded.info.left, folded.map.left + 12)
+    near(folded.scale.left, folded.info.right + 8)
+    near(folded.info.bottom, folded.results.top - 10)
+    near(folded.scale.bottom, folded.info.bottom)
+    near(folded.locate.bottom, folded.info.bottom)
+    near(folded.locate.right, folded.map.right - 12)
     // Nothing of the credits shows until the (i) is pressed.
     await expect(page.getByRole('link', { name: '© MapLibre' })).toBeHidden()
 
@@ -51,16 +51,13 @@ for (const [width, place] of [
     await expect(shown).toHaveCount(1)
     const open = await corner(page)
     test.info().annotations.push({ type: `corner ${width} px open`, description: JSON.stringify(open) })
-    // The scale and the (i) go, and the card stands whole on the map.
+    // The scale and the (i) go, and the card stands whole on the map where
+    // they stood, clear of the buttons.
     expect([open.scale.width, open.info.width]).toEqual([0, 0])
-    expect(open.card.left).toBeGreaterThanOrEqual(open.map.left)
+    near(open.card.left, open.map.left + 12)
+    near(open.card.bottom, folded.info.bottom)
     expect(open.card.top).toBeGreaterThan(open.map.top + 104)
-    if (place === 'beside') {
-      expect(Math.abs(open.card.bottom - open.fab.bottom)).toBeLessThanOrEqual(1)
-      expect(open.card.right).toBeLessThanOrEqual(open.fab.left - 8)
-    } else {
-      expect(open.card.bottom).toBeLessThanOrEqual(open.fab.top - 8)
-    }
+    expect(open.card.right).toBeLessThanOrEqual(open.locate.left - 8)
     // One credit a line, each with its mark, and none cut by the card.
     expect(open.lines.map((l) => l.text).sort()).toEqual([
       '© MapLibre',
