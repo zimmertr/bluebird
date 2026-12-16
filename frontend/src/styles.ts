@@ -3171,7 +3171,7 @@ export const DESK_CARD = {
     // Out of the column while it fades (record 0412), where it stood: the bar's
     // 32px and the column's 4px under it. The chip row turns to stand under
     // the bar the moment the card shuts, and glides there over the fade.
-    'data-[state=closing]:absolute data-[state=closing]:top-9 data-[state=closing]:left-0',
+    'data-[state=closing]:absolute data-[state=closing]:top-9.5 data-[state=closing]:left-0',
   /**
    * The card's scrolling body: the panel's, with the 8px between two
    * sections' bands over the first and under the last (`CARD_SECTION`).
