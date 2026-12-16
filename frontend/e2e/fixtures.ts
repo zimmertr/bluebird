@@ -376,8 +376,9 @@ export async function openSection(page: Page, name: 'Destinations' | 'Forecast' 
     Promise.all(
       el
         .getAnimations({ subtree: true })
-        // A spinner never finishes.
-        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        // Neither a spinner nor a scroll box's shadow, which its scroll
+        // position drives, ever finishes.
+        .filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity)
         .map((a) => a.finished.catch(() => undefined)),
     ),
   )

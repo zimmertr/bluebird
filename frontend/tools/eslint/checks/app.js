@@ -902,8 +902,8 @@ export const APP = [
     require: [
       { selector: EFFECT, count: 2, message: 'useUrlSync.ts runs its two effects through useEffect.' },
       {
-        selector: `${EFFECT} > ArrayExpression[elements.length=38][elements.37.name="sync"]`,
-        message: 'Key the sync effect on all 38 inputs it reads, sync last.',
+        selector: `${EFFECT} > ArrayExpression[elements.length=39][elements.38.name="sync"]`,
+        message: 'Key the sync effect on all 39 inputs it reads, sync last.',
       },
       { selector: keyedOnlyOn('writeUrl'), message: 'Flush on unmount in an effect keyed on writeUrl alone.' },
       { selector: 'ReturnStatement Property[key.name="writeUrl"]', message: 'Return the writer.' },

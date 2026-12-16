@@ -142,9 +142,9 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   // A window of days, because a single hour has no aggregate to choose.
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
 
-  const metric = page.getByRole('button', { name: /^Metric 1 / })
+  const metric = page.getByRole('button', { name: /^Chart metric / })
   await metric.click()
-  const list = page.getByRole('listbox', { name: 'Metric 1' })
+  const list = page.getByRole('listbox', { name: 'Chart metric' })
   await expect(list).toBeVisible()
   const options = list.getByRole('option')
   const current = await list.getByRole('option', { selected: true }).textContent()
@@ -285,7 +285,7 @@ test('every trigger lights the one way while open and rests as it was after', as
     ['model picker', page.getByRole('button', { name: /^Forecast model:/ }), null],
     ['calendar', page.getByRole('button', { name: /^When\b/ }), null],
     ['aggregate', page.getByRole('button', { name: /^Temperature aggregate / }), pick('Temperature aggregate')],
-    ['chart metric', page.getByRole('button', { name: /^Metric 1 / }), pick('Metric 1')],
+    ['chart metric', page.getByRole('button', { name: /^Chart metric / }), pick('Chart metric')],
   ]
   const lit = new Set<string>()
   const lifted = new Set<string>()

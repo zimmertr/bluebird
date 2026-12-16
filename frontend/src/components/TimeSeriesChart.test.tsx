@@ -919,7 +919,7 @@ describe('TimeSeriesChart with more than one metric', () => {
     expect(first.disabled).toBe(false)
     fireEvent.click(first)
     expect(onRemove).toHaveBeenLastCalledWith(0)
-    expect((screen.getByRole('button', { name: /^Metric 1 / }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: /^Chart metric / }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   // The panels follow the row (#499; TJ 2026-10-30): every picker has a grip
