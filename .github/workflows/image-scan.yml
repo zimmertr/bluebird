@@ -17,7 +17,7 @@ permissions: {}
 jobs:
   scan:
     name: Scheduled Image Scan
-    uses: zimmertr/yggdrasil/.github/workflows/image-scan.yml@510f8cb777c74e506a078ed2337fff9c40e67c5b # v3.2.6
+    uses: zimmertr/yggdrasil/.github/workflows/image-scan.yml@c9b81213e12659f7479cc3770a2ac52dce689c39 # v3.2.8
     permissions:
       contents: read
       security-events: write # the SARIF upload
