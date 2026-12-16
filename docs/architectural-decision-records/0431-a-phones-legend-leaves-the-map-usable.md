@@ -1,6 +1,6 @@
 # 0431. A phone's legend leaves the map lit and usable
 
-- Status: Accepted; amends [0136](0136-phone-menus-are-bottom-sheets.md) (the Legend sheet dims nothing)
+- Status: Accepted; amends [0136](0136-phone-menus-are-bottom-sheets.md) (the Legend sheet dims nothing). Amended by [0457](0457-every-phone-sheet-wears-one-head.md) (every sheet's title row stands on the head band, not the legend's alone)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ): "I also agree with stopping dimming behind legend"
 - Issues and PRs: #1070, PR #1085

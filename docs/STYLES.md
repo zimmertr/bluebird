@@ -463,7 +463,7 @@ button against the panel's in a browser. Record: [0163](architectural-decision-r
 | The legend is one box, in the Layers menu's order | `styles.test.ts` | One `SURFACE_CHIP_CARD.key` in the block, every section built by `legendSection`, and the sections written in the menu's order with the metric key first and no sort |
 | A tick on a strip clears AA | `styles.test.ts` | `RAMP_INK` pins three measurements: white and slate-900 straight onto the ramps, which both fail, and slate-200 on the scrim, which is the one that passes |
 | The chip cards hang one way, the legend at its width and the Layers menu at its content's | `styles.test.ts`, `checks/styles.js` | `MAP_CHIP_MENU` and `CHIP_CARD_W.key` worn once by the legend card, `MAP_CHIP_MENU` and `CHIP_CARD_W.menu` once by the Layers menu; `style-map-chrome` fails a width, offset or chip height spelled beside the roles |
-| The map's rows and a phone's sheets are built from one sum, and every target is 32 on a finger, 44 around the chips | `styles.test.ts` | `MAP_ROWS`' 88px at a desk and 104px on a phone and every anchor under it, the chips', pill's and locate button's hit areas, `ANALYZE_SPLIT`'s 40px on a phone and 32px at a desk, its reserved width, `BOTTOM_SHEET`'s 32px rows, the chips at the control size, `SAFE_AREA` under every sheet, `CONTROLS_SHEET` and the sticky Name column |
+| The map's rows and a phone's sheets are built from one sum, and every target is 32 on a finger, 44 around the chips | `styles.test.ts` | `MAP_ROWS`' 82px at a desk and 98px on a phone and every anchor under it, the chips', pill's and locate button's hit areas, `ANALYZE_SPLIT`'s 40px on a phone and 32px at a desk, its reserved width, `BOTTOM_SHEET`'s 32px rows, the chips at the control size, `SAFE_AREA` under every sheet, `CONTROLS_SHEET` and the sticky Name column |
 | The control column is derived, not chosen | `styles.test.ts` | `CONTROL_W` equals two `METRIC_BOX_W` plus the grid gap; the picker, chart-select, metric-label and segment-half budgets are summed from measured words |
 | No bottom offset is spelled in a component | `checks/app.js` | Ban `bottom-*` in `App.tsx`, `MapLegend.tsx` and `TimelineTransport.tsx`, and `justify-end` / auto margins on the legend card |
 | The accent ratios are pinned | `styles.test.ts` | 4.56, 3.20, 3.04, 3.91 and the 4.02 hover are literals a change must re-measure, and in light 4.56, 4.06, 3.54, 3.17, 4.56 and the 6.45 hover |
@@ -1408,7 +1408,9 @@ Record: [0174](architectural-decision-records/0174-desk-map-rows.md)
 
 On a phone every menu is a sheet instead (`BottomSheet`, `BOTTOM_SHEET`): a
 card from the bottom edge over a dimmed map, with a grip, its heading and
-Done, and rows a finger's 32px tall with a rule between them (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)). Layers and
+Done on the cards' head band, the heading in a tab's 14px bold, 44px tall, the
+same head a page of the Controls sheet wears, so a sheet reads the same
+wherever it opens from (record [0457](architectural-decision-records/0457-every-phone-sheet-wears-one-head.md)), and rows a finger's 32px tall with a rule between them (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)). Layers and
 Legend from the chip row, Messages from Analyze's count, and Columns, Models and
 Removed from the results bar open in it. A menu opened inside the Controls sheet
 is a page of that sheet instead (`SHEET_PAGE`): its title and a back arrow where

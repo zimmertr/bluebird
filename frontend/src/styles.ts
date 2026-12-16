@@ -2980,22 +2980,23 @@ export const BOTTOM_SHEET = {
   held: 'h-[calc(var(--sheet-share)*(100%-var(--safe-top)))]',
   grip: 'flex h-5 flex-shrink-0 touch-none items-center justify-center [&>span]:h-1 [&>span]:w-9 [&>span]:rounded-full [&>span]:bg-edge',
   /**
-   * 8px under the title row, the same 8px the grip keeps between its bar and
-   * the row's top, so Done and the theme switch stand centred between the bar
-   * and the rule under them. At 4px the row sat visibly low on the
-   * maintainer's phone (2026-10-27). `touch-none` because the row is the
-   * sheet's handle as much as the grip is (record 0146): without it a finger
-   * drawn down the title was the browser's own pan, which Chrome and Firefox
-   * on Android read at the page's top as a pull to refresh (record 0291).
+   * The title row, one head for every sheet (TJ, 2026-12-16; record 0457):
+   * the row the Controls sheet's tabs and its pages' titles stand on, Done
+   * lifted by the 6px a tab keeps over its mark so the words stand on one
+   * line. `touch-none` because the row is the sheet's handle as much as the
+   * grip is (record 0146): without it a finger drawn down the title was the
+   * browser's own pan, which Chrome and Firefox on Android read at the page's
+   * top as a pull to refresh (record 0291).
    */
-  head: 'flex flex-shrink-0 touch-none items-center gap-2 px-4 pb-2',
-  title: TEXT.subheading,
+  head: 'flex flex-shrink-0 touch-none items-center gap-2 px-4 [&>button]:mb-1.5',
+  /** The sheet's name, a tab's height and type, as a page's title is (`SHEET_PAGE.back`). */
+  title: 'flex h-11 items-center pb-1.5 text-sm font-bold text-ink-strong',
   done: `${CONTROL_SIZE} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
   /**
-   * The grip and the title row on the cards' head band (`CARD.head`), for a
-   * sheet that stands for a desk's card: the Controls sheet, under its tabs
-   * (record 0427), and the legend (record 0431). A list of rows keeps the
-   * plain top.
+   * The grip and the title row on the cards' head band (`CARD.head`), on
+   * every sheet (record 0457): the Controls sheet under its tabs (record
+   * 0427), its pages, the legend (record 0431) and every list, so a sheet
+   * reads the same wherever it opens from.
    */
   band: `flex-shrink-0 ${CARD_HEAD_BAND} rounded-t-xl`,
   body:
@@ -3365,7 +3366,7 @@ export const CONTROLS_SHEET = {
    * does. Done is lifted by the 6px the tabs keep over their mark, so the
    * four words stand on one line.
    */
-  head: 'flex touch-none items-center gap-2 px-4 [&>button]:mb-1.5',
+  head: BOTTOM_SHEET.head,
   tabs: 'flex items-stretch gap-5',
   /**
    * One tab: a section's name in a desk's section heading's type
@@ -3412,7 +3413,7 @@ export const SHEET_PAGE = {
   slot: 'contents',
   page: `absolute inset-x-0 top-5 bottom-0 ${LAYER.base} flex flex-col bg-panel focus:outline-none`,
   band: `flex-shrink-0 ${CARD_HEAD_BAND}`,
-  back: `-ml-1 flex h-11 items-center gap-1 pb-1.5 text-sm font-bold text-ink-strong ${ACCENT.hoverText} ${FOCUS_RING_INSET}`,
+  back: `-ml-1 ${BOTTOM_SHEET.title} gap-1 ${ACCENT.hoverText} ${FOCUS_RING_INSET}`,
 } as const
 
 /**

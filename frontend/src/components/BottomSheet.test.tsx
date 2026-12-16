@@ -78,6 +78,19 @@ describe('BottomSheet', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
+  // A list's sheet wears the same head as the legend's and as a page of the
+  // Controls sheet: the band, and the name in a tab's type (record 0457).
+  it('heads a plain sheet on the band too', () => {
+    render(
+      <BottomSheet heading="Bluebird score" onClose={vi.fn()}>
+        <div>Rule</div>
+      </BottomSheet>,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Bluebird score' })
+    expect(dialog.firstElementChild!.className).toBe(BOTTOM_SHEET.band)
+    expect(screen.getByRole('heading', { name: 'Bluebird score' }).className).toBe(BOTTOM_SHEET.title)
+  })
+
   // The title row's slot beside Done is the Controls sheet's alone (#706):
   // a menu sheet's row is its title and Done, as it was.
   it('keeps a menu sheet\'s title row to its title and Done', () => {

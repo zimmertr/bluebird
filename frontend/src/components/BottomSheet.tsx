@@ -199,7 +199,6 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
           onClose={onClose}
           onGripDown={onGripDown}
           head={kept?.head}
-          banded={besideMap}
         />
         <div className={kept ? CONTROLS_SHEET.panel : BOTTOM_SHEET.body}>
           <SheetPagesContext value={pages}>{children}</SheetPagesContext>
@@ -259,8 +258,6 @@ interface SheetTopProps {
   onGripDown: (e: PointerEvent) => void
   /** Drawn in the title's place, on the cards' head band: the Controls sheet's tabs (`KeptSheet.head`). */
   head?: ReactNode
-  /** The title row on that band too, for a sheet that stands for a desk's card. */
-  banded?: boolean
 }
 
 /**
@@ -269,14 +266,14 @@ interface SheetTopProps {
  * title row but a button drags the sheet (#696; record 0146): the row is the
  * bigger target, and the grip alone is 20px tall.
  */
-function SheetTop({ heading, headingId, onClose, onGripDown, head, banded = false }: SheetTopProps) {
+function SheetTop({ heading, headingId, onClose, onGripDown, head }: SheetTopProps) {
   const top = (
     <>
       <div className={BOTTOM_SHEET.grip} aria-hidden="true" onPointerDown={onGripDown}>
         <span />
       </div>
       <div
-        className={head ? CONTROLS_SHEET.head : BOTTOM_SHEET.head}
+        className={BOTTOM_SHEET.head}
         onPointerDown={(e) => {
           // Done is a button, not a handle, and so is anything beside it.
           if ((e.target as Element).closest('button')) return
@@ -293,5 +290,6 @@ function SheetTop({ heading, headingId, onClose, onGripDown, head, banded = fals
       </div>
     </>
   )
-  return head || banded ? <div className={BOTTOM_SHEET.band}>{top}</div> : top
+  // Every sheet on the cards' head band, its pages' too (record 0457).
+  return <div className={BOTTOM_SHEET.band}>{top}</div>
 }

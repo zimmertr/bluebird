@@ -1,6 +1,6 @@
 # 0450. A menu opened in the Controls sheet is a page of it
 
-- Status: Accepted; amends [0136](0136-phone-menus-are-bottom-sheets.md) and [0252](0252-every-trigger-is-one-component.md) (a menu opened inside a sheet is no sheet of its own)
+- Status: Accepted; amends [0136](0136-phone-menus-are-bottom-sheets.md) and [0252](0252-every-trigger-is-one-component.md) (a menu opened inside a sheet is no sheet of its own). Amended by [0457](0457-every-phone-sheet-wears-one-head.md) (every sheet wears the page's head)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on an interactive mockup: "I also don't like how List and Model dropdowns are shown to the user as drowndown menus, but when you click on them they don't drop down. Instead, they pull a menu up from the bottom."
 - Issues and PRs: #1070, PR #1085

@@ -86,6 +86,7 @@ import {
   SEARCH_TYPE,
   BOTTOM_SHEET,
   CONTROLS_SHEET,
+  SHEET_PAGE,
   SAFE_AREA,
   CHART_PLOT_TOUCH,
   CHART_PICKER,
@@ -3309,7 +3310,9 @@ describe('the bottom sheet', () => {
   // part that scrolls, in the shared dark bar.
   it('gives every row a finger\'s height and the body the scroll', () => {
     expect(tokens(BOTTOM_SHEET.body)).toEqual(expect.arrayContaining(['[&>*]:min-h-8', 'overflow-y-auto', 'divide-y', SCROLL_BARS]))
-    expect(BOTTOM_SHEET.title).toBe(TEXT.subheading)
+    // One head for every sheet and every page of one (record 0457).
+    expect(SHEET_PAGE.back).toContain(BOTTOM_SHEET.title)
+    expect(CONTROLS_SHEET.head).toBe(BOTTOM_SHEET.head)
     for (const part of [CONTROL_SIZE, TAP.action, LINK_ACTION, FOCUS_RING]) expect(BOTTOM_SHEET.done).toContain(part)
   })
 })
