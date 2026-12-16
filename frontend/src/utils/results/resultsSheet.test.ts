@@ -154,10 +154,10 @@ describe('the map chrome anchors', () => {
   })
 
   // The scale and the (i) stand under the legend at the map's left (record
-  // 0445), so it stops its own inset over the library's 22px scale box and
-  // the margin under that.
+  // 0445), so it stops its own inset over the taller of the two and the inset
+  // under that.
   it("stops a desk's legend card an inset over the scale", () => {
-    expect(LEGEND_GAP_PX).toBe(CORNER_MARGIN_PX + 22 + MAP_EDGE_INSET_PX)
+    expect(LEGEND_GAP_PX).toBe(CORNER_MARGIN_PX + CORNER_CONTROL_PX + MAP_EDGE_INSET_PX)
   })
 
   // With the player on, the card clears its band only on a map narrow enough
@@ -208,15 +208,15 @@ describe('the map chrome anchors', () => {
   })
 
   // The band above the results holds the taller of MapLibre's two bottom
-  // controls with the library's own margin on BOTH sides of it (one margin
+  // controls with the map's own inset on BOTH sides of it (one margin
   // stood the attribution against the player), and the band the legend clears
   // is that gap plus the bar standing in it. Derived rather than measured a
   // second time, so the three cannot drift.
   it('sizes the transport band from the gap and the bar', () => {
     expect(CORNER_CONTROL_PX).toBe(24)
-    expect(CORNER_MARGIN_PX).toBe(10)
+    expect(CORNER_MARGIN_PX).toBe(MAP_EDGE_INSET_PX)
     expect(TRANSPORT_GAP_PX).toBe(CORNER_CONTROL_PX + 2 * CORNER_MARGIN_PX)
-    expect(TRANSPORT_GAP_PX).toBe(44)
+    expect(TRANSPORT_GAP_PX).toBe(48)
     expect(TRANSPORT_BAND_PX).toBe(TRANSPORT_GAP_PX + TRANSPORT_HEIGHT_PX)
     expect(legendBottomPx(0, true) - transportBottomPx(0)).toBe(TRANSPORT_HEIGHT_PX)
   })
@@ -334,10 +334,10 @@ describe('the resting height', () => {
 // their band under the chip row (#696; record 0448). The resting reserve above holds only until
 // the reader takes hold of a grip; this one holds however far they pull.
 describe('the drag cap', () => {
-  it('leaves the rows and the scale\'s band: 104 and 44', () => {
+  it('leaves the rows and the scale\'s band: 104 and 48', () => {
     expect(PHONE_ROWS_PX).toBe(104)
-    expect(TRANSPORT_GAP_PX).toBe(44)
-    expect(DRAGGED_MAP_PX).toBe(148)
+    expect(TRANSPORT_GAP_PX).toBe(48)
+    expect(DRAGGED_MAP_PX).toBe(152)
   })
 
   // With the player on, a full sheet also leaves the bar its room over the

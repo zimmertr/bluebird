@@ -1,6 +1,6 @@
 # 0449. A phone's lists stand in the Destinations tab
 
-- Status: Accepted; supersedes [0442](0442-a-phones-destinations-tab-shows-its-fields.md) (the tab is buttons again, with the lists under them); amends [0428](0428-a-phones-destinations-are-rows-under-pills.md) (List has no button)
+- Status: Accepted; supersedes [0442](0442-a-phones-destinations-tab-shows-its-fields.md) (the tab is buttons again, with the lists under them); amends [0428](0428-a-phones-destinations-are-rows-under-pills.md) (List has no button); amended by [0451](0451-area-and-coordinates-open-a-part-of-the-section.md) (the parts have names, what is added comes after the coordinates, and the search is in the lists' box)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on an interactive mockup, after the preview of #1085: "I don't like how much space Custom coordinates takes" and "I prefer the behavior on Desktop where that line appears next to the three buttons"
 - Issues and PRs: #1070, PR #1085

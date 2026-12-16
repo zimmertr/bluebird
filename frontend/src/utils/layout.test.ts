@@ -132,20 +132,21 @@ describe('bothFits', () => {
     expect(bothFits(521)).toBe(true)
   })
 
-  // `draggedMapFloorPx(2)` is 283: the phone's two rows and the band the scale
-  // stands in (148, record 0448), the sheet's 87px header (its 32px controls,
+  // `draggedMapFloorPx(2)` is 287: the phone's two rows and the band the scale
+  // stands in (152, records 0448 and 0452), the sheet's 87px header (its 32px controls,
   // record 0223, under a title row as tall as the framed chevron in it, record
-  // 0443) and its two 24px grips. So Both needs more than 523px of viewport: a
-  // 520px phone is under it and a 640 one over. It was 567 while the floor kept
+  // 0443) and its two 24px grips. So Both needs more than 527px of viewport: a
+  // 520px phone is under it and a 640 one over. It was 523 while the foot's
+  // margin was the library's 10px, 567 while the floor kept
   // the Analyze button's strip, 551 while the rows were 32px each (record 0447), 535 while the title row was
   // 16px shorter, 539 while the map's first row was 40px with 8px under it
   // (record 0254), 552 while the bar's controls were 44px, 652 while the floor
   // kept the old button column and the player's band (412), and 672 before the
   // results bar's actions became one line of glyphs on a phone (#687).
-  it('puts the phone threshold at 523px', () => {
-    expect(draggedMapFloorPx(2)).toBe(283)
-    expect(bothFits(523, phone)).toBe(false)
-    expect(bothFits(524, phone)).toBe(true)
+  it('puts the phone threshold at 527px', () => {
+    expect(draggedMapFloorPx(2)).toBe(287)
+    expect(bothFits(527, phone)).toBe(false)
+    expect(bothFits(528, phone)).toBe(true)
     expect(bothFits(520, phone)).toBe(false)
     expect(bothFits(640, phone)).toBe(true)
   })

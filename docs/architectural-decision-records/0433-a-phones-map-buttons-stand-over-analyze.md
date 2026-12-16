@@ -1,6 +1,6 @@
 # 0433. A phone's map buttons stand over Analyze, and its controls button is in the search bar
 
-- Status: Accepted; amends [0135](0135-phone-opens-on-the-map.md) and [0254](0254-map-buttons-are-the-chips-height.md) (the two rows and what stands in them), [0147](0147-map-buttons-wear-the-app-chrome.md) (the compass's place), [0375](0375-the-controls-open-from-the-search-bars-left-end.md) (a phone's controls open from there too); amended by [0447](0447-a-phones-map-buttons-are-40px.md) (the buttons are 40px); amended by [0448](0448-a-phones-analyze-ends-the-chip-row.md) (the buttons stand on the scale's line, with no Analyze under them)
+- Status: Accepted; amends [0135](0135-phone-opens-on-the-map.md) and [0254](0254-map-buttons-are-the-chips-height.md) (the two rows and what stands in them), [0147](0147-map-buttons-wear-the-app-chrome.md) (the compass's place), [0375](0375-the-controls-open-from-the-search-bars-left-end.md) (a phone's controls open from there too); amended by [0447](0447-a-phones-map-buttons-are-40px.md) (the buttons are 40px); amended by [0448](0448-a-phones-analyze-ends-the-chip-row.md) (the buttons stand on the scale's line, with no Analyze under them); amended by [0452](0452-the-controls-button-keeps-one-width.md) (the button is one width)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on the mockup
 - Issues and PRs: #1070, PR #1085

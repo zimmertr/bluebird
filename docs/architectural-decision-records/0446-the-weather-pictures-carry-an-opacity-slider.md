@@ -14,7 +14,7 @@ Record 0250 gave the four Base map rows a slider and left the rest at a fixed st
 ## Decision
 
 - All three rows carry the Base map rows' slider, from 0 to 100% and starting at 50%. Dragging one switches its layer on, and a double click puts it back.
-- The cloud's 50% is half of what it painted before, so its fog no longer hides the map under it.
+- The cloud is painted solid, so its slider alone says how much of the map shows through it and 100% shows none (TJ, 2026-12-16: "I can see through the Cloud Deck layer even when it's at 100% opacity"). Ground inside the cloud and ground under it are two colours. They were one colour at 72% and 28%, which capped the slider.
 - A row greyed for being out of view greys its slider with it.
 - The levels are kept with the others in this browser, under the same stored key, and ride no link (record [0285](0285-link-carries-no-browser-habit.md)).
 
@@ -28,4 +28,5 @@ In Firefox the cloud looked solid at 50% and at 100% alike (TJ, 2026-12-15). The
 
 ## Consequences
 
+- The deck's edge fades over a narrower band of neighbours, from 40 to 60% of them in cloud, so a field mostly in cloud is solid. It was 25 to 75%.
 - The radar and the snow draw fainter than they did, by 15 and 5 points, until a reader moves the slider.

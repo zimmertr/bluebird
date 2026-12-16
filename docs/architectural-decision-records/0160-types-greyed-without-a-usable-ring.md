@@ -1,6 +1,6 @@
 # 0160. The destination-type checkboxes are greyed until the polygon is usable
 
-- Status: Accepted
+- Status: Accepted; amended by [0451](0451-area-and-coordinates-open-a-part-of-the-section.md) (the kinds can be ticked before there is an area)
 - Date: 2026-10-15
 - Decider: the maintainer (TJ), on PR #731, 2026-10-15
 - Issues and PRs: PR #731

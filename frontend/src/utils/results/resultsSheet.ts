@@ -79,12 +79,12 @@ export const LEGEND_STACK_PX = 182
  * it. Measured in Chrome on macOS 2026-09-13 against maplibre-gl's stylesheet:
  * the attribution's (i) is a 20px line plus 2px of padding top
  * and bottom (`CORNER_CONTROL_PX`), and the scale bar is a 20px line plus its 2px
- * rule. The
- * library keeps 10px between a control and the container's edge
- * (`CORNER_MARGIN_PX`), and the band keeps that same 10px between the control
- * and the player above it, so a control is exactly as far from the player as
- * it is from the results — and stands exactly where the library would put it
- * with no player on screen at all. Re-measure if the library changes either
+ * rule. Each stands the map's own inset up (`CORNER_MARGIN_PX`), as far from
+ * the map's foot as the rows stand from its top and everything stands from its
+ * sides (TJ, 2026-12-16; record 0452), where the library's 10px left the foot
+ * 2px tighter than the other three. The band keeps the same inset between the
+ * control and the player above it, so a control is exactly as far from the
+ * player as it is from the results. Re-measure if the library changes either
  * control's box.
  *
  * A band of the control plus ONE margin was tried first (#249 review, round
@@ -95,7 +95,9 @@ export const LEGEND_STACK_PX = 182
  * gap in every results mode (#249 review).
  */
 export const CORNER_CONTROL_PX = 24
-export const CORNER_MARGIN_PX = 10
+/** The map's edge inset (`MAP_EDGE.publish`'s 0.75rem), which everything on the map stands in from each side. */
+export const MAP_EDGE_INSET_PX = 12
+export const CORNER_MARGIN_PX = MAP_EDGE_INSET_PX
 export const TRANSPORT_GAP_PX = CORNER_CONTROL_PX + 2 * CORNER_MARGIN_PX
 
 /**
@@ -417,9 +419,6 @@ export function legendBottomPx(liftPx: number, timelineShown: boolean): number {
  * test there holds the two to one number.
  */
 export const CHIP_MENU_GAP_PX = 4
-
-/** The map's edge inset (`MAP_EDGE.publish`'s 0.75rem), which the legend card stands in from the left. */
-export const MAP_EDGE_INSET_PX = 12
 
 /**
  * How far a desk's open controls card reaches in from the map's left edge

@@ -7,14 +7,14 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { AREA_NAME_FIELD, COORD_BOX, DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_ROWS, KIND_PILL } from '../styles'
+import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_PART, DESTINATION_ROWS, KIND_PILL } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
-// The section's own behavior (record 0355): Search by list and Search by
-// area, the hint line while nothing is added, the chips that name every
-// destination added, the draw readout while an area is drawn, the kinds the
-// areas look for, and the coordinates box, which frames a paste but never a
-// keystroke.
+// The section's own behavior (records 0355 and 0451): the three buttons, the
+// hint line while nothing is added, the parts Area and Coordinates open and
+// close, what is added, the draw readout while an area is drawn, the kinds
+// the areas look for, and the coordinates box, which frames a paste but never
+// a keystroke.
 
 type Props = ComponentProps<typeof DestinationsSection>
 
@@ -64,6 +64,10 @@ const noBox = () => screen.queryByRole('textbox', { name: /^Custom destination c
 const byList = () => screen.getByRole('button', { name: /^Search by list/ })
 const byArea = () => screen.getByRole('button', { name: /^Search by area/ }) as HTMLButtonElement
 const byCoordinates = () => screen.getByRole('button', { name: 'Coordinates' })
+const byDraw = () => screen.getByRole('button', { name: 'Draw on the map' }) as HTMLButtonElement
+// The parts on screen, by name, in order.
+const parts = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 // The box stands once Coordinates is pressed (TJ, 2026-12-11).
 async function openBox(user: ReturnType<typeof render>['user']) {
   await user.click(byCoordinates())
@@ -118,14 +122,35 @@ describe('DestinationsSection', () => {
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
     })
 
-    it('starts an area, and offers no new one at the cap', async () => {
+    // Each opens its part under its own name and closes it on the next press
+    // (TJ, 2026-12-16), in the buttons' order whichever came first.
+    it('opens and closes the parts from Area and Coordinates, in the buttons\' order', async () => {
+      const { user } = render(<DestinationsSection {...props()} />)
+      expect(parts()).toEqual([])
+      expect([byArea(), byCoordinates()].map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
+      await user.click(byCoordinates())
+      await user.click(byArea())
+      expect(parts()).toEqual(['Area', 'Coordinates'])
+      expect([byArea(), byCoordinates()].map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'true'])
+      await user.click(byArea())
+      expect(parts()).toEqual(['Coordinates'])
+      await user.click(byCoordinates())
+      expect(parts()).toEqual([])
+      expect(noBox()).toBe(true)
+    })
+
+    // Area opens its part and starts nothing: the press that draws is in it,
+    // beside the kinds, which can be picked first (TJ, 2026-12-16).
+    it('starts an area from Draw on the map, and offers no new one at the cap', async () => {
       const onStartArea = vi.fn()
       const { user, rerender } = render(<DestinationsSection {...props({ onStartArea })} />)
       await user.click(byArea())
+      expect(onStartArea).not.toHaveBeenCalled()
+      await user.click(byDraw())
       expect(onStartArea).toHaveBeenCalledOnce()
       const full = Array.from({ length: MAX_AREAS }, () => AREA)
       rerender(<DestinationsSection {...props({ areas: full, areaKm2s: full.map(() => 1), areaCount: MAX_AREAS })} />)
-      expect(byArea().disabled).toBe(true)
+      expect(byDraw().disabled).toBe(true)
     })
 
     it('adds a list from the menu, under its region', async () => {
@@ -184,9 +209,9 @@ describe('DestinationsSection', () => {
     const chipNames = () =>
       screen.getAllByRole('button', { name: /^Remove / }).map((b) => b.getAttribute('aria-label')!.replace(/^Remove /, ''))
 
-    // Lists first, then the areas and the places, each with its ×, and the
-    // reader's own coordinates under them in the same frame, named over the
-    // box with their own × (TJ, 2026-12-11).
+    // Lists first, then the areas, the places and the reader's own
+    // coordinates as one thing, each with its ×, under the parts the buttons
+    // opened (TJ, 2026-12-16).
     it('names every list, area and place, each with its count or size', () => {
       const list = PRESET_LISTS[0]
       render(
@@ -200,12 +225,9 @@ describe('DestinationsSection', () => {
           })}
         />,
       )
-      expect(chipNames()).toEqual([list.name, 'Area 1', 'Mount Baker', 'Custom coordinates'])
-      const frame = coordinates().closest(`[class="${DESTINATION_FIELD.frameEditing}"]`)!
-      expect(frame.contains(screen.getByRole('button', { name: 'Remove Mount Baker' }))).toBe(true)
-      const head = screen.getByRole('button', { name: 'Remove Custom coordinates' }).parentElement!
-      expect(head.className).toBe(DESTINATION_FIELD.editorHead)
-      expect(head.textContent).toBe('Custom coordinates')
+      expect(chipNames()).toEqual([list.name, 'Area 1', 'Mount Baker', 'Coordinates'])
+      expect(parts()).toEqual(['Area', 'Coordinates', 'Added'])
+      expect(screen.getByRole('button', { name: 'Coordinates 1' })).toBeTruthy()
       // The count or size follows the name with no mark between (PR 1048),
       // in the box that stands only with a chip in it.
       expect(screen.getByText(String(list.peaks)).previousSibling?.textContent).toBe(' ')
@@ -241,13 +263,22 @@ describe('DestinationsSection', () => {
       expect(onRemoveArea).toHaveBeenCalledExactlyOnceWith(1)
       await user.click(screen.getByRole('button', { name: 'Remove Mount Baker' }))
       expect(onRemovePlace).toHaveBeenCalledExactlyOnceWith(baker.lat, baker.lon)
-      await user.click(screen.getByRole('button', { name: 'Remove Custom coordinates' }))
+      await user.click(screen.getByRole('button', { name: 'Remove Coordinates' }))
       expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
     })
 
-    // Clear all stands on the section's heading row once there are two chips
-    // (TJ, 2026-12-11), costing the box no line, and takes every chip's × at
-    // once, the areas from the last.
+    // A closed box is still part of the analysis, so its chip stands and opens
+    // it again.
+    it('opens the coordinates from their chip', async () => {
+      const { user } = render(<DestinationsSection {...props({ customCsv: '1,2', parsedCount: 1 })} />)
+      await user.click(byCoordinates())
+      expect(noBox()).toBe(true)
+      await user.click(screen.getByRole('button', { name: 'Coordinates 1' }))
+      expect(document.activeElement).toBe(coordinates())
+    })
+
+    // Clear all stands beside Added once there are two chips, and takes every
+    // chip's × at once, the areas from the last.
     it('clears every chip at once, offered with two or more', async () => {
       const list = PRESET_LISTS[0]
       const remove = vi.fn()
@@ -255,13 +286,11 @@ describe('DestinationsSection', () => {
       const onRemovePlace = vi.fn()
       const setCustomCsv = vi.fn()
       const baker = place()
-      const fold = { open: true, onToggle: () => {} }
-      const { user, rerender } = render(<DestinationsSection {...props({ places: [baker], fold })} />)
+      const { user, rerender } = render(<DestinationsSection {...props({ places: [baker] })} />)
       expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
       rerender(
         <DestinationsSection
           {...props({
-            fold,
             areas: [AREA, AREA],
             areaKm2s: [10, 20],
             areaCount: 2,
@@ -275,11 +304,9 @@ describe('DestinationsSection', () => {
         />,
       )
       const clear = screen.getByRole('button', { name: 'Clear all' })
-      expect(clear.className).toBe(DESTINATION_FIELD.clear)
-      // Over the heading, not in the box.
-      const box = screen.getByText(list.name).closest(`[class="${DESTINATION_FIELD.chips}"]`)!
-      expect(box.contains(clear)).toBe(false)
-      expect(clear.closest('section')!.querySelector('h2')!.nextElementSibling!.contains(clear)).toBe(true)
+      expect(clear.className).toBe(DESTINATION_PART.clear)
+      expect(clear.parentElement).toBe(screen.getByRole('heading', { name: 'Added' }).parentElement)
+      expect(screen.getByText(list.name).closest(`[class="${DESTINATION_FIELD.chips}"]`)).toBeTruthy()
       await user.click(clear)
       expect(remove).toHaveBeenCalledExactlyOnceWith(list.id)
       expect(onRemoveArea.mock.calls).toEqual([[1], [0]])
@@ -364,7 +391,7 @@ describe('DestinationsSection', () => {
       const { user, rerender } = render(
         <DestinationsSection {...props({ drawing: true, drawPointCount: 2, onFinishDrawing, onCancelDrawing })} />,
       )
-      expect(screen.queryByRole('button', { name: /^Search by/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^(Search by|Draw on)/ })).toBeNull()
       expect((screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement).disabled).toBe(true)
       await user.click(screen.getByRole('button', { name: 'Cancel' }))
       expect(onCancelDrawing).toHaveBeenCalledOnce()
@@ -408,11 +435,12 @@ describe('DestinationsSection', () => {
       expect(screen.getByRole('button', { name: 'Remove Foobar' })).toBeTruthy()
     })
 
-    // Search by area goes under the press that starts the mode, so Cancel,
+    // Draw on the map goes under the press that starts the mode, so Cancel,
     // the first that can act, takes the keyboard (#576).
     it('hands the keyboard to Cancel on starting an area', async () => {
       const { user, rerender } = render(<DestinationsSection {...props()} />)
       await user.click(byArea())
+      await user.click(byDraw())
       rerender(<DestinationsSection {...props({ drawing: true })} />)
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
     })
@@ -424,16 +452,21 @@ describe('DestinationsSection', () => {
         (name) => screen.getByRole('checkbox', { name }) as HTMLInputElement,
       )
 
-    // With no area there is nothing for a kind to search, so the row stands
-    // only once there is one or one is being drawn.
-    it('stands under Find in areas once there is an area or one is drawn', () => {
-      const { rerender } = render(<DestinationsSection {...props()} />)
-      expect(screen.queryByText('Find in areas')).toBeNull()
+    // They can be picked before there is an area. A share link's area and one
+    // being drawn open the part without a press.
+    it('stands under Area, live before there is an area, and opens for one drawn or restored', async () => {
+      const { user, unmount, rerender } = render(<DestinationsSection {...props()} />)
       expect(screen.queryByRole('checkbox', { name: 'Peaks' })).toBeNull()
+      await user.click(byArea())
+      expect(typeBoxes().some((b) => b.disabled)).toBe(false)
+      await user.click(byArea())
       rerender(<DestinationsSection {...props({ drawing: true })} />)
-      expect(screen.getByText('Find in areas')).toBeTruthy()
-      rerender(<DestinationsSection {...props(ONE_AREA)} />)
+      expect(parts()).toEqual(['Area'])
+      expect(screen.queryByRole('button', { name: 'Draw on the map' })).toBeNull()
+      unmount()
+      render(<DestinationsSection {...props(ONE_AREA)} />)
       expect(screen.getByRole('checkbox', { name: 'Peaks' })).toBeTruthy()
+      expect(byDraw()).toBeTruthy()
     })
 
     it('adds and removes a kind from the set, Crags between Peaks and Lakes', async () => {
@@ -470,7 +503,7 @@ describe('DestinationsSection', () => {
       expect(setDestinationTypes).toHaveBeenLastCalledWith(['peak'])
     })
 
-    // A kind with no usable area discovers nothing, so the row greys while
+    // A kind with an unusable area discovers nothing, so the row greys while
     // the area being drawn is not one yet or is past the cap; the ticks
     // survive the grey (the maintainer, 2026-10-15).
     it('greys the kinds until an area is usable, keeping the ticks', () => {
@@ -485,14 +518,17 @@ describe('DestinationsSection', () => {
     })
 
     // Unnamed peaks widens a peak search, so it stands only while Peaks is
-    // ticked (#687), and hiding it keeps its value.
+    // ticked (#687), on a line of its own under the kinds (TJ, 2026-12-16),
+    // and hiding it keeps its value.
     it('shows Unnamed peaks only while Peaks is ticked, and keeps its tick', () => {
       const { rerender } = render(
         <DestinationsSection {...props({ ...ONE_AREA, destinationTypes: ['lake'], includeUnnamedPeaks: true })} />,
       )
       expect(screen.queryByRole('checkbox', { name: 'Unnamed peaks' })).toBeNull()
       rerender(<DestinationsSection {...props({ ...ONE_AREA, destinationTypes: ['lake', 'peak'], includeUnnamedPeaks: true })} />)
-      expect((screen.getByRole('checkbox', { name: 'Unnamed peaks' }) as HTMLInputElement).checked).toBe(true)
+      const unnamed = screen.getByRole('checkbox', { name: 'Unnamed peaks' }) as HTMLInputElement
+      expect(unnamed.checked).toBe(true)
+      expect(unnamed.closest('label')!.parentElement!.className).toBe(DESTINATION_PART.sub.desk)
     })
 
     it('ticks Unnamed peaks and leaves the kind set alone', async () => {
@@ -507,8 +543,8 @@ describe('DestinationsSection', () => {
     })
   })
 
-  // A phone's tab (records 0428 and 0449): the desk's line, Area and
-  // Coordinates, the kinds as pills, what is added on a row each, then the
+  // A phone's tab (records 0428, 0449 and 0451): the desk's line, the two
+  // buttons, the parts they open, what is added on a row each, then the
   // ready-made lists in place, each ticked to add it.
   describe('on a phone', () => {
     const baker = place()
@@ -521,9 +557,8 @@ describe('DestinationsSection', () => {
       const onFramePlace = vi.fn()
       const onRemovePlace = vi.fn()
       const { user } = render(phone({ ...added, onEditArea, onFramePlace, onRemovePlace }))
-      const kinds = screen.getByText('Find in areas')
       const heading = screen.getByRole('heading', { name: 'Added' })
-      expect(kinds.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(parts()).toEqual(['Area', 'Added', 'Lists'])
       const rows = [...document.querySelectorAll(`[class="${DESTINATION_ROWS.row}"]`)]
       expect(rows.map((row) => row.textContent)).toEqual([`${list.name} ${list.peaks}`, 'Area 1 ~453 km²', 'Mount Baker '])
       await user.click(screen.getByRole('button', { name: 'Area 1 ~453 km²' }))
@@ -549,28 +584,31 @@ describe('DestinationsSection', () => {
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
     })
 
-    // As at a desk, the box stands once it is asked for or holds rows, under
-    // the button that asks, with its × beside its name.
-    it('opens the coordinates box from its button, and shuts it from its ×', async () => {
+    // As at a desk, the box stands once it is asked for or holds rows, over
+    // what is added, with its own Clear all beside its name.
+    it('opens the coordinates box from its button, and clears it from its head', async () => {
       const setCustomCsv = vi.fn()
       const { user, rerender } = render(phone({ setCustomCsv }))
       expect(noBox()).toBe(true)
       await openBox(user)
       expect(document.activeElement).toBe(coordinates())
-      expect(coordinates().className).toBe(COORD_BOX.areaFill)
       rerender(phone({ ...added, setCustomCsv, customCsv: '1,2,Mine', parsedCount: 1 }))
       const heading = screen.getByRole('heading', { name: 'Added' })
-      expect(coordinates().compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(follows(coordinates(), heading)).toBe(true)
       expect(screen.getByText('1 destination parsed')).toBeTruthy()
-      await user.click(screen.getByRole('button', { name: 'Remove Custom coordinates' }))
+      await user.click(screen.getByRole('button', { name: 'Clear all coordinates' }))
       expect(setCustomCsv).toHaveBeenLastCalledWith('')
+      expect(document.activeElement).toBe(coordinates())
     })
 
-    it('draws the kinds as pills over real checkboxes, Unnamed peaks last while Peaks is on', async () => {
+    it('draws the kinds as pills over real checkboxes, Unnamed peaks under them while Peaks is on', async () => {
       const setDestinationTypes = vi.fn()
       const { user, rerender } = render(phone({ ...added, setDestinationTypes }))
       const boxes = () => screen.getAllByRole('checkbox').filter((box) => box.closest('label')!.className === KIND_PILL.pill)
       expect(boxes().map((box) => box.closest('label')!.textContent)).toEqual(['Peaks', 'Crags', 'Lakes', 'Trailheads', 'Unnamed peaks'])
+      const under = screen.getByRole('checkbox', { name: 'Unnamed peaks' }).closest('label')!.parentElement!
+      expect(under.className).toBe(DESTINATION_PART.sub.phone)
+      expect(under.previousElementSibling!.className).toBe(KIND_PILL.row)
       await user.click(screen.getByRole('checkbox', { name: 'Lakes' }))
       expect(setDestinationTypes).toHaveBeenLastCalledWith(['peak', 'lake'])
       rerender(phone({ ...added, destinationTypes: ['lake'] }))
@@ -580,22 +618,21 @@ describe('DestinationsSection', () => {
     // The lists stand in the tab, so there is no List button to open them: a
     // tick adds one and an untick takes it away.
     it('stands Area and Coordinates over the lists, each list ticked to add it', async () => {
-      const onStartArea = vi.fn()
       const [add, remove] = [vi.fn(), vi.fn()]
-      const { user, rerender } = render(phone({ onStartArea, presetLists: { ids: [], add, remove } }))
+      const { user, rerender } = render(phone({ presetLists: { ids: [], add, remove } }))
       expect(screen.queryByRole('button', { name: /^Search by list/ })).toBeNull()
       expect([byArea().textContent, byCoordinates().textContent]).toEqual(['Area', 'Coordinates'])
       expect(byArea().parentElement!.className).toBe(DESTINATION_ADD.pair)
-      await user.click(byArea())
-      expect(onStartArea).toHaveBeenCalledOnce()
       const lists = screen.getByRole('group', { name: 'Search by list' })
-      expect(byArea().compareDocumentPosition(lists) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Last, since they run as long as the reader opens them.
+      expect(parts()).toEqual(['Lists'])
+      expect(follows(byArea(), lists)).toBe(true)
       await openRegion(user, list.region)
       const tick = () => within(lists).getByRole<HTMLInputElement>('checkbox', { name: `${list.name} ${peaks(list.peaks)}` })
       expect(tick().checked).toBe(false)
       await user.click(tick())
       expect(add).toHaveBeenCalledExactlyOnceWith(list.id)
-      rerender(phone({ onStartArea, presetLists: { ids: [list.id], add, remove } }))
+      rerender(phone({ presetLists: { ids: [list.id], add, remove } }))
       expect(tick().checked).toBe(true)
       await user.click(tick())
       expect(remove).toHaveBeenCalledExactlyOnceWith(list.id)
@@ -605,19 +642,16 @@ describe('DestinationsSection', () => {
   describe('the coordinates box', () => {
     afterEach(() => vi.restoreAllMocks())
 
-    it('opens an empty box on Coordinates, in the field\'s frame, and hands it the keyboard', async () => {
+    it('opens an empty box on Coordinates and hands it the keyboard', async () => {
       const setCustomCsv = vi.fn()
       const { user } = render(<DestinationsSection {...props({ setCustomCsv })} />)
       expect(noBox()).toBe(true)
       await openBox(user)
       expect(document.activeElement).toBe(coordinates())
-      expect(coordinates().closest(`[class="${DESTINATION_FIELD.frameEditing}"]`)).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Remove Custom coordinates' })).toBeTruthy()
+      // Nothing to clear yet.
+      expect(screen.queryByRole('button', { name: 'Clear all coordinates' })).toBeNull()
       expect(setCustomCsv).not.toHaveBeenCalled()
       expect(screen.queryByText(/parsed/)).toBeNull()
-      // A second press with the box open hands it the keyboard again.
-      await user.click(byCoordinates())
-      expect(document.activeElement).toBe(coordinates())
     })
 
     // A share link restores the reader's own rows, which stand in the box.
@@ -669,22 +703,26 @@ describe('DestinationsSection', () => {
       expect(screen.queryByText(/not read/)).toBeNull()
     })
 
-    it('stands two rows tall with the format and one example row', async () => {
+    it('stands a row over its two rows of format and example', async () => {
       const { user } = render(<DestinationsSection {...props()} />)
       await openBox(user)
-      expect(coordinates().getAttribute('rows')).toBe('2')
+      expect(coordinates().getAttribute('rows')).toBe('3')
       expect(coordinates().getAttribute('placeholder')).toBe(
         '# Lat,Lon or Lat,Lon,Name\n46.8529,-121.7604,Mount Rainier',
       )
     })
 
-    it('empties and shuts the box from its ×', async () => {
+    // Clear all empties the box and leaves it open under the keyboard;
+    // Coordinates is what closes it, the rows kept (TJ, 2026-12-16).
+    it('empties the box from Clear all, and closes it from Coordinates', async () => {
       const setCustomCsv = vi.fn()
-      const { user } = render(<DestinationsSection {...props({ setCustomCsv })} />)
-      await openBox(user)
-      await user.click(screen.getByRole('button', { name: 'Remove Custom coordinates' }))
-      expect(setCustomCsv).toHaveBeenCalledWith('')
+      const { user } = render(<DestinationsSection {...props({ customCsv: '1,2', parsedCount: 1, setCustomCsv })} />)
+      await user.click(screen.getByRole('button', { name: 'Clear all coordinates' }))
+      expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
+      expect(document.activeElement).toBe(coordinates())
+      await user.click(byCoordinates())
       expect(noBox()).toBe(true)
+      expect(setCustomCsv).toHaveBeenCalledOnce()
     })
   })
 })

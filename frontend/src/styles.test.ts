@@ -942,24 +942,34 @@ describe('the destinations field', () => {
   })
 
   // A phone's tab (record 0449) is one scroller: nothing in it scrolls apart
-  // from the coordinates box, five lines tall. The lists' search box sticks to
-  // the tab's top, which is the tab's 16px of padding up from where a sticky
-  // box would stop, and the browser's own scroll anchoring is off, because
-  // `BrowseList` holds the rows' place itself.
+  // from a long coordinates box. The lists' search is the first row of their
+  // frame, which clips rather than hides, since a box that hides its overflow
+  // would be the scroller the sticky row reads. It sticks to the tab's top,
+  // which is the tab's 16px of padding up from where a sticky box would stop,
+  // and the browser's own scroll anchoring is off, because `BrowseList` holds
+  // the rows' place itself.
   it('scrolls no list inside a phone\'s tab, and sticks the lists\' search to its top', () => {
     for (const part of [...Object.values(STYLES.DESTINATION_ROWS), ...Object.values(STYLES.BROWSE_IN_PLACE)]) {
       expect(part).not.toContain('overflow-y')
     }
-    expect(words(STYLES.BROWSE_IN_PLACE.top)).toEqual(expect.arrayContaining(['sticky', '-top-4', 'bg-panel', '-mx-4', 'px-4']))
+    expect(words(STYLES.BROWSE_IN_PLACE.top)).toEqual(expect.arrayContaining(['sticky', '-top-4', 'bg-recessed', 'border-b']))
+    expect(words(STYLES.BROWSE_IN_PLACE.box)).toContain('overflow-clip')
+    expect(STYLES.BROWSE_IN_PLACE.box).not.toContain('overflow-hidden')
     expect(words(CONTROLS_SHEET.body)).toEqual(expect.arrayContaining(['py-4', '[overflow-anchor:none]']))
     // The rows are as tall as the rows of what is added over them.
-    for (const row of [STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_ROWS.row]) {
+    for (const row of [STYLES.BROWSE_IN_PLACE.input, STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_ROWS.row]) {
       expect(words(row)).toContain('min-h-9')
     }
-    expect(words(COORD_BOX.frame)).toContain('h-24')
-    expect(words(COORD_BOX.areaFill)).toEqual(expect.arrayContaining(['h-full', 'resize-none']))
-    const shared = (recipe: string) => words(recipe).filter((w) => !/^(h-|resize-)/.test(w))
-    expect(shared(COORD_BOX.areaFill)).toEqual(shared(COORD_BOX.area))
+  })
+
+  // Unnamed peaks on its own line under Peaks (TJ, 2026-12-16): the elbow
+  // climbs the gap to the kinds' row and stops at the middle of its own.
+  it('draws an elbow from Peaks to Unnamed peaks', () => {
+    const { sub, elbow } = STYLES.DESTINATION_PART
+    for (const width of ['desk', 'phone'] as const) {
+      expect(stepPx(elbow[width], 'before:-top')).toBe(stepPx(sub[width], 'mt'))
+      expect(words(elbow[width])).toEqual(expect.arrayContaining(['self-stretch', 'before:bottom-1/2', 'before:border-edge']))
+    }
   })
 })
 
@@ -4165,8 +4175,9 @@ describe('a desk\'s map corner', () => {
     // On a touch screen the column parts as the rows do (record 0254).
     expect(tokens(MAP_CORNER.stack)).toContain('touch:gap-3')
     // On the lift the library's bottom corners ride, which is 0 at a desk,
-    // and the margin their controls stand on.
-    expect(tokens(MAP_CORNER.stack)).toContain(`bottom-[calc(var(--map-corner-lift,0px)+${CORNER_MARGIN_PX}px)]`)
+    // and the inset their controls stand up by, the map's own (record 0452).
+    expect(tokens(MAP_CORNER.stack)).toContain(`bottom-[calc(var(--map-corner-lift,0px)+var(--map-edge-inset))]`)
+    expect(CORNER_MARGIN_PX).toBe(MAP_EDGE_INSET_PX)
     expect(MAP_CORNER.slot).toBe('contents')
   })
 
@@ -4867,19 +4878,28 @@ describe('the one menu', () => {
     // No margin up or down: a zoomed border is not a zoomed margin.
     expect(MENU_TRIGGER.lead).not.toMatch(/(^|\s)-m[ytb]-/)
     expect(words(MAP_PILL_RULE.rest)).toContain('-ml-2')
-    expect(MENU_CHEVRON.lead).toBe('')
+    // At the button's end, past whatever the words leave of its fixed width.
+    expect(words(MENU_CHEVRON.lead)).toEqual(['ml-auto', 'flex-shrink-0'])
     expect(words(MAP_PILL_ROOM)).toEqual(['min-w-34', 'max-lg:min-w-40'])
     expect(34 * 4).toBeGreaterThanOrEqual(Math.ceil(134.9))
     // A phone's 14px, the same words a seventh wider.
     expect(40 * 4).toBeGreaterThanOrEqual(Math.ceil((134.9 * 14) / 12))
-    // Beside the magnifier the summary keeps 155px of the 392px pill: its
-    // 15px insets, the lead's own 38px past the words (13 + 16 + 6
-    // + 18 less the 15 it reaches back over), the rule, the 16px glyph and
-    // the gaps, and the field's room. `Dec 22–28 · UK Met Office`, 151.3px
-    // (measured 2026-12-11), fits; ARPEGE's and a year's windows cut.
-    const summaryPx = DESK_CARD_W_PX - 2 * 15 - 38 - 1 - 8 - (16 + 8) - 34 * 4
-    expect(summaryPx).toBe(155)
-    expect(summaryPx).toBeGreaterThanOrEqual(151.3)
+    // The button is one width whatever it says (TJ, 2026-12-16; record 0452):
+    // the pill less what the field needs beside it, which is the rule, two
+    // gaps round the 16px magnifier, the field's room and the pill's inset.
+    const beside = (room: number) => 1 + 8 + 16 + 8 + room + 15
+    const lead = Number(MAP_ROWS.stack.match(/\[--map-lead:(\d+)px\]/)![1])
+    expect(lead).toBe(DESK_CARD_W_PX - beside(34 * 4))
+    const phone = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(100cqw_-_(\d+)px\)\)\]/)!
+    expect(Number(phone[2])).toBe(2 * MAP_EDGE_INSET_PX + beside(40 * 4))
+    expect(words(MAP_ROWS.leadButton)).toEqual(['w-(--map-lead)', 'flex-shrink-0'])
+    // Legend and Layers are half of it each, less their gap, so the two end
+    // where it does, and Analyze is one of them wide.
+    expect(MAP_ROWS.stack).toContain(`[--map-chip:calc((var(--map-lead)_-_${stepPx(MAP_ROWS.chips, 'gap')}px)/2)]`)
+    expect(words(MENU_TRIGGER.chip)).toEqual(expect.arrayContaining(['w-(--map-chip)', 'justify-center', 'max-lg:px-0']))
+    expect(words(ANALYZE_SPLIT.run)).toContain('min-w-(--map-chip)')
+    // At 360px a phone's half holds `Legend` at 14px, 48px, inside its edges.
+    expect((360 - Number(phone[2]) - 6) / 2 - 2).toBeGreaterThanOrEqual(48)
     expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
     // Lit, the rule keeps its box, so the field never moves.
     expect(words(MAP_PILL_RULE.lit).filter((w) => w !== 'invisible')).toEqual(words(MAP_PILL_RULE.rest).filter((w) => w !== 'bg-edge'))
@@ -5147,18 +5167,11 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.head)).toContain('px-4')
     // A map card's section heading wears the same row (record 0416).
     expect(words(CARD_SECTION.head)).toEqual(expect.arrayContaining(words(CARD_SECTION.row)))
-    expect(panelSectionSource).toContain('<h2 id={headingId} className={`${CARD_SECTION.bleed} ${CARD_SECTION.peer}`}>')
+    expect(panelSectionSource).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
     // The controls stand 12px under the band and 12px over the 8px to the
     // next band.
     expect(stepPx(CARD_SECTION.body, 'pt')).toBe(12)
     expect(stepPx(CARD_SECTION.body, 'pb')).toBe(12)
-    // A section's command (Clear all, TJ 2026-12-11) centred on the 36px row,
-    // 8px left of the 22px mark at its end, so it costs the section no line.
-    expect(CARD_SECTION.anchor).toBe('relative')
-    expect(CARD_SECTION.action).toContain('absolute right-7.5 top-4.5 -translate-y-1/2')
-    expect(words(CARD_SECTION.mark)).toContain('size-5.5')
-    expect(7.5 * 4 - 5.5 * 4).toBe(8)
-    expect(4.5 * 4 * 2).toBe(rowPx)
     // The ring inside the row, where the scrolling body cannot clip it.
     expect(CARD_SECTION.head).toContain(FOCUS_RING_INSET)
     expect(CARD_SECTION.summary).toContain(TEXT.caption)
@@ -5339,7 +5352,7 @@ describe('the coordinates box', () => {
     }
     expect(words(COORD_BOX.gutter)).toContain(STYLES.FIGURES)
     expect(stepPx(COORD_BOX.gutter, 'pt')).toBe(stepPx(COORD_BOX.area, 'p'))
-    expect(words(COORD_BOX.area)).toEqual(expect.arrayContaining(['whitespace-pre', 'overflow-x-auto', 'resize-y']))
+    expect(words(COORD_BOX.area)).toEqual(expect.arrayContaining(['whitespace-pre', 'overflow-x-auto', 'resize-none']))
     expect(source).toContain('wrap="off"')
     // The grid row is the textarea's height alone, which the gutter fills.
     expect(words(COORD_BOX.gutter)).toEqual(expect.arrayContaining(['h-0', 'min-h-full', 'overflow-hidden', 'select-none']))
@@ -5452,7 +5465,7 @@ describe('the chart card', () => {
     expect(token(CARD_SECTION.name, 'text')).toBe('ink-strong')
     expect(token(CARD_SECTION.summary, 'text')).toBe('ink-soft')
     expect(token(CARD_SECTION.mark, 'text')).toBe('ink-strong')
-    expect(token(DESTINATION_FIELD.clear, 'text')).toBe('accent-ink')
+    expect(token(STYLES.DESTINATION_PART.clear, 'text')).toBe('accent-ink')
     const on = (ink: string) => [ratio(dark(ink), dark('heading-band')), ratio(light(ink), light('heading-band'))]
     expect([on('ink-strong'), on('ink-soft'), on('accent-ink')]).toEqual([
       [12.39, 12.88],
@@ -5465,19 +5478,16 @@ describe('the chart card', () => {
   // Under a pointer the row takes a 12% tint of the lift, over the text as
   // well as the band (record 0420). The summary's soft ink would read under
   // 4.5:1 there, so it steps to the ink, on the controls card by its group
-  // and on a map card through `map.css`. `Clear all` stands over the tint,
-  // and steps to the accent's brighter ink.
+  // and on a map card through `map.css`.
   it('keeps every ink on a hovered section heading above AA in both themes', () => {
     expect(words(CARD_SECTION.summary)).toContain('group-hover/head:text-ink')
     expect(words(CARD_SECTION.names)).toContain('group-hover/head:text-ink')
     expect(words(CARD_SECTION.head)).toContain('group/head')
-    expect(words(CARD_SECTION.action)).toContain('peer-hover/head:[&_button]:text-accent-ink-hover')
     expect(mapCss).toMatch(/\[data-section-head\]:has\(\[data-card-fold\]:hover\) \{\s*--ui-ink-soft: var\(--ui-ink\);/)
     for (const of of [dark, light]) {
       const tint = (under: string) => over(of('lift'), 0.12, under)
       const ground = tint(of('heading-band'))
       for (const ink of ['ink-strong', 'ink']) expect(ratio(tint(of(ink)), ground)).toBeGreaterThanOrEqual(4.5)
-      expect(ratio(of('accent-ink-hover'), ground)).toBeGreaterThanOrEqual(4.5)
     }
   })
 

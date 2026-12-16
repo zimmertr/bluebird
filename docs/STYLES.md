@@ -59,9 +59,10 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `BUTTON_PRIMARY` | Full-width main action in the accent: the welcome dialog's button and the error page's |
 | `BUTTON_SECONDARY` | Secondary action beside something else |
 | `BUTTON_ACCENT` | Leading action in a pair: Done button in draw mode |
-| `DESTINATION_ADD` | The Destinations section's three add buttons, `List`, `Area` and `Coordinates`: one row in one face, the two short ones sharing the room and `Coordinates` at its own width (record [0380](architectural-decision-records/0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md)), `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states. `pair` is Done and Cancel in their place while an area is drawn, two halves of the same width (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
-| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone: a desk's line and its **Area** and **Coordinates** buttons, the kinds, then everything added on a 36px row in one box, and the ready-made lists under it all (`BROWSE_IN_PLACE`). The tab scrolls as one; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on (records [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md) and [0449](architectural-decision-records/0449-a-phones-lists-stand-in-the-destinations-tab.md)) |
-| `MENU_BROWSE` / `BROWSE_IN_PLACE` | The ready-made lists, searched and browsed by region: the rows of a desk's **List** menu, and the same rows in place in a phone's tab, 36px tall in a field's frame with a checkbox each and the search box stuck to the tab's top |
+| `DESTINATION_ADD` | The Destinations section's three add buttons, `List`, `Area` and `Coordinates`, the last two lit while the part each opened stands: one row in one face, the two short ones sharing the room and `Coordinates` at its own width (record [0380](architectural-decision-records/0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md)), `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states. `pair` is Done and Cancel in their place while an area is drawn, two halves of the same width (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
+| `DESTINATION_PART` | A named part of the Destinations section at either width, `Area`, `Coordinates`, `Added` and a phone's `Lists`: the name with its command at the right (`Clear all`), and the elbow that stands `Unnamed peaks` under Peaks (record [0451](architectural-decision-records/0451-area-and-coordinates-open-a-part-of-the-section.md)) |
+| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone: a desk's line and buttons, the parts they open, then everything added on a 36px row in one box, and the ready-made lists under it all (`BROWSE_IN_PLACE`). The tab scrolls as one; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on (records [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md) and [0449](architectural-decision-records/0449-a-phones-lists-stand-in-the-destinations-tab.md)) |
+| `MENU_BROWSE` / `BROWSE_IN_PLACE` | The ready-made lists, searched and browsed by region: the rows of a desk's **List** menu, and the same rows in place in a phone's tab, 36px tall in a field's frame with a checkbox each, the search the frame's first row and stuck to the tab's top |
 | `SHEET_PAGE` | A menu opened inside a phone's Controls sheet, as a page over its tabs and panel: the title behind a back arrow on the head band where the tabs stood, with Done where it was (record [0450](architectural-decision-records/0450-a-menu-in-the-controls-sheet-is-a-page-of-it.md)) |
 | `AREA_NAME_FIELD` | An area's name, typed while the area is open for editing: the panel's text field across the section's width over Done and Cancel (record 0384) |
 | `DESTINATION_FIELD` | The field every destination added stands in as a `CHIP`: a field's edge and fill around the chips and, at a desk, the search under them, its edge lit while the search has the keyboard; `text` is a chip's name that does nothing when pressed, a list's (record 0355); `clear` is `Clear all` on the section's heading row, the results bar's text action; `frameEditing`, `editor`, `editorAfterChips` and `editorHead` hold the coordinates box in the frame under the chips, named over it with its × (record 0380) |
@@ -111,7 +112,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `LAYOUT_HOLD` | What keeps one size while a desk's results panes move (#714): the map's box at the window's height, centred on its column, which clips it (`clip`). `rest` is the map's box the rest of the time. The controls move no edge since #825, so the holds for the panel's slide are gone |
 | `BADGE_STEP` | The step-number badge in the welcome modal, derived from `ACCENT.fill` |
 | `SWATCH_CHIP` | A legend swatch that carries a letter: the smoke section's three density chips, side by side so the opacity ramp reads against itself. 16px square around a 10px letter, the one size under the type floor (`GLYPH_SIZE`, private to `styles.ts`), which the strip's numerals in `SWATCH_RAMP_TICK` share |
-| `SWATCH_TWO_TONE` | The Cloud deck layer's swatch, the ground inside the cloud beside the ground under it: two 14px squares' width, drawn as they look on the map's pale ground (record [0435](architectural-decision-records/0435-a-cloud-deck-layer-drawn-from-the-report.md)) |
+| `SWATCH_TWO_TONE` | The Cloud deck layer's swatch, the ground inside the cloud beside the ground under it: two 14px squares' width, in the two solid colours the layer paints (record [0435](architectural-decision-records/0435-a-cloud-deck-layer-drawn-from-the-report.md)) |
 | `SWATCH_STAR` | The box of a legend swatch that is an icon: the fire activity section's three age icons, the hours `12`, `24` and `48` drawn on them, on one line like the smoke chips (#799). 16px, `SWATCH_CHIP`'s box, and no type, because the digits are paths in `IconFireAge`: the band's fill on the layer's ink at 5.66, 7.73 and 13.27:1, the icon's edge its rim on the dark card (4.73, 6.46 and 11.09:1) and its ink body on the light card (16.64:1). Its colours come from `utils/fireActivity.ts` |
 | `SWATCH_RAMP` / `SWATCH_RAMP_SCRIM` / `SWATCH_RAMP_TICK` / `SWATCH_EDGE` | A legend key that is a SCALE rather than one colour, drawn as a strip across the box: every metric's scale and the snow depth layer (#454). ONE line whatever the band count, where a row per band was seven lines and eleven. The numbers stand INSIDE the strip on the band boundaries they name, which is a grid over the strip rather than a row under it, so a five-band key costs a label and 20px. `SWATCH_RAMP_SCRIM` is the slate-900/70 band they stand on and `SWATCH_RAMP_TICK` the slate-200 they are drawn in; see the contrast rule below for why the scrim is not optional. `SWATCH_EDGE` is the slate-600 every swatch is edged with, a VALUE rather than a class because the fill beside it is inline and two colour utilities resolve by stylesheet order |
 
@@ -780,9 +781,13 @@ built from the phone's sum, and
 at both widths, the window and the model in it, and folds to its ☰ while the
 search has the keyboard (record [0433](architectural-decision-records/0433-a-phones-map-buttons-stand-over-analyze.md)).
 While it is lit, the whole pill is edged in its fill (record [0426](architectural-decision-records/0426-a-two-part-button-wears-one-edge.md)).
-The chips are 12px type at a desk and 14px on a phone, with 12px a side,
-the search pill's size (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)),
-content-sized. A phone's step over a desk's is `PHONE_CHROME`, variants beside
+The chips are 12px type at a desk and 14px on a phone,
+the search pill's size (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)).
+The controls button keeps one width whatever window and model it names, 208px at
+a desk and up to 228px on a phone, and Legend and Layers are half of it each less
+their 6px gap, so the two rows share an edge. Analyze is as wide as one of them,
+or as `Analyzing…` where a narrow phone leaves them less (record
+[0452](architectural-decision-records/0452-the-controls-button-keeps-one-width.md)). A phone's step over a desk's is `PHONE_CHROME`, variants beside
 each role's desk size, and `SEARCH_TYPE` takes the search's results up with
 the field, a name to 14px and the line under it to 12px (record
 [0447](architectural-decision-records/0447-a-phones-map-buttons-are-40px.md)).
@@ -791,7 +796,7 @@ At a desk the pill stands alone on the first row, 392px wide, the controls
 card's width, and the rest of the map's top is the map's. A phone's pill runs
 the width of the map. The map's buttons stand in its bottom-right corner instead, as
 Google Maps stands its own (`MAP_CORNER`): the compass, 3D, the locate button
-and the zoom pair, 12px in, 6px apart and 10px up. The column yields the gaps
+and the zoom pair, 12px in, 6px apart and 12px up, the inset every side of the map keeps. The column yields the gaps
 between its buttons to the map. The credits' (i) stands at the map's
 other corner with the scale 8px after it, at both widths (`MAP_CREDIT`, below;
 record [0445](architectural-decision-records/0445-a-desks-credits-fold-behind-the-i.md)),

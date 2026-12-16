@@ -2,8 +2,8 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type ChangeEvent, t
 import { matchesSearch, nextActiveIndex } from '../utils/listbox'
 import { shiftHeld } from '../utils/rangeSelect'
 import { useShiftRange } from '../hooks/useShiftRange'
-import { BROWSE_IN_PLACE, CHOICE_INPUT, MENU, MENU_BROWSE, SR_ONLY } from '../styles'
-import { IconFold, IconInfo, IconStar } from './icons'
+import { BROWSE_IN_PLACE, CHOICE_INPUT, DESTINATION_PART, MENU, MENU_BROWSE, SR_ONLY, TEXT } from '../styles'
+import { IconFold, IconInfo, IconSearch, IconStar } from './icons'
 
 /** One row of a `BrowseList`: a thing to pick, with what a reader needs to choose it. */
 export interface BrowseItem {
@@ -44,9 +44,11 @@ interface Props extends BrowseRows {
    * In place, in a phone's Destinations tab (record 0449): each row is a
    * checkbox, ticked while its id is in `ids`, and `onChange` sets every id a
    * press reaches, which Shift makes a range (record 0209). The rows then
-   * stand in a field's box with the search box stuck over them.
+   * stand in a field's box under the search, which sticks to the tab's top.
    */
   ticked?: { ids: readonly string[]; onChange: (ids: string[], on: boolean) => void }
+  /** In place, the name over the list. A menu's is its trigger's. */
+  heading?: string
   /** The search box, which a desk's menu hands the keyboard as it opens. */
   inputRef?: Ref<HTMLInputElement>
 }
@@ -88,7 +90,7 @@ const BROWSE_ITEMS = '[data-browse-item]'
  * It starts with every group shut, or the only top group open when there is
  * one: a lone heading over rows the reader would otherwise open every time.
  */
-export default function BrowseList({ label, items, groups, starred, onToggleStar, onPick, ticked, inputRef }: Props) {
+export default function BrowseList({ label, items, groups, starred, onToggleStar, onPick, ticked, heading, inputRef }: Props) {
   const rowsOf = (name: string) => items.filter((item) => item.group === name)
   // Every row under a heading, its own and those of the groups inside it.
   const rowsUnder = (name: string): number =>
@@ -336,7 +338,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
       autoComplete="off"
       // A state's or a club's name is no misspelling to underline.
       spellCheck={false}
-      className={MENU_BROWSE.input}
+      className={inPlace ? BROWSE_IN_PLACE.input : MENU_BROWSE.input}
     />
   )
 
@@ -360,11 +362,17 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
       ref={rootRef}
       className={searching || ticked.ids.length > 0 ? `${BROWSE_IN_PLACE.root} ${BROWSE_IN_PLACE.tall}` : BROWSE_IN_PLACE.root}
     >
-      <div ref={topRef} className={BROWSE_IN_PLACE.top}>
-        {search}
+      <div className={DESTINATION_PART.head}>
+        <h3 className={TEXT.subheading}>{heading}</h3>
       </div>
-      <div ref={bodyRef} role="group" aria-label={label} onKeyDown={onBodyKeyDown} className={BROWSE_IN_PLACE.box}>
-        <div className={BROWSE_IN_PLACE.rows}>{shown}</div>
+      <div className={BROWSE_IN_PLACE.box}>
+        <div ref={topRef} className={BROWSE_IN_PLACE.top}>
+          <IconSearch className={BROWSE_IN_PLACE.glyph} />
+          {search}
+        </div>
+        <div ref={bodyRef} role="group" aria-label={label} onKeyDown={onBodyKeyDown} className={BROWSE_IN_PLACE.rows}>
+          {shown}
+        </div>
       </div>
     </div>
   )

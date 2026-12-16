@@ -1,7 +1,7 @@
 import { createRef, type ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
-import CoordinateBox from './CoordinateBox'
+import CoordinateBox, { MAX_ROWS } from './CoordinateBox'
 import { render } from '../testSupport/render'
 import { COORD_BOX } from '../styles'
 
@@ -16,7 +16,6 @@ function props(over: Partial<Props> = {}): Props {
     onChange: () => {},
     placeholder: '# Lat,Lon',
     'aria-label': 'Custom destination coordinates',
-    rows: 2,
     ...over,
   }
 }
@@ -38,12 +37,25 @@ describe('CoordinateBox', () => {
     expect(numbers()).toEqual(['1', '2'])
   })
 
+  // Its text and a line more, over the two its placeholder takes (TJ,
+  // 2026-12-16), then it scrolls.
+  it('stands a line taller than its text, three lines at least and twelve at most', () => {
+    const lines = (n: number) => Array.from({ length: n }, () => '47,-120').join('\n')
+    const { rerender } = render(<CoordinateBox {...props()} />)
+    const heights = [1, 2, 3, 10, 40].map((n) => {
+      rerender(<CoordinateBox {...props({ value: lines(n) })} />)
+      return box().rows
+    })
+    expect(heights).toEqual([3, 3, 4, 11, MAX_ROWS])
+    expect(MAX_ROWS).toBe(12)
+  })
+
   it('hides the gutter from a screen reader and wraps no line', () => {
     render(<CoordinateBox {...props({ value: '46.85,-121.76' })} />)
     expect(gutter().getAttribute('aria-hidden')).toBe('true')
     expect(gutter().className).toBe(COORD_BOX.gutter)
     expect(box().getAttribute('wrap')).toBe('off')
-    expect(box().className).toBe(COORD_BOX.areaFill)
+    expect(box().className).toBe(COORD_BOX.area)
     expect(box().parentElement!.className).toBe(COORD_BOX.frame)
   })
 

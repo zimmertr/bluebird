@@ -28,7 +28,7 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   await expectRanked(page)
 
   const count = DESTINATION_NAMES.length
-  await expect(title(page, `Highest Bluebird score (${count} of ${count})`)).toBeVisible()
+  await expect(title(page, `Highest Current Bluebird score (${count} of ${count})`)).toBeVisible()
   const ranked = await scores(page)
   expect(ranked).toHaveLength(count)
   for (const score of ranked) expect(score).toBeGreaterThanOrEqual(0)
@@ -56,7 +56,7 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   await openControls(page)
   await openSection(page, 'Metrics')
   await page.getByRole('button', { name: 'Lowest', exact: true }).click()
-  await expect(title(page, `Lowest Bluebird score (${count} of ${count})`)).toBeVisible()
+  await expect(title(page, `Lowest Current Bluebird score (${count} of ${count})`)).toBeVisible()
   await expect.poll(() => scores(page)).toEqual([...ranked].sort((a, b) => a - b))
   await expect.poll(() => new URL(page.url()).searchParams.get('rank')).toBe('score-lowest')
   await page.getByRole('button', { name: 'Highest', exact: true }).click()
@@ -65,14 +65,14 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   await expect(page.getByRole('radio', { name: 'Bluebird score', exact: true })).toBeChecked()
   await page.getByRole('radio', { name: 'AQI', exact: true }).check()
   await expect(title(page, `Lowest Current AQI (${count} of ${count})`)).toBeVisible()
-  await expect(title(page, /^Highest Bluebird score/)).toHaveCount(0)
+  await expect(title(page, /^Highest Current Bluebird score/)).toHaveCount(0)
   await expect(page.getByRole('radio', { name: 'Bluebird score', exact: true })).not.toBeChecked()
   expect(await scores(page)).toHaveLength(count)
   await expect.poll(() => new URL(page.url()).searchParams.get('rank')).toBe('metric')
 
   // And gives it back.
   await page.getByRole('radio', { name: 'Bluebird score', exact: true }).check()
-  await expect(title(page, `Highest Bluebird score (${count} of ${count})`)).toBeVisible()
+  await expect(title(page, `Highest Current Bluebird score (${count} of ${count})`)).toBeVisible()
   await expect.poll(() => new URL(page.url()).searchParams.get('rank')).not.toBe('metric')
 })
 

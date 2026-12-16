@@ -1,0 +1,30 @@
+# 0452. The controls button keeps one width, the chips share it, and the map keeps 12px on every side
+
+- Status: Accepted; amends [0375](0375-the-controls-open-from-the-search-bars-left-end.md) and [0433](0433-a-phones-map-buttons-stand-over-analyze.md) (the controls button was as wide as its words), [0174](0174-desk-map-rows.md) (the chips were as wide as theirs, and a desk's map buttons stood 10px up) and [0448](0448-a-phones-analyze-ends-the-chip-row.md) (the map's foot stood 10px over the results)
+- Date: 2026-12-16
+- Decider: the maintainer (TJ), on the preview of #1085: "Can we make the combo controls/search button have a static size? So the width of the controls part stops changing based on the date window/model text?", with Legend and Layers aligned to it, Analyze sharing their width, and the same padding on all four sides of the map
+- Issues and PRs: #1070, PR #1085
+- Cited in code as: record 0452; TJ, 2026-12-16
+- Guide: [`docs/STYLES.md`](../STYLES.md), Map chrome; `MAP_ROWS` in `frontend/src/styles.ts`; [`utils/results/`](../../frontend/src/utils/results/CLAUDE.md) guide: `resultsSheet.ts`
+
+## Context
+
+The controls button was as wide as its window and model, so a new date moved the search field beside it. Legend, Layers and Analyze were each as wide as their word, and no edge in the second row met one in the first. The rows stood 12px from the map's top and sides, and everything at its foot 10px up, the margin MapLibre gives its own controls.
+
+## Decision
+
+- The controls button is 208px on a desk. That is the 392px search pill less what the field needs to show its whole placeholder.
+- On a phone it is the map's width less 232px, which is the same sum at a phone's 14px type, up to 228px. From 460px wide it is 228px.
+- Legend and Layers are half of it each, less the 6px between them, so the two end where it does: 101px each on a desk and up to 111px on a phone.
+- Analyze is as wide as one of them. On a phone narrower than about 440px it keeps the width `Analyzing…` needs, which is more than theirs. The message count adds to it.
+- While the search has the keyboard the controls button folds to its ☰, as before. The chips keep their width.
+- The (i), the scale and the map's own buttons stand 12px up, the inset of the other three sides, at both widths.
+
+## Alternatives rejected
+
+- One pixel width at every phone size. At 228px a 360px phone would cut the placeholder to a few letters.
+
+## Consequences
+
+- A long window beside a long model is cut as it was: the model's name gives way first.
+- A full results sheet stops at 152px of map, where it was 148, and Chart and Table together need 527px of height, where they needed 523.

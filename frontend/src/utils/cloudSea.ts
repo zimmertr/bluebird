@@ -8,8 +8,9 @@
  * `cloud_top_ft`); between destinations they are interpolated, and the
  * ground's height under each pixel is the elevation tile the relief and the
  * slope read. A pixel is painted by where the ground stands against the deck
- * there: inside it, a slate fog; under it, a light veil; above its top,
- * nothing.
+ * there: inside it, a slate fog; under it, a paler one; above its top,
+ * nothing. Both are solid, so the row's slider alone says how much of the map
+ * shows through, and all the way up is none of it (TJ, 2026-12-16).
  *
  * A dry column reads its base and top at the ceiling (record 0113), which is
  * no deck at all, so it is never averaged into a neighbour's: the base and
@@ -59,34 +60,30 @@ export const REACH_KM = 30
 export const EDGE_FT = 350
 
 /**
- * How opaque the ground is inside the deck and under it. One value for both
- * themes, because the map's ground ignores the theme (root CLAUDE.md): the
- * basemap is the same pale one under either.
+ * The cloud's two colours: the ground inside the deck a cool slate, darker
+ * than the pale basemap it lies on, so a valley in cloud reads as fog rather
+ * than as the white of a glacier or a road, and the ground under the deck a
+ * paler slate. Two colours rather than one at two strengths, which left the
+ * map showing through at full opacity. One pair for both themes, because the
+ * map's ground ignores the theme (root CLAUDE.md): the basemap is the same
+ * pale one under either.
  */
-export const CLOUD_ALPHA = { inside: 0.72, under: 0.28 } as const
+export const CLOUD_RGB = { inside: [168, 184, 204], under: [214, 221, 231] } as const
 
 /**
- * The cloud's colour: a cool slate, darker than the pale basemap it lies on,
- * so a valley under the deck reads as fog rather than as the white of a
- * glacier or a road, and the summits above it keep their own colours. One
- * value for the reason `CLOUD_ALPHA` is one.
+ * The share of nearby destinations in cloud over which the deck's own edge
+ * fades, about the half where more of them are in it than out. Narrow, so a
+ * field that is mostly in cloud is painted solid.
  */
-export const CLOUD_RGB = [168, 184, 204] as const
+const SHARE_FROM = 0.4
+const SHARE_TO = 0.6
 
-/** Liberty's pale ground, which the layer lies on more than on anything else. */
-const GROUND_RGB = [248, 244, 240] as const
-
-/**
- * The legend's swatch: the two tones the layer paints, the ground inside the
- * deck and the ground under it, as each looks on the basemap rather than
- * translucent on the legend's own card, which is dark in one theme.
- */
+/** The legend's swatch: the two tones the layer paints, the ground inside the deck and the ground under it. */
 export function cloudSwatch(): { background: string; borderColor: string } {
-  const tone = (alpha: number) =>
-    `rgb(${CLOUD_RGB.map((c, i) => Math.round(c * alpha + GROUND_RGB[i] * (1 - alpha))).join(' ')})`
+  const inside = `rgb(${CLOUD_RGB.inside.join(' ')})`
   return {
-    background: `linear-gradient(90deg, ${tone(CLOUD_ALPHA.inside)} 50%, ${tone(CLOUD_ALPHA.under)} 50%)`,
-    borderColor: `rgb(${CLOUD_RGB.join(' ')})`,
+    background: `linear-gradient(90deg, ${inside} 50%, rgb(${CLOUD_RGB.under.join(' ')}) 50%)`,
+    borderColor: inside,
   }
 }
 
@@ -136,19 +133,20 @@ export function deckAt(points: readonly DeckPoint[], lon: number, lat: number): 
 }
 
 /**
- * How opaque the ground at `groundFt` is under the deck: nothing above the
- * top, the inside value within the deck, the under value below its base, each
- * edge faded over {@link EDGE_FT}, then faded by the share in cloud (none
- * under a quarter, whole over three quarters) and by the reach.
+ * How opaque the ground at `groundFt` is: whole under the deck's top and
+ * nothing above it, faded over {@link EDGE_FT} there, at the deck's edge by
+ * the share in cloud, and by the reach.
  */
 export function cloudAlpha(groundFt: number, deck: DeckAt | null): number {
-  if (deck === null || deck.share === 0) return 0
-  const { inside, under } = CLOUD_ALPHA
+  if (deck === null) return 0
   const belowTop = clamp01((deck.topFt - groundFt) / EDGE_FT)
-  const intoBase = clamp01((groundFt - (deck.baseFt - EDGE_FT)) / EDGE_FT)
-  const depth = under + (inside - under) * intoBase
-  const share = clamp01((deck.share - 0.25) / 0.5)
-  return depth * belowTop * share * deck.reach
+  const share = clamp01((deck.share - SHARE_FROM) / (SHARE_TO - SHARE_FROM))
+  return belowTop * share * deck.reach
+}
+
+/** How far into the deck the ground at `groundFt` stands: 0 under its base, 1 in it, over {@link EDGE_FT}. */
+export function cloudDepth(groundFt: number, deck: DeckAt): number {
+  return clamp01((groundFt - (deck.baseFt - EDGE_FT)) / EDGE_FT)
 }
 
 /** A tile's corners in degrees, `[west, south, east, north]`. */
@@ -210,7 +208,7 @@ export function cloudRaster(
     for (let i = 0; i < NODES; i++) nodes.push(deckAt(points, lonAt(i / span), latAt(j / span)))
   }
   const out = new Uint8ClampedArray(size * size * 4)
-  const [r, g, b] = CLOUD_RGB
+  const { inside, under } = CLOUD_RGB
   for (let py = 0; py < size; py++) {
     const v = ((py + 0.5) / size) * span
     const j0 = Math.min(span - 1, Math.floor(v))
@@ -227,12 +225,12 @@ export function cloudRaster(
         fu,
         fv,
       )
-      const a = cloudAlpha(metres[py * size + px] * FEET_PER_METER, deck)
-      if (a <= 0) continue
+      const groundFt = metres[py * size + px] * FEET_PER_METER
+      const a = cloudAlpha(groundFt, deck)
+      if (deck === null || a <= 0) continue
+      const depth = cloudDepth(groundFt, deck)
       const o = (py * size + px) * 4
-      out[o] = r
-      out[o + 1] = g
-      out[o + 2] = b
+      for (let k = 0; k < 3; k++) out[o + k] = Math.round(under[k] + (inside[k] - under[k]) * depth)
       out[o + 3] = Math.round(a * 255)
     }
   }

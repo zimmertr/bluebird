@@ -156,6 +156,7 @@ export default function MapRows({
         chevron={desk && !searching}
         onClick={toggleControls}
         aria-label={searching ? 'Controls' : summaryName}
+        className={searching ? undefined : MAP_ROWS.leadButton}
       >
         <IconMenu className="flex-shrink-0" />
         {!searching && words}

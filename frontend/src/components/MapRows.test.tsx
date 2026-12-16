@@ -50,7 +50,7 @@ describe('MapRows', () => {
     const onOpenControls = vi.fn()
     render(rows({ onOpenControls }))
     const chip = screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })
-    expect(chip.className).toBe(MENU_TRIGGER.lead)
+    expect(chip.className).toBe(`${MENU_TRIGGER.lead} ${MAP_ROWS.leadButton}`)
     expect(screen.getByTestId('pill').contains(chip)).toBe(true)
     // The ☰ alone: a phone's sheet rises from below, so no chevron.
     expect(chip.querySelectorAll('svg')).toHaveLength(1)
@@ -183,7 +183,7 @@ describe('MapRows at a desk', () => {
     const onCloseControls = vi.fn()
     const { rerender } = render(rows({ desk: true, sidebarOpen: false, onOpenControls, onCloseControls }))
     const button = screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })
-    expect(button.className).toBe(MENU_TRIGGER.lead)
+    expect(button.className).toBe(`${MENU_TRIGGER.lead} ${MAP_ROWS.leadButton}`)
     expect(screen.getByTestId('pill').contains(button)).toBe(true)
     expect(button.getAttribute('aria-expanded')).toBe('false')
     // A chevron after the words, as Legend's and Layers' chips carry: the

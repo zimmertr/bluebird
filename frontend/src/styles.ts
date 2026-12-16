@@ -17,7 +17,7 @@
  *
  * Within a tier, roles separate by weight and color, not only by size: two
  * sizes cover the whole compact tier because `subheading` and `control` share
- * both a size and a color and let weight alone distinguish "Find in areas"
+ * both a size and a color and let weight alone distinguish "Added"
  * from "Peaks". Roles that stand in that relationship are composed from
  * a shared constant below rather than spelled out twice, so the relationship
  * is something a test can assert instead of a comment that rots.
@@ -112,7 +112,7 @@ export const TEXT = {
   cta: 'text-sm font-semibold',
   /** Panel identity in the header. Outside the body ramp on purpose. */
   appTitle: 'text-lg font-bold text-ink-strong leading-tight',
-  /** Named sub-blocks: Find in areas, a calendar's month. */
+  /** Named sub-blocks: a part of Destinations, a calendar's month. */
   subheading: 'text-xs font-semibold text-ink',
   /**
    * Anything you read or type in a control (radio labels, inputs, pickers)
@@ -1995,7 +1995,23 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  * the first row, which the pill hangs from.
  */
 export const MAP_ROWS = {
-  stack: `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none`,
+  stack:
+    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none ` +
+    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-chip:calc((var(--map-lead)_-_6px)/2)]',
+  /**
+   * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
+   * new window or model never moves the field beside it. Not while the
+   * search folds it to its ☰. `stack` publishes the width, and Legend and
+   * Layers are half of it each, less the 6px between them (`CHIP_FACE`), so
+   * the two end where it does; Analyze is as wide as one of them, or as its
+   * longest word where a narrow phone leaves them less (`ANALYZE_SPLIT`).
+   *
+   * A desk's 208px is the pill's 392 less what the field needs beside it: the
+   * rule, the magnifier, the whole placeholder (`MAP_PILL_ROOM`) and the
+   * pill's inset. A phone's is the map less its insets and the same sum at
+   * 14px, up to 228px, which holds `Dec 18–20 · NOAA GFS` whole.
+   */
+  leadButton: 'w-(--map-lead) flex-shrink-0',
   /**
    * The search row and, at a desk while it is open, the controls card under
    * it (PR 1048): one column, so the chip row stands beside the two as one
@@ -2173,7 +2189,7 @@ export const MAP_SLOT = {
 /**
  * A desk's map corner (record 0174): a column in the bottom-right corner of
  * the compass, 3D, locate and the zoom pair, the map's inset in from its right
- * edge and 10px up, which stands its foot level with the scale and the (i) at
+ * edge and the same inset up, which stands its foot level with the scale and the (i) at
  * the other end of the map's foot. 6px apart, 12px on a touch screen, where
  * each press reaches 6px past its button (record 0254). A phone's
  * buttons ride its results sheet (`MAP_SLOT`) and have no zoom pair. The credits stood
@@ -2189,7 +2205,7 @@ export const MAP_SLOT = {
  */
 export const MAP_CORNER = {
   stack:
-    `map-corner absolute ${MAP_EDGE.right} bottom-[calc(var(--map-corner-lift,0px)+10px)] ` +
+    `map-corner absolute ${MAP_EDGE.right} bottom-[calc(var(--map-corner-lift,0px)+var(--map-edge-inset))] ` +
     `flex flex-col items-end gap-1.5 touch:gap-3 pointer-events-none ${LAYER.base}`,
   slot: 'contents',
 } as const
@@ -2276,10 +2292,15 @@ const CHIP_HIT = "relative touch:before:absolute touch:before:inset-x-0 touch:be
  * row at 13px (#696), between the compact tier's 12 and the reading tier's
  * 14, the one size off the ramp, and the chips stood a step apart from the
  * pill in the same column of chrome.
+ *
+ * Legend and Layers are one width, half the controls button over them
+ * (`MAP_ROWS.leadButton`), their words in the middle of it. A phone's keeps no
+ * side padding: at 360px wide the half is 61px, and `Legend` is 48.
  */
 const CHIP_FACE =
   `bg-floating/95 border border-edge ${RADIUS.pill} ${ELEVATION.raised} backdrop-blur-sm ` +
-  `${CONTROL_SIZE} ${PHONE_CHROME.type} text-ink-strong h-8 ${PHONE_CHROME.h} flex items-center gap-1.5 px-3 whitespace-nowrap ${CHIP_HIT} ` +
+  `${CONTROL_SIZE} ${PHONE_CHROME.type} text-ink-strong h-8 ${PHONE_CHROME.h} w-(--map-chip) flex items-center justify-center gap-1.5 px-3 max-lg:px-0 ` +
+  `whitespace-nowrap ${CHIP_HIT} ` +
   TRIGGER_STATE
 
 /**
@@ -2399,7 +2420,7 @@ const SPLIT_COUNT_STATE =
 export const ANALYZE_SPLIT = {
   shell: `${SPLIT_SHELL} h-8 ${PHONE_CHROME.h} ${RADIUS.pill} ${ELEVATION.raised}`,
   run:
-    `relative ${CONTROL_SIZE} ${PHONE_CHROME.type} font-semibold px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} ` +
+    `relative ${CONTROL_SIZE} ${PHONE_CHROME.type} font-semibold min-w-(--map-chip) px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} ` +
     `transition-colors ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ${RUN_PRESSED}`,
   count:
     `${CONTROL_SIZE} ${PHONE_CHROME.type} flex items-center gap-1.5 pl-[11px] pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
@@ -3145,7 +3166,7 @@ export const PANEL_MS = 300
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3rem-44px)] ` +
+    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3rem-48px)] ` +
     `bg-panel ${CARD.frame} ${MENU_MOTION} ` +
     // Out of the column while it fades (record 0412), where it stood: the bar's
     // 32px and the column's 4px under it. The chip row turns to stand under
@@ -3252,17 +3273,6 @@ export const CARD_SECTION = {
   clip: 'min-h-0 overflow-hidden',
   unseen: 'invisible',
   body: 'pt-3 pb-3',
-  /**
-   * A command on the heading row of an open section, `Clear all` on
-   * Destinations (TJ, 2026-12-11): over the 36px row's right end, centred on
-   * it and 8px left of the 22px mark, so it costs the section no line.
-   * `anchor` is the section it is placed in, and the heading it follows is
-   * its `peer`. Only while the section is open: folded, what it would act on
-   * is out of sight.
-   */
-  anchor: 'relative',
-  peer: 'peer/head',
-  action: 'absolute right-7.5 top-4.5 -translate-y-1/2 peer-hover/head:[&_button]:text-accent-ink-hover',
 } as const
 
 /**
@@ -3576,11 +3586,10 @@ export const FIELD =
  * a field whose lines are numbered in a gutter, with each line the parse
  * drops flagged there.
  *
- * - `frame`: a phone's box, a field of its own (record 0449): the field's
+ * - `frame`: the field's
  *   look on the wrapper, since the textarea inside has no edge of its own, and
  *   the field's focus edge on `focus-within`. Two columns, the gutter as wide
- *   as its widest number and the textarea the rest. A
- *   phone's, five lines tall.
+ *   as its widest number and the textarea the rest.
  * - `gutter`: a mirror column rather than an editor library. CodeMirror or
  *   Monaco would number the lines, and either would spend much of the
  *   headroom left under the cold load's script budget
@@ -3607,27 +3616,17 @@ export const FIELD =
  * - `area`: the textarea with wrapping off, so one line of the box is one
  *   line on screen and one number; a long name scrolls sideways. The
  *   textarea takes its type from the frame (`font: inherit`, Tailwind's
- *   base), so the two columns cannot drift onto two sizes.
- * - `areaFill`: the same textarea as tall as a phone's `frame`, so it
- *   has no corner to drag.
+ *   base), so the two columns cannot drift onto two sizes. It is as tall as
+ *   its text and a line more (`CoordinateBox`), so it has no corner to drag.
  */
-const COORD_AREA =
-  'w-full min-w-0 bg-transparent p-2 whitespace-pre overflow-x-auto focus:outline-none placeholder-ink-soft'
 export const COORD_BOX = {
-  frame: `${FIELD_LOOK} grid h-24 grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
-  /**
-   * The box inside the Destinations field's frame (TJ, 2026-12-11): the
-   * frame draws the edge and lights it, so the box draws only the rule over
-   * itself, and reaches the frame's edges past its 6px inset.
-   */
-  embedded: `grid grid-cols-[auto_minmax(0,1fr)] -mx-1.5 -mb-1.5 border-t ${SURFACE_DIVIDER}`,
+  frame: `${FIELD_LOOK} grid grid-cols-[auto_minmax(0,1fr)] focus-within:border-mark`,
   gutter: `${TEXT.caption} h-0 min-h-full overflow-hidden select-none border-r ${SURFACE_DIVIDER} pt-2 pb-8 pl-3 pr-1.5 text-right ${FIGURES}`,
   line: 'block',
   flagged:
     `relative ${STATUS.error} before:absolute before:top-1/2 before:-translate-y-1/2 before:-ml-1.5 ` +
     'before:size-1 before:rounded-full before:bg-current',
-  area: `${COORD_AREA} resize-y`,
-  areaFill: `${COORD_AREA} h-full resize-none`,
+  area: 'w-full min-w-0 resize-none bg-transparent p-2 whitespace-pre overflow-x-auto focus:outline-none placeholder-ink-soft',
 } as const
 
 /**
@@ -3643,35 +3642,42 @@ export const COORD_BOX = {
  */
 export const DESTINATION_FIELD = {
   frame: `${FIELD_LOOK} p-1.5`,
-  /**
-   * The frame while it holds the coordinates box too (TJ, 2026-12-11): the
-   * box's own edge lit while it has the keyboard, so the frame does.
-   */
-  frameEditing: `${FIELD_LOOK} p-1.5 focus-within:border-mark`,
-  /**
-   * The coordinates' part of the frame, under the chips: its name and its ×
-   * on one row, then the box. `editorAfterChips` parts it from chips above it.
-   */
-  editor: 'flex flex-col',
-  editorAfterChips: 'mt-1.5',
-  editorHead: `${TEXT.caption} flex items-center justify-between gap-2 pb-1 pl-1.5`,
   chips: 'flex flex-wrap gap-1.5',
   glyph: 'mr-1.5 inline-block flex-shrink-0 align-[-1px]',
   /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
   text: 'min-w-0 truncate py-1 pl-2',
-  /**
-   * `Clear all`, with two or more chips, on the section's heading row
-   * (`CARD_SECTION.action`, TJ 2026-12-11) rather than in the box, where it
-   * wrapped onto a line of its own whenever the last line of chips was full:
-   * the results bar's text action (`ColumnsPicker`'s `Reset`).
-   */
-  clear: `${CONTROL_SIZE} ${LINK_ACTION} ${FOCUS_RING} px-1 py-1 cursor-pointer`,
+} as const
+
+/**
+ * A named part of the Destinations section at either width (record 0451):
+ * Area, Coordinates, Added and, on a phone, Lists, in that order.
+ *
+ * - `block`, `head`: a part under the one over it, and its name with its
+ *   command at the right.
+ * - `clear`: `Clear all`, the results bar's text action (`ColumnsPicker`'s
+ *   `Reset`), its padding taken back so a name's row is as tall with it as
+ *   without and its words end on the box's edge.
+ * - `sub`, `elbow`: `Unnamed peaks` on a line of its own under Peaks, the
+ *   first kind, with an elbow drawn down from it: an option of that kind and
+ *   no kind itself (TJ, 2026-12-16). The elbow runs from the foot of the row
+ *   over it, across the gap between the two, to the middle of its own, so it
+ *   holds at a finger's row height and at a mouse's.
+ */
+const SUB_ELBOW =
+  'relative w-2.5 flex-shrink-0 self-stretch before:absolute before:inset-x-0 before:bottom-1/2 ' +
+  'before:rounded-bl before:border-b before:border-l before:border-edge'
+export const DESTINATION_PART = {
+  block: 'mt-3 flex-shrink-0 max-lg:mt-4',
+  head: 'mb-1.5 flex items-center justify-between gap-2',
+  clear: `${CONTROL_SIZE} ${LINK_ACTION} ${FOCUS_RING} -my-1 -mr-1 px-1 py-1 cursor-pointer`,
+  sub: { desk: 'mt-1.5 flex items-center gap-1.5 pl-[7px]', phone: 'mt-2 flex items-center gap-1.5 pl-4' },
+  elbow: { desk: `${SUB_ELBOW} before:-top-1.5`, phone: `${SUB_ELBOW} before:-top-2` },
 } as const
 
 /**
  * The Destinations section's three add buttons (record 0355), `List`, which
- * opens the lists' menu (`MENU_TRIGGER.tile`), `Area`, which starts an area,
- * and `Coordinates`, which opens the box for the reader's own rows (TJ,
+ * opens the lists' menu (`MENU_TRIGGER.tile`), and `Area` and `Coordinates`,
+ * which each open a part of the section (TJ,
  * 2026-12-11): one row, wearing one look, so the three read as ways to do one
  * thing. The two short ones share the room equally and `Coordinates` keeps
  * its own 114.7px, which a third of a phone's 327px (103.7px) could not hold.
@@ -3682,8 +3688,8 @@ export const DESTINATION_FIELD = {
  * that said what it did, and the taller tile it made, went, so nothing in
  * the section moves when the first chip arrives. A trigger's states rather
  * than a button's hover fill, because one of them is a menu trigger and a
- * row that lit two different ways would not read as one; the others never
- * wear `aria-expanded`, so their open state never shows.
+ * row that lit two different ways would not read as one. `Area` and
+ * `Coordinates` light while the part each opened stands (record 0451).
  *
  * `pair` is Done and Cancel in their place while an area is drawn: two halves
  * of the section's width, ending where the name field over them does.
@@ -3695,14 +3701,10 @@ export const DESTINATION_ADD = {
 } as const
 
 /**
- * The Destinations tab on a phone (records 0428 and 0449): a desk's line and
- * its buttons, the reader's own coordinates once asked for, the kinds, what
- * is added on a row each in one recessed box, and the ready-made lists in
- * place (`BROWSE_IN_PLACE`). The tab is the one thing that scrolls: a box
- * scrolling inside it would leave a finger two lists to tell apart.
+ * What is added, on a phone (records 0428 and 0449): a row each in one
+ * recessed box. The tab is the one thing that scrolls: a box scrolling inside
+ * it would leave a finger two lists to tell apart.
  *
- * - `block`, `head`: the parts, each at its own height, 16px apart, and the
- *   line that names one.
  * - `box`: the Destinations field's look round the rows.
  * - `row`: 36px, the thing's kind, its name, its count or size in the quiet
  *   ink at the right, and the ×, with a rule between rows. `press` is the
@@ -3711,8 +3713,6 @@ export const DESTINATION_ADD = {
  */
 const DESTINATION_ROW_FACE = 'flex min-w-0 flex-1 items-center gap-2 self-stretch text-left'
 export const DESTINATION_ROWS = {
-  block: 'mt-4 flex-shrink-0',
-  head: 'mb-1.5 flex items-center justify-between gap-2',
   box: `${FIELD_LOOK} divide-y divide-rule px-1.5`,
   row: 'flex min-h-9 items-center gap-2 px-1.5',
   press: `${DESTINATION_ROW_FACE} cursor-pointer ${FOCUS_RING_INSET}`,
@@ -3865,7 +3865,7 @@ export const MENU_TRIGGER = {
  */
 export const MENU_CHEVRON = {
   chip: '-mr-1',
-  lead: '',
+  lead: 'ml-auto flex-shrink-0',
   tile: '',
   bar: '-mr-0.5',
   field: ICON_ADORNMENT,
@@ -4061,11 +4061,13 @@ export const MENU_BROWSE = {
  *
  * - `root`, `tall`: the list, and the tab's whole height once it is searched
  *   or something is added (`BrowseList` says why).
- * - `top`: the search box, stuck to the tab's top over the panel's own fill.
- *   A sticky box stops at the padding's inner edge, so it climbs the tab's
- *   16px back.
- * - `box`, `rows`: the rows in a field's frame, each under a rule, the first
- *   one's drawn up under the frame's own edge.
+ * - `box`: the field's frame round the search and the rows (TJ, 2026-12-16).
+ *   Clipped rather than hidden, since a box that hides its overflow is a
+ *   scroller to the sticky row inside it and would hold that row still.
+ * - `top`, `glyph`, `input`: the search as the frame's first row, stuck to the
+ *   tab's top over the frame's own fill. A sticky box stops at the padding's
+ *   inner edge, so it climbs the tab's 16px back.
+ * - `rows`: each under a rule, the first one's drawn on the search row's own.
  * - `region`, `row`, `heading`, `description`: `MENU_BROWSE`'s own, 36px tall
  *   as the rows of what is added are, square so the rule runs straight.
  * - `tick`: `MENU_BROWSE.pick` as a checkbox's label, which shows the ring the
@@ -4074,8 +4076,10 @@ export const MENU_BROWSE = {
 export const BROWSE_IN_PLACE = {
   root: 'mt-4 flex-shrink-0',
   tall: 'min-h-full',
-  top: `sticky -top-4 ${LAYER.base} -mx-4 -mt-2 bg-panel px-4 py-2`,
-  box: `${FIELD_LOOK} overflow-hidden`,
+  box: `${FIELD_LOOK} overflow-clip`,
+  top: `sticky -top-4 ${LAYER.base} ${RECESSED_FILL} flex items-center gap-2 border-b ${SURFACE_DIVIDER} pl-2.5`,
+  glyph: 'flex-shrink-0 text-ink-soft',
+  input: `min-h-9 w-full min-w-0 bg-transparent pr-2.5 placeholder-ink-soft ${FOCUS_RING_INSET}`,
   rows: '-mt-px',
   region:
     `${TEXT.control} flex min-h-9 w-full cursor-pointer items-center gap-1.5 border-t ${SURFACE_DIVIDER} px-2.5 ` +

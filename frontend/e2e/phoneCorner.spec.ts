@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 // The foot of a phone's map (record 0448): the credits' (i) at its left, the
 // scale 8px after it, so a zoom that changes the scale's length moves neither,
 // and the map's own buttons at its right with their foot on the same line,
-// 10px over the results. The (i) opens a card in the two's place (record
+// 12px over the results, the map's inset at every edge (record 0452). The (i) opens a card in the two's place (record
 // 0432): the app's name and one credit a line.
 
 async function corner(page: Page) {
@@ -38,7 +38,7 @@ for (const width of [360, 390, 430]) {
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1)
     near(folded.info.left, folded.map.left + 12)
     near(folded.scale.left, folded.info.right + 8)
-    near(folded.info.bottom, folded.results.top - 10)
+    near(folded.info.bottom, folded.results.top - 12)
     near(folded.scale.bottom, folded.info.bottom)
     near(folded.locate.bottom, folded.info.bottom)
     near(folded.locate.right, folded.map.right - 12)

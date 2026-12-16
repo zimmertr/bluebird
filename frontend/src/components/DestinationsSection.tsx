@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentProps } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentProps, type ReactNode } from 'react'
 import { CustomDestination, DiscoveryType, GeoPolygon } from '../types'
 import {
   AREA_NAME_FIELD,
@@ -9,6 +9,7 @@ import {
   CHOICE_ROW,
   DESTINATION_ADD,
   DESTINATION_FIELD,
+  DESTINATION_PART,
   DESTINATION_ROWS,
   DISABLED,
   ICON_DISMISS,
@@ -25,7 +26,7 @@ import { PRESET_LISTS, PRESET_REGIONS, presetListById } from '../utils/presetLis
 import { useStarredLists } from '../hooks/useStarredLists'
 import { AREA_NAME_MAX, MAX_AREAS, areaLabel } from '../utils/drawGeometry'
 import type { Place } from '../utils/geocode'
-import { MenuBrowse } from './Menu'
+import { MenuBrowse, MenuButton } from './Menu'
 import BrowseList, { type BrowseGroup, type BrowseItem } from './BrowseList'
 import CoordinateBox from './CoordinateBox'
 import { ringUsable } from '../utils/analysis/analyzeGate'
@@ -42,15 +43,15 @@ import PanelSection, { type SectionFold } from './PanelSection'
 const AREA_NOTE_KM2 = 40_000
 
 // The coordinates box's placeholder: the format, then one row that follows
-// it, two lines for a box two rows tall so a reader sees that several rows go
-// in (the maintainer, 2026-10-13). The format is written as a "#" comment
+// it, so a reader sees that several rows go in (the maintainer, 2026-10-13). The format is written as a "#" comment
 // because parseCustomCsv skips those, so it stays valid input if a paste ever
 // lands beneath it.
 const COORDINATES_PLACEHOLDER = '# Lat,Lon or Lat,Lon,Name\n46.8529,-121.7604,Mount Rainier'
 
-// The coordinates box's name, over it in the field's frame, in the collapsed
-// section's summary and on its ×.
-const CUSTOM_LABEL = 'Custom coordinates'
+// What the reader's own coordinates are called: the button that opens their
+// box, the name over the box, their row among what is added and the collapsed
+// section's summary (TJ, 2026-12-16).
+const COORDINATES_LABEL = 'Coordinates'
 
 // The lists as the menu reads them (#848): each under its region, with its
 // peak count and the description its info button opens, and the regions A to
@@ -161,23 +162,28 @@ export type DestinationsInputs = Omit<
   'areaTooLarge' | 'parsedCount' | 'maxAreaKm2' | 'phone' | 'fold' | 'shown'
 >
 
-
 /**
  * The panel's first section (record 0355): the three ways to add
  * destinations that need a button, `List`, `Area` and `Coordinates` (TJ,
- * 2026-12-11), then everything added as chips in one box, in the order added,
- * with the reader's own coordinates under them in the same box. The search by name is the
- * map's bar (PR 1048), and a place pressed on the map adds its chip too, so
- * while nothing is added one line says both, and hovering it glows the map's
- * places. Every chip has its ×; an area's chip opens it for editing and a
- * place's goes to it. The kinds the areas look for stand under them once
- * there is an area.
+ * 2026-12-11), then what they opened, then everything added. The search by
+ * name is the map's bar (PR 1048), and a place pressed on the map adds its
+ * chip too, so while nothing is added one line says both, and hovering it
+ * glows the map's places.
  *
- * On a phone (records 0428 and 0449) the same line and the same Area and
- * Coordinates stand first, and the ready-made lists fill the tab in place of
- * a List button, each ticked to add it. The kinds stand under the buttons, as
- * pills a finger can hit over the same checkboxes, then each thing added on a
- * row of its own, over the lists.
+ * `Area` and `Coordinates` each open a part of the section under their own
+ * name, in the buttons' order, and a second press closes it (record 0451).
+ * Area's holds the press that starts drawing and the kinds the areas look
+ * for; Coordinates' holds the box. Closing one hides it and changes nothing
+ * that was set in it.
+ *
+ * Everything added stands under `Added`, the coordinates as one thing among
+ * the rest, each with its ×: an area's opens it for editing, a place's goes
+ * to it and the coordinates' opens their box.
+ *
+ * On a phone (records 0428 and 0449) the parts stand in the same order, the
+ * kinds as pills a finger can hit over the same checkboxes and each thing
+ * added on a row of its own, and the ready-made lists fill the rest of the
+ * tab under `Lists` in place of a List button, each ticked to add it.
  */
 export default function DestinationsSection({
   areas,
@@ -216,28 +222,24 @@ export default function DestinationsSection({
 }: DestinationsSectionProps) {
   // Distinguishes a paste from typed input, so only a paste frames the map.
   const csvPasteRef = useRef(false)
-  // The box stands only while the reader asked for it or it holds rows: most
-  // readers add a ready-made list and never need it.
-  const [customOpen, setCustomOpen] = useState(false)
   const csvBlank = customCsv.trim() === ''
-  const boxShown = !csvBlank || customOpen
+  // What the two buttons opened. Each starts open over what a share link
+  // brought, so nothing it set is out of sight.
+  const [areaOpen, setAreaOpen] = useState(areas.length > 0)
+  const [coordinatesOpen, setCoordinatesOpen] = useState(!csvBlank)
   const csvBoxRef = useRef<HTMLTextAreaElement>(null)
   const addRowRef = useRef<HTMLDivElement>(null)
   const { starred, toggleStar } = useStarredLists(LIST_IDS)
   const unread = csvBlank ? 0 : unreadLines(customCsv).filter(Boolean).length
 
-  // Coordinates is the one add that moves the keyboard: the reader just
-  // asked to type. The box mounts in the commit the press causes, so the
-  // keyboard moves once it is drawn; a box already open takes it at once.
+  // Opening the coordinates is the one press that moves the keyboard: the
+  // reader just asked to type. The box mounts in the commit the press causes,
+  // so the keyboard moves once it is drawn; a box already open takes it at once.
   const focusBoxRef = useRef(false)
   const openCoordinates = () => {
     if (csvBoxRef.current) return csvBoxRef.current.focus()
-    setCustomOpen(true)
+    setCoordinatesOpen(true)
     focusBoxRef.current = true
-  }
-  const closeCoordinates = () => {
-    setCustomCsv('')
-    setCustomOpen(false)
   }
   useLayoutEffect(() => {
     if (!focusBoxRef.current || !csvBoxRef.current) return
@@ -245,7 +247,7 @@ export default function DestinationsSection({
     csvBoxRef.current.focus()
   })
 
-  const chipCount = areas.length + presetLists.ids.length + places.length + (boxShown ? 1 : 0)
+  const chipCount = areas.length + presetLists.ids.length + places.length + (csvBlank ? 0 : 1)
   const nothingAdded = chipCount === 0
   // The hint line goes with the first chip, perhaps under the pointer, which
   // would leave the map's places glowing with nothing hovered.
@@ -262,17 +264,17 @@ export default function DestinationsSection({
   // Shift reaches every kind between this box and the last one pressed, as in
   // every checkbox group in the app (record 0209, #801).
   const pressType = useShiftRange(true)
-  // The kinds are live only over areas a search can use, and grey while one
-  // is past the cap. Greyed keeps the ticks.
-  const typesLive = ringUsable(areaCount, areaTooLarge)
-  const kindsShown = areas.length > 0 || drawing
+  // The kinds can be picked before there is an area, which is the order the
+  // section stands them in, and grey while one being drawn is no area yet or
+  // one is past the cap. Greyed keeps the ticks.
+  const typesLive = ringUsable(areaCount, areaTooLarge) || (areas.length === 0 && !drawing)
 
   // A chip is its glyph, its name, and for a list or an area its count or
   // size in the quieter ink (`CHIP.count`), with no mark between them (PR
   // 1048). The space is the words', so the press's name holds both.
   const chip = (
     key: string,
-    glyph: React.ReactNode,
+    glyph: ReactNode,
     label: string,
     quiet: string | null,
     onPress: (() => void) | null,
@@ -357,6 +359,15 @@ export default function DestinationsSection({
         onRemovePlace(place.lat, place.lon),
       ),
     ),
+    // The reader's own rows as one thing, so a closed box still says it is
+    // part of the analysis.
+    ...(csvBlank
+      ? []
+      : [
+          chip('coordinates', glyph(IconCoordinates), COORDINATES_LABEL, grouped(parsedCount), openCoordinates, () =>
+            setCustomCsv(''),
+          ),
+        ]),
   ]
 
   // Every chip's ×, at once. Areas go from the last, so each index still
@@ -364,7 +375,7 @@ export default function DestinationsSection({
   // batch lands whole in one render.
   const clearAll = () => {
     presetLists.ids.forEach((id) => presetLists.remove(id))
-    if (boxShown) closeCoordinates()
+    if (!csvBlank) setCustomCsv('')
     for (let i = areas.length - 1; i >= 0; i--) onRemoveArea(i)
     places.forEach((place) => onRemovePlace(place.lat, place.lon))
   }
@@ -372,7 +383,7 @@ export default function DestinationsSection({
   // The ready-made lists, behind a desk's button and in place on a phone.
   const lists = { label: 'Search by list', items: LIST_ITEMS, groups: LIST_GROUPS, starred, onToggleStar: toggleStar }
 
-  // The parts, which a desk and a phone stand in an order of their own.
+  // The buttons, or while an area is drawn its name and its two ways out.
   const ways = drawing ? (
     <div>
       {/* The ring's count and, once it closes, its area, on one line
@@ -440,20 +451,21 @@ export default function DestinationsSection({
           }
         />
       )}
-      <button
-        type="button"
-        aria-label="Search by area"
-        onClick={onStartArea}
-        disabled={areas.length >= MAX_AREAS}
-        className={DESTINATION_ADD.tile}
-      >
+      {/* Each opens its part of the section and closes it again, lit while
+          it is open. */}
+      <MenuButton shape="tile" open={areaOpen} chevron={false} aria-label="Search by area" onClick={() => setAreaOpen(!areaOpen)}>
         <IconArea />
         Area
-      </button>
-      <button type="button" onClick={openCoordinates} className={DESTINATION_ADD.tile}>
+      </MenuButton>
+      <MenuButton
+        shape="tile"
+        open={coordinatesOpen}
+        chevron={false}
+        onClick={() => (coordinatesOpen ? setCoordinatesOpen(false) : openCoordinates())}
+      >
         <IconCoordinates />
-        Coordinates
-      </button>
+        {COORDINATES_LABEL}
+      </MenuButton>
     </div>
   )
 
@@ -471,66 +483,60 @@ export default function DestinationsSection({
     </p>
   )
 
-  const coordinates = (
-    <CoordinateBox
-      embedded={!phone}
-      ref={csvBoxRef}
-      aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
-      value={customCsv}
-      onKeyDown={() => (csvPasteRef.current = false)}
-      onPaste={() => (csvPasteRef.current = true)}
-      onChange={(e) => {
-        const wasPaste = csvPasteRef.current
-        csvPasteRef.current = false
-        setCustomOpen(true)
-        setCustomCsv(e.target.value)
-        if (wasPaste) {
-          const points = parseCustomCsv(e.target.value)
-          if (points.length > 0) onCsvPasted(points)
-        }
-      }}
-      placeholder={COORDINATES_PLACEHOLDER}
-      rows={2}
-    />
-  )
-  const removeCoordinates = (
-    <button
-      type="button"
-      aria-label={`Remove ${CUSTOM_LABEL}`}
-      onClick={closeCoordinates}
-      className={ICON_DISMISS.button}
-    >
-      <IconClose size={ICON_DISMISS.glyph} />
-    </button>
-  )
-
-  // The reader's own coordinates under what is added, in the same box, named
-  // with their × over them (TJ, 2026-12-11).
-  const editor = boxShown && (
-    <div
-      className={
-        chips.length > 0 ? `${DESTINATION_FIELD.editor} ${DESTINATION_FIELD.editorAfterChips}` : DESTINATION_FIELD.editor
-      }
-    >
-      <div className={DESTINATION_FIELD.editorHead}>
-        {CUSTOM_LABEL}
-        {removeCoordinates}
+  // A part of the section under its own name, with its command beside it.
+  const part = (name: string, command: ReactNode, body: ReactNode) => (
+    <div className={DESTINATION_PART.block}>
+      <div className={DESTINATION_PART.head}>
+        <h3 className={TEXT.subheading}>{name}</h3>
+        {command}
       </div>
-      {coordinates}
+      {body}
     </div>
   )
 
-  const parsed = boxShown && !csvBlank && (
-    <p className={TEXT.helper}>
-      {parsedCount} destination{parsedCount !== 1 ? 's' : ''} parsed{unreadTail(unread)}
-    </p>
-  )
-
-  const clear = chipCount > 1 && (
-    <button type="button" onClick={clearAll} className={DESTINATION_FIELD.clear}>
-      Clear all
-    </button>
-  )
+  const coordinatesPart =
+    coordinatesOpen &&
+    part(
+      COORDINATES_LABEL,
+      !csvBlank && (
+        <button
+          type="button"
+          // Named apart from the one over everything added.
+          aria-label={`Clear all ${COORDINATES_LABEL.toLowerCase()}`}
+          onClick={() => {
+            setCustomCsv('')
+            csvBoxRef.current?.focus()
+          }}
+          className={DESTINATION_PART.clear}
+        >
+          Clear all
+        </button>
+      ),
+      <>
+        <CoordinateBox
+          ref={csvBoxRef}
+          aria-label="Custom destination coordinates, one per line as latitude, longitude, optional name"
+          value={customCsv}
+          onKeyDown={() => (csvPasteRef.current = false)}
+          onPaste={() => (csvPasteRef.current = true)}
+          onChange={(e) => {
+            const wasPaste = csvPasteRef.current
+            csvPasteRef.current = false
+            setCustomCsv(e.target.value)
+            if (wasPaste) {
+              const points = parseCustomCsv(e.target.value)
+              if (points.length > 0) onCsvPasted(points)
+            }
+          }}
+          placeholder={COORDINATES_PLACEHOLDER}
+        />
+        {!csvBlank && (
+          <p className={`${TEXT.helper} mt-1.5`}>
+            {parsedCount} destination{parsedCount !== 1 ? 's' : ''} parsed{unreadTail(unread)}
+          </p>
+        )}
+      </>,
+    )
 
   const onKind = (value: DiscoveryType) => (e: ChangeEvent<HTMLInputElement>) => {
     const reached = new Set(pressType(TYPE_ORDER, value, shiftHeld(e)))
@@ -547,29 +553,67 @@ export default function DestinationsSection({
       <span>{label}</span>
     </label>
   )
-  const kinds = kindsShown && (
-    <div className={phone ? DESTINATION_ROWS.block : 'mt-3'}>
-      <p className={`${TEXT.subheading} ${phone ? 'mb-2' : 'mb-1.5'}`}>Find in areas</p>
-      <div className={phone ? KIND_PILL.row : 'flex flex-wrap items-center gap-x-3 gap-y-1.5'}>
-        {DESTINATION_TYPES.map(({ value, label }) =>
-          kind(label, {
-            name: 'destination_types',
-            value,
-            checked: destinationTypes.includes(value),
-            onChange: onKind(value),
-          }),
+  // While an area is drawn its name and Done stand over this in the buttons'
+  // place, so the press that starts another is not offered.
+  const areaPart =
+    (areaOpen || drawing) &&
+    part(
+      'Area',
+      null,
+      <>
+        {!drawing && (
+          <button
+            type="button"
+            onClick={onStartArea}
+            disabled={areas.length >= MAX_AREAS}
+            className={`${BUTTON_SECONDARY} ${DISABLED} mb-2 w-full`}
+          >
+            Draw on the map
+          </button>
         )}
-        {/* Shown only while Peaks is ticked, because then there is a peak
-            search for it to widen (#687). Unticking Peaks hides it and keeps
-            its value. */}
-        {peaksOn &&
-          kind('Unnamed peaks', {
-            checked: includeUnnamedPeaks,
-            onChange: (e) => setIncludeUnnamedPeaks(e.target.checked),
-          })}
-      </div>
-    </div>
-  )
+        <div className={phone ? KIND_PILL.row : 'flex flex-wrap items-center gap-x-3 gap-y-1.5'}>
+          {DESTINATION_TYPES.map(({ value, label }) =>
+            kind(label, {
+              name: 'destination_types',
+              value,
+              checked: destinationTypes.includes(value),
+              onChange: onKind(value),
+            }),
+          )}
+        </div>
+        {/* Under Peaks, on an elbow from it, since it widens that search and
+            no other (TJ, 2026-12-16). Shown only while Peaks is ticked, when
+            there is a peak search for it to widen (#687). Unticking Peaks
+            hides it and keeps its value. */}
+        {peaksOn && (
+          <div className={phone ? DESTINATION_PART.sub.phone : DESTINATION_PART.sub.desk}>
+            <span aria-hidden="true" className={phone ? DESTINATION_PART.elbow.phone : DESTINATION_PART.elbow.desk} />
+            {kind('Unnamed peaks', {
+              checked: includeUnnamedPeaks,
+              onChange: (e) => setIncludeUnnamedPeaks(e.target.checked),
+            })}
+          </div>
+        )}
+      </>,
+    )
+
+  const addedPart =
+    chips.length > 0 &&
+    part(
+      'Added',
+      chips.length > 1 && (
+        <button type="button" onClick={clearAll} className={DESTINATION_PART.clear}>
+          Clear all
+        </button>
+      ),
+      phone ? (
+        <div className={DESTINATION_ROWS.box}>{chips}</div>
+      ) : (
+        <div className={DESTINATION_FIELD.frame}>
+          <div className={DESTINATION_FIELD.chips}>{chips}</div>
+        </div>
+      ),
+    )
 
   return (
     <PanelSection
@@ -577,68 +621,33 @@ export default function DestinationsSection({
       heading="Destinations"
       fold={fold}
       shown={shown}
-      action={clear || undefined}
-      // The names of what is added, in the chips' order: each list, the
-      // reader's own coordinates, each area and each place (PR 1048).
+      // The names of what is added, in the chips' order: each list, each area,
+      // each place and the reader's own coordinates (PR 1048).
       summary={[
         ...presetLists.ids.map((id) => presetListById(id)?.name ?? id),
-        ...(boxShown ? [CUSTOM_LABEL] : []),
         ...areas.map((_, i) => areaLabel(areaNames, i)),
         ...places.map((place) => place.label),
+        ...(csvBlank ? [] : [COORDINATES_LABEL]),
       ]}
     >
-      {phone ? (
-        <>
-          <div className="flex flex-shrink-0 flex-col gap-3">
-            {hint}
-            {ways}
-            {boxShown && (
-              <div>
-                <div className={DESTINATION_ROWS.head}>
-                  <p className={TEXT.subheading}>{CUSTOM_LABEL}</p>
-                  {removeCoordinates}
-                </div>
-                {coordinates}
-              </div>
-            )}
-            {parsed}
-          </div>
-          {kinds}
-          {chips.length > 0 && (
-            <div className={DESTINATION_ROWS.block}>
-              <div className={DESTINATION_ROWS.head}>
-                <h3 className={TEXT.subheading}>Added</h3>
-                {clear}
-              </div>
-              <div className={DESTINATION_ROWS.box}>{chips}</div>
-            </div>
-          )}
-          <BrowseList
-            {...lists}
-            ticked={{
-              ids: presetLists.ids,
-              onChange: (ids, on) => ids.forEach((id) => (on ? presetLists.add(id) : presetLists.remove(id))),
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <div className="flex flex-col gap-2">
-            {ways}
-            {hint}
-            {/* Everything added, in the order added, in the embedded box,
-                which stands only once there is something in it (TJ,
-                2026-12-09). */}
-            {!nothingAdded && (
-              <div className={boxShown ? DESTINATION_FIELD.frameEditing : DESTINATION_FIELD.frame}>
-                {chips.length > 0 && <div className={DESTINATION_FIELD.chips}>{chips}</div>}
-                {editor}
-              </div>
-            )}
-            {parsed}
-          </div>
-          {kinds}
-        </>
+      <div className="flex flex-shrink-0 flex-col gap-2">
+        {/* A phone's tab has no heading over it, so the line leads. */}
+        {phone && hint}
+        {ways}
+        {!phone && hint}
+      </div>
+      {areaPart}
+      {coordinatesPart}
+      {addedPart}
+      {phone && (
+        <BrowseList
+          {...lists}
+          heading="Lists"
+          ticked={{
+            ids: presetLists.ids,
+            onChange: (ids, on) => ids.forEach((id) => (on ? presetLists.add(id) : presetLists.remove(id))),
+          }}
+        />
       )}
     </PanelSection>
   )

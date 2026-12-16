@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CLOUD_ALPHA,
   CLOUD_RGB,
   EDGE_FT,
   REACH_KM,
   type DeckPoint,
   cloudAlpha,
+  cloudDepth,
   cloudRaster,
   cloudSwatch,
   deckAt,
@@ -66,25 +66,28 @@ describe('deckAt', () => {
 describe('cloudAlpha', () => {
   const whole = { baseFt: 3000, topFt: 6000, share: 1, reach: 1 }
 
-  it('paints the ground inside the deck, veils it under, and leaves it clear above the top', () => {
-    const { inside, under } = CLOUD_ALPHA
-    expect(cloudAlpha(4500, whole)).toBeCloseTo(inside, 9)
-    expect(cloudAlpha(1000, whole)).toBeCloseTo(under, 9)
+  // Solid, so the row's slider at 100% shows none of the map through it (TJ,
+  // 2026-12-16).
+  it('paints the ground under the top solid, in the deck or under it, and leaves it clear above', () => {
+    expect(cloudAlpha(4500, whole)).toBe(1)
+    expect(cloudAlpha(1000, whole)).toBe(1)
     expect(cloudAlpha(6000, whole)).toBe(0)
     expect(cloudAlpha(9000, whole)).toBe(0)
   })
 
-  it('fades the top and the base over EDGE_FT', () => {
-    const { inside, under } = CLOUD_ALPHA
-    expect(cloudAlpha(6000 - EDGE_FT / 2, whole)).toBeCloseTo(inside / 2, 5)
-    expect(cloudAlpha(3000 - EDGE_FT / 2, whole)).toBeCloseTo((under + inside) / 2, 5)
+  it('fades the top over EDGE_FT, and the base between its two tones', () => {
+    expect(cloudAlpha(6000 - EDGE_FT / 2, whole)).toBeCloseTo(0.5, 5)
+    expect(cloudDepth(1000, whole)).toBe(0)
+    expect(cloudDepth(3000 - EDGE_FT / 2, whole)).toBeCloseTo(0.5, 5)
+    expect(cloudDepth(4500, whole)).toBe(1)
   })
 
-  it('draws nothing under a quarter in cloud, and all of it over three quarters', () => {
+  it('draws the deck where more than half of what is near is in cloud', () => {
     const at = (share: number) => cloudAlpha(4500, { ...whole, share })
-    expect(at(0.25)).toBe(0)
-    expect(at(0.5)).toBeCloseTo(CLOUD_ALPHA.inside / 2, 5)
-    expect(at(0.75)).toBeCloseTo(CLOUD_ALPHA.inside, 9)
+    expect(at(0)).toBe(0)
+    expect(at(0.4)).toBe(0)
+    expect(at(0.5)).toBeCloseTo(0.5, 5)
+    expect(at(0.6)).toBeCloseTo(1, 9)
     expect(cloudAlpha(4500, null)).toBe(0)
   })
 })
@@ -111,15 +114,16 @@ describe('the tiles', () => {
 
   const flat = (metres: number, size = 8) => ({ size, metres: new Float32Array(size * size).fill(metres) })
 
-  it('paints a valley under the deck in the cloud’s slate, and a summit above it clear', () => {
+  it('paints the ground in the deck and under it solid in its own tone, and a summit above it clear', () => {
     const points = [deck(2000, 5000)]
-    const valley = cloudRaster(points, Z, X, Y, flat(3000 / FEET_PER_METER))
-    // The pixel nearest the destination, where the reach is whole; the
-    // tile's far corners stand past two thirds of it and fade.
-    const alphas = [...valley].filter((_, i) => i % 4 === 3)
-    const strongest = alphas.indexOf(Math.max(...alphas))
-    expect([...valley.slice(strongest * 4, strongest * 4 + 3)]).toEqual([...CLOUD_RGB])
-    expect(alphas[strongest]).toBe(Math.round(CLOUD_ALPHA.inside * 255))
+    for (const [ft, tone] of [[3000, CLOUD_RGB.inside], [500, CLOUD_RGB.under]] as const) {
+      const ground = cloudRaster(points, Z, X, Y, flat(ft / FEET_PER_METER))
+      // The pixel nearest the destination, where the reach is whole; the
+      // tile's far corners stand past two thirds of it and fade.
+      const alphas = [...ground].filter((_, i) => i % 4 === 3)
+      const strongest = alphas.indexOf(Math.max(...alphas))
+      expect([...ground.slice(strongest * 4, strongest * 4 + 4)]).toEqual([...tone, 255])
+    }
     const summit = cloudRaster(points, Z, X, Y, flat(8000 / FEET_PER_METER))
     expect(summit.every((v) => v === 0)).toBe(true)
   })
@@ -157,10 +161,9 @@ describe('hasDeck', () => {
 describe('cloudSwatch', () => {
   it('draws the two tones the layer paints, the inside the deeper', () => {
     const { background, borderColor } = cloudSwatch()
-    expect(borderColor).toBe(`rgb(${CLOUD_RGB.join(' ')})`)
-    const tones = [...background.matchAll(/rgb\((\d+) (\d+) (\d+)\)/g)].map((m) => Number(m[1]))
-    expect(tones).toHaveLength(2)
-    expect(tones[0]).toBeGreaterThan(CLOUD_RGB[0])
-    expect(tones[1]).toBeGreaterThan(tones[0])
+    expect(borderColor).toBe(`rgb(${CLOUD_RGB.inside.join(' ')})`)
+    const tones = [...background.matchAll(/rgb\((\d+) (\d+) (\d+)\)/g)].map((m) => m.slice(1).map(Number))
+    expect(tones).toEqual([[...CLOUD_RGB.inside], [...CLOUD_RGB.under]])
+    expect(CLOUD_RGB.under[0]).toBeGreaterThan(CLOUD_RGB.inside[0])
   })
 })

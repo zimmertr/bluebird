@@ -32,13 +32,6 @@ interface PanelSectionProps {
    * they no longer fit (`SummaryNames`).
    */
   summary: string | readonly string[]
-  /**
-   * A command for the whole section on a desk's heading row (`Clear all` on
-   * Destinations), shown while the section is open: folded, what it acts on
-   * is out of sight. A phone's tab has no heading row to stand it on, so the
-   * section draws it where it belongs itself.
-   */
-  action?: ReactNode
   children: ReactNode
 }
 
@@ -106,7 +99,6 @@ export default function PanelSection({
   shown = true,
   dense = false,
   summary,
-  action,
   children,
 }: PanelSectionProps) {
   const bodyId = useId()
@@ -139,8 +131,8 @@ export default function PanelSection({
     )
   }
   return (
-    <section data-tour={anchor} aria-labelledby={headingId} ref={sectionRef} className={action ? CARD_SECTION.anchor : undefined}>
-      <h2 id={headingId} className={`${CARD_SECTION.bleed} ${CARD_SECTION.peer}`}>
+    <section data-tour={anchor} aria-labelledby={headingId} ref={sectionRef}>
+      <h2 id={headingId} className={CARD_SECTION.bleed}>
         <button
           type="button"
           aria-expanded={fold.open}
@@ -171,8 +163,6 @@ export default function PanelSection({
           </span>
         </button>
       </h2>
-      {/* Over the heading row rather than in it: a button cannot hold one. */}
-      {fold.open && action && <div className={CARD_SECTION.action}>{action}</div>}
       <div
         id={bodyId}
         ref={frameRef}

@@ -1,6 +1,6 @@
 # 0375. A desk's controls open from the search bar's left end
 
-- Status: Accepted; amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the card's way back is the bar's left end, not a chip); amended by the magnifier beside the button, record [0378](0378-a-desks-search-pill-is-392px-with-a-magnifier.md). Amended by [0433](0433-a-phones-map-buttons-stand-over-analyze.md) (a phone's controls open from there too).
+- Status: Accepted; amends [0363](0363-the-controls-stand-as-a-card-over-a-desks-map.md) (the card's way back is the bar's left end, not a chip); amended by the magnifier beside the button, record [0378](0378-a-desks-search-pill-is-392px-with-a-magnifier.md). Amended by [0433](0433-a-phones-map-buttons-stand-over-analyze.md) (a phone's controls open from there too); amended by [0452](0452-the-controls-button-keeps-one-width.md) (the button is one width)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048: of three mockups (the controls chip after Legend and Layers, a ☰ alone in the search bar, and the summary as the bar's left segment), the third, with the placeholder on one line, and `Controls` as the button's name while it is folded to ☰
 - Issues and PRs: PR #1048

@@ -66,11 +66,11 @@ for (const [width, height, panel] of [
     const at = await corner(page)
     test.info().annotations.push({ type: `desk corner ${width} px`, description: JSON.stringify(at) })
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(0.5)
-    // The (i) in the map's bottom-left corner, 10px up, and the scale after
+    // The (i) in the map's bottom-left corner, 12px up, and the scale after
     // it, so a zoom that changes the scale's length leaves the (i) still.
     near(at.info.left, at.map.left + 12)
     near(at.scale.left, at.info.right + 8)
-    near(at.scale.bottom, at.map.bottom - 10)
+    near(at.scale.bottom, at.map.bottom - 12)
     near(at.scale.height, 22)
     expect(Math.abs(at.info.bottom - at.scale.bottom)).toBeLessThanOrEqual(1)
     for (const credit of at.credits) expect(credit.width).toBe(0)
@@ -102,7 +102,7 @@ for (const [width, height, panel] of [
     test.info().annotations.push({ type: `desk credits ${width} px`, description: JSON.stringify(open) })
     expect([open.scale.width, open.info.width]).toEqual([0, 0])
     near(open.card.left, open.map.left + 12)
-    near(open.card.bottom, open.map.bottom - 10)
+    near(open.card.bottom, open.map.bottom - 12)
     expect(open.credits).toHaveLength(6)
     for (const [n, credit] of open.credits.entries()) if (n > 0) near(credit.top - open.credits[n - 1].top, 26)
     await page.mouse.click(open.map.right - 120, open.map.top + open.map.height / 2)

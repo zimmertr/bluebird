@@ -1,4 +1,4 @@
-import { test, expect, areaChip, pointsPlaced, DESTINATION_NAMES, resultRows, isoDay, openSection } from './fixtures'
+import { test, expect, areaChip, pointsPlaced, DESTINATION_NAMES, resultRows, isoDay, openSection, startArea } from './fixtures'
 import type { Page } from '@playwright/test'
 
 test('a share link restores the ring, the types, the window and the model', async ({ page, request }) => {
@@ -160,7 +160,7 @@ test('a link reopens at its camera, with its removals and its table order', asyn
 // handler is attached, so the first vertex the panel counts says the map has
 // loaded. Escape then cancels draw mode and leaves no ring behind.
 async function waitForMapLoad(page: Page) {
-  await page.getByRole('button', { name: /^Search by area/ }).click()
+  await startArea(page)
   const counted = pointsPlaced(page, 1)
   await expect(async () => {
     if ((await counted.count()) === 0) await page.locator('.maplibregl-canvas').click({ position: { x: 520, y: 260 } })

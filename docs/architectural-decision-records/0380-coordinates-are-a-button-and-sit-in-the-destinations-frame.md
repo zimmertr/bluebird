@@ -1,6 +1,6 @@
 # 0380. Coordinates are a button, and their box sits in the Destinations frame
 
-- Status: Accepted; amends [0355](0355-destinations-are-chips-with-several-areas-and-lists.md) (three add buttons, and no chip for the reader's own coordinates) and [0263](0263-coordinate-search-loads-preset-lists.md) (the lists' menu holds lists alone)
+- Status: Accepted; amends [0355](0355-destinations-are-chips-with-several-areas-and-lists.md) (three add buttons, and no chip for the reader's own coordinates) and [0263](0263-coordinate-search-loads-preset-lists.md) (the lists' menu holds lists alone); amended by [0451](0451-area-and-coordinates-open-a-part-of-the-section.md) (the coordinates have a part of their own and one chip)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, from a lab page of twelve permutations: "A third button, short labels" (`List`, `Area`, `Coordinates`), the box "Inside the chips frame", and the search left as it is. The question was his: a single coordinate pair is no list, so why does it start under Search by list, in two clicks, in a second box?
 - Issues and PRs: PR #1048

@@ -127,29 +127,3 @@ describe('PanelSection', () => {
     })
   })
 })
-
-// A command for the whole section on a desk's heading row (TJ, 2026-12-11),
-// while the section is open, and gone while it is folded, when what it acts on
-// is out of sight.
-describe('PanelSection action', () => {
-  const action = <button type="button">Clear all</button>
-
-  it("stands over a desk's open heading row, and not while folded", () => {
-    const { rerender } = render(
-      <PanelSection data-tour="destinations" heading="Destinations" summary={[]} action={action} fold={{ open: true, onToggle: () => {} }}>
-        <p>controls</p>
-      </PanelSection>,
-    )
-    const clear = screen.getByRole('button', { name: 'Clear all' })
-    expect(clear.parentElement!.className).toBe(CARD_SECTION.action)
-    expect(clear.closest('section')!.className).toBe(CARD_SECTION.anchor)
-    // Not inside the heading's button, which cannot hold one.
-    expect(clear.closest('h2')).toBeNull()
-    rerender(
-      <PanelSection data-tour="destinations" heading="Destinations" summary={[]} action={action} fold={{ open: false, onToggle: () => {} }}>
-        <p>controls</p>
-      </PanelSection>,
-    )
-    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
-  })
-})

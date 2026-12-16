@@ -842,11 +842,11 @@ holds both for each destination and hour. Your browser works the picture out:
    nothing is drawn.
 3. The ground's height comes from the elevation tiles the relief reads
    ([Elevation and imagery](#elevation-and-imagery)), to zoom 12. Ground between
-   the deck and its top is drawn as fog and ground under the deck as a light
-   veil. Each edge fades over 350 ft, because neither height is known to the
-   foot.
-4. The picture fades where most of the nearby destinations are dry, and is gone
-   where three in four are.
+   the deck and its top is drawn as fog and ground under the deck in a paler
+   grey, both solid. Each edge fades over 350 ft, because neither height is known
+   to the foot.
+4. The picture ends where about half of the nearby destinations are dry: it is
+   solid where six in ten are in cloud, and gone where six in ten are not.
 
 So read it as the shape of the cloud near your destinations. Two summits 30 km
 apart can have a pass between them with weather of its own, and nothing here

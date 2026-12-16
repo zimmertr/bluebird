@@ -300,8 +300,8 @@ describe('rankedNoun', () => {
     expect(rankedNoun('aqi_avg', 'current')).toBe('Current AQI')
     expect(rankingTitle('aqi_avg', false, 'current')).toBe('Lowest Current AQI')
     expect(resultsHeading('aqi_avg', false, 'current', '1 of 1', 0)).toBe('Lowest Current AQI (1 of 1)')
-    // The score names no aggregate over a window either.
-    expect(rankingTitle('aqi_avg', true, 'current', true)).toBe('Highest Bluebird score')
+    // The score says it too, and names no aggregate over a window.
+    expect(rankingTitle('aqi_avg', true, 'current', true)).toBe('Highest Current Bluebird score')
   })
 
   it('reads the span off the selection', () => {

@@ -366,7 +366,9 @@ export function rankedNoun(sortBy: SortBy, over: RankedOver): string {
 
 /**
  * What ranks the field, in the words the results bar's title opens with:
- * "Highest Bluebird score", "Lowest Total Precipitation". The collapsed
+ * "Highest Bluebird score", "Lowest Total Precipitation". The score says
+ * `Current` over the hour it is now, as a metric does (TJ, 2026-12-16), and
+ * stands bare over a window, which it has no aggregate of. The collapsed
  * Metrics heading says the same words, so the two cannot drift (PR 1048).
  */
 export function rankingTitle(
@@ -376,7 +378,8 @@ export function rankingTitle(
   // The score ranks the field in place of `sortBy` (record 0359).
   byScore = false,
 ): string {
-  return `${sortDesc ? 'Highest' : 'Lowest'} ${byScore ? SCORE_NOUN : rankedNoun(sortBy, over)}`
+  const score = over === 'current' ? `Current ${SCORE_NOUN}` : SCORE_NOUN
+  return `${sortDesc ? 'Highest' : 'Lowest'} ${byScore ? score : rankedNoun(sortBy, over)}`
 }
 
 /**
