@@ -33,24 +33,9 @@ export const PHONE_ROWS_PX = 104
  * A phone has stood no legend on its map since #696, its key being the Legend
  * sheet's, and no column since its two rows (`PHONE_ROWS_PX`). The number stays
  * on purpose: the sheet rests where it has since #249, so its half height is
- * the one a reader knows. Its full height is the Analyze button's
- * (`DRAGGED_MAP_PX`).
+ * the one a reader knows. Its full height is `DRAGGED_MAP_PX`'s.
  */
 export const RESTING_TOP_PX = 156
-
-/**
- * The phone's Analyze button (#696; record 0135), an extended floating action
- * button in Material's sense: 56px tall (`FAB_PX`), 16px off the map's right
- * edge and off whatever it stands on (`FAB_INSET_PX`). `FAB_STRIP_PX` is the
- * map a full sheet leaves it, the button and an inset above and below, so the
- * sheet's highest stop is that strip under the chip row.
- */
-export const FAB_PX = 56
-export const FAB_INSET_PX = 16
-export const FAB_STRIP_PX = FAB_INSET_PX + FAB_PX + FAB_INSET_PX
-
-/** The gap the player keeps above the button. */
-export const FAB_GAP_PX = 8
 
 /**
  * What the legend needs to render with no scrolling: ONE card holding the
@@ -179,22 +164,25 @@ const GRIP_PX = 24
 export const RESTING_MAP_PX = RESTING_TOP_PX + LEGEND_STACK_PX + TRANSPORT_BAND_PX
 
 /**
- * Map that stays uncovered however high the reader drags, which is a phone's
- * question alone (a desk's results are docked): the two rows and the strip
- * under them the Analyze button stands on (#696). It reserved the old column
- * and the player's band until then, 280px, which left the button nowhere to
- * stand under a full sheet. The player now stands above the button, and a
- * full sheet leaves it its room too while it is on (`PLAYER_ROOM_PX`).
+ * The gap between a phone's map buttons, and over the player they stand on:
+ * 12px, where two presses reaching 6px past a button meet (record 0254).
  */
-export const DRAGGED_MAP_PX = PHONE_ROWS_PX + FAB_STRIP_PX
+export const MAP_BUTTON_GAP_PX = 12
 
 /**
- * The room the player takes above the button: its bar and the gap under it.
- * A full sheet leaves it while the reader has the player on (`draggedMapFloorPx`),
- * so a chart and its playhead stay on screen together; with the player off,
- * a phone's default, the sheet stops at the button's strip alone.
+ * Map that stays uncovered however high the reader drags, which is a phone's
+ * question alone (a desk's results are docked): the two rows and the band
+ * under them the scale and the (i) stand in (record 0448). It held the
+ * Analyze button's 88px strip while that floated at the map's foot.
  */
-export const PLAYER_ROOM_PX = FAB_GAP_PX + TRANSPORT_HEIGHT_PX
+export const DRAGGED_MAP_PX = PHONE_ROWS_PX + TRANSPORT_GAP_PX
+
+/**
+ * The room the player takes over that band: its bar and the gap it keeps
+ * under the rows. A full sheet leaves it while the reader has the player on
+ * (`draggedMapFloorPx`), so a chart and its playhead stay on screen together.
+ */
+export const PLAYER_ROOM_PX = TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX
 
 /**
  * The results bar above the docked panels: the mode segment, the row count and
@@ -302,8 +290,7 @@ export type SheetTopRelease = 'full' | 'cap' | 'hold'
  *
  * Within `SHEET_SNAP_PX` of full screen it goes there, the menu sheets' snap.
  * Above the cap but short of that it falls back to the cap, because between
- * the two the map's rows and its Analyze button would stand over the sheet's
- * bar. Anywhere lower holds where it was let go, as it always has.
+ * the two the map's rows would stand over the sheet's bar. Anywhere lower holds where it was let go, as it always has.
  */
 export function sheetTopRelease(panelPx: number, capPx: number, fullPx: number): SheetTopRelease {
   if (fullPx - panelPx <= SHEET_SNAP_PX) return 'full'
@@ -533,44 +520,24 @@ export function legendMaxCss(liftPx: number, timelineShown: boolean): string {
 }
 
 /**
- * Where the phone's Analyze button stands (#696; record 0135). One thing
- * moves it and nothing else, Material's rule for a floating button: the
- * sheet, whose top edge it rides 16px above at every height. Never higher
- * than one inset under the chip row (`mapPx`, the map's whole height), which
- * is where a dragged sheet stops anyway (`DRAGGED_MAP_PX`). The notice band
- * that stood on the sheet's edge and raised the button by its height went
- * with record 0208: the panel's messages are a count on the button now, and
- * a list it opens.
+ * The edge a phone's foot stands on: the scale, the (i), the player and the
+ * map's buttons. The results sheet's top edge, at every height, up to one
+ * band under the rows, which is where a dragged sheet stops anyway
+ * (`DRAGGED_MAP_PX`). `mapPx` is the map's whole height.
  */
-export function fabBottomPx(liftPx: number, mapPx: number): number {
-  const highest = mapPx - PHONE_ROWS_PX - FAB_INSET_PX - FAB_PX
-  return Math.min(liftPx + FAB_INSET_PX, highest)
+export function phoneFootPx(liftPx: number, mapPx: number): number {
+  return Math.min(liftPx, mapPx - DRAGGED_MAP_PX)
 }
 
 /**
- * How far a drag on a phone's results sheet moves the Analyze button, down
- * positive (#837): from where it stood on the lift the drag began at to
- * where it would stand with the sheet `risePx` higher. The drag moves the
- * button, the player on it and the scale and credit beside it by this, as a
+ * How far a drag on a phone's results sheet moves that foot, down positive
+ * (#837): from where it stood on the lift the drag began at to where it would
+ * stand with the sheet `risePx` higher. The drag moves it by this, as a
  * transform, so a move renders nothing (record 0259); the release renders the
- * new lift, which puts them all where this said.
+ * new lift, which puts it all where this said.
  */
-export function fabShiftPx(liftPx: number, risePx: number, mapPx: number): number {
-  return fabBottomPx(liftPx, mapPx) - fabBottomPx(liftPx + risePx, mapPx)
-}
-
-/**
- * Where a phone's scale and (i) stand: on the Analyze button's row, at its
- * left, each with its bottom on the button's bottom edge (record 0140; TJ,
- * 2026-10-14). `map.css` stands each control on the library's 10px margin
- * inside the corner band, so the band starts that margin under the button,
- * and the opened credit line, taller than the band, grows up from the same
- * edge. They were centred on the button's middle until the maintainer read
- * it on a Pixel: the credit line opened above the button's top and the
- * collapsed controls stood 6px higher than the button's foot.
- */
-export function phoneCornerLiftPx(fabBottom: number): number {
-  return fabBottom - CORNER_MARGIN_PX
+export function footShiftPx(liftPx: number, risePx: number, mapPx: number): number {
+  return phoneFootPx(liftPx, mapPx) - phoneFootPx(liftPx + risePx, mapPx)
 }
 
 /**
@@ -592,43 +559,29 @@ export function controlsSheetPx(mapPx: number): number {
 }
 
 /**
- * The player on a phone stands on the Analyze button rather than on the sheet
- * (#696): its bottom edge 8px above the button's top. Answered as the edge
- * `transportBottomPx` measures from, so the bar keeps one way of placing
- * itself.
- */
-export function transportStandPx(fabBottom: number): number {
-  return fabBottom + FAB_PX + FAB_GAP_PX - TRANSPORT_GAP_PX
-}
-
-/**
- * Whether the player fits on a phone's map above the button, under the rows
- * and one inset clear of them. A full sheet leaves the player its room while
- * it is on (`draggedMapFloorPx`); a sheet dragged high before the player came
- * on leaves none, and the bar then steps off until there is room again rather
+ * Whether the player fits on a phone's map over the foot, under the rows and
+ * a gap clear of them. A full sheet leaves the player its room while it is on
+ * (`draggedMapFloorPx`); a sheet dragged high before the player came on
+ * leaves none, and the bar then steps off until there is room again rather
  * than standing over the chips.
  */
-export function transportFits(fabBottom: number, mapPx: number): boolean {
-  const top = fabBottom + FAB_PX + FAB_GAP_PX + TRANSPORT_HEIGHT_PX
-  return top <= mapPx - PHONE_ROWS_PX - FAB_INSET_PX
+export function transportFits(footPx: number, mapPx: number): boolean {
+  return footPx + TRANSPORT_BAND_PX <= mapPx - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX
 }
 
 /**
  * A phone's map buttons (record 0433): 3D and locate, with the compass over
- * them while the map is turned or tilted, 40px each (record 0447) and 12px
- * apart, which is where two presses reaching 6px past a button meet (record
- * 0254), and the same 12px over what they stand on.
+ * them while the map is turned or tilted, 40px each (record 0447).
  */
 const MAP_BUTTON_PX = 40
-export const MAP_BUTTON_GAP_PX = 12
 
 /**
- * Where the lowest of them stands: over the player while it is up, and over
- * the Analyze button otherwise, so they rise with the results sheet as both
- * of those do.
+ * Where the lowest of them stands: its foot on the scale's and the (i)'s at
+ * the map's other end (record 0448), and over the player while it is up, so
+ * they rise with the results sheet as those do.
  */
-export function mapButtonsBottomPx(fabBottom: number, playerShown: boolean): number {
-  return fabBottom + FAB_PX + (playerShown ? FAB_GAP_PX + TRANSPORT_HEIGHT_PX : 0) + MAP_BUTTON_GAP_PX
+export function mapButtonsBottomPx(footPx: number, playerShown: boolean): number {
+  return footPx + (playerShown ? TRANSPORT_BAND_PX + MAP_BUTTON_GAP_PX : CORNER_MARGIN_PX)
 }
 
 /**

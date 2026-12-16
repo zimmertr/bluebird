@@ -1,10 +1,11 @@
-import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialog } from '../hooks/useDialog'
 import { useKeyboardRoom } from '../hooks/useKeyboardRoom'
 import { useSheetDrag } from '../hooks/useSheetDrag'
-import { BOTTOM_SHEET, CONTROLS_SHEET, SHEET_ASIDE, SR_ONLY } from '../styles'
+import { BOTTOM_SHEET, CONTROLS_SHEET, SHEET_ASIDE, SHEET_PAGE, SR_ONLY } from '../styles'
 import { type DragHeight, type SheetHeight, heldShare, sharePx } from '../utils/sheetDrag'
+import { SheetPagesContext } from './SheetPage'
 import type { KeyboardRoom } from '../utils/keyboardInset'
 
 /**
@@ -144,6 +145,25 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
     onHeight: (px: DragHeight | null) => setHeld(typeof px === 'number' ? heldShare(px, dragFull.current) : px),
     onClose,
   })
+  // What a menu opened inside the Controls sheet takes over (record 0450):
+  // the latest callbacks through one object, so a drag of the sheet hands the
+  // panel's fields nothing new.
+  const [pageSlot, setPageSlot] = useState<HTMLElement | null>(null)
+  const latest = useRef({ onClose, onGripDown })
+  latest.current = { onClose, onGripDown }
+  const isKept = kept !== undefined
+  const pages = useMemo(
+    () =>
+      isKept
+        ? {
+            slot: pageSlot,
+            open,
+            onDone: () => latest.current.onClose(),
+            onGripDown: (e: PointerEvent) => latest.current.onGripDown(e),
+          }
+        : null,
+    [isKept, pageSlot, open],
+  )
   const sheet = (
     <>
       {/* The whole screen catches a press outside the card and is dimmed,
@@ -181,7 +201,10 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
           head={kept?.head}
           banded={besideMap}
         />
-        <div className={kept ? CONTROLS_SHEET.panel : BOTTOM_SHEET.body}>{children}</div>
+        <div className={kept ? CONTROLS_SHEET.panel : BOTTOM_SHEET.body}>
+          <SheetPagesContext value={pages}>{children}</SheetPagesContext>
+        </div>
+        {kept && <div ref={setPageSlot} className={SHEET_PAGE.slot} />}
         {outside}
         <span ref={topBandRef} aria-hidden="true" className={BOTTOM_SHEET.topBand} />
       </div>

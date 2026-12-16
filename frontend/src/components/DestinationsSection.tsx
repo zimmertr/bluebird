@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentProps } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentProps } from 'react'
 import { CustomDestination, DiscoveryType, GeoPolygon } from '../types'
 import {
   AREA_NAME_FIELD,
@@ -25,7 +25,8 @@ import { PRESET_LISTS, PRESET_REGIONS, presetListById } from '../utils/presetLis
 import { useStarredLists } from '../hooks/useStarredLists'
 import { AREA_NAME_MAX, MAX_AREAS, areaLabel } from '../utils/drawGeometry'
 import type { Place } from '../utils/geocode'
-import { MenuBrowse, type BrowseGroup, type BrowseItem } from './Menu'
+import { MenuBrowse } from './Menu'
+import BrowseList, { type BrowseGroup, type BrowseItem } from './BrowseList'
 import CoordinateBox from './CoordinateBox'
 import { ringUsable } from '../utils/analysis/analyzeGate'
 import DrawReadout from './DrawReadout'
@@ -172,11 +173,11 @@ export type DestinationsInputs = Omit<
  * place's goes to it. The kinds the areas look for stand under them once
  * there is an area.
  *
- * On a phone (records 0428 and 0442) the tab has the room to show each way to
- * add as a field under its own name, the coordinates box included, so nothing
- * has to be opened to see what can go in. The kinds stand under the area's,
- * as pills a finger can hit over the same checkboxes, then each thing added on
- * a row of its own, then the box, which takes the height left.
+ * On a phone (records 0428 and 0449) the same line and the same Area and
+ * Coordinates stand first, and the ready-made lists fill the tab in place of
+ * a List button, each ticked to add it. The kinds stand under the buttons, as
+ * pills a finger can hit over the same checkboxes, then each thing added on a
+ * row of its own, over the lists.
  */
 export default function DestinationsSection({
   areas,
@@ -219,13 +220,10 @@ export default function DestinationsSection({
   // readers add a ready-made list and never need it.
   const [customOpen, setCustomOpen] = useState(false)
   const csvBlank = customCsv.trim() === ''
-  // A phone's box always stands, so there it counts as added once it holds rows.
-  const boxShown = !csvBlank || (customOpen && !phone)
+  const boxShown = !csvBlank || customOpen
   const csvBoxRef = useRef<HTMLTextAreaElement>(null)
   const addRowRef = useRef<HTMLDivElement>(null)
   const { starred, toggleStar } = useStarredLists(LIST_IDS)
-  const listId = useId()
-  const areaId = useId()
   const unread = csvBlank ? 0 : unreadLines(customCsv).filter(Boolean).length
 
   // Coordinates is the one add that moves the keyboard: the reader just
@@ -371,17 +369,8 @@ export default function DestinationsSection({
     places.forEach((place) => onRemovePlace(place.lat, place.lon))
   }
 
-  // The lists' menu, behind a desk's tile or a phone's field (record 0442).
-  const lists = {
-    label: 'Search by list',
-    value: '',
-    items: LIST_ITEMS,
-    groups: LIST_GROUPS,
-    onChange: presetLists.add,
-    starred,
-    onToggleStar: toggleStar,
-    widthRef: addRowRef,
-  }
+  // The ready-made lists, behind a desk's button and in place on a phone.
+  const lists = { label: 'Search by list', items: LIST_ITEMS, groups: LIST_GROUPS, starred, onToggleStar: toggleStar }
 
   // The parts, which a desk and a phone stand in an order of their own.
   const ways = drawing ? (
@@ -434,46 +423,23 @@ export default function DestinationsSection({
         </button>
       </div>
     </div>
-  ) : phone ? (
-    <div ref={addRowRef} className={DESTINATION_ROWS.fields}>
-      <div>
-        <p id={listId} className={DESTINATION_ROWS.label}>
-          List
-        </p>
-        <MenuBrowse {...lists} placeholder="Select a list" labelledBy={listId} sheet className={DESTINATION_ROWS.list} />
-      </div>
-      <div>
-        <p id={areaId} className={DESTINATION_ROWS.label}>
-          Area
-        </p>
-        <button
-          type="button"
-          id={`${areaId}-draw`}
-          aria-labelledby={`${areaId} ${areaId}-draw`}
-          onClick={onStartArea}
-          disabled={areas.length >= MAX_AREAS}
-          className={`${DESTINATION_ADD.tile} w-full`}
-        >
-          <IconArea />
-          Draw on the map
-        </button>
-      </div>
-    </div>
   ) : (
-    <div ref={addRowRef} className={DESTINATION_ADD.row}>
+    <div ref={addRowRef} className={phone ? DESTINATION_ADD.pair : DESTINATION_ADD.row}>
       {/* Each named by what it does, its word on the face (TJ,
           2026-12-11): the name holds the face's word (WCAG 2.5.3). */}
-      <MenuBrowse
-        {...lists}
-        placeholder="Search by list"
-        className=""
-        face={
-          <>
-            <IconList />
-            List
-          </>
-        }
-      />
+      {!phone && (
+        <MenuBrowse
+          {...lists}
+          onChange={presetLists.add}
+          widthRef={addRowRef}
+          face={
+            <>
+              <IconList />
+              List
+            </>
+          }
+        />
+      )}
       <button
         type="button"
         aria-label="Search by area"
@@ -623,7 +589,20 @@ export default function DestinationsSection({
     >
       {phone ? (
         <>
-          <div className="flex-shrink-0">{ways}</div>
+          <div className="flex flex-shrink-0 flex-col gap-3">
+            {hint}
+            {ways}
+            {boxShown && (
+              <div>
+                <div className={DESTINATION_ROWS.head}>
+                  <p className={TEXT.subheading}>{CUSTOM_LABEL}</p>
+                  {removeCoordinates}
+                </div>
+                {coordinates}
+              </div>
+            )}
+            {parsed}
+          </div>
           {kinds}
           {chips.length > 0 && (
             <div className={DESTINATION_ROWS.block}>
@@ -634,14 +613,13 @@ export default function DestinationsSection({
               <div className={DESTINATION_ROWS.box}>{chips}</div>
             </div>
           )}
-          <div className={DESTINATION_ROWS.coordinates}>
-            <div className={DESTINATION_ROWS.head}>
-              <p className={TEXT.subheading}>{CUSTOM_LABEL}</p>
-              {!csvBlank && removeCoordinates}
-            </div>
-            {coordinates}
-          </div>
-          {(parsed || hint) && <div className={DESTINATION_ROWS.note}>{parsed || hint}</div>}
+          <BrowseList
+            {...lists}
+            ticked={{
+              ids: presetLists.ids,
+              onChange: (ids, on) => ids.forEach(on ? presetLists.add : presetLists.remove),
+            }}
+          />
         </>
       ) : (
         <>

@@ -244,11 +244,12 @@ describe('dragBodyRange', () => {
   })
 
   // The room where the card stands bounds the most (TJ, 2026-11-04): a card
-  // with 500px on its side of its point takes 500 less its 60 of header, and
+  // with 500px on its side of its point takes 500 less the 50 of header its
+  // 60 of chrome holds beside the tip, which the room is already clear of, and
   // one with less room than the floor stays at the floor.
   it('stops at the room the card has where it stands', () => {
     const region = { left: 0, top: 0, right: 1280, bottom: 1000 }
-    expect(dragBodyRange(region, 60, 700, 500)).toEqual({ min: 250, max: 440 })
+    expect(dragBodyRange(region, 60, 700, 500)).toEqual({ min: 250, max: 450 })
     expect(dragBodyRange(region, 60, 700, 2000)).toEqual({ min: 250, max: 906 })
     expect(dragBodyRange(region, 60, 700, 100)).toEqual({ min: 250, max: 250 })
   })

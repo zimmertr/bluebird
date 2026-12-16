@@ -31,12 +31,11 @@ import { NOUN, SCORE_NOUN, familyOf } from '../metrics'
 import { SCORE_SCALE, hourlyScale, rankedScale } from '../utils/colors'
 import {
   TRANSPORT_GAP_PX,
-  fabBottomPx,
   mapButtonsBottomPx,
   mapButtonsFit,
-  phoneCornerLiftPx,
+  phoneFootPx,
   transportFits,
-  transportStandPx,
+  CORNER_MARGIN_PX,
   DESK_CARD_REACH_PX,
 } from '../utils/results/resultsSheet'
 import type { PanelMessages } from '../hooks/usePanelMessages'
@@ -224,7 +223,7 @@ export default function MapStage({
   raiseSheetThen,
 }: MapStageProps) {
   const searchBoxRef = useRef<SearchBoxHandle>(null)
-  // The slots over a phone's Analyze, which the map stands its own buttons in
+  // The slots on a phone's foot, which the map stands its own buttons in
   // (#696; record 0433). State rather than a ref, so the map hears a slot
   // arrive and go; at a desk there are none, and the buttons stand in the
   // map's corner (`cornerSlots`).
@@ -323,21 +322,17 @@ export default function MapStage({
   // (#687, #696), and the player steps out meanwhile: playback is no use
   // while points are being placed.
   const drawBarShown = drawMode.drawing && !isDesktop
-  // A phone's Analyze button rides the results sheet (record 0135), and the
-  // player stands on the button rather than on the sheet, stepping off while
-  // a sheet dragged high leaves it no room. The Controls sheet moves none of
-  // them: it opens over them, modal (record 0207). A full-screen sheet
-  // stands over all of them (#837).
-  const footLift = layout.sheetLiftPx
-  const fabBottom = fabBottomPx(footLift, layout.mapPx)
-  const timelineShown = timelineAxis !== null && !drawBarShown && (isDesktop || transportFits(fabBottom, layout.mapPx))
-  // A phone's map buttons stand on the player, or on Analyze where there is
-  // none (record 0433).
-  const mapButtonsPx = mapButtonsBottomPx(fabBottom, timelineShown)
-  // How far over Analyze's row a phone's opened credits stand (record 0432):
-  // clear of the player while it is up, and of Analyze itself on a map too
-  // narrow for the two side by side (map.css).
-  const creditOverPx = mapButtonsPx - fabBottom
+  // What stands at the foot of a phone's map rides the results sheet, up to
+  // one band under the rows: the scale and the (i), the player over them,
+  // which steps off while a sheet dragged high leaves it no room, and the
+  // map's buttons (record 0448). The Controls sheet moves none of them: it
+  // opens over them, modal (record 0207). A full-screen sheet stands over all
+  // of them (#837).
+  const footPx = isDesktop ? layout.mapCornerLift : phoneFootPx(layout.sheetLiftPx, layout.mapPx)
+  const timelineShown = timelineAxis !== null && !drawBarShown && (isDesktop || transportFits(footPx, layout.mapPx))
+  // A phone's map buttons stand on the player, or on the line of the scale
+  // and the (i) where there is none (records 0433 and 0448).
+  const mapButtonsPx = mapButtonsBottomPx(footPx, timelineShown)
 
   // Legend and Layers are chips in the row under the search pill at both
   // widths, each with its menu a card joined to the chip at a desk (#714) and
@@ -370,6 +365,14 @@ export default function MapStage({
   )
 
 
+  // A phone's Analyze is in reach over the open Controls sheet (record 0448),
+  // and a run shuts the sheet, as its report would: the loading card and what
+  // lands stand on the map under it.
+  const analyze = () => {
+    if (!isDesktop && sidebarOpen) onCloseControls()
+    onAnalyze()
+  }
+
   // While a pane moves the box is the window's height, centred on the
   // column, so the map is resized where the move starts or ends rather than
   // in every frame.
@@ -396,13 +399,12 @@ export default function MapStage({
       } ${layoutMotion ? LAYOUT_HOLD.clip : ''}`}
       style={
         {
-          // A phone's scale and (i) stand on the Analyze button's row
-          // (record 0140), a desk's on the results' edge.
-          '--map-corner-lift': `${isDesktop ? layout.mapCornerLift : phoneCornerLiftPx(fabBottom)}px`,
+          // The scale and the (i) stand on the results' edge.
+          '--map-corner-lift': `${footPx}px`,
           '--map-corner-band': `${TRANSPORT_GAP_PX}px`,
-          ...(isDesktop
-            ? {}
-            : { '--map-credit-over': `${creditOverPx}px`, '--map-credit-beside': `${timelineShown ? creditOverPx : 0}px` }),
+          // A phone's opened credits clear the player while it is up (record
+          // 0432), as its buttons do. A desk's player stands beside the card.
+          ...(isDesktop ? {} : { '--map-credit-rise': `${mapButtonsPx - footPx - CORNER_MARGIN_PX}px` }),
         } as React.CSSProperties
       }
     >
@@ -494,34 +496,26 @@ export default function MapStage({
         layers={layers}
         legend={legendChip}
         analyze={
-          isDesktop ? (
-            <AnalyzeSplit
-              size="chip"
-              analyzeEnabled={messages.analyzeEnabled}
-              word={actionWord}
-              onAnalyze={onAnalyze}
-              messages={messages}
-            />
-          ) : undefined
+          <AnalyzeSplit
+            sheet={!isDesktop}
+            analyzeEnabled={messages.analyzeEnabled}
+            word={actionWord}
+            onAnalyze={analyze}
+            messages={messages}
+          />
         }
         covered={layout.overMapRows}
       />
       {/* A desk's map buttons, in the map's bottom-right corner (record 0174). */}
       {isDesktop && <MapCorner onSlots={setCornerSlots} />}
-      {/* The foot of a phone's map: Analyze and its message count (record
-          0135, record 0377), under the map's buttons (record 0433). */}
+      {/* A phone's, on its results sheet (record 0433). */}
       {!isDesktop && (
         <PhoneFoot
-          fabBottomPx={fabBottom}
           mapButtonsPx={mapButtonsPx}
           mapButtonsShown={mapButtonsFit(mapButtonsPx, layout.mapPx)}
           onCompassSlot={setCompassSlot}
           onTerrainSlot={setTerrainSlot}
           onLocateSlot={setLocateSlot}
-          analyzeEnabled={messages.analyzeEnabled}
-          word={actionWord}
-          onAnalyze={onAnalyze}
-          messages={messages}
           covered={layout.overMapRows}
         />
       )}
@@ -556,7 +550,7 @@ export default function MapStage({
           // The score ranks with the last metric picked still in `sortBy`,
           // AQI by default, so the bar named AQI under it (TJ, 2026-12-11).
           forecastLabel={byScore ? SCORE_NOUN : NOUN[familyOf(sortBy)]}
-          liftPx={isDesktop ? layout.sheetLiftPx : transportStandPx(fabBottom)}
+          liftPx={isDesktop ? layout.sheetLiftPx : footPx}
         />
       )}
       <ScoreInfo open={scoreInfoOpen} onOpenChange={setScoreInfoOpen} triggerRef={scoreInfoTrigger} sheet={!isDesktop} />

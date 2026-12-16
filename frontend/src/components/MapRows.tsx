@@ -40,8 +40,8 @@ interface MapRowsProps {
   layers: ReactNode
   /** The Legend chip and its key (`MapLegend`). */
   legend: ReactNode
-  /** A desk's Analyze and its messages (`AnalyzeSplit`, record 0377), the row's last member. Absent on a phone, whose Analyze stands at the map's foot. */
-  analyze?: ReactNode
+  /** Analyze and its messages (`AnalyzeSplit`, record 0377), the row's last member. */
+  analyze: ReactNode
   /** A full-screen results sheet stands over the rows (#837), which are out of reach until it comes down. */
   covered?: boolean
 }
@@ -50,14 +50,16 @@ interface MapRowsProps {
  * The map's rows across its top (#696; record 0135), one shape at every
  * width (record 0433): the search bar with the controls button at its left
  * end (PR 1048), and under it (#714, record 0174) the chip row: Legend,
- * Layers, and at a desk Analyze with its message count (record 0377). The row
+ * Layers and Analyze with its message count (records 0377 and 0448). The row
  * keeps that shape from arrival to results: Legend greys until it has a key
  * to show rather than coming and going. The map's own buttons stand at its
- * bottom right, in a desk's corner (`MapCorner`) and over a phone's Analyze
- * (`PhoneFoot`).
+ * bottom right, in a desk's corner (`MapCorner`) and on a phone's results
+ * sheet (`PhoneFoot`).
  *
  * The controls button raises a phone's Controls sheet and lowers it again,
- * lit while it is up. A desk's
+ * lit while it is up. The rows stand over that sheet's dim meanwhile (record
+ * 0448), so Analyze runs without a press to shut the sheet first, and the
+ * field shuts it as it takes the keyboard; Legend and Layers stay dimmed. A desk's
  * controls are a card in these rows (#825; record 0363), under the search bar
  * at its width, which the button opens and shuts (PR 1048). The chip row stands beside the two
  * while the card is open, whatever its height, and under the bar while it
@@ -87,12 +89,16 @@ export default function MapRows({
   covered = false,
 }: MapRowsProps) {
   const [searching, setSearching] = useState(false)
+  // A phone's Controls sheet is up: the rows stand over its dim (record 0448).
+  const underSheet = !desk && sidebarOpen
   const reportSearching = useCallback(
     (now: boolean) => {
       setSearching(now)
       onSearching?.(now)
+      // A phone's results list would hang over the sheet it was typed above.
+      if (now && underSheet) onCloseControls()
     },
-    [onSearching],
+    [onSearching, underSheet, onCloseControls],
   )
   const cardOpen = card !== undefined && sidebarOpen
   // The chip row moves as the card opens or shuts, over the card's own fade,
@@ -187,7 +193,7 @@ export default function MapRows({
     // (`CARD_OPEN_ROW_VARS`).
     <div
       data-map-overlay={card ? undefined : ''}
-      className={`${MAP_ROWS.stack} ${cardOpen ? DESK_CARD.stackOpen : ''} ${LAYER.mapControls}`}
+      className={`${MAP_ROWS.stack} ${cardOpen ? DESK_CARD.stackOpen : ''} ${underSheet ? LAYER.liveRows : LAYER.mapControls}`}
       style={cardOpen ? (CARD_OPEN_ROW_VARS as CSSProperties) : undefined}
       inert={covered}
     >
@@ -201,14 +207,14 @@ export default function MapRows({
           the chips as it does over the card (`MAP_ROWS.row`), so a pick
           leaves Legend and Layers where they were (PR 1048, the maintainer,
           2026-12-10). */}
-      <div ref={chipsRef} {...{ [GLIDE_ATTR]: '' }} data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
+      <div ref={chipsRef} {...{ [GLIDE_ATTR]: '' }} data-map-overlay={card ? '' : undefined} className={underSheet ? `${MAP_ROWS.chips} ${MAP_ROWS.chipsUnderSheet}` : MAP_ROWS.chips}>
         {/* Legend first, so its card, the one open by default, hangs over
             the map's left edge and covers less of it (TJ, 2026-10-18). */}
         {legend}
         {layers}
-        {/* A desk's one Analyze, always here, at the row's end: next to the
+        {/* The one Analyze, always here, at the row's end: next to the
             search a reader just used and the menus beside it, whether the
-            controls card is open or shut (record 0377). */}
+            controls are open or shut (records 0377 and 0448). */}
         {analyze}
       </div>
     </div>

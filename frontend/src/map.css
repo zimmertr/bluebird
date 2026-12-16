@@ -671,23 +671,13 @@
 /* The opened card (records 0432 and 0445): one credit a line under the app's
  * name on the head band, solid, since it is read rather than glanced past. It
  * stands where the scale and the (i) did, which go while it is open. On a
- * phone its bottom is on the Analyze button's: there `--map-credit-beside`
- * lifts it over the player while that is up, and on a map too narrow for the card and Analyze side by side
- * `--map-credit-over` lifts it over Analyze's row as well; `MapStage`
- * publishes both. The card is 180px or so and Analyze, with a count, as wide,
- * so under 412px the two would touch. */
+ * phone `--map-credit-rise`, which `MapStage` publishes, lifts it over the
+ * player while that is up. */
 .maplibregl-ctrl-attrib.maplibregl-compact-show {
   padding: 0;
   background: var(--ui-panel);
   overflow: hidden auto;
-  max-height: calc(100cqh - var(--map-corner-lift, 0px) - var(--credit-rise) - 126px);
-  --credit-rise: var(--map-credit-beside, 0px);
-}
-
-@container (width < 412px) {
-  .maplibregl-ctrl-attrib.maplibregl-compact-show {
-    --credit-rise: var(--map-credit-over, 0px);
-  }
+  max-height: calc(100cqh - var(--map-corner-lift, 0px) - var(--map-credit-rise, 0px) - 126px);
 }
 
 .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button,
@@ -875,8 +865,8 @@
   height: var(--map-corner-band);
   display: flex;
   flex-direction: column-reverse;
-  /* A drag on a phone's results sheet moves the corner with the Analyze
-   * button it stands beside, as a transform, so a move lays nothing out
+  /* A drag on a phone's results sheet moves the corner with the map's buttons
+   * across from it, as a transform, so a move lays nothing out
    * (#837): `useResultsLayout` sets `--sheet-shift` on the map wrapper for
    * the drag's length, and the release puts the new lift in its place. */
   transform: translateY(var(--sheet-shift, 0px));
@@ -897,15 +887,9 @@
   flex-shrink: 0;
 }
 
-/* On a phone the corner stands on the Analyze button's row rather than on the
- * sheet's edge (record 0140): `MapStage` publishes `--map-corner-lift` from
- * the button's bottom edge (`phoneCornerLiftPx`), 10px under it, so each
- * control, standing on the library's 10px margin in the band, has its bottom
- * on the button's.
- *
- * The attribution joins the scale at the bottom left (#696, and at a desk
- * since record 0445), so the right of the map's foot is Analyze's on a phone
- * and the map buttons' at a desk. The corner turns into a row, the scale
+/* The attribution joins the scale at the bottom left (#696, and at a desk
+ * since record 0445), so the right of the map's foot is the map buttons', whose
+ * own foot is on the same line (record 0448). The corner turns into a row, the scale
  * first (`order`, since the library inserts a bottom control before the ones
  * already there) and the (i) beside it, the library's own bottom-left form of
  * the button. The opened card grows UP from the band's bottom edge, for the
@@ -913,7 +897,7 @@
  * the band is the cross axis, where an auto top margin would anchor an
  * overflowing item to the top and grow it down behind the sheet, so each
  * control stands on the library's own 10px bottom margin instead
- * (`CORNER_MARGIN_PX`), which the lift puts on the button's bottom edge. */
+ * (`CORNER_MARGIN_PX`). */
 .maplibregl-ctrl-bottom-left:has(> .maplibregl-ctrl-attrib) {
   flex-direction: row;
   align-items: flex-end;
@@ -929,7 +913,7 @@
 }
 
 .maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  margin-bottom: calc(10px + var(--credit-rise));
+  margin-bottom: calc(10px + var(--map-credit-rise, 0px));
 }
 
 /* The corner's first member stands the map's own inset in from its edge, under

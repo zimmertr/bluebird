@@ -13,7 +13,7 @@ interface Props {
  * Empty slots, each handed to `MapView`, which stands the control in it
  * (`placeControl`), so every button keeps the library's states and its
  * permission prompt. A phone has no corner: its compass, 3D button and locate
- * button stand over its Analyze button (`PhoneFoot`). The credits and the
+ * button ride its results sheet (`PhoneFoot`). The credits and the
  * scale stand at the map's other corner at both widths (record 0445).
  *
  * Reported together, once, because the four mount and go together, so the map

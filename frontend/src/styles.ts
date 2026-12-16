@@ -1472,6 +1472,12 @@ export const LAYER = {
    */
   scrim: 'z-30',
   /**
+   * The map's rows on a phone while the Controls sheet is up (record 0448):
+   * over its dim and under the sheet, so the controls button and Analyze take
+   * a press.
+   */
+  liveRows: 'z-[35]',
+  /**
    * The panel on a phone: the Controls sheet (record 0141), one layer over
    * its own dim (record 0207). Below `popover`, so a sheet opened from
    * inside the panel stands over it.
@@ -1643,14 +1649,14 @@ export const CAPTION_LIFTED = 'text-xs text-ink-mid'
  * heading weight, so a list of places with similar names still reads by what
  * each one is at a glance (the maintainer on #796; record 0222).
  */
-export const SEARCH_KIND = `${CAPTION_LIFTED} font-semibold`
+const SEARCH_KIND = `${CAPTION_LIFTED} font-semibold`
 
 /**
  * The map's chrome on a phone, a step over a desk's (the maintainer on a
  * Pixel 10 Pro, 2026-12-15; record 0447): the search pill, the chips and the
  * map's round buttons are 40px where a desk's are 32, and their words 14px
  * where a desk's are 12. Variants beside each role's desk size, so a desk
- * keeps what it had. Analyze, the scale and the (i) are the size they were.
+ * keeps what it had. The scale and the (i) are the size they were.
  * `PHONE_ROWS_PX` and `MAP_BUTTON_PX` in `resultsSheet.ts` are the same 40 in
  * pixels, and `map.css` draws the buttons' glyphs to match.
  */
@@ -1962,8 +1968,8 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
 /**
  * The map's two rows across its top (#696; record 0135, the maintainer's
  * approved mockup, 2026-10-14): the search pill, the controls button at its
- * left end, and under it the chip row, Legend and Layers, with Analyze after
- * them at a desk.
+ * left end, and under it the chip row: Legend, Layers and Analyze (record
+ * 0448).
  * A desk has worn them too since #714 (record 0174), where they replaced a
  * column of boxed buttons so a reader meets one map at both widths.
  *
@@ -2019,6 +2025,15 @@ export const MAP_ROWS = {
    * presses meet without one taking the other's (record 0254).
    */
   chips: `flex h-8 ${PHONE_CHROME.h} items-center gap-1.5 ${YIELD_EMPTY}`,
+  /**
+   * The chips while a phone's Controls sheet is up (record 0448): the rows
+   * stand over the sheet's dim (`LAYER.liveRows`), so Analyze, the row's last
+   * member, runs without a press to shut the sheet first. Legend and Layers
+   * keep the dim the rest of the map has, the scrim's own 40% of black drawn
+   * as 60% of their light, and pass a press to it, which shuts the sheet. The
+   * `:not()` outranks `YIELD_EMPTY`'s child rule.
+   */
+  chipsUnderSheet: '[&>*:not(:last-child)]:pointer-events-none [&>*:not(:last-child)]:brightness-60',
   /**
    * The draw bar on a phone (#687): under the chip row, 12px below it (104 +
    * 12), so every chip stays in reach while a ring is drawn and the foot of
@@ -2138,10 +2153,10 @@ export const MAP_TERRAIN_BUTTON = `map-terrain ${MAP_ROUND_BUTTON} ${TEXT.contro
 
 /**
  * Where a phone stands its map buttons (record 0433): a column at the map's
- * right edge over the Analyze button, in a thumb's reach, in a desk's order,
- * the compass over 3D over locate, 12px apart (`MAP_BUTTON_GAP_PX`). Its
- * bottom is a style in pixels (`mapButtonsBottomPx`), on Analyze's own 16px
- * from the edge (`MAP_FAB_SLOT`). They stood at the right of the two rows.
+ * right edge, in a thumb's reach, in a desk's order, the compass over 3D over
+ * locate, 12px apart (`MAP_BUTTON_GAP_PX`). Its bottom is a style in pixels
+ * (`mapButtonsBottomPx`): its foot on the scale's and the (i)'s at the map's
+ * other end, as a desk's corner stands (record 0448).
  *
  * The map moves its own control into each slot (`placeControl`), so a button
  * keeps the library's states and its permission prompt, and `map.css`, keyed
@@ -2150,7 +2165,7 @@ export const MAP_TERRAIN_BUTTON = `map-terrain ${MAP_ROUND_BUTTON} ${TEXT.contro
  * the column where a sheet dragged high leaves it no room.
  */
 export const MAP_SLOT = {
-  stack: `absolute right-4 flex flex-col gap-3 ${LAYER.mapControls}`,
+  stack: `absolute ${MAP_EDGE.right} flex flex-col gap-3 ${LAYER.mapControls}`,
   slot: 'map-slot has-[.compass-idle]:hidden',
   away: 'invisible',
 } as const
@@ -2160,8 +2175,8 @@ export const MAP_SLOT = {
  * the compass, 3D, locate and the zoom pair, the map's inset in from its right
  * edge and 10px up, which stands its foot level with the scale and the (i) at
  * the other end of the map's foot. 6px apart, 12px on a touch screen, where
- * each press reaches 6px past its button (record 0254). A phone keeps its
- * buttons over Analyze (`MAP_SLOT`) and has no zoom pair. The credits stood
+ * each press reaches 6px past its button (record 0254). A phone's
+ * buttons ride its results sheet (`MAP_SLOT`) and have no zoom pair. The credits stood
  * here too, as a line, until they folded behind the (i) at every width
  * (record 0445).
  *
@@ -2320,30 +2335,19 @@ export const MAP_CHIP_SUMMARY_REST = {
 } as const
 
 /**
- * The button's pressed state, Material's for a floating button (TJ,
- * 2026-10-14): a state layer of the label's own ink at 12% over the whole
- * button (white, the accent fill's label), and the shadow dropping from `ELEVATION.overlay` to
- * `ELEVATION.raised` while a finger or a mouse holds it down. A run that
+ * Analyze's pressed state (TJ, 2026-10-14): a state layer of the label's own
+ * ink at 12% over the run half, white, the accent fill's label. A run that
  * reuses every forecast it holds finishes in a frame, so a press had nothing
  * on screen to show it landed; the press itself now does, and the button is
  * never greyed after a run, since a re-run is always the reader's to make.
- * Spelled out rather than built from `ELEVATION.raised`, because Tailwind
- * cannot compile a variant on an interpolated class. `enabled:` keeps a
- * disabled button from answering a press it will not act on.
+ * `enabled:` keeps a disabled button from answering a press it will not act
+ * on.
  */
-const MAP_FAB_PRESSED =
+const RUN_PRESSED =
   'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-on-fill ' +
-  'after:opacity-0 after:transition-opacity enabled:active:after:opacity-[0.12] enabled:active:shadow-lg'
+  'after:opacity-0 after:transition-opacity enabled:active:after:opacity-[0.12]'
 
-/**
- * Where a phone's Analyze stands (#696; record 0135): 16px off the map's
- * right edge on the map chrome's layer, with its bottom set in pixels by
- * `fabBottomPx`. The slot is what is placed, so the split inside it
- * (`ANALYZE_SPLIT.fab`) keeps its own shape.
- */
-export const MAP_FAB_SLOT = `absolute right-4 ${LAYER.mapControls}`
-
-// The split's shell at either width: the chips' floating surface, the halves
+// The split's shell: the chips' floating surface, the halves
 // clipped to its corners so a focus ring is drawn inside them
 // (`FOCUS_RING_INSET`). The halves touch, so the edge runs across the seam
 // unbroken, and the hairline that parts them lit or not is the count half's,
@@ -2380,16 +2384,11 @@ const SPLIT_COUNT_STATE =
  * and opens the list as a trigger does, lighting while it is out. With no
  * message the count half is not drawn and Analyze stands alone.
  *
- * - `chip`, `runChip`, `countChip`: a desk's, the last member of the map's
- *   chip row (`MapRows`), a chip's 32px capsule at the chips' resting shadow
- *   and the control type. The run half is semibold, the call to action.
- * - `fab`, `runFab`, `countFab`: a phone's, at the bottom right where the
- *   floating action button stood (record 0135): 56px tall (`FAB_PX` in
- *   `resultsSheet.ts`, which places it), a pill like the desk's, the call to
- *   action's 14px type and the deepest shadow. It wore the 16px corner
- *   Material gives an extended floating action button, the one radius in the
- *   app off `RADIUS`'s three steps (TJ, PR 1048, 2026-12-11; record 0399), since it stands over the map and the sheet's edge alike.
- *   The run half keeps the button's pressed state (`MAP_FAB_PRESSED`).
+ * - `shell`, `run`, `count`: the last member of the map's chip row at either
+ *   width (record 0448), a chip's capsule at the chips' resting shadow and
+ *   the chips' type, 32px at a desk and 40 on a phone (`PHONE_CHROME`). The
+ *   run half is semibold, the call to action, and shows a press
+ *   (`RUN_PRESSED`). A phone's stood 56px tall at the map's foot until then.
  * - `words`, `wordHidden`: the run half's words in one cell, the ones not
  *   showing kept invisible, so the half is always as wide as the widest of
  *   `Analyze`, `Analyzing…` and `Try again` (`ACTION_WORDS`, #736) and never
@@ -2398,17 +2397,12 @@ const SPLIT_COUNT_STATE =
  *   (`MENU_CHEVRON.chip`); a phone's has none, its sheet rising from below.
  */
 export const ANALYZE_SPLIT = {
-  chip: `${SPLIT_SHELL} h-8 ${RADIUS.pill} ${ELEVATION.raised}`,
-  runChip:
-    `${CONTROL_SIZE} font-semibold px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} transition-colors ` +
-    `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET}`,
-  countChip:
-    `${CONTROL_SIZE} flex items-center gap-1.5 pl-[11px] pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
-  fab: `${SPLIT_SHELL} h-14 ${RADIUS.pill} ${ELEVATION.overlay}`,
-  runFab:
-    `relative ${TEXT.cta} px-5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} transition-[color,background-color] ` +
-    `${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ${MAP_FAB_PRESSED}`,
-  countFab: `${TEXT.cta} flex items-center gap-2 pl-[17px] pr-4 rounded-r-full tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
+  shell: `${SPLIT_SHELL} h-8 ${PHONE_CHROME.h} ${RADIUS.pill} ${ELEVATION.raised}`,
+  run:
+    `relative ${CONTROL_SIZE} ${PHONE_CHROME.type} font-semibold px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} ` +
+    `transition-colors ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ${RUN_PRESSED}`,
+  count:
+    `${CONTROL_SIZE} ${PHONE_CHROME.type} flex items-center gap-1.5 pl-[11px] pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
   words: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
   wordHidden: 'invisible',
   chevron: '-mr-1',
@@ -3397,6 +3391,21 @@ export const CONTROLS_SHEET = {
 } as const
 
 /**
+ * A menu opened from inside the Controls sheet, as a page of it (record
+ * 0450): over the tabs and the panel, from under the grip to the sheet's
+ * foot. `band` is the head band the tabs stand on and `back` a tab's height
+ * and type, so the title, its arrow and Done stand where the tabs and Done
+ * did. `slot` is the box the page is drawn in, which lays nothing out while
+ * it is empty.
+ */
+export const SHEET_PAGE = {
+  slot: 'contents',
+  page: `absolute inset-x-0 top-5 bottom-0 ${LAYER.base} flex flex-col bg-panel focus:outline-none`,
+  band: `flex-shrink-0 ${CARD_HEAD_BAND}`,
+  back: `-ml-1 flex h-11 items-center gap-1 pb-1.5 text-sm font-bold text-ink-strong ${ACCENT.hoverText} ${FOCUS_RING_INSET}`,
+} as const
+
+/**
  * The space above and below each metric's radio label in the Metrics grid,
  * which sets the row pitch at 32px on a fine pointer (#687, record 0130).
  *
@@ -3681,19 +3690,14 @@ export const DESTINATION_ADD = {
 } as const
 
 /**
- * The Destinations tab on a phone (records 0428 and 0442): each way to add a
- * field under its name, the kinds, what is added on a row each in one recessed
- * box, and the coordinates box in the height left. The tab is the one thing
- * that scrolls: a box scrolling inside it would leave a finger two lists to
- * tell apart.
+ * The Destinations tab on a phone (records 0428 and 0449): a desk's line and
+ * its buttons, the reader's own coordinates once asked for, the kinds, what
+ * is added on a row each in one recessed box, and the ready-made lists in
+ * place (`BROWSE_IN_PLACE`). The tab is the one thing that scrolls: a box
+ * scrolling inside it would leave a finger two lists to tell apart.
  *
- * - `fields`, `label`, `list`: the ways to add, their names in the ink of
- *   `Find in areas`, and the lists' trigger, the full width with its words at
- *   the left.
- * - `block`, `head`, `note`: the parts under them, each at its own height, the
- *   16px between two parts being `fields`' own gap.
- * - `coordinates`: the last part, which grows; what it holds never shrinks
- *   under its own height.
+ * - `block`, `head`: the parts, each at its own height, 16px apart, and the
+ *   line that names one.
  * - `box`: the Destinations field's look round the rows.
  * - `row`: 36px, the thing's kind, its name, its count or size in the quiet
  *   ink at the right, and the ×, with a rule between rows. `press` is the
@@ -3702,12 +3706,8 @@ export const DESTINATION_ADD = {
  */
 const DESTINATION_ROW_FACE = 'flex min-w-0 flex-1 items-center gap-2 self-stretch text-left'
 export const DESTINATION_ROWS = {
-  fields: 'flex flex-col gap-4',
-  label: `${TEXT.subheading} mb-1.5`,
-  list: 'w-full py-1.5 pl-2.5 text-left',
   block: 'mt-4 flex-shrink-0',
   head: 'mb-1.5 flex items-center justify-between gap-2',
-  coordinates: 'mt-4 flex flex-auto flex-col',
   box: `${FIELD_LOOK} divide-y divide-rule px-1.5`,
   row: 'flex min-h-9 items-center gap-2 px-1.5',
   press: `${DESTINATION_ROW_FACE} cursor-pointer ${FOCUS_RING_INSET}`,
@@ -3715,7 +3715,6 @@ export const DESTINATION_ROWS = {
   glyph: 'flex-shrink-0 text-ink-soft',
   name: 'min-w-0 truncate',
   quiet: `ml-auto flex-shrink-0 text-ink-soft ${FIGURES}`,
-  note: 'mt-2 flex-shrink-0',
 } as const
 
 /**
@@ -4049,6 +4048,39 @@ export const MENU_BROWSE = {
   markOn: ACCENT.text,
   description: `${MENU.description} whitespace-normal pb-1 pl-[22px] pr-1.5`,
   empty: `${TEXT.caption} px-1.5 py-3`,
+} as const
+
+/**
+ * The same list in place, in a phone's Destinations tab (record 0449), where
+ * the tab is the one thing that scrolls.
+ *
+ * - `root`, `tall`: the list, and the tab's whole height once it is searched
+ *   or something is added (`BrowseList` says why).
+ * - `top`: the search box, stuck to the tab's top over the panel's own fill.
+ *   A sticky box stops at the padding's inner edge, so it climbs the tab's
+ *   16px back.
+ * - `box`, `rows`: the rows in a field's frame, each under a rule, the first
+ *   one's drawn up under the frame's own edge.
+ * - `region`, `row`, `heading`, `description`: `MENU_BROWSE`'s own, 36px tall
+ *   as the rows of what is added are, square so the rule runs straight.
+ * - `tick`: `MENU_BROWSE.pick` as a checkbox's label, which shows the ring the
+ *   box inside it takes.
+ */
+export const BROWSE_IN_PLACE = {
+  root: 'mt-4 flex-shrink-0',
+  tall: 'min-h-full',
+  top: `sticky -top-4 ${LAYER.base} -mx-4 -mt-2 bg-panel px-4 py-2`,
+  box: `${FIELD_LOOK} overflow-hidden`,
+  rows: '-mt-px',
+  region:
+    `${TEXT.control} flex min-h-9 w-full cursor-pointer items-center gap-1.5 border-t ${SURFACE_DIVIDER} px-2.5 ` +
+    `text-left font-semibold ${MENU.hover} ${FOCUS_RING_INSET}`,
+  row: `flex min-h-9 items-center border-t ${SURFACE_DIVIDER} pl-1 ${MENU.hover}`,
+  heading: `${MENU.heading} border-t ${SURFACE_DIVIDER} px-2.5 py-1.5`,
+  description: `${MENU.description} whitespace-normal pb-2 pl-9 pr-2.5`,
+  tick:
+    `${TEXT.control} flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch py-0.5 pr-1.5 text-left ` +
+    'has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent-ink',
 } as const
 
 /**

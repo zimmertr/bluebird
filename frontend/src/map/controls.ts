@@ -4,7 +4,7 @@
  *
  * A desk stands the compass, 3D, the locate button and the zoom pair in a
  * column at the map's bottom right (`MapCorner`, record 0174). A phone stands
- * the first three over its Analyze button (`PhoneFoot`, record 0433) and shows
+ * the first three there too, on its results sheet (`PhoneFoot`, record 0433), and shows
  * no zoom pair, since a pinch zooms there (#696): the pair waits in the
  * library's top-right corner, which `map.css` hides it in. `MapView` moves
  * each control into its slot (`placeControl`). The scale and the credits' (i)
@@ -30,7 +30,7 @@ import { DISABLED, MAP_CREDIT, MAP_ROUND_BUTTON, MAP_TERRAIN_BUTTON, MAP_ZOOM_PA
 import { logoUrl } from '../logo'
 import { wireCreditCard } from './creditCard'
 
-/** The controls `MapView` stands in slots: over a phone's Analyze and in a desk's corner. */
+/** The controls `MapView` stands in slots: on a phone's results sheet and in a desk's corner. */
 export interface MapControls {
   compass: NavigationControl
   locate: GeolocateControl
@@ -296,8 +296,8 @@ export function addAttribution(map: maplibregl.Map): AttributionControl {
     compact: true,
     customAttribution: [MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION],
   })
-  // Beside the scale (#696, `map.css`), so the right of the map's foot is a
-  // phone's Analyze and a desk's buttons.
+  // Beside the scale (#696, `map.css`), so the right of the map's foot is the
+  // map buttons'.
   map.addControl(control, 'bottom-left')
   markOverlay(control)
   // The app's chrome (record 0147): the credits on the floating box, their
