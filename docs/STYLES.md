@@ -65,7 +65,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `MENU_BROWSE` / `BROWSE_IN_PLACE` | The ready-made lists, searched and browsed by region: the rows of a desk's **List** menu, and the same rows in place in a phone's tab, 36px tall in a field's frame with a checkbox each, the search the frame's first row and stuck to the tab's top |
 | `SHEET_PAGE` | A menu opened inside a phone's Controls sheet, as a page over its tabs and panel: the title behind a back arrow on the head band where the tabs stood, with Done where it was (record [0450](architectural-decision-records/0450-a-menu-in-the-controls-sheet-is-a-page-of-it.md)) |
 | `AREA_NAME_FIELD` | An area's name, typed while the area is open for editing: the panel's text field across the section's width over Done and Cancel (record 0384) |
-| `DESTINATION_FIELD` | The field every destination added stands in as a `CHIP`: a field's edge and fill around the chips and, at a desk, the search under them, its edge lit while the search has the keyboard; `text` is a chip's name that does nothing when pressed, a list's (record 0355); `clear` is `Clear all` on the section's heading row, the results bar's text action; `frameEditing`, `editor`, `editorAfterChips` and `editorHead` hold the coordinates box in the frame under the chips, named over it with its × (record 0380) |
+| `DESTINATION_FIELD` | The field every destination added stands in as a `CHIP`: a field's edge and fill around the chips; `text` is a chip's name that does nothing when pressed, a list's (record 0355) |
 | `ACTION_GROUP` / `ACTION_ITEM` | The results bar's Columns, Models, Removed and Download CSV as one group in the mode switch's look: the same bordered well, the same half and height, the same idle fill, a divider between each two, and a 6px inset so a glyph alone is 28px wide and passes target spacing on a fine pointer. They were underlined links, then ghost buttons that wrapped to three rows on a phone. Under a finger each is 44 wide and 32 tall, and presses 44 (`BAR_PRESS`) |
 | `BAR_GROUP` / `BAR_PRESS` | The results bar's two groups on a finger: `SEGMENT_FLUID`'s well without its clip, and a pseudo-element 6px over and under each button so a 32px button presses 44, as a chip does. The end buttons round their own outer corners at 3px, the group's 4px less its edge (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
 | `BAR_LABEL` | Every word on the results bar, the switch's three and the buttons' four: shown only where the bar's content is 584px or wider, the measured line of both groups labelled with Removed showing; under it each control is its glyph, named by its word |
@@ -451,7 +451,7 @@ button against the panel's in a browser. Record: [0163](architectural-decision-r
 | Metric names are centralized | `eslint.config.js` | Ban the six abbreviations in strings and templates across twelve consumer files |
 | Precipitation precision is centralized | `metrics.test.ts` | Ban a `toFixed` on a precipitation value in the same twelve files, read as text; `formatPrecipTotal` / `formatPrecipRate` decide |
 | Tooltips match the approved list, count for count | `styles.test.ts` | `title=` occurrences per component file |
-| No separator glyph | `checks/data.js` | `no-separator-glyph` fails a `·` or a spaced `\|` in any string the app draws; `basemapCredit.ts` writes MapLibre's bar between sources, which `map.css` draws at no size, and `fireProximity.ts` is exempt (record [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)) |
+| No separator glyph | `checks/data.js` | `no-separator-glyph` fails a `·` or a spaced `\|` in any string the app draws; `basemapCredit.ts` writes MapLibre's bar between sources, which `map.css` draws at no size, and `fireProximity.ts` and the preview banner are exempt (record [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)) |
 | An icon button names its role | `checks/styles.js` | `icon-button-role` fails a button around a close, plus or chevron glyph whose opening tag names neither `ICON_FRAMED` nor `ICON_DISMISS` (record [0369](architectural-decision-records/0369-two-icon-button-roles.md)) |
 | One home for the safe area | `checks/styles.js`, `styles.test.ts` | `safe-area-one-home` fails an `env(safe-area-inset-*)` outside `index.css`, which reads each inset once (record [0371](architectural-decision-records/0371-the-safe-area-through-one-property.md)) |
 | No unsafe error message patterns | `checks/data.js` | `open-meteo-copy` bans `failed: ${...}` and the retired phrases; `open-meteo-throw-tail` holds every thrown Open-Meteo message to the standing tail |
@@ -1181,7 +1181,8 @@ One exception: the name of a coordinate list in `frontend/src/coordinate-lists/l
 
 Items on one line are set apart by space, a quieter ink or a comma, never by
 a middle dot or a bar: the card's facts, the footer's links (`Tutorial`
-`Scoring` `Privacy` `Terms`), the progress line and the preview banner alike.
+`Scoring` `Privacy` `Terms`) and the progress line alike. The bar across a PR preview is the exception, its
+three facts parted by bars (TJ, 2026-12-16).
 The map's credits follow it since record [0432](architectural-decision-records/0432-the-credits-read-as-one-set.md): MapLibre
 writes a bar between sources and `map.css` draws it at no size. Record: [0368](architectural-decision-records/0368-analyze-wears-the-accent-and-no-glyph-separates-words.md)
 

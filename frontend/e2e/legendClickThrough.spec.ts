@@ -147,8 +147,8 @@ for (const [width, side] of [
         return { maxHeight: parseFloat(getComputedStyle(box).maxHeight), mapW: map.clientWidth, mapH: map.clientHeight }
       })
     // The chip row beside the card (44) and the gap under the chip (4), then
-    // the plain gap (the 22px scale, its 10px margin and 12) or the player's band (112).
-    const floor = side === 'wide' ? 44 : 112
+    // the plain gap (the 24px (i) with 12px under it and over it) or the player's band (116).
+    const floor = side === 'wide' ? 48 : 116
     await expect
       .poll(async () => {
         const at = await read()

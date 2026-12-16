@@ -628,10 +628,12 @@ export const DATA = [
     // pill is the one dot (TJ, 2026-12-11; record 0378): the window and the
     // model share the pill with the field and its magnifier, so the dot
     // parts them in less room than "to" or a comma, and `SUMMARY_DOT` in
-    // controlsSummary.ts is its one spelling.
+    // controlsSummary.ts is its one spelling. The bar across a PR preview parts
+    // its three facts with bars, which the maintainer found easier to read than
+    // commas (TJ, 2026-12-16), and no reader of the live site sees it.
     name: 'no-separator-glyph',
     files: APP_CODE,
-    ignores: [...TESTS, 'src/utils/fireProximity.ts', 'src/utils/basemapCredit.ts', 'src/utils/controlsSummary.ts'],
+    ignores: [...TESTS, 'src/utils/fireProximity.ts', 'src/utils/basemapCredit.ts', 'src/utils/controlsSummary.ts', 'src/components/PreviewBanner.tsx'],
     probe: 'src/components/ModelPicker.tsx',
     ban: [
       {

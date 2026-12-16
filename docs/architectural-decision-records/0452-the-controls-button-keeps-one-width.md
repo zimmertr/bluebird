@@ -16,7 +16,7 @@ The controls button was as wide as its window and model, so a new date moved the
 - The controls button is 208px on a desk. That is the 392px search pill less what the field needs to show its whole placeholder.
 - On a phone it is the map's width less 232px, which is the same sum at a phone's 14px type, up to 228px. From 460px wide it is 228px.
 - Legend and Layers are half of it each, less the 6px between them, so the two end where it does: 101px each on a desk and up to 111px on a phone.
-- Analyze is as wide as one of them. On a phone narrower than about 440px it keeps the width `Analyzing…` needs, which is more than theirs. The message count adds to it.
+- Analyze is as wide as one of them. On a phone narrower than about 460px it keeps the width `Analyzing…` needs, which is more than theirs. The message count adds to it.
 - While the search has the keyboard the controls button folds to its ☰, as before. The chips keep their width.
 - The (i), the scale and the map's own buttons stand 12px up, the inset of the other three sides, at both widths.
 

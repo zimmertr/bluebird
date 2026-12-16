@@ -1,6 +1,6 @@
 # 0368. Analyze wears the accent, and no glyph separates words
 
-- Status: Accepted; supersedes the warm Analyze button in 0360 and the one separator in 0222
+- Status: Accepted; supersedes the warm Analyze button in 0360 and the one separator in 0222; the bar across a PR preview parts its facts with `|` (TJ, 2026-12-16, PR #1085: "It looked better that way")
 - Date: 2026-12-10
 - Decider: the maintainer (TJ), in the PR #1048 plan signed off on 2026-12-09 (feedback items 11 and 18): Analyze in the accent, the orange gone, no separator glyph on any screen, and the table of cases in task 9 of that plan. Claude chose the details below the line marked as such
 - Issues and PRs: PR #1048
