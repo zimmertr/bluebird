@@ -103,7 +103,6 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
     onRemoveArea: noop,
     onFinishDrawing: noop,
     onCancelDrawing: noop,
-    areaCount: 0,
     draftAreaKm2: null,
     onPointAtMapPois: noop,
     destinationTypes: ['peak'],
@@ -122,7 +121,7 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
 }
 
 // The members of an override that are the section's rather than the panel's.
-const DESTINATION_KEYS = ['drawing', 'drawPointCount', 'areaCount', 'destinationTypes', 'customCsv', 'places'] as const
+const DESTINATION_KEYS = ['drawing', 'drawPointCount', 'destinationTypes', 'customCsv', 'places'] as const
 function pick<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Partial<Pick<T, K>> {
   return Object.fromEntries(keys.filter((k) => k in from).map((k) => [k, from[k]])) as Partial<Pick<T, K>>
 }
@@ -193,7 +192,7 @@ function Panel(over: Over) {
 const analyze = () => screen.getByRole('button', { name: /^(Analyze|Analyzing…|Try again)$/ }) as HTMLButtonElement
 // The word the run half shows: the others stand in its cell hidden, keeping
 // its width, so `textContent` would read all three.
-const word = () => analyze().querySelector('span > span:not([aria-hidden])')!.textContent
+const word = () => analyze().textContent
 const badge = () => screen.getByRole('button', { name: /^\d+ messages?$/ })
 const noBadge = () => expect(screen.queryByRole('button', { name: /messages?$/ })).toBeNull()
 const list = () => screen.getByRole('group', { name: 'Messages' })

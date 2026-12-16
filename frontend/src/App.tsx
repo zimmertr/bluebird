@@ -846,7 +846,6 @@ export default function App() {
       caps={caps}
       mapRef={mapRef}
       onPointAtMapPois={setPoisPointed}
-      areaCount={areaCount}
       onFramePlace={framePlace}
       messages={shownMessages}
       autoAnalyze={autoAnalyze}

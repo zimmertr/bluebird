@@ -15,6 +15,7 @@ Record 0250 gave the four Base map rows a slider and left the rest at a fixed st
 
 - All three rows carry the Base map rows' slider, from 0 to 100% and starting at 50%. Dragging one switches its layer on, and a double click puts it back.
 - The cloud is painted solid, so its slider alone says how much of the map shows through it and 100% shows none (TJ, 2026-12-16: "I can see through the Cloud Deck layer even when it's at 100% opacity"). Ground inside the cloud and ground under it are two colours. They were one colour at 72% and 28%, which capped the slider.
+- The two colours are deep enough to read at the slider's middle, where the layer starts: 100, 122, 152 inside the cloud and 176, 192, 214 under it. Half of each over the basemap's ground is about what the first pair was at full strength. The first pair, 168, 184, 204 and 214, 221, 231, all but vanished at 50% over ground nearly as pale (TJ, 2026-12-16: "50% feels more like 25% opacity to me").
 - A row greyed for being out of view greys its slider with it.
 - The levels are kept with the others in this browser, under the same stored key, and ride no link (record [0285](0285-link-carries-no-browser-habit.md)).
 

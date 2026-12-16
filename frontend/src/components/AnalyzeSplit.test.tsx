@@ -67,20 +67,14 @@ describe('AnalyzeSplit', () => {
     expect(onAnalyze).toHaveBeenCalledOnce()
   })
 
-  // The width is the widest word's whichever is showing: every word stands
-  // in one cell, the others invisible and out of the name.
-  it('reserves the width of every word, and names itself by the one it shows', () => {
+  // The width is the shell's, the rest of the search pill's (record 0452),
+  // so the run half holds its one word and nothing else.
+  it('reads its one word, and is named by it', () => {
     const { rerender } = render(<AnalyzeSplit {...props()} />)
-    const cell = () => run().firstElementChild as HTMLElement
-    const words = () => [...cell().children] as HTMLElement[]
-    expect(cell().className).toBe(ANALYZE_SPLIT.words)
-    expect(words().map((w) => w.textContent)).toEqual(['Analyze', 'Analyzing…', 'Try again'])
-    for (const hidden of words().slice(1)) {
-      expect(hidden.className).toBe(ANALYZE_SPLIT.wordHidden)
-      expect(hidden.getAttribute('aria-hidden')).toBe('true')
-    }
+    expect(run().textContent).toBe('Analyze')
+    expect(run().className).toBe(`${ANALYZE_SPLIT.run} ${DISABLED} ${BLOCKED}`)
     rerender(<AnalyzeSplit {...props({ word: 'Try again' })} />)
-    expect(words().map((w) => w.textContent)).toEqual(['Try again', 'Analyze', 'Analyzing…'])
+    expect(run().textContent).toBe('Try again')
   })
 
   it('draws no count half and opens no list with nothing to say', () => {

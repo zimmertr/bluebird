@@ -7,7 +7,7 @@ import { place } from '../testSupport/fixtures'
 import { PRESET_LISTS, PRESET_REGIONS } from '../utils/presetLists'
 import { MAX_AREAS } from '../utils/drawGeometry'
 import { STARRED_LISTS_KEY } from '../utils/viewPrefs'
-import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DESTINATION_PART, DESTINATION_ROWS, KIND_PILL } from '../styles'
+import { AREA_NAME_FIELD, DESTINATION_ADD, DESTINATION_FIELD, DISABLED, DESTINATION_PART, DESTINATION_ROWS, KIND_PILL } from '../styles'
 import type { DiscoveryType, GeoPolygon } from '../types'
 
 // The section's own behavior (records 0355 and 0451): the three buttons, the
@@ -35,7 +35,6 @@ function props(over: Partial<Props> = {}): Props {
     onFinishDrawing: noop,
     onCancelDrawing: noop,
     areaTooLarge: false,
-    areaCount: 0,
     draftAreaKm2: null,
     maxAreaKm2: 100_000,
     onPointAtMapPois: noop,
@@ -57,7 +56,7 @@ function props(over: Partial<Props> = {}): Props {
 
 const AREA: GeoPolygon = { type: 'Polygon', coordinates: [[[-121.9, 47.4], [-121.7, 47.4], [-121.7, 47.55], [-121.9, 47.4]]] }
 // One finished area a search can use: the kinds stand under it, live.
-const ONE_AREA = { areas: [AREA], areaKm2s: [453.2], areaCount: 1 } as const
+const ONE_AREA = { areas: [AREA], areaKm2s: [453.2] } as const
 
 const coordinates = () => screen.getByRole('textbox', { name: /^Custom destination coordinates/ })
 const noBox = () => screen.queryByRole('textbox', { name: /^Custom destination coordinates/ }) === null
@@ -103,7 +102,8 @@ describe('DestinationsSection', () => {
       const { rerender } = render(<DestinationsSection {...props()} />)
       expect(faces()).toEqual(['List', 'Area', 'Coordinates'])
       expect(byCoordinates().parentElement!.className).toBe(DESTINATION_ADD.row)
-      expect(screen.getByText(hint)).toBeTruthy()
+      expect(screen.getByText(hint).className).toContain(DESTINATION_PART.empty)
+      expect(screen.getByRole('heading', { name: 'Added' })).toBeTruthy()
       rerender(<DestinationsSection {...props(ONE_AREA)} />)
       expect(faces()).toEqual(['List', 'Area', 'Coordinates'])
       expect(screen.queryByText(hint)).toBeNull()
@@ -123,19 +123,20 @@ describe('DestinationsSection', () => {
     })
 
     // Each opens its part under its own name and closes it on the next press
-    // (TJ, 2026-12-16), in the buttons' order whichever came first.
+    // (TJ, 2026-12-16), in the buttons' order whichever came first, under
+    // Added, which always stands.
     it('opens and closes the parts from Area and Coordinates, in the buttons\' order', async () => {
       const { user } = render(<DestinationsSection {...props()} />)
-      expect(parts()).toEqual([])
+      expect(parts()).toEqual(['Added'])
       expect([byArea(), byCoordinates()].map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
       await user.click(byCoordinates())
       await user.click(byArea())
-      expect(parts()).toEqual(['Area', 'Coordinates'])
+      expect(parts()).toEqual(['Added', 'Area', 'Coordinates'])
       expect([byArea(), byCoordinates()].map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'true'])
       await user.click(byArea())
-      expect(parts()).toEqual(['Coordinates'])
+      expect(parts()).toEqual(['Added', 'Coordinates'])
       await user.click(byCoordinates())
-      expect(parts()).toEqual([])
+      expect(parts()).toEqual(['Added'])
       expect(noBox()).toBe(true)
     })
 
@@ -149,7 +150,7 @@ describe('DestinationsSection', () => {
       await user.click(byDraw())
       expect(onStartArea).toHaveBeenCalledOnce()
       const full = Array.from({ length: MAX_AREAS }, () => AREA)
-      rerender(<DestinationsSection {...props({ areas: full, areaKm2s: full.map(() => 1), areaCount: MAX_AREAS })} />)
+      rerender(<DestinationsSection {...props({ areas: full, areaKm2s: full.map(() => 1) })} />)
       expect(byDraw().disabled).toBe(true)
     })
 
@@ -210,7 +211,7 @@ describe('DestinationsSection', () => {
       screen.getAllByRole('button', { name: /^Remove / }).map((b) => b.getAttribute('aria-label')!.replace(/^Remove /, ''))
 
     // Lists first, then the areas, the places and the reader's own
-    // coordinates as one thing, each with its ×, under the parts the buttons
+    // coordinates as one thing, each with its ×, over the parts the buttons
     // opened (TJ, 2026-12-16).
     it('names every list, area and place, each with its count or size', () => {
       const list = PRESET_LISTS[0]
@@ -226,7 +227,7 @@ describe('DestinationsSection', () => {
         />,
       )
       expect(chipNames()).toEqual([list.name, 'Area 1', 'Mount Baker', 'Coordinates'])
-      expect(parts()).toEqual(['Area', 'Coordinates', 'Added'])
+      expect(parts()).toEqual(['Added', 'Area', 'Coordinates'])
       expect(screen.getByRole('button', { name: 'Coordinates 1' })).toBeTruthy()
       // The count or size follows the name with no mark between (PR 1048),
       // in the box that stands only with a chip in it.
@@ -247,7 +248,6 @@ describe('DestinationsSection', () => {
           {...props({
             areas: [AREA, AREA],
             areaKm2s: [10, 20],
-            areaCount: 2,
             presetLists: { ids: [list.id], add: vi.fn(), remove },
             customCsv: '1,2',
             setCustomCsv,
@@ -293,7 +293,6 @@ describe('DestinationsSection', () => {
           {...props({
             areas: [AREA, AREA],
             areaKm2s: [10, 20],
-            areaCount: 2,
             presetLists: { ids: [list.id], add: vi.fn(), remove },
             customCsv: '1,2',
             setCustomCsv,
@@ -363,18 +362,21 @@ describe('DestinationsSection', () => {
       expect(screen.getByText('4 points placed. Press Done or Analyze.')).toBeTruthy()
     })
 
-    // The count and the area share one line (#687), and neither breaks.
-    it("puts the area on the readout's line, with the cap once it is over it", () => {
+    // The count and the area share one line (#687), at the right of the
+    // part's name, where they come and go without moving anything (TJ,
+    // 2026-12-16). Past the cap the size says so, alone.
+    it("puts the count and the area beside the part's name, the size alone past the cap", () => {
       const { rerender } = render(<DestinationsSection {...props({ drawing: true, drawPointCount: 3, draftAreaKm2: 779 })} />)
       const counter = screen.getByText('3 points placed. Press Done or Analyze.')
       const area = screen.getByText('~779 km²')
       expect(area.parentElement).toBe(counter.parentElement)
-      expect(area.parentElement!.className).toContain('justify-between')
-      for (const el of [counter, area]) expect(el.className).toContain('whitespace-nowrap')
+      expect(area.parentElement!.parentElement).toBe(screen.getByRole('heading', { name: 'Area' }).parentElement)
+      expect(area.parentElement!.className).toContain('whitespace-nowrap')
       rerender(
         <DestinationsSection {...props({ drawing: true, drawPointCount: 4, draftAreaKm2: 120_000, areaTooLarge: true })} />,
       )
       expect(screen.getByText(/~120,000 km² \(max 100,000 km²\)/)).toBeTruthy()
+      expect(screen.queryByText(/points placed/)).toBeNull()
     })
 
     it('warns a large area that is still under the cap', () => {
@@ -382,18 +384,25 @@ describe('DestinationsSection', () => {
       expect(screen.getByText('Large polygon areas may be slow and hit limits.')).toBeTruthy()
     })
 
-    // Done and Cancel stand where the two add buttons were, Done waiting for
-    // three points and Cancel the way out at any count, which a phone with
-    // no Escape key needs before the first point.
-    it('trades the add buttons for Done and Cancel, Done waiting for three points', async () => {
+    // Draw, Done, Cancel and the name stand from the moment Area opens, the
+    // ones that cannot act yet greyed, so drawing moves nothing (TJ,
+    // 2026-12-16). Done waits for three points, and Cancel is the way out at
+    // any count. The add buttons stay, Area greyed while its part is in use.
+    it('stands Draw, Done and Cancel together, greying what cannot act yet', async () => {
       const onFinishDrawing = vi.fn()
       const onCancelDrawing = vi.fn()
-      const { user, rerender } = render(
-        <DestinationsSection {...props({ drawing: true, drawPointCount: 2, onFinishDrawing, onCancelDrawing })} />,
-      )
-      expect(screen.queryByRole('button', { name: /^(Search by|Draw on)/ })).toBeNull()
-      expect((screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement).disabled).toBe(true)
-      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+      const done = () => screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement
+      const cancel = () => screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement
+      const name = () => screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement
+      const off = () => [byDraw(), done(), cancel(), name()].map((el) => el.disabled)
+      const { user, rerender } = render(<DestinationsSection {...props({ onFinishDrawing, onCancelDrawing })} />)
+      await user.click(byArea())
+      expect(off()).toEqual([false, true, true, true])
+      expect(byDraw().parentElement!.className).toBe(DESTINATION_ADD.draw)
+      rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 2, onFinishDrawing, onCancelDrawing })} />)
+      expect(off()).toEqual([true, true, false, false])
+      expect([byList(), byArea(), byCoordinates()].map((b) => (b as HTMLButtonElement).disabled)).toEqual([false, true, false])
+      await user.click(cancel())
       expect(onCancelDrawing).toHaveBeenCalledOnce()
       rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 3, onFinishDrawing, onCancelDrawing })} />)
       await user.click(screen.getByRole('button', { name: 'Done' }))
@@ -413,7 +422,7 @@ describe('DestinationsSection', () => {
       )
       const field = screen.getByRole('textbox', { name: 'Area name' }) as HTMLInputElement
       expect(field.placeholder).toBe('Area 2')
-      expect(field.className).toBe(`${AREA_NAME_FIELD} mb-2`)
+      expect(field.className).toBe(`${AREA_NAME_FIELD} ${DISABLED} my-2`)
       await user.type(field, 'F')
       expect(onDraftNameChange).toHaveBeenLastCalledWith('F')
       await user.type(field, '{Enter}')
@@ -435,14 +444,18 @@ describe('DestinationsSection', () => {
       expect(screen.getByRole('button', { name: 'Remove Foobar' })).toBeTruthy()
     })
 
-    // Draw on the map goes under the press that starts the mode, so Cancel,
-    // the first that can act, takes the keyboard (#576).
-    it('hands the keyboard to Cancel on starting an area', async () => {
+    // Draw greys under the press that starts the mode, so Cancel, the first
+    // that can act, takes the keyboard, and Draw takes it back as the mode
+    // ends and Cancel greys (#576).
+    it('hands the keyboard to Cancel on starting an area, and back to Draw on ending it', async () => {
       const { user, rerender } = render(<DestinationsSection {...props()} />)
       await user.click(byArea())
       await user.click(byDraw())
       rerender(<DestinationsSection {...props({ drawing: true })} />)
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
+      rerender(<DestinationsSection {...props()} />)
+      expect(document.activeElement).toBe(byDraw())
+      expect(parts()).toEqual(['Added', 'Area'])
     })
   })
 
@@ -461,8 +474,8 @@ describe('DestinationsSection', () => {
       expect(typeBoxes().some((b) => b.disabled)).toBe(false)
       await user.click(byArea())
       rerender(<DestinationsSection {...props({ drawing: true })} />)
-      expect(parts()).toEqual(['Area'])
-      expect(screen.queryByRole('button', { name: 'Draw on the map' })).toBeNull()
+      expect(parts()).toEqual(['Added', 'Area'])
+      expect(byDraw().disabled).toBe(true)
       unmount()
       render(<DestinationsSection {...props(ONE_AREA)} />)
       expect(screen.getByRole('checkbox', { name: 'Peaks' })).toBeTruthy()
@@ -503,18 +516,29 @@ describe('DestinationsSection', () => {
       expect(setDestinationTypes).toHaveBeenLastCalledWith(['peak'])
     })
 
-    // A kind with an unusable area discovers nothing, so the row greys while
-    // the area being drawn is not one yet or is past the cap; the ticks
-    // survive the grey (the maintainer, 2026-10-15).
-    it('greys the kinds until an area is usable, keeping the ticks', () => {
+    // The kinds stay live while an area is drawn, short of three points or
+    // past the cap, so nothing in the part changes as it is drawn (TJ,
+    // 2026-12-16; record 0451, which ended 0160's grey).
+    it('keeps the kinds live while an area is drawn', () => {
       const ticked = { destinationTypes: ['peak', 'crag'] as DiscoveryType[], includeUnnamedPeaks: true }
       const { rerender } = render(<DestinationsSection {...props({ drawing: true, drawPointCount: 2, ...ticked })} />)
-      expect(typeBoxes().map((b) => b.disabled)).toEqual([true, true, true, true, true])
-      expect(typeBoxes().map((b) => b.checked)).toEqual([true, true, false, false, true])
-      rerender(<DestinationsSection {...props({ drawing: true, drawPointCount: 3, areaCount: 1, ...ticked })} />)
       expect(typeBoxes().some((b) => b.disabled)).toBe(false)
+      expect(typeBoxes().map((b) => b.checked)).toEqual([true, true, false, false, true])
       rerender(<DestinationsSection {...props({ ...ONE_AREA, ...ticked, drawing: true, areaTooLarge: true })} />)
-      expect(typeBoxes().every((b) => b.disabled)).toBe(true)
+      expect(typeBoxes().some((b) => b.disabled)).toBe(false)
+    })
+
+    // Opening Area with no area and no kind ticks Peaks, so the line Peaks
+    // brings is there before drawing starts rather than arriving with it.
+    it('ticks Peaks as Area opens with no area and no kind', async () => {
+      const setDestinationTypes = vi.fn()
+      const { user, rerender } = render(<DestinationsSection {...props({ destinationTypes: [], setDestinationTypes })} />)
+      await user.click(byArea())
+      expect(setDestinationTypes).toHaveBeenCalledExactlyOnceWith(['peak'])
+      await user.click(byArea())
+      rerender(<DestinationsSection {...props({ ...ONE_AREA, destinationTypes: [], setDestinationTypes })} />)
+      await user.click(byArea())
+      expect(setDestinationTypes).toHaveBeenCalledOnce()
     })
 
     // Unnamed peaks widens a peak search, so it stands only while Peaks is
@@ -558,7 +582,7 @@ describe('DestinationsSection', () => {
       const onRemovePlace = vi.fn()
       const { user } = render(phone({ ...added, onEditArea, onFramePlace, onRemovePlace }))
       const heading = screen.getByRole('heading', { name: 'Added' })
-      expect(parts()).toEqual(['Area', 'Added', 'Lists'])
+      expect(parts()).toEqual(['Added', 'Area', 'Lists'])
       const rows = [...document.querySelectorAll(`[class="${DESTINATION_ROWS.row}"]`)]
       expect(rows.map((row) => row.textContent)).toEqual([`${list.name} ${list.peaks}`, 'Area 1 ~453 km²', 'Mount Baker '])
       await user.click(screen.getByRole('button', { name: 'Area 1 ~453 km²' }))
@@ -576,15 +600,15 @@ describe('DestinationsSection', () => {
     it('says where a destination comes from while nothing is added, and glows the map from the line', async () => {
       const onPointAtMapPois = vi.fn()
       const { user } = render(phone({ onPointAtMapPois }))
-      expect(screen.queryByRole('heading', { name: 'Added' })).toBeNull()
       const hint = screen.getByText('Search by name, or select a destination from the map.')
+      expect(follows(screen.getByRole('heading', { name: 'Added' }), hint)).toBe(true)
       await user.hover(hint)
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(true)
       await user.unhover(hint)
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
     })
 
-    // As at a desk, the box stands once it is asked for or holds rows, over
+    // As at a desk, the box stands once it is asked for or holds rows, under
     // what is added, with its own Clear all beside its name.
     it('opens the coordinates box from its button, and clears it from its head', async () => {
       const setCustomCsv = vi.fn()
@@ -594,7 +618,7 @@ describe('DestinationsSection', () => {
       expect(document.activeElement).toBe(coordinates())
       rerender(phone({ ...added, setCustomCsv, customCsv: '1,2,Mine', parsedCount: 1 }))
       const heading = screen.getByRole('heading', { name: 'Added' })
-      expect(follows(coordinates(), heading)).toBe(true)
+      expect(follows(heading, coordinates())).toBe(true)
       expect(screen.getByText('1 destination parsed')).toBeTruthy()
       await user.click(screen.getByRole('button', { name: 'Clear all coordinates' }))
       expect(setCustomCsv).toHaveBeenLastCalledWith('')
@@ -615,6 +639,21 @@ describe('DestinationsSection', () => {
       expect(screen.queryByRole('checkbox', { name: 'Unnamed peaks' })).toBeNull()
     })
 
+    // The sheet is shut while an area is drawn, and the draw bar on the map
+    // holds its name, Done and Cancel, so the part holds the press that starts
+    // and the kinds (record 0451).
+    it("holds Draw on the map alone in Area's part, with no readout", async () => {
+      const onStartArea = vi.fn()
+      const { user, rerender } = render(phone({ onStartArea }))
+      await user.click(byArea())
+      await user.click(byDraw())
+      expect(onStartArea).toHaveBeenCalledOnce()
+      for (const name of ['Done', 'Cancel']) expect(screen.queryByRole('button', { name })).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Area name' })).toBeNull()
+      rerender(phone({ drawing: true, drawPointCount: 3, draftAreaKm2: 779 }))
+      expect(screen.queryByText(/points placed/)).toBeNull()
+    })
+
     // The lists stand in the tab, so there is no List button to open them: a
     // tick adds one and an untick takes it away.
     it('stands Area and Coordinates over the lists, each list ticked to add it', async () => {
@@ -625,7 +664,7 @@ describe('DestinationsSection', () => {
       expect(byArea().parentElement!.className).toBe(DESTINATION_ADD.pair)
       const lists = screen.getByRole('group', { name: 'Search by list' })
       // Last, since they run as long as the reader opens them.
-      expect(parts()).toEqual(['Lists'])
+      expect(parts()).toEqual(['Added', 'Lists'])
       expect(follows(byArea(), lists)).toBe(true)
       await openRegion(user, list.region)
       const tick = () => within(lists).getByRole<HTMLInputElement>('checkbox', { name: `${list.name} ${peaks(list.peaks)}` })

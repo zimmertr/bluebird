@@ -4,7 +4,7 @@ import { useOpenOnFailure } from '../hooks/useOpenOnFailure'
 import { usePopover } from '../hooks/usePopover'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import { ANALYZE_SPLIT, BLOCKED, DISABLED, MESSAGE_MARK, SR_ONLY } from '../styles'
-import { ACTION_WORDS, type ActionWord } from '../utils/analysis/analyzeGate'
+import type { ActionWord } from '../utils/analysis/analyzeGate'
 import type { FooterMessage } from '../utils/notices'
 import { IconChevron, IconMessageMark } from './icons'
 import MessageList from './MessageList'
@@ -127,16 +127,7 @@ export default function AnalyzeSplit({ sheet = false, analyzeEnabled, word, onAn
           // The half that runs, which the browser suite presses.
           data-tour="analyze"
         >
-          {/* Every word in one cell, so the half is the widest one's width
-              whichever it reads; the others are invisible and unread. */}
-          <span className={ANALYZE_SPLIT.words}>
-            <span>{word}</span>
-            {ACTION_WORDS.filter((w) => w !== word).map((w) => (
-              <span key={w} aria-hidden="true" className={ANALYZE_SPLIT.wordHidden}>
-                {w}
-              </span>
-            ))}
-          </span>
+          {word}
         </button>
         {count > 0 && worst !== null && (
           <>

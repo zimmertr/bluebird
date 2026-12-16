@@ -67,8 +67,13 @@ export const EDGE_FT = 350
  * map showing through at full opacity. One pair for both themes, because the
  * map's ground ignores the theme (root CLAUDE.md): the basemap is the same
  * pale one under either.
+ *
+ * Deep enough to read at the slider's middle, where the layer starts. Half of
+ * each over the basemap's ground (248 244 240) is about 174 183 196 and
+ * 212 218 227. The pair was those two paler tones themselves at first, and
+ * half of them over ground nearly as pale all but vanished (TJ, 2026-12-16).
  */
-export const CLOUD_RGB = { inside: [168, 184, 204], under: [214, 221, 231] } as const
+export const CLOUD_RGB = { inside: [100, 122, 152], under: [176, 192, 214] } as const
 
 /**
  * The share of nearby destinations in cloud over which the deck's own edge

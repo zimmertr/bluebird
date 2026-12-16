@@ -836,7 +836,7 @@ describe('actionWord', () => {
     expect(actionWord(false, false)).toBe('Analyze')
   })
 
-  // The phone's floating button reserves every word's width (record 0135).
+  // The words the type allows, and no others.
   it('lists every word the button can read', () => {
     expect(ACTION_WORDS).toEqual(['Analyze', 'Analyzing…', 'Try again'])
   })

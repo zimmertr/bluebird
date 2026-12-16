@@ -259,6 +259,9 @@ export function usePopover({
         return
       }
       if (e.key !== 'Escape') return
+      // Spent here, so an area being drawn behind the menu is not cancelled too
+      // (`useDrawMode`).
+      e.preventDefault()
       onOpenChange(false)
       triggerRef.current?.focus()
     }

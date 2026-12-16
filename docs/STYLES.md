@@ -59,9 +59,9 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `BUTTON_PRIMARY` | Full-width main action in the accent: the welcome dialog's button and the error page's |
 | `BUTTON_SECONDARY` | Secondary action beside something else |
 | `BUTTON_ACCENT` | Leading action in a pair: Done button in draw mode |
-| `DESTINATION_ADD` | The Destinations section's three add buttons, `List`, `Area` and `Coordinates`, the last two lit while the part each opened stands: one row in one face, the two short ones sharing the room and `Coordinates` at its own width (record [0380](architectural-decision-records/0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md)), `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states. `pair` is Done and Cancel in their place while an area is drawn, two halves of the same width (record [0355](architectural-decision-records/0355-destinations-are-chips-with-several-areas-and-lists.md)) |
-| `DESTINATION_PART` | A named part of the Destinations section at either width, `Area`, `Coordinates`, `Added` and a phone's `Lists`: the name with its command at the right (`Clear all`), and the elbow that stands `Unnamed peaks` under Peaks (record [0451](architectural-decision-records/0451-area-and-coordinates-open-a-part-of-the-section.md)) |
-| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone: a desk's line and buttons, the parts they open, then everything added on a 36px row in one box, and the ready-made lists under it all (`BROWSE_IN_PLACE`). The tab scrolls as one; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on (records [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md) and [0449](architectural-decision-records/0449-a-phones-lists-stand-in-the-destinations-tab.md)) |
+| `DESTINATION_ADD` | The Destinations section's three add buttons, `List`, `Area` and `Coordinates`, the last two lit while the part each opened stands: one row in one face, the two short ones sharing the room and `Coordinates` at its own width (record [0380](architectural-decision-records/0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md)), `BUTTON_SECONDARY`'s fill, inset and type with a trigger's states. `pair` is a phone's Area and Coordinates, two halves of the same width, and `draw` is a desk's Draw on the map, Done and Cancel in one row from the moment `Area` opens, Done and Cancel sharing what Draw leaves (record [0451](architectural-decision-records/0451-area-and-coordinates-open-a-part-of-the-section.md)) |
+| `DESTINATION_PART` | A named part of the Destinations section at either width, `Added`, `Area`, `Coordinates` and a phone's `Lists`, in that order: the name with its command at the right (`Clear all`, or the point count and size while an area is drawn), `empty` for the line `Added` holds at one row's height before anything is added, and the elbow that stands `Unnamed peaks` under Peaks (record [0451](architectural-decision-records/0451-area-and-coordinates-open-a-part-of-the-section.md)) |
+| `DESTINATION_ROWS` / `KIND_PILL` | The Destinations tab on a phone: a desk's buttons, everything added on a 36px row in one box, then the parts the buttons open, and the ready-made lists under it all (`BROWSE_IN_PLACE`). The tab scrolls as one; each kind is a pill over a desk's own checkbox, filled with the accent and checked while it is on (records [0428](architectural-decision-records/0428-a-phones-destinations-are-rows-under-pills.md) and [0449](architectural-decision-records/0449-a-phones-lists-stand-in-the-destinations-tab.md)) |
 | `MENU_BROWSE` / `BROWSE_IN_PLACE` | The ready-made lists, searched and browsed by region: the rows of a desk's **List** menu, and the same rows in place in a phone's tab, 36px tall in a field's frame with a checkbox each, the search the frame's first row and stuck to the tab's top |
 | `SHEET_PAGE` | A menu opened inside a phone's Controls sheet, as a page over its tabs and panel: the title behind a back arrow on the head band where the tabs stood, with Done where it was (record [0450](architectural-decision-records/0450-a-menu-in-the-controls-sheet-is-a-page-of-it.md)) |
 | `AREA_NAME_FIELD` | An area's name, typed while the area is open for editing: the panel's text field across the section's width over Done and Cancel (record 0384) |
@@ -785,8 +785,8 @@ The chips are 12px type at a desk and 14px on a phone,
 the search pill's size (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)).
 The controls button keeps one width whatever window and model it names, 208px at
 a desk and up to 228px on a phone, and Legend and Layers are half of it each less
-their 6px gap, so the two rows share an edge. Analyze is as wide as one of them,
-or as `Analyzing…` where a narrow phone leaves them less (record
+their 6px gap, so the two rows share an edge. Analyze and its count take the
+rest of the pill's width, so the chip row ends where the pill does (record
 [0452](architectural-decision-records/0452-the-controls-button-keeps-one-width.md)). A phone's step over a desk's is `PHONE_CHROME`, variants beside
 each role's desk size, and `SEARCH_TYPE` takes the search's results up with
 the field, a name to 14px and the line under it to 12px (record
@@ -831,9 +831,10 @@ call site.
 
 Analyze ends the chip row at both widths, a pill as tall as the chips beside
 it, in semibold on the accent fill (`ANALYZE_SPLIT`), with the message count as
-its second half when there is one. Its three words (`Analyze`, `Analyzing…`,
-`Try again`; record 0169) stand in one grid cell, so it is as wide as the
-widest. A press shows by a state layer of the label's white at 12% while it is
+its second half when there is one. It is the rest of the pill's width
+(`--map-run`), whichever of its three words it reads (`Analyze`,
+`Analyzing…`, `Try again`; record 0169), and the run half fills what the
+count half leaves. A press shows by a state layer of the label's white at 12% while it is
 held (`RUN_PRESSED`), on either pointer, and never a grey after a run. While a
 phone's Controls sheet is up the rows stand over its dim (`LAYER.liveRows`), so
 Analyze, its count and the search take a press, and Legend and Layers are drawn

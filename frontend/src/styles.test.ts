@@ -3252,10 +3252,12 @@ describe('the Analyze split', () => {
     expect(tokens(count)).toContain('rounded-r-full')
   })
 
-  // Every word in one grid cell, so the run half is the widest word's width.
-  it('reserves the widest word\'s width by stacking them', () => {
-    expect(tokens(ANALYZE_SPLIT.words)).toEqual(['grid', 'place-items-center', '[&>*]:col-start-1', '[&>*]:row-start-1'])
-    expect(ANALYZE_SPLIT.wordHidden).toBe('invisible')
+  // One width whatever it reads or counts (record 0452): the shell's, and
+  // the run half fills what the count half leaves.
+  it('fills the shell with the run half, whatever word or count it holds', () => {
+    expect(tokens(ANALYZE_SPLIT.shell)).toContain('w-(--map-run)')
+    expect(tokens(ANALYZE_SPLIT.run)).toContain('flex-1')
+    expect(ANALYZE_SPLIT.run).not.toMatch(/(^|\s)min-w-/)
   })
 })
 
@@ -4894,10 +4896,16 @@ describe('the one menu', () => {
     expect(Number(phone[2])).toBe(2 * MAP_EDGE_INSET_PX + beside(40 * 4))
     expect(words(MAP_ROWS.leadButton)).toEqual(['w-(--map-lead)', 'flex-shrink-0'])
     // Legend and Layers are half of it each, less their gap, so the two end
-    // where it does, and Analyze is one of them wide.
-    expect(MAP_ROWS.stack).toContain(`[--map-chip:calc((var(--map-lead)_-_${stepPx(MAP_ROWS.chips, 'gap')}px)/2)]`)
+    // where it does, and Analyze with its count takes the rest of the pill's
+    // width, so it ends where the pill does (TJ, 2026-12-16).
+    const gap = stepPx(MAP_ROWS.chips, 'gap')
+    expect(MAP_ROWS.stack).toContain(`[--map-chip:calc((var(--map-lead)_-_${gap}px)/2)]`)
     expect(words(MENU_TRIGGER.chip)).toEqual(expect.arrayContaining(['w-(--map-chip)', 'justify-center', 'max-lg:px-0']))
-    expect(words(ANALYZE_SPLIT.run)).toContain('min-w-(--map-chip)')
+    expect(MAP_ROWS.stack).toContain(`[--map-run:calc(${DESK_CARD_W_PX}px_-_var(--map-lead)_-_${gap}px)]`)
+    expect(MAP_ROWS.stack).toContain(`max-lg:[--map-run:calc(100cqw_-_${2 * MAP_EDGE_INSET_PX}px_-_var(--map-lead)_-_${gap}px)]`)
+    expect(words(ANALYZE_SPLIT.shell)).toContain('w-(--map-run)')
+    // A desk's run is 178px, room for `Analyzing…` and a two-digit count.
+    expect(DESK_CARD_W_PX - lead - gap).toBe(178)
     // At 360px a phone's half holds `Legend` at 14px, 48px, inside its edges.
     expect((360 - Number(phone[2]) - 6) / 2 - 2).toBeGreaterThanOrEqual(48)
     expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))

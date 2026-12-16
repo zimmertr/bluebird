@@ -117,8 +117,6 @@ interface AppDrawerProps {
   mapRef: RefObject<MapViewHandle | null>
   /** The Destinations hint line is hovered: the map's clickable features wear a cue. */
   onPointAtMapPois: (on: boolean) => void
-  /** How many areas a run would search (`AnalyzeGateInputs.areaCount`). */
-  areaCount: number
   /** A place picked in the panel's search, which stands there at a desk alone (record 0355). */
   /** A place's chip: the camera goes to it. */
   onFramePlace: (place: Place) => void
@@ -168,7 +166,6 @@ export default function AppDrawer({
   caps,
   mapRef,
   onPointAtMapPois,
-  areaCount,
   onFramePlace,
   messages,
   autoAnalyze,
@@ -233,7 +230,6 @@ export default function AppDrawer({
         onRemoveArea: drawMode.removeArea,
         onFinishDrawing: drawMode.doneDrawing,
         onCancelDrawing: drawMode.handleCancelDrawing,
-        areaCount,
         draftAreaKm2: destinationInputs.draftAreaKm2,
         onPointAtMapPois,
         destinationTypes: destinationInputs.destinationTypes,

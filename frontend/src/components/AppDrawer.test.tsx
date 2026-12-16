@@ -119,7 +119,6 @@ function drawer(open: boolean, onClose = NOOP, over: Partial<ComponentProps<type
       caps={CAPS}
       mapRef={MAP}
       onPointAtMapPois={NOOP}
-      areaCount={0}
       onFramePlace={NOOP}
       messages={MESSAGES}
       autoAnalyze={false}

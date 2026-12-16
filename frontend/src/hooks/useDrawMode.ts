@@ -207,8 +207,16 @@ export function useDrawMode({
       // and Escape belong to the control they are typing into.
       const el = document.activeElement
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return
+      // Nor when an open menu took the Escape, nor on a button that opens one,
+      // whose Enter is its own press: the panel's stay live while drawing.
+      if (e.defaultPrevented) return
       if (e.key === 'Escape') handleCancelDrawing()
-      else if (drawPointCount >= 3) doneDrawing()
+      else if (drawPointCount >= 3 && !el?.hasAttribute('aria-expanded')) {
+        // Cancel takes the keyboard as drawing starts, and must not be pressed
+        // by the Enter that says Done.
+        e.preventDefault()
+        doneDrawing()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

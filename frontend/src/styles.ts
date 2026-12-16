@@ -1997,14 +1997,16 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
 export const MAP_ROWS = {
   stack:
     `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-3 pointer-events-none ` +
-    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-chip:calc((var(--map-lead)_-_6px)/2)]',
+    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-chip:calc((var(--map-lead)_-_6px)/2)] ' +
+    '[--map-run:calc(392px_-_var(--map-lead)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-lead)_-_6px)]',
   /**
    * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
    * new window or model never moves the field beside it. Not while the
    * search folds it to its ☰. `stack` publishes the width, and Legend and
    * Layers are half of it each, less the 6px between them (`CHIP_FACE`), so
-   * the two end where it does; Analyze is as wide as one of them, or as its
-   * longest word where a narrow phone leaves them less (`ANALYZE_SPLIT`).
+   * the two end where it does. Analyze with its count takes the rest of the
+   * pill's width (`--map-run`, `ANALYZE_SPLIT`), under the search field, so
+   * the two rows share both edges and the split (TJ, 2026-12-16).
    *
    * A desk's 208px is the pill's 392 less what the field needs beside it: the
    * rule, the magnifier, the whole placeholder (`MAP_PILL_ROOM`) and the
@@ -2410,22 +2412,19 @@ const SPLIT_COUNT_STATE =
  *   the chips' type, 32px at a desk and 40 on a phone (`PHONE_CHROME`). The
  *   run half is semibold, the call to action, and shows a press
  *   (`RUN_PRESSED`). A phone's stood 56px tall at the map's foot until then.
- * - `words`, `wordHidden`: the run half's words in one cell, the ones not
- *   showing kept invisible, so the half is always as wide as the widest of
- *   `Analyze`, `Analyzing…` and `Try again` (`ACTION_WORDS`, #736) and never
- *   resizes as a run starts, ends or fails.
+ *   The shell is the rest of the search pill's width (`--map-run`, record
+ *   0452) and the run half fills what the count half leaves, so neither a
+ *   new word nor a count moves the control's edges (TJ, 2026-12-16).
  * - `chevron`: a desk's count half ends in a trigger's chevron
  *   (`MENU_CHEVRON.chip`); a phone's has none, its sheet rising from below.
  */
 export const ANALYZE_SPLIT = {
-  shell: `${SPLIT_SHELL} h-8 ${PHONE_CHROME.h} ${RADIUS.pill} ${ELEVATION.raised}`,
+  shell: `${SPLIT_SHELL} w-(--map-run) h-8 ${PHONE_CHROME.h} ${RADIUS.pill} ${ELEVATION.raised}`,
   run:
-    `relative ${CONTROL_SIZE} ${PHONE_CHROME.type} font-semibold min-w-(--map-chip) px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} ` +
+    `relative ${CONTROL_SIZE} ${PHONE_CHROME.type} font-semibold flex-1 px-3.5 rounded-l-full last-of-type:rounded-r-full ${SPLIT_RUN_EDGE} ` +
     `transition-colors ${ACCENT.fill} ${ACCENT.fillHover} ${FOCUS_RING_INSET} ${RUN_PRESSED}`,
   count:
     `${CONTROL_SIZE} ${PHONE_CHROME.type} flex items-center gap-1.5 pl-[11px] pr-3 rounded-r-full font-semibold tabular-nums text-ink-strong ${SPLIT_COUNT_STATE}`,
-  words: 'grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1',
-  wordHidden: 'invisible',
   chevron: '-mr-1',
 } as const
 
@@ -3662,6 +3661,8 @@ export const DESTINATION_FIELD = {
  *   no kind itself (TJ, 2026-12-16). The elbow runs from the foot of the row
  *   over it, across the gap between the two, to the middle of its own, so it
  *   holds at a finger's row height and at a mouse's.
+ * - `empty`: what stands under `Added` before anything is, the height of one
+ *   row of it at either width, 36px inside its 1px edges.
  */
 const SUB_ELBOW =
   'relative w-2.5 flex-shrink-0 self-stretch before:absolute before:inset-x-0 before:bottom-1/2 ' +
@@ -3670,6 +3671,7 @@ export const DESTINATION_PART = {
   block: 'mt-3 flex-shrink-0 max-lg:mt-4',
   head: 'mb-1.5 flex items-center justify-between gap-2',
   clear: `${CONTROL_SIZE} ${LINK_ACTION} ${FOCUS_RING} -my-1 -mr-1 px-1 py-1 cursor-pointer`,
+  empty: 'flex min-h-[38px] items-center',
   sub: { desk: 'mt-1.5 flex items-center gap-1.5 pl-[7px]', phone: 'mt-2 flex items-center gap-1.5 pl-4' },
   elbow: { desk: `${SUB_ELBOW} before:-top-1.5`, phone: `${SUB_ELBOW} before:-top-2` },
 } as const
@@ -3697,6 +3699,7 @@ export const DESTINATION_PART = {
 export const DESTINATION_ADD = {
   row: 'grid grid-cols-[1fr_1fr_auto] gap-2',
   pair: 'grid grid-cols-2 gap-2',
+  draw: 'grid grid-cols-[auto_1fr_1fr] gap-2',
   tile: `${TEXT.control} ${TAP.action} px-3 py-1.5 ${RADIUS.control} bg-raised flex items-center justify-center gap-1.5 ${TRIGGER_STATE}`,
 } as const
 
@@ -3733,9 +3736,8 @@ export const KIND_PILL = {
   pill:
     `${CONTROL_SIZE} ${TAP.height} group/kind relative inline-flex min-h-7 items-center gap-1 ${RADIUS.pill} ` +
     'border border-edge px-3 text-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-fill ' +
-    'has-[:disabled]:opacity-40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ' +
-    'has-[:focus-visible]:outline-accent-ink',
-  input: 'absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed',
+    'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink',
+  input: 'absolute inset-0 cursor-pointer opacity-0',
   mark: 'hidden group-has-[:checked]/kind:block',
 } as const
 

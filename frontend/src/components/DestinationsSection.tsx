@@ -17,7 +17,7 @@ import {
   STATUS,
   TEXT,
 } from '../styles'
-import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
+import { takeOrphanedFocus, useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { useShiftRange } from '../hooks/useShiftRange'
 import type { PresetLists } from '../hooks/usePresetLists'
 import { shiftHeld } from '../utils/rangeSelect'
@@ -29,7 +29,6 @@ import type { Place } from '../utils/geocode'
 import { MenuBrowse, MenuButton } from './Menu'
 import BrowseList, { type BrowseGroup, type BrowseItem } from './BrowseList'
 import CoordinateBox from './CoordinateBox'
-import { ringUsable } from '../utils/analysis/analyzeGate'
 import DrawReadout from './DrawReadout'
 import { grouped } from '../utils/numbers'
 import { IconArea, IconCheck, IconClose, IconCoordinates, IconList, IconPin } from './icons'
@@ -115,8 +114,6 @@ export interface DestinationsSectionProps {
   // The gate's reading of the area being drawn, handed down rather than
   // derived again here so the section and the gate cannot disagree.
   areaTooLarge: boolean
-  /** How many areas a run would search (`AnalyzeGateInputs.areaCount`). */
-  areaCount: number
   /** The size of the area being drawn, or null outside draw mode. */
   draftAreaKm2: number | null
   maxAreaKm2: number
@@ -172,13 +169,13 @@ export type DestinationsInputs = Omit<
  *
  * `Area` and `Coordinates` each open a part of the section under their own
  * name, in the buttons' order, and a second press closes it (record 0451).
- * Area's holds the press that starts drawing and the kinds the areas look
- * for; Coordinates' holds the box. Closing one hides it and changes nothing
- * that was set in it.
+ * Area's holds the press that starts drawing, Done, Cancel, the area's name
+ * and the kinds the areas look for; Coordinates' holds the box. Closing one
+ * hides it and changes nothing that was set in it.
  *
- * Everything added stands under `Added`, the coordinates as one thing among
- * the rest, each with its ×: an area's opens it for editing, a place's goes
- * to it and the coordinates' opens their box.
+ * Everything added stands under `Added`, first under the buttons, the
+ * coordinates as one thing among the rest, each with its ×: an area's opens it
+ * for editing, a place's goes to it and the coordinates' opens their box.
  *
  * On a phone (records 0428 and 0449) the parts stand in the same order, the
  * kinds as pills a finger can hit over the same checkboxes and each thing
@@ -200,7 +197,6 @@ export default function DestinationsSection({
   onFinishDrawing,
   onCancelDrawing,
   areaTooLarge,
-  areaCount,
   draftAreaKm2,
   maxAreaKm2,
   onPointAtMapPois,
@@ -227,6 +223,22 @@ export default function DestinationsSection({
   // brought, so nothing it set is out of sight.
   const [areaOpen, setAreaOpen] = useState(areas.length > 0)
   const [coordinatesOpen, setCoordinatesOpen] = useState(!csvBlank)
+  // An area opened for editing from its chip or the map opens the part, and
+  // Done leaves it open.
+  if (drawing && !areaOpen) setAreaOpen(true)
+  // The first area ticks Peaks as it is started (record 0425). Opening the
+  // part does it already, so the line Peaks brings with it is there before
+  // the drawing starts.
+  const toggleArea = () => {
+    if (!areaOpen && areas.length === 0 && destinationTypes.length === 0) setDestinationTypes(['peak'])
+    setAreaOpen(!areaOpen)
+  }
+  // Draw greys under the press that starts an area and Cancel comes alive, and
+  // the other way about as it ends, so each hands the other the keyboard (#576).
+  const drawRef = useRef<HTMLButtonElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  useTakeOrphanedFocus(cancelRef, drawing)
+  useTakeOrphanedFocus(drawRef, !drawing, true)
   const csvBoxRef = useRef<HTMLTextAreaElement>(null)
   const addRowRef = useRef<HTMLDivElement>(null)
   const { starred, toggleStar } = useStarredLists(LIST_IDS)
@@ -264,10 +276,6 @@ export default function DestinationsSection({
   // Shift reaches every kind between this box and the last one pressed, as in
   // every checkbox group in the app (record 0209, #801).
   const pressType = useShiftRange(true)
-  // The kinds can be picked before there is an area, which is the order the
-  // section stands them in, and grey while one being drawn is no area yet or
-  // one is past the cap. Greyed keeps the ticks.
-  const typesLive = ringUsable(areaCount, areaTooLarge) || (areas.length === 0 && !drawing)
 
   // A chip is its glyph, its name, and for a list or an area its count or
   // size in the quieter ink (`CHIP.count`), with no mark between them (PR
@@ -383,58 +391,7 @@ export default function DestinationsSection({
   // The ready-made lists, behind a desk's button and in place on a phone.
   const lists = { label: 'Search by list', items: LIST_ITEMS, groups: LIST_GROUPS, starred, onToggleStar: toggleStar }
 
-  // The buttons, or while an area is drawn its name and its two ways out.
-  const ways = drawing ? (
-    <div>
-      {/* The ring's count and, once it closes, its area, on one line
-          where both fit (#687), and the area note under them. */}
-      <div className={`${TEXT.caption} space-y-0.5 mb-2`}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-          <DrawReadout drawPointCount={drawPointCount} whole />
-          {draftAreaKm2 !== null && (
-            <p className={`${areaTooLarge ? STATUS.error : TEXT.caption} whitespace-nowrap`}>
-              ~{grouped(Math.round(draftAreaKm2))} km²
-              {areaTooLarge && ` (max ${grouped(maxAreaKm2)} km²)`}
-            </p>
-          )}
-        </div>
-        {draftAreaKm2 !== null && draftAreaKm2 > AREA_NOTE_KM2 && !areaTooLarge && (
-          <p className={STATUS.warn}>Large polygon areas may be slow and hit limits.</p>
-        )}
-      </div>
-      {/* The area's name (record 0384), its number until it has one;
-          Enter in it is Done, as Enter on the map is. */}
-      <input
-        type="text"
-        aria-label="Area name"
-        placeholder={`Area ${(editingArea ?? areas.length) + 1}`}
-        value={draftName}
-        maxLength={AREA_NAME_MAX}
-        onChange={(e) => onDraftNameChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && drawPointCount >= 3) {
-            e.preventDefault()
-            onFinishDrawing()
-          }
-        }}
-        className={`${AREA_NAME_FIELD} mb-2`}
-      />
-      <div className={DESTINATION_ADD.pair}>
-        <button
-          onClick={onFinishDrawing}
-          disabled={drawPointCount < 3}
-          className={`${BUTTON_ACCENT} ${DISABLED}`}
-        >
-          Done
-        </button>
-        {/* Mounts in Search by area's place, so it takes the keyboard
-            that button's press left behind. */}
-        <button ref={takeOrphanedFocus} onClick={onCancelDrawing} className={BUTTON_SECONDARY}>
-          Cancel
-        </button>
-      </div>
-    </div>
-  ) : (
+  const ways = (
     <div ref={addRowRef} className={phone ? DESTINATION_ADD.pair : DESTINATION_ADD.row}>
       {/* Each named by what it does, its word on the face (TJ,
           2026-12-11): the name holds the face's word (WCAG 2.5.3). */}
@@ -453,7 +410,15 @@ export default function DestinationsSection({
       )}
       {/* Each opens its part of the section and closes it again, lit while
           it is open. */}
-      <MenuButton shape="tile" open={areaOpen} chevron={false} aria-label="Search by area" onClick={() => setAreaOpen(!areaOpen)}>
+      <MenuButton
+        shape="tile"
+        open={areaOpen}
+        chevron={false}
+        aria-label="Search by area"
+        // While an area is drawn its Done and Cancel are in the part.
+        disabled={drawing}
+        onClick={toggleArea}
+      >
         <IconArea />
         Area
       </MenuButton>
@@ -467,20 +432,6 @@ export default function DestinationsSection({
         {COORDINATES_LABEL}
       </MenuButton>
     </div>
-  )
-
-  // Production's line (PR 1048), standing in the chips' place until there is
-  // one: the search is the map's bar and a place is pressed on the map,
-  // neither of which has a control here. Hovering it, and only it, glows the
-  // places the map can add.
-  const hint = nothingAdded && (
-    <p
-      className={TEXT.helper}
-      onMouseEnter={() => onPointAtMapPois(true)}
-      onMouseLeave={() => onPointAtMapPois(false)}
-    >
-      Search by name, or select a destination from the map.
-    </p>
   )
 
   // A part of the section under its own name, with its command beside it.
@@ -548,28 +499,90 @@ export default function DestinationsSection({
   }
   const kind = (label: string, box: ComponentProps<'input'>) => (
     <label key={label} className={phone ? KIND_PILL.pill : CHOICE_ROW}>
-      <input type="checkbox" disabled={!typesLive} className={phone ? KIND_PILL.input : CHOICE_INPUT} {...box} />
+      <input type="checkbox" className={phone ? KIND_PILL.input : CHOICE_INPUT} {...box} />
       {phone && <IconCheck size="chip" className={KIND_PILL.mark} />}
       <span>{label}</span>
     </label>
   )
-  // While an area is drawn its name and Done stand over this in the buttons'
-  // place, so the press that starts another is not offered.
+  // The ring's count and, once it closes, its size, in the place a part keeps
+  // its command, so they come and go without moving anything. Past the cap the
+  // size says so, and says it alone.
+  const readout = drawing && !phone && (
+    <div className={`${TEXT.caption} flex flex-wrap items-baseline justify-end gap-x-2 whitespace-nowrap`}>
+      {!areaTooLarge && <DrawReadout drawPointCount={drawPointCount} whole />}
+      {draftAreaKm2 !== null && (
+        <p className={areaTooLarge ? STATUS.error : undefined}>
+          ~{grouped(Math.round(draftAreaKm2))} km²
+          {areaTooLarge && ` (max ${grouped(maxAreaKm2)} km²)`}
+        </p>
+      )}
+    </div>
+  )
+  // The three commands of an area and its name stand from the moment the part
+  // opens, the ones that do nothing yet greyed, so drawing moves nothing (TJ,
+  // 2026-12-16). A phone draws on the map with the sheet shut, where the draw
+  // bar holds the name, Done and Cancel (`MapDrawBar`), so its part holds the
+  // press that starts and no more.
+  const draw = (
+    <button
+      ref={drawRef}
+      type="button"
+      onClick={onStartArea}
+      disabled={drawing || areas.length >= MAX_AREAS}
+      className={`${BUTTON_SECONDARY} ${DISABLED} ${phone ? 'mb-2 w-full' : ''}`}
+    >
+      Draw on the map
+    </button>
+  )
   const areaPart =
-    (areaOpen || drawing) &&
+    areaOpen &&
     part(
       'Area',
-      null,
+      readout,
       <>
-        {!drawing && (
-          <button
-            type="button"
-            onClick={onStartArea}
-            disabled={areas.length >= MAX_AREAS}
-            className={`${BUTTON_SECONDARY} ${DISABLED} mb-2 w-full`}
-          >
-            Draw on the map
-          </button>
+        {phone ? (
+          draw
+        ) : (
+          <>
+            <div className={DESTINATION_ADD.draw}>
+              {draw}
+              <button
+                type="button"
+                onClick={onFinishDrawing}
+                disabled={!drawing || drawPointCount < 3}
+                className={`${BUTTON_ACCENT} ${DISABLED}`}
+              >
+                Done
+              </button>
+              <button
+                ref={cancelRef}
+                type="button"
+                onClick={onCancelDrawing}
+                disabled={!drawing}
+                className={`${BUTTON_SECONDARY} ${DISABLED}`}
+              >
+                Cancel
+              </button>
+            </div>
+            {/* The area's name (record 0384), its number until it has one;
+                Enter in it is Done, as Enter on the map is. */}
+            <input
+              type="text"
+              aria-label="Area name"
+              placeholder={`Area ${(editingArea ?? areas.length) + 1}`}
+              value={drawing ? draftName : ''}
+              disabled={!drawing}
+              maxLength={AREA_NAME_MAX}
+              onChange={(e) => onDraftNameChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && drawPointCount >= 3) {
+                  e.preventDefault()
+                  onFinishDrawing()
+                }
+              }}
+              className={`${AREA_NAME_FIELD} ${DISABLED} my-2`}
+            />
+          </>
         )}
         <div className={phone ? KIND_PILL.row : 'flex flex-wrap items-center gap-x-3 gap-y-1.5'}>
           {DESTINATION_TYPES.map(({ value, label }) =>
@@ -594,26 +607,42 @@ export default function DestinationsSection({
             })}
           </div>
         )}
+        {draftAreaKm2 !== null && draftAreaKm2 > AREA_NOTE_KM2 && !areaTooLarge && (
+          <p className={`${TEXT.caption} ${STATUS.warn} mt-2`}>Large polygon areas may be slow and hit limits.</p>
+        )}
       </>,
     )
 
-  const addedPart =
-    chips.length > 0 &&
-    part(
-      'Added',
-      chips.length > 1 && (
-        <button type="button" onClick={clearAll} className={DESTINATION_PART.clear}>
-          Clear all
-        </button>
-      ),
-      phone ? (
-        <div className={DESTINATION_ROWS.box}>{chips}</div>
-      ) : (
-        <div className={DESTINATION_FIELD.frame}>
-          <div className={DESTINATION_FIELD.chips}>{chips}</div>
-        </div>
-      ),
-    )
+  // What is added, first under the buttons (TJ, 2026-12-16): it is what a run
+  // ranks, and over the parts it holds still while they open and close. Until
+  // there is anything it stands empty at the height of one row and says where
+  // the rest comes from, so a first destination moves nothing under it. The
+  // search is the map's bar and a place is pressed on the map, neither of
+  // which has a control here; hovering the line, and only it, glows the places
+  // the map can add (PR 1048).
+  const addedPart = part(
+    'Added',
+    chips.length > 1 && (
+      <button type="button" onClick={clearAll} className={DESTINATION_PART.clear}>
+        Clear all
+      </button>
+    ),
+    nothingAdded ? (
+      <p
+        className={`${TEXT.helper} ${DESTINATION_PART.empty}`}
+        onMouseEnter={() => onPointAtMapPois(true)}
+        onMouseLeave={() => onPointAtMapPois(false)}
+      >
+        Search by name, or select a destination from the map.
+      </p>
+    ) : phone ? (
+      <div className={DESTINATION_ROWS.box}>{chips}</div>
+    ) : (
+      <div className={DESTINATION_FIELD.frame}>
+        <div className={DESTINATION_FIELD.chips}>{chips}</div>
+      </div>
+    ),
+  )
 
   return (
     <PanelSection
@@ -630,15 +659,10 @@ export default function DestinationsSection({
         ...(csvBlank ? [] : [COORDINATES_LABEL]),
       ]}
     >
-      <div className="flex flex-shrink-0 flex-col gap-2">
-        {/* A phone's tab has no heading over it, so the line leads. */}
-        {phone && hint}
-        {ways}
-        {!phone && hint}
-      </div>
+      {ways}
+      {addedPart}
       {areaPart}
       {coordinatesPart}
-      {addedPart}
       {phone && (
         <BrowseList
           {...lists}

@@ -1,8 +1,8 @@
 # 0451. Area and Coordinates open and close a part of the Destinations section
 
-- Status: Accepted; amends [0449](0449-a-phones-lists-stand-in-the-destinations-tab.md) (the order of a phone's tab, and the lists' search inside their box), [0380](0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md) (the coordinates' box has a part of its own, and they are one chip among the rest), [0355](0355-destinations-are-chips-with-several-areas-and-lists.md) (the kinds stand with the area's own button), [0160](0160-types-greyed-without-a-usable-ring.md) (the kinds can be ticked before there is an area) and [0265](0265-coordinate-box-numbers-and-flags-its-lines.md) (the box is as tall as its text)
+- Status: Accepted; supersedes [0160](0160-types-greyed-without-a-usable-ring.md) (the kinds can be ticked before there is an area, and never grey); amends [0449](0449-a-phones-lists-stand-in-the-destinations-tab.md) (the order of a phone's tab, and the lists' search inside their box), [0380](0380-coordinates-are-a-button-and-sit-in-the-destinations-frame.md) (the coordinates' box has a part of its own, and they are one chip among the rest), [0355](0355-destinations-are-chips-with-several-areas-and-lists.md) (the kinds stand with the area's own button, and Done and Cancel with Draw on the map) and [0265](0265-coordinate-box-numbers-and-flags-its-lines.md) (the box is as tall as its text)
 - Date: 2026-12-16
-- Decider: the maintainer (TJ), on the preview of #1085: "why aren't we just using the `Area`, `Coordinates`, and `Lists`, labels that we applied to the buttons?" and "tapping the `Coordinates` button a second time, after it has been opened, should close the element. Same with Area". He chose a `Draw on the map` button inside the part over an Area button that starts drawing at once, and the same section on a desk
+- Decider: the maintainer (TJ), on the preview of #1085: "why aren't we just using the `Area`, `Coordinates`, and `Lists`, labels that we applied to the buttons?" and "tapping the `Coordinates` button a second time, after it has been opened, should close the element. Same with Area". TJ chose a `Draw on the map` button inside the part over an Area button that starts drawing at once, and the same section on a desk. On the next preview: "can we just draw all three buttons at once when a user clicks `Area`? with unavailable options like `Done` greyed out?"
 - Issues and PRs: #1070, PR #1085
 - Cited in code as: record 0451; TJ, 2026-12-16
 - Guide: [`docs/USAGE.md`](../USAGE.md), Destinations; [`docs/STYLES.md`](../STYLES.md), Roles; [`components/`](../../frontend/src/components/CLAUDE.md) guide: `DestinationsSection.tsx`, `CoordinateBox.tsx`, `BrowseList.tsx`, `PanelSection.tsx`
@@ -14,22 +14,29 @@ The buttons said **Area** and **Coordinates**, and what they opened said `Find i
 ## Decision
 
 - Each part wears its button's word: `Area`, `Coordinates` and, on a phone, `Lists`. `Added` names what has been added.
-- They stand in that order whichever was opened first: `Area`, `Coordinates`, `Added`, then `Lists`. The lists go last because they run as long as the reader opens them, and anything under them would be out of sight.
+- `Added` comes first, under the buttons, and always stands. Until anything is added it holds the line that says where a destination comes from, at the height of one row, so the first one added moves nothing under it (TJ, 2026-12-16: "I think maybe it should be first in line, below the Area/Coordinates buttons?"). Under it stand `Area`, `Coordinates` and, on a phone, `Lists`, in that order whichever was opened first. The lists go last because they run as long as the reader opens them.
 - **Area** and **Coordinates** open their part and close it on the next press, and are lit while it is open. Closing one changes nothing that was set in it. A share link that brought an area or coordinates opens that part.
-- `Area` holds **Draw on the map**, which starts an area, and the kinds. The kinds can be ticked before there is an area. They grey while one being drawn is not an area yet, or is past the size limit.
+- `Area` holds **Draw on the map**, **Done** and **Cancel** in one row from the moment it opens, then the area's name, then the kinds. What cannot act yet is greyed: Done until the ring has three points, Cancel and the name until drawing starts, and Draw while an area is drawn or at the cap. While an area is drawn its point count and size stand at the right of the part's name. So drawing moves nothing in the part (TJ, 2026-12-16: "Minimize how much the UI changes during the flow basically").
+- While an area is drawn the **Area** button greys, since its Done and Cancel are in the part, and **List** and **Coordinates** stay live.
+- The kinds can be ticked before there is an area, and they never grey. Opening `Area` with no area and no kind ticked ticks Peaks, so the line Peaks brings is there before drawing starts.
 - `Unnamed peaks` has a line of its own under the kinds, on an elbow from **Peaks**, the one kind it widens.
 - `Coordinates` holds the box, with `Clear all` beside the name. The box is its text and one line more, three lines at the least and twelve at the most, where it scrolls.
 - The reader's coordinates are one thing among what is added, with their count and a ×. A press on it opens their box, so a closed box still shows that it is part of the analysis.
 - `Search lists` is the first row of the lists' box, and stays at the tab's top as the rows scroll.
-- A desk and a phone have the same parts, names and order. A desk keeps its **List** menu and its chips, and a phone its lists in place and its rows.
+- A desk and a phone have the same parts, names and order. A desk keeps its **List** menu and its chips, and a phone its lists in place and its rows. A phone's sheet is shut while an area is drawn, and the draw bar on the map holds the name, Done and Cancel, so a phone's `Area` part holds **Draw on the map** and the kinds.
 
 ## Alternatives rejected
 
 - **Area** starting a drawing at once, with the kinds shown after it. A second press then has no part to close, and the kinds cannot be chosen first.
+- **Draw on the map** giving way to Done and Cancel as drawing starts, with the name field and the count arriving over them. Each step of a drawing changed the part under the reader's pointer.
+- Greying the kinds while the area being drawn could not be searched yet (record [0160](0160-types-greyed-without-a-usable-ring.md)). The part changed as the first three points went down, and the messages under Analyze already say when an area cannot be searched.
+- What is added after the parts. It moved down whenever a part opened.
 - The lists over what is added, in the buttons' order. An open region is a hundred rows on a phone, with everything added under them.
 - A box that grows with any paste. A list of hundreds would push everything added off the screen.
 
 ## Consequences
 
 - Starting an area takes two presses where it took one.
+- Done and Cancel stand greyed beside **Draw on the map** before anything is drawn.
+- Enter on the map is Done while an area is drawn, except on a button that opens a menu, and an Escape that closes a menu closes it alone, because the panel's menus stay live while an area is drawn (`useDrawMode`, `usePopover`).
 - `PanelSection` no longer takes an `action`, because `Clear all` stands beside `Added` at both widths.
