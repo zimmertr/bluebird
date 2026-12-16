@@ -8,7 +8,7 @@ import type * as maplibregl from 'maplibre-gl'
 import { SLOTS, addLayerAt, beneathFor, slotOf, slotsOf, type StyleLayerRef } from './layerOrder'
 import { CLOUD_LAYER } from './cloudSea'
 import { TRAIL_CASING_LAYER, TRAIL_LAYER } from './basemap'
-import { PENDING_MARKER_LAYER, RESULT_MARKER_LAYER } from './resultsLayer'
+import { PENDING_MARKER_LAYER, RESULT_MARKER_LAYER, SNOW_RANK_CREDIT_LAYER } from './resultsLayer'
 import {
   CONTOUR_CASING_LAYER,
   CONTOUR_INDEX_LAYER,
@@ -19,9 +19,9 @@ import {
   SLOPE_LAYER,
 } from './terrain'
 import { CLOSURE_AREA_FILL_LAYER, CLOSURE_TRAIL_LINE_LAYER, CLOSURE_TRAIL_SITE_LAYER } from './overlays/closures'
-import { FIRE_ACTIVITY_LAYER } from './overlays/fireActivity'
+import { FIRE_ACTIVITY_CREDIT_LAYER, FIRE_ACTIVITY_LAYER } from './overlays/fireActivity'
 import { IMAGERY_EOX, IMAGERY_USGS } from './overlays/imagery'
-import { WILDFIRE_FILL_LAYER } from './overlays/wildfires'
+import { WILDFIRE_CREDIT_LAYER, WILDFIRE_FILL_LAYER } from './overlays/wildfires'
 import { LAKE_LAYERS, PLACE_LAYERS } from '../utils/basemapPoi'
 import { LANDMARK_LAYERS } from '../utils/landmarks'
 import { radarLayerId, radarOffsets } from '../utils/radar'
@@ -108,6 +108,12 @@ describe('the slots', () => {
       [CLOSURE_TRAIL_LINE_LAYER, 'closure-trails'],
       [CLOSURE_TRAIL_SITE_LAYER, 'closure-trails'],
       [FIRE_ACTIVITY_LAYER, 'hotspots'],
+      [FIRE_ACTIVITY_CREDIT_LAYER, 'hotspots'],
+      [WILDFIRE_CREDIT_LAYER, 'wildfires'],
+      ['smoke-credit', 'smoke'],
+      ['closure-area-credit', 'closure-areas'],
+      ['closure-trail-credit', 'closure-trails'],
+      [SNOW_RANK_CREDIT_LAYER, 'results'],
       [CONTOUR_LABEL_LAYER, 'contour-labels'],
       ...['ofm-peaks', ...LAKE_LAYERS].flatMap((id): [string, string][] => [
         [id, 'poi-labels'],

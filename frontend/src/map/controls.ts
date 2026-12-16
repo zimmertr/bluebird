@@ -28,6 +28,7 @@ import {
 import type * as maplibregl from 'maplibre-gl'
 import { DISABLED, MAP_CREDIT, MAP_ROUND_BUTTON, MAP_TERRAIN_BUTTON, MAP_ZOOM_PAIR } from '../styles'
 import { logoUrl } from '../logo'
+import { creditLink } from '../utils/creditLink'
 import { wireCreditCard } from './creditCard'
 
 /** The controls `MapView` stands in slots: on a phone's results sheet and in a desk's corner. */
@@ -244,19 +245,17 @@ function idleCompassWhileNorthUp(map: maplibregl.Map, container: HTMLElement | u
  * table's foot, where under a short table it read as a stray link and the
  * chart had no foot of its own to carry it (the maintainer, 2026-10-13, #709).
  * The bare host, because Open-Meteo's licence page gives its wording as an
- * example rather than as required, with the © every credit on the map wears
- * (record 0432).
+ * example rather than as required, and no ©, which it does not ask for
+ * (record 0453).
  */
-export const OPEN_METEO_ATTRIBUTION =
-  '<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">© Open-Meteo.com</a>'
+export const OPEN_METEO_ATTRIBUTION = creditLink('https://open-meteo.com/', 'Open-Meteo.com')
 
 /**
- * The map library's credit, which the control would draw itself without the
- * mark. MapLibre asks for none, and a credit is what its own default is, so
- * it stays, worded as the others are (record 0432).
+ * The map library's credit, which the control would draw itself. MapLibre
+ * asks for none, and a credit is what its own default is, so it stays, with
+ * no © (record 0453).
  */
-export const MAPLIBRE_ATTRIBUTION =
-  '<a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">© MapLibre</a>'
+export const MAPLIBRE_ATTRIBUTION = creditLink('https://maplibre.org/', 'MapLibre')
 
 /**
  * The app's mark, which heads the card the (i) opens (record 0405): the logo
@@ -301,14 +300,23 @@ export function addAttribution(map: maplibregl.Map): AttributionControl {
   // length. The right of the map's foot is the map buttons'.
   map.addControl(control, 'bottom-left')
   markOverlay(control)
-  // The app's chrome (record 0147): the credits on the floating box, their
-  // (i) a round dark button. `map.css` takes the box off a folded card.
-  dress(control._container, MAP_CREDIT.card)
+  // The app's chrome (record 0147): the (i) a round dark button, and the
+  // credits on a card of their own that opens over it rather than the
+  // library's control grown around it, so the (i) and the scale hold still
+  // and a second press on the (i) folds it (TJ, 2026-12-16; record 0453).
+  // The mark stands before the credits rather than in them: the library
+  // rewrites their line whenever a source's credit changes, and would drop
+  // it. The card comes before the (i) in the markup, so a screen reader and
+  // Tab meet it top to bottom.
   dress(control._compactButton, MAP_CREDIT.button)
-  // Before the credits rather than in them: the library rewrites the inner
-  // line whenever a source's credit changes, and would drop the mark.
   const inner = control._innerContainer
-  inner?.before(creditMark(inner.ownerDocument))
+  if (inner) {
+    const doc = inner.ownerDocument
+    const card = doc.createElement('div')
+    dress(card, MAP_CREDIT.card)
+    card.append(creditMark(doc), inner)
+    control._container.prepend(card)
+  }
   // The library adds a compact attribution OPEN and folds it on the first
   // drag (maplibre-gl 6.8, `_updateCompact` and `_updateCompactMinimize`
   // in attribution_control.ts), so until the reader moved the map the

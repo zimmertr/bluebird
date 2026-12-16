@@ -3168,8 +3168,8 @@ describe('the phone chrome\'s hit areas', () => {
     expect(mapCss).toMatch(new RegExp(String.raw`\.maplibregl-ctrl-attrib a:hover \{\s*color: var\(${linkHover}\);`))
     expect(mapCss).toMatch(/\.maplibregl-ctrl\.maplibregl-ctrl-attrib \{\s*color-scheme: dark;\s*color: var\(--ui-ink-soft\);/)
     expect(mapCss).toMatch(/:root\[data-theme="light"\] \.maplibregl-ctrl\.maplibregl-ctrl-attrib \{\s*color-scheme: light;/)
-    // A folded line is its button alone.
-    expect(mapCss).toMatch(/\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \{\s*background: transparent;\s*border-width: 0;/)
+    // The library's control is the (i) alone, open or folded (record 0453).
+    expect(mapCss).toMatch(/\.maplibregl-ctrl-attrib\.maplibregl-compact \{\s*background: transparent;\s*border-width: 0;/)
   })
 
 })
@@ -4187,10 +4187,11 @@ describe('a desk\'s map corner', () => {
   // type where the credits are the micro size in the soft ink (record 0432),
   // and folds with the card behind its (i).
   it("heads the credits with the app's mark, apart from them by weight", () => {
-    expect(tokens(MAP_CREDIT.mark)).toEqual(expect.arrayContaining(['credit-mark', ...tokens(BOTTOM_SHEET.band).filter((t) => /^(bg|border|shadow)-/.test(t))]))
+    expect(tokens(MAP_CREDIT.mark)).toEqual(expect.arrayContaining(tokens(BOTTOM_SHEET.band).filter((t) => /^(bg|border|shadow)-/.test(t))))
     expect(tokens(MAP_CREDIT.word)).toEqual(expect.arrayContaining(['text-sm', 'font-bold', 'whitespace-nowrap']))
+    expect(tokens(MAP_CREDIT.card)).toContain('credit-card')
     expect(mapCss).toMatch(
-      /\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \.credit-mark \{\s*display: none;/,
+      /\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \.credit-card \{\s*display: none;/,
     )
   })
 
@@ -4237,19 +4238,25 @@ describe('a desk\'s map corner', () => {
   })
 })
 
-// The credits, opened from the (i) (records 0432 and 0445): a card where the
-// (i) and the scale stood, a phone's lifted over the player while that is up.
+// The credits, opened from the (i) (records 0432, 0445 and 0453): a card
+// 8px over the (i), its left edge on the (i)'s, which leaves the (i) and the
+// scale where they stand, a phone's lifted over the player while that is up.
 describe('the credit card', () => {
-  const open = '.maplibregl-ctrl-attrib.maplibregl-compact-show'
+  const rule = (selector: string) => {
+    const at = mapCss.indexOf(`\n${selector} {`)
+    return at < 0 ? '' : mapCss.slice(at, mapCss.indexOf('}', at))
+  }
 
-  it('stands for the scale and the (i) while it is open', () => {
-    expect(mapCss).toContain(
-      `${open} .maplibregl-ctrl-attrib-button,\n.maplibregl-ctrl-bottom-left:has(.maplibregl-compact-show) .maplibregl-ctrl-scale {\n  display: none;`,
-    )
+  it('stands over the (i), leaving it and the scale in place', () => {
+    expect(tokens(MAP_CREDIT.card)).toEqual(expect.arrayContaining(['absolute', 'left-0', 'bottom-full', 'w-max']))
+    expect(mapCss).not.toMatch(/\.maplibregl-ctrl-scale \{\s*display: none;/)
+    expect(mapCss).not.toMatch(/compact-show \.maplibregl-ctrl-attrib-button[^{]*\{\s*display: none;/)
+    // Open, the control keeps the folded (i)'s box, so nothing beside it moves.
+    expect(mapCss).toMatch(/\.maplibregl-ctrl-bottom-left > \.maplibregl-ctrl-attrib\.maplibregl-compact-show \{\s*padding: 2px 24px 2px 0;/)
   })
 
   it('lifts over the player', () => {
-    expect(mapCss).toContain('margin-bottom: calc(var(--map-edge-inset) + var(--map-credit-rise, 0px));')
+    expect(rule('.credit-card')).toContain('margin-bottom: calc(8px + var(--map-credit-rise, 0px));')
     expect(mapStageSource).toContain("'--map-credit-rise': ")
   })
 
@@ -4262,11 +4269,9 @@ describe('the credit card', () => {
     expect(mapCss).not.toMatch(/(^|\s)order: /)
   })
 
-  // A card of six 26px lines has nothing under it to show through them.
+  // A card of 26px lines has nothing under it to show through them.
   it('is solid', () => {
-    const at = mapCss.indexOf(`\n${open} {\n  padding: 0;`)
-    expect(at).toBeGreaterThan(-1)
-    expect(mapCss.slice(at, mapCss.indexOf('}', at))).toContain('background: var(--ui-panel);')
+    expect(rule('.credit-card')).toContain('background: var(--ui-panel);')
   })
 })
 

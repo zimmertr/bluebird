@@ -894,10 +894,12 @@ round chrome with the word `3D` at the control size in bold
 both themes). The credits' (i) is the same dark
 round button at the library's 24px (`MAP_CREDIT.button`), and it opens a card
 (`MAP_CREDIT.card`): the logo and the name on the cards' head band
-(`CARD_HEAD_BAND`), then one credit a line, 26px each. It hides the
-(i) and the scale while it is open, and stands where they did, over the player
-on a phone while that is up. A press outside it, Escape or a drag of the
-map shuts it (record [0432](architectural-decision-records/0432-the-credits-read-as-one-set.md)). The compass needle is redrawn rather than inverted,
+(`CARD_HEAD_BAND`), then one credit a line, 26px each, a © only where its
+provider asks for one. It stands 8px over the (i), its left edge on the (i)'s,
+and over the player on a phone while that is up, leaving the (i) and the scale
+where they are. A second press on the (i), a press outside it, Escape or a
+drag of the map shuts it (records [0432](architectural-decision-records/0432-the-credits-read-as-one-set.md)
+and [0453](architectural-decision-records/0453-every-credit-on-the-credits-card.md)). The compass needle is redrawn rather than inverted,
 red-500 north and slate-50 south edged in slate-600, its north in the accent
 under the pointer, and the (i)'s glyph is centred on its button's whole box. The scale bar is a ruler on the map, not a
 control, so it wears none of that chrome.

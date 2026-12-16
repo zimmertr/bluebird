@@ -173,3 +173,12 @@ export function resultsFeatureCollection(
 export function windArrowsShowing(sortBy: SortBy, hourIndex: number | null): boolean {
   return hourIndex !== null && familyOf(sortBy) === 'wind'
 }
+
+/**
+ * Whether the markers wear NOHRSC's snow depth, so the map's credits card
+ * names NOHRSC with the snow layer off (record 0453): a snow depth ranking with
+ * rows to colour, and not under the score, whose colours are its own.
+ */
+export function snowRankCredited(sortBy: SortBy, byScore: boolean, rows: number): boolean {
+  return !byScore && rows > 0 && familyOf(sortBy) === 'snow_depth'
+}

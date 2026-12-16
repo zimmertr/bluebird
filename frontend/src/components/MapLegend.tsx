@@ -10,7 +10,6 @@ import {
   CONTROL_SIZE,
   LEGEND_GRID_STYLE,
   LEGEND_GRID_STYLE_WORDS,
-  LINK,
   MAP_CHIP_MENU,
   RADIUS,
   STATUS,
@@ -31,20 +30,19 @@ import { IconFireAge } from './icons'
 import { MenuButton } from './Menu'
 import { SCORE_COL } from '../utils/tableColumns'
 import { writeViewPrefs } from '../utils/viewPrefs'
-import { CLOSURE_ROW_LABELS, USFS_HREF, closureAreaSwatch, closureTrailSwatch } from '../utils/closures'
-import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_HREF, fireActivityLegendChips } from '../utils/fireActivity'
+import { CLOSURE_ROW_LABELS, closureAreaSwatch, closureTrailSwatch } from '../utils/closures'
+import { FIRE_ACTIVITY_ROW_LABEL, fireActivityLegendChips } from '../utils/fireActivity'
 import { GRID_STYLE_NAMES } from '../utils/forecastGrid/forecastGridLegend'
 import { gridPaints } from '../utils/forecastGrid/forecastGridRaster'
 import type { LabelledScale } from '../utils/colors'
 import { type RampTick, scaleRampCss, scaleTicks } from '../utils/legendRamp'
-import { IEM_HREF, RADAR_ROW_LABEL, radarSwatchCss } from '../utils/radar'
+import { RADAR_ROW_LABEL, radarSwatchCss } from '../utils/radar'
 import { legendMaxCss } from '../utils/results/resultsSheet'
-import { HMS_HREF, SMOKE_DENSITIES, SMOKE_EDGE, SMOKE_ROW_LABEL, smokeSwatch } from '../utils/smoke'
+import { SMOKE_DENSITIES, SMOKE_EDGE, SMOKE_ROW_LABEL, smokeSwatch } from '../utils/smoke'
 import { CLOUD_ROW_LABEL, cloudSwatch } from '../utils/cloudSea'
-import { NOHRSC_HREF, SNOW_LABEL, SNOW_RAMP, snowRampCss, snowTicks } from '../utils/snowDepth'
+import { SNOW_LABEL, SNOW_RAMP, snowRampCss, snowTicks } from '../utils/snowDepth'
 import { SLOPE_BANDS, slopeRampCss, slopeTicks } from '../utils/slopeAngle'
-import { MAPTERHORN_HREF } from '../utils/terrainSources'
-import { NIFC_HREF, WILDFIRE_ROW_LABEL, wildfireSwatch } from '../utils/wildfires'
+import { WILDFIRE_ROW_LABEL, wildfireSwatch } from '../utils/wildfires'
 
 // Every name the grid style's button can say, which its word is held to the widest of.
 const GRID_STYLE_WORD_LIST = Object.values(GRID_STYLE_NAMES)
@@ -67,18 +65,17 @@ const GRID_STYLE_WORD_LIST = Object.values(GRID_STYLE_NAMES)
  * shape that could only be built inline could not take its place in it. They
  * had already drifted into two shapes once, six swatch rows against a strip.
  *
- * `credit` is what the data licences ask for, and it is a section's own rather
- * than a list somewhere else so a credit stands beside the thing it describes.
+ * A section names its layer and no provider: every provider is credited on
+ * the map's credits card while its data is drawn (record 0453), so the key
+ * holds only what it keys.
  */
 function legendSection({
   label,
-  credit,
   swatch,
   ramp,
   info,
 }: {
   label: string
-  credit?: { href: string; name: string }
   /** A control beside the name: the score key's (i) (record 0366). */
   info?: ReactNode
   /** What sits at the right of a single-value row. */
@@ -89,15 +86,6 @@ function legendSection({
   const name = (
     <span className={TEXT.control}>
       {label}
-      {credit && (
-        <>
-          {' ('}
-          <a href={credit.href} target="_blank" rel="noopener noreferrer" className={LINK}>
-            {credit.name}
-          </a>
-          {')'}
-        </>
-      )}
     </span>
   )
   if (!ramp) {
@@ -255,7 +243,7 @@ export function legendSections(
   // the card does.
   // A snow depth ranking's markers wear the snow layer's own colours (#849),
   // so the layer is that metric's field and one row keys both: the metric's,
-  // drawn as the layer's strip and crediting NOHRSC, with the layer's own row
+  // drawn as the layer's strip, with the layer's own row
   // left out while it stands.
   const metricKeyed =
     markerScale !== null && rankedFieldHasValue && (hasColoredMarkers || gridPainted || gridCued)
@@ -296,7 +284,6 @@ export function legendSections(
             // Under the score the key is the score's, and so is its name
             // (record 0359).
             ...(byScore ? { label: SCORE_COL.label, info: scoreInfo } : {}),
-            ...(snowKeyed ? { credit: { href: NOHRSC_HREF, name: 'NOHRSC' } } : {}),
             ramp: {
               css: snowKeyed ? snowRampCss() : scaleRampCss(markerScale),
               ticks: snowKeyed ? snowTicks() : scaleTicks(markerScale),
@@ -307,14 +294,11 @@ export function legendSections(
       : []),
     // The slope angle shading (#799): six avalanche bands, keyed as a scale
     // because they are one, each number the degrees its band starts at. The
-    // shading is the app's own reading of Mapterhorn's elevation, and the
-    // section names whose elevation it is, as every layer drawn from somebody
-    // else's data does.
+    // shading is the app's own reading of Mapterhorn's elevation.
     ...(showSlope
       ? [
           {
             label: 'Slope angle',
-            credit: { href: MAPTERHORN_HREF, name: 'Mapterhorn' },
             ramp: {
               css: slopeRampCss(),
               ticks: slopeTicks(),
@@ -323,16 +307,10 @@ export function legendSections(
           },
         ]
       : []),
-    // CC BY 3.0 wants the credit wherever the fire data is drawn,
-    // and section 4(b) lets it be "implemented in any reasonable
-    // manner" — so it is the section's own label. The licence URI
-    // section 4(a) asks for lives in DataSourceList, which both
-    // document pages render.
     ...(showWildfires
       ? [
           {
             label: WILDFIRE_ROW_LABEL,
-            credit: { href: NIFC_HREF, name: 'NIFC' },
             swatch: (
               <span
                 className={`inline-block h-3.5 w-3.5 flex-shrink-0 ${RADIUS.control} border`}
@@ -346,13 +324,10 @@ export function legendSections(
     // per age band, newest first, each the band's fill on the layer's ink
     // with the hour the band ends at drawn on it, read from the module that
     // paints the map so the key and the picture cannot disagree.
-    // FIRMS asks to be acknowledged wherever its data is used; the section's
-    // credit is that, and NOTICES.md carries the full sentence.
     ...(showFireActivity
       ? [
           {
             label: FIRE_ACTIVITY_ROW_LABEL,
-            credit: { href: FIRMS_HREF, name: 'FIRMS' },
             swatch: (
               <span className="flex flex-shrink-0 gap-0.5">
                 {fireActivityLegendChips().map((chip) => (
@@ -379,7 +354,6 @@ export function legendSections(
       ? [
           {
             label: SMOKE_ROW_LABEL,
-            credit: { href: HMS_HREF, name: 'NOAA' },
             // One lettered chip per density rather than three
             // rows. Opacity is the whole encoding here, so the
             // three chips also read as a ramp side by side,
@@ -416,16 +390,13 @@ export function legendSections(
           },
         ]
       : []),
-    // The closure orders (#550). US government work, so no licence
-    // asks for the credit; it is here because every layer that draws
-    // somebody else's data names them in its own section. The area
+    // The closure orders (#550). The area
     // keys on the fire's chip in the closure hue, and the trail on a
     // dashed rule, because a line is what it draws.
     ...(showAreaClosures
       ? [
           {
             label: CLOSURE_ROW_LABELS.area,
-            credit: { href: USFS_HREF, name: 'USFS' },
             swatch: (
               <span
                 className={`inline-block h-3.5 w-3.5 flex-shrink-0 ${RADIUS.control} border`}
@@ -439,7 +410,6 @@ export function legendSections(
       ? [
           {
             label: CLOSURE_ROW_LABELS.trail,
-            credit: { href: USFS_HREF, name: 'USFS' },
             swatch: <span className={SWATCH_LINE} style={closureTrailSwatch()} />,
           },
         ]
@@ -448,7 +418,6 @@ export function legendSections(
       ? [
           {
             label: RADAR_ROW_LABEL,
-            credit: { href: IEM_HREF, name: 'IEM' },
             // A gradient rather than banded swatches: NEXRAD's
             // own reflectivity ramp is continuous, and a legend
             // that invented boundaries would assert thresholds
@@ -473,7 +442,6 @@ export function legendSections(
       ? [
           {
             label: SNOW_LABEL,
-            credit: { href: NOHRSC_HREF, name: 'NOHRSC' },
             ramp: {
               css: snowRampCss(),
               ticks: snowTicks(),
@@ -483,8 +451,7 @@ export function legendSections(
         ]
       : []),
     // The report's cloud deck on the ground (record 0435): the two tones it
-    // paints, inside the deck and under it. No credit, since the deck is the
-    // forecast's, and no row while there is no deck to draw.
+    // paints, inside the deck and under it, and no row while there is no deck to draw.
     ...(cloudDrawn
       ? [{ label: CLOUD_ROW_LABEL, swatch: <span className={SWATCH_TWO_TONE} style={cloudSwatch()} /> }]
       : []),

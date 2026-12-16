@@ -24,7 +24,7 @@ async function corner(page: Page) {
       zoomIn: box(q('.maplibregl-ctrl-zoom-in')),
       zoomOut: box(q('.maplibregl-ctrl-zoom-out')),
       info: box(q('.maplibregl-ctrl-attrib-button')),
-      card: box(q('.maplibregl-ctrl-attrib')),
+      card: box(q('.maplibregl-ctrl-attrib .credit-card')),
       credits: [...document.querySelectorAll('.maplibregl-ctrl-attrib a')].map(box),
       scale: box(q('.maplibregl-ctrl-scale')),
       scaleLabel: q('.maplibregl-ctrl-scale')!.textContent,
@@ -93,16 +93,23 @@ for (const [width, height, panel] of [
       expect(overlaps(other, { ...at.compass, bottom: at.zoomOut.bottom })).toBe(false)
     }
 
-    // The (i) opens the credits as a card where the two stood, one a line,
-    // and a press on the map folds it and does nothing else (record 0437).
+    // The (i) opens the credits as a card 8px over itself, one a line, and
+    // leaves the (i) and the scale where they stand, so a second press on the
+    // (i) folds it (record 0453). A press on the map folds it too and does
+    // nothing else (record 0437).
     const shown = page.locator('.maplibregl-ctrl-attrib.maplibregl-compact-show')
-    await page.locator('.maplibregl-ctrl-attrib-button').click()
+    const info = page.locator('.maplibregl-ctrl-attrib-button')
+    await info.click()
     await expect(shown).toHaveCount(1)
     const open = await corner(page)
     test.info().annotations.push({ type: `desk credits ${width} px`, description: JSON.stringify(open) })
-    expect([open.scale.width, open.info.width]).toEqual([0, 0])
-    near(open.card.left, open.map.left + 12)
-    near(open.card.bottom, open.map.bottom - 12)
+    expect([open.info, open.scale]).toEqual([at.info, at.scale])
+    near(open.card.left, at.info.left)
+    near(open.card.bottom, at.info.top - 8)
+    await info.click()
+    await expect(shown).toHaveCount(0)
+    await info.click()
+    await expect(shown).toHaveCount(1)
     expect(open.credits).toHaveLength(6)
     for (const [n, credit] of open.credits.entries()) if (n > 0) near(credit.top - open.credits[n - 1].top, 26)
     await page.mouse.click(open.map.right - 120, open.map.top + open.map.height / 2)

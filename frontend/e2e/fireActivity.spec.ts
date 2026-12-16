@@ -6,8 +6,9 @@ import type { Page } from '@playwright/test'
 // 224px wide so the line holds, and a phone's Legend sheet is wider still.
 // One row means the three chips' boxes share a top.
 async function chipTops(page: Page) {
-  // The section's line, found through its credit, the one link to FIRMS.
-  const row = page.getByRole('link', { name: 'FIRMS' }).locator('xpath=ancestor::div[1]')
+  // The section's line: its name and the three chips beside it, which the
+  // Layers menu's row of the same name does not carry.
+  const row = page.locator("xpath=//span[text()='Fire activity']/parent::div[count(.//svg)=3]")
   await expect(row).toContainText('Fire activity')
   await expect(row.locator('svg')).toHaveCount(3)
   await expect(row.locator('svg').first()).toBeVisible()

@@ -14,19 +14,17 @@ import { OPENSTREETMAP } from './openStreetMap'
  * is why OpenStreetMap points at /copyright: that is the page its attribution
  * guidance asks credits to link to.
  *
- * The credits the licenses place next to the data live outside this list:
- * OpenStreetMap in the map's corner control (delivered by the tile server's
- * TileJSON) with Open-Meteo beside it on the same line (`map/controls.ts`),
- * and NIFC, NASA FIRMS, NOAA, IEM and the US Forest Service each on their own
- * overlay's legend, NOAA twice, for smoke and for snow, and the Forest Service
- * twice, for its two closure layers.
+ * The credits the licenses place next to the data live outside this list, on
+ * the map's credits card behind its (i) (record 0453): OpenStreetMap's from
+ * the basemap, Open-Meteo's and MapLibre's for good (`map/controls.ts`), and
+ * each overlay's provider while its layer is drawn, by the name this list gives
+ * it (`creditLink.test.ts`).
  * CC BY 3.0 wants the fire credit wherever the fire data is drawn, not only in
- * a list of sources somewhere else, and the overlays added beside it follow
- * the same shape so the map has one idea of what a credit looks like. Each of
- * those is the creator's name and a link to them, which is the part a license
- * asks to sit beside the data; the license text itself is what `licenseHref`
- * below carries, and this list is the only place in the shipped app it can be
- * read.
+ * a list of sources somewhere else, and among the other credits there as
+ * prominent as they are, which the card is. Each of those is the creator's
+ * name and a link to them, which is the part a license asks to sit beside the
+ * data; the license text itself is what `licenseHref` below carries, and this
+ * list is the only place in the shipped app it can be read.
  */
 export interface DataSource {
   /** Display name, used verbatim wherever the source is credited. */

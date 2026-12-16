@@ -11,23 +11,21 @@
  * way the rest of the credits do: OpenMapTiles asks for `© OpenMapTiles` to
  * be shown, and OpenStreetMap's guideline for `© OpenStreetMap contributors`,
  * linked to its copyright page. OpenFreeMap asks for a credit and names no
- * mark, and wears the one the others do (TJ, 2026-12-14; record 0432). The
+ * mark, so it wears none (TJ, 2026-12-16; record 0453). The
  * pipe is the library's separator, which `map.css` draws nothing for. Nothing
  * else in the style changes, and a style with no such source comes back as it
  * was.
  */
 import type { StyleSpecification } from 'maplibre-gl'
 import { withLabelFonts } from './labelFonts'
+import { creditLink } from './creditLink'
 import { OPENSTREETMAP } from './openStreetMap'
-
-const link = (href: string, text: string) =>
-  `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`
 
 /** The basemap source's attribution: three credits, parted as the control parts sources. */
 export const BASEMAP_CREDIT = [
-  link('https://openfreemap.org', '© OpenFreeMap'),
-  link('https://www.openmaptiles.org/', '© OpenMapTiles'),
-  link(OPENSTREETMAP.href, OPENSTREETMAP.credit),
+  creditLink('https://openfreemap.org', 'OpenFreeMap'),
+  creditLink('https://www.openmaptiles.org/', '© OpenMapTiles'),
+  creditLink(OPENSTREETMAP.href, OPENSTREETMAP.credit),
 ].join(' | ')
 
 /** The host the basemap's tiles come from; a source whose TileJSON is there is the one credited. */

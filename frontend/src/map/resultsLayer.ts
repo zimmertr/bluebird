@@ -17,9 +17,11 @@ import type { DestinationResult, SortBy } from '../types'
 import type { PendingDestination } from '../utils/customList'
 import { featureRow, pendingFC } from '../utils/mapFeatures'
 import type { Point as ScreenPoint, Rect } from '../utils/popup/popupFit'
-import { resultsFeatureCollection, windArrowsShowing } from '../utils/resultFeatures'
+import { resultsFeatureCollection, snowRankCredited, windArrowsShowing } from '../utils/resultFeatures'
+import { NOHRSC_CREDIT } from '../utils/snowDepth'
 import { emptyFC, setSource } from './basemap'
 import { addLayerAt } from './layerOrder'
+import { mountCredit } from './credit'
 import type { MapController } from './controller'
 import type { DestinationCards } from './destinationCards'
 import type { MapPopups, MapTargetHit } from './mapPopups'
@@ -37,6 +39,8 @@ import {
 
 /** The marker circles, which a click anywhere on the map asks about by name. */
 export const RESULT_MARKER_LAYER = 'results-circles'
+/** NOHRSC's credit while its snow depth colours the markers (`mountCredit`). */
+export const SNOW_RANK_CREDIT_LAYER = 'snow-rank-credit'
 /** The pending dots, which a click asks about by name while no ring is drawn (#832). */
 export const PENDING_MARKER_LAYER = 'pending-destinations-circles'
 
@@ -186,6 +190,7 @@ export function mountResultsLayer(
   // Each feature by its place (`geoKey`), which is what a row in the table is
   // known by too, so a hover names one thing on both sides (record 0434).
   map.addSource('results', { type: 'geojson', data: emptyFC as FeatureCollection, promoteId: 'key' })
+  const snowCredit = mountCredit(map, SNOW_RANK_CREDIT_LAYER, NOHRSC_CREDIT)
 
   // Each dot's dark outer ring, under it, so its edge reads on a light ground
   // as the white stroke does on a dark one (`MARKER_HALO_PAINT`, #799), and
@@ -339,6 +344,7 @@ export function mountResultsLayer(
   return {
     update({ results, sortBy, playbackIndex, byScore = false }) {
       updateResults(map, results, sortBy, playbackIndex, byScore)
+      snowCredit(snowRankCredited(sortBy, byScore, results.length))
       // Set only when it changes, because a scrub calls this twice a second.
       // No arrows under the score: they are the wind ranking's.
       const showing = !byScore && windArrowsShowing(sortBy, playbackIndex)

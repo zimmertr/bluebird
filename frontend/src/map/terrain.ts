@@ -31,7 +31,9 @@ import { FEET_PER_METER } from '../utils/basemapPoi'
 import { OPACITY_DEFAULT, opacityOf, overDefault } from '../utils/layerOpacity'
 import { LABEL_FONT } from '../utils/labelFonts'
 import { DEM_MAXZOOM, DEM_TILES, MAPTERHORN_HREF } from '../utils/terrainSources'
+import { creditLink } from '../utils/creditLink'
 import { addLayerAt } from './layerOrder'
+import { mountCredit } from './credit'
 import { CAMERA_MS } from './mapStyles'
 import { DEM_FILL_TILES, SLOPE_MAXZOOM, SLOPE_PAINT, SLOPE_TILES, serveSlopeTiles, type DemGrids } from './slope'
 
@@ -78,8 +80,7 @@ const CONTOUR_LAYERS = [CONTOUR_LAYER, CONTOUR_INDEX_LAYER, CONTOUR_LABEL_LAYER]
  * as the map's other credits do. On every source drawn from its tiles, so the
  * map's corner names it while any of them is drawn.
  */
-export const MAPTERHORN_ATTRIBUTION =
-  `<a href="${MAPTERHORN_HREF}" target="_blank" rel="noopener noreferrer">© Mapterhorn</a>`
+export const MAPTERHORN_ATTRIBUTION = creditLink(MAPTERHORN_HREF, '© Mapterhorn')
 
 /** The prefix of the contour library's two URL schemes, so they are this app's. */
 const DEM_PROTOCOL_ID = 'bluebird-dem'
@@ -395,12 +396,7 @@ export function mountTerrain(
   let pending: Promise<DemTiles> | null = null
 
   // The credit, which costs no request: the source is empty.
-  map.addSource(CREDIT_SOURCE, {
-    type: 'geojson',
-    data: { type: 'FeatureCollection', features: [] },
-    attribution: MAPTERHORN_ATTRIBUTION,
-  })
-  addLayerAt(map, { id: CREDIT_LAYER, type: 'circle', source: CREDIT_SOURCE })
+  mountCredit(map, CREDIT_LAYER, MAPTERHORN_ATTRIBUTION, true)
 
   // The relief's and the 3D terrain's elevation, to the slope's zoom through
   // the filled scheme (`utils/demFill.ts`): a raster-dem tile that failed

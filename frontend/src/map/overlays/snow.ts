@@ -32,6 +32,7 @@ import {
   SNOW_MAX_ZOOM,
   SNOW_SOURCE_ID,
   SNOW_TILE_SIZE,
+  NOHRSC_CREDIT,
 } from '../../utils/snowDepth'
 import { whenReady, type MapPoint, type PointAnswer, type PointReading } from '../../utils/pointReadout'
 import { SNOW_HELD_LAYER, readSnowAt, snowPaints, snowTileZoom } from '../../utils/snowPoint'
@@ -136,10 +137,8 @@ export function mountSnow(
           // so a deeper zoom magnifies what is loaded instead of buying another
           // round of renders.
           maxzoom: SNOW_MAX_ZOOM,
-          // No `attribution`, for the reason the radar carries none: NOAA's
-          // credit is on this layer's own legend, beside the data, and a second
-          // copy in MapLibre's control pushes that control onto a second line
-          // on a phone.
+          // On the map's credits card while the layer stands (record 0453).
+          attribution: NOHRSC_CREDIT,
         })
       }
       if (!map.getLayer(SNOW_LAYER_ID)) {

@@ -613,9 +613,10 @@
 }
 
 /* The credits in the app's chrome (record 0147): `map/controls.ts` hands the
- * library's control `MAP_CREDIT.card`, the floating box, and its (i)
- * `MAP_CREDIT.button`, a round dark button at the library's 24px. A folded
- * card is its button alone, so the box comes off it here. All of it reads the
+ * (i) `MAP_CREDIT.button`, a round dark button at the library's 24px, and
+ * stands the credits on a card of their own over it, `MAP_CREDIT.card`
+ * (record 0453). The library's control is the (i) alone, open or folded, so
+ * the box comes off it here. All of it reads the
  * theme's tokens (#706). The (i)'s glyph is the library's own drawing filled
  * light, and it keeps a 44px rim under a finger. The scale bar is not a
  * control and does not wear this chrome (below). */
@@ -628,16 +629,16 @@
   color-scheme: light;
 }
 
-.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+.maplibregl-ctrl-attrib.maplibregl-compact {
   background: transparent;
   border-width: 0;
   box-shadow: none;
   backdrop-filter: none;
 }
 
-/* The app's mark heads the card (`MAP_CREDIT.mark`, record 0405) and
- * folds with it behind the (i), shut until pressed. */
-.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .credit-mark {
+/* The card, with the app's mark at its head (`MAP_CREDIT.mark`, record
+ * 0405), folds behind the (i), shut until pressed. */
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .credit-card {
   display: none;
 }
 
@@ -668,21 +669,18 @@
   color: var(--ui-accent-ink);
 }
 
-/* The opened card (records 0432 and 0445): one credit a line under the app's
- * name on the head band, solid, since it is read rather than glanced past. It
- * stands where the scale and the (i) did, which go while it is open. On a
- * phone `--map-credit-rise`, which `MapStage` publishes, lifts it over the
- * player while that is up. */
-.maplibregl-ctrl-attrib.maplibregl-compact-show {
-  padding: 0;
+/* The opened card (records 0432, 0445 and 0453): one credit a line under the
+ * app's name on the head band, solid, since it is read rather than glanced
+ * past. It stands 8px over the (i), its left edge on the (i)'s, so the (i)
+ * and the scale stay where they are and the pointer that opened it is still
+ * on the (i) to fold it (TJ, 2026-12-16). On a phone `--map-credit-rise`,
+ * which `MapStage` publishes, lifts it over the player while that is up. Its
+ * height leaves the map's rows and the (i) clear. */
+.credit-card {
+  margin-bottom: calc(8px + var(--map-credit-rise, 0px));
   background: var(--ui-panel);
   overflow: hidden auto;
-  max-height: calc(100cqh - var(--map-corner-lift, 0px) - var(--map-credit-rise, 0px) - 128px);
-}
-
-.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button,
-.maplibregl-ctrl-bottom-left:has(.maplibregl-compact-show) .maplibregl-ctrl-scale {
-  display: none;
+  max-height: calc(100cqh - var(--map-corner-lift, 0px) - var(--map-credit-rise, 0px) - 160px);
 }
 
 .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner {
@@ -697,6 +695,8 @@
 
 .maplibregl-ctrl-attrib-button,
 .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  /* The library greys an open (i)'s fill; it keeps the one it rests in. */
+  background-color: color-mix(in oklab, var(--ui-floating) 95%, transparent);
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20fill%3D%22%23cbd5e1%22%20fill-rule%3D%22evenodd%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20d%3D%22M4%2010a6%206%200%201%200%2012%200%206%206%200%201%200-12%200m5-3a1%201%200%201%200%202%200%201%201%200%201%200-2%200m0%203a1%201%200%201%201%202%200v3a1%201%200%201%201-2%200%22%2F%3E%3C%2Fsvg%3E");
   /* Centred on the button's whole box. The library's 24px glyph sits at the
    * top left of the padding box, which the role's 1px border shrinks to
@@ -909,8 +909,10 @@
   margin-bottom: var(--map-edge-inset);
 }
 
+/* Open, the library pads the control for a line of credits beside the (i);
+ * the credits are on the card, so it keeps the (i)'s own box. */
 .maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  margin-bottom: calc(var(--map-edge-inset) + var(--map-credit-rise, 0px));
+  padding: 2px 24px 2px 0;
 }
 
 /* The corner's first member stands the map's own inset in from its edge, under

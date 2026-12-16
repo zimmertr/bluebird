@@ -97,12 +97,14 @@ const APP_LAYERS: Readonly<Record<AppSlot, readonly string[]>> = {
   grid: ['forecast-grid-fill'],
   snow: [SNOW_LAYER_ID],
   radar: radarOffsets().map(radarLayerId),
-  smoke: [...SMOKE_DENSITIES.map(smokeLayerId), 'smoke-outline'],
-  'closure-areas': ['closure-area-fill', 'closure-area-outline'],
-  wildfires: ['wildfire-fill', 'wildfire-outline'],
-  'closure-trails': ['closure-trail-line', 'closure-trail-site'],
+  // Each credit's empty layer draws nothing and stands with the layer it
+  // credits (`map/credit.ts`, record 0453).
+  smoke: [...SMOKE_DENSITIES.map(smokeLayerId), 'smoke-outline', 'smoke-credit'],
+  'closure-areas': ['closure-area-fill', 'closure-area-outline', 'closure-area-credit'],
+  wildfires: ['wildfire-fill', 'wildfire-outline', 'wildfire-credit'],
+  'closure-trails': ['closure-trail-line', 'closure-trail-site', 'closure-trail-credit'],
   'grid-wind': ['forecast-grid-wind'],
-  hotspots: ['fire-activity-points'],
+  hotspots: ['fire-activity-points', 'fire-activity-credit'],
   'contour-labels': ['contours-label'],
   'poi-labels': withGlows(['ofm-peaks', ...LAKE_LAYERS]),
   landmarks: withGlows(LANDMARK_LAYERS),
@@ -115,7 +117,7 @@ const APP_LAYERS: Readonly<Record<AppSlot, readonly string[]>> = {
     'pending-destinations-circles',
     'pending-destinations-labels',
   ],
-  results: ['results-halo', 'results-circles', 'results-wind', 'results-rank', 'results-labels'],
+  results: ['snow-rank-credit', 'results-halo', 'results-circles', 'results-wind', 'results-rank', 'results-labels'],
 }
 
 const SLOT_OF: ReadonlyMap<string, AppSlot> = new Map(

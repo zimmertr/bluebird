@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent } from '@testing-library/react'
 import { wireCreditCard } from './creditCard'
 
@@ -21,7 +21,22 @@ function credits() {
 
 afterEach(() => document.body.replaceChildren())
 
-describe("a phone's opened credits", () => {
+describe('the opened credits', () => {
+  // The card stands over the (i), so the pointer that opened it is still on
+  // the (i) to fold it (TJ, 2026-12-16), and nothing is left listening for a
+  // press elsewhere once it has.
+  it('fold on a second press of the (i), leaving the next press elsewhere alone', () => {
+    const { button, map, open } = credits()
+    fireEvent.click(button)
+    expect(open()).toBe(true)
+    fireEvent.click(button)
+    expect(open()).toBe(false)
+    const unhooked = vi.spyOn(document, 'removeEventListener')
+    fireEvent.pointerDown(map)
+    expect(unhooked).not.toHaveBeenCalled()
+    unhooked.mockRestore()
+  })
+
   it('fold at a press anywhere else, and stay for one on the card', () => {
     const { button, link, map, open } = credits()
     fireEvent.click(button)
@@ -35,7 +50,7 @@ describe("a phone's opened credits", () => {
     expect(open()).toBe(true)
   })
 
-  it('take the keyboard from the button they hide, and hand it back on Escape', () => {
+  it('take the keyboard from the (i), and hand it back on Escape', () => {
     const { card, button, open } = credits()
     fireEvent.click(button)
     expect(document.activeElement).toBe(card)

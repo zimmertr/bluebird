@@ -81,7 +81,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('mountSmoke', () => {
   it('adds one fill per density, lightest lowest, and the outline over them', () => {
     const { stub } = setup()
-    expect(stub.stack).toEqual([...SMOKE_DENSITIES.map(smokeLayerId), 'smoke-outline'])
+    expect(stub.stack).toEqual([...SMOKE_DENSITIES.map(smokeLayerId), 'smoke-outline', 'smoke-credit'])
   })
 
   it('fetches once when switched on and clears the plumes when switched off', async () => {

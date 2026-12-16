@@ -61,12 +61,16 @@ vi.mock('maplibre-gl', () => {
     AttributionControl: class extends Control {
       _compactButton = fakeElement('maplibregl-ctrl-attrib-button')
       // The credits' own line, and what was stood before it.
-      _innerContainer = {
-        ahead: [] as unknown[],
-        ownerDocument: fakeDocument(),
-        before(...nodes: unknown[]) {
-          this.ahead.push(...nodes)
-        },
+      _innerContainer = { ownerDocument: fakeDocument() }
+      constructor(options?: Record<string, unknown>) {
+        super(options)
+        // What the module stands before the (i).
+        Object.assign(this._container, {
+          ahead: [] as unknown[],
+          prepend(...nodes: unknown[]) {
+            this.ahead.unshift(...nodes)
+          },
+        })
       }
     },
     GeolocateControl: class extends Control {
@@ -245,9 +249,9 @@ describe('the compass while north-up', () => {
 describe('addAttribution', () => {
   type Control = {
     options: Record<string, unknown>
-    _container: Fake
+    _container: Fake & { ahead: { classes: Set<string>; children: { classes: Set<string> }[] }[] }
     _compactButton: Fake
-    _innerContainer: { ahead: { classes: Set<string> }[] }
+    _innerContainer: object
   }
   const add = () => {
     const { map, added, removed } = stub()
@@ -265,19 +269,26 @@ describe('addAttribution', () => {
     expect(removed).toEqual(['maplibregl-compact-show'])
   })
 
-  // The app's chrome on the card and its (i) (record 0147).
-  it('dresses the card as the floating box and its (i) as a round button', () => {
+  // The app's chrome on the (i) (record 0147), and the credits on a card of
+  // their own before it, so the card opens over the (i) and leaves it be
+  // (record 0453).
+  it('dresses the (i) as a round button and stands the card before it', () => {
     const { control } = add()
-    for (const c of roleOf(MAP_CREDIT.card)) expect(control._container.classes.has(c), c).toBe(true)
     for (const c of roleOf(MAP_CREDIT.button)) expect(control._compactButton.classes.has(c), c).toBe(true)
+    for (const c of roleOf(MAP_CREDIT.card)) expect(control._container.classes.has(c), c).toBe(false)
+    const [card] = control._container.ahead
+    for (const c of roleOf(MAP_CREDIT.card)) expect(card.classes.has(c), c).toBe(true)
   })
 
   // The app's mark heads the card (record 0405): before the credits, which
   // the library rewrites, so a new source's credit keeps it.
-  it("stands the app's mark before the credits", () => {
-    const { ahead } = add().control._innerContainer
-    expect(ahead).toHaveLength(1)
-    for (const c of roleOf(MAP_CREDIT.mark)) expect(ahead[0].classes.has(c), c).toBe(true)
+  it("heads the card with the app's mark, then the credits", () => {
+    const { control } = add()
+    const [card] = control._container.ahead
+    expect(control._container.ahead).toHaveLength(1)
+    const [mark, credits] = card.children
+    for (const c of roleOf(MAP_CREDIT.mark)) expect(mark.classes.has(c), c).toBe(true)
+    expect(credits).toBe(control._innerContainer)
   })
 
   // It stands in its library corner at both widths, where a marker's card
@@ -398,14 +409,15 @@ describe('the Open-Meteo credit on the attribution line', () => {
     expect(OPEN_METEO_ATTRIBUTION).toMatch(/rel="noopener noreferrer"/)
     // The whole string is the one link and its words, read off the raw string
     // rather than by stripping tags, which is no way to read HTML.
-    expect(OPEN_METEO_ATTRIBUTION).toMatch(/^<a [^<>]*>© Open-Meteo\.com<\/a>$/)
+    // No ©: Open-Meteo asks for none (record 0453).
+    expect(OPEN_METEO_ATTRIBUTION).toMatch(/^<a [^<>]*>Open-Meteo\.com<\/a>$/)
   })
 
-  // The library's own credit with the mark the others wear (record 0432). One
-  // link and nothing else, as every credit must be: `map.css` draws what
+  // The library's own credit, with no © since it asks for none (record 0453).
+  // One link and nothing else, as every credit must be: `map.css` draws what
   // stands between the links at no size.
   it('credits MapLibre the same way', () => {
-    expect(MAPLIBRE_ATTRIBUTION).toMatch(/^<a href="https:\/\/maplibre\.org\/" target="_blank" rel="noopener noreferrer">© MapLibre<\/a>$/)
+    expect(MAPLIBRE_ATTRIBUTION).toMatch(/^<a href="https:\/\/maplibre\.org\/" target="_blank" rel="noopener noreferrer">MapLibre<\/a>$/)
   })
 })
 

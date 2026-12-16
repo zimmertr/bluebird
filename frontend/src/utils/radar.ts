@@ -42,11 +42,16 @@
  * less than its arithmetic suggests.
  */
 
+import { creditLink } from './creditLink'
+
 /** IEM's tile cache. `{z}/{x}/{y}` are MapLibre's own placeholders. */
 const TILE_BASE = 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0'
 
-/** Where a click on the radar legend goes. */
+/** Where IEM's credit links. */
 export const IEM_HREF = 'https://mesonet.agron.iastate.edu/ogc/'
+
+/** The Iowa Environmental Mesonet on the map's card while radar is drawn (record 0453). */
+export const IEM_CREDIT = creditLink(IEM_HREF, 'Iowa Environmental Mesonet')
 
 /**
  * Where the mosaic has radars under it, as coarse boxes: the WSR-88D network,

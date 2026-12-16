@@ -28,6 +28,7 @@ import type * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
 import { emptyFC, setSource } from '../basemap'
 import { addLayerAt } from '../layerOrder'
+import { mountCredit } from '../credit'
 import type { MapPopups } from '../mapPopups'
 import { overlayRecovery, retryAfterOf } from './recovery'
 import { FIRE_REFETCH_DEBOUNCE_MS } from './wildfires'
@@ -43,6 +44,7 @@ import {
   fetchFireActivity,
   starburstSdf,
   withAgeBands,
+  FIRMS_CREDIT,
 } from '../../utils/fireActivity'
 import { hotspotSectionAt } from '../../utils/hazardSections'
 import type { FireActivityResponse } from '../../types'
@@ -51,6 +53,8 @@ import { isAbort } from '../../utils/abort'
 
 export const FIRE_ACTIVITY_SOURCE = 'fire-activity'
 export const FIRE_ACTIVITY_LAYER = 'fire-activity-points'
+/** The FIRMS credit while detections are on (`mountCredit`). */
+export const FIRE_ACTIVITY_CREDIT_LAYER = 'fire-activity-credit'
 /** The starburst's image in the map's sprite, an SDF the layer tints per band. */
 export const FIRE_STAR_IMAGE = 'fire-activity-star'
 
@@ -83,6 +87,7 @@ export function mountFireActivity(
 ): FireActivityOverlay {
   const now = deps.now ?? Date.now
   map.addSource(FIRE_ACTIVITY_SOURCE, { type: 'geojson', data: emptyFC as FeatureCollection })
+  const credit = mountCredit(map, FIRE_ACTIVITY_CREDIT_LAYER, FIRMS_CREDIT)
   // Registered before the layer names it; MapLibre draws nothing for an
   // unknown icon and only warns.
   if (!map.hasImage(FIRE_STAR_IMAGE)) {
@@ -193,6 +198,7 @@ export function mountFireActivity(
     update({ show }) {
       if (show === showing) return
       showing = show
+      credit(show)
       if (show) {
         void refresh()
         map.on('moveend', onMoveEnd)

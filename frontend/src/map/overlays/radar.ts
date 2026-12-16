@@ -22,7 +22,7 @@ import type { HeldTiles } from '../../utils/heldTiles'
 import { RADAR_TILES } from '../heldTileProtocol'
 import { addLayerAt } from '../layerOrder'
 import type { MapPopups } from '../mapPopups'
-import { radarHeldUrl, radarLayerId, radarOffsets } from '../../utils/radar'
+import { IEM_CREDIT, radarHeldUrl, radarLayerId, radarOffsets } from '../../utils/radar'
 import { radarPaints, readRadarAt, rereadRadarAt } from '../../utils/radarPoint'
 import { clampIndex } from '../../utils/timeline'
 
@@ -87,12 +87,9 @@ export function mountRadar(
         type: 'raster',
         tiles: [radarHeldUrl(offset)],
         tileSize: 256,
-        // No `attribution` here on purpose. IEM's credit is on the radar
-        // legend, beside the data, which is where this app puts a provider's
-        // name (the NIFC and NOAA credits are the same shape). Adding it to
-        // MapLibre's attribution control as well would say it twice, and the
-        // second copy is the expensive one: it pushed that control onto a
-        // second line on a phone, straight under the timeline.
+        // On the map's credits card while a frame stands (record 0453). Every
+        // frame carries it and the card says it once.
+        attribution: IEM_CREDIT,
       })
       // Each frame at the top of its slot, so the oldest is lowest.
       addLayerAt(map, {

@@ -1,6 +1,6 @@
 # 0432. The map's credits read as one set: a line at a desk, a card on a phone, each with its mark
 
-- Status: Accepted; supersedes [0268](0268-the-corner-credits-the-basemap-in-each-providers-words.md) (which credits wear the mark, and the pipe between them); amends [0405](0405-the-apps-mark-leads-the-credit-line.md) (the mark's type and place) and [0174](0174-desk-map-rows.md) (the credits run the map's width); amended by [0445](0445-a-desks-credits-fold-behind-the-i.md) (a desk's credits fold behind the (i) too)
+- Status: Accepted; supersedes [0268](0268-the-corner-credits-the-basemap-in-each-providers-words.md) (which credits wear the mark, and the pipe between them); amends [0405](0405-the-apps-mark-leads-the-credit-line.md) (the mark's type and place) and [0174](0174-desk-map-rows.md) (the credits run the map's width); amended by [0445](0445-a-desks-credits-fold-behind-the-i.md) (a desk's credits fold behind the (i) too) and [0453](0453-every-credit-on-the-credits-card.md) (a © only where a provider asks for one)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on two mockups of the strip. On the marks: "If not, we should add it to all of them so everything stays uniform"
 - Issues and PRs: #1070, PR #1085

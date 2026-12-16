@@ -1,10 +1,10 @@
 /**
- * The map's credits, opened (records 0432 and 0445): the card the (i) folds out, which a
- * press anywhere else, or Escape, folds away again. A press on the map does
- * only that (`spendPress`, record 0437). The library's own toggle
- * is the (i) itself, which the open card hides, since a card of six links
- * needs no control of its own on it; a drag of the map folds it too, which is
- * the library's.
+ * The map's credits, opened (records 0432, 0445 and 0453): the card the (i)
+ * folds out over itself, which a second press on the (i), a press anywhere
+ * else, or Escape folds away again. A press on the map does only that
+ * (`spendPress`, record 0437). The (i) is the library's own toggle, and stays
+ * in sight under the card, so a card of a few links needs no control of its
+ * own; a drag of the map folds it too, which is the library's.
  */
 
 import { spendPress } from '../utils/spentPress'
@@ -24,11 +24,12 @@ export function wireCreditCard(card: HTMLElement, button: HTMLElement): void {
     fold()
     spendPress(e)
   }
-  // The card takes the keyboard from the (i) it hides, so Tab goes on to its
-  // links and Escape reaches it.
+  // The card takes the keyboard from the (i), so Tab goes on to its links and
+  // Escape reaches it.
   card.tabIndex = -1
   button.addEventListener('click', () => {
-    if (!card.classList.contains(SHOWN)) return
+    // The (i) folded it: nothing is left open for a press elsewhere to fold.
+    if (!card.classList.contains(SHOWN)) return doc.removeEventListener('pointerdown', onPress, true)
     card.focus({ preventScroll: true })
     doc.addEventListener('pointerdown', onPress, true)
   })

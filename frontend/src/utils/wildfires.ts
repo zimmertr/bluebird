@@ -17,6 +17,7 @@ import type { FeatureCollection, MultiPolygon } from 'geojson'
 import { apiFetch, overlayFeatures, type OverlayFailure } from './apiFetch'
 import { grouped, isFiniteNumber, roundTo } from './numbers'
 import { hexToRgb } from './colors'
+import { creditLink } from './creditLink'
 
 const WILDFIRES_URL = '/api/wildfires'
 
@@ -49,6 +50,9 @@ const NIFC_EXPLORE_URL =
  * credit from the module that owns the data (#454).
  */
 export const NIFC_HREF = 'https://data-nifc.opendata.arcgis.com/'
+
+/** NIFC's credit on the map's card while perimeters are drawn (record 0453); CC BY 3.0 asks for it wherever the data is. */
+export const NIFC_CREDIT = creditLink(NIFC_HREF, 'NIFC')
 
 /**
  * How a fire perimeter draws, and the one place that decides it (#365).

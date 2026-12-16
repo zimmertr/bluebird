@@ -17,7 +17,7 @@ async function corner(page: Page) {
       locate: at('.maplibregl-ctrl-geolocate'),
       scale: at('.maplibregl-ctrl-scale'),
       info: at('.maplibregl-ctrl-attrib-button'),
-      card: at('.maplibregl-ctrl-attrib'),
+      card: at('.maplibregl-ctrl-attrib .credit-card'),
       lines: [...document.querySelectorAll('.maplibregl-ctrl-attrib a')].map((a) => ({ text: a.textContent, ...box(a) })),
     }
   })
@@ -43,7 +43,7 @@ for (const width of [360, 390, 430]) {
     near(folded.locate.bottom, folded.info.bottom)
     near(folded.locate.right, folded.map.right - 12)
     // Nothing of the credits shows until the (i) is pressed.
-    await expect(page.getByRole('link', { name: '© MapLibre' })).toBeHidden()
+    await expect(page.getByRole('link', { name: 'MapLibre' })).toBeHidden()
 
     const info = page.locator('.maplibregl-ctrl-attrib-button')
     const shown = page.locator('.maplibregl-ctrl-attrib.maplibregl-compact-show')
@@ -51,19 +51,19 @@ for (const width of [360, 390, 430]) {
     await expect(shown).toHaveCount(1)
     const open = await corner(page)
     test.info().annotations.push({ type: `corner ${width} px open`, description: JSON.stringify(open) })
-    // The scale and the (i) go, and the card stands whole on the map where
-    // they stood, clear of the buttons.
-    expect([open.scale.width, open.info.width]).toEqual([0, 0])
+    // The card stands whole on the map 8px over the (i), clear of the
+    // buttons, and the (i) and the scale stay where they were (record 0453).
+    expect([open.info, open.scale]).toEqual([folded.info, folded.scale])
     near(open.card.left, open.map.left + 12)
-    near(open.card.bottom, folded.info.bottom)
+    near(open.card.bottom, folded.info.top - 8)
     expect(open.card.top).toBeGreaterThan(open.map.top + 104)
     expect(open.card.right).toBeLessThanOrEqual(open.locate.left - 8)
-    // One credit a line, each with its mark, and none cut by the card.
+    // One credit a line, a © only where its provider asks, none cut by the card.
     expect(open.lines.map((l) => l.text).sort()).toEqual([
-      '© MapLibre',
+      'MapLibre',
+      'Open-Meteo.com',
+      'OpenFreeMap',
       '© Mapterhorn',
-      '© Open-Meteo.com',
-      '© OpenFreeMap',
       '© OpenMapTiles',
       '© OpenStreetMap contributors',
     ])
@@ -73,7 +73,12 @@ for (const width of [360, 390, 430]) {
       if (n > 0) expect(line.top).toBeGreaterThanOrEqual(open.lines[n - 1].bottom)
     }
 
-    // A press anywhere else folds it, and Escape does.
+    // A second press on the (i) folds it, a press anywhere else does, and
+    // Escape does.
+    await info.click()
+    await expect(shown).toHaveCount(0)
+    await info.click()
+    await expect(shown).toHaveCount(1)
     await page.mouse.click(width / 2, 200)
     await expect(shown).toHaveCount(0)
     await info.click()

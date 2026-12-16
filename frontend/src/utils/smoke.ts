@@ -22,6 +22,7 @@ import type { FeatureCollection } from 'geojson'
 import { apiFetch, overlayFeatures } from './apiFetch'
 import { dateOfMs, monthDayTime } from './popup/popupChrome'
 import { hexToRgb } from './colors'
+import { creditLink } from './creditLink'
 
 const SMOKE_URL = '/api/smoke'
 
@@ -33,6 +34,9 @@ export const HMS_SOURCE = 'NOAA HMS'
 
 /** NOAA's own page for the product, for the legend credit. */
 export const HMS_HREF = 'https://www.ospo.noaa.gov/Products/land/hms.html'
+
+/** NOAA's Hazard Mapping System on the map's card while smoke is drawn (record 0453). */
+export const HMS_CREDIT = creditLink(HMS_HREF, 'NOAA HMS')
 
 /**
  * Where HMS analysts look, as one coarse box: "North America, Hawaii, and the

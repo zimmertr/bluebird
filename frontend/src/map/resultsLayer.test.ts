@@ -203,6 +203,7 @@ describe('mountResultsLayer', () => {
   it('stacks the pending dots under the markers, arrows hidden', () => {
     const { stub } = setup()
     expect(stub.stack).toEqual([
+      'snow-rank-credit',
       'pending-destinations-halo',
       'pending-destinations-circles',
       'pending-destinations-labels',

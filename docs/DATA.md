@@ -910,9 +910,10 @@ tiles, the glyphs and the sprites all resolve to that one host, which is the
 only basemap origin the page's Content-Security-Policy allows. OpenFreeMap
 publishes no quota and asks for nothing but a credit. Its style declares one
 for its one source, `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`,
-which the app rewrites as the style loads into three: `© OpenFreeMap`,
-`© OpenMapTiles` and `© OpenStreetMap contributors`. Every credit on the map
-wears the ©, whether its provider asks for one or only for its name. A phone
+which the app rewrites as the style loads into three: `OpenFreeMap`,
+`© OpenMapTiles` and `© OpenStreetMap contributors`. A credit on the map
+wears a © only where its provider asks for one (record
+[0453](architectural-decision-records/0453-every-credit-on-the-credits-card.md)). A phone
 keeps the credits behind an ⓘ, so the welcome message carries OpenStreetMap's
 for a first visit (record
 [0432](architectural-decision-records/0432-the-credits-read-as-one-set.md)). The tiles
@@ -1030,8 +1031,8 @@ CC BY-NC-SA 4.0, as every vintage from 2018 on is, so it is free for
 noncommercial use only. Neither is a recent pass: each is a still of the
 ground as it was, not of the conditions on it.
 
-While the layer is on, the map's corner credits the two by short name, `© USGS`
-and `© EOX Sentinel-2 cloudless`, each linked to its provider. The full line each
+While the layer is on, the map's corner credits the two by short name, `USGS`
+and `EOX Sentinel-2 cloudless`, each linked to its provider. The full line each
 asks for is in [NOTICES.md](../NOTICES.md), and the data sources list names
 and links both. EOX's own wording asks for its full line in the map; the
 maintainer chose the short names on 2026-10-28 to keep the corner short.

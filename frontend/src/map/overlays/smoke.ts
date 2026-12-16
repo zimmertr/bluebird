@@ -13,11 +13,15 @@ import type * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
 import { emptyFC, setSource } from '../basemap'
 import { addLayerAt } from '../layerOrder'
+import { mountCredit } from '../credit'
 import type { MapPopups } from '../mapPopups'
 import { overlayRecovery, retryAfterOf } from './recovery'
-import { SMOKE_CLICK_ORDER, SMOKE_DENSITIES, SMOKE_EDGE, SMOKE_FILL, SMOKE_OPACITY, fetchSmoke, smokeLayerId } from '../../utils/smoke'
+import { HMS_CREDIT, SMOKE_CLICK_ORDER, SMOKE_DENSITIES, SMOKE_EDGE, SMOKE_FILL, SMOKE_OPACITY, fetchSmoke, smokeLayerId } from '../../utils/smoke'
 import { smokeSectionAt } from '../../utils/hazardSections'
 import { isAbort } from '../../utils/abort'
+
+/** NOAA HMS's credit while smoke is on (`mountCredit`). */
+export const SMOKE_CREDIT_LAYER = 'smoke-credit'
 
 export interface SmokeOverlay {
   update(next: { show: boolean }): void
@@ -38,6 +42,7 @@ export function mountSmoke(
   // data-driven fill-opacity would still need the same three-way match. This
   // way each density is also its own click target and its own legend row.
   map.addSource('smoke', { type: 'geojson', data: emptyFC as FeatureCollection })
+  const credit = mountCredit(map, SMOKE_CREDIT_LAYER, HMS_CREDIT)
   for (const density of SMOKE_DENSITIES) {
     addLayerAt(map, {
       id: smokeLayerId(density),
@@ -114,6 +119,7 @@ export function mountSmoke(
     update({ show }) {
       if (show === showing) return
       showing = show
+      credit(show)
       if (!show) {
         abort?.abort()
         abort = null

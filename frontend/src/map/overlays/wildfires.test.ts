@@ -48,7 +48,8 @@ vi.mock('../../utils/wildfires', async (importOriginal) => ({
 }))
 
 import type { Feature, FeatureCollection } from 'geojson'
-import { FIRE_REFETCH_DEBOUNCE_MS, WILDFIRE_FILL_LAYER, fireDetailFor, mountWildfires } from './wildfires'
+import { FIRE_REFETCH_DEBOUNCE_MS, WILDFIRE_CREDIT_LAYER, WILDFIRE_FILL_LAYER, fireDetailFor, mountWildfires } from './wildfires'
+import { NIFC_CREDIT } from '../../utils/wildfires'
 import { COARSE_TOLERANCE_DEG, WILDFIRE_SECTION_LABEL } from '../../utils/wildfires'
 import { wildfireSectionAt } from '../../utils/hazardSections'
 import { fakeMapPopups } from '../../testSupport/fakeMapPopups'
@@ -98,8 +99,22 @@ describe('fireDetailFor', () => {
 describe('mountWildfires', () => {
   it('adds the fill and the outline over it, and draws nothing until switched on', () => {
     const { stub } = setup()
-    expect(stub.stack).toEqual([WILDFIRE_FILL_LAYER, 'wildfire-outline'])
+    expect(stub.stack).toEqual([WILDFIRE_FILL_LAYER, 'wildfire-outline', WILDFIRE_CREDIT_LAYER])
     expect(fetchWildfires).not.toHaveBeenCalled()
+  })
+
+  // NIFC is on the map's credits card while the perimeters are on, and off it
+  // while they are off (record 0453): the credit's empty layer shows with them.
+  it('credits NIFC while switched on, and only then', () => {
+    const { stub, fires } = setup()
+    expect(stub.calls.find((c) => c[0] === 'addSource' && c[1] === WILDFIRE_CREDIT_LAYER)![2]).toMatchObject({
+      attribution: NIFC_CREDIT,
+    })
+    expect(stub.layout[WILDFIRE_CREDIT_LAYER].visibility).toBe('none')
+    fires.update({ show: true })
+    expect(stub.layout[WILDFIRE_CREDIT_LAYER].visibility).toBe('visible')
+    fires.update({ show: false })
+    expect(stub.layout[WILDFIRE_CREDIT_LAYER].visibility).toBe('none')
   })
 
   it('fetches the viewport when switched on and again after a pan settles', async () => {

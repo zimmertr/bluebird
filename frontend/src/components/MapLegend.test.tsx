@@ -105,17 +105,16 @@ describe('MapLegend', () => {
   it('keys the cloud deck only while there is a deck to draw', () => {
     expect(legendSections(BASE, 'id')).toEqual([])
     const [section] = legendSections({ ...BASE, cloudDrawn: true }, 'id')
-    expect([section.label, section.credit]).toEqual(['Cloud deck', undefined])
+    expect(section.label).toBe('Cloud deck')
   })
 
   // A snow depth ranking's markers wear the snow layer's colours (#849), so
-  // the layer is that metric's field and one row keys both, crediting NOHRSC
-  // and drawn as the layer's own strip.
+  // the layer is that metric's field and one row keys both, drawn as the
+  // layer's own strip.
   it('keys a snow depth ranking and the snow layer with one row', () => {
     const snow = { ...BASE, sortBy: 'snow_depth_max_in' as const, markerScale: rankedScale('snow_depth_max_in') }
     const both = legendSections({ ...snow, hasColoredMarkers: true, overlays: { ...NONE, showSnow: true } }, 'id')
     expect(both.map((s) => s.label)).toEqual(['Snow depth (in)'])
-    expect(both[0].credit).toEqual({ href: 'https://www.nohrsc.noaa.gov/nsa/', name: 'NOHRSC' })
     const layerOnly = legendSections({ ...BASE, overlays: { ...NONE, showSnow: true } }, 'id')
     expect(both[0].ramp).toEqual(layerOnly[0].ramp)
     // Another ranking keeps the layer's own row beside its key.
@@ -207,30 +206,27 @@ describe('MapLegend', () => {
     }
   })
 
-  it('credits NIFC beside the wildfire section', () => {
-    render(<Legend {...BASE} overlays={{ ...NONE, showWildfires: true }} />)
-    expect(screen.getByRole('link', { name: 'NIFC' })).toBeTruthy()
+  // Every provider is credited on the map's credits card while its data is
+  // drawn (record 0453), so the key names its layers and links nowhere.
+  it('names each layer and no provider', () => {
+    const every = Object.fromEntries(Object.keys(NONE).map((k) => [k, true])) as typeof NONE
+    const { container } = render(<Legend {...BASE} overlays={every} />)
+    expect(screen.queryAllByRole('link')).toEqual([])
+    expect(container.textContent).not.toMatch(/\((NIFC|FIRMS|NOAA|USFS|IEM|NOHRSC|Mapterhorn)\)/)
   })
 
-  // Either closure layer alone is something to key, and each credits the
-  // Forest Service in its own section.
-  it('keys each closure layer on its own, credited to the Forest Service', () => {
+  // Either closure layer alone is something to key.
+  it('keys each closure layer on its own', () => {
     const { container } = render(<Legend {...BASE} overlays={{ ...NONE, showTrailClosures: true }} />)
     expect(container.textContent).toContain('Trail closures')
     expect(container.textContent).not.toContain('Area closures')
-    expect(screen.getByRole('link', { name: 'USFS' }).getAttribute('href')).toBe(
-      'https://www.fs.usda.gov/',
-    )
   })
 
   // The fire detections (#799): one line like Smoke's, the layer's name and an
   // icon per age band, newest first, each with its hour drawn on it rather
-  // than set in type, credited to FIRMS.
-  it('keys the fire detections by age on one line, an icon per band, credited to FIRMS', () => {
+  // than set in type.
+  it('keys the fire detections by age on one line, an icon per band', () => {
     const { container } = render(<Legend {...BASE} overlays={{ ...NONE, showFireActivity: true }} />)
-    const text = container.textContent ?? ''
-    expect(text).toContain('Fire activity (FIRMS)')
-    expect(screen.getByRole('link', { name: 'FIRMS' }).getAttribute('href')).toBe('https://earthdata.nasa.gov/firms')
     const icons = [...container.querySelectorAll('svg')].filter((svg) => svg.querySelector('polygon'))
     expect(icons).toHaveLength(3)
     expect(icons.every((icon) => icon.getAttribute('viewBox') === '0 0 16 16')).toBe(true)
@@ -246,8 +242,8 @@ describe('MapLegend', () => {
     expect(icons.every((icon) => icon.querySelector('text') === null && icon.textContent === '')).toBe(true)
     // One row: the name and the three chips share it, each chip its band's
     // hidden words and nothing else.
-    const row = screen.getByText('FIRMS').closest('div')!
-    expect(row.textContent).toBe('Fire activity (FIRMS)Under 12 hours12 to 24 hours24 to 48 hours')
+    const row = screen.getByText('Fire activity').closest('div')!
+    expect(row.textContent).toBe('Fire activityUnder 12 hours12 to 24 hours24 to 48 hours')
     const chips = icons.map((icon) => icon.parentElement!)
     for (const chip of chips) expect(chip.hasAttribute('title')).toBe(false)
   })
@@ -277,19 +273,15 @@ describe('MapLegend', () => {
     const text = container.textContent ?? ''
     expect(text.indexOf('Smoke')).toBeLessThan(text.indexOf('Area closures'))
     expect(text.indexOf('Area closures')).toBeLessThan(text.indexOf('Trail closures'))
-    expect(screen.getAllByRole('link', { name: 'USFS' })).toHaveLength(2)
   })
 
   // The slope angle shading (#799): one strip of its seven bands with the
-  // degrees each starts at inside it, as the metric key draws a scale, and
-  // the elevation's credit beside the name. First of the layers' sections,
-  // as its row is the first with a key in the menu.
-  it('keys the slope bands on one strip, credited to Mapterhorn', () => {
+  // degrees each starts at inside it, as the metric key draws a scale. First
+  // of the layers' sections, as its row is the first with a key in the menu.
+  it('keys the slope bands on one strip', () => {
     const { container } = render(<Legend {...BASE} overlays={{ ...NONE, showSlope: true, showSmoke: true }} />)
     const text = container.textContent ?? ''
-    expect(text).toContain('Slope angle (Mapterhorn)')
     expect(text.indexOf('Slope angle')).toBeLessThan(text.indexOf('Smoke'))
-    expect(screen.getByRole('link', { name: 'Mapterhorn' }).getAttribute('href')).toBe('https://mapterhorn.com/attribution')
     const strip = container.querySelector<HTMLElement>('[style*="grid-template-columns"]')!
     expect(strip.style.gridTemplateColumns).toBe('repeat(7, minmax(0px, 1fr))')
     expect(strip.style.backgroundImage).toContain('linear-gradient')
