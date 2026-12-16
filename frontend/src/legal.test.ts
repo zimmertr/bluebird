@@ -197,7 +197,7 @@ describe('the provider credits', () => {
   // map's attribution line, drawn in every mode, with or without a report.
   // It is added where the attribution control is built, not per layer.
   it('keep Open-Meteo beside the forecasts', () => {
-    expect(mapControls).toMatch(/href="https:\/\/open-meteo\.com\/"/)
+    expect(mapControls).toMatch(/creditLink\('https:\/\/open-meteo\.com\/'/)
     expect(mapControls).toMatch(/customAttribution: \[MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION\]/)
   })
 })

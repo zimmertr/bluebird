@@ -99,7 +99,7 @@ describe('fireDetailFor', () => {
 describe('mountWildfires', () => {
   it('adds the fill and the outline over it, and draws nothing until switched on', () => {
     const { stub } = setup()
-    expect(stub.stack).toEqual([WILDFIRE_FILL_LAYER, 'wildfire-outline', WILDFIRE_CREDIT_LAYER])
+    expect(stub.stack).toEqual([WILDFIRE_CREDIT_LAYER, WILDFIRE_FILL_LAYER, 'wildfire-outline'])
     expect(fetchWildfires).not.toHaveBeenCalled()
   })
 

@@ -104,12 +104,12 @@ describe('mountClosures', () => {
   it('stacks the area fill under its outline, under the fires', () => {
     const { stub } = setup('area')
     expect(stub.stack).toEqual([
+      'closure-area-credit',
       CLOSURE_AREA_FILL_LAYER,
       'closure-area-outline',
-      'closure-area-credit',
+      'wildfire-credit',
       WILDFIRE_FILL_LAYER,
       'wildfire-outline',
-      'wildfire-credit',
     ])
     expect(stub.paint[CLOSURE_AREA_FILL_LAYER]).toEqual({ 'fill-color': '#c026d3', 'fill-opacity': 0.2 })
     expect(fetchClosures).not.toHaveBeenCalled()
@@ -121,12 +121,12 @@ describe('mountClosures', () => {
   it('draws the trail kind as a dashed line under a dot per site, over the fires', () => {
     const { stub } = setup('trail')
     expect(stub.stack).toEqual([
+      'wildfire-credit',
       WILDFIRE_FILL_LAYER,
       'wildfire-outline',
-      'wildfire-credit',
+      'closure-trail-credit',
       CLOSURE_TRAIL_LINE_LAYER,
       CLOSURE_TRAIL_SITE_LAYER,
-      'closure-trail-credit',
     ])
     const added = stub.calls.filter((c) => c[0] === 'addSource').map((c) => c[1])
     expect(added).toContain(CLOSURE_SOURCES.trail)
