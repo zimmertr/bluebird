@@ -3753,13 +3753,11 @@ export const KIND_PILL = {
 } as const
 
 /**
- * An area's name, typed while the area is open for editing (record 0384):
- * the panel's text field across the section's width, over Done and Cancel in
- * the panel and over the draw bar's readout and buttons on a phone's map.
+ * An area's name, typed while its ring is drawn (record 0384): the panel's
+ * text field on the draw bar, a line of its own over the readout, Done and
+ * Cancel, at both widths (record 0455).
  */
-export const AREA_NAME_FIELD = `${FIELD} w-full px-2 py-1.5`
-/** The same field on a phone's draw bar, a line of its own over the readout, Done and Cancel. */
-export const DRAW_BAR_NAME = `${AREA_NAME_FIELD} basis-full`
+export const DRAW_BAR_NAME = `${FIELD} w-full px-2 py-1.5 basis-full`
 
 /**
  * A numeric field with the browser's spinner arrows suppressed.
