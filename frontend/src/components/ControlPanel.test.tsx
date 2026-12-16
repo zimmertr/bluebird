@@ -105,6 +105,7 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
     onCancelDrawing: noop,
     draftAreaKm2: null,
     onPointAtMapPois: noop,
+    onFocusSearch: noop,
     destinationTypes: ['peak'],
     setDestinationTypes: noop,
     includeUnnamedPeaks: false,
