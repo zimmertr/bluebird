@@ -2724,11 +2724,6 @@ describe('the map rows', () => {
     expect(m, `${prefix} in ${recipe}`).not.toBeNull()
     return Number(m![1]) * 4
   }
-  const px = (recipe: string, prefix: string): number => {
-    const m = recipe.match(new RegExp(`${prefix}-\\[(\\d+)px\\]`))
-    expect(m, `${prefix} in ${recipe}`).not.toBeNull()
-    return Number(m![1])
-  }
   const INSET = 12
   const ROW = step(MAP_ROWS.row, 'h')
   const GAP = step(MAP_ROWS.stack, 'gap')
