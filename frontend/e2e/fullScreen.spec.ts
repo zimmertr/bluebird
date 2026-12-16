@@ -82,9 +82,9 @@ test('a release short of the top falls back to the strip under the chips', async
   // goes that much lower.
   const below = grip.y - (await sheet.boundingBox())!.y
   await dragTo(page, grip, 120 + below)
-  // The cap leaves the rows and the scale's band, 152px of map.
+  // The cap leaves the rows and the scale's band, 146px of map.
   const top = async () => (await sheet.boundingBox())!.y
-  await expect.poll(top).toBeGreaterThan(146)
-  expect(await top()).toBeLessThan(159)
+  await expect.poll(top).toBeGreaterThan(140)
+  expect(await top()).toBeLessThan(153)
   await expect(analyze).toBeVisible()
 })

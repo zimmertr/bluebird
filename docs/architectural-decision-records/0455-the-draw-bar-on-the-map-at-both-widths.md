@@ -33,6 +33,7 @@ A phone draws an area with its Controls sheet shut, so its name, readout, Done a
 ## Consequences
 
 - One component draws the drawing's controls at both widths, and the section no longer takes the drawing's name, count, cap or handlers.
+- A full results sheet on a phone stops at 146px of map, where it was 152, and Chart and Table together need 521px of height, where they needed 527. A desk opens on Both from 773px of height, where it was 779.
 - `styles.test.ts` holds the rows' gaps, the menu's `mt-1.5` and the presses' reach to `CHIP_MENU_GAP_PX`, and `resultsSheet.test.ts` holds the rows' sums (82px at a desk, 98px on a phone) to it.
 - The linter's `style-map-rows` pins the rows' one glide to the element wearing `MAP_ROWS.chipColumn`, so a row added under the chips moves with them or fails the lint.
 - The linter's `style-draw-counter` pins the section's one `STATUS` colour, the note, and `style-draw-bar` pins the bar's, the size past the cap.

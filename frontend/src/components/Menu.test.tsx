@@ -111,7 +111,7 @@ describe('placement', () => {
   it('opens above a trigger with no room under it', async () => {
     const { user } = render(<Harness trigger={{ ...TRIGGER, top: VIEWPORT_H - 60 }} />)
     await user.click(trigger())
-    expect(card().style.bottom).toBe(`${60 + 4}px`)
+    expect(card().style.bottom).toBe(`${60 + CHIP_MENU_GAP_PX}px`)
     expect(card().style.top).toBe('')
     expect(card().dataset.side).toBe('above')
   })

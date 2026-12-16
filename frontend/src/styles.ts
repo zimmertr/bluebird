@@ -2958,11 +2958,11 @@ export const BOTTOM_SHEET = {
     `fixed inset-x-0 bottom-0 ${LAYER.popover} flex flex-col ` +
     `bg-panel border-t border-frame rounded-t-xl ${ELEVATION.overlay} focus:outline-none`,
   /**
-   * The most a menu sheet OPENS at, one inset under the chip row, so a long
+   * The most a menu sheet OPENS at, one inset under the chip row (98 + 12), so a long
    * list leaves the top of the map in view. Not the most it rises: once a
    * drag holds it, `ceiling` takes this one's place (record 0291).
    */
-  opening: 'max-h-[calc(100dvh-116px)]',
+  opening: 'max-h-[calc(100dvh-110px)]',
   /**
    * The same while the tutorial holds the sheet open: the tour's card stands
    * between the chip and the sheet (`sheetBetween` in `tour/place.ts`), so the

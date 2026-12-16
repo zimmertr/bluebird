@@ -5172,7 +5172,7 @@ describe('the panel frame', () => {
     expect(card).toEqual(
       expect.arrayContaining(['data-[state=closing]:absolute', 'data-[state=closing]:top-9', 'data-[state=closing]:left-0']),
     )
-    expect(MAP_ROWS.lead.split(/\s+/)).toEqual(expect.arrayContaining(['relative', 'gap-1']))
+    expect(MAP_ROWS.lead.split(/\s+/)).toEqual(expect.arrayContaining(['relative', 'gap-1.5']))
     expect(stepPx(MAP_ROWS.row, 'h') + stepPx(MAP_ROWS.lead, 'gap')).toBe(36)
     expect(MOTION.menu).toContain(`duration-${MENU_MS}`)
   })
