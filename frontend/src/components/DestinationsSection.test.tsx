@@ -151,7 +151,8 @@ describe('DestinationsSection', () => {
       const box = coordinates().closest(`[class="${DESTINATION_FIELD.frame}"]`)!
       expect(follows(screen.getByRole('heading', { name: 'Added' }), box)).toBe(true)
       expect(follows(box, screen.getByRole('heading', { name: 'Area' }))).toBe(true)
-      expect(within(box as HTMLElement).getByRole('heading', { level: 4 }).textContent).toBe('Coordinates')
+      // The box's last part, with no heading of its own (TJ, 2026-12-16).
+      expect(within(box as HTMLElement).queryByRole('heading')).toBeNull()
       await user.click(byArea())
       await user.click(byCoordinates())
       expect(parts()).toEqual(['Added'])
@@ -296,10 +297,27 @@ describe('DestinationsSection', () => {
       const { user } = render(<DestinationsSection {...props({ customCsv: '1,2', parsedCount: 1 })} />)
       await user.click(byCoordinates())
       expect(noBox()).toBe(true)
-      await user.click(screen.getByRole('button', { name: 'Coordinates 1' }))
+      await user.click(screen.getByRole('button', { name: '1, 2' }))
       expect(coordinates()).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Coordinates 1' })).toBeNull()
+      expect(screen.queryByRole('button', { name: '1, 2' })).toBeNull()
       expect(document.activeElement).toBe(byCoordinates())
+    })
+
+    // One row is that row, its name or else its pair, and more are their
+    // count after a colon, since a hundred rows cannot be a hundred chips
+    // (TJ, 2026-12-16).
+    it('names one row by its own name, and more by their count', async () => {
+      const setCustomCsv = vi.fn()
+      const { user, rerender } = render(<DestinationsSection {...props({ customCsv: '48.62334, -120.44232,foobar', parsedCount: 1, setCustomCsv })} />)
+      await user.click(byCoordinates())
+      expect(screen.getByRole('button', { name: 'foobar' })).toBeTruthy()
+      await user.click(screen.getByRole('button', { name: 'Remove foobar' }))
+      expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
+      rerender(<DestinationsSection {...props({ customCsv: '48.6,-120.4', parsedCount: 1 })} />)
+      expect(screen.getByRole('button', { name: '48.6, -120.4' })).toBeTruthy()
+      rerender(<DestinationsSection {...props({ customCsv: '48.6,-120.4\n47.1,-121.2', parsedCount: 2 })} />)
+      expect(screen.getByRole('button', { name: 'Coordinates: 2' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Remove Coordinates' })).toBeTruthy()
     })
 
     // Clear all stands beside Added once there are two chips, and takes every
@@ -637,9 +655,9 @@ describe('DestinationsSection', () => {
       expect(onPointAtMapPois).toHaveBeenLastCalledWith(false)
     })
 
-    // As at a desk, the box stands once it is asked for or holds rows, under
-    // what is added, with its own Clear all beside its name.
-    it('opens the coordinates box from its button, and clears it from its head', async () => {
+    // As at a desk, the box stands once it is asked for or holds rows, at the
+    // foot of what is added.
+    it('opens the coordinates box from its button, at the foot of what is added', async () => {
       const setCustomCsv = vi.fn()
       const { user, rerender } = render(phone({ setCustomCsv }))
       expect(noBox()).toBe(true)
@@ -649,10 +667,8 @@ describe('DestinationsSection', () => {
       rerender(phone({ ...added, setCustomCsv, customCsv: '1,2,Mine', parsedCount: 1 }))
       const heading = screen.getByRole('heading', { name: 'Added' })
       expect(follows(heading, coordinates())).toBe(true)
+      expect(coordinates().closest(`[class="${DESTINATION_ROWS.box}"]`)).toBeTruthy()
       expect(screen.getByText('1 destination parsed')).toBeTruthy()
-      await user.click(screen.getByRole('button', { name: 'Clear all coordinates' }))
-      expect(setCustomCsv).toHaveBeenLastCalledWith('')
-      expect(document.activeElement).toBe(coordinates())
     })
 
     it('draws the kinds as pills over real checkboxes, Unnamed peaks under them while Peaks is on', async () => {
@@ -720,8 +736,6 @@ describe('DestinationsSection', () => {
       await openBox(user)
       expect(coordinates()).toBeTruthy()
       expect(document.activeElement).toBe(byCoordinates())
-      // Nothing to clear yet.
-      expect(screen.queryByRole('button', { name: 'Clear all coordinates' })).toBeNull()
       expect(setCustomCsv).not.toHaveBeenCalled()
       expect(screen.queryByText(/parsed/)).toBeNull()
     })
@@ -784,17 +798,16 @@ describe('DestinationsSection', () => {
       )
     })
 
-    // Clear all empties the box and leaves it open under the keyboard;
-    // Coordinates is what closes it, the rows kept (TJ, 2026-12-16).
-    it('empties the box from Clear all, and closes it from Coordinates', async () => {
+    // Coordinates closes the box with its rows kept, and their chip's × is
+    // what empties it (TJ, 2026-12-16).
+    it('closes the box from Coordinates with the rows kept, and empties it from the chip', async () => {
       const setCustomCsv = vi.fn()
       const { user } = render(<DestinationsSection {...props({ customCsv: '1,2', parsedCount: 1, setCustomCsv })} />)
-      await user.click(screen.getByRole('button', { name: 'Clear all coordinates' }))
-      expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
-      expect(document.activeElement).toBe(coordinates())
       await user.click(byCoordinates())
       expect(noBox()).toBe(true)
-      expect(setCustomCsv).toHaveBeenCalledOnce()
+      expect(setCustomCsv).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Remove 1, 2' }))
+      expect(setCustomCsv).toHaveBeenCalledExactlyOnceWith('')
     })
   })
 })

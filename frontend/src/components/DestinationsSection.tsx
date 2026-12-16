@@ -259,6 +259,8 @@ export default function DestinationsSection({
 
   const chipCount = areas.length + presetLists.ids.length + places.length + (csvBlank ? 0 : 1)
   const nothingAdded = chipCount === 0
+  // The one row the box holds, which its chip shows in place of a count.
+  const onlyRow = parsedCount === 1 ? parseCustomCsv(customCsv)[0] : undefined
   // The empty box's hint stands until something is added or the reader's
   // coordinates open in the box.
   const showHint = nothingAdded && !coordinatesOpen
@@ -288,6 +290,8 @@ export default function DestinationsSection({
     quiet: string | null,
     onPress: (() => void) | null,
     onRemove: () => void,
+    // What the × is named for, where the label carries a mark of its own.
+    removes = label,
   ) => {
     const face = (
       <>
@@ -318,7 +322,7 @@ export default function DestinationsSection({
           ) : (
             <span className={DESTINATION_ROWS.face}>{words}</span>
           )}
-          <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className={`${ICON_DISMISS.button} ${CHIP.remove}`}>
+          <button type="button" aria-label={`Remove ${removes}`} onClick={onRemove} className={`${ICON_DISMISS.button} ${CHIP.remove}`}>
             <IconClose size={ICON_DISMISS.glyph} />
           </button>
         </div>
@@ -333,7 +337,7 @@ export default function DestinationsSection({
         ) : (
           <span className={DESTINATION_FIELD.text}>{face}</span>
         )}
-        <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className={`${ICON_DISMISS.button} ${CHIP.remove}`}>
+        <button type="button" aria-label={`Remove ${removes}`} onClick={onRemove} className={`${ICON_DISMISS.button} ${CHIP.remove}`}>
           <IconClose size={ICON_DISMISS.glyph} />
         </button>
       </span>
@@ -370,13 +374,23 @@ export default function DestinationsSection({
     ),
     // The reader's own rows as one thing while their box is shut, so a
     // closed box still says it is part of the analysis; open, the box stands
-    // in the chip's place (record 0451).
+    // in the chip's place (record 0451). One row reads as that row, its name
+    // or its pair, and more as their count after a colon, since a hundred
+    // pasted rows cannot be a hundred chips (TJ, 2026-12-16).
     ...(csvBlank || coordinatesOpen
       ? []
       : [
-          chip('coordinates', glyph(IconCoordinates), COORDINATES_LABEL, grouped(parsedCount), openCoordinates, () =>
-            setCustomCsv(''),
-          ),
+          onlyRow
+            ? chip('coordinates', glyph(IconCoordinates), onlyRow.name, null, openCoordinates, () => setCustomCsv(''))
+            : chip(
+                'coordinates',
+                glyph(IconCoordinates),
+                `${COORDINATES_LABEL}:`,
+                grouped(parsedCount),
+                openCoordinates,
+                () => setCustomCsv(''),
+                COORDINATES_LABEL,
+              ),
         ]),
   ]
 
@@ -450,27 +464,11 @@ export default function DestinationsSection({
 
   // The reader's coordinates, inside the Added box under everything else
   // added (TJ, 2026-12-16: "I really liked the previous custom coordinates
-  // design where it appended to the added box"), under their name and their
-  // own Clear all.
+  // design where it appended to the added box"), with nothing over them but
+  // the rule: the gutter and the format line say what the box is, and Added's
+  // Clear all and the chip's × empty it.
   const coordinatesBlock = coordinatesOpen && (
     <div className={phone ? DESTINATION_ROWS.coords : DESTINATION_FIELD.coords}>
-      <div className={phone ? DESTINATION_ROWS.coordsHead : DESTINATION_FIELD.coordsHead}>
-        <h4 className={TEXT.subheading}>{COORDINATES_LABEL}</h4>
-        {!csvBlank && (
-          <button
-            type="button"
-            // Named apart from the one over everything added.
-            aria-label={`Clear all ${COORDINATES_LABEL.toLowerCase()}`}
-            onClick={() => {
-              setCustomCsv('')
-              csvBoxRef.current?.focus()
-            }}
-            className={DESTINATION_PART.clear}
-          >
-            Clear all
-          </button>
-        )}
-      </div>
       <CoordinateBox
         inset
         ref={csvBoxRef}
@@ -678,7 +676,7 @@ export default function DestinationsSection({
         ...presetLists.ids.map((id) => presetListById(id)?.name ?? id),
         ...areas.map((_, i) => areaLabel(areaNames, i)),
         ...places.map((place) => place.label),
-        ...(csvBlank ? [] : [COORDINATES_LABEL]),
+        ...(csvBlank ? [] : [onlyRow?.name ?? COORDINATES_LABEL]),
       ]}
     >
       {ways}
