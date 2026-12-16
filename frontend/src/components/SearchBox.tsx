@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
+import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Place, SEARCH_LIMIT, type SearchView, parseCoordinates, searchPlaces } from '../utils/geocode'
 import { type PresetList, findLists } from '../utils/presetLists'
 import {
@@ -139,7 +139,10 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
   const expanded = focused || open
   const onExpandedRef = useRef(onExpandedChange)
   onExpandedRef.current = onExpandedChange
-  useEffect(() => {
+  // Before the frame is painted, so the controls button folds in the frame
+  // the caret first shows in: reported after it, the caret blinked where the
+  // field stood and then jumped left with it (TJ, 2026-12-16).
+  useLayoutEffect(() => {
     onExpandedRef.current?.(expanded)
   }, [expanded])
 

@@ -4,6 +4,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
+import { GLIDE_ATTR } from '../hooks/useGlide'
 import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_MS, MENU_TRIGGER } from '../styles'
 
 // The search has a suite of its own; what this one needs from it is the
@@ -221,6 +222,19 @@ describe('MapRows at a desk', () => {
     expect(screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })).toBe(folded)
     // What a phone's legend sheet gives way on.
     expect(onSearching.mock.calls).toEqual([[true], [false]])
+  })
+
+  // The chips and the draw bar under them are one column that glides as one
+  // when the card opens or shuts (TJ, 2026-12-16; record 0455): the glide is
+  // the column's, so nothing in it can stand still while the chips move.
+  it('glides the chips and the draw bar as one column', () => {
+    const card = () => <aside data-testid="card" />
+    render(rows({ desk: true, sidebarOpen: true, card, drawBar: <div data-testid="bar" /> }))
+    const column = screen.getByTestId('bar').parentElement!
+    expect(column.className).toBe(MAP_ROWS.chipColumn)
+    expect(column.hasAttribute(GLIDE_ATTR)).toBe(true)
+    expect(column.contains(screen.getByRole('button', { name: 'Legend' }))).toBe(true)
+    expect(document.querySelectorAll(`[${GLIDE_ATTR}]`)).toHaveLength(1)
   })
 
   // A desk's controls card stands under the search bar (record 0363, PR

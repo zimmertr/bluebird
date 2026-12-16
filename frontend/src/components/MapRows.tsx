@@ -109,8 +109,11 @@ export default function MapRows({
   // beside the card to under the bar at once, and the glide draws the chips
   // from the one place to the other. A shutting card stands out of the
   // column while it fades (`DESK_CARD.card`), so the row lands under the bar.
-  const chipsRef = useRef<HTMLDivElement>(null)
-  useGlide(chipsRef, cardOpen, MENU_MS)
+  // The glide is the column's, so the draw bar under the chips moves with
+  // them as one (TJ, 2026-12-16; record 0455), and whatever joins the column
+  // after it.
+  const columnRef = useRef<HTMLDivElement>(null)
+  useGlide(columnRef, cardOpen, MENU_MS)
 
   // Stands in for the Controls sheet's Done, or a control inside a desk's
   // card, so it takes the keyboard when that goes inert under it (#576).
@@ -211,8 +214,8 @@ export default function MapRows({
           the chips as it does over the card (`MAP_ROWS.row`), so a pick
           leaves Legend and Layers where they were (PR 1048, the maintainer,
           2026-12-10). */}
-      <div className={MAP_ROWS.chipColumn}>
-        <div ref={chipsRef} {...{ [GLIDE_ATTR]: '' }} data-map-overlay={card ? '' : undefined} className={underSheet ? `${MAP_ROWS.chips} ${MAP_ROWS.chipsUnderSheet}` : MAP_ROWS.chips}>
+      <div ref={columnRef} {...{ [GLIDE_ATTR]: '' }} className={MAP_ROWS.chipColumn}>
+        <div data-map-overlay={card ? '' : undefined} className={underSheet ? `${MAP_ROWS.chips} ${MAP_ROWS.chipsUnderSheet}` : MAP_ROWS.chips}>
           {/* Legend first, so its card, the one open by default, hangs over
               the map's left edge and covers less of it (TJ, 2026-10-18). */}
           {legend}

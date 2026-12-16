@@ -607,12 +607,22 @@ export const STYLES = [
   },
   {
     // The two rows: the pill, then the chips. A stacking context orders only its own children, so the layer
-    // is useless unless the stack itself wears it.
+    // is useless unless the stack itself wears it. The chips and whatever
+    // stands under them (the draw bar) are one column that moves as one: the
+    // one glide is the column's, so nothing in it can stand still while the
+    // chips slide (TJ, 2026-12-16; record 0455).
     name: 'style-map-rows',
     files: ['src/components/MapRows.tsx'],
     require: [
       { selector: role('MAP_ROWS') + '[property.name="stack"]', message: 'The rows stand in MAP_ROWS.stack.' },
       { selector: role('LAYER') + '[property.name="mapControls"]', message: 'The rows wear LAYER.mapControls.' },
+      {
+        selector: `JSXOpeningElement:has(${role('MAP_ROWS')}[property.name="chipColumn"]):has(${named('GLIDE_ATTR')})`,
+        count: 1,
+        message: 'The chip column glides as one: GLIDE_ATTR stands on the element wearing MAP_ROWS.chipColumn.',
+      },
+      { selector: `JSXOpeningElement:has(${named('GLIDE_ATTR')})`, count: 1, message: 'Glide one element in the rows: the chip column.' },
+      { selector: 'CallExpression[callee.name="useGlide"]', count: 1, message: 'The rows run one glide, the chip column\'s.' },
     ],
   },
   {
