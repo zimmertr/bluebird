@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   ACCENT,
+  TYPE_DESK,
+  TYPE_READ,
   DESTINATION_ADD,
   DESTINATION_FIELD,
   KIND_PILL,
@@ -245,6 +247,9 @@ const mapCss: string = readFileSync(new URL('./map.css', import.meta.url), 'utf8
 // The other stylesheet with a decision in it, read the same way and for the
 // same reason.
 const indexCss: string = readFileSync(new URL('./index.css', import.meta.url), 'utf8')
+// The micro step at a desk, read off its `@theme` token: `MICRO_SIZE` is the
+// token's class rather than a number, so a phone can step it (record 0459).
+const MICRO_PX = Number(indexCss.match(/--text-micro: ([\d.]+)rem;/)![1]) * 16
 
 // The theme layer (#706; record 0158). Every colour role names a semantic
 // token (`text-ink-mid`, `bg-panel`), and `index.css` gives each one two
@@ -407,7 +412,7 @@ const TRANSPORT_AXIS_W = (TRANSPORT_AXIS_ITEM.match(/(?:^|\s)((?:touch:)?min-w-\
   .map((c) => c.trim())
   .join(' ')
 
-const SIZE = /\btext-(?:xs|sm|base|lg|xl|2xl|3xl)\b|\btext-\[[^\]]+\]/g
+const SIZE = /(?<!-)\btext-(?:xs|sm|base|lg|xl|2xl|3xl|micro)\b|\btext-\[[^\]]+\]/g
 
 function sizes(classes: string): string[] {
   return classes.match(SIZE) ?? []
@@ -2211,6 +2216,9 @@ describe('every role', () => {
     // `MAP_EDGE.publish` because Tailwind cannot compile an interpolated class
     // and MapLibre's credit line has no call site. Components take `TEXT.micro`.
     MICRO_SIZE: 'binds the ramp step to the custom property map.css reads',
+    // The phone's reading sizes handed back, which `MENU_BROWSE.region`
+    // composes; this file holds it to `index.css`'s phone block.
+    TYPE_READ: 'holds the reading sizes to the stylesheet that sets them',
     // The three depths a surface may stand at (#687). Every surface composes
     // its step here, and a call site takes the finished surface; this file
     // asserts the steps are the three and that each surface wears its own.
@@ -2689,7 +2697,8 @@ describe('the map edge inset', () => {
   it('publishes the credit size from the ramp', () => {
     const published = MAP_EDGE.publish.match(/--map-credit-size:(\d+)px/)
     expect(published).not.toBeNull()
-    expect(MICRO_SIZE).toBe(`text-[${published![1]}px]`)
+    expect(MICRO_SIZE).toBe('text-micro')
+    expect(Number(published![1])).toBe(MICRO_PX)
   })
 
   // The library's top-right stack takes the map's inset through `map.css`,
@@ -4048,8 +4057,56 @@ describe('the tutorial', () => {
 
 // #687's design-system pass: one floor for text that is read, one for text
 // that is pressed, one named exception under them, and three depths.
+// A phone reads a step larger (record 0459): `index.css` raises the ramp's
+// tokens under 64rem and puts the desk's back on every native control, and two
+// roles spell the same numbers as classes, `TYPE_DESK` for the map's rows and
+// the results sheet, `TYPE_READ` for a button that is a row to read. Tailwind
+// cannot build a class from a variable, so the numbers are written twice, and
+// this is where the two spellings are held to one.
+describe('the phone reading step', () => {
+  const block = indexCss.match(/@layer base \{\s*@media \(width < 64rem\) \{([\s\S]*?)\n {2}\}\n\}/)
+  const rule = (selector: RegExp) => {
+    const body = block![1].match(selector)![1]
+    return Object.fromEntries([...body.matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]))
+  }
+  const classes = (role: string, prefix = '') =>
+    Object.fromEntries(
+      [...role.matchAll(new RegExp(String.raw`(?:^|\s)${prefix}\[(--[\w-]+):([^\]]+)\]`, 'g'))].map((m) => [m[1], m[2]]),
+    )
+  const phone = () => rule(/:root \{([^}]*)\}/)
+  const desk = () => rule(/textarea \{([^}]*)\}/)
+
+  it('raises 12px to 14px, the notes to 12px and 14px to 16px', () => {
+    expect(block).not.toBeNull()
+    expect(phone()).toEqual({
+      '--text-xs': '0.875rem',
+      '--text-xs--line-height': '1.25rem',
+      '--text-sm': '1rem',
+      '--text-sm--line-height': '1.5rem',
+      '--text-micro': '0.75rem',
+    })
+  })
+
+  it('keeps every native control at the desk sizes', () => {
+    expect(block![1]).toMatch(/button,\s*input,\s*select,\s*textarea \{/)
+    expect(desk()).toEqual(classes(TYPE_DESK))
+    expect(desk()['--text-micro']).toBe(`${MICRO_PX / 16}rem`)
+  })
+
+  it('hands a reading row the phone sizes back', () => {
+    expect(classes(TYPE_READ, 'max-lg:')).toEqual(phone())
+    expect(MENU_BROWSE.region).toContain(TYPE_READ)
+  })
+
+  it('keeps the map rows, the sheet heads and the results sheet at the desk sizes', () => {
+    expect(MAP_ROWS.stack).toContain(TYPE_DESK)
+    expect(BOTTOM_SHEET.head).toContain(TYPE_DESK)
+    expect(CONTROLS_SHEET.head).toBe(BOTTOM_SHEET.head)
+  })
+})
+
 describe('the type floor', () => {
-  const px = (cls: string) => Number(cls.match(/^text-\[(\d+)px\]$/)?.[1] ?? NaN)
+  const px = (cls: string) => (cls === MICRO_SIZE ? MICRO_PX : Number(cls.match(/^text-\[(\d+)px\]$/)?.[1] ?? NaN))
   // Every class string a role carries, objects opened up.
   const recipes = Object.values(STYLES).flatMap((v) =>
     typeof v === 'string' ? [v] : Object.values(v as Record<string, unknown>).filter((x): x is string => typeof x === 'string'),

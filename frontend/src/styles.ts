@@ -80,7 +80,7 @@
  * Re-measured at 11px: the calendar's weekday row, the player's marks and
  * the model picker's reach column (record 0131).
  */
-export const MICRO_SIZE = 'text-[11px]'
+export const MICRO_SIZE = 'text-micro'
 const MICRO = `${MICRO_SIZE} text-ink-mid`
 
 /**
@@ -105,6 +105,24 @@ const GLYPH_SIZE = 'text-[10px]'
  * as with MICRO above, a call site cannot dim it back. (#165)
  */
 const CAPTION = 'text-xs text-ink-soft'
+
+/**
+ * The desk's sizes kept on a phone (record 0459), where everything else reads
+ * a step larger (`index.css`): on the map's rows, whose controls were sized
+ * for a phone already (record 0447), and on the results sheet, whose table
+ * would only grow wider. Every native control keeps them by `index.css`'s own
+ * rule. The same numbers as that rule, which `styles.test.ts` holds.
+ */
+export const TYPE_DESK =
+  '[--text-xs:0.75rem] [--text-xs--line-height:1rem] [--text-sm:0.875rem] [--text-sm--line-height:1.25rem] [--text-micro:0.6875rem]'
+
+/**
+ * A phone's reading sizes handed back to a button that is a row to read
+ * rather than a control (record 0459): a list's region heading, among list
+ * rows that read a step larger.
+ */
+export const TYPE_READ =
+  'max-lg:[--text-xs:0.875rem] max-lg:[--text-xs--line-height:1.25rem] max-lg:[--text-sm:1rem] max-lg:[--text-sm--line-height:1.5rem] max-lg:[--text-micro:0.75rem]'
 
 /** The compact tier: panel, table, map chrome, chart. */
 export const TEXT = {
@@ -1997,7 +2015,8 @@ export const MAP_ROWS = {
     `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-1.5 pointer-events-none ` +
     '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
     '[--map-chip:calc((var(--map-row)_-_6px)/2)] ' +
-    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)]',
+    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)] ' +
+    TYPE_DESK,
   /**
    * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
    * new window or model never moves the field beside it. Not while the
@@ -2990,7 +3009,7 @@ export const BOTTOM_SHEET = {
    * browser's own pan, which Chrome and Firefox on Android read at the page's
    * top as a pull to refresh (record 0291).
    */
-  head: 'flex flex-shrink-0 touch-none items-center gap-2 px-4 [&>button]:mb-1.5',
+  head: `flex flex-shrink-0 touch-none items-center gap-2 px-4 [&>button]:mb-1.5 ${TYPE_DESK}`,
   /** The sheet's name, a tab's height and type, as a page's title is (`SHEET_PAGE.back`). */
   title: 'flex h-11 items-center pb-1.5 text-sm font-bold text-ink-strong',
   done: `${CONTROL_SIZE} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
@@ -4063,7 +4082,7 @@ export const MENU_BROWSE = {
   field: `${FIELD_LOOK} ${TAP.height} flex items-center gap-2 pl-2 has-[input[type=text]:focus]:border-mark`,
   input: 'w-full min-w-0 bg-transparent py-[5px] pr-2 placeholder-ink-soft focus:outline-none',
   heading: `${MENU.heading} px-1.5 pt-1 pb-0.5`,
-  region: `${TEXT.control} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left font-semibold`,
+  region: `${TEXT.control} ${TYPE_READ} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left font-semibold`,
   fold: 'flex-shrink-0 text-ink-soft',
   count: `${TEXT.caption} flex-shrink-0 tabular-nums`,
   nest: 'pl-2',

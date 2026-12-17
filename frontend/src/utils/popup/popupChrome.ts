@@ -24,7 +24,7 @@
 // the popup bodies that compose it, because a string module is unit-testable
 // without pulling maplibre-gl into a node test.
 import { chevronMarkup, externalLinkMarkup, gripMarkup, infoMarkup } from '../../iconPaths'
-import { BUTTON_ACCENT, CARD, CARD_ACTION, CARD_BODY_END, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, INFO_BUTTON, TEXT } from '../../styles'
+import { BUTTON_ACCENT, CARD, CARD_ACTION, CARD_BODY_END, CARD_RESIZE, CARD_SECTION, CARD_TITLE_ROW, INFO_BUTTON, TEXT, TYPE_DESK } from '../../styles'
 import { AGGREGATE } from '../../metrics'
 import type { PopupGrid, PopupGridCell } from './popupRows'
 import { clamp, isFiniteNumber } from '../numbers'
@@ -1330,7 +1330,9 @@ export function popupCard({ title, link = null, meta = '', body = '', action = '
   // The head band (`CARD.head`), its corners the card's; a card with no body
   // is its band alone, every corner rounded and nothing under it to rule off.
   const head = body ? CARD.head : CARD.headAlone
-  return `<div style="${POPUP_LEADING};position:relative;min-width:${POPUP_MIN_WIDTH_PX}px">
+  // The desk's sizes on a phone too (record 0459): a card's grid is the
+  // results table's numbers in small, and its widths were measured at them.
+  return `<div class="${TYPE_DESK}" style="${POPUP_LEADING};position:relative;min-width:${POPUP_MIN_WIDTH_PX}px">
     <div class="${head} pl-4 @max-[412px]:pl-2.5 pb-2" style="padding-top:${CLOSE_INSET};padding-right:var(--popup-close-lane, 2rem)">
       <div class="${CARD_TITLE_ROW}" style="${TITLE_ROW}"><strong style="${TITLE_TEXT}">${title}</strong>${link ? linkIcon(link) : ''}${button}</div>
       ${meta}
