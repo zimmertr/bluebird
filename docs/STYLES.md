@@ -668,6 +668,20 @@ and the chart's ticks, which take the step as `CHART_TICK_PX` and still fit the
 time, so a dialog heading and the panel's name are one size.
 Record: [0131](architectural-decision-records/0131-type-scale-floor-and-elevation-scale.md)
 
+A phone reads a step larger. Under 1024px `index.css` raises the ramp's
+tokens, so 12px text reads 14px, the micro step 12px and 14px text 16px, the
+map's words since record 0447. Every role follows, and no call site spells a
+phone size, which is why `MICRO_SIZE` is the `--text-micro` token's class
+rather than an arbitrary 11px. What a reader presses or types in keeps a desk's
+sizes: the same block puts them back on every button, input, select and
+textarea, so no control's width moves. `TYPE_DESK` keeps a desk's sizes where
+a phone should not grow: the map's rows, a phone sheet's title row, the results
+sheet and the marker card. `TYPE_READ` hands the reading sizes back to a button
+that is a row to read, a list's region heading. The map's credits and scale keep
+11px through `MAP_EDGE.publish`. `styles.test.ts` holds the stylesheet's numbers
+and the two roles to one set.
+Record: [0459](architectural-decision-records/0459-a-phone-reads-a-step-larger.md)
+
 ### The elevation scale
 
 Every shadow is one of three steps of `ELEVATION` (#687). The audit found five
