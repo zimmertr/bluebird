@@ -12,7 +12,11 @@ interface Props {
   onOpenChange: (open: boolean) => void
   /** The (i) that opened it, which the card stands under and the keyboard goes back to. */
   triggerRef: RefObject<HTMLElement | null>
-  /** A phone (#696): the explanation is a bottom sheet headed by the score's name, as Messages is. */
+  /**
+   * A phone (#696): the explanation is a bottom sheet headed by the score's
+   * name, as Messages is, and a sheet of its own over the Controls sheet
+   * too, so it reads the same from Metrics as from a marker card (record 0457).
+   */
   sheet?: boolean
 }
 
@@ -44,7 +48,7 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
       box={box}
       popoverRef={popoverRef}
       closing={closing}
-      sheet={sheet ? { heading: SCORE_NOUN, onClose: () => onOpenChange(false) } : undefined}
+      sheet={sheet ? { heading: SCORE_NOUN, onClose: () => onOpenChange(false), alone: true } : undefined}
     >
       {sheet ? (
         <div className={SCORE_INFO_CARD.sheet}>

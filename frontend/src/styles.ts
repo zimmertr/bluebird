@@ -245,7 +245,9 @@ export const SCORE_INFO_CARD = {
   card: 'w-72 max-w-full overflow-hidden rounded-[inherit]',
   head: `${CARD_HEAD_BAND} flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5`,
   body: 'flex flex-col gap-2 p-3',
-  sheet: 'flex flex-col gap-2 w-full px-2',
+  // A step under the sheet's head, so the first line stands clear of the
+  // band rather than under it (TJ, 2026-12-16).
+  sheet: 'flex flex-col gap-2 w-full px-2 pt-4',
 } as const
 
 /**

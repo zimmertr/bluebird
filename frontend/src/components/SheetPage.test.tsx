@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import BottomSheet, { type KeptSheet } from './BottomSheet'
 import { MenuSelect } from './Menu'
+import { ScoreInfoButton } from './ScoreInfo'
 import { render } from '../testSupport/render'
 import { SHEET_PAGE } from '../styles'
 
@@ -67,5 +68,20 @@ describe('SheetPage', () => {
     await user.click(field('NOAA GFS'))
     rerender(<Controls open={false} />)
     expect(screen.queryByRole('dialog', { name: 'Model', hidden: true })).toBeNull()
+  })
+
+  // The score's explanation opens from Metrics and from a marker card, where
+  // no sheet stands, so it is a sheet of its own in both (record 0457).
+  it("opens the score's explanation as a sheet of its own over the Controls sheet", async () => {
+    const { user } = render(
+      <BottomSheet heading="Controls" onClose={() => {}} kept={KEPT}>
+        <ScoreInfoButton sheet />
+      </BottomSheet>,
+    )
+    await user.click(screen.getByRole('button', { name: /Bluebird score/, hidden: true }))
+    const sheet = screen.getByRole('dialog', { name: 'Bluebird score' })
+    expect(screen.getByRole('dialog', { name: 'Controls', hidden: true }).contains(sheet)).toBe(false)
+    expect(sheet.className).not.toBe(SHEET_PAGE.page)
+    expect(within(sheet).queryByRole('button', { name: 'Bluebird score' })).toBeNull()
   })
 })

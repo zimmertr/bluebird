@@ -34,7 +34,18 @@ interface Props {
    * closed by the sheet's own ways out. A caller with a sheet hands its
    * popover hook a closed menu, so `box` is null.
    */
-  sheet?: { heading: string; onClose: () => void; tourAnchor?: string }
+  sheet?: {
+    heading: string
+    onClose: () => void
+    tourAnchor?: string
+    /**
+     * A sheet of its own even inside the Controls sheet, for a menu that also
+     * opens where no sheet stands, so it is one sheet wherever it opens: the
+     * score's explanation, from Metrics and from a marker card (TJ,
+     * 2026-12-16; record 0457).
+     */
+    alone?: boolean
+  }
   children: ReactNode
 }
 
@@ -62,7 +73,7 @@ interface Props {
  */
 export default function Menu({ box, popoverRef, closing, sheet, children }: Props) {
   const pages = useContext(SheetPagesContext)
-  if (sheet && pages) {
+  if (sheet && pages && !sheet.alone) {
     return (
       <SheetPage pages={pages} heading={sheet.heading} onBack={sheet.onClose}>
         {children}
