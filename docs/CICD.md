@@ -339,6 +339,15 @@ like the case under [Finishing a failed release](#finishing-a-failed-release),
 and the weekly scan, which reads the Latest release, keeps scanning the
 version production runs.
 
+When the fix is published for one platform and not the other, no release can
+pass until the slower one catches up, because every build of that half takes
+the same unfixed package. The maintainer can then let the finding through for
+a while: an entry in `.trivyignore` at the repository root, with an `exp:` date
+and a comment saying why. All three scans run from a checkout of this
+repository, so Trivy reads that file in each of them; after the date it reports
+the finding again. The entry ships as its own merge, which releases, and comes
+out once the scan no longer needs it. Record: [0460](architectural-decision-records/0460-a-dated-trivy-ignore-while-one-platform-lags.md)
+
 The job is newer than the [release path](#the-release-path) measurements
 below, and adds its time to every release and to the merge-to-live path.
 `release.yml` can only run as a real release, so the first release after the
