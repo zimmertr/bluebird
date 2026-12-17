@@ -17,7 +17,6 @@ import { type AutoAnalyzeStep, autoAnalyzeStep } from '../utils/analysis/analyze
 import { ForecastSelection } from '../utils/calendar/calendar'
 import { type ForecastModelOption } from '../hooks/useCapabilities'
 import { logoUrl } from '../logo'
-import type { ChartMetric, ChartMetrics } from '../utils/chart/chartData'
 import type { TripHours } from '../utils/score/windowScore'
 
 // The panel's frame: the header, the three sections and the footer, and the
@@ -110,10 +109,6 @@ interface Props {
   tab?: PanelSectionId
   // Whether a phone's sheet is up (`ForecastCalendar.sheetUp`).
   sheetUp?: boolean
-  // The results chart's panels, which each Metrics row's chart toggle draws
-  // or takes away (record 0290; `useChartMetrics`).
-  charted: ChartMetrics
-  onChart: (keys: readonly ChartMetric[], on: boolean) => void
   // A desk's card (record 0363). Absent on a phone, and where the panel is
   // drawn whole with no card around it.
   card?: PanelCard
@@ -157,8 +152,6 @@ export default function ControlPanel({
   phone = false,
   tab,
   sheetUp,
-  charted,
-  onChart,
   card,
 }: Props) {
   // A line pasted twice is one destination, and the count says so (#579).
@@ -291,8 +284,6 @@ export default function ControlPanel({
           maxLimit={maxLimit}
           unanswered={unanswered}
           phone={phone}
-          charted={charted}
-          onChart={onChart}
           fold={fold('metrics')}
           shown={shown('metrics')}
         />

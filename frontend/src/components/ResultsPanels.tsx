@@ -9,6 +9,7 @@ import type { TableView } from '../hooks/useTableView'
 import type { PendingDestination } from '../utils/customList'
 import type { TimelineAxis } from '../utils/timeline'
 import type { ChartTour } from '../tour/useTour'
+import { rankedChartMetric } from '../utils/chart/chartData'
 import ModelCompare from './ModelCompare'
 import ResizeGrip from './ResizeGrip'
 import ResultsTable from './ResultsTable'
@@ -204,6 +205,8 @@ export default function ResultsPanels({
   // Over the tutorial's demonstration the chart draws the tour's own panels
   // (#850): temperature, and on the Panels card and the two after it the
   // three beside it, each list one identity from `useTour`.
+  // The ranking's chart, held on its panel (record 0461).
+  const rankedChart = rankedChartMetric(sortBy, byScore)
   const tourMetrics = chartTour.metrics
   const {
     tableRows,
@@ -327,6 +330,7 @@ export default function ResultsPanels({
                         onPick={chartMetrics.pick}
                         onAdd={chartMetrics.add}
                         onRemove={chartMetrics.remove}
+                        held={tourMetrics ? undefined : rankedChart}
                         onMove={chartMetrics.move}
                         layout={tourMetrics ? null : chartMetrics.layout}
                         layoutMenuOpen={chartTour.layoutOpen}

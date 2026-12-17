@@ -44,7 +44,6 @@ import {
   ICON,
   METRICS_GRID,
   METRIC_BOX_W,
-  METRIC_CHART,
   METRIC_HEAD_GAP,
   ICON_ACTION,
   ICON_DISMISS,
@@ -1444,8 +1443,7 @@ describe('shared recipes', () => {
 
   // The metric row is the panel's widest, and the label pays for everything
   // else in it: radio (14px) + label gap (10px) + the grid's three gap-1.5
-  // gaps (18px) + the dropdown + two boxes + the chart toggle (record 0290)
-  // must leave `Freezing level` its measured width at text-xs, inside the
+  // gaps (18px) + the dropdown + two boxes must leave `Freezing level` its measured width at text-xs, inside the
   // panel's measured 327px of content.
   // The old Ranking row budgeted for "Precipitation" (72px) and shipped
   // `Freezing le…` when the longer noun arrived, so the noun is named here.
@@ -1467,13 +1465,11 @@ describe('shared recipes', () => {
     // (measured 2026-10-13; the browser's own bar was 15px).
     const SHARED_BAR_PX = 10
     expect(CONTROLS_SHEET.body).toContain('[scrollbar-gutter:stable]')
-    // The chart toggle: its own width at a desk, its touch floor on a phone.
-    const toggleDeskPx = Number(METRIC_CHART.toggle.match(/(?:^|\s)w-\[(\d+)px\]/)![1])
-    const toggleTouchPx = (Number(METRIC_CHART.toggle.match(/touch:min-w-(\d+)/)![1]) / 4) * 16
-    const labelAt = (contentPx: number, barPx: number, togglePx: number) =>
-      contentPx - barPx - 14 - 10 - 3 * gapPx - dropdownPx - 2 * boxPx - togglePx
+    // No chart button stands in the row since record 0461.
+    const labelAt = (contentPx: number, barPx: number, menuPx: number) =>
+      contentPx - barPx - 14 - 10 - 3 * gapPx - menuPx - 2 * boxPx
 
-    expect(labelAt(327, SHARED_BAR_PX, toggleDeskPx)).toBeGreaterThanOrEqual(FREEZING_LEVEL_PX)
+    expect(labelAt(327, SHARED_BAR_PX, dropdownPx)).toBeGreaterThanOrEqual(FREEZING_LEVEL_PX)
     // A phone's Controls sheet (#586): at 360x780 with touch emulated and a
     // date range picked, the Metrics grid measured 328px wide and its scroller
     // reserved nothing for a bar, because a phone draws overlay scroll bars
@@ -1481,7 +1477,6 @@ describe('shared recipes', () => {
     // budget; it is pinned so a future sheet gutter or a longer noun fails here
     // too.
     const PHONE_CONTENT_PX = 328
-    expect(labelAt(PHONE_CONTENT_PX, 0, toggleTouchPx)).toBeGreaterThanOrEqual(FREEZING_LEVEL_PX)
     // The dropdown's floor: `Total`, its widest word, 27.54px at text-xs in
     // production (Chrome on macOS, 2026-11-12) and 27.63px in Inter (record 0304), 2026-11-16,
     // beside the field's 8px left
@@ -1491,17 +1486,9 @@ describe('shared recipes', () => {
     // On a phone the word reads 14px (record 0459), so the dropdown widens there.
     const phoneDropdownPx = Number(SELECT_W_AGGREGATE.match(/max-lg:w-\[(\d+(?:\.\d+)?)rem\]/)![1]) * 16
     expect(phoneDropdownPx - 8 - selectArrowPx() - 2).toBeGreaterThanOrEqual((TOTAL_PX * 14) / 12)
-  })
-
-  // A Metrics row's chart toggle (record 0290) wears the Search by list
-  // menu's two marks, and stands on the panel rather than a card, so its
-  // glyph's 3:1 (1.4.11) is measured there, at rest and lit.
-  it('draws the chart toggle past 3:1 on the panel, at rest and lit', () => {
-    expect(METRIC_CHART.off).toBe(ICON_ACTION)
-    expect(METRIC_CHART.on).toBe(ACCENT.text)
-    expect(() => token(METRIC_CHART.toggle, 'text')).toThrow()
-    expect([ratio(dark('ink-faint'), dark('panel')), ratio(light('ink-faint'), light('panel'))]).toEqual([3.07, 4.32])
-    expect([ratio(dark('accent-ink'), dark('panel')), ratio(light('accent-ink'), light('panel'))]).toEqual([6.71, 5.74])
+    // And `Freezing level` at 14px keeps one line on a 360px phone beside it.
+    // Only Bluebird score, with its (i), takes a second line there (record 0461).
+    expect(labelAt(PHONE_CONTENT_PX, 0, phoneDropdownPx)).toBeGreaterThanOrEqual((FREEZING_LEVEL_PX * 14) / 12)
   })
 
   // The Metrics direction segment is the section's one control that is not a

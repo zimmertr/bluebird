@@ -1,6 +1,6 @@
 # 0400. The ranked metric's chart leads and is held
 
-- Status: Accepted; amends [0390](0390-a-chart-always-keeps-one-panel.md) and [0365](0365-the-score-is-a-metrics-row-and-no-chart-is-forced.md) (the ranking holds the first slot again). Superseded in part by [0439](0439-the-ranked-chart-is-the-readers-too.md) (the chart still leads, and is no longer held)
+- Status: Accepted; amends [0390](0390-a-chart-always-keeps-one-panel.md) and [0365](0365-the-score-is-a-metrics-row-and-no-chart-is-forced.md) (the ranking holds the first slot again). Superseded in part by [0439](0439-the-ranked-chart-is-the-readers-too.md) (the chart still leads, and is no longer held); the hold restored by [0461](0461-the-ranked-chart-is-held-and-metrics-rows-draw-no-chart.md)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, round four item 18
 - Issues and PRs: PR #1048

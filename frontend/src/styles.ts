@@ -2523,49 +2523,22 @@ export const SEGMENT_FILL = `flex w-full ${RADIUS.control} overflow-hidden ${REC
  * 4rem (64px) is a budget, not a taste. The row it sits in is the Metrics
  * grid's (#341): panel content is 327px, and a metric row spends 14px on the
  * radio, 10px on its label gap, 18px on its three gap-1.5 grid gaps, this
- * width on the dropdown and two `METRIC_BOX_W` boxes, and `METRIC_CHART`'s
- * 18px toggle, leaving the label what is left — and its longest noun,
- * `Freezing level`, is measured at text-xs in `styles.test.ts`, which pins
- * the sum. The dropdown's own floor is its content: the widest aggregate
- * word, `Total`, measures 27.54px, plus the field's 8px left padding, the
- * 24px the TRIGGER_FIELD recipe reserves for its arrow and its 2px of border
- * — 61.54px (measured in production on 2026-11-12). It was 72px, with 12px of
- * slack, until the chart toggle took 18px of the label's room (record 0290):
- * 64px leaves `Total` 2.46px and the label 3px, so neither truncates. Re-measure
- * both sums before changing this, the box width, the grid gap, the toggle, or
- * the nouns.
+ * width on the dropdown and two `METRIC_BOX_W` boxes, leaving the label what
+ * is left — and its longest noun, `Freezing level`, is measured at text-xs in
+ * `styles.test.ts`, which pins the sum. The dropdown's own floor is its
+ * content: the widest aggregate word, `Total`, measures 27.54px, plus the
+ * field's 8px left padding, the 24px the TRIGGER_FIELD recipe reserves for
+ * its arrow and its 2px of border — 61.54px (measured in production on 2026-11-12). It was 72px, with 12px of
+ * slack, until a chart toggle took 18px of the label's room (record 0290).
+ * The toggle went in record 0461 and 64px stayed: it leaves `Total` 2.46px,
+ * and the label about 21px over its longest noun. Re-measure both sums before
+ * changing this, the box width, the grid gap, or the nouns.
  *
  * 68px on a phone, where the word reads 14px (record 0459): `Total` is then
  * 32.2px, and with the same 34px of padding, arrow and border it needs 66.2px,
  * which 64px cut short on the preview of #1090.
  */
 export const SELECT_W_AGGREGATE = 'w-[4rem] max-lg:w-[4.25rem]'
-
-/**
- * A Metrics row's chart toggle (record 0290): the chart glyph after the
- * metric's name, which draws that metric as a panel of the results chart or
- * takes it away. The first panel's is lit and takes no press, because the
- * chart keeps that slot for the ranking.
- *
- * - `toggle`: the box. 18px wide (a 16px glyph and 1px either side), as tall
- *   as its row, which is what the label budget beside `SELECT_W_AGGREGATE`
- *   can give it at a desk: `Freezing level` leaves 21px. 28px under a finger,
- *   where a phone's Controls sheet has 32px to spare; the WCAG 2.2 floor is
- *   24 and the row's other targets are 32 tall, not wide.
- * - `off` and `on`: `MENU_BROWSE`'s two marks, the faint glyph that lights in
- *   the accent under the pointer and the accent a drawn metric's glyph holds.
- *   The pressed glyph also fills under its line (`IconChart`'s `filled`), so
- *   the state is a shape as well as a colour, the way a starred list's star
- *   fills. On the panel the faint glyph is 3.07:1 dark and 4.32:1 light, and
- *   the accent 6.71:1 and 5.74:1 (computed from the tokens, 2026-11-12).
- */
-export const METRIC_CHART = {
-  toggle:
-    `${FOCUS_RING} ${DISABLED} flex w-[18px] flex-shrink-0 cursor-pointer items-center justify-center ` +
-    `self-stretch ${RADIUS.control} touch:min-w-7 transition-colors aria-disabled:cursor-default`,
-  off: ICON_ACTION,
-  on: ACCENT.text,
-} as const
 
 /**
  * A segmented control OUTSIDE the panel's column, sized by its content.
