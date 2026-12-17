@@ -5,12 +5,12 @@ import type { ClosureProximityStatus, ClosureWarning } from './closureProximity'
 import { normalizeWindow } from './forecastWindow'
 import type { ModelEnd } from './model/modelCompare'
 import { buildResultsCsv, csvFilename } from './results/resultsCsv'
-import { type ColDef, withModelColumn } from './tableColumns'
+import { type ColDef, withModelColumn, withScoreColumn } from './tableColumns'
 
 export interface ReportCsvInputs {
   /** The table's rows, in the order on screen. */
   rows: readonly DestinationResult[]
-  /** Every column a window can carry, before the Model column. */
+  /** Every column a window can carry, before the Model column and the score's two. */
   columns: readonly ColDef[]
   /** The wildfire check: where it stands, what it found, and what it could not cover. */
   fireStatus: FireProximityStatus
@@ -54,8 +54,9 @@ export function reportCsv({
     // Every column, in the standard order, whatever the table shows or the
     // reader dragged: a file is read by scripts, so its header is the same
     // every time. Model too, reading the analysis's own model when nothing is
-    // compared.
-    withModelColumn(columns, true),
+    // compared, and the score with its best window after the name, which the
+    // file left out because the table adds the two by itself.
+    withScoreColumn(withModelColumn(columns, true), true),
     // A check that has not answered writes N/A in every row rather than a
     // blank, which would read as checked and clear.
     fireStatus === 'ready' ? fireWarnings : null,

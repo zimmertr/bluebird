@@ -10,7 +10,7 @@ import type { Page } from '@playwright/test'
 const CARD_PX = 392
 const MAP_INSET_PX = 12
 // The search row over the card and the gap under it (PR 1048).
-const SEARCH_ROW_PX = 32 + 12
+const SEARCH_ROW_PX = 32 + 6
 
 // Every frame for `ms` after a press, read in the frame: the panel's right
 // edge, the map column's left edge and width, the results' top, and the
@@ -66,13 +66,13 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const card = page.locator('aside')
 
   // Open: the search bar stands one inset in from the map's top left at the
-  // card's 392px, and the card hangs 4px under it, as a chip's card hangs
+  // card's 392px, and the card hangs 6px under it, as a chip's card hangs
   // under its chip (PR 1048; record 0389).
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
   const bar = (await page.getByRole('combobox', { name: 'Search for a place' }).locator('..').boundingBox())!
   expect({ x: bar.x, y: bar.y, width: bar.width }).toEqual({ x: MAP_INSET_PX, y: MAP_INSET_PX, width: CARD_PX })
   const open = (await card.boundingBox())!
-  expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: bar.y + bar.height + 4 })
+  expect({ x: open.x, y: open.y }).toEqual({ x: MAP_INSET_PX, y: bar.y + bar.height + 6 })
 
   // The lit button is exactly the bar's height at a browser's zoom too, where
   // a border and a margin of 1px are not the same length (record 0426).
@@ -138,7 +138,7 @@ test('the card opens each section on its own, and a collapsed one says what it i
   await expect(head('Metrics')).toHaveAttribute('aria-expanded', 'false')
   // By the name a reader hears: a folded line keeps a hidden copy of itself
   // to measure whether it fits.
-  await expect(head('Metrics')).toHaveAccessibleName('Metrics: Highest Bluebird score')
+  await expect(head('Metrics')).toHaveAccessibleName('Metrics: Highest Current Bluebird score')
 
   // Opening Metrics leaves the other two open.
   await head('Metrics').click()
@@ -146,16 +146,18 @@ test('the card opens each section on its own, and a collapsed one says what it i
   await expect(head('Destinations')).toHaveAttribute('aria-expanded', 'true')
   await expect(head('Forecast')).toHaveAttribute('aria-expanded', 'true')
 
-  await head('Destinations').click()
+  // The lower one first, here and below: a heading rides along with the
+  // section over it, and a press on it while it moves can land beside it.
   await head('Forecast').click()
+  await head('Destinations').click()
   await expect(head('Destinations')).toHaveAccessibleName('Destinations: None yet')
   await expect(head('Forecast')).toHaveAccessibleName('Forecast: Current · NOAA GFS')
   await expect(page.locator('aside').getByRole('button', { name: /^Search by area/ })).toBeHidden()
 
   // With all three open the card scrolls inside itself, never taller than the
   // map less an inset over and under it.
-  await head('Destinations').click()
   await head('Forecast').click()
+  await head('Destinations').click()
   const card = (await page.locator('aside').boundingBox())!
   const map = (await page.locator('main > div').first().boundingBox())!
   expect(card.y + card.height).toBeLessThanOrEqual(map.y + map.height - MAP_INSET_PX)

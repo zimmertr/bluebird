@@ -3,24 +3,32 @@ import { screen } from '@testing-library/react'
 import PanelSection from './PanelSection'
 import { render } from '../testSupport/render'
 import { CHEVRON } from '../iconPaths'
-import { CARD_SECTION, SECTION_HEAD_ROW, TEXT } from '../styles'
+import { CARD_SECTION } from '../styles'
+import { controlsPanelId } from '../utils/controlsSummary'
 
-// One of the controls' three sections under its heading (#825; record 0363):
-// plain on a phone, and in a desk's card a button that opens the section and
+// One of the controls' three sections (#825; record 0363): a tab's panel on a
+// phone, and in a desk's card a button that opens the section and
 // collapses it to a line saying what it is set to.
 describe('PanelSection', () => {
-  it('is a heading over its controls where it is handed no fold', () => {
-    render(
-      <PanelSection data-tour="forecast" heading="Forecast" summary="Current, NOAA GFS">
+  // A phone's (record 0427): the sheet's tabs carry the names, so the panel
+  // draws no heading, and one behind another tab stays mounted.
+  it('is a tab\'s panel where it is handed no fold, drawn while its tab is up', () => {
+    const page = (shown: boolean) => (
+      <PanelSection data-tour="forecast" heading="Forecast" summary="Current, NOAA GFS" shown={shown}>
         <input aria-label="Model" />
-      </PanelSection>,
+      </PanelSection>
     )
-    const heading = screen.getByRole('heading', { name: 'Forecast' })
-    expect(heading.className).toBe(`${TEXT.section} mb-2.5`)
-    expect(heading.closest('section')?.getAttribute('data-tour')).toBe('forecast')
+    const { rerender } = render(page(true))
+    const panel = screen.getByRole('tabpanel', { name: 'Forecast' })
+    expect(panel.id).toBe(controlsPanelId('forecast'))
+    expect(panel.getAttribute('data-tour')).toBe('forecast')
+    expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByText('Current, NOAA GFS')).toBeNull()
     expect(screen.getByRole('textbox', { name: 'Model' })).toBeTruthy()
+    rerender(page(false))
+    expect(panel.hidden).toBe(true)
+    expect(screen.getByLabelText('Model')).toBeTruthy()
   })
 
   it('collapses to its summary line under a heading that opens it', async () => {
@@ -117,42 +125,5 @@ describe('PanelSection', () => {
       shut(['A list with a very long name indeed'])
       expect(screen.getByRole('button', { name: 'Destinations: A list with a very long name indeed' })).toBeTruthy()
     })
-  })
-})
-
-// A command for the whole section on its heading row (TJ, 2026-12-11): beside
-// a phone's heading, over a desk's heading row while the section is open, and
-// gone while it is folded, when what it acts on is out of sight.
-describe('PanelSection action', () => {
-  const action = <button type="button">Clear all</button>
-
-  it("stands beside a phone's heading", () => {
-    render(
-      <PanelSection data-tour="destinations" heading="Destinations" summary={[]} action={action}>
-        <p>controls</p>
-      </PanelSection>,
-    )
-    const clear = screen.getByRole('button', { name: 'Clear all' })
-    expect(clear.parentElement!.className).toBe(SECTION_HEAD_ROW)
-    expect(clear.previousElementSibling!.textContent).toBe('Destinations')
-  })
-
-  it("stands over a desk's open heading row, and not while folded", () => {
-    const { rerender } = render(
-      <PanelSection data-tour="destinations" heading="Destinations" summary={[]} action={action} fold={{ open: true, onToggle: () => {} }}>
-        <p>controls</p>
-      </PanelSection>,
-    )
-    const clear = screen.getByRole('button', { name: 'Clear all' })
-    expect(clear.parentElement!.className).toBe(CARD_SECTION.action)
-    expect(clear.closest('section')!.className).toBe(CARD_SECTION.anchor)
-    // Not inside the heading's button, which cannot hold one.
-    expect(clear.closest('h2')).toBeNull()
-    rerender(
-      <PanelSection data-tour="destinations" heading="Destinations" summary={[]} action={action} fold={{ open: false, onToggle: () => {} }}>
-        <p>controls</p>
-      </PanelSection>,
-    )
-    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
   })
 })

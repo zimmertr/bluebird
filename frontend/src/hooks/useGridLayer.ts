@@ -120,10 +120,13 @@ export function useGridLayer({
   // Under the score every row with hours has one to paint (record 0370).
   const gridHasValue =
     universe !== null && (byScore ? universe.some((r) => r.series != null) : fieldHasValue(universe, sortBy))
-  // Whether the row may be ticked: a report the grid can draw over, ranked on
-  // a metric it has numbers for. `gridArchived` is the one of those reasons
-  // the row names (its `note`), the others being a grey row and nothing more.
-  const gridOffered = gridAvailable && gridHasValue
+  // Whether the row may be ticked: before any report, when the tick stands for
+  // the report to come and fetches nothing until then (record 0441), and over
+  // one the grid can draw on, ranked on a metric it has numbers for. A run's
+  // field is empty until its first rows land, so it greys nothing yet.
+  // `gridArchived` is the one of those reasons the row names (its `note`), the
+  // other being a grey row and nothing more.
+  const gridOffered = analyzed === null || (gridAvailable && (gridHasValue || !universe?.length))
   const gridArchived = analyzed !== null && !gridAvailable
 
   const grid = useForecastGrid({

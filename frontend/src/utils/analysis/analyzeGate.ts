@@ -437,8 +437,8 @@ export function autoAnalyzeStep(s: AutoAnalyzeState): AutoAnalyzeStep {
  * panel had changed and ignored the gate; now the one button is the retry,
  * and it runs what the panel says through the same gate.
  *
- * Listed in full so the phone's floating button can reserve the widest
- * word's width and never resize when the word changes (record 0135).
+ * Listed in full as the type's one source. The button no longer reserves the
+ * widest: it is the rest of the search pill's width (record 0452).
  */
 export const ACTION_WORDS = ['Analyze', 'Analyzing…', 'Try again'] as const
 export type ActionWord = (typeof ACTION_WORDS)[number]

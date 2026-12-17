@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { featureRow, pendingFC } from './mapFeatures'
+import { geoKey } from './points'
 
 describe('featureRow', () => {
   const props = {
@@ -58,7 +59,7 @@ describe('pendingFC', () => {
     ])
     expect(fc.features).toHaveLength(2)
     expect(fc.features[0].geometry).toEqual({ type: 'Point', coordinates: [-120.94, 47.43] })
-    expect(fc.features[0].properties).toEqual({ name: 'Ingalls', lat: 47.43, lon: -120.94 })
+    expect(fc.features[0].properties).toEqual({ key: geoKey(47.43, -120.94), name: 'Ingalls', lat: 47.43, lon: -120.94 })
   })
 
   it('answers an empty collection for nothing pending', () => {

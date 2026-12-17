@@ -6,6 +6,13 @@ import { onGlobe } from './points'
 const SKIPPED = 'skipped'
 const UNREAD = 'unread'
 
+// A coordinate is the whole field or nothing: `parseFloat` reads the number
+// a field starts with and drops the rest, so "-120.19asdf513" read as
+// -120.19 and the row passed as a point the reader never typed (TJ,
+// 2026-12-16). Plain decimals only, the way every list and paste writes them.
+const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/
+const coordinate = (field: string): number => (DECIMAL.test(field.trim()) ? Number(field.trim()) : NaN)
+
 // Parses the "Custom (CSV)" textarea: one "Lat,Lon[,Name]" row per line, with
 // blank lines and "#" comments skipped and malformed rows dropped. A
 // row whose latitude is outside -90..90 or longitude outside -180..180 is
@@ -50,8 +57,8 @@ function readLine(raw: string): CustomDestination | typeof SKIPPED | typeof UNRE
   if (!l || l.startsWith('#')) return SKIPPED
   const parts = l.split(',')
   if (parts.length < 2) return UNREAD
-  const lat = parseFloat(parts[0].trim())
-  const lon = parseFloat(parts[1].trim())
+  const lat = coordinate(parts[0])
+  const lon = coordinate(parts[1])
   // Not a number, or off the globe: the same bounds every route holds a
   // coordinate to. Kept, an off-globe pair would ride into every request
   // built from the list: the wildfire and closure boxes span it, so those

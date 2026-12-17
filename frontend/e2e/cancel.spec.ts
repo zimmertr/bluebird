@@ -10,12 +10,14 @@ import type { Page, Route } from '@playwright/test'
 // the map, so ring B can be drawn north-west of its long edge, outside it.
 const RING_A = '-121.9,47.4;-121.7,47.4;-121.7,47.55'
 const VIEW = { lng: -121.767, lat: 47.45, zoom: 9 }
-// Ring B's corners as degrees from the camera's centre, each one north-west of
-// ring A's long edge.
+// Ring B's corners as degrees from the camera's centre, west of ring A and
+// north-west of its long edge. They keep to the map's middle band: with the
+// results sheet up the map is short, and its top is the draw bar's, which
+// stands under the chips while a ring is drawn (record 0455).
 const RING_B_OFFSETS: [number, number][] = [
-  [-0.13, 0.05],
-  [-0.07, 0.05],
-  [-0.1, 0.09],
+  [-0.2, 0],
+  [-0.14, 0],
+  [-0.17, 0.04],
 ]
 
 // Ring B in canvas pixels. MapLibre's world is 512 px wide at zoom 0, and the

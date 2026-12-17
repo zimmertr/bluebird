@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import SearchBox from './SearchBox'
 import { SEARCH_LIMIT, searchPlaces } from '../utils/geocode'
 import { place } from '../testSupport/fixtures'
@@ -213,6 +213,34 @@ describe('SearchBox', () => {
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Elsewhere' }))
     expect(expanded).toHaveBeenLastCalledWith(false)
+  })
+
+  // The first press on the map only leaves the search, with the keyboard in
+  // the field and nothing typed as much as with a list open (record 0437; TJ,
+  // 2026-12-15): the card it used to open for the spot under the finger is
+  // the next press's.
+  it.each(['mouseDown', 'touchStart'] as const)('spends a press on the map (%s) on leaving the field', (press) => {
+    const onMap = vi.fn()
+    render(
+      <>
+        <SearchBox onSelect={onSelect} />
+        <div className="maplibregl-canvas-container" onClick={onMap}>
+          <canvas data-testid="canvas" />
+        </div>
+      </>,
+    )
+    const canvas = screen.getByTestId('canvas')
+    const tap = () => {
+      fireEvent.pointerDown(canvas)
+      fireEvent[press](canvas)
+      fireEvent.click(canvas)
+    }
+    act(() => field().focus())
+    tap()
+    expect(document.activeElement).not.toBe(field())
+    expect(onMap).not.toHaveBeenCalled()
+    tap()
+    expect(onMap).toHaveBeenCalledOnce()
   })
 
   // A notice that arrives holding its text is not announced by most screen

@@ -65,7 +65,7 @@ interface Props {
  * reason.
  *
  * Bottom-centre rather than in a corner: the corners are spoken for (the rows
- * top left, the scale and the credit line at the foot, and a desk's map
+ * top left, the scale and the (i) at the foot, and a desk's map
  * buttons bottom right), and a control that changes what the whole map shows
  * belongs where the eye already is rather than off to one side.
  *

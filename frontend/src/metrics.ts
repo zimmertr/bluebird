@@ -1,4 +1,5 @@
 import { SortBy } from './types'
+import type { SelectionKind } from './utils/calendar/calendarSelection'
 
 /**
  * One vocabulary for the seven things Bluebird Forecast measures.
@@ -335,33 +336,50 @@ export function windowAggregate(sortBy: SortBy): string {
 export const SCORE_NOUN = 'Bluebird score'
 
 /**
- * The ranked metric as the results header names it: "Total Precipitation" over
- * a window, plain "Precipitation" for a single hour.
- *
- * The header composes this with the sort direction ("Highest …", "Lowest …")
- * and the window caption that follows it, which is why a point sample takes no
- * qualifier here: the caption already fixes the tense ("as of 12:09 PM"), and
- * "Highest Current Precipitation as of 12:09 PM" says it twice.
+ * What a ranked number was read over: a `window` of hours, the `current` hour,
+ * or one `hour` picked off the calendar, which is neither an aggregate nor now.
  */
-export function rankedNoun(sortBy: SortBy, pointSample: boolean): string {
+export type RankedOver = 'window' | 'current' | 'hour'
+
+/** `RankedOver` off a selection's kind and whether it is one hour (`isPointSample`). */
+export function rankedOver(kind: SelectionKind, pointSample: boolean): RankedOver {
+  if (!pointSample) return 'window'
+  return kind === 'now' ? 'current' : 'hour'
+}
+
+/**
+ * The ranked metric as the results header names it: "Total Precipitation" over
+ * a window, "Current Precipitation" for the hour it is now.
+ *
+ * `Current` is the When switch's own word, standing where a window's
+ * aggregate does, so the two read as one form (the maintainer, 2026-12-15).
+ * It was left out while the header's caption said "as of 12:09 PM" beside it,
+ * and the same words head the Metrics section, which has no caption. An hour
+ * picked off the calendar keeps the bare name: it is not now, and one hour
+ * has no aggregate.
+ */
+export function rankedNoun(sortBy: SortBy, over: RankedOver): string {
   const noun = NOUN[familyOf(sortBy)]
-  return pointSample ? noun : `${windowAggregate(sortBy)} ${noun}`
+  if (over === 'window') return `${windowAggregate(sortBy)} ${noun}`
+  return over === 'current' ? `Current ${noun}` : noun
 }
 
 /**
  * What ranks the field, in the words the results bar's title opens with:
- * "Highest Bluebird score", "Lowest Total Precipitation". The collapsed
+ * "Highest Bluebird score", "Lowest Total Precipitation". The score says
+ * `Current` over the hour it is now, as a metric does (TJ, 2026-12-16), and
+ * stands bare over a window, which it has no aggregate of. The collapsed
  * Metrics heading says the same words, so the two cannot drift (PR 1048).
  */
 export function rankingTitle(
   sortBy: SortBy,
   sortDesc: boolean,
-  pointSample: boolean,
-  // The score ranks the field, best first (record 0359).
+  over: RankedOver,
+  // The score ranks the field in place of `sortBy` (record 0359).
   byScore = false,
 ): string {
-  if (byScore) return `Highest ${SCORE_NOUN}`
-  return `${sortDesc ? 'Highest' : 'Lowest'} ${rankedNoun(sortBy, pointSample)}`
+  const score = over === 'current' ? `Current ${SCORE_NOUN}` : SCORE_NOUN
+  return `${sortDesc ? 'Highest' : 'Lowest'} ${byScore ? score : rankedNoun(sortBy, over)}`
 }
 
 /**
@@ -376,13 +394,13 @@ export function rankingTitle(
 export function resultsHeading(
   sortBy: SortBy,
   sortDesc: boolean,
-  pointSample: boolean,
+  over: RankedOver,
   rowCount: string | null,
   pendingCount: number,
   byScore = false,
 ): string {
   const count = rowCount ?? `0 of ${pendingCount}`
-  return `${rankingTitle(sortBy, sortDesc, pointSample, byScore)} (${count})`
+  return `${rankingTitle(sortBy, sortDesc, over, byScore)} (${count})`
 }
 
 /**

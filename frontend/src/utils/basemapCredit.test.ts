@@ -20,8 +20,12 @@ const style = (attribution?: string, url = 'https://tiles.openfreemap.org/planet
 describe('creditBasemap', () => {
   // Each credit in the words its licence asks for, parted the way the control
   // parts sources, so the line reads as one list (TJ, 2026-11-03).
-  it("says the basemap's three credits, parted by pipes, with the marks each asks for", () => {
+  // A © only where the provider asks for one (record 0453).
+  it("says the basemap's three credits, parted by the library's pipes", () => {
     expect(markupText(BASEMAP_CREDIT)).toBe('OpenFreeMap | © OpenMapTiles | © OpenStreetMap contributors')
+    // Links and pipes and nothing else: `map.css` draws what stands between
+    // two links at no size, so a bare word here would vanish from the map.
+    expect(BASEMAP_CREDIT.replace(/<a [^<>]*>[^<>]*<\/a>/g, '')).toBe(' |  | ')
     for (const href of ['https://openfreemap.org', 'https://www.openmaptiles.org/', 'https://www.openstreetmap.org/copyright']) {
       expect(BASEMAP_CREDIT).toContain(`href="${href}" target="_blank" rel="noopener noreferrer"`)
     }

@@ -26,15 +26,15 @@ const padBottom = (page: Page, selector: string) =>
     .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
 
 // Every surface that keeps clear of the band, and one that must not move: the
-// Analyze button over the map before a run, the results sheet's foot after
-// one, the Controls sheet's scroller, and the controls chip at the top.
+// locate button at the map's foot before a run, the results sheet's foot after
+// one, the Controls sheet's foot, and the controls chip at the top.
 async function foot(page: Page) {
   await page.goto(RING)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const viewport = page.viewportSize()!.height
-  const fab = page.locator('[data-tour="analyze"]')
-  await expect(fab).toBeVisible()
-  const fabGap = viewport - (await fab.boundingBox())!.y
+  const locate = page.locator('.maplibregl-ctrl-geolocate')
+  await expect(locate).toBeVisible()
+  const footGap = viewport - (await locate.boundingBox())!.y
   const chipTop = (await page.getByRole('button', { name: /^Open controls/ }).boundingBox())!.y
   await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click()
   await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
@@ -42,12 +42,13 @@ async function foot(page: Page) {
   await page.getByRole('button', { name: /^Open controls/ }).tap()
   const sheet = page.getByRole('dialog', { name: 'Controls' })
   await expect(sheet).toBeVisible()
+  // The sheet's foot stands under its tabs' scroll (record 0427), so the band
+  // is the foot's to keep.
   const controlsPad = await sheet
-    .locator('.overflow-y-auto')
-    .first()
-    .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
+    .getByRole('link', { name: 'Terms' })
+    .evaluate((el) => parseFloat(getComputedStyle(el.closest('div')!).paddingBottom))
   // Left open: the next reading starts from a fresh load.
-  return { fabGap, chipTop, resultsPad, controlsPad }
+  return { footGap, chipTop, resultsPad, controlsPad }
 }
 
 test.describe('the safe area on a phone', () => {
@@ -59,20 +60,20 @@ test.describe('the safe area on a phone', () => {
     const none = await foot(page)
     await reportInsets(page, IPHONE_BAND)
     const band = await foot(page)
-    expect(band.fabGap - none.fabGap).toBe(IPHONE_BAND)
+    expect(band.footGap - none.footGap).toBe(IPHONE_BAND)
     expect(band.resultsPad - none.resultsPad).toBe(IPHONE_BAND)
     expect(band.controlsPad - none.controlsPad).toBe(IPHONE_BAND)
     expect(band.chipTop).toBe(none.chipTop)
   })
 
   // A screen with no band draws none: the sheet's foot is not padded, and the
-  // Controls sheet's scroller keeps its own 16px and no more. On Safari's
+  // Controls sheet's foot keeps its own 8px and no more. On Safari's
   // engine too, which the WebKit project runs this one on, an analysis
   // included.
   test('draws no band where the screen reports none @webkit', async ({ page }) => {
     const none = await foot(page)
     expect(none.resultsPad).toBe(0)
-    expect(none.controlsPad).toBe(16)
+    expect(none.controlsPad).toBe(8)
   })
 })
 
@@ -85,7 +86,7 @@ test.describe('the safe area on Firefox for Android', () => {
     await reportInsets(page, 48)
     const reported = await foot(page)
     expect(reported.resultsPad).toBe(0)
-    expect(reported.controlsPad).toBe(16)
+    expect(reported.controlsPad).toBe(8)
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom').trim())).toBe('0px')
   })
 })

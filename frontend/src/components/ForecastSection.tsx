@@ -31,11 +31,15 @@ interface Props {
   // published by /api/capabilities.
   archiveDays: number
   aqiForecastDays: number
-  // A phone, where the model list and the calendar open as bottom sheets
-  // (record 0136) rather than as cards under their fields.
+  // A phone, where the model list opens as a bottom sheet (record 0136) and
+  // the calendar stands in the tab (record 0429).
   phone?: boolean
   // A desk's card opens and collapses the section under its heading (record 0363).
   fold?: SectionFold
+  /** On a phone, whether the section's tab is up (record 0427). */
+  shown?: boolean
+  /** Whether a phone's Controls sheet is up, which the calendar in it follows as it shuts. */
+  sheetUp?: boolean
 }
 
 /**
@@ -57,6 +61,8 @@ export default function ForecastSection({
   aqiForecastDays,
   phone = false,
   fold,
+  shown,
+  sheetUp,
 }: Props) {
   const forecastHours = modelForecastHours(forecastModels, forecastModel)
   // The Model row, which the model list spans (record 0134).
@@ -73,6 +79,8 @@ export default function ForecastSection({
       data-tour="forecast"
       heading="Forecast"
       fold={fold}
+      shown={shown}
+      dense
       summary={forecastSummary(
         controlsSummary(
           selection,
@@ -88,7 +96,7 @@ export default function ForecastSection({
           whose effect is the next control down belongs beside it. A data
           knob either way — sort, limit and the bounds re-present held
           rows, while a different model is different numbers. Ordered longest-reach-first by the server. */}
-      <div ref={modelRowRef} className="mb-3 flex items-center gap-2">
+      <div ref={modelRowRef} className={`flex items-center gap-2 ${phone ? 'min-h-8' : 'mb-3'}`}>
         {/* Label beside its control, like every other row in the panel.
             The trigger is a button carrying its own aria-label, not an
             input, so this is a span with nothing to point `htmlFor` at.
@@ -131,7 +139,7 @@ export default function ForecastSection({
       {/* Nothing stands between the model and the calendar or under it:
           every message this section has to make is a line in the list the
           Analyze button's count opens (`utils/panelMessages.ts`). */}
-      <ForecastCalendar selection={selection} onChange={setSelection} band={band} sheet={phone} />
+      <ForecastCalendar selection={selection} onChange={setSelection} band={band} inline={phone} sheetUp={sheetUp} />
     </PanelSection>
   )
 }

@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from 'vitest'
 const { fakeElement, fakeDocument } = vi.hoisted(() => {
   type Fake = {
     classes: Set<string>
+    attrs: Set<string>
+    toggleAttribute: (name: string, on: boolean) => void
     classList: { add: (...c: string[]) => void; toggle: (c: string, on: boolean) => void; remove: (c: string) => void }
     buttons: Fake[]
     querySelectorAll: (selector: string) => Fake[]
@@ -14,8 +16,11 @@ const { fakeElement, fakeDocument } = vi.hoisted(() => {
   }
   const fakeElement = (...initial: string[]): Fake => {
     const classes = new Set(initial)
+    const attrs = new Set<string>()
     const el: Fake = {
       classes,
+      attrs,
+      toggleAttribute: (name, on) => void (on ? attrs.add(name) : attrs.delete(name)),
       classList: {
         add: (...c) => c.forEach((x) => classes.add(x)),
         toggle: (c, on) => void (on ? classes.add(c) : classes.delete(c)),
@@ -56,12 +61,16 @@ vi.mock('maplibre-gl', () => {
     AttributionControl: class extends Control {
       _compactButton = fakeElement('maplibregl-ctrl-attrib-button')
       // The credits' own line, and what was stood before it.
-      _innerContainer = {
-        ahead: [] as unknown[],
-        ownerDocument: fakeDocument(),
-        before(...nodes: unknown[]) {
-          this.ahead.push(...nodes)
-        },
+      _innerContainer = { ownerDocument: fakeDocument() }
+      constructor(options?: Record<string, unknown>) {
+        super(options)
+        // What the module stands before the (i).
+        Object.assign(this._container, {
+          ahead: [] as unknown[],
+          prepend(...nodes: unknown[]) {
+            this.ahead.unshift(...nodes)
+          },
+        })
       }
     },
     GeolocateControl: class extends Control {
@@ -84,17 +93,20 @@ vi.mock('maplibre-gl', () => {
   }
 })
 
+// The card's ways shut and its order are its own suite's (`creditCard.test.tsx`).
+const { wireCreditCard, keepCreditsSorted } = vi.hoisted(() => ({ wireCreditCard: vi.fn(), keepCreditsSorted: vi.fn() }))
+vi.mock('./creditCard', () => ({ wireCreditCard, keepCreditsSorted }))
+
 import type * as maplibregl from 'maplibre-gl'
 import {
   COMPASS_IDLE_CLASS,
+  MAPLIBRE_ATTRIBUTION,
   OPEN_METEO_ATTRIBUTION,
   SCALE_MAX_WIDTH_PX,
   TerrainControl,
   addAttribution,
   addControls,
-  creditMark,
   placeControl,
-  withOpenMeteo,
 } from './controls'
 import { DISABLED, MAP_CREDIT, MAP_ROUND_BUTTON, MAP_TERRAIN_BUTTON, MAP_ZOOM_PAIR, RADIUS } from '../styles'
 
@@ -130,11 +142,12 @@ const DEPS = { onTerrainChange: () => {} }
 describe('addControls', () => {
   it('spends shift on pinning rather than box zoom, and puts each control in its corner', () => {
     const { map, added, boxZoom } = stub()
-    const { compass, locate, zoom, scale, terrain } = addControls(map, DEPS)
+    const { compass, locate, zoom, terrain } = addControls(map, DEPS)
     expect(boxZoom.disable).toHaveBeenCalledTimes(1)
     expect(added.map(([, , at]) => at)).toEqual(['top-right', 'top-right', 'top-right', 'top-right', 'bottom-left'])
-    // The five it hands back, for the rows and a desk's corner to stand them in.
-    expect(added.map(([, control]) => control)).toEqual([compass, locate, terrain, zoom, scale])
+    // The four it hands back, for a phone's foot and a desk's corner to stand
+    // them in; the scale stays in the corner it was added to.
+    expect(added.slice(0, 4).map(([, control]) => control)).toEqual([compass, locate, terrain, zoom])
     expect(terrain).toBeInstanceOf(TerrainControl)
   })
 
@@ -233,64 +246,59 @@ describe('the compass while north-up', () => {
 })
 
 describe('addAttribution', () => {
-  it('keeps the library credit, adds Open-Meteo, decides compact alone, and folds it on add', () => {
+  type Control = {
+    options: Record<string, unknown>
+    _container: Fake & { ahead: { classes: Set<string>; children: { classes: Set<string> }[] }[] }
+    _compactButton: Fake
+    _innerContainer: object
+  }
+  const add = () => {
     const { map, added, removed } = stub()
-    const control = addAttribution(map, true) as unknown as { options: Record<string, unknown> }
-    expect(control.options).toEqual({ customAttribution: ['MapLibre', OPEN_METEO_ATTRIBUTION], compact: true })
-    // Compact is a phone's, where the credit stands beside the scale (#696).
+    return { control: addAttribution(map) as unknown as Control, added, removed }
+  }
+
+  // Folded behind the (i) beside the scale, at a desk as on a phone (record 0445).
+  it('credits MapLibre and Open-Meteo, folded on add beside the scale', () => {
+    wireCreditCard.mockClear()
+    keepCreditsSorted.mockClear()
+    const { control, added, removed } = add()
+    expect(control.options).toEqual({ customAttribution: [MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION], compact: true })
+    // The opened card folds at a press elsewhere, and keeps its credits in order.
+    expect(wireCreditCard.mock.calls).toEqual([[control._container, control._compactButton]])
+    expect(keepCreditsSorted.mock.calls).toEqual([[control._innerContainer]])
     expect(added.map(([, , at]) => at)).toEqual(['bottom-left'])
     expect(removed).toEqual(['maplibregl-compact-show'])
   })
 
-  // The app's chrome on the line and its (i) (record 0147), at both widths.
-  it('dresses the line as the floating box and its (i) as a round button', () => {
-    for (const compact of [true, false]) {
-      const { map } = stub()
-      const control = addAttribution(map, compact) as unknown as { _container: Fake; _compactButton: Fake }
-      for (const c of roleOf(MAP_CREDIT.card)) expect(control._container.classes.has(c), c).toBe(true)
-      for (const c of roleOf(MAP_CREDIT.button)) expect(control._compactButton.classes.has(c), c).toBe(true)
-    }
+  // The app's chrome on the (i) (record 0147), and the credits on a card of
+  // their own before it, so the card opens over the (i) and leaves it be
+  // (record 0453).
+  it('dresses the (i) as a round button and stands the card before it', () => {
+    const { control } = add()
+    for (const c of roleOf(MAP_CREDIT.button)) expect(control._compactButton.classes.has(c), c).toBe(true)
+    for (const c of roleOf(MAP_CREDIT.card)) expect(control._container.classes.has(c), c).toBe(false)
+    const [card] = control._container.ahead
+    for (const c of roleOf(MAP_CREDIT.card)) expect(card.classes.has(c), c).toBe(true)
   })
 
-  // The app's mark leads the line at both widths (record 0405): before the
-  // credits, which the library rewrites, so a new source's credit keeps it.
-  it("stands the app's mark before the credits", () => {
-    for (const compact of [true, false]) {
-      const { map } = stub()
-      const control = addAttribution(map, compact) as unknown as { _innerContainer: { ahead: { classes: Set<string> }[] } }
-      expect(control._innerContainer.ahead).toHaveLength(1)
-      for (const c of roleOf(MAP_CREDIT.mark)) expect(control._innerContainer.ahead[0].classes.has(c), c).toBe(true)
-    }
+  // The card holds the credits and nothing over them (record 0456).
+  it('holds the credits alone', () => {
+    const { control } = add()
+    const [card] = control._container.ahead
+    expect(control._container.ahead).toHaveLength(1)
+    expect(card.children).toEqual([control._innerContainer])
   })
 
-  // The same line at a desk, spelled out rather than folded.
-  it('carries the Open-Meteo credit spelled out as well as compact', () => {
-    const { map, added } = stub()
-    const control = addAttribution(map, false) as unknown as { options: { customAttribution: string[] } }
-    expect(control.options.customAttribution).toContain(OPEN_METEO_ATTRIBUTION)
-    expect(added.map(([, , at]) => at)).toEqual(['bottom-right'])
-  })
-})
-
-// The mark itself: the logo and the name in their roles, out of a screen
-// reader's hearing, which has the name from the title and the card.
-describe('creditMark', () => {
-  it('builds the logo and the name, hidden from a screen reader', () => {
-    type Node = { tag: string; attrs: Record<string, string>; classes: Set<string>; textContent: string; children: Node[] }
-    const mark = creditMark(fakeDocument() as unknown as Document) as unknown as Node
-    expect(mark.attrs['aria-hidden']).toBe('true')
-    const [logo, word] = mark.children
-    expect(logo.tag).toBe('img')
-    expect(logo.attrs.alt).toBe('')
-    for (const c of roleOf(MAP_CREDIT.logo)) expect(logo.classes.has(c), c).toBe(true)
-    expect(word.textContent).toBe('Bluebird Forecast')
-    for (const c of roleOf(MAP_CREDIT.word)) expect(word.classes.has(c), c).toBe(true)
+  // It stands in its library corner at both widths, where a marker's card
+  // keeps clear of it (TJ, 2026-11-04).
+  it('is something a marker\'s card keeps clear of', () => {
+    expect(add().control._container.attrs.has('data-map-overlay')).toBe(true)
   })
 })
 
 // The library's own controls, moved rather than rebuilt (#696): into a
-// phone's slots at the right of its rows or a desk's corner, and back to the
-// library corner each was added in, the compass first in the top right.
+// phone's slots over Analyze or a desk's corner, and back to the library's
+// top-right corner, the compass first.
 describe('placeControl', () => {
   // No DOM in this project, so the boxes are the few members the move reads:
   // where a control stands, an append and a prepend that move it, and the
@@ -353,38 +361,21 @@ describe('placeControl', () => {
     expect(selectors).toEqual(['.maplibregl-ctrl-top-right', '.maplibregl-ctrl-top-right'])
   })
 
-  // The scale and the attribution have bottom corners of their own, which a
-  // desk's corner takes them out of and gives them back to.
-  it('puts a control back in the corner it is named', () => {
-    const bottomLeft = box()
-    const slot = box()
-    const scaleEl = box()
-    bottomLeft.appendChild(scaleEl)
-    const selectors: string[] = []
-    const map = mapWith({ '.maplibregl-ctrl-bottom-left': bottomLeft }, selectors)
-    placeControl(map, control(scaleEl), slot as unknown as HTMLElement, { corner: 'bottom-left' })
-    expect(scaleEl.parentElement).toBe(slot)
-    placeControl(map, control(scaleEl), null, { corner: 'bottom-left' })
-    expect(scaleEl.parentElement).toBe(bottomLeft)
-    expect(selectors).toEqual(['.maplibregl-ctrl-bottom-left'])
-  })
-
-  // A card keeps clear of a control in its library corner, a phone's scale
-  // and (i) (TJ, 2026-11-04), and not of one in a slot, whose surface is
-  // marked already: a box counted twice would be taken off a card's view
-  // twice.
+  // A card keeps clear of a control in its library corner, and not of one in
+  // a slot, whose surface is marked already: a box counted twice would be
+  // taken off a card's view twice.
   it('marks a control a card keeps clear of only while it stands in its library corner', () => {
-    const bottomLeft = box()
+    const corner = box()
     const slot = box()
-    const creditEl = box()
-    bottomLeft.appendChild(creditEl)
-    const map = mapWith({ '.maplibregl-ctrl-bottom-left': bottomLeft }, [])
-    placeControl(map, control(creditEl), null, { corner: 'bottom-left' })
-    expect(creditEl.attrs.has('data-map-overlay')).toBe(true)
-    placeControl(map, control(creditEl), slot as unknown as HTMLElement, { corner: 'bottom-left' })
-    expect(creditEl.attrs.has('data-map-overlay')).toBe(false)
-    placeControl(map, control(creditEl), null, { corner: 'bottom-left' })
-    expect(creditEl.attrs.has('data-map-overlay')).toBe(true)
+    const zoomEl = box()
+    corner.appendChild(zoomEl)
+    const map = mapWith({ '.maplibregl-ctrl-top-right': corner }, [])
+    placeControl(map, control(zoomEl), null)
+    expect(zoomEl.attrs.has('data-map-overlay')).toBe(true)
+    placeControl(map, control(zoomEl), slot as unknown as HTMLElement)
+    expect(zoomEl.attrs.has('data-map-overlay')).toBe(false)
+    placeControl(map, control(zoomEl), null)
+    expect(zoomEl.attrs.has('data-map-overlay')).toBe(true)
   })
 })
 
@@ -400,17 +391,15 @@ describe('the Open-Meteo credit on the attribution line', () => {
     expect(OPEN_METEO_ATTRIBUTION).toMatch(/rel="noopener noreferrer"/)
     // The whole string is the one link and its words, read off the raw string
     // rather than by stripping tags, which is no way to read HTML.
+    // No ©: Open-Meteo asks for none (record 0453).
     expect(OPEN_METEO_ATTRIBUTION).toMatch(/^<a [^<>]*>Open-Meteo\.com<\/a>$/)
   })
 
-  it('joins the library credit once, after it, whatever shape it comes in', () => {
-    const line = (custom: string | string[] | undefined) => withOpenMeteo(custom).join(' | ')
-    for (const custom of ['MapLibre', ['MapLibre'], undefined]) {
-      const credits = withOpenMeteo(custom)
-      expect(credits[credits.length - 1]).toBe(OPEN_METEO_ATTRIBUTION)
-      expect(line(custom).split('Open-Meteo.com')).toHaveLength(2)
-    }
-    expect(withOpenMeteo('MapLibre')).toEqual(['MapLibre', OPEN_METEO_ATTRIBUTION])
+  // The library's own credit, with no © since it asks for none (record 0453).
+  // One link and nothing else, as every credit must be: `map.css` draws what
+  // stands between the links at no size.
+  it('credits MapLibre the same way', () => {
+    expect(MAPLIBRE_ATTRIBUTION).toMatch(/^<a href="https:\/\/maplibre\.org\/" target="_blank" rel="noopener noreferrer">MapLibre<\/a>$/)
   })
 })
 

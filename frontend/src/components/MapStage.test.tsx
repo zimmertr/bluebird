@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createRef, type ReactNode } from 'react'
 import MapStage, { type MapStageProps } from './MapStage'
 import type { MapViewHandle } from './MapView'
@@ -7,8 +7,8 @@ import { render } from '../testSupport/render'
 import { panelMessages, place, resultRow } from '../testSupport/fixtures'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { MAX_POLYGON_POINTS } from '../utils/drawGeometry'
-import { DRAGGED_MAP_PX, FAB_INSET_PX, phoneCornerLiftPx, transportStandPx } from '../utils/results/resultsSheet'
-import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE } from '../styles'
+import { CORNER_MARGIN_PX, DRAGGED_MAP_PX, mapButtonsBottomPx } from '../utils/results/resultsSheet'
+import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE, STATUS } from '../styles'
 import { DESK_CARD_REACH_PX } from '../utils/results/resultsSheet'
 import type { Place } from '../utils/geocode'
 
@@ -23,11 +23,13 @@ vi.mock('./MapView', () => ({
 }))
 vi.mock('./MapLegend', async (original) => ({
   ...(await original<typeof import('./MapLegend')>()),
-  default: (props: { sections: readonly unknown[]; sheet: boolean }) => (
+  default: (props: { sections: readonly unknown[]; sheet: boolean; stepsAside: boolean; drawing: boolean }) => (
     <div
       data-testid="legend"
       data-sections={String(props.sections.length)}
       data-sheet={String(props.sheet)}
+      data-aside={String(props.stepsAside)}
+      data-drawing={String(props.drawing)}
     />
   ),
 }))
@@ -41,31 +43,27 @@ vi.mock('./TimelineTransport', () => ({
 }))
 vi.mock('./PhoneFoot', () => ({
   default: (props: {
-    fabBottomPx: number
-    onFabPx: (px: number) => void
-    analyzeEnabled: boolean
-    word: string
-    onAnalyze: () => void
-    messages: { count: number }
+    mapButtonsPx: number
+    mapButtonsShown: boolean
+    onLocateSlot: (slot: HTMLDivElement | null) => void
+    onCompassSlot: (slot: HTMLDivElement | null) => void
+    onTerrainSlot: (slot: HTMLDivElement | null) => void
     covered: boolean
   }) => (
     <div
       data-testid="foot"
-      data-fab={String(props.fabBottomPx)}
-      data-word={props.word}
-      data-count={String(props.messages.count)}
+      data-buttons={props.mapButtonsShown ? String(props.mapButtonsPx) : 'away'}
       data-covered={String(props.covered)}
     >
-      <button onClick={() => props.onFabPx(120)}>Fab</button>
-      <button onClick={props.onAnalyze} disabled={!props.analyzeEnabled}>
-        Analyze
-      </button>
+      <div data-testid="compass" ref={props.onCompassSlot} />
+      <div data-testid="terrain" ref={props.onTerrainSlot} />
+      <div data-testid="locate" ref={props.onLocateSlot} />
     </div>
   ),
 }))
 vi.mock('./AnalyzeSplit', () => ({
-  default: (props: { size: string; analyzeEnabled: boolean; word: string; onAnalyze: () => void; messages: { count: number } }) => (
-    <div data-testid="split" data-size={props.size} data-word={props.word} data-count={String(props.messages.count)}>
+  default: (props: { sheet: boolean; analyzeEnabled: boolean; word: string; onAnalyze: () => void; messages: { count: number } }) => (
+    <div data-testid="split" data-sheet={String(props.sheet)} data-word={props.word} data-count={String(props.messages.count)}>
       <button onClick={props.onAnalyze} disabled={!props.analyzeEnabled}>
         Analyze
       </button>
@@ -77,15 +75,14 @@ vi.mock('./MapRows', () => ({
     desk: boolean
     onOpenControls: () => void
     onSearchSelect: (place: Place) => void
-    onLocateSlot: (slot: HTMLDivElement | null) => void
-    onCompassSlot: (slot: HTMLDivElement | null) => void
-    onTerrainSlot: (slot: HTMLDivElement | null) => void
+    onSearching: (searching: boolean) => void
     controlsSummary: { window: string; model: string }
     layers: ReactNode
     legend: ReactNode
-    analyze?: ReactNode
+    analyze: ReactNode
     covered: boolean
     card?: (search: ReactNode) => ReactNode
+    drawBar?: ReactNode
   }) => (
     <div
       data-testid="rows"
@@ -96,12 +93,11 @@ vi.mock('./MapRows', () => ({
     >
       <button onClick={props.onOpenControls}>Controls</button>
       <button onClick={() => props.onSearchSelect(PLACE)}>Pick</button>
-      <div data-testid="terrain" ref={props.onTerrainSlot} />
-      <div data-testid="locate" ref={props.onLocateSlot} />
+      <button onClick={() => props.onSearching(true)}>Search</button>
       {props.layers}
       {props.analyze}
       {props.legend}
-      <div data-testid="compass" ref={props.onCompassSlot} />
+      <div data-testid="draw-bar-slot">{props.drawBar}</div>
     </div>
   ),
 }))
@@ -120,6 +116,7 @@ const INPUTS: MapStageProps['destinationInputs'] = {
   places: [],
   removePlace: NOOP,
   presetLists: { ids: [], add: NOOP, remove: NOOP, rows: [], arriving: false },
+  draftAreaKm2: null,
 }
 const TIMELINE = {
   forecastTimes: [1, 2],
@@ -159,6 +156,7 @@ const OVERLAYS = {
   showFireActivity: true,
   setShowTerrain: SET_TERRAIN,
 } as unknown as MapStageProps['overlays']
+const CLOUD: MapStageProps['cloud'] = { cloudDeck: null, cloudOffered: false }
 const REPORT: MapStageProps['report'] = { results: [ROW], pending: [] }
 const TABLE_VIEW = { tableColumns: [], analysisModelLabel: 'GFS' } as unknown as MapStageProps['tableView']
 const LAYOUT: MapStageProps['layout'] = {
@@ -211,6 +209,7 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     removals: REMOVALS,
     overlays: OVERLAYS,
     grid: GRID,
+    cloud: CLOUD,
     timeline: TIMELINE,
     report: REPORT,
     tableView: TABLE_VIEW,
@@ -228,8 +227,10 @@ function props(over: Partial<MapStageProps> = {}): MapStageProps {
     onBasemapFailed: ON_BASEMAP_FAILED,
     onLayerFailing: ON_LAYER_FAILING,
     maxPolygonPoints: MAX_POLYGON_POINTS,
+    maxAreaKm2: 100_000,
     lowerSheetFirst: LOWER_SHEET_FIRST,
     raiseSheetThen: RAISE_SHEET_THEN,
+    searchBoxRef: createRef(),
     onOpenControls: NOOP,
     controlsSummary: { window: 'Current', model: 'NOAA GFS', more: '' },
     messages: MESSAGES,
@@ -357,25 +358,25 @@ describe('MapStage', () => {
     expect(screen.getByTestId('transport').dataset.label).toBe('AQI')
   })
 
-  // Search by area closes the drawer on a phone, so Done and Cancel come to the
-  // map (#687). They are the panel's own two presses, the bar stands under the
-  // chip row (#696), and the player steps out while it is up.
-  it('puts Done and Cancel on the map while a phone draws, and the player away', async () => {
+  // Done and Cancel come to the map while a ring is drawn, at both widths
+  // (#687; record 0455): the panel's own two presses, in the bar the rows
+  // hang under the chip row, and the player steps out while it is up.
+  it('puts Done and Cancel on the map while a ring is drawn, and the player away', async () => {
     const doneDrawing = vi.fn()
     const handleCancelDrawing = vi.fn()
     const drawing = { ...DRAW, drawing: true, drawPointCount: 2, doneDrawing, handleCancelDrawing }
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     const { user, rerender } = render(<MapStage {...props({ drawMode: drawing, isDesktop: false, sidebarOpen: false, timeline })} />)
     expect(screen.queryByTestId('transport')).toBeNull()
-    expect(screen.getByText('2 of 3 points placed')).toBeTruthy()
-    const done = screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement
+    const slot = screen.getByTestId('draw-bar-slot')
+    expect(within(slot).getByText('2 of 3 points placed')).toBeTruthy()
+    const done = within(slot).getByRole('button', { name: 'Done' }) as HTMLButtonElement
     expect(done.disabled).toBe(true)
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(within(slot).getByRole('button', { name: 'Cancel' }))
     expect(handleCancelDrawing).toHaveBeenCalledOnce()
 
     rerender(<MapStage {...props({ drawMode: { ...drawing, drawPointCount: 3 }, isDesktop: false, sidebarOpen: false, timeline })} />)
-    // Free to wrap in the bar, where Done and Cancel share the line; the
-    // panel keeps it whole beside the area.
+    // Free to wrap in the bar, where Done and Cancel share the line.
     expect(screen.getByText('3 points placed. Press Done or Analyze.').className).not.toContain('whitespace-nowrap')
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(doneDrawing).toHaveBeenCalledOnce()
@@ -391,12 +392,29 @@ describe('MapStage', () => {
     expect(screen.getByTestId('transport')).toBeTruthy()
   })
 
-  it('keeps a desk drawing in the panel, with the player where it was', () => {
+  // A desk draws in the same bar (record 0455), and its legend card steps
+  // aside for it, since the bar hangs where the card does.
+  it('puts a desk\'s drawing in the bar too, the legend card aside', () => {
     const drawing = { ...DRAW, drawing: true, drawPointCount: 2 }
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
-    render(<MapStage {...props({ drawMode: drawing, timeline })} />)
-    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+    const { rerender } = render(<MapStage {...props({ drawMode: drawing, timeline })} />)
+    expect(within(screen.getByTestId('draw-bar-slot')).getByRole('button', { name: 'Done' })).toBeTruthy()
+    expect(screen.queryByTestId('transport')).toBeNull()
+    expect(screen.getByTestId('legend').dataset.drawing).toBe('true')
+    rerender(<MapStage {...props({ timeline })} />)
+    expect(screen.getByTestId('legend').dataset.drawing).toBe('false')
     expect(screen.getByTestId('transport')).toBeTruthy()
+  })
+
+  // Its size once the ring closes, in the error ink with the cap past it.
+  it('names the ring\'s size in the bar, and the cap past it', () => {
+    const drawing = { ...DRAW, drawing: true, drawPointCount: 4 }
+    const inputs = { ...INPUTS, draftAreaKm2: 120_000 }
+    const { rerender } = render(<MapStage {...props({ drawMode: drawing, destinationInputs: { ...INPUTS, draftAreaKm2: 472.4 } })} />)
+    expect(screen.getByText('~472 km²')).toBeTruthy()
+    rerender(<MapStage {...props({ drawMode: drawing, destinationInputs: inputs, messages: { ...MESSAGES, areaTooLarge: true } })} />)
+    expect(screen.getByText(/~120,000 km² \(max 100,000 km²\)/).className).toBe(STATUS.error)
+    expect(screen.queryByText(/points placed/)).toBeNull()
   })
 
   it('reopens the controls', () => {
@@ -469,29 +487,26 @@ describe('MapStage', () => {
     expect(legend().sheet).toBe('true')
   })
 
-  // Whatever slot the rows hand up reaches the map, which stands its own
-  // button in it (record 0147). Which width has slots is the rows' to say
-  // (`MapRows.test.tsx`): a phone's, and none at a desk (record 0174).
-  it('hands the map the slots the rows hand up', () => {
-    for (const desk of [true, false]) {
-      seen.mapView.length = 0
-      const { unmount } = render(<MapStage {...props({ isDesktop: desk, sidebarOpen: desk })} />)
-      const last = seen.mapView[seen.mapView.length - 1]
-      expect(last.locateSlot).toBe(screen.getByTestId('locate'))
-      expect(last.compassSlot).toBe(screen.getByTestId('compass'))
-      expect(last.terrainSlot).toBe(screen.getByTestId('terrain'))
-      unmount()
-    }
+  // Whatever slot a phone's foot hands up reaches the map, which stands its
+  // own button in it (records 0147 and 0433); a desk has no foot and none.
+  it('hands the map the slots a phone\'s foot hands up, and none at a desk', () => {
+    seen.mapView.length = 0
+    const { rerender } = render(<MapStage {...props()} />)
+    const last = () => seen.mapView[seen.mapView.length - 1]
+    expect([last().locateSlot, last().compassSlot, last().terrainSlot]).toEqual([null, null, null])
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
+    expect(last().locateSlot).toBe(screen.getByTestId('locate'))
+    expect(last().compassSlot).toBe(screen.getByTestId('compass'))
+    expect(last().terrainSlot).toBe(screen.getByTestId('terrain'))
   })
 
-  // A desk's buttons, credit line and scale stand in the map's bottom-right
-  // corner (record 0174), whose slots reach the map together; a phone's map
-  // has no corner.
+  // A desk's buttons stand in the map's bottom-right corner (record 0174),
+  // whose slots reach the map together; a phone's map has no corner.
   it('hands the map a desk\'s corner, and none on a phone', () => {
     seen.mapView.length = 0
     const { container, rerender } = render(<MapStage {...props()} />)
     const corner = seen.mapView[seen.mapView.length - 1].cornerSlots as Record<string, HTMLElement>
-    expect(Object.keys(corner)).toEqual(['compass', 'terrain', 'locate', 'zoom', 'credit', 'scale'])
+    expect(Object.keys(corner)).toEqual(['compass', 'terrain', 'locate', 'zoom'])
     for (const slot of Object.values(corner)) expect(container.contains(slot)).toBe(true)
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
     expect(seen.mapView[seen.mapView.length - 1].cornerSlots).toBeNull()
@@ -512,13 +527,13 @@ describe('MapStage', () => {
   })
 
   // Analyze and its count on the panel's own gate, command and messages
-  // (record 0377): the end of a desk's chip row, and a phone's foot (#696).
-  it("stands Analyze in a desk's rows and at a phone's foot, on the panel's gate, command and messages", () => {
+  // (record 0377), the end of the chip row at both widths (record 0448).
+  it("stands Analyze in the rows at both widths, on the panel's gate, command and messages", () => {
     const onAnalyze = vi.fn()
     const { rerender } = render(<MapStage {...props({ onAnalyze, actionWord: 'Try again' })} />)
     expect(screen.queryByTestId('foot')).toBeNull()
     expect(screen.getByTestId('rows').contains(screen.getByTestId('split'))).toBe(true)
-    expect(screen.getByTestId('split').dataset.size).toBe('chip')
+    expect(screen.getByTestId('split').dataset.sheet).toBe('false')
     expect(screen.getByTestId('split').dataset.word).toBe('Try again')
     fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
     expect(onAnalyze).toHaveBeenCalledOnce()
@@ -529,32 +544,46 @@ describe('MapStage', () => {
       messages: [{ key: 'blocker:dates', text: 'Pick a date.', severity: 'info' }],
     })
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, onAnalyze, messages: shut })} />)
-    expect(screen.queryByTestId('split')).toBeNull()
+    expect(screen.getByTestId('rows').contains(screen.getByTestId('split'))).toBe(true)
+    expect(screen.getByTestId('split').dataset.sheet).toBe('true')
     expect((screen.getByRole('button', { name: 'Analyze' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByTestId('foot').dataset.count).toBe('1')
+    expect(screen.getByTestId('split').dataset.count).toBe('1')
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, onAnalyze })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
     expect(onAnalyze).toHaveBeenCalledOnce()
     // The word is App's (#736), the same one the panel's button reads.
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, actionWord: 'Try again' })} />)
-    expect(screen.getByTestId('foot').dataset.word).toBe('Try again')
+    expect(screen.getByTestId('split').dataset.word).toBe('Try again')
   })
 
-  // One thing moves the button (record 0135): the sheet it rides. The
-  // player stands on the button.
+  // A phone's Analyze is in reach over the open Controls sheet, and its run
+  // and what lands stand on the map under it. A desk's card shuts when the
+  // report lands (record 0356), not on the press.
+  it("shuts a phone's controls as it runs, and leaves a desk's card", () => {
+    const onCloseControls = vi.fn()
+    const onAnalyze = vi.fn()
+    const { rerender } = render(<MapStage {...props({ isDesktop: false, sidebarOpen: true, onCloseControls, onAnalyze })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
+    expect([onCloseControls.mock.calls.length, onAnalyze.mock.calls.length]).toEqual([1, 1])
+    rerender(<MapStage {...props({ isDesktop: true, sidebarOpen: true, onCloseControls, onAnalyze })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
+    expect([onCloseControls.mock.calls.length, onAnalyze.mock.calls.length]).toEqual([1, 2])
+  })
+
+  // One thing moves a phone's foot (record 0135): the sheet it rides.
   it('rides the sheet and carries the player', () => {
     const layout = { ...LAYOUT, sheetLiftPx: 104 }
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     render(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout, timeline })} />)
-    const fab = 104 + FAB_INSET_PX
-    expect(screen.getByTestId('foot').dataset.fab).toBe(String(fab))
-    expect(screen.getByTestId('transport').dataset.lift).toBe(String(transportStandPx(fab)))
+    expect(screen.getByTestId('transport').dataset.lift).toBe('104')
+    // And the map's own buttons stand on the player (record 0433).
+    expect(screen.getByTestId('foot').dataset.buttons).toBe(String(mapButtonsBottomPx(104, true)))
   })
 
-  // A full-screen sheet (#837) covers the rows and the button, which the
+  // A full-screen sheet (#837) covers the rows and the map's buttons, which the
   // stage hands that cover so they go out of reach under it. The column is
   // the one a drag moves the foot of.
-  it('hands the rows and the button a full-screen sheet\'s cover, and the drag its column', () => {
+  it('hands the rows and the map\'s buttons a full-screen sheet\'s cover, and the drag its column', () => {
     const phone = { isDesktop: false, sidebarOpen: false }
     const stageRef = createRef<HTMLDivElement>()
     const { container, rerender } = render(<MapStage {...props({ ...phone, layout: { ...LAYOUT, stageRef } })} />)
@@ -566,29 +595,44 @@ describe('MapStage', () => {
     expect(screen.getByTestId('foot').dataset.covered).toBe('true')
   })
 
-  // The opened credit line stops short of the button (map.css), so a phone
-  // publishes the width it measured; a desk has no button.
-  it('publishes the button\'s width on a phone', () => {
+  // A phone's opened credits stand where the (i) did, and over the player while
+  // it is up (record 0432). A desk's player stands beside them.
+  it('publishes how far a phone\'s credits stand over the foot', () => {
     const { container, rerender } = render(<MapStage {...props()} />)
-    const stage = () => container.firstElementChild as HTMLElement
-    expect(stage().style.getPropertyValue('--map-fab-w')).toBe('')
+    const rise = () => (container.firstElementChild as HTMLElement).style.getPropertyValue('--map-credit-rise')
+    expect(rise()).toBe('')
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
-    expect(stage().style.getPropertyValue('--map-fab-w')).toBe('0px')
-    fireEvent.click(screen.getByRole('button', { name: 'Fab' }))
-    expect(stage().style.getPropertyValue('--map-fab-w')).toBe('120px')
+    expect(rise()).toBe('0px')
+    const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, timeline })} />)
+    expect(rise()).toBe(`${mapButtonsBottomPx(0, true) - CORNER_MARGIN_PX}px`)
   })
 
-  // A sheet at its highest leaves the button its strip and no room for the
+  // The search and the controls each take a phone's screen, so its legend
+  // sheet, which nothing dims or blocks, gives way to either (record 0431).
+  it('tells the legend to step aside for the search and the controls', () => {
+    const { rerender } = render(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
+    const aside = () => screen.getByTestId('legend').dataset.aside
+    expect(aside()).toBe('false')
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: true })} />)
+    expect(aside()).toBe('true')
+    rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false })} />)
+    expect(aside()).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(aside()).toBe('true')
+  })
+
+  // A sheet at its highest leaves the scale its band and no room for the
   // player, which steps off rather than standing over the chips.
   it('takes the player off a phone\'s map while a sheet leaves it no room', () => {
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     const layout = { ...LAYOUT, sheetLiftPx: 800 - DRAGGED_MAP_PX }
     render(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout, timeline })} />)
     expect(screen.queryByTestId('transport')).toBeNull()
-    expect(screen.getByTestId('foot').dataset.fab).toBe(String(800 - DRAGGED_MAP_PX + FAB_INSET_PX))
+    expect(screen.getByTestId('foot').dataset.buttons).toBe('away')
   })
 
-  // The Controls sheet opens over the foot (record 0207): the button, the
+  // The Controls sheet opens over the foot (record 0207): its buttons, the
   // player and the corner stay where they stood, on the results sheet's edge.
   it('moves nothing on the foot while the Controls sheet is up', () => {
     const layout = { ...LAYOUT, sheetLiftPx: 104 }
@@ -597,24 +641,23 @@ describe('MapStage', () => {
     const { container, rerender } = render(<MapStage {...phone(false)} />)
     const foot = () => screen.getByTestId('foot').dataset
     const shut = {
-      fab: foot().fab,
+      buttons: foot().buttons,
       player: screen.getByTestId('transport').dataset.lift,
       corner: (container.firstElementChild as HTMLElement).style.getPropertyValue('--map-corner-lift'),
     }
     rerender(<MapStage {...phone(true)} />)
-    expect(foot().fab).toBe(shut.fab)
+    expect(foot().buttons).toBe(shut.buttons)
     expect(screen.getByTestId('transport').dataset.lift).toBe(shut.player)
     expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--map-corner-lift')).toBe(shut.corner)
   })
 
-  // A phone's scale and (i) stand on the button's row (record 0140); a desk's
-  // on the results' edge, as before.
-  it("stands a phone's map corners on the button's row", () => {
+  // The scale and the (i) stand on the results' edge at both widths (record 0448).
+  it("stands the map's corners on the results' edge", () => {
     const layout = { ...LAYOUT, sheetLiftPx: 104 }
     const { container, rerender } = render(<MapStage {...props({ layout })} />)
     const stage = () => container.firstElementChild as HTMLElement
     expect(stage().style.getPropertyValue('--map-corner-lift')).toBe(`${LAYOUT.mapCornerLift}px`)
     rerender(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout })} />)
-    expect(stage().style.getPropertyValue('--map-corner-lift')).toBe(`${phoneCornerLiftPx(104 + FAB_INSET_PX)}px`)
+    expect(stage().style.getPropertyValue('--map-corner-lift')).toBe('104px')
   })
 })

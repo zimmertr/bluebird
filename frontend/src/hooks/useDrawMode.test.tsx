@@ -264,6 +264,30 @@ describe('useDrawMode', () => {
     field.remove()
   })
 
+  // An open menu's Escape closes the menu alone (`usePopover` spends it), and
+  // Enter on a button that opens one presses that button, since the panel's
+  // stay live while an area is drawn.
+  it('leaves an Escape a menu spent, and Enter on a menu button, alone', () => {
+    const { result } = mount()
+    act(() => result.current.mode.startArea())
+    act(() => result.current.mode.handleDrawUpdate(3))
+    act(() => {
+      const e = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+      e.preventDefault()
+      window.dispatchEvent(e)
+    })
+    expect(result.current.mode.drawing).toBe(true)
+    const trigger = document.createElement('button')
+    trigger.setAttribute('aria-expanded', 'false')
+    document.body.append(trigger)
+    trigger.focus()
+    press('Enter')
+    expect(result.current.mode.drawing).toBe(true)
+    trigger.remove()
+    press('Enter')
+    expect(result.current.mode.drawing).toBe(false)
+  })
+
   // MapView is memoized, and `handleDrawUpdate` is one of its props.
   it('keeps the update handler stable across renders', () => {
     const { result, rerender } = mount()

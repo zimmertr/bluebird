@@ -16,6 +16,8 @@ import { grouped } from '../utils/numbers'
 // A module constant rather than an inline `new Set()`, which would be a fresh
 // identity on every render and rebuild the pending list underneath the map.
 const NO_CUSTOM: ReadonlySet<string> = new Set()
+// One array, so the memoized table and map see the same prop on every render.
+const NO_PENDING: PendingDestination[] = []
 
 export interface PresentedReportInputs {
   universe: DestinationResult[] | null
@@ -192,11 +194,11 @@ export function usePresentedReport({
   // sorted rows to the map would quietly make the markers follow a detail
   // sort, and the types would not complain.
   // The ranking's own order, which the header arrow shows while nobody has
-  // pressed a header: the Score column, best first, while the score ranks the
-  // field (record 0359), and the panel's metric otherwise.
+  // pressed a header: the Score column while the score ranks the field
+  // (record 0359), and the panel's metric otherwise.
   const byScore = liveKnobs.byScore === true
   const rankKey: SortKey = byScore ? SCORE_KEY : view.sortBy
-  const rankDesc = byScore ? true : view.sortDesc
+  const rankDesc = view.sortDesc
   const [detailSort, setDetailSort] = useState<{ key: SortKey; dir: SortDir }>(() =>
     restoredTableSort
       ? { key: restoredTableSort.key, dir: restoredTableSort.desc ? 'desc' : 'asc' }
@@ -340,9 +342,7 @@ export function usePresentedReport({
   const shownDetailSort = useMemo<{ key: SortKey; dir: SortDir }>(
     () =>
       demoKnobs
-        ? demoKnobs.byScore
-          ? { key: SCORE_KEY, dir: 'desc' }
-          : { key: demoKnobs.sortBy, dir: demoKnobs.sortDesc ? 'desc' : 'asc' }
+        ? { key: demoKnobs.byScore ? SCORE_KEY : demoKnobs.sortBy, dir: demoKnobs.sortDesc ? 'desc' : 'asc' }
         : detailSort,
     [demoKnobs, detailSort],
   )
@@ -353,7 +353,11 @@ export function usePresentedReport({
     detailSort: shownDetailSort,
     sortDetail,
     tableSort,
-    pending,
+    // None while the tutorial's demonstration stands in for the report: the
+    // reader's own unanalyzed rows stood over its twenty and were all a step
+    // about the results had to show (TJ, 2026-12-15). They come back with the
+    // reader's report, and the commit cue below counts them throughout.
+    pending: demoKnobs ? NO_PENDING : pending,
     // The reader's own rows alone, which is what the commit cue counts: they
     // are inputs to the next analysis, where a found row is its output.
     customPendingCount: customPending.length,

@@ -4,12 +4,13 @@ import { fireEvent, screen } from '@testing-library/react'
 import MapRows from './MapRows'
 import type { SearchBoxHandle } from './SearchBox'
 import { render } from '../testSupport/render'
-import { DESK_CARD, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_MS, MENU_TRIGGER } from '../styles'
+import { GLIDE_ATTR } from '../hooks/useGlide'
+import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_MS, MENU_TRIGGER } from '../styles'
 
 // The search has a suite of its own; what this one needs from it is the
 // report that the field has the keyboard, which steps the chip row aside, and
 // whether it is told to keep the keyboard after a pick, and the lead it
-// stands at its left end (a desk's controls button, PR 1048).
+// stands at its left end (the controls button, PR 1048).
 vi.mock('./SearchBox', () => ({
   default: (props: { onExpandedChange: (expanded: boolean) => void; keepFocus?: boolean; lead?: ReactNode }) => (
     <>
@@ -29,9 +30,6 @@ function rows(over: Partial<Parameters<typeof MapRows>[0]> = {}) {
       onSearchSelect={() => {}}
       searchLists={{ added: [], onAdd: () => {} }}
       searchView={() => null}
-      onLocateSlot={() => {}}
-      onTerrainSlot={() => {}}
-      onCompassSlot={() => {}}
       desk={false}
       sidebarOpen={false}
       onOpenControls={() => {}}
@@ -39,18 +37,24 @@ function rows(over: Partial<Parameters<typeof MapRows>[0]> = {}) {
       controlsSummary={{ window: 'Current', model: 'NOAA GFS', more: '' }}
       layers={<button>Layers</button>}
       legend={<button>Legend</button>}
+      analyze={<button>Analyze</button>}
       {...over}
     />
   )
 }
 
 describe('MapRows', () => {
-  // The summary chip opens the panel under the name the panel's own button
-  // carried, followed by the summary it shows (WCAG 2.5.3).
-  it('opens the panel from the summary chip, which carries the summary', () => {
+  // The controls button opens the panel from the search pill's left end, as a
+  // desk's does (record 0433), named by its verb and the summary it shows
+  // (WCAG 2.5.3).
+  it("opens the panel from the search pill's left end, which carries the summary", () => {
     const onOpenControls = vi.fn()
     render(rows({ onOpenControls }))
     const chip = screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })
+    expect(chip.className).toBe(`${MENU_TRIGGER.lead} ${MAP_ROWS.leadButton}`)
+    expect(screen.getByTestId('pill').contains(chip)).toBe(true)
+    // The ☰ alone: a phone's sheet rises from below, so no chevron.
+    expect(chip.querySelectorAll('svg')).toHaveLength(1)
     // The window, a dot, then the model, the dot alone in quieter ink (PR
     // 1048; TJ, 2026-12-11). The dot is hidden from a screen reader, which
     // hears the button's name.
@@ -76,8 +80,8 @@ describe('MapRows', () => {
     expect(name.nextElementSibling!.className).toBe(MAP_CHIP_SUMMARY_REST.more)
   })
 
-  // A phone's chip lowers the Controls sheet it raised, lit while it is up.
-  it('lowers a phone\'s Controls sheet from the same chip', () => {
+  // A phone's button lowers the Controls sheet it raised, lit while it is up.
+  it('lowers a phone\'s Controls sheet from the same button', () => {
     const onCloseControls = vi.fn()
     render(rows({ sidebarOpen: true, onCloseControls }))
     const chip = screen.getByRole('button', { name: /^Open controls/ })
@@ -87,18 +91,35 @@ describe('MapRows', () => {
   })
 
   // Legend before Layers, so the card open by default hangs over the map's
-  // left edge (TJ, 2026-10-18).
-  it('stands the Legend and Layers chips it is handed after the summary', () => {
+  // left edge (TJ, 2026-10-18), and Analyze at the end, as at a desk (record
+  // 0448).
+  it('stands Legend, Layers and Analyze in the row', () => {
     render(rows())
-    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    expect(names.slice(-3)).toEqual(['Open controls: Current NOAA GFS', 'Legend', 'Layers'])
+    const row = screen.getByRole('button', { name: 'Legend' }).parentElement!
+    expect([...row.children].map((c) => c.textContent)).toEqual(['Legend', 'Layers', 'Analyze'])
+    expect(row.className).toBe(MAP_ROWS.chips)
   })
 
-  // A phone's Analyze is the floating button at the map's foot (record
-  // 0135), so its rows carry none.
-  it("carries no Analyze on a phone", () => {
-    render(rows())
-    expect(screen.queryByRole('button', { name: /^Analyz/ })).toBeNull()
+  // The rows stand over the dim the Controls sheet draws, so Analyze runs
+  // what the sheet says without shutting it first, and the field, whose
+  // results would hang over the sheet, shuts it as it takes the keyboard.
+  it("stays over a phone's Controls sheet, which the search shuts", () => {
+    const onCloseControls = vi.fn()
+    const { container, rerender } = render(rows({ onCloseControls }))
+    const stack = container.firstElementChild as HTMLElement
+    const chips = screen.getByRole('button', { name: 'Legend' }).parentElement!
+    expect(stack.className).toContain(LAYER.mapControls)
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(onCloseControls).not.toHaveBeenCalled()
+    rerender(rows({ onCloseControls, sidebarOpen: true }))
+    expect(stack.className).toContain(LAYER.liveRows)
+    expect(chips.className).toBe(`${MAP_ROWS.chips} ${MAP_ROWS.chipsUnderSheet}`)
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(onCloseControls).toHaveBeenCalledOnce()
+    // A desk's controls are a card beside them, and nothing is dimmed.
+    rerender(rows({ onCloseControls, sidebarOpen: true, desk: true }))
+    expect(stack.className).toContain(LAYER.mapControls)
+    expect(chips.className).toBe(MAP_ROWS.chips)
   })
 
   // The chips stand while the search is open, at either width (the
@@ -107,7 +128,7 @@ describe('MapRows', () => {
   // until a press elsewhere.
   it('keeps the chips while the search is open', () => {
     render(rows())
-    const chips = screen.getByRole('button', { name: /^Open controls/ }).parentElement!
+    const chips = screen.getByRole('button', { name: 'Legend' }).parentElement!
     const before = chips.className
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(chips.className).toBe(before)
@@ -123,36 +144,7 @@ describe('MapRows', () => {
     expect(screen.getByRole('button', { name: 'Search' }).dataset.keep).toBe('true')
   })
 
-  it('hands up the slot the map stands its locate button in', () => {
-    const onLocateSlot = vi.fn()
-    render(rows({ onLocateSlot }))
-    expect(onLocateSlot).toHaveBeenCalledWith(expect.any(HTMLDivElement))
-  })
-
-  // A phone's 3D button, in the search row beside the locate button (#799),
-  // and so out of the chip row.
-  it('hands up the 3D button\'s slot in the search row, before the locate button\'s', () => {
-    const onTerrainSlot = vi.fn()
-    const onLocateSlot = vi.fn()
-    render(rows({ onTerrainSlot, onLocateSlot }))
-    const slot = onTerrainSlot.mock.calls[0][0] as HTMLDivElement
-    const locate = onLocateSlot.mock.calls[0][0] as HTMLDivElement
-    expect(slot.parentElement).toBe(locate.parentElement)
-    expect(slot.nextElementSibling).toBe(locate)
-    expect(slot.parentElement).not.toBe(screen.getByRole('button', { name: /^Open controls/ }).parentElement)
-  })
-
-  // A phone's compass, at the chip row's right end under the locate button
-  // (record 0147).
-  it('hands up the compass\'s slot at the end of a phone\'s chip row', () => {
-    const onCompassSlot = vi.fn()
-    render(rows({ onCompassSlot }))
-    const slot = onCompassSlot.mock.calls[0][0] as HTMLDivElement
-    expect(slot.parentElement).toBe(screen.getByRole('button', { name: /^Open controls/ }).parentElement)
-    expect(slot.parentElement!.lastElementChild).toBe(slot)
-  })
-
-  // The chip stands in for the Controls sheet's Done, so it takes the
+  // The button stands in for the Controls sheet's Done, so it takes the
   // keyboard when the sheet shuts under it (#576).
   it('takes the keyboard back when a phone\'s sheet shuts', () => {
     const page = (open: boolean) => (
@@ -172,15 +164,13 @@ describe('MapRows', () => {
 
 describe('MapRows under a full-screen sheet', () => {
   // A full-screen results sheet stands over the rows (#837): they stay where
-  // they are, mounted so the map keeps its slots, and out of reach.
-  it('goes out of reach while covered, and keeps its slots', () => {
-    const onLocateSlot = vi.fn()
-    const { container, rerender } = render(rows({ onLocateSlot }))
+  // they are and go out of reach.
+  it('goes out of reach while covered', () => {
+    const { container, rerender } = render(rows())
     const stack = container.firstElementChild as HTMLElement
     expect(stack.hasAttribute('inert')).toBe(false)
-    rerender(rows({ onLocateSlot, covered: true }))
+    rerender(rows({ covered: true }))
     expect(stack.hasAttribute('inert')).toBe(true)
-    expect(onLocateSlot).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -194,7 +184,7 @@ describe('MapRows at a desk', () => {
     const onCloseControls = vi.fn()
     const { rerender } = render(rows({ desk: true, sidebarOpen: false, onOpenControls, onCloseControls }))
     const button = screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })
-    expect(button.className).toBe(MENU_TRIGGER.lead)
+    expect(button.className).toBe(`${MENU_TRIGGER.lead} ${MAP_ROWS.leadButton}`)
     expect(screen.getByTestId('pill').contains(button)).toBe(true)
     expect(button.getAttribute('aria-expanded')).toBe('false')
     // A chevron after the words, as Legend's and Layers' chips carry: the
@@ -220,8 +210,9 @@ describe('MapRows at a desk', () => {
   // While the field has the keyboard or its list is out, the button folds to
   // its ☰ and the search takes the room, named Controls (the maintainer,
   // 2026-12-11); leaving the field brings the words back.
-  it('folds the controls button to its glyph while the search is open', () => {
-    render(rows({ desk: true }))
+  it.each([true, false])('folds the controls button to its glyph while the search is open, at a desk (%s)', (desk) => {
+    const onSearching = vi.fn()
+    render(rows({ desk, onSearching }))
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     const folded = screen.getByRole('button', { name: 'Controls' })
     expect(folded.textContent).toBe('')
@@ -229,12 +220,21 @@ describe('MapRows at a desk', () => {
     expect(screen.queryByText('NOAA GFS')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
     expect(screen.getByRole('button', { name: 'Open controls: Current NOAA GFS' })).toBe(folded)
+    // What a phone's legend sheet gives way on.
+    expect(onSearching.mock.calls).toEqual([[true], [false]])
   })
 
-  // A phone's pill carries no lead: its summary is the chip row's first chip.
-  it("leaves a phone's pill to the search", () => {
-    render(rows())
-    expect(screen.getByTestId('pill').childElementCount).toBe(0)
+  // The chips and the draw bar under them are one column that glides as one
+  // when the card opens or shuts (TJ, 2026-12-16; record 0455): the glide is
+  // the column's, so nothing in it can stand still while the chips move.
+  it('glides the chips and the draw bar as one column', () => {
+    const card = () => <aside data-testid="card" />
+    render(rows({ desk: true, sidebarOpen: true, card, drawBar: <div data-testid="bar" /> }))
+    const column = screen.getByTestId('bar').parentElement!
+    expect(column.className).toBe(MAP_ROWS.chipColumn)
+    expect(column.hasAttribute(GLIDE_ATTR)).toBe(true)
+    expect(column.contains(screen.getByRole('button', { name: 'Legend' }))).toBe(true)
+    expect(document.querySelectorAll(`[${GLIDE_ATTR}]`)).toHaveLength(1)
   })
 
   // A desk's controls card stands under the search bar (record 0363, PR
@@ -255,7 +255,7 @@ describe('MapRows at a desk', () => {
     // The rows publish where they end for the legend's card: the chip row
     // alone, and the wider map it clears the player on.
     expect(stack.style.getPropertyValue('--legend-rows')).toBe('44px')
-    expect(stack.style.getPropertyValue('--legend-line')).toBe('1672px')
+    expect(stack.style.getPropertyValue('--legend-line')).toBe('1623px')
     const chips = screen.getByRole('button', { name: 'Legend' }).parentElement!
     expect(chips.className).toBe(MAP_ROWS.chips)
     // The card and the chip row are each a surface a popup keeps clear of,
@@ -321,7 +321,7 @@ describe('MapRows at a desk', () => {
   // card is open or shut (record 0377).
   it('stands the Analyze it is handed after Layers, the card open or shut', () => {
     for (const sidebarOpen of [false, true]) {
-      const { unmount } = render(rows({ desk: true, sidebarOpen, analyze: <button>Analyze</button> }))
+      const { unmount } = render(rows({ desk: true, sidebarOpen }))
       const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
       expect(names.slice(-3)).toEqual(['Legend', 'Layers', 'Analyze'])
       expect(screen.getByRole('button', { name: 'Analyze' }).parentElement).toBe(
@@ -329,24 +329,6 @@ describe('MapRows at a desk', () => {
       )
       unmount()
     }
-  })
-
-  it('keeps Legend and Layers while the panel is open', () => {
-    render(rows({ desk: true, sidebarOpen: true }))
-    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    expect(names.slice(-2)).toEqual(['Legend', 'Layers'])
-  })
-
-  // A desk's map buttons stand in the map's top-right corner with the zoom
-  // pair (record 0174), so its rows hand up no slot for either.
-  it('hands up no slot for the locate button, the 3D button or the compass', () => {
-    const onLocateSlot = vi.fn()
-    const onTerrainSlot = vi.fn()
-    const onCompassSlot = vi.fn()
-    render(rows({ desk: true, onLocateSlot, onTerrainSlot, onCompassSlot }))
-    expect(onLocateSlot).not.toHaveBeenCalledWith(expect.any(HTMLDivElement))
-    expect(onTerrainSlot).not.toHaveBeenCalledWith(expect.any(HTMLDivElement))
-    expect(onCompassSlot).not.toHaveBeenCalledWith(expect.any(HTMLDivElement))
   })
 
   // Closing the panel makes it inert under a keyboard inside it, and the

@@ -20,6 +20,17 @@ describe('WelcomeModal', () => {
     expect(foot.parentElement?.getAttribute('role')).toBe('dialog')
   })
 
+  // A phone's map folds its credits from the first paint, which OpenStreetMap's
+  // guideline allows where a splash screen carries its credit (record 0432),
+  // so it stands in the foot, which is in view at every size.
+  it("carries OpenStreetMap's credit in the foot, under the actions", () => {
+    render(<WelcomeModal onDismiss={() => {}} onTutorial={() => {}} />)
+    const credit = screen.getByRole('link', { name: '© OpenStreetMap contributors' })
+    expect(credit.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright')
+    expect(credit.previousElementSibling).toBe(screen.getByRole('button', { name: 'Take the tutorial' }))
+    expect(credit.className).toBe(DIALOG_FOOT.credit)
+  })
+
   it('stands the tutorial at the primary height', () => {
     render(<WelcomeModal onDismiss={() => {}} onTutorial={() => {}} />)
     expect(screen.getByRole('button', { name: 'Search now' }).className).toBe(BUTTON_PRIMARY)

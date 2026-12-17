@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { TUTORIAL_PATH } from '../utils/tourSteps'
-import { CARD, LINK, LINK_INERT, TEXT } from '../styles'
+import { CARD, CONTROLS_SHEET, LINK, LINK_INERT, TEXT } from '../styles'
 import { SCORING_PATH } from './ScoreRule'
 
 interface Props {
@@ -8,8 +8,8 @@ interface Props {
   onTutorial: () => void
   /** The tour cannot start now (a draw or a run is under way), so the link is inert. */
   tutorialWaits?: boolean
-  // A phone, where the footer is the last thing in the Controls sheet's
-  // scrolling body, under the rule the sheet's stack draws between sections.
+  // A phone, where the footer is the foot of the Controls sheet, under the
+  // tabs and out of their scroll (record 0427).
   phone?: boolean
   /** The theme button, at the row's end (record 0423). */
   theme?: ReactNode
@@ -21,7 +21,8 @@ interface Props {
  * width (`AnalyzeSplit`, record 0377), so the panel ends in the pages a
  * reader may want beside it. At a desk it is the card's foot (`CARD.foot`,
  * record 0416), as a map card's is, so its side puts the button under the
- * sections' fold marks.
+ * sections' fold marks. A phone's sheet draws it the same way, in view
+ * whichever tab is up.
  */
 export default function PanelFooter({ onTutorial, tutorialWaits = false, phone = false, theme }: Props) {
   // A plain click starts the tour over this page; a modified click or a
@@ -39,7 +40,7 @@ export default function PanelFooter({ onTutorial, tutorialWaits = false, phone =
   }
 
   return (
-    <div className={`flex items-center gap-3 ${phone ? '' : CARD.foot}`}>
+    <div className={`flex items-center gap-3 ${phone ? CONTROLS_SHEET.foot : CARD.foot}`}>
       {/* Each label goes to its own page. The privacy copy used to open a
           dialog here, which meant it had no URL and the Terms link next to it
           pointed at the privacy page anyway. The pages open in a new tab so

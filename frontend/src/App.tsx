@@ -12,8 +12,10 @@ import type { MapViewHandle } from './components/MapView'
 import AppDrawer from './components/AppDrawer'
 import SkipLink from './components/SkipLink'
 import MapStage from './components/MapStage'
+import type { SearchBoxHandle } from './components/SearchBox'
 import ResultsSheet from './components/ResultsSheet'
 import WelcomeModal from './components/WelcomeModal'
+import { rankedOver } from './metrics'
 
 // The tutorial's overlay is a chunk of its own, fetched on the first press
 // (#536): most readers never open it, and with it in the main bundle the cold
@@ -60,11 +62,13 @@ import { rankedChartMetric } from './utils/chart/chartData'
 import { useFireProximity } from './hooks/useFireProximity'
 import { useClosureProximity } from './hooks/useClosureProximity'
 import { useGridLayer } from './hooks/useGridLayer'
+import { useCloudDeck } from './hooks/useCloudDeck'
 import { usePreview } from './hooks/usePreview'
 import { useIsDesktop } from './hooks/useIsDesktop'
 import { useTheme } from './hooks/useTheme'
 import { useDrawer } from './hooks/useDrawer'
 import { useCardSections } from './hooks/useCardSections'
+import { useControlsTab } from './hooks/useControlsTab'
 import { useSafeAreaBottom } from './hooks/useSafeAreaBottom'
 import { controlsSheetPx } from './utils/results/resultsSheet'
 import { useHeldSheetPx } from './hooks/useHeldSheetPx'
@@ -168,6 +172,8 @@ export default function App() {
   const {
     sortBy,
     sortDesc,
+    scoreDesc,
+    rankDesc,
     byScore,
     tripHours,
     rowKeys,
@@ -204,6 +210,12 @@ export default function App() {
   // The Destinations section is hovered, which glows every clickable
   // feature on the map: a press on one adds it, and no control says so.
   const [poisPointed, setPoisPointed] = useState(false)
+  // The map's search bar, held here so the panel's empty Destinations box can
+  // hand it the keyboard (record 0451). On a phone the bar takes the press
+  // over the Controls sheet's dim and shuts the sheet as it takes the
+  // keyboard, so the focus alone is the whole of it.
+  const searchBoxRef = useRef<SearchBoxHandle>(null)
+  const focusSearch = useCallback(() => searchBoxRef.current?.focus(), [])
   // The basemap style is failing to load: the map reports it and the panel's
   // messages say so (#580).
   const [basemapFailed, setBasemapFailed] = useState(false)
@@ -223,6 +235,7 @@ export default function App() {
     showRadar,
     showSmoke,
     showSnow,
+    showCloud,
     showGrid,
     showContours,
     showRelief,
@@ -360,6 +373,9 @@ export default function App() {
     movePlayheadTo,
   } = timeline
 
+  // The cloud deck on the ground (record 0435), from the report's own hours.
+  const cloud = useCloudDeck(showCloud, shownUniverse, playbackIndex)
+
   // ── The forecast grid (#246) ──────────────────────────────────────────────
   const gridLayer = useGridLayer({
     restored,
@@ -418,16 +434,16 @@ export default function App() {
   const { view, pointSample } = reportView(
     shownAnalyzed,
     demo?.analyzed.sortBy ?? sortBy,
-    demo?.analyzed.sortDesc ?? sortDesc,
+    demo?.analyzed.sortDesc ?? rankDesc,
     selection.kind,
     panelWindowMs,
   )
-  const readerRanking = useMemo(() => ({ sortBy, sortDesc }), [sortBy, sortDesc])
+  const readerRanking = useMemo(() => ({ sortBy, sortDesc: rankDesc }), [sortBy, rankDesc])
   const preview = usePreview()
   // The chart's metric slots (#499), here rather than in the results view
   // because the address bar's sync below carries them. The reader's ranking,
   // never the demonstration's, so the tour moves none of the reader's slots;
-  // its chart leads and is held (record 0400).
+  // a new one puts its chart first (record 0439).
   const chartMetrics = useChartMetrics(restored?.chart, storedView.chartLayout, rankedChartMetric(sortBy, byScore))
 
   const report = usePresentedReport({
@@ -471,6 +487,7 @@ export default function App() {
     sortBy,
     sortDesc,
     byScore,
+    scoreDesc,
     tripHours,
     rowKeys,
     constraints,
@@ -483,6 +500,7 @@ export default function App() {
     showRadar,
     showSmoke,
     showSnow,
+    showCloud,
     showGrid,
     showContours,
     showRelief,
@@ -807,6 +825,8 @@ export default function App() {
     held: tour.panelSection ?? (drawing ? 'destinations' : null),
     stored: storedView.sectionsOpen,
   })
+  // And which one a phone's sheet shows, as a tab (record 0427).
+  const controlsTab = useControlsTab({ held: tour.panelSection, drawing, stored: storedView.controlsTab })
 
   // The controls: on a phone the Controls sheet, drawn here over the whole
   // column; at a desk a card in the map's own rows (#825; record 0363), which
@@ -819,7 +839,7 @@ export default function App() {
       returnRef={returnRef}
       isDesktop={isDesktop}
       sheetHeld={controlsHeld}
-      sheetRestPx={controlsSheetPx(layout.mapPx)}
+      sheetRestPx={controlsSheetPx(layout.mapPx, safeBottomPx)}
       onSheetHeld={setControlsHeld}
       onClose={closeDrawer}
       tourRuns={tour.index !== null}
@@ -833,7 +853,7 @@ export default function App() {
       caps={caps}
       mapRef={mapRef}
       onPointAtMapPois={setPoisPointed}
-      areaCount={areaCount}
+      onFocusSearch={focusSearch}
       onFramePlace={framePlace}
       messages={shownMessages}
       autoAnalyze={autoAnalyze}
@@ -843,6 +863,8 @@ export default function App() {
       tutorialWaits={tourWaits}
       isSectionOpen={cardSections.isOpen}
       onSection={cardSections.toggle}
+      tab={controlsTab.tab}
+      onTab={controlsTab.pick}
     />
   )
 
@@ -894,6 +916,7 @@ export default function App() {
           overlays={overlays}
           coverage={caps.coverage}
           grid={gridLayer}
+          cloud={cloud}
           timeline={timeline}
           report={report}
           tableView={tableView}
@@ -921,8 +944,10 @@ export default function App() {
           onBasemapFailed={setBasemapFailed}
           onLayerFailing={onLayerFailing}
           maxPolygonPoints={caps.maxPolygonPoints}
+          maxAreaKm2={caps.maxPolygonAreaKm2}
           lowerSheetFirst={resultsView.lowerSheetFirst}
           raiseSheetThen={resultsView.raiseSheetThen}
+          searchBoxRef={searchBoxRef}
         />
 
         <ResultsSheet
@@ -937,6 +962,7 @@ export default function App() {
           sortBy={view.sortBy}
           sortDesc={view.sortDesc}
           byScore={shownByScore}
+          over={rankedOver(view.kind, pointSample)}
           pointSample={pointSample}
           forecastTimes={forecastTimes}
           playbackIndex={playbackIndex}

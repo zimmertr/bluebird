@@ -19,6 +19,7 @@ import { apiFetch, overlayFeatures } from './apiFetch'
 import { clamp, grouped, isFiniteNumber, roundTo } from './numbers'
 import { monthDayTime } from './popup/popupChrome'
 import type { BBox } from './wildfires'
+import { creditLink } from './creditLink'
 
 const FIRE_ACTIVITY_URL = '/api/fire-activity'
 
@@ -29,6 +30,9 @@ const FIRE_ACTIVITY_URL = '/api/fire-activity'
  * the module that owns the data.
  */
 export const FIRMS_HREF = 'https://earthdata.nasa.gov/firms'
+
+/** The acknowledgement FIRMS asks for, on the map's card while detections are drawn (record 0453). */
+export const FIRMS_CREDIT = creditLink(FIRMS_HREF, 'NASA FIRMS')
 
 /** The Layers menu's row for the detections, which the legend and a card's section open on. */
 export const FIRE_ACTIVITY_ROW_LABEL = 'Fire activity'

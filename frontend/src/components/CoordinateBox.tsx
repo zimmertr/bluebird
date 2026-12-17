@@ -17,15 +17,24 @@ interface Props {
   onPaste?: ClipboardEventHandler<HTMLTextAreaElement>
   placeholder: string
   'aria-label': string
-  rows: number
+  /**
+   * Inside another field's frame, the Destinations section's Added box
+   * (record 0451): the gutter and the textarea without a frame of their own,
+   * so the box is one field.
+   */
+  inset?: boolean
   /** The textarea itself, for a caller that hands it the keyboard. */
   ref?: Ref<HTMLTextAreaElement>
-  /**
-   * Inside the Destinations field's frame (TJ, 2026-12-11), which draws the
-   * edge: the box draws only a rule over itself (`COORD_BOX.embedded`).
-   */
-  embedded?: boolean
 }
+
+/**
+ * How tall the box stands, in lines: its text and one more, so there is
+ * always an empty line to type on, over the two its placeholder takes (TJ,
+ * 2026-12-16). Past `MAX_ROWS` it scrolls, so a pasted list of hundreds does
+ * not push everything under it out of reach.
+ */
+const MIN_LINES = 2
+export const MAX_ROWS = 12
 
 /**
  * The box for the reader's own coordinates: the textarea and a gutter that
@@ -49,9 +58,8 @@ export default function CoordinateBox({
   onPaste,
   placeholder,
   'aria-label': ariaLabel,
-  rows,
+  inset = false,
   ref,
-  embedded = false,
 }: Props) {
   const areaRef = useRef<HTMLTextAreaElement>(null)
   const gutterRef = useRef<HTMLDivElement>(null)
@@ -62,7 +70,7 @@ export default function CoordinateBox({
   // every scroll. A new value can move the textarea's scroll with no scroll
   // event, as a short list replacing a long one clamps it, so each value puts
   // the gutter back as well. Its height needs nothing: the grid row is the
-  // textarea's, the resize corner included (`COORD_BOX.gutter`).
+  // textarea's (`COORD_BOX.gutter`).
   const follow = (area: HTMLTextAreaElement | null) => {
     if (gutterRef.current && area) gutterRef.current.scrollTop = area.scrollTop
   }
@@ -71,7 +79,7 @@ export default function CoordinateBox({
   }, [value])
 
   return (
-    <div className={embedded ? COORD_BOX.embedded : COORD_BOX.frame}>
+    <div className={inset ? COORD_BOX.inset : COORD_BOX.frame}>
       <div ref={gutterRef} aria-hidden="true" className={COORD_BOX.gutter}>
         {unread.map((flagged, i) => (
           <span key={i} className={flagged ? `${COORD_BOX.line} ${COORD_BOX.flagged}` : COORD_BOX.line}>
@@ -88,8 +96,10 @@ export default function CoordinateBox({
         onPaste={onPaste}
         onScroll={(e) => follow(e.currentTarget)}
         placeholder={placeholder}
-        rows={rows}
+        rows={Math.min(Math.max(unread.length, MIN_LINES) + 1, MAX_ROWS)}
         wrap="off"
+        // Numbers and place names, which a spell checker only underlines.
+        spellCheck={false}
         className={COORD_BOX.area}
       />
     </div>

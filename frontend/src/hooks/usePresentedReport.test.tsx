@@ -87,9 +87,17 @@ describe('usePresentedReport', () => {
       expect(second.score!).toBeGreaterThan(first.score!)
     })
 
-    it('ranks on it, highest first, while the score ranks', () => {
-      const { result } = renderHook(() => usePresentedReport(scoredInputs({ liveKnobs: { ...KNOBS, byScore: true } })))
-      expect(names(result.current.results)).toEqual(['Calm', 'Windy'])
+    it('ranks on it, in the direction the knobs carry, while the score ranks', () => {
+      const ranked = (sortDesc: boolean) =>
+        renderHook(() =>
+          usePresentedReport(
+            scoredInputs({ liveKnobs: { ...KNOBS, byScore: true, sortDesc }, view: { ...VIEW, sortDesc } }),
+          ),
+        ).result.current
+      expect(names(ranked(true).results)).toEqual(['Calm', 'Windy'])
+      expect(ranked(true).detailSort).toEqual({ key: 'score', dir: 'desc' })
+      expect(names(ranked(false).results)).toEqual(['Windy', 'Calm'])
+      expect(ranked(false).detailSort).toEqual({ key: 'score', dir: 'asc' })
     })
 
     // The trip length is a knob like the ranking (record 0361): the best
@@ -129,7 +137,7 @@ describe('usePresentedReport', () => {
     it('passes the tutorial\'s demonstration as it arrives and ranks it by its score', () => {
       const field = [resultRow({ name: 'Low', latitude: 46.1, score: 20 }), resultRow({ name: 'High', latitude: 46.3, score: 80 })]
       const { result } = renderHook(() =>
-        usePresentedReport(scoredInputs({ universe: field, demoKnobs: { ...KNOBS, byScore: true } })),
+        usePresentedReport(scoredInputs({ universe: field, demoKnobs: { ...KNOBS, byScore: true, sortDesc: true } })),
       )
       expect(names(result.current.results)).toEqual(['High', 'Low'])
       expect(result.current.results.find((r) => r.name === 'High')?.score_hours).toBeUndefined()
@@ -213,6 +221,21 @@ describe('usePresentedReport', () => {
     const demo = analyzedSnapshot()
     const { result } = renderHook(() => usePresentedReport(inputs({ places, analyzed: demo, coverage: covered })))
     expect(result.current.pending).toHaveLength(0)
+  })
+
+  // The reader's own unanalyzed rows stood over the demonstration's twenty,
+  // so a step about the results showed rows with no numbers (TJ, 2026-12-15).
+  it('hands out no pending row under the demonstration, and counts them for the commit cue all the same', () => {
+    const places = [place()]
+    let demoKnobs: PresentationKnobs | null = KNOBS
+    const { result, rerender } = renderHook(() =>
+      usePresentedReport(inputs({ places, coverage: null, demoKnobs })),
+    )
+    expect(result.current.pending).toEqual([])
+    expect(result.current.customPendingCount).toBe(1)
+    demoKnobs = null
+    rerender()
+    expect(result.current.pending).toHaveLength(1)
   })
 
   // #782: a ring's found destinations are pending until their forecasts land,

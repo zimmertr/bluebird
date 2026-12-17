@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FAMILY_KEYS } from '../metrics'
+import { DEFAULT_LAYER_OPACITY } from './layerOpacity'
 import { CLOSURE_KEY, WILDFIRE_KEY } from './tableColumns'
 import {
   STARRED_LISTS_KEY,
@@ -58,9 +59,10 @@ describe('reading the stored view', () => {
       columnOrder: null,
       legendOpen: null,
       sectionsOpen: null,
+      controlsTab: null,
       chartLayout: null,
       showPlayer: null,
-      baseOpacity: null,
+      layerOpacity: null,
       playbackSpeed: null,
     })
   })
@@ -73,7 +75,8 @@ describe('reading the stored view', () => {
     const prefs = readViewPrefs()
     expect(prefs.chartLayout).toBe('2x2')
     expect(prefs.showPlayer).toBe(false)
-    expect(prefs.baseOpacity).toEqual({ satellite: 80, topo: 30, relief: 100, slope: 0 })
+    // Kept from before the weather layers had a level, so each starts at its own.
+    expect(prefs.layerOpacity).toEqual({ ...DEFAULT_LAYER_OPACITY, satellite: 80, topo: 30, relief: 100, slope: 0 })
   })
 
   // The player's speed stays in this browser (TJ, 2026-12-11), and only a
@@ -96,13 +99,13 @@ describe('reading the stored view', () => {
 
   it('holds each stored level to a whole percent, and reads a missing one as the default', () => {
     withStored({ baseOpacity: { satellite: 250, topo: -5, relief: 62.4, slope: 'faint', hillshade: 10 } })
-    expect(readViewPrefs().baseOpacity).toEqual({ satellite: 100, topo: 0, relief: 62, slope: 50 })
+    expect(readViewPrefs().layerOpacity).toEqual({ ...DEFAULT_LAYER_OPACITY, satellite: 100, topo: 0, relief: 62 })
     withStored({ baseOpacity: { slope: 70 } })
-    expect(readViewPrefs().baseOpacity).toEqual({ satellite: 50, topo: 50, relief: 50, slope: 70 })
+    expect(readViewPrefs().layerOpacity).toEqual({ ...DEFAULT_LAYER_OPACITY, slope: 70 })
     withStored({ baseOpacity: 'faint' })
-    expect(readViewPrefs().baseOpacity).toBeNull()
+    expect(readViewPrefs().layerOpacity).toBeNull()
     withStored({ baseOpacity: null })
-    expect(readViewPrefs().baseOpacity).toBeNull()
+    expect(readViewPrefs().layerOpacity).toBeNull()
   })
 
   it('returns what an explicit press stored', () => {
@@ -298,15 +301,16 @@ describe('writing a preference', () => {
   it('stores the chart layout, the player switch and the opacity levels beside the rest', () => {
     const storage = withStored({ modeChosen: 'both' })
     writeViewPrefs({ chartLayout: '1-2-1', showPlayer: true })
-    writeViewPrefs({ baseOpacity: { satellite: 80, topo: 50, relief: 50, slope: 0 } })
+    writeViewPrefs({ layerOpacity: { ...DEFAULT_LAYER_OPACITY, satellite: 80, radar: 0 } })
     expect(stored(storage)).toEqual({
       modeChosen: 'both',
       chartLayout: '1-2-1',
       showPlayer: true,
-      baseOpacity: { satellite: 80, topo: 50, relief: 50, slope: 0 },
+      // The name the first four levels were kept under, so nobody loses theirs.
+      baseOpacity: { ...DEFAULT_LAYER_OPACITY, satellite: 80, radar: 0 },
     })
     // Null is no answer, and is dropped like every other preference's.
-    writeViewPrefs({ chartLayout: null, showPlayer: null, baseOpacity: null })
+    writeViewPrefs({ chartLayout: null, showPlayer: null, layerOpacity: null })
     expect(stored(storage)).toEqual({ modeChosen: 'both' })
   })
 
@@ -349,9 +353,10 @@ describe('writing a preference', () => {
       columnOrder: ['type', 'name'],
       legendOpen: null,
       sectionsOpen: null,
+      controlsTab: null,
       chartLayout: null,
       showPlayer: null,
-      baseOpacity: null,
+      layerOpacity: null,
       playbackSpeed: null,
     })
   })
@@ -391,9 +396,10 @@ describe('a storage that will not answer', () => {
       columnOrder: null,
       legendOpen: null,
       sectionsOpen: null,
+      controlsTab: null,
       chartLayout: null,
       showPlayer: null,
-      baseOpacity: null,
+      layerOpacity: null,
       playbackSpeed: null,
     })
     expect(hasWelcomed()).toBe(false)
@@ -430,9 +436,10 @@ describe('a storage that will not answer', () => {
         columnOrder: null,
         legendOpen: null,
         sectionsOpen: null,
+        controlsTab: null,
         chartLayout: null,
         showPlayer: null,
-        baseOpacity: null,
+        layerOpacity: null,
         playbackSpeed: null,
       })
       expect(() => writeViewPrefs({ modeChosen: 'both' })).not.toThrow()

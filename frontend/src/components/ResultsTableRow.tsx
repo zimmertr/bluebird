@@ -209,7 +209,7 @@ function NameTd({ cellClass, widths, label, name, onCenter, link }: NameTdProps)
         widths,
         'name',
         // As wide as the cell, so the link out stands at its right edge and
-        // the links form a column down the table at every width.
+        // the links form a column down the table at every desk width.
         <span className={`flex w-full min-w-0 items-center gap-1.5 ${widths.name === undefined ? TABLE.nameCap : ''}`}>
           <button
             onClick={onCenter}
@@ -225,7 +225,7 @@ function NameTd({ cellClass, widths, label, name, onCenter, link }: NameTdProps)
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open ${name} in an external map. Opens in a new tab.`}
-            className={`shrink-0 ${ICON_ACTION}`}
+            className={TABLE.nameLink}
           >
             <IconExternalLink />
           </a>

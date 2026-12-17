@@ -4,7 +4,7 @@ import { useOpenOnFailure } from '../hooks/useOpenOnFailure'
 import { usePopover } from '../hooks/usePopover'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import { ANALYZE_SPLIT, BLOCKED, DISABLED, MESSAGE_MARK, SR_ONLY } from '../styles'
-import { ACTION_WORDS, type ActionWord } from '../utils/analysis/analyzeGate'
+import type { ActionWord } from '../utils/analysis/analyzeGate'
 import type { FooterMessage } from '../utils/notices'
 import { IconChevron, IconMessageMark } from './icons'
 import MessageList from './MessageList'
@@ -38,8 +38,8 @@ export function MessageRegion({ messages }: { messages: readonly FooterMessage[]
 type ListState = boolean | 'quiet'
 
 interface Props {
-  /** A desk's chip at the end of the map's chip row, or a phone's floating button at the bottom right. */
-  size: 'chip' | 'fab'
+  /** A phone, where the count opens the Messages sheet rather than a card under the split. */
+  sheet?: boolean
   /** The panel's Analyze gate (`analyzeGateFor`). */
   analyzeEnabled: boolean
   /**
@@ -56,8 +56,8 @@ interface Props {
 
 /**
  * Analyze and its messages as one split control (PR 1048, record 0377), the
- * one Analyze at either width: the last member of the map's chip row at a
- * desk, and a phone's floating button at the bottom right (record 0135).
+ * one Analyze at either width: the last member of the map's chip row
+ * (record 0448).
  *
  * The run half runs the panel's command. While a blocker greys it, it stays
  * live (`aria-disabled`, `BLOCKED`) and a press on it opens the list instead,
@@ -71,8 +71,8 @@ interface Props {
  * where it is, because it lands while the reader may be typing; a phone's
  * sheet takes the keyboard as it always does, since it is modal.
  */
-export default function AnalyzeSplit({ size, analyzeEnabled, word, onAnalyze, messages }: Props) {
-  const desk = size === 'chip'
+export default function AnalyzeSplit({ sheet = false, analyzeEnabled, word, onAnalyze, messages }: Props) {
+  const desk = !sheet
   const { count, worst, blocked, held } = messages
 
   // A run disables the run half under the keyboard that pressed it, and the
@@ -113,7 +113,8 @@ export default function AnalyzeSplit({ size, analyzeEnabled, word, onAnalyze, me
 
   return (
     <>
-      <div ref={shellRef} className={desk ? ANALYZE_SPLIT.chip : ANALYZE_SPLIT.fab}>
+      {/* The tutorial's Analyze step (#536), which lights both halves. */}
+      <div ref={shellRef} className={ANALYZE_SPLIT.shell} data-tour="analyze-split">
         {/* Disabled only while busy: a blocker greys the half and leaves it
             live, so a press on it opens the list that says why. */}
         <button
@@ -122,20 +123,11 @@ export default function AnalyzeSplit({ size, analyzeEnabled, word, onAnalyze, me
           onClick={blocked ? toggle : onAnalyze}
           disabled={!analyzeEnabled && !blocked}
           aria-disabled={blocked || undefined}
-          className={`${desk ? ANALYZE_SPLIT.runChip : ANALYZE_SPLIT.runFab} ${DISABLED} ${BLOCKED}`}
-          // The tour's Analyze step (#536).
+          className={`${ANALYZE_SPLIT.run} ${DISABLED} ${BLOCKED}`}
+          // The half that runs, which the browser suite presses.
           data-tour="analyze"
         >
-          {/* Every word in one cell, so the half is the widest one's width
-              whichever it reads; the others are invisible and unread. */}
-          <span className={ANALYZE_SPLIT.words}>
-            <span>{word}</span>
-            {ACTION_WORDS.filter((w) => w !== word).map((w) => (
-              <span key={w} aria-hidden="true" className={ANALYZE_SPLIT.wordHidden}>
-                {w}
-              </span>
-            ))}
-          </span>
+          {word}
         </button>
         {count > 0 && worst !== null && (
           <>
@@ -148,7 +140,7 @@ export default function AnalyzeSplit({ size, analyzeEnabled, word, onAnalyze, me
               // The tutorial's Messages card, which the tour skips while
               // there is no count to point at.
               data-tour="messages"
-              className={desk ? ANALYZE_SPLIT.countChip : ANALYZE_SPLIT.countFab}
+              className={ANALYZE_SPLIT.count}
             >
               <span className={`${MESSAGE_MARK.count} ${MESSAGE_MARK[worst]}${arrival}`}>
                 <IconMessageMark kind={worst} />

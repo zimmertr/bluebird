@@ -32,26 +32,14 @@ import {
   SNOW_MAX_ZOOM,
   SNOW_SOURCE_ID,
   SNOW_TILE_SIZE,
+  NOHRSC_CREDIT,
 } from '../../utils/snowDepth'
 import { whenReady, type MapPoint, type PointAnswer, type PointReading } from '../../utils/pointReadout'
 import { SNOW_HELD_LAYER, readSnowAt, snowPaints, snowTileZoom } from '../../utils/snowPoint'
 
-/**
- * How solid the snow depth field is drawn.
- *
- * Below the radar's 0.65 and above the forecast grid's 0.5, which is where it
- * sits in the layer chain too. Two things bound it. It is a *field*, not a
- * scatter of echoes: a January screen is solid colour from the Cascades to the
- * Rockies, so the terrain and the place names under it have to survive in a way
- * a rain cell never tests. And the radar is drawn on top of it, so the two
- * together must still leave a basemap: 0.55 under 0.65 composites to about a
- * fifth of the ground showing through, which is the floor for reading a lake
- * and a summit label off the map underneath.
- */
-export const SNOW_OPACITY = 0.55
-
 export interface SnowOverlay {
-  update(next: { show: boolean }): void
+  /** The row's switch, and its opacity level as 0 to 1. */
+  update(next: { show: boolean; opacity: number }): void
 }
 
 /** How many points' readings the field keeps while it is on, oldest dropped first. */
@@ -117,8 +105,12 @@ export function mountSnow(
     if (showing && event.tile && event.sourceId === SNOW_SOURCE_ID) deps.popups.refreshPoint('snow')
   })
   return {
-    update({ show }) {
-      if (show === showing) return
+    update({ show, opacity }) {
+      if (show === showing) {
+        // A drag on the slider: a paint property, and no tile asked for again.
+        if (show && map.getLayer(SNOW_LAYER_ID)) map.setPaintProperty(SNOW_LAYER_ID, 'raster-opacity', opacity)
+        return
+      }
       showing = show
       if (!show) {
         if (map.getLayer(SNOW_LAYER_ID)) map.removeLayer(SNOW_LAYER_ID)
@@ -145,10 +137,8 @@ export function mountSnow(
           // so a deeper zoom magnifies what is loaded instead of buying another
           // round of renders.
           maxzoom: SNOW_MAX_ZOOM,
-          // No `attribution`, for the reason the radar carries none: NOAA's
-          // credit is on this layer's own legend, beside the data, and a second
-          // copy in MapLibre's control pushes that control onto a second line
-          // on a phone.
+          // On the map's credits card while the layer stands (record 0453).
+          attribution: NOHRSC_CREDIT,
         })
       }
       if (!map.getLayer(SNOW_LAYER_ID)) {
@@ -159,7 +149,7 @@ export function mountSnow(
           id: SNOW_LAYER_ID,
           type: 'raster',
           source: SNOW_SOURCE_ID,
-          paint: { 'raster-opacity': SNOW_OPACITY },
+          paint: { 'raster-opacity': opacity },
         })
       }
     },

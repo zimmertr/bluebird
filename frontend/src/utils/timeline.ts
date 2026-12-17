@@ -108,13 +108,13 @@ export function clampIndex(index: number, count: number): number {
 /**
  * Does anything span time right now, whatever the player's own switch says?
  *
- * This is what decides whether the player EXISTS, where `availableAxes` below
- * decides whether it is shown. The two are different questions: a checkbox
- * offering to switch on a bar with nothing in it is a control the reader has to
- * try in order to learn it is empty, so the row leaves the Layers popover
- * entirely while this is false. The switch's own value is untouched by that —
- * a reader who turned the player off does not find it back on after a radar
- * toggle.
+ * This is what decides whether there is anything to PLAY, where
+ * `availableAxes` below decides whether the bar is shown. Over a report the
+ * player's Layers row greys while this is false, since a switch for a bar with
+ * nothing in it has to be tried to learn it is empty; before any report the
+ * row may be ticked and the bar waits for the hours (record 0441). The
+ * switch's own value is untouched by either, so a reader who turned the player
+ * off does not find it back on after a radar toggle.
  *
  * `forecastStamps` is how many hourly stamps the displayed report covers. Two
  * is the floor and it is a real one rather than a guard: a Current analysis, or

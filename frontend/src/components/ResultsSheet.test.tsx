@@ -128,6 +128,7 @@ function props(
     analysisSeq: over.analysisSeq ?? 0,
     removals: { ...REMOVALS, removed: new Map(Array.from({ length: over.removed ?? 0 }, (_, i) => [`r${i}`, {}])) },
     sortBy: DEFAULT_FAMILY_KEY.temp,
+    over: 'window' as const,
     pointSample: false,
     forecastTimes: [],
     playbackIndex: null,
@@ -192,12 +193,12 @@ describe('ResultsSheet', () => {
     const region = screen.getByRole('status')
     expect(region.textContent).toBe('')
     rerender(<ResultsSheet {...props({ analysisSeq: 1, rowCount: '5 of 5' })} />)
-    const said = resultsHeading(DEFAULT_FAMILY_KEY.temp, false, false, '5 of 5', 0)
+    const said = resultsHeading(DEFAULT_FAMILY_KEY.temp, false, 'window', '5 of 5', 0)
     expect(region.textContent).toBe(said)
     rerender(<ResultsSheet {...props({ analysisSeq: 1, rowCount: '5 of 5', sortDesc: true })} />)
     expect(region.textContent).toBe(said)
     rerender(<ResultsSheet {...props({ analysisSeq: 2, rowCount: '4 of 5', sortDesc: true })} />)
-    expect(region.textContent).toBe(resultsHeading(DEFAULT_FAMILY_KEY.temp, true, false, '4 of 5', 0))
+    expect(region.textContent).toBe(resultsHeading(DEFAULT_FAMILY_KEY.temp, true, 'window', '4 of 5', 0))
   })
 
   // The last restore takes its own button, the menu and Removed (greyed at

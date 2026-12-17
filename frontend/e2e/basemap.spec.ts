@@ -12,11 +12,12 @@ test('a failed basemap style says so, and loads on reconnect', async ({ page }) 
   await page.goto('/')
 
   // The note joins the Analyze button's messages (record 0208): the live
-  // region holds it, the count beside Analyze counts it, and the list opens on it.
+  // region holds it, the count beside Analyze counts it, and the list opens on
+  // it by itself (record 0260), so a press on the count here would race that
+  // opening and shut the list again.
   const note = message(page, 'The map could not load. Try again later.')
   await expect(note).toHaveCount(1)
-  const countHalf = page.getByRole('button', { name: /^\d+ messages?$/ })
-  await countHalf.click()
+  await expect(page.getByRole('button', { name: /^\d+ messages?$/ })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Messages' }).getByText('The map could not load. Try again later.')).toBeVisible()
   await page.keyboard.press('Escape')
 

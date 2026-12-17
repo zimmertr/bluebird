@@ -32,6 +32,7 @@
  * through (seen over British Columbia, 2026-10-27).
  */
 import type * as maplibregl from 'maplibre-gl'
+import { creditLink } from '../../utils/creditLink'
 import { EOX_IMAGERY_TILES, USGS_IMAGERY_TILES } from '../../utils/terrainSources'
 import { TRAIL_CASING_LAYER } from '../basemap'
 import { addLayerAt, basemapGround, imageryIndex, type FadeProperty, type StyleLayerRef } from '../layerOrder'
@@ -81,12 +82,12 @@ const IMAGERY_TILE_SIZE = 256
 // Each provider by a short name, carried by its source so the map corner
 // credits it while the layer draws. The full lines each asks for are in
 // `NOTICES.md`; EOX's asks for its line in the map, and the maintainer chose
-// the short names on 2026-10-28 to keep a desk's corner to one line.
+// the short names on 2026-10-28 to keep a desk's corner to one line. Neither
+// asks for a ©, and USGS's imagery is the public's, so neither wears one
+// (record 0453).
 // USGS links where the data sources list does.
-const USGS_ATTRIBUTION =
-  '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener noreferrer">USGS</a>'
-const EOX_ATTRIBUTION =
-  '<a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOX Sentinel-2 cloudless</a>'
+const USGS_ATTRIBUTION = creditLink('https://www.usgs.gov/programs/national-geospatial-program/national-map', 'USGS')
+const EOX_ATTRIBUTION = creditLink('https://cloudless.eox.at', 'EOX Sentinel-2 cloudless')
 
 /**
  * The ground layers that stand above the imagery, which it cannot cover and

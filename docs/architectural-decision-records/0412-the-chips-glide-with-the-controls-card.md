@@ -1,6 +1,6 @@
 # 0412. The chips glide with the controls card
 
-- Status: Accepted; amends [0389](0389-the-chips-move-only-when-the-card-opens-or-shuts.md) (how the chips move when the card opens or shuts)
+- Status: Accepted, amended by [0455](0455-the-draw-bar-on-the-map-at-both-widths.md) (the glide carries the chip column, the draw bar included); amends [0389](0389-the-chips-move-only-when-the-card-opens-or-shuts.md) (how the chips move when the card opens or shuts)
 - Date: 2026-12-11
 - Decider: the maintainer (TJ), on 2026-12-11 in PR #1048, who asked why Legend, Layers and Analyze waited for the card to go before moving, and whether they should move at the same time and animate
 - Issues and PRs: PR #1048

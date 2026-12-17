@@ -16,7 +16,7 @@ import { DestinationResult, SortBy } from '../types'
 import type { AnalyzedView } from '../hooks/analyzeTypes'
 import { Constraints, filterConstraints, rankComparator } from './analysis/clientAnalyze'
 import { compareAdded } from './model/modelCompare'
-import { byScore } from './score/windowScore'
+import { scoreComparator } from './score/windowScore'
 import { geoKey } from './points'
 import { isPointSample } from './forecastWindow'
 import type { SelectionKind } from './calendar/calendarSelection'
@@ -29,6 +29,7 @@ import type { SelectionKind } from './calendar/calendarSelection'
  */
 export interface PresentationKnobs {
   sortBy: SortBy
+  /** Highest first, for whichever ranks: the metric, or the score under `byScore`. */
   sortDesc: boolean
   limit: number
   /**
@@ -39,7 +40,7 @@ export interface PresentationKnobs {
    */
   constraints: Constraints
   /**
-   * Whether the score ranks the field, best first, in place of `sortBy`
+   * Whether the score ranks the field in place of `sortBy`
    * (record 0361). The rows must carry their score (`scoreRows`) for it to
    * rank them; one with none sorts last. Absent reads as a metric ranking.
    */
@@ -337,7 +338,7 @@ export function presentResults(
 
   const matching = filterConstraints(universe, knobs.constraints)
   const rows = kept(matching)
-  rows.sort(knobs.byScore ? byScore : rankComparator(knobs.sortBy, knobs.sortDesc))
+  rows.sort(knobs.byScore ? scoreComparator(knobs.sortDesc) : rankComparator(knobs.sortBy, knobs.sortDesc))
   return {
     rows: rows.slice(0, knobs.limit),
     eligible: matching.length,

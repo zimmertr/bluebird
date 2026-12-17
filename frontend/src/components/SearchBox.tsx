@@ -1,27 +1,25 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
+import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Place, SEARCH_LIMIT, type SearchView, parseCoordinates, searchPlaces } from '../utils/geocode'
 import { type PresetList, findLists } from '../utils/presetLists'
 import {
-  CAPTION_LIFTED,
-  CONTROL_SIZE,
   ICON_ACTION,
   ICON_DISMISS,
   MAP_PILL,
   MAP_PILL_FIELD,
   MAP_PILL_ROOM,
   RADIUS,
-  SEARCH_KIND,
   SEARCH_LIST,
+  SEARCH_TYPE,
   SPINNER,
   STATUS,
   SURFACE_CHIP_CARD,
   TAP,
-  TEXT,
 } from '../styles'
 import { IconClose, IconList, IconSearch } from './icons'
 import { coordinateLabel } from '../utils/points'
 import { TYPE_COL } from '../utils/tableColumns'
 import { pointerMoved } from '../utils/listbox'
+import { spendPress } from '../utils/spentPress'
 
 // The panel under the field, in both of the states it has: the list of places,
 // and the line that says why there is no list. One recipe, because they are one
@@ -141,13 +139,18 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
   const expanded = focused || open
   const onExpandedRef = useRef(onExpandedChange)
   onExpandedRef.current = onExpandedChange
-  useEffect(() => {
+  // Before the frame is painted, so the controls button folds in the frame
+  // the caret first shows in: reported after it, the caret blinked where the
+  // field stood and then jumped left with it (TJ, 2026-12-16).
+  useLayoutEffect(() => {
     onExpandedRef.current?.(expanded)
   }, [expanded])
 
-  // Click/tap away dismisses the dropdown or error but keeps the query
+  // Click/tap away dismisses the dropdown or error but keeps the query. On the
+  // map it does nothing else (record 0437), and that holds for the field alone,
+  // with nothing under it: the press lets the keyboard go and is spent.
   useEffect(() => {
-    if (!open) return
+    if (!expanded) return
     function onDown(e: MouseEvent | TouchEvent) {
       // The lead stands in the pill but is no part of the search: pressing
       // it opens the controls card, which the list would hang over.
@@ -157,6 +160,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
       setError(null)
       setListsShut(true)
       setHighlight(-1)
+      if (spendPress(e)) inputRef.current?.blur()
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('touchstart', onDown)
@@ -164,7 +168,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('touchstart', onDown)
     }
-  }, [open])
+  }, [expanded])
 
   function choose(option: Option) {
     setQuery('')
@@ -244,7 +248,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
   // absolute), so the results hang from the field's foot at its width.
   return (
     <div ref={rootRef} className={`relative h-full w-full ${RADIUS.pill}`}>
-      {/* The pill takes the height, not the input inside it: the row is 32px
+      {/* The pill takes the height, not the input inside it: the row has one
           (`MAP_ROWS`), and sizing the input instead grew the box by its own
           padding and overshot. */}
       <div className={MAP_PILL}>
@@ -300,7 +304,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
           // it, a flex item's default `min-width:auto` being its content;
           // beside a lead it keeps its placeholder's room instead
           // (`MAP_PILL_ROOM`), so the lead's words give way first.
-          className={`${TEXT.control} ${lead ? MAP_PILL_ROOM : 'min-w-0'} flex-1 bg-transparent placeholder-ink-soft focus:outline-none ${MAP_PILL_FIELD}`}
+          className={`${SEARCH_TYPE.text} ${lead ? MAP_PILL_ROOM : 'min-w-0'} flex-1 bg-transparent placeholder-ink-soft focus:outline-none ${MAP_PILL_FIELD}`}
         />
         {loading ? (
           // A picture of the wait, named as one: a label on an element with
@@ -327,7 +331,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
           absolute dropdown it always was. */}
       <div role="status">
         {error && (
-          <div className={`${DROPDOWN} ${CONTROL_SIZE} ${STATUS.warn} px-2.5 py-2`}>
+          <div className={`${DROPDOWN} ${SEARCH_TYPE.error} ${STATUS.warn} px-2.5 py-2`}>
             {error}
           </div>
         )}
@@ -359,7 +363,7 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
             // highlight — re-derived for the popover's lighter fill, which
             // slate-700/30 no longer registers against. slate-600/50 reads
             // 1.18:1 on it, where the old pair read 1.11:1 on slate-800, and
-            // `CAPTION_LIFTED` below still clears AA on the result (5.89:1).
+            // `SEARCH_TYPE.caption` below still clears AA on the result (5.89:1).
             // Measured 2026-09-14.
             <li
               key={option.kind === 'list' ? `list:${option.list.id}` : `${option.place.lat},${option.place.lon},${i}`}
@@ -377,26 +381,26 @@ const SearchBox = forwardRef<SearchBoxHandle, Props>(function SearchBox(
                   {/* A list reads as its chip will (`Search by list`'s): the
                       glyph, the name and its count in the quieter ink, and
                       the region it stands under on the line beneath. */}
-                  <span className={`${TEXT.control} flex items-center gap-1.5`}>
+                  <span className={`${SEARCH_TYPE.text} flex items-center gap-1.5`}>
                     <IconList size="chip" className="flex-shrink-0" />
                     <span className="min-w-0 truncate">{option.list.name}</span>{' '}
-                    <span className={SEARCH_KIND}>{option.list.peaks}</span>
+                    <span className={SEARCH_TYPE.kind}>{option.list.peaks}</span>
                   </span>
-                  <span className={`${CAPTION_LIFTED} block truncate`}>{option.list.region}</span>
+                  <span className={`${SEARCH_TYPE.caption} block truncate`}>{option.list.region}</span>
                 </>
               ) : (
                 <>
-                  <span className={`${TEXT.control} block truncate`}>
+                  <span className={`${SEARCH_TYPE.text} block truncate`}>
                     {option.place.label}
                     {/* The kind as the Type column spells it, in the caption
                         ink at the heading weight, rather than in capitals
                         (record 0222). */}
                     {option.place.kind && (
-                      <span className={`${SEARCH_KIND} ml-2`}>{TYPE_COL.format!(option.place.kind)}</span>
+                      <span className={`${SEARCH_TYPE.kind} ml-2`}>{TYPE_COL.format!(option.place.kind)}</span>
                     )}
                   </span>
                   {option.place.description && (
-                    <span className={`${CAPTION_LIFTED} block truncate`}>{option.place.description}</span>
+                    <span className={`${SEARCH_TYPE.caption} block truncate`}>{option.place.description}</span>
                   )}
                 </>
               )}

@@ -1,6 +1,8 @@
 import { useCallback, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import MapView, { type MapViewHandle } from './MapView'
 import type { SearchBoxHandle } from './SearchBox'
+import { useHoverLink } from '../hooks/useHoverLink'
+import type { CloudDeck } from '../hooks/useCloudDeck'
 import type { FailingLayer } from '../utils/layerFailures'
 import TimelineTransport from './TimelineTransport'
 import AnalysisOverlay from './AnalysisOverlay'
@@ -29,10 +31,11 @@ import { NOUN, SCORE_NOUN, familyOf } from '../metrics'
 import { SCORE_SCALE, hourlyScale, rankedScale } from '../utils/colors'
 import {
   TRANSPORT_GAP_PX,
-  fabBottomPx,
-  phoneCornerLiftPx,
+  mapButtonsBottomPx,
+  mapButtonsFit,
+  phoneFootPx,
   transportFits,
-  transportStandPx,
+  CORNER_MARGIN_PX,
   DESK_CARD_REACH_PX,
 } from '../utils/results/resultsSheet'
 import type { PanelMessages } from '../hooks/usePanelMessages'
@@ -69,7 +72,7 @@ export interface MapStageProps {
   /** The areas, the link's restored points and the searched places, with the setters the map calls. */
   destinationInputs: Pick<
     DestinationInputs,
-    'areas' | 'areaNames' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace' | 'presetLists'
+    'areas' | 'areaNames' | 'setDraft' | 'restoredPoints' | 'places' | 'removePlace' | 'presetLists' | 'draftAreaKm2'
   >
   /** Registers a place picked in the search field or clicked on the map, and removes a ranked row from its card. */
   removals: Pick<Removals, 'registerPlace' | 'removeResult'>
@@ -81,6 +84,8 @@ export interface MapStageProps {
   grid: Pick<GridLayer, 'grid' | 'gridCells' | 'gridStyle'> &
     LegendInputs['grid'] &
     ComponentProps<typeof LayersPopover>['grid']
+  /** The cloud deck at the hour drawn, and whether the report has one (record 0435, `useCloudDeck`). */
+  cloud: CloudDeck
   /** The playhead, the axes it can run on, and the radar frame. */
   timeline: Pick<
     Timeline,
@@ -159,11 +164,15 @@ export interface MapStageProps {
   onLayerFailing: (layer: FailingLayer, failing: boolean) => void
   /** The most positions a drawn ring may carry, from /api/capabilities. */
   maxPolygonPoints: number
+  /** The largest area a ring may enclose, from /api/capabilities, which the draw bar names past it. */
+  maxAreaKm2: number
   /**
    * Lowers a phone's results sheet, then does what it is handed (`useRowFocus`):
    * how a tap on the map that opens a card gives it room, as a row's press does.
    */
   lowerSheetFirst: (then: () => void) => void
+  /** The search bar, which App holds so the panel's empty Destinations box can hand it the keyboard. */
+  searchBoxRef: RefObject<SearchBoxHandle | null>
   /**
    * Raises a phone's folded results sheet, then does what it is handed
    * (`useRowFocus`): how Add to analysis shows the row it adds (record 0392).
@@ -186,6 +195,7 @@ export default function MapStage({
   overlays,
   coverage,
   grid,
+  cloud: { cloudDeck, cloudOffered },
   timeline,
   report,
   tableView,
@@ -213,30 +223,29 @@ export default function MapStage({
   onBasemapFailed,
   onLayerFailing,
   maxPolygonPoints,
+  maxAreaKm2,
   lowerSheetFirst,
   raiseSheetThen,
+  searchBoxRef,
 }: MapStageProps) {
-  const searchBoxRef = useRef<SearchBoxHandle>(null)
-  // The round slot at the right of a phone's search pill, which the map
-  // stands its own locate button in (#696). State rather than a ref, so the
-  // map hears the slot arrive and go; at a desk there is none, and the button
-  // stands in the map's corner (`cornerSlots`).
+  // The slots on a phone's foot, which the map stands its own buttons in
+  // (#696; record 0433). State rather than a ref, so the map hears a slot
+  // arrive and go; at a desk there are none, and the buttons stand in the
+  // map's corner (`cornerSlots`).
   const [locateSlot, setLocateSlot] = useState<HTMLDivElement | null>(null)
-  // The compass's, under it at a phone's chip row's end (record 0147).
   const [compassSlot, setCompassSlot] = useState<HTMLDivElement | null>(null)
   const [terrainSlot, setTerrainSlot] = useState<HTMLDivElement | null>(null)
   // A desk's corner (`MapCorner`, record 0174), which stands the compass, the
-  // locate button, the zoom pair, the credit line and the scale.
+  // 3D button, the locate button and the zoom pair.
   const [cornerSlots, setCornerSlots] = useState<CornerSlots | null>(null)
-  // The Analyze button's width, which a phone's opened credit line stops
-  // short of (`--map-fab-w`, read by map.css); `PhoneFoot` measures it,
-  // since it is the wider word's in whatever face the phone draws.
-  const [fabPx, setFabPx] = useState(0)
+  // The search has the keyboard or its list out, which folds a phone's legend.
+  const [searching, setSearching] = useState(false)
   const smokeId = useId()
   const { registerPlace, removeResult } = removals
   const { removePlace } = destinationInputs
   const { results } = report
   const { playbackIndex, timelineAxis } = timeline
+  const onMarkerHover = useHoverLink(mapRef)
 
   // A searched place is framed with its card open on it, Add and all, and is
   // not added (PR 1048, the maintainer, 2026-12-11): a search for a town or a
@@ -299,6 +308,7 @@ export default function MapStage({
     hasColoredMarkers,
     rankedFieldHasValue,
     overlays,
+    cloudDrawn: cloudDeck !== null,
     grid,
   }
   const legend = legendSections(legendInputs, smokeId)
@@ -313,18 +323,21 @@ export default function MapStage({
     setScoreInfoOpen(true)
   }, [])
 
-  // The phone's draw bar stands under the chip row while a ring is drawn
-  // (#687, #696), and the player steps out meanwhile: playback is no use
-  // while points are being placed.
-  const drawBarShown = drawMode.drawing && !isDesktop
-  // A phone's Analyze button rides the results sheet (record 0135), and the
-  // player stands on the button rather than on the sheet, stepping off while
-  // a sheet dragged high leaves it no room. The Controls sheet moves none of
-  // them: it opens over them, modal (record 0207). A full-screen sheet
-  // stands over all of them (#837).
-  const footLift = layout.sheetLiftPx
-  const fabBottom = fabBottomPx(footLift, layout.mapPx)
-  const timelineShown = timelineAxis !== null && !drawBarShown && (isDesktop || transportFits(fabBottom, layout.mapPx))
+  // The draw bar hangs under the chip row while a ring is drawn, at both
+  // widths (#687; record 0455), and the player steps out meanwhile, as a
+  // desk's legend card does: neither is any use while points are being placed.
+  const drawBarShown = drawMode.drawing
+  // What stands at the foot of a phone's map rides the results sheet, up to
+  // one band under the rows: the scale and the (i), the player over them,
+  // which steps off while a sheet dragged high leaves it no room, and the
+  // map's buttons (record 0448). The Controls sheet moves none of them: it
+  // opens over them, modal (record 0207). A full-screen sheet stands over all
+  // of them (#837).
+  const footPx = isDesktop ? layout.mapCornerLift : phoneFootPx(layout.sheetLiftPx, layout.mapPx)
+  const timelineShown = timelineAxis !== null && !drawBarShown && (isDesktop || transportFits(footPx, layout.mapPx))
+  // A phone's map buttons stand on the player, or on the line of the scale
+  // and the (i) where there is none (records 0433 and 0448).
+  const mapButtonsPx = mapButtonsBottomPx(footPx, timelineShown)
 
   // Legend and Layers are chips in the row under the search pill at both
   // widths, each with its menu a card joined to the chip at a desk (#714) and
@@ -334,6 +347,7 @@ export default function MapStage({
       overlays={overlays}
       grid={grid}
       playerOffered={timeline.playerOffered}
+      cloudOffered={cloudOffered}
       mapRef={mapRef}
       coverage={coverage}
       forcedOpen={layersForcedOpen}
@@ -351,9 +365,19 @@ export default function MapStage({
       sheetLiftPx={layout.sheetLiftPx}
       timelineShown={timelineShown}
       initiallyOpen={legendInitiallyOpen}
+      stepsAside={searching || sidebarOpen}
+      drawing={drawBarShown}
     />
   )
 
+
+  // A phone's Analyze is in reach over the open Controls sheet (record 0448),
+  // and a run shuts the sheet, as its report would: the loading card and what
+  // lands stand on the map under it.
+  const analyze = () => {
+    if (!isDesktop && sidebarOpen) onCloseControls()
+    onAnalyze()
+  }
 
   // While a pane moves the box is the window's height, centred on the
   // column, so the map is resized where the move starts or ends rather than
@@ -381,11 +405,12 @@ export default function MapStage({
       } ${layoutMotion ? LAYOUT_HOLD.clip : ''}`}
       style={
         {
-          // A phone's scale and (i) stand on the Analyze button's row
-          // (record 0140), a desk's on the results' edge.
-          '--map-corner-lift': `${isDesktop ? layout.mapCornerLift : phoneCornerLiftPx(fabBottom)}px`,
+          // The scale and the (i) stand on the results' edge.
+          '--map-corner-lift': `${footPx}px`,
           '--map-corner-band': `${TRANSPORT_GAP_PX}px`,
-          ...(isDesktop ? {} : { '--map-fab-w': `${fabPx}px` }),
+          // A phone's opened credits clear the player while it is up (record
+          // 0432), as its buttons do. A desk's player stands beside the card.
+          ...(isDesktop ? {} : { '--map-credit-rise': `${mapButtonsPx - footPx - CORNER_MARGIN_PX}px` }),
         } as React.CSSProperties
       }
     >
@@ -426,11 +451,12 @@ export default function MapStage({
           showRadar={overlays.showRadar}
           showSmoke={overlays.showSmoke}
           showSnow={overlays.showSnow}
+          cloudDeck={cloudDeck}
           showContours={overlays.showContours}
           showRelief={overlays.showRelief}
           showSlope={overlays.showSlope}
           showSatellite={overlays.showSatellite}
-          baseOpacity={overlays.baseOpacity}
+          layerOpacity={overlays.layerOpacity}
           showTerrain={overlays.showTerrain}
           onTerrainChange={overlays.setShowTerrain}
           showFireActivity={overlays.showFireActivity}
@@ -442,6 +468,7 @@ export default function MapStage({
           pending={report.pending}
           searchedPlaces={destinationInputs.places}
           onAddPoi={handleAddPoi}
+          onMarkerHover={onMarkerHover}
           onRemovePoi={handleRemovePoi}
           onRemoveResult={removeResult}
           onMoveAggregate={tableView.handleAggregateMove}
@@ -465,9 +492,7 @@ export default function MapStage({
         onSearchSelect={handleSearchSelect}
         searchLists={searchLists}
         searchView={searchView}
-        onLocateSlot={setLocateSlot}
-        onCompassSlot={setCompassSlot}
-        onTerrainSlot={setTerrainSlot}
+        onSearching={setSearching}
         desk={isDesktop}
         sidebarOpen={sidebarOpen}
         card={isDesktop ? controlsCard : undefined}
@@ -477,31 +502,41 @@ export default function MapStage({
         layers={layers}
         legend={legendChip}
         analyze={
-          isDesktop ? (
-            <AnalyzeSplit
-              size="chip"
-              analyzeEnabled={messages.analyzeEnabled}
-              word={actionWord}
-              onAnalyze={onAnalyze}
-              messages={messages}
-            />
-          ) : undefined
+          <AnalyzeSplit
+            sheet={!isDesktop}
+            analyzeEnabled={messages.analyzeEnabled}
+            word={actionWord}
+            onAnalyze={analyze}
+            messages={messages}
+          />
         }
         covered={layout.overMapRows}
+        drawBar={
+          drawBarShown && (
+            <MapDrawBar
+              drawPointCount={drawMode.drawPointCount}
+              draftName={drawMode.draftName}
+              onDraftNameChange={drawMode.setDraftName}
+              areaNumber={(drawMode.editing ?? destinationInputs.areas.length) + 1}
+              draftAreaKm2={destinationInputs.draftAreaKm2}
+              areaTooLarge={messages.areaTooLarge}
+              maxAreaKm2={maxAreaKm2}
+              onDone={drawMode.doneDrawing}
+              onCancel={drawMode.handleCancelDrawing}
+            />
+          )
+        }
       />
-      {/* A desk's map buttons, credit line and scale, in the map's
-          bottom-right corner (record 0174). */}
+      {/* A desk's map buttons, in the map's bottom-right corner (record 0174). */}
       {isDesktop && <MapCorner onSlots={setCornerSlots} />}
-      {/* The foot of a phone's map: Analyze and its message count (record
-          0135, record 0377). */}
+      {/* A phone's, on its results sheet (record 0433). */}
       {!isDesktop && (
         <PhoneFoot
-          fabBottomPx={fabBottom}
-          onFabPx={setFabPx}
-          analyzeEnabled={messages.analyzeEnabled}
-          word={actionWord}
-          onAnalyze={onAnalyze}
-          messages={messages}
+          mapButtonsPx={mapButtonsPx}
+          mapButtonsShown={mapButtonsFit(mapButtonsPx, layout.mapPx)}
+          onCompassSlot={setCompassSlot}
+          onTerrainSlot={setTerrainSlot}
+          onLocateSlot={setLocateSlot}
           covered={layout.overMapRows}
         />
       )}
@@ -509,16 +544,6 @@ export default function MapStage({
           contributes a past axis, a multi-hour report a forecast one, and
           a smoke analysis contributes neither (two passes a day is not an
           animation). */}
-      {drawBarShown && (
-        <MapDrawBar
-          drawPointCount={drawMode.drawPointCount}
-          draftName={drawMode.draftName}
-          onDraftNameChange={drawMode.setDraftName}
-          areaNumber={(drawMode.editing ?? destinationInputs.areas.length) + 1}
-          onDone={drawMode.doneDrawing}
-          onCancel={drawMode.handleCancelDrawing}
-        />
-      )}
       {timelineShown && timelineAxis !== null && (
         <TimelineTransport
           axis={timelineAxis}
@@ -536,7 +561,7 @@ export default function MapStage({
           // The score ranks with the last metric picked still in `sortBy`,
           // AQI by default, so the bar named AQI under it (TJ, 2026-12-11).
           forecastLabel={byScore ? SCORE_NOUN : NOUN[familyOf(sortBy)]}
-          liftPx={isDesktop ? layout.sheetLiftPx : transportStandPx(fabBottom)}
+          liftPx={isDesktop ? layout.sheetLiftPx : footPx}
         />
       )}
       <ScoreInfo open={scoreInfoOpen} onOpenChange={setScoreInfoOpen} triggerRef={scoreInfoTrigger} sheet={!isDesktop} />

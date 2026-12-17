@@ -28,8 +28,8 @@ export interface Size {
 
 /**
  * How far the spotlight reaches past a control's own edge (#696): 8px, so a
- * floating button's shadow and a chip's edge stand inside the light rather
- * than on its rim, which is where 6px left the phone's Analyze button.
+ * button's shadow and a chip's edge stand inside the light rather than on its
+ * rim, which is where 6px left a phone's Analyze.
  */
 export const SPOTLIGHT_PAD = 8
 /** The gap between the spotlight and the card. */
@@ -114,18 +114,44 @@ export function unionBox(boxes: readonly (Box | null)[]): Box | null {
 }
 
 /**
- * A panel section between the panel's rules. The rule above a section is the
- * section's own top border, so its box top is the rule; the first section has
- * none and takes the top of the column it sits in, where the header's rule
- * is. The rule below is the next section's top border, so the next box's top;
- * the last section takes the bottom of the column, where the footer's rule is.
- * Width is the column's, edge to edge, the way the header's and the footer's
- * rules run (TJ, 2026-09-29).
+ * A section of a desk's card, at the card's full width, with the same room
+ * above it as below: the gap the card keeps between two sections, which is
+ * also what it keeps over the first and under the last (`DESK_CARD.body`).
+ * The light took that gap below a section and none above it, so every section
+ * stood high in its own light (TJ, 2026-12-15).
  */
 export function sectionBox(own: Box, previous: Box | null, next: Box | null, column: Box): Box {
-  const top = previous ? own.top : column.top
-  const bottom = next ? next.top : column.top + column.height
-  return { top, left: column.left, width: column.width, height: bottom - top }
+  const below = next ? next.top - (own.top + own.height) : null
+  const room = below ?? (previous ? own.top - (previous.top + previous.height) : 0)
+  return { top: own.top - room, left: column.left, width: column.width, height: own.height + 2 * room }
+}
+
+/**
+ * A phone's tab (record 0427), which scrolls its own contents: lit from its
+ * top edge to as far under what it holds as that stands from the top
+ * (`room`), or to its foot where it holds more than it shows. Its whole box
+ * is the sheet's height whatever is in it, so a short tab was mostly empty
+ * light under its controls.
+ */
+export function tabBox(tab: Box, contents: Box | null, room: number): Box {
+  if (contents === null) return tab
+  return { ...tab, height: clamp(contents.top + contents.height + room - tab.top, 0, tab.height) }
+}
+
+/** The part of a box the one it stands in shows, top and bottom. */
+export function within(box: Box, view: Box): Box {
+  const top = clamp(box.top, view.top, view.top + view.height)
+  const bottom = clamp(box.top + box.height, view.top, view.top + view.height)
+  return { ...box, top, height: bottom - top }
+}
+
+/**
+ * A table's column under its heading, down to the last row or to where the
+ * table is cut off (`floor`), whichever comes first.
+ */
+export function columnBox(head: Box, table: Box, floor: number): Box {
+  const bottom = Math.min(table.top + table.height, floor)
+  return { ...head, height: Math.max(head.height, bottom - head.top) }
 }
 
 /** The spotlight's box: the target, grown by the pad on every side. */
@@ -154,9 +180,9 @@ export function cornerRadius(corners: readonly string[]): number {
 
 /**
  * How far the light reaches past the target: `SPOTLIGHT_PAD` around a control
- * and around any target rounded on every corner (the phone's Analyze button,
- * the Layers chip), none around a section or a square box, which the panel's
- * rules and the screen's edges already bound.
+ * and around any target rounded on every corner (Analyze, the Layers chip),
+ * none around a section, a column or a square box, whose own padding or edges
+ * already bound it.
  */
 export function spotPad(spot: TourSpot | undefined, radiusPx: number): number {
   return spot === 'control' || radiusPx > 0 ? SPOTLIGHT_PAD : 0

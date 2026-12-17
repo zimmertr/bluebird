@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test'
 
 // A phone's results sheet goes to full screen when its grip is dragged to the
 // top of the screen and let go there (#837; record 0259), sliding over the
-// map's rows and its Analyze button, and comes back down under the next drag. Driven by a pointer moving slowly, the way sheetDrag.spec.ts drags.
+// map's rows and its own buttons, and comes back down under the next drag.
+// Driven by a pointer moving slowly, the way sheetDrag.spec.ts drags.
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -23,10 +24,12 @@ test('the results sheet goes full screen dragged to the top, and comes back down
   await expect(resultRows(page).first()).toBeAttached()
 
   const sheet = page.locator('[data-tour="results"]')
-  // By CSS rather than by role: under a full-screen sheet both are inert,
+  // By CSS rather than by role: under a full-screen sheet they are inert,
   // which takes them out of the accessibility tree a role query reads.
   const controls = page.locator('button[aria-label^="Open controls"]')
-  const fab = page.locator('[data-tour="analyze"]')
+  const run = page.locator('[data-tour="analyze"]')
+  const locate = page.locator('.maplibregl-ctrl-geolocate')
+  const inert = (locator: typeof controls) => locator.evaluate((el) => el.closest('[inert]') !== null)
   const resting = (await sheet.boundingBox())!
   expect(resting.y).toBeGreaterThan(300)
   await expect(controls).toBeVisible()
@@ -46,24 +49,22 @@ test('the results sheet goes full screen dragged to the top, and comes back down
     })
   await expect.poll(() => onTop(controls)).toBe('control')
 
-  // To the top: the sheet slides over the rows and the button, which are
-  // out of reach under it.
+  // To the top: the sheet slides over the rows and the map's buttons, which
+  // are out of reach under it.
   await dragTo(page, await grip(), 2)
   // The sheet's panels are sized from its header's estimate, so its top is
   // within a pixel or two of the screen's.
   await expect.poll(async () => (await sheet.boundingBox())!.y).toBeLessThan(3)
   await expect.poll(() => onTop(controls)).toBe('sheet')
-  await expect.poll(() => onTop(fab)).toBe('sheet')
-  // The rows and the Analyze button's slot, both surfaces a card keeps
-  // clear of.
-  await expect(page.locator('[data-map-overlay][inert]')).toHaveCount(2)
+  await expect.poll(() => onTop(run)).toBe('sheet')
+  for (const control of [controls, run, locate]) expect(await inert(control)).toBe(true)
 
   // Back down to the middle: it holds there, and they come back.
   await dragTo(page, await grip(), 420)
   await expect.poll(async () => (await sheet.boundingBox())!.y).toBeGreaterThan(300)
   await expect.poll(() => onTop(controls)).toBe('control')
-  await expect.poll(() => onTop(fab)).toBe('control')
-  await expect(page.locator('[data-map-overlay][inert]')).toHaveCount(0)
+  await expect.poll(() => onTop(run)).toBe('control')
+  for (const control of [controls, run, locate]) expect(await inert(control)).toBe(false)
 })
 
 test('a release short of the top falls back to the strip under the chips', async ({ page }) => {
@@ -81,9 +82,9 @@ test('a release short of the top falls back to the strip under the chips', async
   // goes that much lower.
   const below = grip.y - (await sheet.boundingBox())!.y
   await dragTo(page, grip, 120 + below)
-  // The cap leaves the rows and the button's strip, 176px of map.
+  // The cap leaves the rows and the scale's band, 146px of map.
   const top = async () => (await sheet.boundingBox())!.y
-  await expect.poll(top).toBeGreaterThan(170)
-  expect(await top()).toBeLessThan(182)
+  await expect.poll(top).toBeGreaterThan(140)
+  expect(await top()).toBeLessThan(153)
   await expect(analyze).toBeVisible()
 })

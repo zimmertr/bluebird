@@ -94,11 +94,12 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar, stored
   const forecastTimes = useMemo(() => times ?? NO_TIMES, [times])
   const timelineAxes = availableAxes(playerShown, showRadar, forecastTimes.length)
   const timelineAxis = resolveAxis(timelineAxes, chosenAxis)
-  // Whether the player has anything to play: radar contributes a past axis and
-  // a multi-hour report a forecast one. With neither, the Layers row is not
-  // offered at all. The reader's own `showPlayer` survives that, so turning
-  // radar off and on again never turns the player back on.
-  const playerOffered = playerAvailable(showRadar, forecastTimes.length)
+  // Whether the Layers row may be ticked: radar contributes a past axis and a
+  // multi-hour report a forecast one, and over a report of a single hour with
+  // no radar the row greys. Before any report it may be too, and the bar waits
+  // for the hours (record 0441). The reader's own `showPlayer` survives a grey
+  // row, so turning radar off and on again never turns the player back on.
+  const playerOffered = forecastTimes.length === 0 || playerAvailable(showRadar, forecastTimes.length)
   const frameCount = timelineAxis === 'radar' ? RADAR_FRAME_COUNT : forecastTimes.length
   const frameIndex = clampIndex(timelineAxis === 'radar' ? radarIndex : forecastIndex, frameCount)
   const setFrameIndex = timelineAxis === 'radar' ? setRadarIndex : setForecastIndex

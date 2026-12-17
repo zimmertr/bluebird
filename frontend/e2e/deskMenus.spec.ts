@@ -31,11 +31,11 @@ const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqu
 // The card every portalled menu stands on, which says which side it opened to.
 const card = (page: Page) => page.locator('body > [data-side]')
 
-// A menu's place against its trigger: 4px off whichever side it opened on, and
+// A menu's place against its trigger: 6px off whichever side it opened on, and
 // one of the trigger's two edges shared.
 async function standsOff(trigger: Rect, menu: Rect, side: string | null) {
-  if (side === 'above') near(trigger.top - menu.bottom, 4)
-  else near(menu.top - trigger.bottom, 4)
+  if (side === 'above') near(trigger.top - menu.bottom, 6)
+  else near(menu.top - trigger.bottom, 6)
   expect(menu.width).toBeGreaterThanOrEqual(trigger.width - 0.5)
   const left = Math.abs(menu.left - trigger.left) <= 0.5
   const right = Math.abs(menu.right - trigger.right) <= 0.5
@@ -142,18 +142,14 @@ test('the chart metric and an aggregate pick from the one menu', async ({ page }
   // A window of days, because a single hour has no aggregate to choose.
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
 
-  // The first panel is the ranked metric's and held (record 0400), so the
-  // pick is a second panel's.
-  await page.getByRole('button', { name: 'Add a panel' }).click()
-  const metric = page.getByRole('button', { name: /^Metric 2 / })
+  const metric = page.getByRole('button', { name: /^Chart metric / })
   await metric.click()
-  const list = page.getByRole('listbox', { name: 'Metric 2' })
+  const list = page.getByRole('listbox', { name: 'Chart metric' })
   await expect(list).toBeVisible()
   const options = list.getByRole('option')
   const current = await list.getByRole('option', { selected: true }).textContent()
   const labels = await options.allTextContents()
-  // The ranked metric is the first panel's and held, so not that one either.
-  const other = labels.filter((l) => l !== current && l !== 'Bluebird score').at(-1)!
+  const other = labels.filter((l) => l !== current).at(-1)!
   const at = await rect(metric)
   await standsOff(at, await rect(card(page)), await card(page).getAttribute('data-side'))
   await list.getByRole('option', { name: other, exact: true }).click()
@@ -265,9 +261,6 @@ test.describe('a long Removed count at 1024', () => {
 test('every trigger lights the one way while open and rests as it was after', async ({ page }) => {
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
   await page.getByRole('button', { name: 'Show both chart and table' }).click()
-  // The first panel is the ranked metric's and held (record 0400), so the
-  // chart's trigger is a second panel's.
-  await page.getByRole('button', { name: 'Add a panel' }).click()
   const away = () => page.mouse.move(1, 1)
   const look = (l: Locator) =>
     l.evaluate((el) => {
@@ -292,7 +285,7 @@ test('every trigger lights the one way while open and rests as it was after', as
     ['model picker', page.getByRole('button', { name: /^Forecast model:/ }), null],
     ['calendar', page.getByRole('button', { name: /^When\b/ }), null],
     ['aggregate', page.getByRole('button', { name: /^Temperature aggregate / }), pick('Temperature aggregate')],
-    ['chart metric', page.getByRole('button', { name: /^Metric 2 / }), pick('Metric 2')],
+    ['chart metric', page.getByRole('button', { name: /^Chart metric / }), pick('Chart metric')],
   ]
   const lit = new Set<string>()
   const lifted = new Set<string>()
@@ -328,40 +321,53 @@ test('every trigger lights the one way while open and rests as it was after', as
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the model list and the calendar open as bottom sheets', async ({ page }) => {
+  // Record 0450: a menu inside the Controls sheet is a page of that sheet,
+  // not a second sheet over it, and its title goes back to the tab.
+  test('the model list opens as a page of the sheet, and the calendar stands in the tab', async ({ page }) => {
     await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: /^Open controls/ }).tap()
+    await page.getByRole('tab', { name: 'Forecast' }).tap()
 
+    const tab = page.getByRole('tab', { name: 'Forecast' })
+    const sheetTop = async () => Math.round((await page.locator('[role="dialog"]').first().boundingBox())!.y)
+    await expect.poll(sheetTop).toBe(844 - 571)
     await page.getByRole('button', { name: /^Forecast model:/ }).tap()
     const models = page.getByRole('dialog', { name: 'Model' })
     await expect(models.getByRole('listbox', { name: 'Forecast model' })).toBeVisible()
     await expect(card(page)).toHaveCount(0)
-    await models.getByRole('button', { name: 'Done' }).tap()
+    // It takes the tabs' place, in a sheet that stays where it was.
+    const over = await tab.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[role="dialog"]')?.querySelector('h2')?.textContent
+    })
+    expect(over).toBe('Model')
+    expect(await sheetTop()).toBe(844 - 571)
+    await models.getByRole('button', { name: 'Model', exact: true }).tap()
     await expect(models).toHaveCount(0)
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
 
-    await page.getByRole('button', { name: 'Dates' }).tap()
-    const when = page.getByRole('dialog', { name: 'When' })
-    await expect(when.getByRole('grid', { name: 'Forecast day' })).toBeVisible()
-    await expect(card(page)).toHaveCount(0)
-    const cell = await when.getByRole('gridcell').first().boundingBox()
+    // The month is there under Current, and a day pressed on it chooses
+    // Dates (record 0429).
+    const controls = page.getByRole('dialog', { name: 'Controls' })
+    await expect(controls.getByRole('grid', { name: 'Forecast day' })).toBeVisible()
+    const cell = controls.getByRole('gridcell', { name: isoDay(1) })
     // A finger's row height (record 0223).
-    expect(cell!.height).toBeGreaterThanOrEqual(32)
-    // The sheet stands on the screen's bottom edge.
-    const sheet = await when.boundingBox()
-    near(sheet!.y + sheet!.height, 844)
-    await when.getByRole('button', { name: 'Done' }).tap()
-    await expect(when).toHaveCount(0)
+    expect((await cell.boundingBox())!.height).toBeGreaterThanOrEqual(32)
+    await cell.tap()
+    await expect(controls.getByRole('button', { name: 'Dates' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(card(page)).toHaveCount(0)
   })
 
-  // The chart's metric and the aggregates open the one menu's sheet as the
-  // model list does, headed by the field's name (record 0252): a phone has no
-  // native select.
-  test('the chart metric and an aggregate open as bottom sheets too', async ({ page }) => {
+  // The aggregates open the same way, headed by the field's name (record
+  // 0252): a phone has no native select.
+  test('an aggregate opens as a page of the sheet too', async ({ page }) => {
     await page.goto(`/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await expect(page.locator('select')).toHaveCount(0)
     await page.getByRole('button', { name: /^Open controls/ }).tap()
+    await page.getByRole('tab', { name: 'Metrics' }).tap()
     const field = page.getByRole('button', { name: /^Temperature aggregate / })
     await field.tap()
     const sheet = page.getByRole('dialog', { name: 'Temperature aggregate' })

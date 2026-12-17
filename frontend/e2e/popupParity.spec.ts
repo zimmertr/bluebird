@@ -121,8 +121,8 @@ for (const theme of ['dark', 'light'] as const) {
     await page.mouse.move(0, 0)
     const panelButton = await panelLook(page, className!)
     await expect.poll(() => look(button)).toEqual(panelButton)
-    expect(panelButton.backgroundColor).toBe(await paint(page, 'var(--ui-accent)'))
-    const hovered = await paint(page, 'var(--ui-accent-hover)')
+    expect(panelButton.backgroundColor).toBe(await paint(page, 'var(--ui-danger-fill)'))
+    const hovered = await paint(page, 'var(--ui-danger-fill-hover)')
     // Hovered again on each try: the map pans to fit a popup it has just
     // opened, and a pointer left where the button was is no longer over it.
     await expect(async () => {

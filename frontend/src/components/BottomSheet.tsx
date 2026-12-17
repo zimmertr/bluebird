@@ -1,10 +1,11 @@
-import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialog } from '../hooks/useDialog'
 import { useKeyboardRoom } from '../hooks/useKeyboardRoom'
 import { useSheetDrag } from '../hooks/useSheetDrag'
-import { BOTTOM_SHEET, CONTROLS_SHEET, SHEET_ASIDE } from '../styles'
+import { BOTTOM_SHEET, CONTROLS_SHEET, SHEET_ASIDE, SHEET_PAGE, SR_ONLY } from '../styles'
 import { type DragHeight, type SheetHeight, heldShare, sharePx } from '../utils/sheetDrag'
+import { SheetPagesContext } from './SheetPage'
 import type { KeyboardRoom } from '../utils/keyboardInset'
 
 /**
@@ -25,8 +26,11 @@ export interface KeptSheet {
   restPx: number
   /** Holds it where a drag left it, or null for its own share. */
   onHeld: (held: SheetHeight | null) => void
-  /** A control beside Done in its title row: the theme switch (#706). */
-  actions?: ReactNode
+  /**
+   * What stands at the left of its top in the title's place: its tabs (record
+   * 0427). The title is then read and not drawn, so the sheet keeps its name.
+   */
+  head?: ReactNode
 }
 
 interface Props {
@@ -60,6 +64,14 @@ interface Props {
    * The Layers sheet, while a finger drags one of its opacity sliders.
    */
   aside?: boolean
+  /**
+   * The map over the sheet stays lit and takes every press (record 0431): no
+   * dim and no modality, for the legend, which is read against the map. The
+   * sheet closes by its own Done, the chip that opened it, its grip or
+   * Escape, and wears the cards' head band, as the desk's card it stands for
+   * does.
+   */
+  besideMap?: boolean
 }
 
 /**
@@ -85,10 +97,10 @@ interface Props {
  * opened from inside it (`CONTROLS_SHEET`). And its height is its caller's,
  * because `MapStage` stands the band on its edge.
  */
-export default function BottomSheet({ heading, onClose, children, outside, tourAnchor, kept, aside = false }: Props) {
+export default function BottomSheet({ heading, onClose, children, outside, tourAnchor, kept, aside = false, besideMap = false }: Props) {
   const headingId = useId()
   const open = kept ? kept.open : true
-  const panelRef = useDialog(onClose, open && (kept ? !kept.tourRuns : tourAnchor === undefined))
+  const panelRef = useDialog(onClose, open && (kept ? !kept.tourRuns : tourAnchor === undefined), !besideMap)
   // The height a drag left a menu sheet at, or null for its rows' own (#696;
   // record 0146). Every sheet rises as high as the screen, under the status
   // bar's band (record 0291): the ceiling is read when a drag begins, off the
@@ -106,7 +118,7 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
     const card = panelRef.current!
     const shape = card.className
     const share = card.style.getPropertyValue(SHARE_VAR)
-    card.className = menuCard(null, aside)
+    card.className = menuCard(null, aside, tourAnchor !== undefined)
     card.style.removeProperty(SHARE_VAR)
     const px = card.offsetHeight
     card.className = shape
@@ -133,13 +145,32 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
     onHeight: (px: DragHeight | null) => setHeld(typeof px === 'number' ? heldShare(px, dragFull.current) : px),
     onClose,
   })
+  // What a menu opened inside the Controls sheet takes over (record 0450):
+  // the latest callbacks through one object, so a drag of the sheet hands the
+  // panel's fields nothing new.
+  const [pageSlot, setPageSlot] = useState<HTMLElement | null>(null)
+  const latest = useRef({ onClose, onGripDown })
+  latest.current = { onClose, onGripDown }
+  const isKept = kept !== undefined
+  const pages = useMemo(
+    () =>
+      isKept
+        ? {
+            slot: pageSlot,
+            open,
+            onDone: () => latest.current.onClose(),
+            onGripDown: (e: PointerEvent) => latest.current.onGripDown(e),
+          }
+        : null,
+    [isKept, pageSlot, open],
+  )
   const sheet = (
     <>
       {/* The whole screen catches a press outside the card and is dimmed,
           the search row and the chips included. No name and out of the tree:
           the sheet's own Done is the way out a keyboard and a screen reader
           use. */}
-      {open && (
+      {open && !besideMap && (
         <div className={kept ? CONTROLS_SHEET.scrim : BOTTOM_SHEET.scrim} onClick={onClose} aria-hidden="true">
           <div className={`${BOTTOM_SHEET.dim}${aside ? ` ${SHEET_ASIDE.dim}` : ''}`} />
         </div>
@@ -147,14 +178,17 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
       <div
         ref={panelRef}
         role="dialog"
-        aria-modal="true"
+        aria-modal={besideMap ? undefined : true}
         aria-labelledby={headingId}
         tabIndex={-1}
         inert={!open}
+        // A card on the map stands clear of a sheet the map is used beside
+        // (`map/mapPopups.ts` finds every `data-map-overlay`).
+        data-map-overlay={besideMap ? '' : undefined}
         className={
           kept
             ? `${CONTROLS_SHEET.card} ${BOTTOM_SHEET.ceiling}${heldClass(held)} ${open ? '' : CONTROLS_SHEET.shut}`
-            : menuCard(held, aside)
+            : menuCard(held, aside, tourAnchor !== undefined)
         }
         style={aboveKeyboard(heightStyle(held, kept?.restPx), keyboard)}
         data-tour={tourAnchor}
@@ -164,9 +198,12 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
           headingId={headingId}
           onClose={onClose}
           onGripDown={onGripDown}
-          actions={kept?.actions}
+          head={kept?.head}
         />
-        <div className={kept ? CONTROLS_SHEET.panel : BOTTOM_SHEET.body}>{children}</div>
+        <div className={kept ? CONTROLS_SHEET.panel : BOTTOM_SHEET.body}>
+          <SheetPagesContext value={pages}>{children}</SheetPagesContext>
+        </div>
+        {kept && <div ref={setPageSlot} className={SHEET_PAGE.slot} />}
         {outside}
         <span ref={topBandRef} aria-hidden="true" className={BOTTOM_SHEET.topBand} />
       </div>
@@ -196,8 +233,8 @@ function heldClass(held: SheetHeight | null): string {
  * share of the room the screen now gives it, and a full sheet stays full,
  * its grip never past the screen's top.
  */
-function menuCard(held: SheetHeight | null, aside: boolean): string {
-  const fit = held === null ? BOTTOM_SHEET.opening : BOTTOM_SHEET.ceiling
+function menuCard(held: SheetHeight | null, aside: boolean, toured: boolean): string {
+  const fit = held !== null ? BOTTOM_SHEET.ceiling : toured ? BOTTOM_SHEET.toured : BOTTOM_SHEET.opening
   return `${BOTTOM_SHEET.card} ${fit}${heldClass(held)}${aside ? ` ${SHEET_ASIDE.card}` : ''}`
 }
 
@@ -219,27 +256,18 @@ interface SheetTopProps {
   onClose: () => void
   /** A press on the grip or the title, which drags the sheet (`useSheetDrag`). */
   onGripDown: (e: PointerEvent) => void
-  /**
-   * A control beside Done, which only the Controls sheet fills: its theme
-   * switch (#706). Every menu sheet leaves it empty, so its title row is as
-   * it was.
-   */
-  actions?: ReactNode
+  /** Drawn in the title's place, on the cards' head band: the Controls sheet's tabs (`KeptSheet.head`). */
+  head?: ReactNode
 }
 
 /**
  * The top of every phone sheet: the grip, and the sheet's title with Done
- * beside it. A finger on the grip or anywhere on the title row but Done drags
- * the sheet (#696; record 0146): the row is the bigger target, and the grip
- * alone is 20px tall.
+ * beside it, or its tabs with Done. A finger on the grip or anywhere on the
+ * title row but a button drags the sheet (#696; record 0146): the row is the
+ * bigger target, and the grip alone is 20px tall.
  */
-function SheetTop({ heading, headingId, onClose, onGripDown, actions }: SheetTopProps) {
-  const done = (
-    <button type="button" onClick={onClose} className={BOTTOM_SHEET.done}>
-      Done
-    </button>
-  )
-  return (
+function SheetTop({ heading, headingId, onClose, onGripDown, head }: SheetTopProps) {
+  const top = (
     <>
       <div className={BOTTOM_SHEET.grip} aria-hidden="true" onPointerDown={onGripDown}>
         <span />
@@ -252,18 +280,16 @@ function SheetTop({ heading, headingId, onClose, onGripDown, actions }: SheetTop
           onGripDown(e)
         }}
       >
-        <h2 id={headingId} className={BOTTOM_SHEET.title}>
+        <h2 id={headingId} className={head ? SR_ONLY : BOTTOM_SHEET.title}>
           {heading}
         </h2>
-        {actions ? (
-          <div className={BOTTOM_SHEET.actions}>
-            {actions}
-            {done}
-          </div>
-        ) : (
-          done
-        )}
+        {head}
+        <button type="button" onClick={onClose} className={BOTTOM_SHEET.done}>
+          Done
+        </button>
       </div>
     </>
   )
+  // Every sheet on the cards' head band, its pages' too (record 0457).
+  return <div className={BOTTOM_SHEET.band}>{top}</div>
 }

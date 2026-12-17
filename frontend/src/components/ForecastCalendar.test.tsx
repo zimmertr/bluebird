@@ -19,7 +19,7 @@ const BAND: BandLimits = { forecastHours: 48, pastDays: 30, aqiDays: 5 }
 
 const onChange = vi.fn()
 
-function Calendar({ initial, sheet = false }: { initial: ForecastSelection; sheet?: boolean }) {
+function Calendar({ initial, inline, sheetUp }: { initial: ForecastSelection; inline?: boolean; sheetUp?: boolean }) {
   const [selection, setSelection] = useState(initial)
   return (
     <ForecastCalendar
@@ -29,7 +29,8 @@ function Calendar({ initial, sheet = false }: { initial: ForecastSelection; shee
         setSelection(next)
       }}
       band={BAND}
-      sheet={sheet}
+      inline={inline}
+      sheetUp={sheetUp}
     />
   )
 }
@@ -436,36 +437,67 @@ describe('the date field', () => {
   })
 })
 
-// A phone's calendar is a bottom sheet headed by the When label's word
-// (record 0136): the Hours row and the grid in it, the sheet's Done in place
-// of the card's own, and every close the card's (`dismiss`).
+// A phone's calendar stands in the Controls sheet's Forecast tab (record
+// 0429): the month is always there, with no field and no menu, and Hours over
+// it, greyed while there are no days for hours to narrow.
 describe('on a phone', () => {
-  it('opens a sheet headed When from Dates, with one Done', async () => {
-    const { user } = render(<Calendar initial={{ kind: 'now' }} sheet />)
-    await user.click(arm('Dates'))
-    const sheet = screen.getByRole('dialog', { name: 'When' })
-    expect(sheet.querySelector('[role="grid"]')).not.toBeNull()
-    expect(screen.getAllByRole('button', { name: 'Done' })).toHaveLength(1)
-    expect(document.querySelector('body > [data-side]')).toBeNull()
+  const hours = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
+
+  it('draws the month and the Hours row under Current, the row greyed and no day picked', () => {
+    render(<Calendar initial={{ kind: 'now' }} inline />)
+    expect(screen.getByRole('grid', { name: 'Forecast day' })).toBeTruthy()
+    expect(noField()).toBeNull()
+    expect([hours('All day').disabled, hours('Hourly').disabled]).toEqual([true, true])
+    expect(document.querySelectorAll('[aria-selected="true"]')).toHaveLength(0)
   })
 
-  it('goes back to Current on Done with no day picked', async () => {
-    const { user } = render(<Calendar initial={{ kind: 'now' }} sheet />)
-    await user.click(arm('Dates'))
-    await user.click(screen.getByRole('button', { name: 'Done' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(lastSelection()).toEqual({ kind: 'now' })
-  })
-
-  it('keeps a picked range and its field on Done', async () => {
-    const { user } = render(<Calendar initial={{ kind: 'now' }} sheet />)
-    await user.click(arm('Dates'))
+  it('chooses Dates by the day pressed, and a second day makes a range', async () => {
+    const { user } = render(<Calendar initial={{ kind: 'now' }} inline />)
     await user.click(day('2026-09-16'))
-    await user.click(screen.getByRole('button', { name: 'Done' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(lastSelection()).toEqual({ kind: 'days', startDate: '2026-09-16', endDate: '2026-09-16' })
     expect(arm('Dates').getAttribute('aria-pressed')).toBe('true')
-    expect(field()).toBeTruthy()
-    await user.click(field())
-    expect(screen.getByRole('dialog', { name: 'When' })).toBeTruthy()
+    await user.click(day('2026-09-17'))
+    expect(lastSelection()).toEqual({ kind: 'days', startDate: '2026-09-16', endDate: '2026-09-17' })
+    expect(noField()).toBeNull()
+  })
+
+  it('opens no menu from Dates, and shows Start and End over the month on Hourly', async () => {
+    const { user } = render(<Calendar initial={{ kind: 'now' }} inline />)
+    await user.click(arm('Dates'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+    await user.click(hours('Hourly'))
+    const grid = screen.getByRole('grid')
+    for (const label of ['Start', 'End']) {
+      expect(screen.getByLabelText(label).compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('brings the last range back when Dates is pressed again', async () => {
+    const { user } = render(<Calendar initial={{ kind: 'days', startDate: '2026-09-16', endDate: '2026-09-17' }} inline />)
+    await user.click(arm('Current'))
+    expect(document.querySelectorAll('[aria-selected="true"]')).toHaveLength(0)
+    await user.click(arm('Dates'))
+    expect(lastSelection()).toEqual({ kind: 'days', startDate: '2026-09-16', endDate: '2026-09-17' })
+  })
+
+  // What a desk's card does as it closes, which here is the sheet shutting.
+  it('goes back to Current as the sheet shuts with no day picked, and keeps a picked one', async () => {
+    const page = (initial: ForecastSelection, up: boolean) => <Calendar initial={initial} inline sheetUp={up} />
+    const { user, rerender } = render(page({ kind: 'now' }, true))
+    await user.click(arm('Dates'))
+    rerender(page({ kind: 'now' }, false))
+    expect(lastSelection()).toEqual({ kind: 'now' })
+    rerender(page({ kind: 'now' }, true))
+    await user.click(day('2026-09-16'))
+    onChange.mockClear()
+    rerender(page({ kind: 'now' }, false))
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  // A link can bring Dates with no day, and the sheet opens shut.
+  it('leaves a link\'s Dates alone until the sheet has been up', () => {
+    render(<Calendar initial={{ kind: 'days', startDate: null, endDate: null }} inline />)
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

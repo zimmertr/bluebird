@@ -1,10 +1,10 @@
-import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { GLIDE_ATTR, useGlide } from '../hooks/useGlide'
 import SearchBox, { type SearchBoxHandle } from './SearchBox'
 import { IconMenu } from './icons'
 import { MenuButton } from './Menu'
 import { useTakeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MAP_SLOT, MENU_MS } from '../styles'
+import { DESK_CARD, LAYER, MAP_CHIP_SUMMARY_REST, MAP_CHIP_SUMMARY_TEXT, MAP_PILL_RULE, MAP_ROWS, MENU_MS } from '../styles'
 import { SUMMARY_DOT, modelWords, type ControlsSummary } from '../utils/controlsSummary'
 import type { Place, SearchView } from '../utils/geocode'
 import { CARD_OPEN_ROW_VARS } from '../utils/results/resultsSheet'
@@ -18,13 +18,9 @@ interface MapRowsProps {
   searchLists: { added: readonly string[]; onAdd: (id: string) => void }
   /** The map's view, which a place search prefers. */
   searchView: () => SearchView | null
-  /** Receives a phone's locate button slot, which the map stands its own button in; null at a desk. */
-  onLocateSlot: (slot: HTMLDivElement | null) => void
-  /** Receives a phone's 3D button slot, left of the locate button (#799); null at a desk. */
-  onTerrainSlot: (slot: HTMLDivElement | null) => void
-  /** Receives a phone's compass slot, under the locate button at the chip row's end (record 0147); null at a desk. */
-  onCompassSlot: (slot: HTMLDivElement | null) => void
-  /** A desk's width (#714): the controls are a card in these rows, opened from the search pill's left end rather than a chip. */
+  /** Told as the search takes the keyboard or opens its list, and as it lets go. */
+  onSearching?: (searching: boolean) => void
+  /** A desk's width (#714): the controls are a card in these rows rather than a sheet. */
   desk: boolean
   /** Whether the controls are open: the card at a desk, the Controls sheet on a phone. */
   sidebarOpen: boolean
@@ -36,44 +32,45 @@ interface MapRowsProps {
   card?: (returnRef: RefObject<HTMLButtonElement | null>) => ReactNode
   /** Opens the controls: raises the Controls sheet (record 0141) or opens the desk's card. */
   onOpenControls: () => void
-  /** Lowers a phone's Controls sheet, from the chip that raised it. */
+  /** Lowers a phone's Controls sheet, from the button that raised it. */
   onCloseControls: () => void
-  /** The summary chip's words: the window and the model (`controlsSummary`). */
+  /** The controls button's words: the window and the model (`controlsSummary`). */
   controlsSummary: ControlsSummary
   /** The Layers chip and its menu (`LayersPopover`). */
   layers: ReactNode
   /** The Legend chip and its key (`MapLegend`). */
   legend: ReactNode
-  /** A desk's Analyze and its messages (`AnalyzeSplit`, record 0377), the row's last member. Absent on a phone, whose Analyze stands at the map's foot. */
-  analyze?: ReactNode
+  /** Analyze and its messages (`AnalyzeSplit`, record 0377), the row's last member. */
+  analyze: ReactNode
   /** A full-screen results sheet stands over the rows (#837), which are out of reach until it comes down. */
   covered?: boolean
+  /** While a ring is drawn, the draw bar (`MapDrawBar`), which hangs under the chip row at its width (record 0455). */
+  drawBar?: ReactNode
 }
 
 /**
- * The map's rows across its top (#696; record 0135): the search bar at every
- * width (PR 1048), and under it (#714, record 0174) the chip row: the
- * controls summary on a phone, Legend, Layers, and at a desk Analyze with
- * its message count (record 0377). The row keeps that one shape from
- * arrival to results: Legend greys until it has a key to show rather than
- * coming and going. On a phone the locate button stands at the pill's right,
- * the 3D button beside it (#799), and the compass, while the map is turned or
- * tilted, at the chip row's end under them. A desk's map buttons stand in the
- * map's bottom-right corner instead (`MapCorner`), so a desk's rows have no
- * slots (record 0174).
+ * The map's rows across its top (#696; record 0135), one shape at every
+ * width (record 0433): the search bar with the controls button at its left
+ * end (PR 1048), and under it (#714, record 0174) the chip row: Legend,
+ * Layers and Analyze with its message count (records 0377 and 0448). The row
+ * keeps that shape from arrival to results: Legend greys until it has a key
+ * to show rather than coming and going. The map's own buttons stand at its
+ * bottom right, in a desk's corner (`MapCorner`) and on a phone's results
+ * sheet (`PhoneFoot`).
  *
- * The summary opens the controls. A phone's is the chip row's first chip and
- * raises the Controls sheet and lowers it again, lit while it is up. A desk's
+ * The controls button raises a phone's Controls sheet and lowers it again,
+ * lit while it is up. The rows stand over that sheet's dim meanwhile (record
+ * 0448), so Analyze runs without a press to shut the sheet first, and the
+ * field shuts it as it takes the keyboard; Legend and Layers stay dimmed. A desk's
  * controls are a card in these rows (#825; record 0363), under the search bar
- * at its width, and the summary is the bar's left end, which opens and shuts
- * the card it stands over (PR 1048). The chip row stands beside the two
+ * at its width, which the button opens and shuts (PR 1048). The chip row stands beside the two
  * while the card is open, whatever its height, and under the bar while it
  * is shut, so the chips move only when the reader opens or shuts the card
  * (TJ, 2026-12-11; record 0389), and a shut card leaves the legend's card
  * hanging at the map's left edge rather than in the middle of the map.
  *
- * While the field has the keyboard or its list is open, a phone's pill takes
- * the whole first row, over the two buttons. The chip row stays, and the
+ * While the field has the keyboard or its list is open, the controls button
+ * folds to its ☰ and leaves the field the room. The chip row stays, and the
  * list hangs over it.
  */
 export default function MapRows({
@@ -81,9 +78,7 @@ export default function MapRows({
   onSearchSelect,
   searchLists,
   searchView,
-  onLocateSlot,
-  onTerrainSlot,
-  onCompassSlot,
+  onSearching,
   desk,
   sidebarOpen,
   card,
@@ -94,16 +89,31 @@ export default function MapRows({
   legend,
   analyze,
   covered = false,
+  drawBar,
 }: MapRowsProps) {
   const [searching, setSearching] = useState(false)
+  // A phone's Controls sheet is up: the rows stand over its dim (record 0448).
+  const underSheet = !desk && sidebarOpen
+  const reportSearching = useCallback(
+    (now: boolean) => {
+      setSearching(now)
+      onSearching?.(now)
+      // A phone's results list would hang over the sheet it was typed above.
+      if (now && underSheet) onCloseControls()
+    },
+    [onSearching, underSheet, onCloseControls],
+  )
   const cardOpen = card !== undefined && sidebarOpen
   // The chip row moves as the card opens or shuts, over the card's own fade,
   // rather than jumping once it has gone (record 0412): the row turns from
   // beside the card to under the bar at once, and the glide draws the chips
   // from the one place to the other. A shutting card stands out of the
   // column while it fades (`DESK_CARD.card`), so the row lands under the bar.
-  const chipsRef = useRef<HTMLDivElement>(null)
-  useGlide(chipsRef, cardOpen, MENU_MS)
+  // The glide is the column's, so the draw bar under the chips moves with
+  // them as one (TJ, 2026-12-16; record 0455), and whatever joins the column
+  // after it.
+  const columnRef = useRef<HTMLDivElement>(null)
+  useGlide(columnRef, cardOpen, MENU_MS)
 
   // Stands in for the Controls sheet's Done, or a control inside a desk's
   // card, so it takes the keyboard when that goes inert under it (#576).
@@ -133,54 +143,50 @@ export default function MapRows({
   const summaryName = `Open controls: ${controlsSummary.window} ${modelWords(controlsSummary)}`
   const toggleControls = sidebarOpen ? onCloseControls : onOpenControls
 
-  // A desk's controls button is the search pill's left end (PR 1048, the
-  // maintainer, 2026-12-11), so it and the card it drops share the map's left
-  // edge, and it stands whether the card is open or shut, lit while it is
-  // open. It carries a chevron as Legend's and Layers' chips do, since it is
-  // the card's one way open and shut (the maintainer, 2026-12-11). While the
+  // The controls button is the search pill's left end (PR 1048, the
+  // maintainer, 2026-12-11), so at a desk it and the card it drops share the
+  // map's left edge, and it stands whether the card is open or shut, lit
+  // while it is open. A desk's carries a chevron as Legend's and Layers' chips
+  // do, since it is the card's one way open and shut (the maintainer,
+  // 2026-12-11); a phone's has none, its sheet rising from below. While the
   // field has the keyboard or its list is out, it folds to its ☰ alone,
   // which leaves the search the pill's width; lit, the button's fill
   // runs to the rule between the two halves, which goes unseen and keeps its
   // place so the field does not move.
-  const lead = desk ? (
+  const lead = (
     <>
       <MenuButton
         ref={controlsRef}
         shape="lead"
         open={sidebarOpen}
-        chevron={!searching}
+        chevron={desk && !searching}
         onClick={toggleControls}
         aria-label={searching ? 'Controls' : summaryName}
+        className={searching ? undefined : MAP_ROWS.leadButton}
       >
         <IconMenu className="flex-shrink-0" />
         {!searching && words}
       </MenuButton>
       <span aria-hidden="true" className={sidebarOpen ? MAP_PILL_RULE.lit : MAP_PILL_RULE.rest} />
     </>
-  ) : undefined
+  )
 
-  // The search bar, at the map's top left at every width (PR 1048). A
-  // phone's stands with the 3D and locate buttons beside it; a desk's is the
-  // card's width over it. A desk keeps the keyboard in it after a pick, so a
+  // The search bar, at the map's top left at every width (PR 1048): a
+  // phone's across the map, a desk's the card's width over it. A desk keeps the keyboard in it after a pick, so a
   // second search is typed straight in.
   const search = (
     <div data-map-overlay={card ? '' : undefined} className={MAP_ROWS.row}>
-      <div className={searching ? MAP_ROWS.pillWide : MAP_ROWS.pill}>
+      <div className={MAP_ROWS.pill}>
         <SearchBox
           ref={searchBoxRef}
           onSelect={onSearchSelect}
           lists={searchLists}
           view={searchView}
           keepFocus={desk}
-          onExpandedChange={setSearching}
+          onExpandedChange={reportSearching}
           lead={lead}
         />
       </div>
-      {/* Empty here: the map stands its own 3D and locate buttons in them,
-          so each keeps its states and the locate button its permission
-          prompt. */}
-      {!desk && <div ref={onTerrainSlot} className={MAP_SLOT.terrain} />}
-      {!desk && <div ref={onLocateSlot} className={MAP_SLOT.locate} />}
     </div>
   )
 
@@ -194,7 +200,7 @@ export default function MapRows({
     // (`CARD_OPEN_ROW_VARS`).
     <div
       data-map-overlay={card ? undefined : ''}
-      className={`${MAP_ROWS.stack} ${cardOpen ? DESK_CARD.stackOpen : ''} ${LAYER.mapControls}`}
+      className={`${MAP_ROWS.stack} ${cardOpen ? DESK_CARD.stackOpen : ''} ${underSheet ? LAYER.liveRows : LAYER.mapControls}`}
       style={cardOpen ? (CARD_OPEN_ROW_VARS as CSSProperties) : undefined}
       inert={covered}
     >
@@ -208,39 +214,18 @@ export default function MapRows({
           the chips as it does over the card (`MAP_ROWS.row`), so a pick
           leaves Legend and Layers where they were (PR 1048, the maintainer,
           2026-12-10). */}
-      <div ref={chipsRef} {...{ [GLIDE_ATTR]: '' }} data-map-overlay={card ? '' : undefined} className={MAP_ROWS.chips}>
-        {/* A phone's controls chip, first in the row: its sheet rises from
-            the foot, so no card hangs from it. A chip like Layers and Legend
-            beside it, so it answers the pointer and lights while its sheet
-            is up as they do (record 0251), with no chevron because the
-            drawer is not a menu. The one chip that gives way: a narrow row
-            cuts its words. */}
-        {!desk && (
-          <MenuButton
-            ref={controlsRef}
-            shape="chip"
-            open={sidebarOpen}
-            chevron={false}
-            onClick={toggleControls}
-            aria-label={summaryName}
-            className="min-w-0"
-          >
-            <IconMenu className="flex-shrink-0" />
-            {words}
-          </MenuButton>
-        )}
-        {/* Legend first, so its card, the one open by default, hangs over
-            the map's left edge and covers less of it (TJ, 2026-10-18). */}
-        {legend}
-        {layers}
-        {/* A desk's one Analyze, always here, at the row's end: next to the
-            search a reader just used and the menus beside it, whether the
-            controls card is open or shut (record 0377). */}
-        {analyze}
-        {/* The compass's on a phone, the row's empty right end under the
-            locate button (record 0147): the map stands its own compass in it,
-            which shows only while the map is turned or tilted. */}
-        {!desk && <div ref={onCompassSlot} className={MAP_SLOT.compass} />}
+      <div ref={columnRef} {...{ [GLIDE_ATTR]: '' }} className={MAP_ROWS.chipColumn}>
+        <div data-map-overlay={card ? '' : undefined} className={underSheet ? `${MAP_ROWS.chips} ${MAP_ROWS.chipsUnderSheet}` : MAP_ROWS.chips}>
+          {/* Legend first, so its card, the one open by default, hangs over
+              the map's left edge and covers less of it (TJ, 2026-10-18). */}
+          {legend}
+          {layers}
+          {/* The one Analyze, always here, at the row's end: next to the
+              search a reader just used and the menus beside it, whether the
+              controls are open or shut (records 0377 and 0448). */}
+          {analyze}
+        </div>
+        {drawBar}
       </div>
     </div>
   )

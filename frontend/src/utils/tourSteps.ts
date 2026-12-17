@@ -38,7 +38,7 @@ type TourPlace = 'panel' | 'map'
  * opens the Layers menu, so the card frames the choices rather than a button.
  * `results` shows the results sheet over a demonstration report, because a
  * first-visit tour runs before any analysis and the sheet is otherwise empty;
- * the Bluebird score card keeps it, to point at the score's heading.
+ * the Bluebird score card keeps it, to point at the score's column.
  * `chart` turns that sheet to its chart with the readout standing on the
  * window's middle hour, as a resting finger shows it (#696).
  * `marker` flies to one of that report's markers and opens its popup.
@@ -52,14 +52,15 @@ type TourPlace = 'panel' | 'map'
 type TourReveal = 'layers' | 'messages' | 'results' | 'chart' | 'panels' | 'layout' | 'pins' | 'marker'
 
 /**
- * How the spotlight fits its target. `section` runs from the rule above the
- * target to the rule below it, at the target's own width, so the three panel
- * sections light up between the same lines the panel already draws; `box` is
+ * How the spotlight fits its target. `section` is one of the controls' three,
+ * at the panel's full width with the same room above it as below; `column` is
+ * a table's column, from the heading that carries the anchor down to the last
+ * row in view; `box` is
  * the target's own box, for a surface that carries its own edges (the results
  * sheet, the panel footer); `control` is the box with a few pixels of breath,
  * for a control and its menu, or a popup.
  */
-export type TourSpot = 'section' | 'box' | 'control'
+export type TourSpot = 'section' | 'column' | 'box' | 'control'
 
 export interface TourStep {
   /** The `data-tour` value on the target element. */
@@ -122,7 +123,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
     place: 'panel',
   },
   {
-    anchor: 'analyze',
+    // The whole button, its message count included (TJ, 2026-12-15), where
+    // the Messages card after it lights the count alone.
+    anchor: 'analyze-split',
     spot: 'control',
     title: 'Analyze',
     text: 'Fetch the forecast for every destination and rank them.',
@@ -158,11 +161,11 @@ export const TOUR_STEPS: readonly TourStep[] = [
     reveal: 'results',
   },
   {
-    // The score's heading in the demonstration's table, which is scored like
+    // The score's column in the demonstration's table, which is scored like
     // a real report (PR 1048), so the card is read beside the numbers it
     // explains.
     anchor: 'score',
-    spot: 'control',
+    spot: 'column',
     title: 'Bluebird score',
     text: 'Every destination starts at 100 and loses points for cloud, wind, precipitation, poor air and cold or heat during its best stretch of daylight. Select a marker to see where its points went.',
     place: 'map',

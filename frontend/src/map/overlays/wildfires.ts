@@ -12,11 +12,13 @@ import type * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
 import { emptyFC, setSource } from '../basemap'
 import { addLayerAt } from '../layerOrder'
+import { mountCredit } from '../credit'
 import {
   COARSE_TOLERANCE_DEG,
   WILDFIRE_EDGE,
   WILDFIRE_FILL,
   WILDFIRE_FILL_OPACITY,
+  NIFC_CREDIT,
   fetchWildfires,
   type FireDetail,
 } from '../../utils/wildfires'
@@ -30,6 +32,8 @@ import { viewBoxOf } from '../../utils/viewBox'
 export const FIRE_REFETCH_DEBOUNCE_MS = 400
 
 export const WILDFIRE_FILL_LAYER = 'wildfire-fill'
+/** NIFC's credit while the perimeters are on (`mountCredit`). */
+export const WILDFIRE_CREDIT_LAYER = 'wildfire-credit'
 
 /**
  * Which cached copy of the perimeters a view should ask for.
@@ -61,6 +65,7 @@ export function mountWildfires(
   // result markers (`layerOrder.ts`). Data is populated on demand by `update`;
   // the layers render nothing until then.
   map.addSource('wildfires', { type: 'geojson', data: emptyFC as FeatureCollection })
+  const credit = mountCredit(map, WILDFIRE_CREDIT_LAYER, NIFC_CREDIT)
   addLayerAt(map, {
     id: WILDFIRE_FILL_LAYER,
     type: 'fill',
@@ -146,6 +151,7 @@ export function mountWildfires(
     update({ show }) {
       if (show === showing) return
       showing = show
+      credit(show)
       if (show) {
         refresh()
         map.on('moveend', onMoveEnd)

@@ -11,7 +11,7 @@ const STEPS = [
   { title: 'Destinations', anchor: 'destinations' },
   { title: 'Forecast', anchor: 'forecast' },
   { title: 'Metrics', anchor: 'metrics' },
-  { title: 'Analyze', anchor: 'analyze' },
+  { title: 'Analyze', anchor: 'analyze-split' },
   { title: 'Messages', anchor: 'messages' },
   { title: 'Layers', anchor: 'layers' },
   { title: 'Results', anchor: 'results' },
@@ -116,7 +116,8 @@ async function expectSectionInPanel(page: Page, anchor: string) {
   await expect(async () => {
     const fit = await page.evaluate((a) => {
       const el = document.querySelector(`[data-tour="${a}"]`)
-      let box = el?.parentElement ?? null
+      // A phone's section is a tab that scrolls itself (record 0427).
+      let box = el
       while (box && !['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) box = box.parentElement
       if (!el || !box) return null
       const s = el.getBoundingClientRect()
@@ -126,6 +127,51 @@ async function expectSectionInPanel(page: Page, anchor: string) {
     expect(fit).not.toBeNull()
     expect(fit!.fits).toBe(true)
     expect(fit!.inside).toBe(true)
+  }).toPass({ timeout: 5_000 })
+}
+
+// The light stands as far above what a section holds as below it (TJ,
+// 2026-12-15): a desk's section is its own box, and a phone's tab is measured
+// on what is in it.
+async function expectEvenLight(page: Page, anchor: string, phone: boolean) {
+  await expect(async () => {
+    const room = await page.evaluate(
+      ([a, spotlight, inside]) => {
+        const el = document.querySelector(`[data-tour="${a}"]`)!
+        const light = document.querySelector(spotlight as string)!.getBoundingClientRect()
+        const held = (inside ? [...el.children] : [el]).map((c) => c.getBoundingClientRect()).filter((r) => r.height > 0)
+        const foot = el.getBoundingClientRect().bottom
+        return {
+          above: Math.min(...held.map((r) => r.top)) - light.top,
+          below: light.bottom - Math.max(...held.map((r) => r.bottom)),
+          // A tab with more in it than it shows is lit to its foot.
+          cut: Boolean(inside) && light.bottom >= foot - 1,
+        }
+      },
+      [anchor, SPOTLIGHT, phone] as const,
+    )
+    expect(room.above).toBeGreaterThanOrEqual(7.5)
+    if (!room.cut) expect(room.below).toBeCloseTo(room.above, 0)
+  }).toPass({ timeout: 5_000 })
+}
+
+// The score's whole column is lit, from its heading to the last row in view.
+async function expectColumnLit(page: Page) {
+  await expect(async () => {
+    const at = await page.evaluate((spotlight) => {
+      const head = document.querySelector('[data-tour="score"]')!
+      const table = head.closest('table')!
+      let view: Element = table
+      while (!['auto', 'scroll'].includes(getComputedStyle(view).overflowY)) view = view.parentElement!
+      const [h, t, v, l] = [head, table, view, document.querySelector(spotlight)!].map((e) => e.getBoundingClientRect())
+      return {
+        edges: [l.left - h.left, l.right - h.right, l.top - h.top],
+        short: Math.min(t.bottom, v.top + view.clientTop + view.clientHeight, innerHeight) - l.bottom,
+        rows: l.height / h.height,
+      }
+    }, SPOTLIGHT)
+    for (const off of [...at.edges, at.short]) expect(Math.abs(off)).toBeLessThan(1)
+    expect(at.rows).toBeGreaterThan(2)
   }).toPass({ timeout: 5_000 })
 }
 
@@ -241,6 +287,8 @@ test('walks the thirteen cards from the footer link and puts the app back', asyn
     await expectSpotlightOn(page, step.anchor)
     await expectCardFits(page)
     if (step.anchor === 'metrics') await expectSectionInPanel(page, 'metrics')
+    if (['destinations', 'forecast', 'metrics'].includes(step.anchor)) await expectEvenLight(page, step.anchor, false)
+    if (step.anchor === 'score') await expectColumnLit(page)
     if (step.anchor === 'messages') {
       // Analyze greyed under the demonstration, its list open under the split.
       await expectDemoMessages(page, page.getByRole('group', { name: 'Messages' }))
@@ -399,7 +447,7 @@ test.describe('at a tall desk window', () => {
       }),
     )
     await page.goto('/tutorial')
-    await expect(page.getByText(/^You are viewing a preview release/)).toBeVisible()
+    await expect(page.getByText(/^Preview release \| PR/)).toBeVisible()
     await expect(heading(page)).toHaveText('Destinations')
     for (let i = 1; i < STEPS.length; i++) await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText('Markers')
@@ -459,8 +507,8 @@ test('a link to /tutorial opens the tour on a phone, and the keys walk it', asyn
 test.describe('on a phone with a report', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  // #696: the Analyze step lights the floating button 8px out on every side,
-  // its corners the button's 16px plus that pad (record 0151); the Results
+  // #696: the Analyze step lights the split 8px out on every side, its
+  // corners the button's own plus that pad (record 0151); the Results
   // step opens a sheet the reader lowered to rest in Table view before it
   // lights it, and the end of the tour leaves it open (record 0150).
   test('walks a lowered report: the Analyze light, the Layers sheet, the table and the chart', async ({ page }) => {
@@ -475,16 +523,18 @@ test.describe('on a phone with a report', () => {
 
     await page.getByRole('button', { name: /^Open controls/ }).tap()
     const link = page.getByRole('dialog', { name: 'Controls' }).getByRole('link', { name: 'Tutorial' })
-    await link.scrollIntoViewIfNeeded()
     await link.tap()
     await expect(heading(page)).toHaveText('Destinations')
 
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    for (const anchor of ['destinations', 'forecast', 'metrics']) {
+      await expectEvenLight(page, anchor, true)
+      await page.keyboard.press('ArrowRight')
+    }
     await expect(heading(page)).toHaveText('Analyze')
     // The Controls sheet is lowered, so nothing stands over the map's button.
     await expectUncovered(page, 'analyze')
     await expect(async () => {
-      const fab = (await box(page, '[data-tour="analyze"]'))!
+      const fab = (await box(page, '[data-tour="analyze-split"]'))!
       const light = (await box(page, SPOTLIGHT))!
       expect(fab.left - light.left).toBeCloseTo(8, 0)
       expect(light.right - fab.right).toBeCloseTo(8, 0)
@@ -534,6 +584,7 @@ test.describe('on a phone with a report', () => {
     await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText('Bluebird score')
     await expectSpotlightOn(page, 'score')
+    await expectColumnLit(page)
     await expectCardFits(page)
 
     // The Chart card turns the sheet to its chart, with the readout on the

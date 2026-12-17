@@ -29,7 +29,7 @@ test.describe('on a phone', () => {
     const sheet = page.getByRole('dialog', { name: 'Layers' })
     await expect(sheet).toBeVisible()
     const before = (await sheet.boundingBox())!
-    const grip = (await sheet.locator(':scope > div').first().boundingBox())!
+    const grip = (await sheet.locator('div[aria-hidden="true"]').first().boundingBox())!
 
     // Up a third of the room over it, between its own height and the top:
     // it stays there. A fixed distance would reach the top as the menu grows.
@@ -73,7 +73,7 @@ test.describe('on a phone', () => {
           return still
         })
         .toBe(true)
-      const grip = (await sheet.locator(':scope > div').first().boundingBox())!
+      const grip = (await sheet.locator('div[aria-hidden="true"]').first().boundingBox())!
       // To the screen's first row of pixels: the card's top would pass it,
       // and the ceiling holds it there.
       const from = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }
@@ -101,7 +101,7 @@ test.describe('on a phone', () => {
       await page.setViewportSize({ width: 844, height: 390 })
       await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(0)
       expect(Math.round((await sheet.boundingBox())!.height)).toBe(390)
-      const turned = (await sheet.locator(':scope > div').first().boundingBox())!
+      const turned = (await sheet.locator('div[aria-hidden="true"]').first().boundingBox())!
       expect(turned.y).toBeGreaterThanOrEqual(0)
       await drag(page, { x: turned.x + turned.width / 2, y: turned.y + turned.height / 2 }, down)
       expect(Math.round((await sheet.boundingBox())!.y)).toBe(down)
@@ -117,11 +117,12 @@ test.describe('on a phone', () => {
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: /^Open controls/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Controls' })
-    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(256)
-    const grip = (await sheet.locator(':scope > div').first().boundingBox())!
+    // The height Metrics needs (record 0454), which this map has room over.
+    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(844 - 571)
+    const grip = (await sheet.locator('div[aria-hidden="true"]').first().boundingBox())!
     await drag(page, { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }, -100)
     const held = Math.round((await sheet.boundingBox())!.height)
-    expect(held).toBe(844 - 256 + 100)
+    expect(held).toBe(571 + 100)
     const height = async () => (await sheet.boundingBox())!.height
 
     await page.setViewportSize({ width: 844, height: 390 })
@@ -132,14 +133,14 @@ test.describe('on a phone', () => {
   })
 
   // Held sideways, the Controls sheet opens at half the screen at least
-  // (#927; record 0292), where it used to open as a strip under 256px of map.
+  // (#927; record 0292), where a fixed strip of map would leave it its tabs alone.
   test('the Controls sheet opens at half a sideways screen', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 })
     await page.goto('/')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: /^Open controls/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Controls' })
-    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(195)
-    expect(Math.round((await sheet.boundingBox())!.height)).toBe(195)
+    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(194)
+    expect(Math.round((await sheet.boundingBox())!.height)).toBe(196)
   })
 })

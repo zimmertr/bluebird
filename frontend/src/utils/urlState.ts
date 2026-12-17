@@ -68,6 +68,9 @@ export interface ShareableState {
   // Optional so a state built before the score existed still types; such a
   // state encodes exactly as it did.
   byScore?: boolean
+  // Highest score first (record 0440); absent reads as true. The score's own,
+  // since `sortDesc` keeps the metric's under it.
+  scoreDesc?: boolean
   // The trip length the score reads at (record 0361); absent reads as the
   // default, for the reason `byScore` is optional.
   tripHours?: TripHours
@@ -100,6 +103,7 @@ export interface ShareableState {
   showRadar: boolean
   showSmoke: boolean
   showSnow: boolean
+  showCloud: boolean
   showGrid: boolean
   // The terrain and imagery layers (#799): the Topographic row's contours,
   // shaded relief and the aerial imagery.
@@ -204,6 +208,7 @@ export function encodeState(
     RANKED_FAMILIES.some((family) => state.rowKeys[family] !== DEFAULT_FAMILY_KEY[family]) ||
     state.sortDesc ||
     state.byScore === false ||
+    state.scoreDesc === false ||
     (state.tripHours !== undefined && state.tripHours !== DEFAULT_TRIP_HOURS) ||
     state.limit !== DEFAULT_LIMIT ||
     state.destinationTypes.length !== DEFAULT_TYPES.length ||
@@ -214,6 +219,7 @@ export function encodeState(
     state.showRadar ||
     state.showSmoke ||
     state.showSnow ||
+    state.showCloud ||
     state.showGrid ||
     state.showContours ||
     state.showRelief ||

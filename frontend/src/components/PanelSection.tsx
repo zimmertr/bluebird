@@ -1,8 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IconChevron } from './icons'
+import { useScrollShadows } from '../hooks/useScrollShadows'
 import { useSlide } from '../hooks/useSlide'
-import { CARD_SECTION, MENU_MS, SECTION_HEAD_ROW, TEXT } from '../styles'
-import { NOTHING_ADDED, type PanelSectionId } from '../utils/controlsSummary'
+import { CARD_SECTION, CONTROLS_SHEET, MENU_MS } from '../styles'
+import { NOTHING_ADDED, type PanelSectionId, controlsPanelId } from '../utils/controlsSummary'
 import { keepInView } from '../utils/keepInView'
 
 /** A section in a desk's card: whether it is open, and the press that opens or collapses it. */
@@ -11,25 +12,26 @@ export interface SectionFold {
   onToggle: () => void
 }
 
+/** A desk's section scrolls with its card, which draws the shades itself. */
+const NO_SCROLLER: { current: HTMLElement | null } = { current: null }
+
 interface PanelSectionProps {
   /** The tutorial's anchor (`tourSteps.ts`), spelled at the call site so the anchors test finds it. */
   'data-tour': PanelSectionId
   /** The section's name. Not `title`, which is a tooltip's attribute and counted as one (`styles.test.ts`). */
   heading: string
-  /** A desk's card (record 0363). Absent on a phone, whose sheet shows every section whole. */
+  /** A desk's card (record 0363). Absent on a phone, whose sheet shows a section as a tab. */
   fold?: SectionFold
+  /** On a phone, whether the section's tab is the one that is up (record 0427). */
+  shown?: boolean
+  /** On a phone, whether its controls draw at the denser 24px (`CONTROLS_SHEET.dense`, record 0430). */
+  dense?: boolean
   /**
    * What the section is set to, in one line, which the card shows while it is
    * collapsed: a phrase, or names that shorten to the first and a count once
    * they no longer fit (`SummaryNames`).
    */
   summary: string | readonly string[]
-  /**
-   * A command for the whole section on its heading row (`Clear all` on
-   * Destinations), shown while the section is open: folded, what it acts on
-   * is out of sight.
-   */
-  action?: ReactNode
   children: ReactNode
 }
 
@@ -79,9 +81,11 @@ function SummaryNames({ names }: { names: readonly string[] }) {
 }
 
 /**
- * One of the controls' three sections under its heading. On a phone that is
- * the heading and the controls, as it always was. In a desk's card (#825;
- * record 0363) the heading is a button that opens the section and collapses
+ * One of the controls' three sections. On a phone it is a tab's panel
+ * (record 0427): the sheet's tabs carry the names, and each panel scrolls on
+ * its own and stays mounted behind the one that is up, so a field keeps what
+ * was typed in it and a tab its place. In a desk's card (#825; record 0363)
+ * the section has its own heading, a button that opens the section and collapses
  * it again, each on its own, and a collapsed section shows one line saying
  * what it is set to. The controls stay mounted while collapsed, hidden, so a
  * field keeps what was typed in it and a menu its state. The body slides
@@ -92,8 +96,9 @@ export default function PanelSection({
   'data-tour': anchor,
   heading,
   fold,
+  shown = true,
+  dense = false,
   summary,
-  action,
   children,
 }: PanelSectionProps) {
   const bodyId = useId()
@@ -108,32 +113,26 @@ export default function PanelSection({
     if (!open || !sliding || !section || !scroller) return
     return keepInView(scroller, section, section, MENU_MS)
   }, [open, sliding])
-  const section = {
-    'data-tour': anchor,
-    'aria-labelledby': headingId,
-  }
+  // A tab's own scroll shades, for the browsers whose CSS cannot tell alone.
+  useScrollShadows(fold ? NO_SCROLLER : sectionRef)
   if (fold === undefined) {
     return (
-      <section {...section}>
-        {action ? (
-          <div className={SECTION_HEAD_ROW}>
-            <h2 id={headingId} className={TEXT.section}>
-              {heading}
-            </h2>
-            {action}
-          </div>
-        ) : (
-          <h2 id={headingId} className={`${TEXT.section} mb-2.5`}>
-            {heading}
-          </h2>
-        )}
+      <section
+        ref={sectionRef}
+        role="tabpanel"
+        id={controlsPanelId(anchor)}
+        aria-label={heading}
+        data-tour={anchor}
+        hidden={!shown}
+        className={dense ? `${CONTROLS_SHEET.body} ${CONTROLS_SHEET.dense}` : CONTROLS_SHEET.body}
+      >
         {children}
       </section>
     )
   }
   return (
-    <section {...section} ref={sectionRef} className={action ? CARD_SECTION.anchor : undefined}>
-      <h2 id={headingId} className={`${CARD_SECTION.bleed} ${CARD_SECTION.peer}`}>
+    <section data-tour={anchor} aria-labelledby={headingId} ref={sectionRef}>
+      <h2 id={headingId} className={CARD_SECTION.bleed}>
         <button
           type="button"
           aria-expanded={fold.open}
@@ -164,8 +163,6 @@ export default function PanelSection({
           </span>
         </button>
       </h2>
-      {/* Over the heading row rather than in it: a button cannot hold one. */}
-      {fold.open && action && <div className={CARD_SECTION.action}>{action}</div>}
       <div
         id={bodyId}
         ref={frameRef}

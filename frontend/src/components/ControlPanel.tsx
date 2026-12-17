@@ -8,10 +8,10 @@ import type { SectionFold } from './PanelSection'
 import type { PanelSectionId } from '../utils/controlsSummary'
 import { parseCustomCsv } from '../utils/customDestinations'
 import { distinctRows } from '../utils/customList'
-import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, PANEL_BODY, PANEL_HEADER, PANEL_SECTIONS, TEXT } from '../styles'
+import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, PANEL_HEADER, TEXT } from '../styles'
 import { useScrollShadows } from '../hooks/useScrollShadows'
 import type { PanelMessages } from '../hooks/usePanelMessages'
-import { MetricFamily } from '../metrics'
+import { MetricFamily, rankedOver } from '../metrics'
 import { Constraints } from '../utils/analysis/clientAnalyze'
 import { type AutoAnalyzeStep, autoAnalyzeStep } from '../utils/analysis/analyzeGate'
 import { ForecastSelection } from '../utils/calendar/calendar'
@@ -96,19 +96,20 @@ interface Props {
   /** The theme button, at the end of the footer (record 0423). */
   theme?: ReactNode
   maxLimit: number
-  // Live polygon-area gate from /api/capabilities, same contract as maxLimit
-  // above: the deployment's number, with a compiled fallback behind it. The
-  // polygon block prints it beside an oversized ring's area.
-  maxAreaKm2: number
   // How far back the calendar may reach, from /api/capabilities: the archive
-  // endpoint's reach, same contract as the two ceilings above.
+  // endpoint's reach, same contract as maxLimit above.
   archiveDays: number
   // How far ahead air quality reaches, from /api/capabilities: what dims the
   // calendar's later days.
   aqiForecastDays: number
   // A phone, where the panel is the Controls sheet (#696; record 0141): the
-  // sheet's own head replaces the logo and the title.
+  // sheet's own head, its tabs, replaces the logo and the title.
   phone?: boolean
+  // Which of the three sections a phone shows (`useControlsTab`, record 0427).
+  // Absent, all three stand.
+  tab?: PanelSectionId
+  // Whether a phone's sheet is up (`ForecastCalendar.sheetUp`).
+  sheetUp?: boolean
   // The results chart's panels, which each Metrics row's chart toggle draws
   // or takes away (record 0290; `useChartMetrics`).
   charted: ChartMetrics
@@ -151,10 +152,11 @@ export default function ControlPanel({
   tutorialWaits,
   theme,
   maxLimit,
-  maxAreaKm2,
   archiveDays,
   aqiForecastDays,
   phone = false,
+  tab,
+  sheetUp,
   charted,
   onChart,
   card,
@@ -190,9 +192,8 @@ export default function ControlPanel({
   const bodyRef = useRef<HTMLDivElement>(null)
   useScrollShadows(bodyRef)
 
-  // At a desk the footer is fixed under the scrolling body; on a phone it is
-  // the body's last child (#696; record 0141).
-  // The theme button ends it at either width (record 0423).
+  // Fixed under what scrolls at either width (record 0427), with the theme
+  // button at its end (record 0423).
   const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} theme={theme} />
 
   // A shut card draws nothing; its parts stay mounted. Each hidden part is
@@ -202,6 +203,7 @@ export default function ControlPanel({
   const shut = card !== undefined && !card.open
   const fold = (id: PanelSectionId): SectionFold | undefined =>
     card && { open: card.isOpen(id), onToggle: () => card.onSection(id) }
+  const shown = (id: PanelSectionId) => tab === undefined || tab === id
 
   return (
     // The panel a menu opened in it stays inside (`usePopover`, record 0201):
@@ -229,28 +231,23 @@ export default function ControlPanel({
       )}
 
       <div
-        // The room between sections, set by the stack rather than by each
-        // section (record 0360), so a section added later cannot forget its
-        // gap or add a second one.
+        // At a desk the one scroller, with the room between sections set by
+        // the stack rather than by each section (record 0360), so a section
+        // added later cannot forget its gap or add a second one. On a phone
+        // the box the three tabs' panels share, each its own scroller.
         ref={bodyRef}
         inert={shut}
-        className={
-          shut
-            ? 'hidden'
-            : card
-              ? `${DESK_CARD.body} ${CARD_SECTION.stack}`
-              : `${PANEL_BODY} ${PANEL_SECTIONS} ${phone ? CONTROLS_SHEET.body : ''}`
-        }
+        className={shut ? 'hidden' : card ? `${DESK_CARD.body} ${CARD_SECTION.stack}` : CONTROLS_SHEET.panels}
       >
         {/* Destinations: every way of naming them, as chips in one
             field, unioned into a single ranked report */}
         <DestinationsSection
           {...destinations}
           areaTooLarge={areaTooLarge}
-          maxAreaKm2={maxAreaKm2}
           parsedCount={customCount}
           phone={phone}
           fold={fold('destinations')}
+          shown={shown('destinations')}
         />
 
         {/* which model answers, and over which hours. One calendar,
@@ -271,6 +268,8 @@ export default function ControlPanel({
           aqiForecastDays={aqiForecastDays}
           phone={phone}
           fold={fold('forecast')}
+          shown={shown('forecast')}
+          sheetUp={sheetUp}
         />
 
         <MetricsTable
@@ -283,7 +282,7 @@ export default function ControlPanel({
           tripHours={tripHours}
           setTripHours={setTripHours}
           rowKeys={rowKeys}
-          pointSample={pointSample}
+          over={rankedOver(selection.kind, pointSample)}
           constraints={constraints}
           setConstraints={setConstraints}
           onClearFilters={onClearFilters}
@@ -295,19 +294,13 @@ export default function ControlPanel({
           charted={charted}
           onChart={onChart}
           fold={fold('metrics')}
+          shown={shown('metrics')}
         />
-
-        {/* A phone's footer is the document links, the last thing in the
-            body, read only by a reader who scrolls to it: the sheet spends no
-            fixed height on it, and Analyze and its count are the map's. */}
-        {phone && footer}
       </div>
 
-      {!phone && (
-        <div inert={shut} className={shut ? 'hidden' : 'flex-shrink-0'}>
-          {footer}
-        </div>
-      )}
+      <div inert={shut} className={shut ? 'hidden' : 'flex-shrink-0'}>
+        {footer}
+      </div>
     </div>
   )
 }

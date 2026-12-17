@@ -162,13 +162,19 @@ export const DATA = [
     name: 'panel-limit-props',
     files: ['src/components/ControlPanel.tsx'],
     require: [
-      { selector: member('maxAreaKm2', 'TSNumberKeyword'), message: 'The panel takes maxAreaKm2 as a number prop.' },
       { selector: member('archiveDays', 'TSNumberKeyword'), message: 'The panel takes archiveDays as a number prop.' },
       {
         selector: member('aqiForecastDays', 'TSNumberKeyword'),
         message: 'The panel takes aqiForecastDays as a number prop.',
       },
     ],
+  },
+  {
+    // The area cap reaches the draw bar, which names it past an oversized
+    // ring (record 0455), as a prop for the same reason.
+    name: 'draw-bar-limit-prop',
+    files: ['src/components/MapDrawBar.tsx'],
+    require: [{ selector: member('maxAreaKm2', 'TSNumberKeyword'), message: 'The draw bar takes maxAreaKm2 as a number prop.' }],
   },
   {
     // The panel's messages read the same limits off the state App hands them
@@ -623,16 +629,17 @@ export const DATA = [
     // between them (PR 1048, task 9). The Fire column's ticking dots are a
     // loading sign rather than a separator, and are fireProximity.ts's own.
     // The basemap's credit parts its three credits with MapLibre's own pipe,
-    // the one the attribution control puts between sources, so the corner's
-    // line reads one way (record 0268); dropping it there means drawing the
-    // whole credit line ourselves. The controls summary in a desk's search
+    // the one the attribution control puts between sources, which `map.css`
+    // draws at no size, so space parts them on screen (record 0432). The controls summary in a desk's search
     // pill is the one dot (TJ, 2026-12-11; record 0378): the window and the
     // model share the pill with the field and its magnifier, so the dot
     // parts them in less room than "to" or a comma, and `SUMMARY_DOT` in
-    // controlsSummary.ts is its one spelling.
+    // controlsSummary.ts is its one spelling. The bar across a PR preview parts
+    // its three facts with bars, which the maintainer found easier to read than
+    // commas (TJ, 2026-12-16), and no reader of the live site sees it.
     name: 'no-separator-glyph',
     files: APP_CODE,
-    ignores: [...TESTS, 'src/utils/fireProximity.ts', 'src/utils/basemapCredit.ts', 'src/utils/controlsSummary.ts'],
+    ignores: [...TESTS, 'src/utils/fireProximity.ts', 'src/utils/basemapCredit.ts', 'src/utils/controlsSummary.ts', 'src/components/PreviewBanner.tsx'],
     probe: 'src/components/ModelPicker.tsx',
     ban: [
       {

@@ -24,7 +24,8 @@ function sheet(onClose = vi.fn()) {
   )
   return onClose
 }
-const grip = () => screen.getByRole('dialog').firstElementChild as HTMLElement
+// The grip, first on the head band every sheet wears (record 0457).
+const grip = () => screen.getByRole('dialog').firstElementChild!.firstElementChild as HTMLElement
 // The px a held sheet's share of the ceiling stands at, which its CSS works
 // out on a real screen: the screen jsdom reports, as there is no status bar
 // band. Null for its own height.
@@ -51,6 +52,44 @@ describe('BottomSheet', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(dialog.parentElement).toBe(document.body)
     expect(screen.getByRole('heading', { name: 'Layers' })).toBeTruthy()
+  })
+
+  // The legend's sheet (record 0431): the map over it is lit and takes every
+  // press, so nothing dims it and the dialog is not modal, and its head wears
+  // the cards' band.
+  it('stands beside a map in use with no dim and no modality', () => {
+    const onClose = vi.fn()
+    const { container } = render(
+      <BottomSheet heading="Legend" onClose={onClose} besideMap>
+        <div>AQI</div>
+      </BottomSheet>,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Legend' })
+    expect(dialog.hasAttribute('aria-modal')).toBe(false)
+    expect(dialog.hasAttribute('data-map-overlay')).toBe(true)
+    expect(container.ownerDocument.querySelector(`[class="${BOTTOM_SHEET.scrim}"]`)).toBeNull()
+    expect(dialog.firstElementChild!.className).toBe(BOTTOM_SHEET.band)
+    expect(screen.getByRole('heading', { name: 'Legend' }).className).toBe(BOTTOM_SHEET.title)
+    // Escape closes it; Enter and Tab are the page's.
+    expect(document.activeElement).toBe(dialog)
+    fireEvent.keyDown(document, { key: 'Enter' })
+    expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  // A list's sheet wears the same head as the legend's and as a page of the
+  // Controls sheet: the band, and the name in a tab's type (record 0457).
+  it('heads a plain sheet on the band too', () => {
+    render(
+      <BottomSheet heading="Bluebird score" onClose={vi.fn()}>
+        <div>Rule</div>
+      </BottomSheet>,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Bluebird score' })
+    expect(dialog.firstElementChild!.className).toBe(BOTTOM_SHEET.band)
+    expect(screen.getByRole('heading', { name: 'Bluebird score' }).className).toBe(BOTTOM_SHEET.title)
   })
 
   // The title row's slot beside Done is the Controls sheet's alone (#706):

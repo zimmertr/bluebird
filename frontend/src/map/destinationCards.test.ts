@@ -179,6 +179,7 @@ import { shownMarkup } from '../testSupport/shownMarkup'
 import { mapInputs, resultRow } from '../testSupport/fixtures'
 import { stubMap } from '../testSupport/stubMap'
 import { AGGREGATE } from '../metrics'
+import { CARD_ACTION } from '../styles'
 import { displayedColumns } from '../utils/tableColumns'
 import { type CardView, destinationPopupHtml, spotPlace } from '../utils/destinationCard'
 import type { SpotMarkers } from './spotMarkers'
@@ -791,7 +792,8 @@ describe('sections', () => {
     const remove = button(popups[0].html)
     expect(remove.slice(1, 3)).toEqual(['remove', 'Remove from analysis'])
     expect(remove[4]).toBe('Remove')
-    expect(remove[3]).toBe(add[3])
+    expect(add[3]).toBe(CARD_ACTION.add)
+    expect(remove[3]).toBe(CARD_ACTION.remove)
   })
 
   // The forecast section's fine print says when the report was analyzed.
@@ -977,7 +979,7 @@ describe('sections', () => {
   // and a body from the 225 floor the app caps by, or the body's own height
   // where it holds less, as the stub's 150 does, to the room under its
   // point, 900 less 8 of breath, the point's 450 and the tip's 10, less the
-  // card's 50 of header, 382, so no drag runs it past the map's foot (TJ,
+  // card's 40 of header, 392, so no drag runs it past the map's foot (TJ,
   // 2026-11-04). The card stands centred on its point, so its width takes
   // twice the pointer's travel.
   const drag = (handle: NonNullable<(typeof popups)[number]['handle']>, dx: number, dy: number) => {
@@ -999,7 +1001,7 @@ describe('sections', () => {
     expect([card.maxWidth, card.content.style.width, card.body.style.maxHeight]).toEqual(['360px', '360px', '350px'])
     expect(card.body.style.minHeight).toBe('350px')
     handle.fire('pointermove', { pointerId: 1, clientX: 5000, clientY: 5000 })
-    expect([card.maxWidth, card.body.style.maxHeight, card.body.style.minHeight]).toEqual(['1260px', '382px', '382px'])
+    expect([card.maxWidth, card.body.style.maxHeight, card.body.style.minHeight]).toEqual(['1260px', '392px', '392px'])
     handle.fire('pointermove', { pointerId: 1, clientX: -5000, clientY: -5000 })
     expect([card.maxWidth, card.body.style.maxHeight, card.body.style.minHeight]).toEqual(['280px', '150px', '150px'])
     // Another pointer's move is no part of this drag.

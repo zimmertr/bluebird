@@ -48,7 +48,7 @@ vi.mock('../../utils/fireActivity', async (importOriginal) => ({
 }))
 
 import type { FeatureCollection } from 'geojson'
-import { FIRE_ACTIVITY_LAYER, FIRE_ACTIVITY_SOURCE, FIRE_STAR_IMAGE, fireActivityBox, mountFireActivity } from './fireActivity'
+import { FIRE_ACTIVITY_CREDIT_LAYER, FIRE_ACTIVITY_LAYER, FIRE_ACTIVITY_SOURCE, FIRE_STAR_IMAGE, fireActivityBox, mountFireActivity } from './fireActivity'
 import { FIRE_REFETCH_DEBOUNCE_MS } from './wildfires'
 import {
   FIRE_ACTIVITY_COLOR,
@@ -144,7 +144,7 @@ describe('mountFireActivity', () => {
   // crowd, and none taking a label's room.
   it('adds one starburst layer from the module values, and fetches nothing while off', () => {
     const { stub } = setup()
-    expect(stub.stack).toEqual([FIRE_ACTIVITY_LAYER])
+    expect(stub.stack).toEqual([FIRE_ACTIVITY_CREDIT_LAYER, FIRE_ACTIVITY_LAYER])
     const addImage = stub.calls.filter((c) => c[0] === 'addImage')
     expect(addImage).toEqual([['addImage', FIRE_STAR_IMAGE]])
     expect(stub.specs[FIRE_ACTIVITY_LAYER].type).toBe('symbol')

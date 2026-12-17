@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { createRef, type ComponentProps } from 'react'
 import ResultsBar from './ResultsBar'
 import { render } from '../testSupport/render'
-import { ACTION_GROUP, ACTION_ITEM, BAR_LABEL, DISABLED, MENU_CHEVRON, MENU_TRIGGER, PANEL_EDGE } from '../styles'
+import { ACTION_GROUP, ACTION_ITEM, BAR_LABEL, DISABLED, ICON_FRAMED, MENU_CHEVRON, MENU_TRIGGER, PANEL_EDGE } from '../styles'
 
 type Props = ComponentProps<typeof ResultsBar>
 const NOOP = () => {}
@@ -17,7 +17,7 @@ function props(over: Partial<Props> = {}): Props {
     sortBy: 'temp_avg_f',
     sortDesc: false,
     byScore: false,
-    pointSample: false,
+    over: 'window',
     rowCount: null,
     pendingCount: 2,
     windowTitle: null,
@@ -167,6 +167,16 @@ describe('ResultsBar', () => {
     for (const name of ['Choose which columns to display', 'Models', 'Removed (2)']) {
       expect(screen.getByRole('button', { name }).querySelectorAll('svg')).toHaveLength(1)
     }
+  })
+
+  // A phone's collapse chevron is a whole button in its row (record 0443); a
+  // desk's is pulled into the title's line.
+  it("stands a phone's collapse chevron as a button of its own", () => {
+    const { rerender } = render(<ResultsBar {...props({ sheet: true })} />)
+    const chevron = () => screen.getAllByRole('button', { name: 'Collapse results' })[0].className
+    expect(chevron()).toContain(ICON_FRAMED.onBand)
+    rerender(<ResultsBar {...props()} />)
+    expect(chevron()).toContain(ICON_FRAMED.inLine)
   })
 
   // The chevron points the way its menu goes: down while shut, up while open.

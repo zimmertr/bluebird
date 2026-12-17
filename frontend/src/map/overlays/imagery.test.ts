@@ -113,8 +113,9 @@ describe('mountImagery', () => {
     expect(spec(IMAGERY_USGS)).toMatchObject({ type: 'raster', tiles: [USGS_IMAGERY_TILES], tileSize: 256, minzoom: 13, maxzoom: 16 })
     // Nothing is asked of USGS over Europe, where every tile is a 404.
     expect(spec(IMAGERY_USGS)).toHaveProperty('bounds', [-180, -15, -64, 72])
-    // Each carries its provider's short name, linked, for the map corner,
-    // which keeps it to one line at a desk; the full lines are in NOTICES.md.
+    // Each carries its provider's short name, linked, for the map corner, with
+    // no © since neither asks for one (record 0453); the full lines are in
+    // NOTICES.md.
     expect(spec(IMAGERY_EOX)).toHaveProperty(
       'attribution',
       '<a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOX Sentinel-2 cloudless</a>',

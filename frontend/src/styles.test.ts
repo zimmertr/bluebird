@@ -7,6 +7,7 @@ import {
   ACCENT,
   DESTINATION_ADD,
   DESTINATION_FIELD,
+  KIND_PILL,
   BADGE_ACCENT,
   BADGE_STEP,
   LAYER,
@@ -51,7 +52,6 @@ import {
   CARD_RESIZE,
   CARD,
   CARD_SECTION,
-  SECTION_HEAD_ROW,
   CARD_TITLE_ROW,
   SCRUBBER,
   CONTROL_SIZE,
@@ -69,6 +69,7 @@ import {
   TRANSPORT_SPEED,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
+  CALENDAR_INLINE,
   METRIC_INFO_IN_LINE,
   METRIC_LABEL_PITCH,
   MOTION,
@@ -76,16 +77,16 @@ import {
   DESK_CARD,
   RESULTS_PANE,
   LAYOUT_HOLD,
-  PANEL_BODY,
   PANEL_HEADER,
   SCROLL_BARS,
   SCROLL_SHADOW,
   LINK,
   LINK_ACTION,
   CAPTION_LIFTED,
-  SEARCH_KIND,
+  SEARCH_TYPE,
   BOTTOM_SHEET,
   CONTROLS_SHEET,
+  SHEET_PAGE,
   SAFE_AREA,
   CHART_PLOT_TOUCH,
   CHART_PICKER,
@@ -95,7 +96,6 @@ import {
   MENU,
   MENU_BROWSE,
   MENU_GROUP,
-  LAYER_GRID,
   LEGEND_GRID_STYLE,
   LEGEND_GRID_STYLE_WORDS,
   LAYER_ROW,
@@ -107,7 +107,6 @@ import {
   MAP_CHIP_MENU,
   MAP_CHIP_SUMMARY_REST,
   MAP_CHIP_SUMMARY_TEXT,
-  MAP_FAB_SLOT,
   ANALYZE_SPLIT,
   MESSAGE_LIST,
   MESSAGE_MARK,
@@ -129,7 +128,6 @@ import {
   MICRO_SIZE,
   MUTED,
   PANEL_EDGE,
-  PANEL_SECTIONS,
   MAP_EDGE,
   PROSE,
   SCORE_INFO_CARD,
@@ -156,7 +154,16 @@ import { CHEVRON_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
 import { CHART_TICK_PX } from './utils/chart/chartColors'
 import { THEME_SWITCHING_CLASS } from './hooks/useTheme'
 import { SCRUBBER_THUMB_PX } from './utils/timeline'
-import { CHIP_MENU_GAP_PX, DESK_CARD_REACH_PX, DESK_CARD_W_PX, MAP_EDGE_INSET_PX } from './utils/results/resultsSheet'
+import {
+  CHIP_MENU_GAP_PX,
+  CORNER_MARGIN_PX,
+  LEGEND_GAP_PX,
+  DESK_CARD_REACH_PX,
+  DESK_CARD_W_PX,
+  MAP_BUTTON_GAP_PX,
+  MAP_EDGE_INSET_PX,
+  PHONE_ROWS_PX,
+} from './utils/results/resultsSheet'
 import { PANEL_FLOOR_PX } from './utils/layout'
 import { SCALE_MAX_WIDTH_PX } from './map/controls'
 import { MARKER_HALO, MARKER_LABEL_PAINT, MARKER_STROKE } from './map/mapStyles'
@@ -174,6 +181,7 @@ import {
 import { METRIC_SCALE, hexToRgb } from './utils/colors'
 import { RADAR_ROW_LABEL } from './utils/radar'
 import { SNOW_RAMP, SNOW_ROW_LABEL } from './utils/snowDepth'
+import { CLOUD_ROW_LABEL } from './utils/cloudSea'
 import { WILDFIRE_ROW_LABEL } from './utils/wildfires'
 import { SMOKE_ROW_LABEL } from './utils/smoke'
 import { CLOSURE_ROW_LABELS } from './utils/closures'
@@ -215,7 +223,6 @@ import layersPopoverSource from './components/LayersPopover.tsx?raw'
 import columnsPickerSource from './components/ColumnsPicker.tsx?raw'
 import modelsPickerSource from './components/ModelsPicker.tsx?raw'
 import mapLegendSource from './components/MapLegend.tsx?raw'
-import mapRowsSource from './components/MapRows.tsx?raw'
 import bottomSheetSource from './components/BottomSheet.tsx?raw'
 import phoneFootSource from './components/PhoneFoot.tsx?raw'
 import mapStageSource from './components/MapStage.tsx?raw'
@@ -434,7 +441,7 @@ describe('the compact tier', () => {
   // No role shouts (record 0304): sentence case and the app's own tracking on
   // every heading, overline and badge.
   it('sets no role in capitals', () => {
-    for (const role of [TEXT.section, TEXT.overline, TEXT.subheading, BADGE_ACCENT]) {
+    for (const role of [CARD_SECTION.name, TEXT.overline, TEXT.subheading, BADGE_ACCENT]) {
       expect(role).not.toMatch(/(^|\s)(uppercase|tracking-\w+)(\s|$)/)
     }
   })
@@ -462,27 +469,6 @@ describe('the compact tier', () => {
   // the micro step: a call site cannot dim this back, so the floor is here.
   it('keeps the caption step legible on the panel it lands on', () => {
     expect(darkStep(token(TEXT.caption, 'text'))).toBe('slate-400')
-  })
-
-  // A section heading was slate-400, the caption's step (5.56:1 on the
-  // slate-800 panel), over a slate-200 subheading, so DESTINATIONS read dimmer
-  // than the Polygon under it (#687), and slate-300 (9.83:1) fixed that while
-  // its capitals carried the rank. Since record 0304 it is sentence case at
-  // the subheading's weight class, so the ink has to carry the rank the
-  // capitals did: the strong ink, white on the dark panel at 14.62:1, a step
-  // above the subheading it heads and every caption under it.
-  it('brightens the section heading past the subheading and sets it a step larger', () => {
-    const MEASURED = { section: 14.62, wasBefore: 5.56 }
-    expect(darkStep(token(TEXT.section, 'text'))).toBe('white')
-    // A step over the subheading and the controls since record 0360.
-    expect(TEXT.section).toContain('text-base')
-    expect(TEXT.section).not.toMatch(/(^|\s)uppercase(\s|$)/)
-    expect(token(TEXT.subheading, 'text')).toBe('ink')
-    const panel = dark('panel')
-    expect(ratio(dark(token(TEXT.section, 'text')), panel)).toBe(MEASURED.section)
-    expect(ratio(dark(token(TEXT.caption, 'text')), panel)).toBe(MEASURED.wasBefore)
-    expect(MEASURED.section).toBeGreaterThan(MEASURED.wasBefore)
-    expect(MEASURED.section).toBeGreaterThanOrEqual(4.5)
   })
 })
 
@@ -843,6 +829,10 @@ describe('grouping and segmenting', () => {
     expect(FIELD).toContain(RECESSED_FILL)
     expect(FIELD).toContain(RECESSED_EDGE)
     expect(CALENDAR_GROUND).toContain(RECESSED_FILL)
+    // A phone's stands in its tab with no card round it, so it draws the edge
+    // a card draws for a desk's (record 0429).
+    expect(CALENDAR_INLINE.ground).toContain(RECESSED_FILL)
+    expect(CALENDAR_INLINE.ground).toContain(RECESSED_EDGE)
     expect(SEGMENT_IDLE).toContain(RECESSED_FILL)
     expect(SEGMENT).toContain(RECESSED_EDGE)
     expect(SEGMENT_FILL).toContain(RECESSED_EDGE)
@@ -929,11 +919,16 @@ describe('the destinations field', () => {
     expect(DESTINATION_FIELD.text).not.toContain(FOCUS_RING)
   })
 
-  // The box holds chips alone now the search is the map's bar (PR 1048), so
-  // it lights no edge of its own, and a chip's count is in the ink the
-  // lifted caption is measured on the raised fill in.
-  it('frames the chips in a box with the field\'s look, and quiets a chip\'s count', () => {
+  // The search is the map's bar (PR 1048), so a chip's focus lights no edge
+  // of the box; the reader's coordinates open inside it (record 0451), and
+  // the edge lights while their textarea has the keyboard, with the field's
+  // focus edge, as the coordinates box's own frame does. A chip's count is in
+  // the ink the lifted caption is measured on the raised fill in.
+  it('frames the chips in a box with the field\'s look, lit only from the coordinates, and quiets a chip\'s count', () => {
     expect(DESTINATION_FIELD.frame).not.toContain('focus-within')
+    expect(token(DESTINATION_FIELD.frame, 'has-[textarea:focus]:border')).toBe(token(COORD_BOX.frame, 'focus-within:border'))
+    // Inside the box the coordinates wear no frame of their own.
+    expect(words(COORD_BOX.inset)).toEqual([...words(TEXT.control), 'grid', 'grid-cols-[auto_minmax(0,1fr)]'])
     expect(words(CAPTION_LIFTED)).toContain(CHIP.count)
   })
 
@@ -947,9 +942,55 @@ describe('the destinations field', () => {
       expect(words(DESTINATION_ADD.tile)).toEqual(expect.arrayContaining(words(word)))
     }
     expect(DESTINATION_ADD.row).toContain('grid-cols-[1fr_1fr_auto]')
-    // Two buttons in the three-column row would stop a gap short of the edge.
-    expect(words(DESTINATION_ADD.pair)).toEqual(['grid', 'grid-cols-2', 'gap-2'])
     expect(24 + 16 + 6 + 68.7).toBeGreaterThan((327 - 2 * 8) / 3)
+  })
+
+  // A phone's tab and its Lists page (records 0449 and 0451) are each one
+  // scroller: nothing in them scrolls apart from a long coordinates box. The
+  // lists' search is the first row of their frame, which clips rather than
+  // hides, since a box that hides its overflow would be the scroller the
+  // sticky row reads, and it sticks to the page's top.
+  it('scrolls no list inside a phone\'s tab or page, and sticks the lists\' search to its top', () => {
+    for (const part of [...Object.values(STYLES.DESTINATION_PHONE_CHIP), ...Object.values(STYLES.BROWSE_IN_PLACE)]) {
+      expect(part).not.toContain('overflow-y')
+    }
+    expect(words(STYLES.BROWSE_IN_PLACE.top)).toEqual(expect.arrayContaining(['sticky', 'top-0', 'bg-recessed', 'border-b']))
+    expect(words(STYLES.BROWSE_IN_PLACE.box)).toContain('overflow-clip')
+    expect(STYLES.BROWSE_IN_PLACE.box).not.toContain('overflow-hidden')
+    // The frame lights on the search's focus, as a field's edge does, and the
+    // bare input wears no ring of its own (TJ, 2026-12-16).
+    expect(words(STYLES.BROWSE_IN_PLACE.box)).toContain('has-[input[type=text]:focus]:border-mark')
+    expect(words(STYLES.BROWSE_IN_PLACE.input)).toContain('focus:outline-none')
+    expect(STYLES.BROWSE_IN_PLACE.input).not.toMatch(/outline-2/)
+    // The rows are as tall as the rows of what is added over them.
+    for (const row of [STYLES.BROWSE_IN_PLACE.input, STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_PHONE_CHIP.chip]) {
+      expect(words(row)).toContain('min-h-9')
+    }
+  })
+
+  // Unnamed peaks on its own line under Peaks (TJ, 2026-12-16): the elbow
+  // climbs the gap to the kinds' row and stops at the middle of its own.
+  it('draws an elbow from Peaks to Unnamed peaks', () => {
+    const { sub, elbow } = STYLES.DESTINATION_PART
+    for (const width of ['desk', 'phone'] as const) {
+      expect(stepPx(elbow[width], 'before:-top')).toBe(stepPx(sub[width], 'mt'))
+      expect(words(elbow[width])).toEqual(expect.arrayContaining(['self-stretch', 'before:bottom-1/2', 'before:border-edge']))
+    }
+  })
+})
+
+// A kind's pill on a phone (record 0428): the accent's fill and its label, and
+// a check, so the fill is not the only thing that says it is on.
+describe('the kind pill', () => {
+  it('wears the accent fill when on, with a check, over a checkbox a finger can hit', () => {
+    for (const cls of words(ACCENT.fill)) expect(words(KIND_PILL.pill)).toContain(`has-[:checked]:${cls}`)
+    expect(words(KIND_PILL.mark)).toEqual(['hidden', 'group-has-[:checked]/kind:block'])
+    expect(words(KIND_PILL.pill)).toEqual(expect.arrayContaining(words(TAP.height)))
+    expect(words(KIND_PILL.input)).toEqual(expect.arrayContaining(['absolute', 'inset-0', 'opacity-0']))
+    // The resting edge is a boundary, so it owes 3:1 on the panel (1.4.11).
+    for (const read of [dark, light]) {
+      expect(ratio(read('panel'), read(token(KIND_PILL.pill, 'border')))).toBeGreaterThanOrEqual(3)
+    }
   })
 })
 
@@ -1007,6 +1048,7 @@ describe('shared recipes', () => {
       LAYER.sheetRaised,
       LAYER.overlay,
       LAYER.scrim,
+      LAYER.liveRows,
       LAYER.drawer,
       LAYER.popover,
       LAYER.modal,
@@ -1030,6 +1072,10 @@ describe('shared recipes', () => {
     // Analyze button, and stays under the analysis overlay (#837).
     expect(depth(LAYER.sheetRaised)).toBeGreaterThan(depth(LAYER.mapControls))
     expect(depth(LAYER.sheetRaised)).toBeLessThan(depth(LAYER.overlay))
+    // A phone's rows stand over the Controls sheet's dim, so Analyze is in
+    // reach, and under the sheet itself (record 0448).
+    expect(depth(LAYER.liveRows)).toBeGreaterThan(depth(LAYER.scrim))
+    expect(depth(LAYER.liveRows)).toBeLessThan(depth(LAYER.drawer))
   })
 
   // The map timeline's scrubber (#121). A real range input arrives knowing
@@ -1335,13 +1381,6 @@ describe('shared recipes', () => {
     expect(PANEL_EDGE.split(' ')).toHaveLength(1)
   })
 
-  // The panel's sections part by room and a larger heading, with no rule
-  // between them (record 0360): the stack sets one gap and draws no line.
-  it('parts the panel\'s sections by room alone', () => {
-    expect(words(PANEL_SECTIONS)).toEqual(['[&>*+*]:mt-7'])
-    expect(PANEL_SECTIONS).not.toMatch(/border/)
-  })
-
   // The panel's controls share a left edge as well as a right one. The segment
   // is where the width comes from, so it composes the token rather than
   // spelling a width that the model picker and Max Results would then have to
@@ -1394,7 +1433,7 @@ describe('shared recipes', () => {
   it('sizes the Metrics grid columns by their controls, not by the grid', () => {
     const template = METRICS_GRID.match(/grid-cols-\[([^\]]+)\]/)![1]
     expect(template.split('_')).toEqual(['minmax(0,1fr)', 'auto', 'auto', 'auto'])
-    expect(METRICS_GRID).not.toMatch(/\drem/)
+    expect(template).not.toMatch(/\drem/)
   })
 
   // The metric row is the panel's widest, and the label pays for everything
@@ -1417,11 +1456,11 @@ describe('shared recipes', () => {
     const boxPx = (Number(METRIC_BOX_W.match(/-(\d+)$/)![1]) / 4) * 16
     const gapPx = (Number(METRICS_GRID.match(/gap-x-([\d.]+)/)![1]) / 4) * 16
     // The body reserves the shared bar's width whether or not it shows
-    // (`PANEL_BODY`), so the budget is done at the narrower width: 327px of
+    // (`CONTROLS_SHEET.body`), so the budget is done at the narrower width: 327px of
     // content less the 10px Chromium draws for `scrollbar-width: thin`
     // (measured 2026-10-13; the browser's own bar was 15px).
     const SHARED_BAR_PX = 10
-    expect(PANEL_BODY).toContain('[scrollbar-gutter:stable]')
+    expect(CONTROLS_SHEET.body).toContain('[scrollbar-gutter:stable]')
     // The chart toggle: its own width at a desk, its touch floor on a phone.
     const toggleDeskPx = Number(METRIC_CHART.toggle.match(/(?:^|\s)w-\[(\d+)px\]/)![1])
     const toggleTouchPx = (Number(METRIC_CHART.toggle.match(/touch:min-w-(\d+)/)![1]) / 4) * 16
@@ -1493,6 +1532,9 @@ describe('shared recipes', () => {
   // set.
   it('spaces the Metrics headings off the controls above them', () => {
     expect(METRIC_HEAD_GAP).toMatch(/^pt-[\d.]+$/)
+    // The same space stands over Clear filters, which ends the table.
+    const step = METRIC_HEAD_GAP.match(/[\d.]+$/)![0]
+    expect(metricsTableSource).toContain(`col-span-2 col-start-3 mt-${step}\``)
   })
 
   // A numeric field is a field with the spinner arrows taken off, not a second
@@ -1513,7 +1555,9 @@ describe('shared recipes', () => {
     ['ICON_FRAMED.button', ICON_FRAMED.button],
     ['ICON_DISMISS.button', ICON_DISMISS.button],
     ['INFO_BUTTON', INFO_BUTTON],
-    ['CARD_ACTION', CARD_ACTION],
+    ['CARD_ACTION.add', CARD_ACTION.add],
+    ['CARD_ACTION.remove', CARD_ACTION.remove],
+    ['ICON_FRAMED.onBand', ICON_FRAMED.onBand],
     ['CHIP.label', CHIP.label],
   ])('%s composes the keyboard focus ring', (_name, recipe) => {
     expect(recipe).toContain(FOCUS_RING)
@@ -1672,19 +1716,20 @@ describe('shared recipes', () => {
   it('gives the legend card its width and the Layers menu its content\'s', () => {
     const MEASURED = { fireKey: 169.4, waitLine: 156.8, layersMenu: 128.7, reachValue: 16 + 39.4 }
     const pad = 2 * stepPx(MAP_CHIP_MENU, 'px')
-    expect(CHIP_CARD_W.key).toBe('w-56')
-    expect(stepPx(CHIP_CARD_W.key, 'w')).toBeGreaterThanOrEqual(Math.max(MEASURED.fireKey, MEASURED.waitLine) + pad)
+    // The chip row's width, so its right edge is Layers' (record 0452).
+    expect(CHIP_CARD_W.key).toBe('w-(--map-row)')
+    expect(MAP_ROWS.stack).toContain('[--map-row:calc(var(--map-lead)_-_2.5px)]')
+    const row = Number(MAP_ROWS.stack.match(/\[--map-lead:(\d+)px\]/)![1]) - 2.5
+    expect(row).toBeGreaterThanOrEqual(Math.max(MEASURED.fireKey, MEASURED.waitLine) + pad)
     // As wide as its widest row and never narrower than its chip.
     expect(CHIP_CARD_W.menu).toBe('w-max min-w-full')
-    expect(MEASURED.layersMenu).toBeLessThan(stepPx(CHIP_CARD_W.key, 'w'))
+    expect(MEASURED.layersMenu).toBeLessThan(row)
     // The coverage slider stands on the opacity sliders' column, at their
     // sizes, its value alone with room to spare.
-    expect(LAYER_GRID.reach.replace(' has-[:disabled]:opacity-40', '')).toBe(LAYER_ROW.slider)
-    expect(LAYER_GRID.reachSheet.replace(' has-[:disabled]:opacity-40', '')).toBe(LAYER_ROW.sliderSheet)
-    expect(stepPx(LAYER_GRID.reach, 'w') - MEASURED.reachValue).toBeGreaterThanOrEqual(8)
+    expect(stepPx(LAYER_ROW.slider, 'w') - MEASURED.reachValue).toBeGreaterThanOrEqual(8)
     expect(MAP_CHIP_MENU).not.toMatch(/(^|\s)w-/)
     expect(layersPopoverSource).toContain('${MAP_CHIP_MENU} ${CHIP_CARD_W.menu}')
-    expect(layersPopoverSource).toContain('${sheet ? LAYER_GRID.reachSheet : LAYER_GRID.reach} ${SLIDER.well}')
+    expect(layersPopoverSource.match(/\$\{sheet \? LAYER_ROW\.sliderSheet : LAYER_ROW\.slider\} \$\{SLIDER\.well\}/g)).toHaveLength(2)
     expect(mapLegendSource).toContain('${MAP_CHIP_MENU} ${CHIP_CARD_W.key}')
   })
 
@@ -1739,8 +1784,9 @@ describe('shared recipes', () => {
   // A result's kind is the lifted caption, ink and size alike, set at the
   // heading weight so it reads apart from the name beside it (record 0222).
   it('sets a search result\'s kind in the lifted caption at the heading weight', () => {
-    expect(SEARCH_KIND.split(' ').filter((c) => c !== 'font-semibold').join(' ')).toBe(CAPTION_LIFTED)
-    expect(SEARCH_KIND.split(' ')).toContain('font-semibold')
+    const kind = SEARCH_TYPE.kind.split(' ').filter((c) => !c.startsWith('max-lg:'))
+    expect(kind.filter((c) => c !== 'font-semibold').join(' ')).toBe(CAPTION_LIFTED)
+    expect(kind).toContain('font-semibold')
     expect(TEXT.subheading.split(' ')).toContain('font-semibold')
   })
 
@@ -1849,7 +1895,12 @@ describe('shared recipes', () => {
 // worth. What these guard is that the two numbers
 // stay two numbers rather than becoming a spectrum.
 describe('tap targets', () => {
+  // `--tap` is the page's own (`index.css`), or what a box spells for what is
+  // in it (`CONTROLS_SHEET.dense`).
+  const rem = (value: string | undefined) => Number(value!.match(/--tap:\s*([\d.]+)rem/)![1]) * 16
+  const tapPx = rem(indexCss.match(/--tap:\s*[\d.]+rem/)?.[0])
   const px = (recipe: string, axis: 'h' | 'w') => {
+    if (axis === 'h' && recipe.includes('min-h-(--tap)')) return tapPx
     const step = recipe.match(new RegExp(`min-${axis}-(\\d+)|(?<![-\\w])${axis}-(\\d+)`))
 
     return step ? Number(step[1] ?? step[2]) * 4 : null
@@ -1863,6 +1914,16 @@ describe('tap targets', () => {
       expect(px(TAP[key], 'h')).toBe(32)
     },
   )
+
+  // Forecast's and Metrics' tabs draw theirs 24 in rows that stay 32 apart
+  // (record 0430), which is AA's own exception for spacing.
+  it("draws a dense tab's controls at the 24 floor, in rows 32 apart", () => {
+    expect(rem(CONTROLS_SHEET.dense)).toBe(24)
+    expect(words(METRIC_LABEL_PITCH)).toContain('touch:my-0')
+    expect(METRICS_GRID).toContain('gap-y-[var(--metric-gap,')
+    expect(24 + Number(CONTROLS_SHEET.dense.match(/--metric-gap:([\d.]+)rem/)![1]) * 16).toBe(32)
+    expect(words(CALENDAR_INLINE.row)).toContain('min-h-8')
+  })
 
   // A band of chrome with no target above or below it still presses 44 around
   // a 32px control: the chips and the results bar's buttons, each by a
@@ -2023,18 +2084,31 @@ describe('tap targets', () => {
     expect([deskPx, touchPx]).toEqual([22, 32])
     expect(stepPx(CARD_TITLE_ROW, 'min-h')).toBe(deskPx)
     expect(words(CARD_TITLE_ROW)).toContain('touch:min-h-8')
-    expect(stepPx(CARD_ACTION, 'h')).toBe(deskPx)
-    expect(words(CARD_ACTION)).toContain('touch:h-8')
+    for (const look of Object.values(CARD_ACTION)) {
+      expect(stepPx(look, 'h')).toBe(deskPx)
+      expect(words(look)).toContain('touch:h-8')
+    }
   })
 
   // The card's one button (TJ, 2026-11-04, the card button lab's treatment
   // 6): `BUTTON_ACCENT`'s fill, label, hover, type, corners and ring, so it
   // reads as the panel's button at the ×'s height.
   it("dresses the card's button as the panel's accent button", () => {
-    const action = words(CARD_ACTION)
+    const action = words(CARD_ACTION.add)
     for (const part of [ACCENT.fill, ACCENT.fillHover, FOCUS_RING, RADIUS.control, 'text-xs'])
       expect(action).toEqual(expect.arrayContaining(words(part)))
     expect(action).toEqual(expect.arrayContaining(['border', 'whitespace-nowrap', 'shrink-0', 'justify-center']))
+  })
+
+  // Remove is Add in red (record 0444): every class that is not a colour is
+  // the same, so the two differ in nothing but what they do.
+  it('dresses Remove as Add in the danger fill', () => {
+    const colour = /(^|:)(bg|text|border)-(accent|danger|on-fill)/
+    const shape = (look: string) => words(look).filter((w) => !colour.test(w)).sort()
+    expect(shape(CARD_ACTION.remove)).toEqual(shape(CARD_ACTION.add))
+    expect(words(CARD_ACTION.remove)).toEqual(
+      expect.arrayContaining(['border-danger', 'bg-danger-fill', 'text-on-fill', 'hover:bg-danger-fill-hover']),
+    )
   })
 
   // One width for both words, so a press on Add that turns the button into
@@ -2046,13 +2120,13 @@ describe('tap targets', () => {
   it("holds the card button's one width to the wider word", () => {
     const REMOVE_PX = 45.52
     const ADD_PX = 22.98
-    const width = stepPx(CARD_ACTION, 'w')
-    const room = width - 2 * stepPx(CARD_ACTION, 'px') - 2
+    const width = stepPx(CARD_ACTION.add, 'w')
+    const room = width - 2 * stepPx(CARD_ACTION.add, 'px') - 2
     expect(width).toBe(64)
     expect(room).toBeGreaterThanOrEqual(REMOVE_PX)
     expect(room - REMOVE_PX).toBeLessThan(4)
     expect(room).toBeGreaterThan(ADD_PX)
-    expect(words(CARD_ACTION).filter((w) => /^(?:[\w-]+:)*(?:min-|max-)?w-/.test(w))).toEqual(['w-16'])
+    expect(words(CARD_ACTION.add).filter((w) => /^(?:[\w-]+:)*(?:min-|max-)?w-/.test(w))).toEqual(['w-16'])
   })
 
   // A drag handle is a strip: only the vertical axis is scarce, and 44px of
@@ -2417,11 +2491,12 @@ describe('the refreshed look', () => {
     expect(STYLES.TABLE.groupEdge.end.split(' ')).toEqual(expect.arrayContaining(['relative', 'after:right-0', 'after:w-px', 'after:bg-edge']))
   })
 
-  // On a phone a long name takes a second line before it truncates, which is
-  // what lets the Name column stand narrower; at a desk it stays one line.
-  it('wraps a phone\'s name to two lines and keeps a desk\'s to one', () => {
+  // One line at both widths, and the link out a desk's alone (record 0443).
+  it('keeps a name to one line, and its link out to a desk', () => {
     const name = STYLES.TABLE.nameText.split(' ')
-    expect(name).toEqual(expect.arrayContaining(['truncate', 'max-lg:whitespace-normal', 'max-lg:line-clamp-2']))
+    expect(name).toContain('truncate')
+    expect(name.filter((w) => w.startsWith('max-lg:'))).toEqual([])
+    expect(STYLES.TABLE.nameLink.split(' ')).toContain('max-lg:hidden')
   })
 })
 
@@ -2432,11 +2507,10 @@ describe('the results table rank cell', () => {
   })
 
   // A phone's Name column stands still and must leave the numbers room
-  // (#696; records 0142 and 0304): 34% of the sheet at most, the cell's
-  // padding inside that, and only on a phone. It was 45% until the name
-  // wrapped to two lines rather than truncating on one.
-  it('caps a phone\'s Name column at 34% of the sheet, padding included', () => {
-    expect(STYLES.TABLE.nameCap).toBe('max-lg:max-w-[calc(34cqi-1rem)]')
+  // (#696; records 0142 and 0443): 30% of the sheet at most, the cell's
+  // padding inside that, and only on a phone.
+  it('caps a phone\'s Name column at 30% of the sheet, padding included', () => {
+    expect(STYLES.TABLE.nameCap).toBe('max-lg:max-w-[calc(30cqi-1rem)]')
     // The cell's own padding, which the 1rem is: px-2 either side.
     expect(STYLES.TABLE.cell.split(' ')).toContain('px-2')
   })
@@ -2523,7 +2597,7 @@ describe('the results table rank cell', () => {
   // 0360).
   it('parts rows by height, and sets the name and the score above the figures', () => {
     expect(STYLES.TABLE.row).not.toMatch(/border/)
-    expect(STYLES.TABLE.cell.split(' ')).toEqual(['px-2', 'py-2'])
+    expect(STYLES.TABLE.cell.split(' ')).toEqual(['px-2', 'py-2', 'max-lg:py-1.5'])
     expect(STYLES.TABLE.name.split(' ')).toEqual(['font-semibold', 'text-ink-strong'])
     expect(STYLES.TABLE.score).toBe('font-semibold')
   })
@@ -2644,8 +2718,8 @@ describe('the search result list', () => {
 })
 
 // The map's two rows across its top (#696; record 0135), at both widths since
-// #714 (record 0174): the search pill with the locate button at its right, and
-// the chip row under it. Every other anchor on the map's top is built from the
+// #714 (record 0174): the search pill with the controls button at its left end
+// (record 0433), and the chip row under it. Every other anchor on the map's top is built from the
 // rows' four numbers, so this holds each one to the sum rather than trusting a
 // comment.
 describe('the map rows', () => {
@@ -2656,23 +2730,35 @@ describe('the map rows', () => {
     expect(m, `${prefix} in ${recipe}`).not.toBeNull()
     return Number(m![1]) * 4
   }
-  const px = (recipe: string, prefix: string): number => {
-    const m = recipe.match(new RegExp(`${prefix}-\\[(\\d+)px\\]`))
-    expect(m, `${prefix} in ${recipe}`).not.toBeNull()
-    return Number(m![1])
-  }
   const INSET = 12
   const ROW = step(MAP_ROWS.row, 'h')
   const GAP = step(MAP_ROWS.stack, 'gap')
   const CHIPS = step(MAP_ROWS.chips, 'h')
   const BOTTOM = INSET + ROW + GAP + CHIPS
+  // A phone's, whose rows and buttons are a step taller (record 0447).
+  const phone = (recipe: string, prefix: string) => step(recipe.replace(/(^|\s)max-lg:/g, '$1phone-'), `phone-${prefix}`)
+  const PHONE_BOTTOM = INSET + phone(MAP_ROWS.row, 'h') + GAP + phone(MAP_ROWS.chips, 'h')
 
-  it('measures 32 and 32 with 12 between, so the rows end 88px down', () => {
-    expect([ROW, GAP, CHIPS]).toEqual([32, 12, 32])
-    expect(BOTTOM).toBe(88)
-    // Two 44px presses meet in the gap rather than overlap (record 0254):
-    // each reaches 6px past its 32px control.
-    expect(GAP).toBe(44 - ROW)
+  it("stands a phone's chrome at 40px in 14px type, so its rows end 98px down", () => {
+    for (const recipe of [MAP_ROWS.row, MAP_ROWS.chips, MAP_PILL, MAP_CHIP, ANALYZE_SPLIT.shell]) expect(phone(recipe, 'h')).toBe(40)
+    expect(phone(MAP_ROUND_BUTTON, 'size')).toBe(40)
+    expect(PHONE_BOTTOM).toBe(PHONE_ROWS_PX)
+    expect(PHONE_BOTTOM).toBe(98)
+    for (const recipe of [MAP_CHIP, MENU_TRIGGER.lead, MAP_TERRAIN_BUTTON, SEARCH_TYPE.text, SEARCH_TYPE.error, ANALYZE_SPLIT.run, ANALYZE_SPLIT.count]) {
+      expect(tokens(recipe)).toContain('max-lg:text-sm')
+    }
+    // A result's second line and its kind step with its name.
+    for (const recipe of [SEARCH_TYPE.caption, SEARCH_TYPE.kind]) expect(tokens(recipe)).toContain('max-lg:text-xs')
+    // The zoom pair is a desk's alone.
+    expect(MAP_ZOOM_PAIR.in).not.toContain('max-lg:')
+  })
+
+  it('measures 32 and 32 with 6 between, so the rows end 82px down', () => {
+    expect([ROW, GAP, CHIPS]).toEqual([32, 6, 32])
+    expect(BOTTOM).toBe(82)
+    // Two 38px presses meet in the gap rather than overlap (record 0254, TJ
+    // 2026-12-16): each reaches 3px past its 32px control.
+    expect(GAP).toBe(38 - ROW)
     expect(MAP_EDGE.publish).toContain(`[--map-edge-inset:${INSET / 16}rem]`)
     for (const part of [MAP_EDGE.top, MAP_EDGE.left, MAP_EDGE.right, 'pointer-events-none']) expect(MAP_ROWS.stack).toContain(part)
     // The rows yield their gaps; the stack must not hand them back.
@@ -2688,41 +2774,30 @@ describe('the map rows', () => {
     expect(step(MAP_ROWS.chips, 'gap')).toBe(6)
   })
 
-  // A phone's pill leaves the 3D and locate buttons and the 8px before each
-  // at rest (#799), and takes the whole row while it is searching. A desk's is 320px
-  // either way, with no button beside it (record 0174).
-  it('stands a phone\'s pill beside a 32px round locate button, and a desk\'s alone', () => {
-    expect(step(MAP_SLOT.locate, 'size')).toBe(ROW)
-    expect(tokens(MAP_SLOT.locate)).toEqual(expect.arrayContaining(['absolute', 'right-0', 'top-0']))
-    // The 3D button's slot, one button and one gap left of the locate button.
-    expect(step(MAP_SLOT.terrain, 'size')).toBe(ROW)
-    expect(tokens(MAP_SLOT.terrain)).toEqual(expect.arrayContaining(['absolute', 'top-0']))
-    expect(step(MAP_SLOT.terrain, 'right')).toBe(ROW + GAP)
-    expect(step(MAP_ROUND_BUTTON, 'size')).toBe(ROW)
+  // The pill takes a phone's whole row and a desk's card width, searching or
+  // not (record 0433): what gives way is the controls button inside it.
+  it("stands a phone's pill across the map, and a desk's at the card's width", () => {
     expect(step(MAP_PILL, 'h')).toBe(ROW)
-    expect(step(MAP_ROWS.pill, 'right')).toBe(2 * (ROW + GAP))
-    expect(MAP_ROWS.pillWide).toMatch(/(^|\s)right-0(\s|$)/)
     // A desk's bar is the controls card's width, so the two are one column
     // (PR 1048), and the search row stands over the card and the chips.
-    for (const pill of [MAP_ROWS.pill, MAP_ROWS.pillWide]) {
-      expect(tokens(pill)).toEqual(expect.arrayContaining(['lg:right-auto', `lg:w-[${DESK_CARD_W_PX}px]`]))
-    }
+    expect(tokens(MAP_ROWS.pill)).toEqual(expect.arrayContaining(['inset-0', 'lg:right-auto', `lg:w-[${DESK_CARD_W_PX}px]`]))
     expect(tokens(MAP_ROWS.row)).toContain('z-20')
     for (const recipe of [MAP_PILL, MAP_ROUND_BUTTON]) expect(tokens(recipe)).toContain(RADIUS.pill)
+  })
+
+  // A phone's map buttons stand in a column at the map's right edge, the inset
+  // every map control keeps (records 0433 and 0448), 12px apart, where two 44px presses on 32px buttons meet (record
+  // 0254). Each slot is the button's own size, so a hidden compass leaves no
+  // gap behind it.
+  it("stands a phone's map buttons in a column, a press apart", () => {
+    expect(step(MAP_ROUND_BUTTON, 'size')).toBe(ROW)
+    expect(step(MAP_SLOT.stack, 'gap')).toBe(MAP_BUTTON_GAP_PX)
+    expect(MAP_BUTTON_GAP_PX).toBe(44 - ROW)
+    expect(tokens(MAP_SLOT.stack)).toEqual(expect.arrayContaining(['absolute', MAP_EDGE.right, 'flex-col', LAYER.mapControls]))
     // The class map.css keys the vendor group's margin on.
-    for (const slot of Object.values(MAP_SLOT)) expect(tokens(slot)).toContain('map-slot')
+    expect(tokens(MAP_SLOT.slot)).toEqual(['map-slot', 'has-[.compass-idle]:hidden'])
     expect(mapCss).toContain('.map-slot .maplibregl-ctrl-group')
-    // The bar stands at every width (PR 1048); the slots stand in a phone's
-    // row alone.
-    expect(mapRowsSource).toContain('{!desk && <div ref={onLocateSlot}')
-    expect(mapRowsSource).toContain('<div ref={onLocateSlot} className={MAP_SLOT.locate} />')
-    expect(mapRowsSource).toContain('<div ref={onTerrainSlot} className={MAP_SLOT.terrain} />')
-    // A phone's compass, the chip row's last member (record 0147): no size of
-    // its own, so a hidden compass leaves the row's end to the map. A desk
-    // has none of the three slots.
-    expect(mapRowsSource).toContain('{!desk && <div ref={onCompassSlot} className={MAP_SLOT.compass} />}')
-    expect(Object.keys(MAP_SLOT)).toEqual(['locate', 'terrain', 'compass'])
-    expect(tokens(MAP_SLOT.compass)).toEqual(['map-slot', 'ml-auto', 'flex-shrink-0'])
+    expect(mapCss).toContain('.compass-idle')
   })
 
   // The 3D button (#799) is a map button whose glyph is a word: the round
@@ -2760,7 +2835,8 @@ describe('the map rows', () => {
   // weight. The 13px the mockup drew them at (#696) was the one size off the
   // ramp, so no role may drift back onto it.
   it('sets the chips at the control size with 12px a side', () => {
-    expect(sizes(MAP_CHIP)).toEqual([CONTROL_SIZE])
+    // 12px at a desk and 14 on a phone (record 0447).
+    expect(sizes(MAP_CHIP)).toEqual([CONTROL_SIZE, 'text-sm'])
     const recipes = Object.values(STYLES).flatMap((v) =>
       typeof v === 'string' ? [v] : Object.values(v as Record<string, unknown>).filter((x): x is string => typeof x === 'string'),
     )
@@ -2771,14 +2847,13 @@ describe('the map rows', () => {
     expect(tokens(MAP_CHIP)).not.toContain('font-semibold')
   })
 
-  // The summary is the one chip that gives way, by an ellipsis on its words;
-  // every other chip keeps its width, and nothing claims the row's right end.
+  // The summary gives way to the search field, by an ellipsis on its words;
+  // every chip keeps its width, and nothing claims the row's right end.
   it('lets the summary alone shrink, and leaves the right end empty', () => {
     // The chip says nothing about shrinking; each call site says it.
     expect(MAP_CHIP).not.toMatch(/(^|\s)(flex-)?shrink(-0)?(\s|$)/)
     expect(layersPopoverSource).toMatch(/shape="chip"[\s\S]*?className="flex-shrink-0"/)
     expect(mapLegendSource).toMatch(/shape="chip"[\s\S]*?className="flex-shrink-0"/)
-    expect(mapRowsSource).toMatch(/shape="chip"[\s\S]*?className="min-w-0"/)
     expect(tokens(MAP_CHIP_SUMMARY_TEXT)).toEqual(['min-w-0', 'truncate'])
     expect(token(MAP_CHIP, 'aria-expanded:bg')).toBe(token(ACCENT.fill, 'bg'))
     for (const recipe of [MAP_CHIP, MAP_ROWS.chips]) expect(recipe).not.toMatch(/(^|\s)(ml-auto|justify-between)(\s|$)/)
@@ -2800,15 +2875,17 @@ describe('the map rows', () => {
     expect(MAP_CHIP).not.toMatch(/hover:border/)
   })
 
-  // Everything else on a phone's top stands under the rows: the draw bar 8px
-  // under the chips, the vendor's stack (the compass) one inset under the
+  // Everything else on a phone's top stands under the rows: the draw bar a
+  // menu's 4px under the chips, the vendor's stack (the compass) one inset under the
   // rows or under the draw bar, and the bottom sheet's card at most to one
   // inset under the chips, so a long list leaves the top of the map in view.
   it('builds every anchor under the rows from the rows\' sum', () => {
-    const drawBarTop = px(MAP_ROWS.drawBar, 'top')
-    expect(drawBarTop).toBe(BOTTOM + GAP)
+    // The bar hangs a menu's gap under the chips at both widths (record 0455).
+    const drawBarTop = PHONE_BOTTOM + step(MAP_ROWS.chipColumn, 'gap')
+    expect(drawBarTop).toBe(PHONE_BOTTOM + CHIP_MENU_GAP_PX)
+    expect(MAP_ROWS.chipColumn).not.toMatch(/lg:gap/)
     const vendor = (cls: string) => Number(cls.match(/--map-vendor-top:(\d+)px/)![1])
-    expect(vendor(MAP_EDGE.belowRows)).toBe(BOTTOM + INSET)
+    expect(vendor(MAP_EDGE.belowRows)).toBe(PHONE_BOTTOM + INSET)
     // The draw bar: the area's 32px name field (`TAP`) over its 32px buttons,
     // the bar's gap between the lines, and its 6px of padding a side.
     expect(DRAW_BAR_NAME).toContain('basis-full')
@@ -2817,7 +2894,11 @@ describe('the map rows', () => {
     expect(drawBarPx).toBe(84)
     // Its 1px border, top and bottom, is the 46 the bar measures.
     expect(vendor(MAP_EDGE.belowDrawBar)).toBe(drawBarTop + drawBarPx + 2 + INSET)
-    expect(BOTTOM_SHEET.opening).toBe(`max-h-[calc(100dvh-${BOTTOM + INSET}px)]`)
+    expect(BOTTOM_SHEET.opening).toBe(`max-h-[calc(100dvh-${PHONE_BOTTOM + INSET}px)]`)
+    // Held by the tutorial it leaves the tour's card its room under the rows:
+    // the chip's 8px of light, the card, and a 12px gap at each end.
+    const toured = Number(/100dvh-(\d+)px/.exec(BOTTOM_SHEET.toured)![1])
+    expect(toured - PHONE_BOTTOM - 8 - 2 * 12).toBeGreaterThanOrEqual(150)
     const rule = mapCss.slice(mapCss.indexOf('.maplibregl-ctrl-top-right .maplibregl-ctrl:first-child'))
     expect(rule.slice(rule.indexOf('{'), rule.indexOf('}'))).toContain('var(--map-vendor-top, var(--map-edge-inset))')
   })
@@ -2831,23 +2912,25 @@ describe('the phone chrome\'s hit areas', () => {
   const steps = (recipe: string, re: RegExp) => Number(recipe.match(re)![1]) * 4
 
   // A pseudo-element's inset is measured from inside the 1px border.
-  it('presses a 32px chip as 44, by a box 6px above and below it', () => {
+  // The two rows stand the map's 6px apart, so each press reaches half of it
+  // and the two meet (TJ, 2026-12-16).
+  it('presses a 32px chip as 38, by a box 3px above and below it', () => {
     for (const recipe of [MAP_CHIP]) {
       const seen = steps(recipe, /(?:^|\s)h-(\d+)(?:\s|$)/)
       const rim = Number(recipe.match(/(?:^|\s)touch:before:-inset-y-\[(\d+)px\](?:\s|$)/)![1])
       expect(tokens(recipe)).toContain('border')
       expect(seen).toBe(32)
-      expect(seen - 2 + 2 * rim).toBe(44)
+      expect(seen - 2 + 2 * rim).toBe(32 + CHIP_MENU_GAP_PX)
       expect(tokens(recipe)).toEqual(expect.arrayContaining(['relative', 'touch:before:absolute', 'touch:before:inset-x-0']))
     }
   })
 
-  it('presses the 32px pill\'s field as 44, 6px past each edge', () => {
+  it('presses the 32px pill\'s field as 38, 3px past each edge', () => {
     const seen = steps(MAP_PILL, /(?:^|\s)h-(\d+)(?:\s|$)/)
     const rim = Number(MAP_PILL_FIELD.match(/(?:^|\s)touch:-my-\[(\d+)px\](?:\s|$)/)![1])
     // No border of its own, so the field stretches to the whole pill.
     expect(tokens(MAP_PILL)).not.toContain('border')
-    expect(seen + 2 * rim).toBe(44)
+    expect(seen + 2 * rim).toBe(32 + CHIP_MENU_GAP_PX)
     expect(tokens(MAP_PILL_FIELD)).toContain('self-stretch')
     expect(searchBoxSource).toContain('${MAP_PILL_FIELD}')
   })
@@ -2957,7 +3040,7 @@ describe('the phone chrome\'s hit areas', () => {
     // After a closing brace: the first `::after {` closes the selector the two
     // pseudo-elements share.
     const glyph = ruleAt('}\n  .maplibregl-ctrl-group button .maplibregl-ctrl-icon::after {')
-    for (const decl of ['background-color: var(--ui-accent-ink);', 'mask-size: 23px;', 'mask-position: 50%;', 'opacity: 0;', FADE]) {
+    for (const decl of ['background-color: var(--ui-accent-ink);', 'mask-size: var(--map-glyph);', 'mask-position: 50%;', 'opacity: 0;', FADE]) {
       expect(glyph).toContain(decl)
     }
     expect(ruleAt('  .maplibregl-ctrl-group button .maplibregl-ctrl-icon::before {')).toContain('background-image: inherit;')
@@ -2992,14 +3075,14 @@ describe('the phone chrome\'s hit areas', () => {
     // the light theme's invert off.
     const triangle = ruleAt('}\n  .maplibregl-ctrl-group button.maplibregl-ctrl-compass .maplibregl-ctrl-icon::before {')
     expect(svgOf(triangle)).toBe('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="29" height="29" viewBox="0 0 29 29"><path d="m10.5 14 4-8 4 8z"/></svg>')
-    for (const decl of ['background-image: none;', 'mask-size: 23px;', 'mask-position: 50%;']) expect(triangle).toContain(decl)
-    expect(ruleAt('  .maplibregl-ctrl-group button .maplibregl-ctrl-icon::before {')).toContain('background-size: 23px;')
+    for (const decl of ['background-image: none;', 'mask-size: var(--map-glyph);', 'mask-position: 50%;']) expect(triangle).toContain(decl)
+    expect(ruleAt('  .maplibregl-ctrl-group button .maplibregl-ctrl-icon::before {')).toContain('background-size: var(--map-glyph);')
     expect(triangle).toContain('background-color: oklch(var(--compass-north-l) var(--compass-north-c) calc(var(--compass-north-h) * 1deg));')
     const EASE = '150ms cubic-bezier(0.4, 0, 0.2, 1)'
     expect(triangle).toContain(`transition: --compass-north-l ${EASE}, --compass-north-c ${EASE}, --compass-north-h ${EASE};`)
     const edges = ruleAt('  .maplibregl-ctrl-group button.maplibregl-ctrl-compass .maplibregl-ctrl-icon::after {')
     expect(svgOf(edges)).toBe(rest.replace('fill="#ef4444"', 'fill="none"'))
-    for (const decl of ['opacity: 1;', 'transition: none;', 'background-size: 23px;']) expect(edges).toContain(decl)
+    for (const decl of ['opacity: 1;', 'transition: none;', 'background-size: var(--map-glyph);']) expect(edges).toContain(decl)
     const north = (rule: string) =>
       (['l', 'c', 'h'] as const).map((k) => Number(rule.match(new RegExp(String.raw`--compass-north-${k}: (-?[\d.]+);`))![1]))
     const atRest = (['l', 'c', 'h'] as const).map((k) =>
@@ -3034,10 +3117,12 @@ describe('the phone chrome\'s hit areas', () => {
     for (const decl of ['background: transparent;', 'box-shadow: none;', 'gap: 4px;']) expect(group).toContain(decl)
     expect(rule('.maplibregl-ctrl-top-right .maplibregl-ctrl + .maplibregl-ctrl')).toContain('margin-top: 4px;')
     expect(rule('.maplibregl-ctrl-group .maplibregl-ctrl-icon')).toContain('filter: invert(1) hue-rotate(180deg);')
-    // The library's 29px glyphs held 29/40 of a 40px button; at 32 they keep
-    // that share (record 0254).
-    expect(MAP_ROUND_BUTTON).toMatch(/(^|\s)size-8(\s|$)/)
-    expect(rule('.maplibregl-ctrl-group .maplibregl-ctrl-icon')).toContain(`background-size: ${Math.round((29 / 40) * 32)}px;`)
+    // The library's 29px glyphs stand as drawn on a phone's 40px button (record
+    // 0447); on a desk's 32 they keep that share (record 0254).
+    expect(tokens(MAP_ROUND_BUTTON)).toEqual(expect.arrayContaining(['size-8', 'max-lg:size-10']))
+    expect(rule('.maplibregl-ctrl-group .maplibregl-ctrl-icon')).toContain('background-size: var(--map-glyph);')
+    expect(mapCss).toMatch(/\n\.maplibregl-ctrl-group \{\s*--map-glyph: 29px;/)
+    expect(mapCss).toMatch(new RegExp(String.raw`@media \(min-width: 64rem\) \{\s*\.maplibregl-ctrl-group \{\s*--map-glyph: ${Math.round((29 / 40) * 32)}px;`))
     // The light theme's buttons are light, so its glyphs keep the library's
     // own dark drawing (#706).
     expect(rule(':root[data-theme="light"] .maplibregl-ctrl-group .maplibregl-ctrl-icon')).toContain('filter: none;')
@@ -3071,7 +3156,7 @@ describe('the phone chrome\'s hit areas', () => {
 
   // The credit line is the floating box, and its links read the way `LINK`
   // reads: map.css spells LINK's values because the library rewrites the links.
-  it('draws the credit line as the floating box with LINK\'s links', () => {
+  it('draws the credits as the floating box, their links quiet until the pointer', () => {
     for (const t of tokens(SURFACE_FLOATING)) expect(tokens(MAP_CREDIT.card)).toContain(t)
     // Its (i) is a map button at the band's 24px: the same fill, edge and round.
     const floatingFill = `bg-${token(SURFACE_FLOATING, 'bg')}/95`
@@ -3080,94 +3165,74 @@ describe('the phone chrome\'s hit areas', () => {
       expect(tokens(MAP_CREDIT.button)).toContain(t)
       expect(tokens(MAP_ROUND_BUTTON)).toContain(t)
     }
-    // map.css reads LINK's two tokens by their variables, so the credit line
-    // follows the theme with the rest (#706).
-    expect(tokens(LINK)).toContain('underline')
-    const linkInk = `--ui-${token(LINK, 'text')}`
+    // Nothing in the credits is anything but a link, so they rest in the soft
+    // ink with no underline (record 0432) and take LINK's hover, read by its
+    // variable so they follow the theme with the rest (#706).
+    const at = mapCss.indexOf('.maplibregl-ctrl-attrib a {')
+    const credit = mapCss.slice(at, mapCss.indexOf('}', at))
+    expect(credit).toContain('color: var(--ui-ink-soft);')
+    expect(credit).toContain('text-decoration: none;')
     const linkHover = `--ui-${token(LINK, 'hover:text')}`
-    expect(mapCss).toMatch(new RegExp(String.raw`\.maplibregl-ctrl-attrib a \{\s*color: var\(${linkInk}\);\s*text-decoration: underline;`))
     expect(mapCss).toMatch(new RegExp(String.raw`\.maplibregl-ctrl-attrib a:hover \{\s*color: var\(${linkHover}\);`))
-    expect(mapCss).toMatch(new RegExp(String.raw`\.maplibregl-ctrl\.maplibregl-ctrl-attrib \{\s*color-scheme: dark;\s*color: var\(${linkInk}\);`))
+    expect(mapCss).toMatch(/\.maplibregl-ctrl\.maplibregl-ctrl-attrib \{\s*color-scheme: dark;\s*color: var\(--ui-ink-soft\);/)
     expect(mapCss).toMatch(/:root\[data-theme="light"\] \.maplibregl-ctrl\.maplibregl-ctrl-attrib \{\s*color-scheme: light;/)
-    // A folded line is its button alone.
-    expect(mapCss).toMatch(/\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \{\s*background: transparent;\s*border-width: 0;/)
+    // The library's control is the (i) alone, open or folded (record 0453).
+    expect(mapCss).toMatch(/\.maplibregl-ctrl-attrib\.maplibregl-compact \{\s*background: transparent;\s*border-width: 0;/)
   })
 
-  it('leaves the Analyze button at 56, over the floor already', () => {
-    expect(steps(ANALYZE_SPLIT.fab, /(?:^|\s)h-(\d+)(?:\s|$)/)).toBe(56)
-  })
 })
 
 // Analyze and the message count as one split (PR 1048, record 0377): a
-// chip's capsule at the end of a desk's chip row, and Material's extended
-// floating action button on a phone (#696; record 0135).
+// chip's capsule at the end of the map's chip row at either width (record 0448).
 describe('the Analyze split', () => {
   const tokens = (recipe: string) => recipe.split(/\s+/).filter(Boolean)
 
   // One shell on the chips' surface, the halves clipped to its corners, so
   // each lights to the shell's curve and a focus ring is drawn inside it.
   it('holds both halves in one clipped shell on the chips\' surface', () => {
-    for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
-      expect(tokens(shell)).toEqual(expect.arrayContaining(['relative', 'flex', 'overflow-hidden', 'bg-floating']))
-    }
-    for (const half of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.runFab, ANALYZE_SPLIT.countFab]) {
-      expect(half).toContain(FOCUS_RING_INSET)
-    }
+    expect(tokens(ANALYZE_SPLIT.shell)).toEqual(expect.arrayContaining(['relative', 'flex', 'overflow-hidden', 'bg-floating']))
+    for (const half of [ANALYZE_SPLIT.run, ANALYZE_SPLIT.count]) expect(half).toContain(FOCUS_RING_INSET)
   })
 
-  // A desk's is a chip: 32px, a pill, the chips' resting shadow.
-  it("stands a desk's split as a chip", () => {
-    expect(tokens(ANALYZE_SPLIT.chip)).toEqual(expect.arrayContaining(['h-8', RADIUS.pill, ELEVATION.raised]))
-    for (const half of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.countChip]) expect(half).toContain(CONTROL_SIZE)
-  })
-
-  // A phone's is 56px with a 16px corner, in a slot 16px off the right edge,
-  // at the deepest shadow; the slot places it, so the split keeps its shape.
-  it("stands a phone's split 56px tall with a 16px corner, in a slot 16px off the right edge", () => {
-    // A pill like the desk's chip, on RADIUS's scale (record 0399).
-    expect(tokens(ANALYZE_SPLIT.fab)).toEqual(expect.arrayContaining(['h-14', RADIUS.pill, ELEVATION.overlay]))
-    expect(tokens(MAP_FAB_SLOT)).toEqual(['absolute', 'right-4', LAYER.mapControls])
-    expect(ANALYZE_SPLIT.fab).not.toMatch(/(^|\s)(absolute|right-|z-)/)
-    for (const half of [ANALYZE_SPLIT.runFab, ANALYZE_SPLIT.countFab]) expect(half).toContain(TEXT.cta)
+  // The chips' own shape beside it: their height, their capsule and their
+  // resting shadow, at either width.
+  it('stands as a chip', () => {
+    expect(tokens(ANALYZE_SPLIT.shell)).toEqual(expect.arrayContaining(['h-8', RADIUS.pill, ELEVATION.raised]))
+    for (const half of [ANALYZE_SPLIT.run, ANALYZE_SPLIT.count]) expect(sizes(half)).toEqual(sizes(MAP_CHIP))
   })
 
   // The run half wears the accent fill under its white label at either width
   // (record 0368), whose measurements are the accent fill's, pinned above.
   it('fills the run half in the accent under its white label', () => {
-    for (const recipe of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.runFab]) {
-      expect(token(recipe, 'bg')).toBe('accent')
-      expect(token(recipe, 'text')).toBe('on-fill')
-      expect(token(recipe, 'hover:bg')).toBe('accent-hover')
-    }
+    expect(token(ANALYZE_SPLIT.run, 'bg')).toBe('accent')
+    expect(token(ANALYZE_SPLIT.run, 'text')).toBe('on-fill')
+    expect(token(ANALYZE_SPLIT.run, 'hover:bg')).toBe('accent-hover')
     expect(TOKENS).not.toContain('act')
   })
 
-  // A press shows on a phone's run half itself (TJ, 2026-10-14), Material's
-  // way: a state layer of the label's ink at 12% and the shadow dropping a
-  // step, and never on a disabled button.
-  it("shows a press on a phone's run half with a state layer and a lower shadow", () => {
-    const t = tokens(ANALYZE_SPLIT.runFab)
+  // A press shows on the run half itself (TJ, 2026-10-14), Material's way: a
+  // state layer of the label's ink at 12%, and never on a disabled button.
+  it('shows a press on the run half with a state layer', () => {
+    const t = tokens(ANALYZE_SPLIT.run)
     expect(t).toEqual(
       expect.arrayContaining([
         'after:absolute',
         'after:inset-0',
-        `after:bg-${token(ANALYZE_SPLIT.runFab, 'text')}`,
+        `after:bg-${token(ANALYZE_SPLIT.run, 'text')}`,
         'after:opacity-0',
         'enabled:active:after:opacity-[0.12]',
         'after:pointer-events-none',
       ]),
     )
-    expect(ELEVATION.raised).toBe('shadow-lg')
-    expect(t).toContain(`enabled:active:${ELEVATION.raised}`)
     expect(t.some((c) => c.startsWith('disabled:') || c === 'active:after:opacity-[0.12]')).toBe(false)
   })
 
   // The count half lights as a trigger does while its list is out, and the
   // mark on it turns the fill's label colour with it.
   it('lights the count half as a trigger lights', () => {
-    for (const half of [ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.countFab]) {
-      expect(tokens(half)).toEqual(expect.arrayContaining(['group/count', 'aria-expanded:bg-accent', 'aria-expanded:text-on-fill', 'tabular-nums']))
-    }
+    expect(tokens(ANALYZE_SPLIT.count)).toEqual(
+      expect.arrayContaining(['group/count', 'aria-expanded:bg-accent', 'aria-expanded:text-on-fill', 'tabular-nums']),
+    )
     expect(MESSAGE_MARK.count).toContain('group-aria-expanded/count:text-on-fill')
   })
 
@@ -3176,36 +3241,31 @@ describe('the Analyze split', () => {
   // 40%; and 1px of the shell's surface parts them, lit or not (TJ,
   // 2026-12-11), drawn inside the edge, which a gap between the halves cut.
   it("edges both halves in the run half's fill, greyed with it, a hairline apart", () => {
-    for (const shell of [ANALYZE_SPLIT.chip, ANALYZE_SPLIT.fab]) {
-      expect(shell).not.toMatch(/(^|\s)gap-/)
-      expect(tokens(shell)).toContain('bg-floating')
-      expect(tokens(shell)).not.toContain('border')
+    const { shell, run, count } = ANALYZE_SPLIT
+    expect(shell).not.toMatch(/(^|\s)gap-/)
+    expect(tokens(shell)).toContain('bg-floating')
+    expect(tokens(shell)).not.toContain('border')
+    expect(tokens(run)).toEqual(expect.arrayContaining(['peer/run', 'border', 'border-r-0', 'border-accent', 'last-of-type:border-r']))
+    expect(tokens(count)).toEqual(expect.arrayContaining(['border', 'border-l-0', 'border-accent']))
+    expect(tokens(count)).not.toContain('border-edge')
+    expect(tokens(count)).toEqual(
+      expect.arrayContaining(['relative', 'before:absolute', 'before:inset-y-0', 'before:left-0', 'before:w-px', 'before:bg-floating']),
+    )
+    const fade = BLOCKED.match(/opacity-(\d+)/)![1]
+    expect(DISABLED).toContain(`disabled:opacity-${fade}`)
+    for (const off of ['peer-aria-disabled/run', 'peer-disabled/run']) {
+      expect(tokens(count)).toContain(`${off}:not-aria-expanded:border-accent/${fade}`)
     }
-    for (const run of [ANALYZE_SPLIT.runChip, ANALYZE_SPLIT.runFab]) {
-      expect(tokens(run)).toEqual(expect.arrayContaining(['peer/run', 'border', 'border-r-0', 'border-accent', 'last-of-type:border-r']))
-    }
-    for (const count of [ANALYZE_SPLIT.countChip, ANALYZE_SPLIT.countFab]) {
-      expect(tokens(count)).toEqual(expect.arrayContaining(['border', 'border-l-0', 'border-accent']))
-      expect(tokens(count)).not.toContain('border-edge')
-      expect(tokens(count)).toEqual(
-        expect.arrayContaining(['relative', 'before:absolute', 'before:inset-y-0', 'before:left-0', 'before:w-px', 'before:bg-floating']),
-      )
-      const fade = BLOCKED.match(/opacity-(\d+)/)![1]
-      expect(DISABLED).toContain(`disabled:opacity-${fade}`)
-      for (const off of ['peer-aria-disabled/run', 'peer-disabled/run']) {
-        expect(tokens(count)).toContain(`${off}:not-aria-expanded:border-accent/${fade}`)
-      }
-    }
-    expect(tokens(ANALYZE_SPLIT.runChip)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
-    expect(tokens(ANALYZE_SPLIT.countChip)).toContain('rounded-r-full')
-    expect(tokens(ANALYZE_SPLIT.runFab)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
-    expect(tokens(ANALYZE_SPLIT.countFab)).toContain('rounded-r-full')
+    expect(tokens(run)).toEqual(expect.arrayContaining(['rounded-l-full', 'last-of-type:rounded-r-full']))
+    expect(tokens(count)).toContain('rounded-r-full')
   })
 
-  // Every word in one grid cell, so the run half is the widest word's width.
-  it('reserves the widest word\'s width by stacking them', () => {
-    expect(tokens(ANALYZE_SPLIT.words)).toEqual(['grid', 'place-items-center', '[&>*]:col-start-1', '[&>*]:row-start-1'])
-    expect(ANALYZE_SPLIT.wordHidden).toBe('invisible')
+  // One width whatever it reads or counts (record 0452): the shell's, and
+  // the run half fills what the count half leaves.
+  it('fills the shell with the run half, whatever word or count it holds', () => {
+    expect(tokens(ANALYZE_SPLIT.shell)).toContain('w-(--map-run)')
+    expect(tokens(ANALYZE_SPLIT.run)).toContain('flex-1')
+    expect(ANALYZE_SPLIT.run).not.toMatch(/(^|\s)min-w-/)
   })
 })
 
@@ -3216,13 +3276,13 @@ describe('the bottom sheet', () => {
 
   it('stands over everything a phone\'s map holds, modal over a dim', () => {
     for (const recipe of [BOTTOM_SHEET.scrim, BOTTOM_SHEET.card]) expect(recipe).toContain(LAYER.popover)
-    // The Analyze button among it: every sheet's dim covers the button where
-    // it stands, and the sheet's modality keeps it from a press, so the foot
-    // neither hides it nor makes it inert (record 0207). The one inert is a
-    // full-screen results sheet's, which covers the button whole (#837).
-    expect(zOf(MAP_FAB_SLOT.match(/(?:^|\s)(z-\S+)/)![1])).toBeLessThan(zOf(LAYER.popover))
-    expect(phoneFootSource.match(/\binert\b/g)).toEqual(['inert'])
-    expect(phoneFootSource).toContain('inert={covered}')
+    // The rows and the map's buttons among it: a menu sheet's dim covers them
+    // where they stand, and its modality keeps them from a press, so the foot
+    // neither hides nor makes itself inert for one (record 0207). Its one
+    // inert is a full-screen results sheet's, which covers it whole (#837),
+    // and a sheet too high to leave it room.
+    for (const under of [LAYER.mapControls, LAYER.liveRows]) expect(zOf(under)).toBeLessThan(zOf(LAYER.popover))
+    expect(phoneFootSource.match(/\binert=\{[^}]*\}/g)).toEqual(['inert={covered || !mapButtonsShown}'])
     expect(tokens(BOTTOM_SHEET.scrim)).toEqual(expect.arrayContaining(['fixed', 'inset-0']))
     expect(darkStep(token(BOTTOM_SHEET.dim, 'bg'))).toBe('black')
     expect(BOTTOM_SHEET.dim).toMatch(/(^|\s)bg-scrim\/\d+(\s|$)/)
@@ -3231,10 +3291,12 @@ describe('the bottom sheet', () => {
     expect(BOTTOM_SHEET.dim.split(/\s+/)).toEqual(expect.arrayContaining(['absolute', 'inset-0']))
     expect(BOTTOM_SHEET.dim).not.toMatch(/(^|\s)top-/)
     expect(bottomSheetSource).toContain('role="dialog"')
-    expect(bottomSheetSource).toContain('aria-modal="true"')
+    // All but the legend's, which the map is used beside (record 0431).
+    expect(bottomSheetSource).toContain('aria-modal={besideMap ? undefined : true}')
+    expect(bottomSheetSource).toContain('{open && !besideMap && (')
     // Modal unless the tutorial holds it open behind its own card (#696), or
     // the kept Controls sheet is shut or held by the tutorial (record 0207).
-    expect(bottomSheetSource).toContain('useDialog(onClose, open && (kept ? !kept.tourRuns : tourAnchor === undefined))')
+    expect(bottomSheetSource).toContain('useDialog(onClose, open && (kept ? !kept.tourRuns : tourAnchor === undefined), !besideMap)')
   })
 
   // The results sheet's surface, a step up, since it stands over that sheet.
@@ -3248,7 +3310,9 @@ describe('the bottom sheet', () => {
   // part that scrolls, in the shared dark bar.
   it('gives every row a finger\'s height and the body the scroll', () => {
     expect(tokens(BOTTOM_SHEET.body)).toEqual(expect.arrayContaining(['[&>*]:min-h-8', 'overflow-y-auto', 'divide-y', SCROLL_BARS]))
-    expect(BOTTOM_SHEET.title).toBe(TEXT.subheading)
+    // One head for every sheet and every page of one (record 0457).
+    expect(SHEET_PAGE.back).toContain(BOTTOM_SHEET.title)
+    expect(CONTROLS_SHEET.head).toBe(BOTTOM_SHEET.head)
     for (const part of [CONTROL_SIZE, TAP.action, LINK_ACTION, FOCUS_RING]) expect(BOTTOM_SHEET.done).toContain(part)
   })
 })
@@ -3354,16 +3418,10 @@ describe('the safe area', () => {
   it('ends every sheet scroller the band above the foot, and pads no sheet card', () => {
     for (const recipe of [BOTTOM_SHEET.card, CONTROLS_SHEET.card]) expect(recipe).not.toContain('--safe-')
     expect(words(BOTTOM_SHEET.body)).toContain(SAFE_AREA.pad)
-    expect(words(CONTROLS_SHEET.body)).toEqual([
-      'pb-[calc(1rem+var(--safe-bottom))]',
-      '[--scroll-shadow-end-inset:var(--safe-bottom)]',
-    ])
-  })
-
-  // The end shade stands on the scroller's padding, so a scroller that pads
-  // for the band tells the shade, which then still meets the bottom edge.
-  it('drops the end shade by the band a scroller names', () => {
-    expect(indexCss).toMatch(/bottom: calc\(-1 \* var\(--scroll-shadow-bleed, 0px\) - var\(--scroll-shadow-end-inset, 0px\)\)/)
+    // The Controls sheet's foot stands under its scroll, so the band is the
+    // foot's and no tab's (record 0427).
+    expect(words(CONTROLS_SHEET.foot)).toContain('pb-[calc(0.5rem+var(--safe-bottom))]')
+    expect(CONTROLS_SHEET.body).not.toContain('--safe-')
   })
 })
 
@@ -3382,13 +3440,31 @@ describe('the Controls sheet', () => {
     expect(words(CONTROLS_SHEET.panel)).toEqual(['min-h-0', 'flex-1'])
   })
 
+  // Its tabs (record 0427): a desk's section name in type, the one that is up
+  // told by its ink and a 2px line both, on the head band every card wears.
+  it('heads itself with three tabs on the cards\' head band', () => {
+    for (const part of words(CARD.head)) expect(words(BOTTOM_SHEET.band)).toContain(part)
+    const type = words(CARD_SECTION.name).filter((w) => !w.startsWith('text-ink'))
+    for (const part of type) expect(words(CONTROLS_SHEET.tab)).toContain(part)
+    expect(words(CONTROLS_SHEET.tab)).toEqual(expect.arrayContaining(['h-11', 'border-y-2', ...words(FOCUS_RING_INSET)]))
+    const MEASURED = { on: [12.39, 12.88], off: [4.71, 7.05], line: [5.69, 4.85] }
+    const on = token(CONTROLS_SHEET.tabOn, 'text')
+    const off = token(CONTROLS_SHEET.tabOff, 'text')
+    const line = token(CONTROLS_SHEET.tabOn, 'border-b')
+    const read = (ink: string) => [ratio(dark('heading-band'), dark(ink)), ratio(light('heading-band'), light(ink))]
+    expect(read(on)).toEqual(MEASURED.on)
+    expect(read(off)).toEqual(MEASURED.off)
+    expect(read(line)).toEqual(MEASURED.line)
+    for (const [d, l] of [MEASURED.on, MEASURED.off]) expect(Math.min(d, l)).toBeGreaterThanOrEqual(4.5)
+  })
+
   // Its dim is the whole screen, fixed to the viewport like a menu sheet's,
-  // one layer under the card: over the map, the button and the results
-  // sheet (record 0207).
+  // one layer under the card: over the map, its buttons and the results
+  // sheet (record 0207). The map's rows alone come up over it (record 0448).
   it('dims the whole screen one layer under the card', () => {
     expect(words(CONTROLS_SHEET.scrim)).toEqual(['fixed', 'inset-0', LAYER.scrim])
     expect(zOf(LAYER.scrim)).toBeLessThan(zOf(LAYER.drawer))
-    for (const under of [LAYER.base, LAYER.sheet, LAYER.mapControls, MAP_FAB_SLOT.match(/(?:^|\s)(z-\S+)/)![1]]) {
+    for (const under of [LAYER.base, LAYER.sheet, LAYER.mapControls]) {
       expect(zOf(under)).toBeLessThan(zOf(LAYER.scrim))
     }
     expect(bottomSheetSource).toContain('kept ? CONTROLS_SHEET.scrim : BOTTOM_SHEET.scrim')
@@ -3412,6 +3488,11 @@ describe('the sticky Name column', () => {
     expect(words(STYLES.TABLE.row)).toContain(`hover:bg-${hover}`)
     expect(words(STYLES.TABLE.stickyNameCell)).toEqual(
       expect.arrayContaining([`group-hover:from-${hover}`, `group-hover:to-${hover}`]),
+    )
+    // The row whose marker is under the pointer wears the accent (record 0434).
+    expect(words(STYLES.TABLE.row)).toContain('data-hot:bg-accent/20')
+    expect(words(STYLES.TABLE.stickyNameCell)).toEqual(
+      expect.arrayContaining(['group-data-hot:from-accent/20', 'group-data-hot:to-accent/20']),
     )
     expect(STYLES.TABLE.rowOpens).toBe('cursor-pointer')
   })
@@ -3445,7 +3526,7 @@ describe('the score cell', () => {
     expect(words(STYLES.TABLE.stripHour)).toContain('w-0.5')
     expect(words(STYLES.TABLE.stripBest)).toContain('bg-ink')
     expect(words(STYLES.TABLE.stripRest)).not.toContain('bg-ink')
-    expect(words(STYLES.TABLE.nameText)).toEqual(expect.arrayContaining(['flex-1', 'max-lg:leading-tight']))
+    expect(words(STYLES.TABLE.nameText)).toContain('flex-1')
   })
 })
 
@@ -3456,7 +3537,12 @@ describe('banded rows', () => {
     const alpha = alphaOf(STYLES.TABLE.row, 'hover:bg')
     for (const paint of [(name: string) => dark(name), light]) {
       const panel = paint('panel')
-      const grounds = [panel, paint('stripe'), over(paint(token(STYLES.TABLE.row, 'hover:bg')), alpha, panel)]
+      const grounds = [
+        panel,
+        paint('stripe'),
+        over(paint(token(STYLES.TABLE.row, 'hover:bg')), alpha, panel),
+        over(paint('accent'), 0.2, panel),
+      ]
       expect(paint('stripe')).not.toBe(panel)
       for (const ink of ['ink-strong', 'ink', 'ink-soft']) {
         for (const ground of grounds) expect(ratio(paint(ink), ground), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
@@ -3481,11 +3567,11 @@ describe('the chart picker row', () => {
     expect(timeSeriesChartSource).toContain('className={`${ICON_FRAMED.button} ${DISABLED}`}')
     // A desk picker: a 16px line of `TEXT.control`, `py-0.5` (2px) above and
     // below, and a 1px edge each side, is 22px: `size-5.5`. Under a finger
-    // the picker's `touch:min-h-8` is 32px: `touch:size-8`.
+    // the picker's floor is `--tap`, 32px: `touch:size-8`.
     expect(words(TEXT.control)).toContain('text-xs')
     expect(16 + 2 * 2 + 2 * 1).toBe(5.5 * 4)
     expect(words(ICON_FRAMED.button)).toEqual(expect.arrayContaining(['size-5.5', 'touch:size-8']))
-    expect(words(FIELD)).toContain('touch:min-h-8')
+    expect(words(FIELD)).toContain('touch:min-h-(--tap)')
   })
 
   // A removable picker is one field in two segments (#499; TJ 2026-10-29,
@@ -3582,6 +3668,7 @@ describe('the map layer rows', () => {
   const NAMED: Record<string, string> = {
     RADAR_ROW_LABEL,
     SNOW_ROW_LABEL,
+    CLOUD_ROW_LABEL,
     WILDFIRE_ROW_LABEL,
     FIRE_ACTIVITY_ROW_LABEL,
     SMOKE_ROW_LABEL,
@@ -3592,7 +3679,7 @@ describe('the map layer rows', () => {
   const headings = [...block.matchAll(/heading: '([^']+)'/g)].map((m) => m[1])
 
   it('found every row', () => {
-    expect(labels).toHaveLength(13)
+    expect(labels).toHaveLength(14)
   })
 
   // By what a layer changes: the map itself, a hazard on it, the weather on
@@ -3612,6 +3699,7 @@ describe('the map layer rows', () => {
       'Trail closures',
       'Rain radar',
       'Snow depth',
+      'Cloud deck',
       'Forecast grid',
       'Forecast player',
     ])
@@ -4073,10 +4161,10 @@ describe('the elevation scale', () => {
 // The compass hides under a class map/controls.ts keeps on the map's container
 // while the map is north-up and flat (#687); controls.test.ts holds the name.
 
-// A desk's map corner (record 0174), laid out as Google Maps lays out its own
-// (TJ, 2026-10-20): the credit line flush in the corner with the scale at its
-// end, and over it the compass, the locate button and the zoom pair, 24px in
-// from the map's right edge, 6px apart and 10px above the line.
+// A desk's map corner (record 0174): the compass, the 3D button, the locate
+// button and the zoom pair in a column at the map's bottom right, the inset
+// in from its edge and 6px apart, its foot level with the scale and the (i)
+// at the map's left (record 0445).
 describe('a desk\'s map corner', () => {
   const tokens = (recipe: string) => recipe.split(/\s+/).filter(Boolean)
   // A spacing step is a quarter of a rem: 4px.
@@ -4091,87 +4179,60 @@ describe('a desk\'s map corner', () => {
     return mapCss.slice(at, mapCss.indexOf('}', at))
   }
 
-  it('stands the column 24px in, its buttons 6px apart and 10px above the line', () => {
-    expect(step(MAP_CORNER.stack, 'mr')).toBe(24)
+  it('stands the column an inset in, its buttons 6px apart and its foot on the scale\'s', () => {
+    expect(tokens(MAP_CORNER.stack)).toEqual(
+      expect.arrayContaining(['map-corner', 'absolute', MAP_EDGE.right, 'flex-col', 'items-end', 'pointer-events-none', LAYER.base]),
+    )
     expect(step(MAP_CORNER.stack, 'gap')).toBe(6)
     // On a touch screen the column parts as the rows do (record 0254).
-    expect(MAP_CORNER.stack.split(/\s+/)).toContain('touch:gap-3')
-    expect(step(MAP_CORNER.box, 'gap')).toBe(10)
-    expect(tokens(MAP_CORNER.box)).toEqual(
-      expect.arrayContaining(['absolute', 'right-0', 'flex-col', 'items-end', 'pointer-events-none', LAYER.base]),
-    )
-    // On the lift the library's bottom corners ride, which is 0 at a desk.
-    expect(tokens(MAP_CORNER.box)).toContain('bottom-[var(--map-corner-lift,0px)]')
-  })
-
-  // Flush against the map's right edge and the results' top, so its two outer
-  // edges are off and its one inner corner is the floating box's radius.
-  it('draws the credit line as the floating box against two edges, with no shadow', () => {
-    const credit = tokens(MAP_CORNER.credit)
-    const floating = tokens(SURFACE_FLOATING)
-    for (const t of floating.filter((t) => t.startsWith('bg-') || t.startsWith('backdrop-') || t === 'border-frame')) {
-      expect(credit, t).toContain(t)
-    }
-    expect(credit).toEqual(expect.arrayContaining(['border-t', 'border-l', RADIUS.surface.replace('rounded-', 'rounded-tl-')]))
-    expect(credit).not.toContain('border')
-    expect(credit).not.toContain(ELEVATION.raised)
-    expect(credit.filter((t) => t.startsWith('shadow'))).toEqual([])
-  })
-
-  // The app's mark leads the credit line (record 0405): on the line's 20px,
-  // ruled off from the credits, its name in the subheading's type where the
-  // credits are the micro size in the middle ink, readable on the line's fill
-  // in both themes, and folded with a phone's line behind its (i).
-  it("leads the credit line with the app's mark, set apart from the credits", () => {
-    const mark = tokens(MAP_CREDIT.mark)
-    expect(mark).toEqual(expect.arrayContaining(['credit-mark', 'inline-flex', 'h-5', 'border-r', 'border-rule']))
-    expect(MAP_CREDIT.word).toContain(TEXT.subheading)
-    const ink = token(TEXT.subheading, 'text')
-    expect(ink).not.toBe(token(MAP_CREDIT.card, 'text'))
-    expect(ratio(dark(ink), dark('floating'))).toBeGreaterThanOrEqual(4.5)
-    expect(ratio(light(ink), light('floating'))).toBeGreaterThanOrEqual(4.5)
-    expect(mapCss).toMatch(
-      /\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \.credit-mark \{\s*display: none;/,
-    )
-    // The credits run on after it on one line, where the library's block stood
-    // them under it.
-    expect(mapCss).toMatch(
-      /\.maplibregl-ctrl-attrib:not\(\.maplibregl-compact\) \.credit-mark \+ \.maplibregl-ctrl-attrib-inner,\s*\.maplibregl-ctrl-attrib\.maplibregl-compact-show \.credit-mark \+ \.maplibregl-ctrl-attrib-inner \{\s*display: inline;/,
-    )
-  })
-
-  // The map's container gives the library's controls a 20px line, and the
-  // corner stands outside it: without its own the scale shrank to 17px from
-  // the vendor's 22px box (record 0162).
-  it('keeps the library\'s 20px line on the credit line', () => {
-    expect(tokens(MAP_CORNER.credit)).toContain('leading-5')
-  })
-
-  // The scale's box is as wide as the bar can draw, the bar at its right, so
-  // the credits stay put while the bar changes with the zoom.
-  it('holds the scale in a box as wide as its widest bar', () => {
-    expect(step(MAP_CORNER.scale, 'w')).toBe(SCALE_MAX_WIDTH_PX)
-    expect(tokens(MAP_CORNER.scale)).toEqual(expect.arrayContaining(['flex', 'justify-end']))
+    expect(tokens(MAP_CORNER.stack)).toContain('touch:gap-3')
+    // On the lift the library's bottom corners ride, which is 0 at a desk,
+    // and the inset their controls stand up by, the map's own (record 0452).
+    expect(tokens(MAP_CORNER.stack)).toContain(`bottom-[calc(var(--map-corner-lift,0px)+var(--map-edge-inset))]`)
+    expect(CORNER_MARGIN_PX).toBe(MAP_EDGE_INSET_PX)
     expect(MAP_CORNER.slot).toBe('contents')
   })
 
-  // map.css keys on the corner: the library's margins come off every control
-  // in it, and the box `MAP_CREDIT.card` gives the attribution comes off it
-  // inside the line, which is that box itself.
-  it('takes the library\'s margins and the credit\'s own box off inside it', () => {
-    for (const part of [MAP_CORNER.stack, MAP_CORNER.credit]) expect(tokens(part)).toContain('map-corner')
-    expect(rule('.map-corner .maplibregl-ctrl')).toContain('margin: 0;')
-    const attrib = rule('.map-corner .maplibregl-ctrl-attrib')
-    for (const decl of ['padding: 0;', 'background: none;', 'border-width: 0;', 'border-radius: 0;', 'box-shadow: none;', 'backdrop-filter: none;']) {
-      expect(attrib).toContain(decl)
+  // The card holds the credits alone (record 0456) and folds behind its (i).
+  it('folds the credits card behind its (i)', () => {
+    expect(Object.keys(MAP_CREDIT)).toEqual(['button', 'card'])
+    expect(tokens(MAP_CREDIT.card)).toContain('credit-card')
+    expect(mapCss).toMatch(
+      /\.maplibregl-ctrl-attrib\.maplibregl-compact:not\(\.maplibregl-compact-show\) \.credit-card \{\s*display: none;/,
+    )
+  })
+
+  // The card is solid, on the panel.
+  it('keeps the credits readable over any map, in both themes', () => {
+    const soft = token(MAP_CREDIT.card, 'text')
+    expect(rule('.maplibregl-ctrl-attrib a')).toContain(`color: var(--ui-${soft});`)
+    for (const theme of [dark, light]) {
+      expect(ratio(theme(soft), theme('panel')), soft).toBeGreaterThanOrEqual(4.5)
     }
+  })
+
+  // The library parts two credits with a pipe in text of its own, which is
+  // drawn at no size, and every credit, a link, takes the type back.
+  it('draws the credits without the pipes between them', () => {
+    expect(rule('.maplibregl-ctrl-attrib-inner')).toContain('font-size: 0;')
+    const credit = rule('.maplibregl-ctrl-attrib a')
+    for (const decl of ['font-size: var(--map-credit-size);', 'line-height: 20px;', 'white-space: nowrap;', 'text-decoration: none;']) {
+      expect(credit).toContain(decl)
+    }
+  })
+
+  // map.css keys on the corner: the library's margins come off every control
+  // in it.
+  it('takes the library\'s margins off inside it', () => {
+    expect(rule('.map-corner .maplibregl-ctrl')).toContain('margin: 0;')
   })
 
   // The pair is the map button's chrome joined (TJ, 2026-10-20): a capsule
   // with the lower half's top edge for the rule. Under the pointer a half's
   // glyph takes the accent, as every map button's does (record 0251).
   it('joins the zoom pair into one capsule, each half a map button', () => {
-    const shape = new Set<string>([RADIUS.pill])
+    // A phone shows no pair, so its halves have no size of their own there.
+    const shape = new Set<string>([RADIUS.pill, 'max-lg:size-10'])
     for (const half of [MAP_ZOOM_PAIR.in, MAP_ZOOM_PAIR.out]) {
       for (const t of tokens(MAP_ROUND_BUTTON).filter((t) => !shape.has(t))) expect(tokens(half), t).toContain(t)
       expect(tokens(half)).not.toContain(RADIUS.pill)
@@ -4184,39 +4245,48 @@ describe('a desk\'s map corner', () => {
   })
 })
 
-// The credit line on a phone, opened, wraps short of the scale bar rather than
-// covering it (#687): map.css caps the bottom-right corner at the map's width
-// less the scale's room, which these vendor numbers and the scale's widest
-// draw decide.
-describe('the attribution beside the scale', () => {
-  const SCALE_MARGIN_PX = 10 // the vendor's bottom-left control margin
-  const ATTRIB_MARGIN_PX = 10 // the vendor's compact attribution margin
-  const CLEAR_PX = 8
+// The credits, opened from the (i) (records 0432, 0445 and 0453): a card
+// 8px over the (i), its left edge on the (i)'s, which leaves the (i) and the
+// scale where they stand, a phone's lifted over the player while that is up.
+describe('the credit card', () => {
+  const tokens = (recipe: string) => recipe.split(/\s+/).filter(Boolean)
+  const rule = (selector: string) => {
+    const at = mapCss.indexOf(`\n${selector} {`)
+    return at < 0 ? '' : mapCss.slice(at, mapCss.indexOf('}', at))
+  }
 
-  it('caps the corner where the room the scale bar takes ends', () => {
-    const rule = mapCss.match(/\n\.maplibregl-ctrl-bottom-right \{[^}]*max-width[^}]*\}/)?.[0] ?? ''
-    const cap = Number(rule.match(/max-width: calc\(100% - (\d+)px\)/)?.[1])
-    expect(SCALE_MAX_WIDTH_PX).toBe(120)
-    expect(cap).toBe(SCALE_MARGIN_PX + SCALE_MAX_WIDTH_PX + CLEAR_PX - ATTRIB_MARGIN_PX)
+  it('stands over the (i), leaving it and the scale in place', () => {
+    expect(tokens(MAP_CREDIT.card)).toEqual(expect.arrayContaining(['absolute', 'left-0', 'bottom-full', 'w-max']))
+    expect(mapCss).not.toMatch(/\.maplibregl-ctrl-scale \{\s*display: none;/)
+    expect(mapCss).not.toMatch(/compact-show \.maplibregl-ctrl-attrib-button[^{]*\{\s*display: none;/)
+    // Open, the control keeps the folded (i)'s box, so nothing beside it moves.
+    expect(mapCss).toMatch(/\.maplibregl-ctrl-bottom-left > \.maplibregl-ctrl-attrib\.maplibregl-compact-show \{\s*padding: 2px 24px 2px 0;/)
   })
 
-  // On a phone the credit line sits at the bottom left beside the scale, and
-  // its row stops so the line ends 8px short of the Analyze button (#696):
-  // the button's measured width, its 16px inset and the 8px clear, less the
-  // compact credit's own 10px margin inside the row. Measured 2026-10-14 at
-  // 360, 390 and 430 wide: a 120.1px button, the row ending 134.1px from the
-  // map's right edge, the line 8px short of the button.
-  it('caps a phone\'s credit row short of the Analyze button', () => {
-    const rule = mapCss.match(/\n\.maplibregl-ctrl-bottom-left:has\(> \.maplibregl-ctrl-attrib\) \{[^}]*\}/)?.[0] ?? ''
-    const clear = Number(rule.match(/right: calc\(var\(--map-fab-w, 0px\) \+ (\d+)px\);/)?.[1])
-    expect(clear).toBe(16 + CLEAR_PX - ATTRIB_MARGIN_PX)
-    expect(MAP_FAB_SLOT.split(/\s+/)).toContain('right-4')
-    expect(mapStageSource).toContain("'--map-fab-w': `${fabPx}px`")
+  it('lifts over the player', () => {
+    expect(rule('.credit-card')).toContain('margin-bottom: calc(8px + var(--map-credit-rise, 0px));')
+    expect(mapStageSource).toContain("'--map-credit-rise': ")
   })
 
-  // Three lines at 360px wide: the corner grows up over the map, never down
-  // behind the results, and the band cannot squeeze the line to clip it.
-  it('grows a tall credit line upward, whole', () => {
+  // The (i) is the corner's first member and the scale follows it, so a zoom
+  // that changes the scale's length leaves the (i) where it is. The library
+  // puts the credits ahead of the scale itself, so nothing reorders them.
+  it('stands the (i) first, at the inset, and the scale after it', () => {
+    expect(mapCss).toMatch(/\.maplibregl-ctrl-bottom-left > \.maplibregl-ctrl-attrib\.maplibregl-compact \{\s*margin-left: var\(--map-edge-inset\);\s*margin-right: 0;/)
+    expect(mapCss).toMatch(/\.maplibregl-ctrl-bottom-left > \.maplibregl-ctrl-scale \{\s*margin-left: 8px;/)
+    expect(mapCss).not.toMatch(/(^|\s)order: /)
+  })
+
+  // A card of 26px lines has nothing under it to show through them.
+  it('is solid', () => {
+    expect(rule('.credit-card')).toContain('background: var(--ui-panel);')
+  })
+})
+
+describe("the library's bottom corners", () => {
+  // A control taller than the band grows up over the map, never down behind
+  // the results, and the band cannot squeeze it.
+  it('grow a tall control upward, whole', () => {
     const corner = mapCss.match(/\.maplibregl-ctrl-bottom-left,\n\.maplibregl-ctrl-bottom-right \{[^}]*\}/)?.[0] ?? ''
     expect(corner).toMatch(/flex-direction: column-reverse;/)
     expect(corner).not.toMatch(/justify-content/)
@@ -4336,25 +4406,15 @@ describe('the scale bar', () => {
     for (const r of [...measure(dark), ...measure(light)]) expect(r).toBeGreaterThanOrEqual(4.5)
   })
 
-  // In a desk's credit line (record 0174) it stands on the line's floating
-  // surface instead, so it sheds the scrim and draws its ends in its ink in
-  // both themes. Measured 2026-10-20: the ink on the line's 95% fill over a
-  // white map and a black one, dark theme then light, for the label and the
-  // ends alike.
-  it('stands on the credit line\'s surface in a desk\'s corner, its ends in its ink', () => {
-    const corner = mapCss.match(/\n\.map-corner \.maplibregl-ctrl-scale \{[^}]*\}/)?.[0] ?? ''
-    expect(corner).toContain('background-color: transparent;')
-    expect(corner).toContain(`border-color: var(--ui-${ink});`)
-    // One line there: the credit line is its one ground.
-    expect(mapCss).toMatch(/\n\.map-corner \.maplibregl-ctrl-scale::after \{\s*content: none;\s*\}/)
-    // After the scale's own rule, which it ties on specificity.
-    expect(mapCss.indexOf(corner)).toBeGreaterThan(mapCss.indexOf(rule))
-    const floating = token(SURFACE_FLOATING, 'bg')
-    const measure = (hex: (name: string) => string) =>
-      ['#ffffff', '#000000'].map((map) => ratio(hex(ink), over(hex(floating), 0.95, map)))
-    expect(measure(dark)).toEqual([10.19, 12.16])
-    expect(measure(light)).toEqual([16.29, 14.64])
-    for (const r of [...measure(dark), ...measure(light)]) expect(r).toBeGreaterThanOrEqual(4.5)
+  // The width e2e/scaleBar.spec.ts measures every label at.
+  it('draws no wider than 120px', () => {
+    expect(SCALE_MAX_WIDTH_PX).toBe(120)
+  })
+
+  // The one drawing at both widths, at the map's bottom left (record 0445).
+  it('is drawn the same on a desk as on a phone', () => {
+    expect(mapCss).not.toMatch(/\.map-corner[^{]*\.maplibregl-ctrl-scale/)
+    expect(mapCss).not.toContain('text-shadow')
   })
 
   // The ruler's ends past the 3:1 a graphic owes on either map (#799): the
@@ -4558,13 +4618,18 @@ describe('the popup card', () => {
   // wears a 1px edge in the accent ink, which reads past 3:1 on the band in
   // both themes. Measured 2026-11-04.
   it("edges the card's button so it reads off the header band in both themes", () => {
-    const edge = `var(--ui-${token(CARD_ACTION, 'border')})`
-    const fill = `var(--ui-${token(CARD_ACTION, 'bg')})`
+    const edge = `var(--ui-${token(CARD_ACTION.add, 'border')})`
+    const fill = `var(--ui-${token(CARD_ACTION.add, 'bg')})`
     expect(edge).toBe('var(--ui-accent-ink)')
     expect(fill).toBe('var(--ui-accent)')
     expect(both(fill, HEADER_BAND_COLOR)).toEqual([2.72, 3.43])
     expect(both(edge, HEADER_BAND_COLOR)).toEqual([5.69, 4.85])
     for (const r of both(edge, HEADER_BAND_COLOR)) expect(r).toBeGreaterThanOrEqual(3)
+    // Remove's red owes the same two things (record 0444): its label on the
+    // fill, at rest and hovered, and its edge on the band.
+    for (const on of ['var(--ui-danger-fill)', 'var(--ui-danger-fill-hover)'])
+      for (const r of both('var(--ui-on-fill)', on)) expect(r).toBeGreaterThanOrEqual(4.5)
+    for (const r of both('var(--ui-danger)', HEADER_BAND_COLOR)) expect(r).toBeGreaterThanOrEqual(3)
   })
 
   // The × is a raised square (record 0257): its glyph owes 3:1 on its fill
@@ -4681,12 +4746,14 @@ describe('the results bar buttons', () => {
   })
 })
 
-describe('the phone draw bar', () => {
-  it('floats on the map at the column inset from both sides', () => {
+// The draw bar floats on the map at the chip row's width and takes none of
+// its own, so a desk's rows, as wide as their widest member, stay Legend to
+// Analyze wide (TJ, 2026-12-16; record 0455).
+describe('the draw bar', () => {
+  it('floats at the chip row\'s width and takes its presses back from the rows', () => {
     expect(DRAW_BAR).toContain(SURFACE_FLOATING)
-    expect(DRAW_BAR).toContain(MAP_EDGE.left)
-    expect(DRAW_BAR).toContain(MAP_EDGE.right)
-    expect(DRAW_BAR).toContain(LAYER.base)
+    expect(words(DRAW_BAR)).toEqual(expect.arrayContaining(['w-0', 'min-w-full', 'pointer-events-auto']))
+    expect(DRAW_BAR).not.toContain('absolute')
   })
 })
 
@@ -4714,17 +4781,18 @@ describe('the welcome dialog foot', () => {
 // One menu for every trigger at a desk (#714, record 0201): the Layers chip's
 // card made the general case.
 describe('the one menu', () => {
-  // A desk chip's menu stands 4px under it, closer than the chip row stands
-  // under the pill, or the card reads as a row of its own rather than its
-  // chip's menu (TJ, 2026-10-18). Every menu takes the same gap.
-  it("stands a menu closer under its trigger than the map's rows stand apart", () => {
+  // A desk chip's menu stands 6px under it, the one gap the map's buttons
+  // keep between their rows, between the chips and under every button, so
+  // the cluster reads as one even piece (TJ, 2026-12-16). Every menu takes it.
+  it("stands a menu under its trigger at the map's one gap", () => {
     const tokens = MAP_CHIP_MENU.split(' ')
     expect(tokens).toEqual(expect.arrayContaining(['absolute', 'left-0', 'top-full']))
     expect(tokens.filter((t) => /^rounded/.test(t))).toEqual([])
-    expect(CHIP_MENU_GAP_PX).toBe(4)
+    expect(CHIP_MENU_GAP_PX).toBe(6)
     expect(tokens).toContain(`mt-${CHIP_MENU_GAP_PX / 4}`)
-    const rowGapPx = Number(MAP_ROWS.stack.match(/(?:^|\s)gap-(\d+)/)![1]) * 4
-    expect(CHIP_MENU_GAP_PX).toBeLessThan(rowGapPx)
+    for (const recipe of [MAP_ROWS.stack, MAP_ROWS.lead, MAP_ROWS.chips, MAP_ROWS.chipColumn]) {
+      expect(recipe.split(/\s+/)).toContain(`gap-${CHIP_MENU_GAP_PX / 4}`)
+    }
   })
 
   // One card: the Layers menu's surface, whole corners, on the popover layer.
@@ -4800,7 +4868,7 @@ describe('the one menu', () => {
   it('keeps the trigger shapes and no more', () => {
     expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'lead', 'segment', 'square', 'tile'])
     expect(MENU_TRIGGER.tile).toBe(DESTINATION_ADD.tile)
-    expect(sizes(MENU_TRIGGER.chip)).toEqual([CONTROL_SIZE])
+    expect(sizes(MENU_TRIGGER.chip)).toEqual([CONTROL_SIZE, 'text-sm'])
     expect(MENU_TRIGGER.bar).toBe(ACTION_ITEM)
     expect(Object.keys(MENU_CHEVRON).sort()).toEqual(Object.keys(MENU_TRIGGER).sort())
   })
@@ -4812,7 +4880,7 @@ describe('the one menu', () => {
   // not the halves meet at one place (TJ, 2026-12-11); and beside it
   // the field keeps the whole placeholder, 134.9px in Inter at 12px
   // (measured 2026-12-11), which `min-w-34`'s 136px holds.
-  it("stands a desk's controls button at the pill's round end, and leaves the field its placeholder", () => {
+  it("stands the controls button at the pill's round end, and leaves the field its placeholder", () => {
     expect(words(MAP_PILL)).toContain('px-[15px]')
     expect(MAP_PILL).toContain('gap-2')
     // Lit, the button's fill is the whole pill's edge, unless the reader is
@@ -4820,23 +4888,48 @@ describe('the one menu', () => {
     expect(words(MAP_PILL)).toEqual(
       expect.arrayContaining(['after:border-edge', 'not-has-[input:focus]:has-aria-expanded:after:border-accent', 'has-[input:focus]:after:border-accent-ink']),
     )
+    // Seen at 32px and pressed at 38 under a finger, as the field beside it is.
+    expect(words(MENU_TRIGGER.lead)).toEqual(expect.arrayContaining(['relative', 'touch:before:absolute', 'touch:before:inset-x-0', 'touch:before:-inset-y-[3px]']))
     expect(words(MENU_TRIGGER.lead)).toEqual(
       expect.arrayContaining(['-ml-[15px]', 'self-stretch', 'rounded-l-full', 'min-w-0', 'pl-[13px]', 'pr-[18px]', CONTROL_SIZE]),
     )
     // No margin up or down: a zoomed border is not a zoomed margin.
     expect(MENU_TRIGGER.lead).not.toMatch(/(^|\s)-m[ytb]-/)
     expect(words(MAP_PILL_RULE.rest)).toContain('-ml-2')
-    expect(MENU_CHEVRON.lead).toBe('')
-    expect(MAP_PILL_ROOM).toBe('min-w-34')
+    // At the button's end, past whatever the words leave of its fixed width.
+    expect(words(MENU_CHEVRON.lead)).toEqual(['ml-auto', 'flex-shrink-0'])
+    expect(words(MAP_PILL_ROOM)).toEqual(['min-w-34', 'max-lg:min-w-40'])
     expect(34 * 4).toBeGreaterThanOrEqual(Math.ceil(134.9))
-    // Beside the magnifier the summary keeps 155px of the 392px pill: its
-    // 15px insets, the lead's own 38px past the words (13 + 16 + 6
-    // + 18 less the 15 it reaches back over), the rule, the 16px glyph and
-    // the gaps, and the field's room. `Dec 22–28 · UK Met Office`, 151.3px
-    // (measured 2026-12-11), fits; ARPEGE's and a year's windows cut.
-    const summaryPx = DESK_CARD_W_PX - 2 * 15 - 38 - 1 - 8 - (16 + 8) - 34 * 4
-    expect(summaryPx).toBe(155)
-    expect(summaryPx).toBeGreaterThanOrEqual(151.3)
+    // A phone's 14px, the same words a seventh wider.
+    expect(40 * 4).toBeGreaterThanOrEqual(Math.ceil((134.9 * 14) / 12))
+    // The button is one width whatever it says (TJ, 2026-12-16; record 0452):
+    // the pill less what the field needs beside it, which is the rule, two
+    // gaps round the 16px magnifier, the field's room and the pill's inset.
+    const beside = (room: number) => 1 + 8 + 16 + 8 + room + 15
+    const lead = Number(MAP_ROWS.stack.match(/\[--map-lead:(\d+)px\]/)![1])
+    expect(lead).toBe(DESK_CARD_W_PX - beside(34 * 4))
+    const phone = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(100cqw_-_(\d+)px\)\)\]/)!
+    expect(Number(phone[2])).toBe(2 * MAP_EDGE_INSET_PX + beside(40 * 4))
+    expect(words(MAP_ROWS.leadButton)).toEqual(['w-(--map-lead)', 'flex-shrink-0'])
+    // The chip row ends where the gap between Layers and Analyze is centred
+    // on the pill's 1px rule, which stands at the button's edge (TJ,
+    // 2026-12-16): half the rule past the edge, less half the gap.
+    const gap = stepPx(MAP_ROWS.chips, 'gap')
+    const shortBy = gap / 2 - 1 / 2
+    expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', '-ml-2']))
+    expect(MAP_ROWS.stack).toContain(`[--map-row:calc(var(--map-lead)_-_${shortBy}px)]`)
+    // Legend and Layers are half of that row each, less their gap, and
+    // Analyze with its count takes the rest of the pill's width, so it ends
+    // where the pill does (TJ, 2026-12-16).
+    expect(MAP_ROWS.stack).toContain(`[--map-chip:calc((var(--map-row)_-_${gap}px)/2)]`)
+    expect(words(MENU_TRIGGER.chip)).toEqual(expect.arrayContaining(['w-(--map-chip)', 'justify-center', 'max-lg:px-0']))
+    expect(MAP_ROWS.stack).toContain(`[--map-run:calc(${DESK_CARD_W_PX}px_-_var(--map-row)_-_${gap}px)]`)
+    expect(MAP_ROWS.stack).toContain(`max-lg:[--map-run:calc(100cqw_-_${2 * MAP_EDGE_INSET_PX}px_-_var(--map-row)_-_${gap}px)]`)
+    expect(words(ANALYZE_SPLIT.shell)).toContain('w-(--map-run)')
+    // A desk's run is 180.5px, room for `Analyzing…` and a two-digit count.
+    expect(DESK_CARD_W_PX - (lead - shortBy) - gap).toBe(180.5)
+    // At 360px a phone's half holds `Legend` at 14px, 48px, inside its edges.
+    expect((360 - Number(phone[2]) - shortBy - 6) / 2 - 2).toBeGreaterThanOrEqual(48)
     expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
     // Lit, the rule keeps its box, so the field never moves.
     expect(words(MAP_PILL_RULE.lit).filter((w) => w !== 'invisible')).toEqual(words(MAP_PILL_RULE.rest).filter((w) => w !== 'bg-edge'))
@@ -4978,13 +5071,14 @@ describe('the panel frame', () => {
   // One bar style on every dark surface, and the panel body reserves its
   // width so the column does not move when a section opens (#697).
   it('gives the panel body the shared bar and a stable gutter', () => {
-    expect(PANEL_BODY).toContain(SCROLL_BARS)
-    expect(PANEL_BODY).toContain('[scrollbar-gutter:stable]')
-    expect(PANEL_BODY).toContain(SCROLL_SHADOW.both)
-    // The shadows reach across exactly the body's padding to its edges.
-    expect(PANEL_BODY).toContain('px-4')
-    expect(PANEL_BODY).toContain('[--scroll-shadow-bleed:1rem]')
-    expect(controlPanelSource).toContain('PANEL_BODY')
+    for (const body of [CONTROLS_SHEET.body, DESK_CARD.body]) {
+      expect(body).toContain(SCROLL_BARS)
+      expect(body).toContain('[scrollbar-gutter:stable]')
+      expect(body).toContain(SCROLL_SHADOW.both)
+      // The shadows reach across exactly the body's padding to its edges.
+      expect(body).toContain('px-4')
+      expect(body).toContain('[--scroll-shadow-bleed:1rem]')
+    }
   })
 
   it('tells the browser which theme it is in, and draws the bar in the theme\'s own tokens', () => {
@@ -5064,21 +5158,22 @@ describe('the panel frame', () => {
     expect(card).toEqual(expect.arrayContaining(['relative', 'pointer-events-auto', 'bg-panel', ...words(CARD.frame)]))
     expect(words(CARD.frame)).toEqual(['ring-1', 'ring-edge', RADIUS.surface, ELEVATION.overlay])
     expect(card).not.toContain('border')
-    // Never taller than the map less one inset over and under it and the
-    // search row over it with its gap (PR 1048).
-    expect(card).toContain(`max-h-[calc(100cqh-${(2 * MAP_EDGE_INSET_PX + 32 + 4) / 16}rem)]`)
+    // Never taller than the map less one inset over and under it, the search
+    // row over it with its gap (PR 1048) and the scale and the (i) under it
+    // (record 0445), where the legend's card stops too.
+    expect(card).toContain(`max-h-[calc(100cqh-${(MAP_EDGE_INSET_PX + 32 + CHIP_MENU_GAP_PX) / 16}rem-${LEGEND_GAP_PX}px)]`)
     // No clip: a menu opened in it hangs past a short card's foot.
     expect(card.some((w) => w.startsWith('overflow'))).toBe(false)
     // Open, the chip row stands beside the card rather than under it.
     expect(DESK_CARD.stackOpen).toBe('lg:flex-row lg:items-start')
     // Shutting, the card leaves the column where it stood, under the 32px bar
-    // and the column's 4px, so the chip row lands under the bar while the
+    // and the column's 6px, so the chip row lands under the bar while the
     // card fades, gliding over the fade's own time (record 0412).
     expect(card).toEqual(
-      expect.arrayContaining(['data-[state=closing]:absolute', 'data-[state=closing]:top-9', 'data-[state=closing]:left-0']),
+      expect.arrayContaining(['data-[state=closing]:absolute', 'data-[state=closing]:top-9.5', 'data-[state=closing]:left-0']),
     )
-    expect(MAP_ROWS.lead.split(/\s+/)).toEqual(expect.arrayContaining(['relative', 'gap-1']))
-    expect(stepPx(MAP_ROWS.row, 'h') + stepPx(MAP_ROWS.lead, 'gap')).toBe(36)
+    expect(MAP_ROWS.lead.split(/\s+/)).toEqual(expect.arrayContaining(['relative', 'gap-1.5']))
+    expect(stepPx(MAP_ROWS.row, 'h') + stepPx(MAP_ROWS.lead, 'gap')).toBe(38)
     expect(MOTION.menu).toContain(`duration-${MENU_MS}`)
   })
 
@@ -5102,22 +5197,11 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.head)).toContain('px-4')
     // A map card's section heading wears the same row (record 0416).
     expect(words(CARD_SECTION.head)).toEqual(expect.arrayContaining(words(CARD_SECTION.row)))
-    expect(panelSectionSource).toContain('<h2 id={headingId} className={`${CARD_SECTION.bleed} ${CARD_SECTION.peer}`}>')
+    expect(panelSectionSource).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
     // The controls stand 12px under the band and 12px over the 8px to the
     // next band.
     expect(stepPx(CARD_SECTION.body, 'pt')).toBe(12)
     expect(stepPx(CARD_SECTION.body, 'pb')).toBe(12)
-    // A section's command (Clear all, TJ 2026-12-11) centred on the 36px row,
-    // 8px left of the 22px mark at its end, so it costs the section no line.
-    expect(CARD_SECTION.anchor).toBe('relative')
-    expect(CARD_SECTION.action).toContain('absolute right-7.5 top-4.5 -translate-y-1/2')
-    expect(words(CARD_SECTION.mark)).toContain('size-5.5')
-    expect(7.5 * 4 - 5.5 * 4).toBe(8)
-    expect(4.5 * 4 * 2).toBe(rowPx)
-    // On a phone the same command ends the heading's row, with the 10px the
-    // bare heading keeps under it.
-    expect(SECTION_HEAD_ROW).toContain('justify-between')
-    expect(SECTION_HEAD_ROW).toContain('mb-2.5')
     // The ring inside the row, where the scrolling body cannot clip it.
     expect(CARD_SECTION.head).toContain(FOCUS_RING_INSET)
     expect(CARD_SECTION.summary).toContain(TEXT.caption)
@@ -5131,7 +5215,7 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.summary)).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'truncate']))
     expect(panelSectionSource).toContain('aria-expanded={fold.open}')
     // The card's body is the panel's with the 8px between bands over and under.
-    expect(DESK_CARD.body).toBe(PANEL_BODY.replace(' py-4 ', ' py-2 '))
+    expect(CONTROLS_SHEET.body).toBe(`flex min-h-0 flex-col ${DESK_CARD.body.replace(' py-2 ', ' py-4 ')}`)
     expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.stack}`')
   })
 
@@ -5216,16 +5300,15 @@ describe('the panel frame', () => {
 
   // The Metrics rows pass WCAG 2.2 SC 2.5.8 by spacing (#687, record 0130):
   // a 16px label with 5px above and below, beside the 22px boxes, with the
-  // grid's row gap, is a 32px pitch on a fine pointer. Touch keeps TAP.row's
-  // 44px label and spends nothing more.
+  // grid's row gap, is a 32px pitch on a fine pointer. A phone's 24px label
+  // reaches the same pitch by the grid's gap (`tap targets`, above).
   it('sets the metric rows 32px apart on a fine pointer', () => {
     const LABEL_PX = 16 // text-xs line box; the 14px radio sits inside it
     const BOX_PX = 22 // FIELD_NUMERIC at py-0.5, measured 2026-10-13
     const margin = Number(METRIC_LABEL_PITCH.match(/(?:^|\s)my-\[(\d+)px\]/)![1])
-    const gapY = stepPx(METRICS_GRID, 'gap-y')
+    const gapY = Number(METRICS_GRID.match(/--metric-gap,([\d.]+)rem/)![1]) * 16
     const row = Math.max(LABEL_PX + 2 * margin, BOX_PX)
     expect(row + gapY).toBe(32)
-    expect(METRIC_LABEL_PITCH).toContain('touch:my-0')
     // A 24px circle centred on a 16px label reaches 4px past it: inside its
     // own 5px margin, so it meets no other row's target.
     expect((24 - LABEL_PX) / 2).toBeLessThanOrEqual(margin)
@@ -5233,14 +5316,16 @@ describe('the panel frame', () => {
 
   // The score's row carries an (i) whose press is 24px (record 0410): laid
   // out in the 16px label line it adds no height, so the score's row is as
-  // tall as every metric's row. Touch keeps it at the label's 32px.
+  // tall as every metric's row. On a phone the same pull lays its 32px press
+  // out in the label's 24.
   it('lays the score row (i) out in the label line', () => {
     const LABEL_PX = 16
     const press = Number(INFO_BUTTON.match(/(?:^|\s)h-(\d+)(?:\s|$)/)![1]) * 4
     const pull = Number(METRIC_INFO_IN_LINE.match(/(?:^|\s)-my-(\d+)(?:\s|$)/)![1]) * 4
     expect(press - 2 * pull).toBe(LABEL_PX)
-    expect(METRIC_INFO_IN_LINE).toContain('touch:my-0')
+    expect(METRIC_INFO_IN_LINE).not.toContain('touch:')
     expect(INFO_BUTTON).toContain('touch:h-8')
+    expect(32 - 2 * pull).toBe(24)
   })
 })
 
@@ -5297,7 +5382,7 @@ describe('the coordinates box', () => {
     }
     expect(words(COORD_BOX.gutter)).toContain(STYLES.FIGURES)
     expect(stepPx(COORD_BOX.gutter, 'pt')).toBe(stepPx(COORD_BOX.area, 'p'))
-    expect(words(COORD_BOX.area)).toEqual(expect.arrayContaining(['whitespace-pre', 'overflow-x-auto', 'resize-y']))
+    expect(words(COORD_BOX.area)).toEqual(expect.arrayContaining(['whitespace-pre', 'overflow-x-auto', 'resize-none']))
     expect(source).toContain('wrap="off"')
     // The grid row is the textarea's height alone, which the gutter fills.
     expect(words(COORD_BOX.gutter)).toEqual(expect.arrayContaining(['h-0', 'min-h-full', 'overflow-hidden', 'select-none']))
@@ -5410,7 +5495,7 @@ describe('the chart card', () => {
     expect(token(CARD_SECTION.name, 'text')).toBe('ink-strong')
     expect(token(CARD_SECTION.summary, 'text')).toBe('ink-soft')
     expect(token(CARD_SECTION.mark, 'text')).toBe('ink-strong')
-    expect(token(DESTINATION_FIELD.clear, 'text')).toBe('accent-ink')
+    expect(token(STYLES.DESTINATION_PART.clear, 'text')).toBe('accent-ink')
     const on = (ink: string) => [ratio(dark(ink), dark('heading-band')), ratio(light(ink), light('heading-band'))]
     expect([on('ink-strong'), on('ink-soft'), on('accent-ink')]).toEqual([
       [12.39, 12.88],
@@ -5423,19 +5508,16 @@ describe('the chart card', () => {
   // Under a pointer the row takes a 12% tint of the lift, over the text as
   // well as the band (record 0420). The summary's soft ink would read under
   // 4.5:1 there, so it steps to the ink, on the controls card by its group
-  // and on a map card through `map.css`. `Clear all` stands over the tint,
-  // and steps to the accent's brighter ink.
+  // and on a map card through `map.css`.
   it('keeps every ink on a hovered section heading above AA in both themes', () => {
     expect(words(CARD_SECTION.summary)).toContain('group-hover/head:text-ink')
     expect(words(CARD_SECTION.names)).toContain('group-hover/head:text-ink')
     expect(words(CARD_SECTION.head)).toContain('group/head')
-    expect(words(CARD_SECTION.action)).toContain('peer-hover/head:[&_button]:text-accent-ink-hover')
     expect(mapCss).toMatch(/\[data-section-head\]:has\(\[data-card-fold\]:hover\) \{\s*--ui-ink-soft: var\(--ui-ink\);/)
     for (const of of [dark, light]) {
       const tint = (under: string) => over(of('lift'), 0.12, under)
       const ground = tint(of('heading-band'))
       for (const ink of ['ink-strong', 'ink']) expect(ratio(tint(of(ink)), ground)).toBeGreaterThanOrEqual(4.5)
-      expect(ratio(of('accent-ink-hover'), ground)).toBeGreaterThanOrEqual(4.5)
     }
   })
 
@@ -5540,7 +5622,7 @@ describe('the light theme', () => {
 
   // Every text role on every surface it lands on, past 4.5:1.
   it('keeps every text role at 4.5:1 or better on every surface', () => {
-    const roles = [TEXT.appTitle, TEXT.control, TEXT.section, TEXT.caption, PROSE.body, LINK, CAPTION_LIFTED]
+    const roles = [TEXT.appTitle, TEXT.control, CARD_SECTION.name, TEXT.caption, PROSE.body, LINK, CAPTION_LIFTED]
     const lowest: Record<string, number> = {}
     for (const recipe of roles) {
       const ink = hex(recipe, 'text')
@@ -5688,7 +5770,7 @@ describe('the browsing menu', () => {
     const read = [
       MENU_BROWSE.heading,
       MENU_BROWSE.region,
-      MENU_BROWSE.pick,
+      MENU_BROWSE.tick,
       MENU_BROWSE.count,
       MENU_BROWSE.description,
       MENU_BROWSE.empty,
@@ -5718,7 +5800,7 @@ describe('the browsing menu', () => {
   // A count stands inside a row that is pressed, so it keeps the 12px floor
   // (record 0131).
   it('sets nothing a press lands on under the control size', () => {
-    for (const recipe of [MENU_BROWSE.region, MENU_BROWSE.pick, MENU_BROWSE.count]) {
+    for (const recipe of [MENU_BROWSE.region, MENU_BROWSE.tick, MENU_BROWSE.count]) {
       expect(sizes(recipe), recipe).toEqual(sizes(TEXT.control))
     }
     expect(MENU_BROWSE.count).toMatch(/\btabular-nums\b/)
@@ -5743,12 +5825,17 @@ describe('the browsing menu', () => {
     expect(ratio(light(token(MENU.description, 'text')), light('menu'))).toBe(8.91)
   })
 
-  // The search box is the panel's field at a 5px inset, the 6px of a button
-  // less the field's border, so it stands 28px at a desk and 32 on touch.
-  it('stands the search box as tall as a button', () => {
-    expect(MENU_BROWSE.input.startsWith(`${FIELD} `)).toBe(true)
+  // The search box is a field's frame round the magnifier and the field, the
+  // field at a 5px inset, the 6px of a button less the frame's border, so it
+  // stands 28px at a desk and 32 on touch, and the frame lights while the
+  // field has the keyboard, as the phone's does (record 0458).
+  it('stands the search box as tall as a button, its frame lit from the field', () => {
+    for (const part of [...FIELD.split(' ').filter((t) => !t.startsWith('focus:') && !t.startsWith('placeholder')), 'has-[input[type=text]:focus]:border-mark']) {
+      expect(MENU_BROWSE.field.split(' '), part).toContain(part)
+    }
     const inset = (recipe: string) => recipe.match(/(?:^|\s)py-\[(\d+)px\]/)![1]
     expect(inset(MENU_BROWSE.input)).toBe('5')
+    expect(MENU_BROWSE.input).toContain('focus:outline-none')
   })
 
   // A description starts under its row's name: past the star's glyph and the

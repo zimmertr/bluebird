@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BASE_LAYERS, type BaseLayer, DEFAULT_BASE_OPACITY, clampOpacity } from '../utils/baseMapOpacity'
+import { OPACITY_LAYERS, type OpacityLayer, DEFAULT_LAYER_OPACITY, clampOpacity } from '../utils/layerOpacity'
 import type { ShareableState } from '../utils/urlState'
 import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
 
 /**
  * The map's overlay switches (#121, #246, #446, #550, #799), the forecast
- * player's and the 3D terrain's, and the four base-map layers' opacity levels.
+ * player's and the 3D terrain's, and the opacity levels of the layers that have
+ * a slider (`utils/layerOpacity.ts`).
  *
  * None of them is a knob: each changes what is drawn over the map and nothing
  * about what was asked for, so no ranking moves and `commitNeeded` does not
  * know they exist. Every switch but the player's rides the URL, so a shared
- * link reproduces the picture. The player's switch and the four opacity
+ * link reproduces the picture. The player's switch and the opacity
  * levels are this browser's habits and live in its storage, never in a link
  * (#864): the player's default is the device's, and how faded a layer draws
  * is taste, like the theme. Their own hook because the map, the Layers
@@ -25,7 +26,7 @@ import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
 export function useMapOverlays(
   restored: Partial<ShareableState> | null,
   isDesktop: boolean,
-  stored: Pick<ViewPrefs, 'showPlayer' | 'baseOpacity'>,
+  stored: Pick<ViewPrefs, 'showPlayer' | 'layerOpacity'>,
 ) {
   // Live, not part of the analyze request. Toggling queries NIFC for the
   // current viewport.
@@ -45,6 +46,10 @@ export function useMapOverlays(
   // radar it is the browser that fetches them, and like the radar it draws
   // nothing the ranking ever reads.
   const [showSnow, setShowSnow] = useState(() => restored?.showSnow ?? false)
+  // The cloud deck on the ground (record 0435), drawn from the report's own
+  // forecasts, so it asks nothing of Open-Meteo; what it fetches is the
+  // ground's height, from the terrain's host.
+  const [showCloud, setShowCloud] = useState(() => restored?.showCloud ?? false)
   // The forecast grid (#246), with one difference worth naming: this toggle is
   // a spend boundary. Turning it on fetches a lattice of forecasts over the
   // analyzed field, and leaving it on is standing consent for the next
@@ -60,15 +65,15 @@ export function useMapOverlays(
   // bands, painted in the browser from the relief's own elevation.
   const [showSlope, setShowSlope] = useState(() => restored?.showSlope ?? false)
   const [showSatellite, setShowSatellite] = useState(() => restored?.showSatellite ?? false)
-  // The four Base map rows' opacity sliders (record 0250), 0 to 100, each
+  // The rows' opacity sliders (records 0250 and 0446), 0 to 100, each
   // kept while its row is off so switching it back on brings the level back.
   // Presentation like the switches: no fetch follows a level, and the
   // ranking never reads one. Opened on what this browser kept (#864).
-  const [baseOpacity, setBaseOpacityAll] = useState(() => stored.baseOpacity ?? DEFAULT_BASE_OPACITY)
-  // One stable setter for the four, so the menu's rows can share it.
-  const setBaseOpacity = useCallback(
-    (layer: BaseLayer, level: number) =>
-      setBaseOpacityAll((all) => {
+  const [layerOpacity, setLayerOpacityAll] = useState(() => stored.layerOpacity ?? DEFAULT_LAYER_OPACITY)
+  // One stable setter for them all, so the menu's rows can share it.
+  const setLayerOpacity = useCallback(
+    (layer: OpacityLayer, level: number) =>
+      setLayerOpacityAll((all) => {
         const next = clampOpacity(level)
         return all[layer] === next ? all : { ...all, [layer]: next }
       }),
@@ -96,9 +101,9 @@ export function useMapOverlays(
   // dropped from storage rather than stored, and levels all at their start
   // are no answer either, so a browser that never touched a slider keeps none.
   useEffect(() => {
-    const moved = BASE_LAYERS.some((layer) => baseOpacity[layer] !== DEFAULT_BASE_OPACITY[layer])
-    writeViewPrefs({ showPlayer, baseOpacity: moved ? baseOpacity : null })
-  }, [showPlayer, baseOpacity])
+    const moved = OPACITY_LAYERS.some((layer) => layerOpacity[layer] !== DEFAULT_LAYER_OPACITY[layer])
+    writeViewPrefs({ showPlayer, layerOpacity: moved ? layerOpacity : null })
+  }, [showPlayer, layerOpacity])
 
   return {
     showWildfires,
@@ -113,6 +118,8 @@ export function useMapOverlays(
     setShowSmoke,
     showSnow,
     setShowSnow,
+    showCloud,
+    setShowCloud,
     showGrid,
     setShowGrid,
     showContours,
@@ -123,8 +130,8 @@ export function useMapOverlays(
     setShowSlope,
     showSatellite,
     setShowSatellite,
-    baseOpacity,
-    setBaseOpacity,
+    layerOpacity,
+    setLayerOpacity,
     showFireActivity,
     setShowFireActivity,
     showTerrain,

@@ -1,6 +1,9 @@
 {
   "version": 8,
   "name": "e2e-blank",
-  "sources": {},
-  "layers": [{ "id": "background", "type": "background", "paint": { "background-color": "#e8ecef" } }]
+  "sources": { "planet": { "type": "vector", "url": "https://tiles.openfreemap.org/planet" } },
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#e8ecef" } },
+    { "id": "credited", "type": "line", "source": "planet", "source-layer": "none" }
+  ]
 }

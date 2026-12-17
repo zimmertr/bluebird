@@ -289,3 +289,10 @@ export function byScore(a: DestinationResult, b: DestinationResult): number {
   if (av !== bv) return bv - av
   return (a.score_raw_lost ?? 0) - (b.score_raw_lost ?? 0)
 }
+
+/** `byScore` in either direction (record 0440): a row with no score is last in both. */
+export function scoreComparator(desc: boolean): (a: DestinationResult, b: DestinationResult) => number {
+  if (desc) return byScore
+  const scored = (r: DestinationResult) => (r.score_exact ?? r.score) != null
+  return (a, b) => (scored(a) && scored(b) ? byScore(b, a) : byScore(a, b))
+}

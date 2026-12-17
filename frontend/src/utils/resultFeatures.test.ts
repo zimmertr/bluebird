@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { NO_VALUE, fillColor, resultsFeatureCollection, windArrowsShowing } from './resultFeatures'
+import { NO_VALUE, fillColor, resultsFeatureCollection, snowRankCredited, windArrowsShowing } from './resultFeatures'
 import { SCORE_SCALE, colorOnScale, markerColor } from './colors'
 import type { DestinationResult } from '../types'
 import { resultRow, series } from '../testSupport/fixtures'
@@ -201,6 +201,16 @@ describe('fillColor under a snowfall ranking', () => {
 
   it('takes the no-value fill for an hour the model left blank', () => {
     expect(fillColor(snowy, 'snowfall_total_in', 2)).toBe(NO_VALUE)
+  })
+})
+
+// NOHRSC is credited while its snow depth colours the markers (record 0453).
+describe('snowRankCredited', () => {
+  it('credits a snow depth ranking with rows, and nothing else', () => {
+    expect(snowRankCredited('snow_depth_max_in', false, 3)).toBe(true)
+    expect(snowRankCredited('snow_depth_max_in', false, 0)).toBe(false)
+    expect(snowRankCredited('snow_depth_max_in', true, 3)).toBe(false)
+    expect(snowRankCredited('precip_total_in', false, 3)).toBe(false)
   })
 })
 

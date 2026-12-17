@@ -12,7 +12,7 @@ import { FALLBACK_WINDOW_LIMITS } from '../utils/forecastWindow'
 import { DEFAULT_LIMIT } from '../utils/urlState'
 import { forecastModel, place, refusalPanel } from '../testSupport/fixtures'
 import { render } from '../testSupport/render'
-import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_MARK, PANEL_BODY, PANEL_SECTIONS } from '../styles'
+import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, MESSAGE_MARK } from '../styles'
 import type { ActionWord } from '../utils/analysis/analyzeGate'
 
 // The panel's contract with its reader (record 0377): Analyze, which stands
@@ -92,20 +92,14 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
   return {
     areas: [],
     areaNames: [],
-    editingArea: null,
-    draftName: '',
-    onDraftNameChange: noop,
     areaKm2s: [],
     drawing: false,
-    drawPointCount: 0,
     onStartArea: noop,
     onEditArea: noop,
     onRemoveArea: noop,
-    onFinishDrawing: noop,
-    onCancelDrawing: noop,
-    areaCount: 0,
     draftAreaKm2: null,
     onPointAtMapPois: noop,
+    onFocusSearch: noop,
     destinationTypes: ['peak'],
     setDestinationTypes: noop,
     includeUnnamedPeaks: false,
@@ -122,7 +116,7 @@ function destinations(over: Partial<DestinationsInputs> = {}): DestinationsInput
 }
 
 // The members of an override that are the section's rather than the panel's.
-const DESTINATION_KEYS = ['drawing', 'drawPointCount', 'areaCount', 'destinationTypes', 'customCsv', 'places'] as const
+const DESTINATION_KEYS = ['drawing', 'destinationTypes', 'customCsv', 'places'] as const
 function pick<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Partial<Pick<T, K>> {
   return Object.fromEntries(keys.filter((k) => k in from).map((k) => [k, from[k]])) as Partial<Pick<T, K>>
 }
@@ -162,7 +156,6 @@ function props(over: Over = {}): Props {
     capabilitiesSettled: false,
     onAutoAnalyze: noop,
     maxLimit: 1500,
-    maxAreaKm2: 100_000,
     archiveDays: 365,
     aqiForecastDays: 5,
     charted: ['precip'],
@@ -172,8 +165,7 @@ function props(over: Over = {}): Props {
 }
 
 // The panel under the hook that feeds it, and a desk's Analyze beside it on
-// the map, wired as App and the map's rows wire them. A phone's Analyze is the
-// map's foot, which is not this suite's.
+// the map, wired as App and the map's rows wire them.
 function Panel(over: Over) {
   const messages = usePanelMessages(state(over))
   return (
@@ -181,7 +173,6 @@ function Panel(over: Over) {
       <ControlPanel {...props(over)} messages={messages} />
       {!over.phone && (
         <AnalyzeSplit
-          size="chip"
           analyzeEnabled={messages.analyzeEnabled}
           word={over.actionWord ?? 'Analyze'}
           onAnalyze={over.onAnalyze ?? (() => {})}
@@ -195,7 +186,7 @@ function Panel(over: Over) {
 const analyze = () => screen.getByRole('button', { name: /^(Analyze|Analyzing…|Try again)$/ }) as HTMLButtonElement
 // The word the run half shows: the others stand in its cell hidden, keeping
 // its width, so `textContent` would read all three.
-const word = () => analyze().querySelector('span > span:not([aria-hidden])')!.textContent
+const word = () => analyze().textContent
 const badge = () => screen.getByRole('button', { name: /^\d+ messages?$/ })
 const noBadge = () => expect(screen.queryByRole('button', { name: /messages?$/ })).toBeNull()
 const list = () => screen.getByRole('group', { name: 'Messages' })
@@ -453,18 +444,25 @@ describe('the messages', () => {
   })
 })
 
-// On a phone the body is the Controls sheet's scroller (#696; record 0141),
-// which takes the home indicator band at its end (record 0152): the Terms
-// line is its last content, and Analyze with its count is the map's (record
-// 0135, record 0377), so the sheet draws neither.
+// On a phone each section is a tab's panel with a scroll of its own (record
+// 0427), over one foot that stays in view; Analyze with its count is the map's
+// (record 0135, record 0377), so the sheet draws neither.
 describe('the body on a phone', () => {
-  it('pads its scrolling end for the home indicator, and only on a phone', () => {
-    const { unmount } = render(<Panel phone />)
-    const body = screen.getByRole('link', { name: 'Terms' }).closest<HTMLElement>('[class*="overflow-y-auto"]')
-    expect(body?.className).toBe(`${PANEL_BODY} ${PANEL_SECTIONS} ${CONTROLS_SHEET.body}`)
-    expect(body?.lastElementChild?.contains(screen.getByRole('link', { name: 'Terms' }))).toBe(true)
+  it('draws the section whose tab is up, the others mounted behind it, over a foot that does not scroll', () => {
+    const { rerender } = render(<Panel phone tab="forecast" />)
+    const panel = screen.getByRole('tabpanel')
+    expect(panel.getAttribute('aria-label')).toBe('Forecast')
+    expect(panel.className).toBe(`${CONTROLS_SHEET.body} ${CONTROLS_SHEET.dense}`)
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(3)
+    const terms = screen.getByRole('link', { name: 'Terms' })
+    expect(terms.closest('[class*="overflow-y-auto"]')).toBeNull()
     expect(screen.queryByRole('button', { name: /^(Analyze|\d+ messages?)$/ })).toBeNull()
-    unmount()
+    rerender(<Panel phone tab="metrics" />)
+    expect(screen.getByRole('tabpanel').getAttribute('aria-label')).toBe('Metrics')
+    expect(screen.getByRole('tabpanel').className).toContain(CONTROLS_SHEET.dense)
+    rerender(<Panel phone tab="destinations" />)
+    expect(screen.getByRole('tabpanel').className).toBe(CONTROLS_SHEET.body)
+    expect(screen.getByRole('link', { name: 'Terms' })).toBe(terms)
   })
 })
 
@@ -506,7 +504,7 @@ describe('in a desk\'s card', () => {
     )
     // The results title's words without the count (PR 1048).
     expect(head('metrics').getAttribute('aria-expanded')).toBe('false')
-    expect(head('metrics').textContent).toBe(`Metrics: ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, false)}`)
+    expect(head('metrics').textContent).toBe(`Metrics: ${rankingTitle(DEFAULT_FAMILY_KEY.precip, false, 'window')}`)
     // Collapsed, a section's controls stay mounted, so a field keeps its text.
     expect(bodyOf('metrics').className.split(' ')).toEqual(expect.arrayContaining([CARD_SECTION.shut, CARD_SECTION.unseen]))
   })
@@ -548,11 +546,10 @@ describe('in a desk\'s card', () => {
     expect(onAutoAnalyze).toHaveBeenCalledExactlyOnceWith('run')
   })
 
-  // With no card (a phone's sheet), a section is its heading and its
-  // controls, as it always was.
-  it('draws plain headings where there is no card', () => {
+  // With no card (a phone's sheet), the tabs carry the names.
+  it('draws no headings where there is no card', () => {
     render(<Panel phone />)
     expect(head('destinations')).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Forecast' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Forecast' })).toBeNull()
   })
 })

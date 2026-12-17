@@ -1,11 +1,13 @@
-import { Fragment, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useContext, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import type { PopoverBox } from '../utils/listbox'
-import { matchesSearch, nextActiveIndex, optionDomId, pointerMoved } from '../utils/listbox'
+import { nextActiveIndex, optionDomId, pointerMoved } from '../utils/listbox'
 import { usePopover } from '../hooks/usePopover'
-import { MENU, MENU_BROWSE, MENU_CHEVRON, MENU_TRIGGER, SR_ONLY } from '../styles'
+import { MENU, MENU_CHEVRON, MENU_TRIGGER, SR_ONLY } from '../styles'
 import BottomSheet from './BottomSheet'
-import { IconChevron, IconFold, IconInfo, IconStar } from './icons'
+import BrowseList, { type BrowseRows } from './BrowseList'
+import SheetPage, { SheetPagesContext } from './SheetPage'
+import { IconChevron } from './icons'
 
 /**
  * One menu for every control that opens one at a desk (#714; record 0201):
@@ -32,7 +34,18 @@ interface Props {
    * closed by the sheet's own ways out. A caller with a sheet hands its
    * popover hook a closed menu, so `box` is null.
    */
-  sheet?: { heading: string; onClose: () => void; tourAnchor?: string }
+  sheet?: {
+    heading: string
+    onClose: () => void
+    tourAnchor?: string
+    /**
+     * A sheet of its own even inside the Controls sheet, for a menu that also
+     * opens where no sheet stands, so it is one sheet wherever it opens: the
+     * score's explanation, from Metrics and from a marker card (TJ,
+     * 2026-12-16; record 0457).
+     */
+    alone?: boolean
+  }
   children: ReactNode
 }
 
@@ -51,13 +64,22 @@ interface Props {
  * linter's `style-own-menu` check fails a second `position: 'fixed'` or a
  * second copy of the card anywhere under `components/`.
  *
- * On a phone every field menu, the model list, the calendar, the chart's
- * metric and the aggregates, stands in a bottom sheet instead (`sheet`), as
- * every phone menu does (records 0136 and 0252). The choice is made here
+ * On a phone every field menu stands in a bottom sheet instead (`sheet`), as
+ * every phone menu does (records 0136 and 0252), and one opened from inside
+ * the Controls sheet, the model list or an aggregate, is a page of that sheet
+ * rather than a second one over it (`SheetPage`, record 0450). The choice is made here
  * rather than at each caller so that the rows are written once, inside the
  * one menu, for both.
  */
 export default function Menu({ box, popoverRef, closing, sheet, children }: Props) {
+  const pages = useContext(SheetPagesContext)
+  if (sheet && pages && !sheet.alone) {
+    return (
+      <SheetPage pages={pages} heading={sheet.heading} onBack={sheet.onClose}>
+        {children}
+      </SheetPage>
+    )
+  }
   // The rows as one block of the sheet, so its rules fall around the menu
   // rather than between the menu's own parts, which keep their dividers. Set
   // off the screen's bottom edge by the sheet's side inset, where a row of a
@@ -103,7 +125,8 @@ interface MenuButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   open: boolean
   /**
    * Whether it carries the chevron. A phone's chip and bar button do not,
-   * because their sheet rises from below (record 0174).
+   * because their sheet rises from below (record 0174). Inside a phone's
+   * Controls sheet it points right, at the page a press opens (record 0450).
    */
   chevron?: boolean
   /** The chevron's place where a field's is not the middle of its box: the calendar's first line. */
@@ -122,6 +145,8 @@ interface MenuButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
  * (`style-menu-trigger`).
  */
 export function MenuButton({ shape, open, chevron = true, chevronClassName, className, children, ref, ...rest }: MenuButtonProps) {
+  const pages = useContext(SheetPagesContext)
+  const place = chevronClassName ?? MENU_CHEVRON[shape]
   return (
     <button
       ref={ref}
@@ -131,7 +156,7 @@ export function MenuButton({ shape, open, chevron = true, chevronClassName, clas
       className={`${MENU_TRIGGER[shape]}${className ? ` ${className}` : ''}`}
     >
       {children}
-      {chevron && <IconChevron up={open} className={chevronClassName ?? MENU_CHEVRON[shape]} />}
+      {chevron && <IconChevron up={!pages && open} className={pages ? `${place} -rotate-90` : place} />}
     </button>
   )
 }
@@ -298,128 +323,33 @@ export function MenuSelect<V extends string>({
   )
 }
 
-/** One row of a `MenuBrowse`: a thing to pick, with what a reader needs to choose it. */
-export interface BrowseItem {
-  id: string
-  name: string
-  /** A sentence or two saying what it is. */
-  description: string
-  /** The name of the group it stands under. */
-  group: string
-  /** How many things it holds, at the end of its row. */
-  count: number
-}
-
-/** A heading of a `MenuBrowse`, in the menu's order. */
-export interface BrowseGroup {
-  name: string
-  /** Words a search also finds the group's rows by, which the heading does not say. */
-  words: readonly string[]
-  /** The group whose heading this one opens under (#892). A group with none stands at the top. */
-  parent?: string
-}
-
-interface MenuBrowseProps {
-  /** What the choice is called: the field's accessible name (unless `labelledBy` gives one), the dialog's, and a phone sheet's heading. */
-  label: string
-  /** What the field reads while `value` names nothing. Unless it is the label, it joins the field's accessible name after the label, as a pick does, because a name must hold the words a control shows (WCAG 2.5.3; record 0288). */
-  placeholder: string
-  /**
-   * The id of a visible heading that names the field (record 0288). When
-   * given, the field is named by that heading and then the words it shows,
-   * and `label` names only the dialog and a phone sheet's heading, so a
-   * screen reader hears nothing the screen does not show.
-   */
-  labelledBy?: string
-  /** The picked row's id, or anything else for none. */
-  value: string
-  items: readonly BrowseItem[]
-  groups: readonly BrowseGroup[]
-  onChange: (value: string) => void
-  /** The starred rows' ids, in the order the Starred group shows them. */
-  starred: readonly string[]
-  onToggleStar: (id: string) => void
-  /** The field's width and insets, from the role its call site already wore. */
-  className: string
+interface MenuBrowseProps extends BrowseRows {
+  /** What the trigger shows: a glyph and a word. `label` names it, and holds that word (WCAG 2.5.3). */
+  face: ReactNode
+  /** Each list ticked while it is added; a tick adds it and an untick takes it away, so the menu stays open over several (record 0458). */
+  ticked: ComponentProps<typeof BrowseList>['ticked']
   /** An element whose width the card takes: its descriptions wrap, so its rows have no width of their own. */
   widthRef: React.RefObject<HTMLElement | null>
-  /** A phone: the menu opens in a bottom sheet headed by `label` (record 0252). */
+  /** A phone: the lists open as a page of the Controls sheet headed `Lists`, as the model list does (record 0450). */
   sheet?: boolean
-  /**
-   * What the trigger shows in place of a field holding the pick: the
-   * Destinations section's `Search by list` (record 0355), a tile that adds a
-   * list rather than a field that holds one. It names the trigger, which
-   * wears the `tile` shape and no chevron.
-   */
-  face?: ReactNode
 }
 
-// The words on the menu itself, approved on 2026-11-05 (#848).
-const SEARCH_PLACEHOLDER = 'Search lists'
-const STARRED_HEADING = 'Starred'
-const NOTHING_FOUND = 'Nothing found.'
-
-// Every row a press picks or opens wears `data-browse-item`, and the arrow
-// keys walk them in the order the card shows them.
-const BROWSE_ITEMS = '[data-browse-item]'
-
 /**
- * A choice of one row from dozens, as the one menu (#848, record 0281): the
- * Search by list menu's. `MenuSelect` is a short list a reader scans; this
- * is one they search and browse. A search box on top, the starred rows under
- * `Starred` once there are any, then each group as a heading that opens in
- * place. A group can stand
- * inside another (#892): a continent opens to its countries and a country to
- * its regions, each level set in by `MENU_BROWSE.nest`, with its own rows
- * after the groups it holds. Any number of groups stand open at once, so a
- * reader can hold North and South America side by side: a heading's press
- * opens or shuts it alone, and shutting one shuts the groups inside it too,
- * so it opens again one level deep. A heading's
- * count is every row under it, and a group with no row under it is not shown.
- *
- * Every row ends in its count. A row's star keeps it under Starred, and its
- * info button opens its description under it, one at a time. While something
- * is typed, the matches stand in for all of that, under their groups'
- * headings, each with its description under it and no info button: a reader
- * who is searching is comparing.
- *
- * Buttons in groups rather than a listbox, because a listbox holds options
- * and nothing else, and each row here carries two controls beside the pick.
- * So the keyboard goes into the search box, Tab walks every control, and the
- * arrow keys walk the rows a press picks or opens, Home and End their ends.
- * The picked row is `aria-current`. The card closes on a pick and never on a
- * star or an info press.
- *
- * It opens on the picked row's group and the groups above it, or on the only
- * top group when there is one (a lone heading over rows the reader would
- * otherwise open every time), else with every group shut. A phone gets the same rows in a sheet, where the keyboard stays down
- * until the reader taps the search box, so the list is not covered as it
- * opens.
+ * The ready-made lists (`BrowseList`, record 0281) as the one menu: what the
+ * Destinations section's List button opens at a desk. `MenuSelect` is a short
+ * list a reader scans; this is one they search and browse. The keyboard goes
+ * into the search box. A tick adds a list and the card stays, so several go
+ * in at once; Escape, a press outside or the button shut it. A phone opens the
+ * same list as a page of its Controls sheet (record 0451), the same rows
+ * ticked the same way (TJ, 2026-12-16; record 0458).
  */
-export function MenuBrowse({
-  label,
-  placeholder,
-  labelledBy,
-  value,
-  items,
-  groups,
-  onChange,
-  starred,
-  onToggleStar,
-  className,
-  widthRef,
-  sheet = false,
-  face,
-}: MenuBrowseProps) {
+export function MenuBrowse({ label, face, ticked, widthRef, sheet = false, ...rows }: MenuBrowseProps) {
   const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  // Every open group by name. A group inside a shut one stays out of it.
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
-  const [described, setDescribed] = useState<string | null>(null)
+  // A new list for each opening, so it forgets the last one's search and groups.
+  const [openings, setOpenings] = useState(0)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const bodyRef = useRef<HTMLDivElement>(null)
-  // Closed to the hook on a phone, whose sheet places and dismisses itself.
+  // Closed to the hook on a phone, whose page places and dismisses itself.
   const { popoverRef, box, closing } = usePopover({
     open: open && !sheet,
     onOpenChange: setOpen,
@@ -427,195 +357,19 @@ export function MenuBrowse({
     initialFocusRef: inputRef,
     widthRef,
   })
-  const baseId = useId()
-  const nameId = useId()
-  const valueId = useId()
-
-  const picked = items.find((item) => item.id === value)
-  const rowsOf = (name: string) => items.filter((item) => item.group === name)
-  // Every row under a heading, its own and those of the groups inside it.
-  const rowsUnder = (name: string): number =>
-    rowsOf(name).length +
-    groups.filter((group) => group.parent === name).reduce((sum, group) => sum + rowsUnder(group.name), 0)
-  const kidsOf = (name: string | undefined) =>
-    groups.filter((group) => group.parent === name && rowsUnder(group.name) > 0)
-  // A group and the groups above it, outermost first.
-  const lineage = (name: string): BrowseGroup[] => {
-    const group = groups.find((each) => each.name === name)
-    if (!group) return []
-    return group.parent === undefined ? [group] : [...lineage(group.parent), group]
-  }
-  // A group and every group inside it, at any depth.
-  const nested = (name: string): string[] => [
-    name,
-    ...groups.filter((group) => group.parent === name).flatMap((group) => nested(group.name)),
-  ]
-  function toggle(name: string) {
-    setOpened((now) => {
-      const next = new Set(now)
-      if (now.has(name)) for (const each of nested(name)) next.delete(each)
-      else next.add(name)
-      return next
-    })
-  }
-  const fieldText = picked ? picked.name : placeholder
-  const showsPlaceholder = !picked
-
   function openMenu() {
-    setQuery('')
-    setDescribed(null)
-    const top = kidsOf(undefined)
-    setOpened(
-      new Set(
-        picked ? lineage(picked.group).map((group) => group.name) : top.length === 1 ? [top[0].name] : [],
-      ),
-    )
+    setOpenings((n) => n + 1)
     setOpen(true)
   }
-
-  function pick(next: string) {
-    setOpen(false)
-    if (next !== value) onChange(next)
-  }
-
-  // The arrow keys walk the rows a press picks or opens; Up from the first
-  // goes back to the search box, where Down came from.
-  function onBodyKeyDown(e: React.KeyboardEvent) {
-    const rows = [...(bodyRef.current?.querySelectorAll<HTMLElement>(BROWSE_ITEMS) ?? [])]
-    const at = rows.indexOf(document.activeElement as HTMLElement)
-    if (at < 0) return
-    if (e.key === 'ArrowUp' && at === 0) {
-      e.preventDefault()
-      inputRef.current?.focus()
-      return
-    }
-    const moved = nextActiveIndex(at, e.key, rows.length)
-    if (moved === null) return
-    e.preventDefault()
-    rows[moved].focus()
-  }
-
-  // The spaces between a name, its count and the count's hidden noun are text
-  // nodes of their own, for a screen reader alone: they draw nothing between
-  // flex items or at a line's end, and a row's name is computed from its text
-  // nodes, which without them reads `The Bulger List100peaks`.
-  const row = (item: BrowseItem, searching: boolean) => {
-    const isStarred = starred.includes(item.id)
-    const isDescribed = searching || described === item.id
-    const descriptionId = `${baseId}-about-${item.id}`
-    return (
-      <Fragment key={item.id}>
-        <div className={MENU_BROWSE.row}>
-          <button
-            type="button"
-            aria-pressed={isStarred}
-            aria-label={`Star ${item.name}`}
-            onClick={() => onToggleStar(item.id)}
-            className={`${MENU_BROWSE.mark} ${isStarred ? MENU_BROWSE.markOn : MENU_BROWSE.markOff}`}
-          >
-            <IconStar filled={isStarred} />
-          </button>
-          <button
-            type="button"
-            data-browse-item=""
-            aria-current={item.id === value ? 'true' : undefined}
-            onClick={() => pick(item.id)}
-            className={`${MENU_BROWSE.pick} ${item.id === value ? MENU.current : ''}`}
-          >
-            <span className="min-w-0 flex-1 truncate">{item.name}</span>{' '}
-            <span className={MENU_BROWSE.count}>
-              {item.count}{' '}
-              <span className={SR_ONLY}>{item.count === 1 ? 'peak' : 'peaks'}</span>
-            </span>
-          </button>
-          {!searching && (
-            <button
-              type="button"
-              aria-expanded={isDescribed}
-              aria-controls={isDescribed ? descriptionId : undefined}
-              aria-label={`About ${item.name}`}
-              onClick={() => setDescribed(isDescribed ? null : item.id)}
-              className={`${MENU_BROWSE.mark} ${isDescribed ? MENU_BROWSE.markOn : MENU_BROWSE.markOff}`}
-            >
-              <IconInfo />
-            </button>
-          )}
-        </div>
-        {isDescribed && (
-          <p id={descriptionId} className={MENU_BROWSE.description}>
-            {item.description}
-          </p>
-        )}
-      </Fragment>
-    )
-  }
-
-  const searching = query.trim() !== ''
-  // A search reads a row's name, its group's and every group's above it, so
-  // `Europe` finds the Munros (#892).
-  const found = searching
-    ? groups
-        .map((group) => {
-          const above = lineage(group.name)
-            .map((each) => `${each.name} ${each.words.join(' ')}`)
-            .join(' ')
-          return { group, rows: rowsOf(group.name).filter((item) => matchesSearch(`${item.name} ${above}`, query)) }
-        })
-        .filter(({ rows }) => rows.length > 0)
-    : []
-  const starredRows = starred.flatMap((id) => items.find((item) => item.id === id) ?? [])
-
-  // One heading and, while it is open, the groups it holds and then its own rows.
-  function branch(group: BrowseGroup): React.ReactNode {
-    const isOpen = opened.has(group.name)
-    const rowsId = `${baseId}-group-${group.name}`
-    const total = rowsUnder(group.name)
-    return (
-      <Fragment key={group.name}>
-        <button
-          type="button"
-          data-browse-item=""
-          aria-expanded={isOpen}
-          aria-controls={isOpen ? rowsId : undefined}
-          onClick={() => toggle(group.name)}
-          className={MENU_BROWSE.region}
-        >
-          <IconFold open={isOpen} className={MENU_BROWSE.fold} />
-          <span className="min-w-0 flex-1 truncate">{group.name}</span>{' '}
-          <span className={MENU_BROWSE.count}>
-            {total} <span className={SR_ONLY}>{total === 1 ? 'list' : 'lists'}</span>
-          </span>
-        </button>
-        {isOpen && (
-          <div id={rowsId} role="group" aria-label={group.name} className={MENU_BROWSE.nest}>
-            {kidsOf(group.name).map(branch)}
-            {rowsOf(group.name).map((item) => row(item, false))}
-          </div>
-        )}
-      </Fragment>
-    )
-  }
-
   return (
     <>
       <MenuButton
         ref={triggerRef}
-        shape={face === undefined ? 'field' : 'tile'}
-        chevron={face === undefined}
+        shape="tile"
+        chevron={false}
         open={open}
         aria-haspopup="dialog"
-        // A face's word is short ("List"); the name says what the press does
-        // and still holds that word (WCAG 2.5.3).
-        aria-label={face !== undefined ? label : undefined}
-        aria-labelledby={
-          face !== undefined
-            ? undefined
-            : labelledBy !== undefined
-              ? `${labelledBy} ${valueId}`
-              : showsPlaceholder && placeholder === label
-                ? nameId
-                : `${nameId} ${valueId}`
-        }
+        aria-label={label}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={(e) => {
           if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -623,77 +377,17 @@ export function MenuBrowse({
             openMenu()
           }
         }}
-        className={face === undefined ? `${className} text-center` : className}
       >
-        {face ?? (
-          <>
-            <span id={nameId} className={SR_ONLY}>
-              {label}
-            </span>
-            <span id={valueId} className="block min-w-0 truncate">
-              {fieldText}
-            </span>
-          </>
-        )}
+        {face}
       </MenuButton>
-      {(box || (sheet && open)) && (
-        <Menu
-          box={box}
-          popoverRef={popoverRef}
-          closing={closing}
-          sheet={sheet ? { heading: label, onClose: () => setOpen(false) } : undefined}
-        >
-          <div className={MENU_BROWSE.top}>
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'ArrowDown') return
-                e.preventDefault()
-                bodyRef.current?.querySelector<HTMLElement>(BROWSE_ITEMS)?.focus()
-              }}
-              placeholder={SEARCH_PLACEHOLDER}
-              aria-label={SEARCH_PLACEHOLDER}
-              autoComplete="off"
-              // A state's or a club's name is no misspelling to underline.
-              spellCheck={false}
-              className={MENU_BROWSE.input}
-            />
-          </div>
-          <div ref={bodyRef} role="group" aria-label={label} onKeyDown={onBodyKeyDown} className={sheet ? MENU.sheetList : MENU.list}>
-            {searching ? (
-              found.length === 0 ? (
-                <p role="status" className={MENU_BROWSE.empty}>
-                  {NOTHING_FOUND}
-                </p>
-              ) : (
-                found.map(({ group, rows }) => (
-                  <div key={group.name} role="group" aria-labelledby={`${baseId}-found-${group.name}`}>
-                    <div id={`${baseId}-found-${group.name}`} className={MENU_BROWSE.heading}>
-                      {group.name}
-                    </div>
-                    {rows.map((item) => row(item, true))}
-                  </div>
-                ))
-              )
-            ) : (
-              <>
-                {starredRows.length > 0 && (
-                  <>
-                    <div role="group" aria-labelledby={`${baseId}-starred`}>
-                      <div id={`${baseId}-starred`} className={MENU_BROWSE.heading}>
-                        {STARRED_HEADING}
-                      </div>
-                      {starredRows.map((item) => row(item, false))}
-                    </div>
-                    <div aria-hidden="true" className={MENU.divider} />
-                  </>
-                )}
-                {kidsOf(undefined).map(branch)}
-              </>
-            )}
-          </div>
+      {sheet && open && (
+        <Menu box={null} popoverRef={popoverRef} closing={false} sheet={{ heading: 'Lists', onClose: () => setOpen(false) }}>
+          <BrowseList key={openings} {...rows} label={label} ticked={ticked} framed />
+        </Menu>
+      )}
+      {box && (
+        <Menu box={box} popoverRef={popoverRef} closing={closing}>
+          <BrowseList key={openings} {...rows} label={label} inputRef={inputRef} ticked={ticked} />
         </Menu>
       )}
     </>

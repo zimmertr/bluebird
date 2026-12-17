@@ -14,8 +14,9 @@ import type * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
 import { emptyFC, setSource } from '../basemap'
 import { addLayerAt } from '../layerOrder'
+import { mountCredit } from '../credit'
 import { FIRE_REFETCH_DEBOUNCE_MS, fireDetailFor } from './wildfires'
-import { CLOSURE_COLOR, CLOSURE_EDGE, fetchClosures, type ClosureKind } from '../../utils/closures'
+import { CLOSURE_COLOR, CLOSURE_EDGE, USFS_CREDIT, fetchClosures, type ClosureKind } from '../../utils/closures'
 import { closureSectionAt } from '../../utils/hazardSections'
 import { viewBoxOf } from '../../utils/viewBox'
 import { MARKER_STROKE } from '../mapStyles'
@@ -27,6 +28,11 @@ import { isAbort } from '../../utils/abort'
 export const CLOSURE_SOURCES: Record<ClosureKind, string> = {
   area: 'closures-area',
   trail: 'closures-trail',
+}
+/** The Forest Service's credit while each layer is on (`mountCredit`); the card says it once for both. */
+export const CLOSURE_CREDIT_LAYERS: Record<ClosureKind, string> = {
+  area: 'closure-area-credit',
+  trail: 'closure-trail-credit',
 }
 
 export const CLOSURE_AREA_FILL_LAYER = 'closure-area-fill'
@@ -120,6 +126,7 @@ export function mountClosures(
   // then.
   const source = CLOSURE_SOURCES[kind]
   map.addSource(source, { type: 'geojson', data: emptyFC as FeatureCollection })
+  const credit = mountCredit(map, CLOSURE_CREDIT_LAYERS[kind], USFS_CREDIT)
   const { specs, clickable } = layersFor(kind, source)
   for (const spec of specs) addLayerAt(map, spec)
 
@@ -199,6 +206,7 @@ export function mountClosures(
     update({ show }) {
       if (show === showing) return
       showing = show
+      credit(show)
       if (show) {
         refresh()
         map.on('moveend', onMoveEnd)

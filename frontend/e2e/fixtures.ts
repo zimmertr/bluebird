@@ -95,6 +95,16 @@ function hourlyBodies(url: URL, inputs: Record<string, unknown[]>, units: Record
 // from a host of its own, the way a deployment's mirror would (record 0345).
 export const answerWeather = (r: Route) =>
   r.fulfill(json(hourlyBodies(new URL(r.request().url()), WEATHER_INPUTS, asksWeather(r) ? WEATHER_UNITS : {})))
+// The same answer with every hour saturated up to 700 hPa and dry above, for a
+// spec about cloud: the fixture's own hours carry no humidity.
+export const answerCloudyWeather = (r: Route) => {
+  const url = new URL(r.request().url())
+  const humidity = (url.searchParams.get('hourly') ?? '')
+    .split(',')
+    .filter((name) => name.startsWith('relative_humidity'))
+    .map((name): [string, number[]] => [name, [Number(/_(\d+)hPa$/.exec(name)?.[1] ?? 1013) >= 700 ? 100 : 20]])
+  return r.fulfill(json(hourlyBodies(url, { ...WEATHER_INPUTS, ...Object.fromEntries(humidity) }, asksWeather(r) ? WEATHER_UNITS : {})))
+}
 export const answerAirQuality = (r: Route) => r.fulfill(json(hourlyBodies(new URL(r.request().url()), AQI_INPUTS, {})))
 
 // The instant every page's clock starts at. `page.clock.install` starts the
@@ -241,6 +251,23 @@ async function installRoutes(page: Page, appHost: string): Promise<Traffic> {
   })
   await page.route('https://tiles.openfreemap.org/**', answer(blankTile))
   await page.route('https://tiles.openfreemap.org/styles/**', answer((r) => r.fulfill(json(style))))
+  // The basemap's one source, so the map credits OpenFreeMap, OpenMapTiles and
+  // OpenStreetMap as it does live. Its bounds are a sliver in the Gulf of
+  // Guinea, so no spec's map ever asks for a tile of it.
+  await page.route(
+    'https://tiles.openfreemap.org/planet',
+    answer((r) =>
+      r.fulfill(
+        json({
+          tilejson: '3.0.0',
+          tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf'],
+          minzoom: 0,
+          maxzoom: 14,
+          bounds: [0, 0, 0.001, 0.001],
+        }),
+      ),
+    ),
+  )
   await page.route('https://mesonet.agron.iastate.edu/**', answer(blankTile))
   await page.route('https://mapservices.weather.noaa.gov/**', answer(blankTile))
   // The ground layers' elevation and imagery tiles (#799).
@@ -341,7 +368,20 @@ async function placeVertices(page: Page, vertices: readonly [number, number][]) 
 // whose sheet shows them whole.
 export async function openSection(page: Page, name: 'Destinations' | 'Forecast' | 'Metrics') {
   const head = page.locator('aside h2').getByRole('button', { name: new RegExp(`^${name}`) })
-  if ((await head.count()) > 0 && (await head.getAttribute('aria-expanded')) === 'false') await head.click()
+  if ((await head.count()) === 0 || (await head.getAttribute('aria-expanded')) !== 'false') return
+  await head.click()
+  // The section slides open, so what stands in it is measured once it has: a
+  // menu opened on the way read 55px off its field.
+  await page.locator('aside').evaluate((el) =>
+    Promise.all(
+      el
+        .getAnimations({ subtree: true })
+        // Neither a spinner nor a scroll box's shadow, which its scroll
+        // position drives, ever finishes.
+        .filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  )
 }
 
 // The other way: a section folded, where a spec needs the card short.
@@ -353,10 +393,15 @@ export async function foldSection(page: Page, name: 'Destinations' | 'Forecast' 
 // The chip a finished area stands as, `Area 1` then `~453 km²` (record 0355, PR 1048).
 export const areaChip = (page: Page, n = 1) => page.getByRole('button', { name: new RegExp(`^Area ${n} ~`) })
 
+// Starts an area: `Area`'s press starts drawing (record 0451).
+export async function startArea(page: Page) {
+  await page.getByRole('button', { name: /^Search by area/ }).click()
+}
+
 // A new area's three points, not yet Done.
 export async function startRing(page: Page) {
   await openSection(page, 'Destinations')
-  await page.getByRole('button', { name: /^Search by area/ }).click()
+  await startArea(page)
   await placeVertices(page, [
     [520, 260],
     [760, 300],
@@ -398,7 +443,7 @@ export async function redrawRing(page: Page, vertices: readonly [number, number]
   await openControls(page)
   await openSection(page, 'Destinations')
   await page.getByRole('button', { name: 'Remove Area 1', exact: true }).click()
-  await page.getByRole('button', { name: /^Search by area/ }).click()
+  await startArea(page)
   await placeVertices(page, vertices)
   await page.getByRole('button', { name: 'Done' }).click()
 }

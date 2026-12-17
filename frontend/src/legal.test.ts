@@ -21,6 +21,7 @@ import termsPage from './components/TermsPage.tsx?raw'
 import welcomeModal from './components/WelcomeModal.tsx?raw'
 import wildfires from './utils/wildfires.ts?raw'
 import mapLegend from './components/MapLegend.tsx?raw'
+import wildfireOverlay from './map/overlays/wildfires.ts?raw'
 import { SUPPORT_EMAIL } from './utils/contact'
 import { DATA_SOURCES } from './utils/dataSources'
 import { STORAGE_KEY } from './utils/forecastStore'
@@ -178,15 +179,16 @@ describe('the provider credits', () => {
   // Since #832 the legend reads the name off the layer's module, which a
   // card's section opens on too, so the row is found by the constant and the
   // constant is held to the words.
-  it('keep NIFC on the map beside the fire overlay', () => {
+  // Since record 0453 the credit is on the map's credits card while the
+  // perimeters are drawn, as prominent as every other credit there, which is
+  // what CC BY 3.0 section 4(b) asks of a credit among others.
+  it('keep NIFC on the map while the fire overlay draws', () => {
     expect(mapLegend).toMatch(/label: WILDFIRE_ROW_LABEL,/)
     expect(WILDFIRE_ROW_LABEL).toBe('Active wildfires')
-    // The href is `NIFC_HREF` in `wildfires.ts` since #454, beside the other
-    // three overlays' credits in the module that owns each one's data — so
-    // what is checked here is that the map's own section still carries it and
-    // still names NIFC.
-    expect(mapLegend).toMatch(/credit: \{ href: NIFC_HREF, name: 'NIFC' \}/)
+    expect(wildfireOverlay).toMatch(/mountCredit\(map, WILDFIRE_CREDIT_LAYER, NIFC_CREDIT\)/)
+    expect(wildfireOverlay).toMatch(/credit\(show\)/)
     expect(wildfires).toMatch(/https:\/\/data-nifc\.opendata\.arcgis\.com/)
+    expect(wildfires).toMatch(/creditLink\(NIFC_HREF, 'NIFC'\)/)
   })
 
   // Open-Meteo's licence page gives "Weather data by Open-Meteo.com" as an
@@ -195,8 +197,8 @@ describe('the provider credits', () => {
   // map's attribution line, drawn in every mode, with or without a report.
   // It is added where the attribution control is built, not per layer.
   it('keep Open-Meteo beside the forecasts', () => {
-    expect(mapControls).toMatch(/href="https:\/\/open-meteo\.com\/"/)
-    expect(mapControls).toMatch(/customAttribution: withOpenMeteo\(/)
+    expect(mapControls).toMatch(/creditLink\('https:\/\/open-meteo\.com\/'/)
+    expect(mapControls).toMatch(/customAttribution: \[MAPLIBRE_ATTRIBUTION, OPEN_METEO_ATTRIBUTION\]/)
   })
 })
 

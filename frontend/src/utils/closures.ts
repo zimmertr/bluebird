@@ -21,6 +21,7 @@ import { apiFetch, overlayFeatures } from './apiFetch'
 import { dateOfMs } from './popup/popupChrome'
 import type { BBox, FireDetail } from './wildfires'
 import { utcDayKey } from './calendar/calendarDates'
+import { creditLink } from './creditLink'
 import { hexToRgb } from './colors'
 
 const CLOSURES_URL = '/api/closures'
@@ -81,6 +82,9 @@ export interface ClosureProps {
  * legend reads every credit from the module that owns the data (#454).
  */
 export const USFS_HREF = 'https://www.fs.usda.gov/'
+
+/** The Forest Service on the map's card while either closure layer is drawn (record 0453). */
+export const USFS_CREDIT = creditLink(USFS_HREF, 'US Forest Service')
 
 /**
  * How both closure layers draw, and the one place that decides it.

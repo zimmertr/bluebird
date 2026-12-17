@@ -1,6 +1,6 @@
 # 0265. The coordinates box numbers its lines and flags the ones it cannot read
 
-- Status: Accepted. Amends [0263](0263-coordinate-search-loads-preset-lists.md) (the box it opens) and [0208](0208-analyze-button-counts-the-messages.md) (a second `STATUS` colour outside the list)
+- Status: Accepted. Amends [0263](0263-coordinate-search-loads-preset-lists.md) (the box it opens) and [0208](0208-analyze-button-counts-the-messages.md) (a second `STATUS` colour outside the list); amended by [0451](0451-area-draws-and-a-phones-list-opens-a-page.md) (the box is as tall as its text and a line more)
 - Date: 2026-11-03
 - Decider: the maintainer (TJ), on issue #838, 2026-11-03
 - Issues and PRs: #838, #839

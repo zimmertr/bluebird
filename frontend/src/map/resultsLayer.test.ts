@@ -117,9 +117,10 @@ import { createGridHeads } from './gridHeads'
 import { POPUP_TINT_ATTR } from '../utils/popup/popupChrome'
 import { displayedColumns } from '../utils/tableColumns'
 import { resultsFeatureCollection } from '../utils/resultFeatures'
+import { geoKey } from '../utils/points'
 import { mapInputs, resultRow } from '../testSupport/fixtures'
 import { stubMap } from '../testSupport/stubMap'
-import { MARKER_HALO_PAINT, MARKER_LABEL_PAINT, MARKER_PAINT, PENDING_COLOR } from './mapStyles'
+import { HOT_RING, LINKED_HALO_PAINT, MARKER_HALO, MARKER_HALO_PAINT, MARKER_LABEL_PAINT, MARKER_PAINT, PENDING_COLOR } from './mapStyles'
 import { POPUP_FACE } from '../styles'
 
 // A full card's size, and a map tall enough to hold one below a centred marker.
@@ -205,6 +206,7 @@ describe('mountResultsLayer', () => {
       'pending-destinations-halo',
       'pending-destinations-circles',
       'pending-destinations-labels',
+      'snow-rank-credit',
       'results-halo',
       RESULT_MARKER_LAYER,
       'results-wind',
@@ -224,10 +226,60 @@ describe('mountResultsLayer', () => {
     expect(ranked).toEqual({ ...MARKER_PAINT, 'circle-color': ['get', 'color'] })
     expect(pending).toEqual({ ...MARKER_PAINT, 'circle-color': PENDING_COLOR })
     // Each under its own dark ring, the edge a light ground reads (#799).
-    expect(stub.paint['results-halo']).toEqual(MARKER_HALO_PAINT)
-    expect(stub.paint['pending-destinations-halo']).toEqual(MARKER_HALO_PAINT)
+    expect(stub.paint['results-halo']).toEqual(LINKED_HALO_PAINT)
+    expect(stub.paint['pending-destinations-halo']).toEqual(LINKED_HALO_PAINT)
+    // The spot markers' ring until the pointer is on the place.
+    const hot = ['boolean', ['feature-state', 'hot'], false]
+    expect(LINKED_HALO_PAINT).toEqual({
+      ...MARKER_HALO_PAINT,
+      'circle-stroke-width': ['case', hot, 3, MARKER_HALO_PAINT!['circle-stroke-width']],
+      'circle-stroke-color': ['case', hot, HOT_RING, MARKER_HALO],
+    })
     expect(stub.paint['results-labels']).toEqual(MARKER_LABEL_PAINT)
     expect(stub.paint['pending-destinations-labels']).toEqual(MARKER_LABEL_PAINT)
+  })
+
+  // A row of the table and its marker ring one place (record 0434).
+  describe('the hover ring', () => {
+    const SI = '47.5,-121.5'
+    const ADAMS_KEY = geoKey(ADAMS.latitude, ADAMS.longitude)
+    const states = (stub: ReturnType<typeof stubMap>) =>
+      stub.calls.filter((c) => c[0] === 'setFeatureState').map((c) => [(c[1] as { source: string; id: string }).id, (c[2] as { hot: boolean }).hot])
+    const at = { point: { x: 10, y: 20 }, lngLat: { lng: -121.5, lat: 47.5 } }
+
+    it('rings the row under the pointer in both sources, and clears it', () => {
+      const { stub, layer } = setup()
+      layer.hotRow(SI)
+      layer.hotRow(SI)
+      expect(stub.calls).toContainEqual(['setFeatureState', { source: 'results', id: SI }, { hot: true }])
+      expect(stub.calls).toContainEqual(['setFeatureState', { source: 'pending-destinations', id: SI }, { hot: true }])
+      layer.hotRow(null)
+      expect(states(stub)).toEqual([[SI, true], [SI, true], [SI, false], [SI, false]])
+    })
+
+    it('rings the marker under the pointer and names its row, once', () => {
+      const { stub, controller } = setup()
+      const onMarkerHover = vi.fn()
+      controller.update({ ...controller.inputs, onMarkerHover })
+      stub.setUnder([{ layer: { id: RESULT_MARKER_LAYER }, properties: { key: ADAMS_KEY } }])
+      stub.fire('mousemove', undefined, at)
+      stub.fire('mousemove', undefined, at)
+      expect(onMarkerHover.mock.calls).toEqual([[ADAMS_KEY]])
+      expect(states(stub)).toEqual([[ADAMS_KEY, true], [ADAMS_KEY, true]])
+      stub.fire('mouseout')
+      expect(onMarkerHover).toHaveBeenLastCalledWith(null)
+      expect(states(stub).slice(2)).toEqual([[ADAMS_KEY, false], [ADAMS_KEY, false]])
+    })
+
+    // The table hears the pointer arrive before the map hears it leave.
+    it('keeps the row\'s ring when the pointer left a marker for it', () => {
+      const { stub, layer } = setup()
+      stub.setUnder([{ layer: { id: RESULT_MARKER_LAYER }, properties: { key: ADAMS_KEY } }])
+      stub.fire('mousemove', undefined, at)
+      layer.hotRow(SI)
+      stub.fire('mouseout')
+      expect(states(stub).slice(-2)).toEqual([[ADAMS_KEY, false], [SI, true]])
+    })
   })
 
   it('draws the rows the results table ranks, for the hour under the playhead', () => {

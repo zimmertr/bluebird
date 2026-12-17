@@ -2,6 +2,7 @@ import { useRef, type RefObject } from 'react'
 import BottomSheet from './BottomSheet'
 import type { SheetHeight } from '../utils/sheetDrag'
 import ControlPanel from './ControlPanel'
+import ControlsTabs from './ControlsTabs'
 import type { MapViewHandle } from './MapView'
 import ThemeButton from './ThemeButton'
 import { useExit } from '../hooks/useExit'
@@ -26,6 +27,9 @@ interface AppDrawerProps {
   isSectionOpen?: (id: PanelSectionId) => boolean
   /** Opens a section of a desk's card, or collapses it, leaving the others. */
   onSection?: (id: PanelSectionId) => void
+  /** The section a phone's sheet shows, and the press on another's tab (`useControlsTab`, record 0427). */
+  tab: PanelSectionId
+  onTab: (id: PanelSectionId) => void
   /** Where a drag left the Controls sheet on a phone, or null for its own share (`sheetRestPx`). */
   sheetHeld: SheetHeight | null
   /** Its own share, which a release near it or a double press on the grip gives back (record 0146). */
@@ -48,15 +52,9 @@ interface AppDrawerProps {
   drawMode: Pick<
     DrawMode,
     | 'drawing'
-    | 'drawPointCount'
-    | 'editing'
-    | 'draftName'
-    | 'setDraftName'
     | 'startArea'
     | 'editArea'
     | 'removeArea'
-    | 'doneDrawing'
-    | 'handleCancelDrawing'
   >
   /** The discovery inputs: the areas, the lists, the places, the kinds and the coordinates box (`useDestinationInputs`). */
   destinationInputs: Pick<
@@ -92,8 +90,8 @@ interface AppDrawerProps {
     RankingKnobs,
     | 'sortBy'
     | 'setSortBy'
-    | 'sortDesc'
-    | 'setSortDesc'
+    | 'rankDesc'
+    | 'setRankDesc'
     | 'byScore'
     | 'rankByScore'
     | 'tripHours'
@@ -113,8 +111,8 @@ interface AppDrawerProps {
   mapRef: RefObject<MapViewHandle | null>
   /** The Destinations hint line is hovered: the map's clickable features wear a cue. */
   onPointAtMapPois: (on: boolean) => void
-  /** How many areas a run would search (`AnalyzeGateInputs.areaCount`). */
-  areaCount: number
+  /** A press on the empty box of what is added: the keyboard goes to the map's search bar. */
+  onFocusSearch: () => void
   /** A place picked in the panel's search, which stands there at a desk alone (record 0355). */
   /** A place's chip: the camera goes to it. */
   onFramePlace: (place: Place) => void
@@ -148,6 +146,8 @@ export default function AppDrawer({
   isDesktop,
   isSectionOpen,
   onSection,
+  tab,
+  onTab,
   sheetHeld,
   sheetRestPx,
   onSheetHeld,
@@ -162,7 +162,7 @@ export default function AppDrawer({
   caps,
   mapRef,
   onPointAtMapPois,
-  areaCount,
+  onFocusSearch,
   onFramePlace,
   messages,
   autoAnalyze,
@@ -185,8 +185,8 @@ export default function AppDrawer({
   const {
     sortBy,
     setSortBy,
-    sortDesc,
-    setSortDesc,
+    rankDesc,
+    setRankDesc,
     byScore,
     rankByScore,
     tripHours,
@@ -211,23 +211,19 @@ export default function AppDrawer({
   const panel = (
     <ControlPanel
       phone={!isDesktop}
+      tab={isDesktop ? undefined : tab}
+      sheetUp={!isDesktop && open}
       destinations={{
         areas: destinationInputs.areas,
         areaNames: destinationInputs.areaNames,
-        editingArea: drawMode.editing,
-        draftName: drawMode.draftName,
-        onDraftNameChange: drawMode.setDraftName,
         areaKm2s: destinationInputs.areaKm2s,
         drawing: drawMode.drawing,
-        drawPointCount: drawMode.drawPointCount,
         onStartArea: drawMode.startArea,
         onEditArea: drawMode.editArea,
         onRemoveArea: drawMode.removeArea,
-        onFinishDrawing: drawMode.doneDrawing,
-        onCancelDrawing: drawMode.handleCancelDrawing,
-        areaCount,
         draftAreaKm2: destinationInputs.draftAreaKm2,
         onPointAtMapPois,
+        onFocusSearch,
         destinationTypes: destinationInputs.destinationTypes,
         setDestinationTypes: destinationInputs.setDestinationTypes,
         includeUnnamedPeaks: destinationInputs.includeUnnamedPeaks,
@@ -247,8 +243,8 @@ export default function AppDrawer({
       messages={messages}
       sortBy={sortBy}
       setSortBy={setSortBy}
-      sortDesc={sortDesc}
-      setSortDesc={setSortDesc}
+      sortDesc={rankDesc}
+      setSortDesc={setRankDesc}
       byScore={byScore}
       onRankByScore={rankByScore}
       tripHours={tripHours}
@@ -265,7 +261,6 @@ export default function AppDrawer({
       forecastModels={caps.forecastModels}
       defaultForecastModel={caps.defaultForecastModel}
       maxLimit={caps.maxLimit}
-      maxAreaKm2={caps.maxPolygonAreaKm2}
       archiveDays={caps.archiveDays}
       aqiForecastDays={caps.aqiForecastDays}
       autoAnalyze={autoAnalyze}
@@ -285,8 +280,8 @@ export default function AppDrawer({
       // The bottom sheet every phone menu is, kept mounted (record 0207):
       // modal over the dim while open, with Done, Escape and a press on the
       // dim closing it, and inert while shut for the reason the desk's panel
-      // is (#576). Its grip and title drag it (record 0146) between the
-      // heights App holds.
+      // is (#576). Its grip and the row its tabs stand in drag it (record
+      // 0146) between the heights App holds.
       <BottomSheet
         heading="Controls"
         onClose={onClose}
@@ -296,6 +291,7 @@ export default function AppDrawer({
           held: sheetHeld,
           restPx: sheetRestPx,
           onHeld: onSheetHeld,
+          head: <ControlsTabs tab={tab} onPick={onTab} />,
         }}
       >
         {panel}

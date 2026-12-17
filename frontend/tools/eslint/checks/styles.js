@@ -44,6 +44,8 @@ const COLOR_OWNERS = [
   // The slope angle bands, CalTopo's, which the raster paints and the legend
   // keys (#799).
   'src/utils/slopeAngle.ts',
+  // The cloud deck's two tones, which the raster paints and the legend keys.
+  'src/utils/cloudSea.ts',
   'src/iconPaths.ts',
   'src/logo.ts',
 ]
@@ -147,7 +149,7 @@ const PANEL = {
 }
 // The panel's messages (record 0377): the list the Analyze split's count
 // opens, the split with the one live region inside it, and the phone's foot,
-// which places the split.
+// which held the split until it joined the chip row (record 0448).
 const MESSAGES = {
   list: 'src/components/MessageList.tsx',
   split: 'src/components/AnalyzeSplit.tsx',
@@ -341,7 +343,7 @@ export const STYLES = [
     // styles.test.ts holds to it. A menu file that reaches for the helper's
     // type itself is where the two would part again.
     name: 'style-menu-description',
-    files: ['src/components/Menu.tsx', 'src/components/ModelPicker.tsx'],
+    files: ['src/components/BrowseList.tsx', 'src/components/ModelPicker.tsx'],
     require: [
       {
         selector: `${role('MENU_BROWSE')}[property.name="description"], ${role('MODEL_ROW')}[property.name="description"]`,
@@ -459,7 +461,7 @@ export const STYLES = [
     // how a disclosure says which state it is in.
     name: 'style-menu-trigger',
     files: SOURCES,
-    ignores: [...TESTS, 'src/components/Menu.tsx', MESSAGES.split, 'src/components/PanelSection.tsx'],
+    ignores: [...TESTS, 'src/components/Menu.tsx', 'src/components/BrowseList.tsx', MESSAGES.split, 'src/components/PanelSection.tsx'],
     probe: 'src/components/ResultsBar.tsx',
     ban: [
       {
@@ -604,16 +606,32 @@ export const STYLES = [
     ],
   },
   {
-    // The two rows: the pill and the locate button, then the chips and the
-    // compass. A stacking context orders only its own children, so the layer
-    // is useless unless the stack itself wears it.
+    // The two rows: the pill, then the chips. A stacking context orders only its own children, so the layer
+    // is useless unless the stack itself wears it. The chips and whatever
+    // stands under them (the draw bar) are one column that moves as one: the
+    // one glide is the column's, so nothing in it can stand still while the
+    // chips slide (TJ, 2026-12-16; record 0455).
     name: 'style-map-rows',
     files: ['src/components/MapRows.tsx'],
     require: [
       { selector: role('MAP_ROWS') + '[property.name="stack"]', message: 'The rows stand in MAP_ROWS.stack.' },
       { selector: role('LAYER') + '[property.name="mapControls"]', message: 'The rows wear LAYER.mapControls.' },
-      { selector: role('MAP_SLOT') + '[property.name="locate"]', message: 'The pill row ends in MAP_SLOT.locate.' },
-      { selector: role('MAP_SLOT') + '[property.name="compass"]', message: 'The chip row ends in MAP_SLOT.compass.' },
+      {
+        selector: `JSXOpeningElement:has(${role('MAP_ROWS')}[property.name="chipColumn"]):has(${named('GLIDE_ATTR')})`,
+        count: 1,
+        message: 'The chip column glides as one: GLIDE_ATTR stands on the element wearing MAP_ROWS.chipColumn.',
+      },
+      { selector: `JSXOpeningElement:has(${named('GLIDE_ATTR')})`, count: 1, message: 'Glide one element in the rows: the chip column.' },
+      { selector: 'CallExpression[callee.name="useGlide"]', count: 1, message: 'The rows run one glide, the chip column\'s.' },
+    ],
+  },
+  {
+    // A phone's map buttons stand in their slots on its results sheet (record 0433).
+    name: 'style-map-buttons',
+    files: ['src/components/PhoneFoot.tsx'],
+    require: [
+      { selector: role('MAP_SLOT') + '[property.name="stack"]', message: 'The map buttons stand in MAP_SLOT.stack.' },
+      { selector: role('MAP_SLOT') + '[property.name="slot"]', count: 3, message: 'The compass, 3D and the locate button each stand in a MAP_SLOT.slot.' },
     ],
   },
   {
@@ -764,8 +782,8 @@ export const STYLES = [
         message: 'DROPDOWN stands on SURFACE_CHIP_CARD.menu, the card every menu wears.',
       },
       { selector: interp('DROPDOWN'), count: 2, message: 'The list and the message both ride DROPDOWN.' },
-      { selector: interp('CAPTION_LIFTED'), message: 'The result captions wear CAPTION_LIFTED.' },
-      { selector: interp('SEARCH_KIND'), count: 1, message: "A result's kind wears SEARCH_KIND." },
+      { selector: interp('SEARCH_TYPE.caption'), message: 'The result captions wear SEARCH_TYPE.caption.' },
+      { selector: interp('SEARCH_TYPE.kind'), count: 1, message: "A result's kind wears SEARCH_TYPE.kind." },
       { selector: interp('STATUS.warn'), message: 'The search message takes STATUS.warn.' },
     ],
   },
@@ -941,25 +959,36 @@ export const STYLES = [
     ],
   },
   {
-    // The one bare STATUS outside the list, pinned by count: the polygon's
-    // draw counter colours its captions by state. Its point count is
-    // `DrawReadout`, which the phone's draw bar renders too (#687), so the
-    // section keeps the area's two; a third is a message that wandered out
-    // of the list.
+    // The bare STATUS outside the list, pinned by count: the area being drawn
+    // colours its captions by state. The Area part keeps the large area's
+    // note; a second is a message that wandered out of the list.
     name: 'style-draw-counter',
     files: [PANEL.destinations],
     require: [
       {
         selector: fromExport('DestinationsSection', role('STATUS')),
-        count: 2,
-        message: 'The polygon block colours its area and its area warning by STATUS.',
+        count: 1,
+        message: 'The Area part colours its large-area note by STATUS.',
+      },
+    ],
+  },
+  {
+    // The draw bar's half (record 0455): the ring's size past the cap, and
+    // the point count, which is `DrawReadout`.
+    name: 'style-draw-bar',
+    files: ['src/components/MapDrawBar.tsx'],
+    require: [
+      {
+        selector: fromExport('MapDrawBar', role('STATUS')),
+        count: 1,
+        message: 'The draw bar colours the size past the cap by STATUS.',
       },
       { selector: 'JSXOpeningElement[name.name="DrawReadout"]', count: 1, message: 'Say the point count with DrawReadout.' },
     ],
   },
   {
-    // The point count's three states, each coloured by STATUS: the other half
-    // of style-draw-counter's five.
+    // The point count's three states, each coloured by STATUS: with the
+    // note and the size, the five STATUS colours a drawing wears.
     name: 'style-draw-readout',
     files: ['src/components/DrawReadout.tsx'],
     require: [

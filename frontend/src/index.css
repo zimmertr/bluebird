@@ -171,6 +171,9 @@ body {
   --color-ok: var(--ui-ok);
   --color-warn: var(--ui-warn);
   --color-danger: var(--ui-danger);
+  /* The fill of a button that takes something away, under `on-fill`. */
+  --color-danger-fill: var(--ui-danger-fill);
+  --color-danger-fill-hover: var(--ui-danger-fill-hover);
   --color-info: var(--ui-info);
   /* The tint a hovered row lifts by, a range thumb, and the dim under a
      modal. */
@@ -191,6 +194,12 @@ body {
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* How tall a finger's control draws (`TAP` in `styles.ts`, record 0223): 32px,
+   unless the box it stands in says less (`CONTROLS_SHEET.dense`). */
+:root {
+  --tap: 2rem;
 }
 
 /* The dark theme: today's palette, named. The browser is told the app is
@@ -252,6 +261,8 @@ body {
   --ui-ok: var(--color-green-400);
   --ui-warn: var(--color-amber-300);
   --ui-danger: var(--color-red-400);
+  --ui-danger-fill: #b91c1c;
+  --ui-danger-fill-hover: #991b1b;
   --ui-info: var(--color-sky-300);
   --ui-lift: var(--color-white);
   --ui-thumb: var(--color-white);
@@ -321,6 +332,8 @@ body {
      amber's own family, redder, and 28 degrees of hue from the danger red. */
   --ui-warn: #973c00;
   --ui-danger: #93000a;
+  --ui-danger-fill: #b91c1c;
+  --ui-danger-fill-hover: #93000a;
   --ui-info: #0b4a73;
   --ui-lift: #181c21;
   --ui-thumb: #181c21;
@@ -450,6 +463,8 @@ body {
   left: 0;
   z-index: 1;
   height: 12px;
+  /* Whole in a scroller laid out as a column (`CONTROLS_SHEET.body`). */
+  flex: none;
   margin-inline: calc(-1 * var(--scroll-shadow-bleed, 0px));
   pointer-events: none;
   opacity: 0;
@@ -460,10 +475,7 @@ body {
   background: linear-gradient(to bottom, var(--scroll-shade), transparent);
 }
 .scroll-shadow-end::after {
-  /* A scroller that pads its end for a phone's home indicator (the Controls
-     sheet, `CONTROLS_SHEET.body`) names that band, so the shade still stands
-     on the scroller's bottom edge rather than the band's height above it. */
-  bottom: calc(-1 * var(--scroll-shadow-bleed, 0px) - var(--scroll-shadow-end-inset, 0px));
+  bottom: calc(-1 * var(--scroll-shadow-bleed, 0px));
   margin-top: -12px;
   background: linear-gradient(to top, var(--scroll-shade), transparent);
 }

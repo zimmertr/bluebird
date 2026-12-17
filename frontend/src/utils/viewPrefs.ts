@@ -2,7 +2,7 @@
 // opens with, which columns the table carries, in which order, how a desk
 // arranges the chart's panels, whether the forecast player shows, how faded
 // each base map draws, whether a desk's legend is folded, which sections of a
-// desk's controls are open, whether the welcome modal has been seen, and which
+// desk's controls are open, which tab a phone's controls were last on, whether the welcome modal has been seen, and which
 // theme it reads in.
 //
 // One module rather than the six inline reads App.tsx used to carry, because
@@ -19,7 +19,7 @@
 // inside each try, never in a guard before it: where site data is blocked,
 // reading `localStorage` throws, `typeof localStorage` included.
 import { FAMILY_KEYS } from '../metrics'
-import { BASE_LAYERS, type BaseLayer, type BaseOpacity, DEFAULT_BASE_OPACITY, clampOpacity } from './baseMapOpacity'
+import { OPACITY_LAYERS, type OpacityLayer, type LayerOpacity, DEFAULT_LAYER_OPACITY, clampOpacity } from './layerOpacity'
 import { type ChartLayout, isChartLayout } from './chart/chartLayout'
 import { PANEL_SECTIONS, type PanelSectionId } from './controlsSummary'
 import { isFiniteNumber } from './numbers'
@@ -87,8 +87,11 @@ interface StoredView {
   columnOrder?: string[]
   legendOpen?: boolean
   sectionsOpen?: Partial<Record<string, boolean>>
+  controlsTab?: string
   chartLayout?: string
   showPlayer?: boolean
+  // Named for the four base-map layers, which were the first to have a level.
+  // The name stays, so a browser keeps the levels it has.
   baseOpacity?: Partial<Record<string, number>>
   playbackSpeed?: number
 }
@@ -106,12 +109,14 @@ export interface ViewPrefs {
   legendOpen: boolean | null
   /** The controls' sections as the reader left them, the pressed ones alone, or null while none has been (record 0424). */
   sectionsOpen: SectionsOpen | null
+  /** The tab a phone's controls were last turned to, or null while none has been pressed (record 0427). */
+  controlsTab: PanelSectionId | null
   /** The arrangement picked from the chart's Panel layout menu, or null for the panel count's own (#864). */
   chartLayout: ChartLayout | null
   /** The forecast player's switch as the reader left it, or null for the device's default (#864). */
   showPlayer: boolean | null
-  /** The four base-map layers' opacity levels, or null while every slider is where it starts (#864). */
-  baseOpacity: BaseOpacity | null
+  /** The layers' opacity levels (`utils/layerOpacity.ts`), or null while every slider is where it starts (#864). */
+  layerOpacity: LayerOpacity | null
   /** The forecast player's speed as the reader left it, or null for 1x (TJ, 2026-12-11). */
   playbackSpeed: PlaybackSpeed | null
 }
@@ -185,14 +190,14 @@ function storedColumns(stored: StoredView): Set<string> | null {
 }
 
 /**
- * The four opacity levels, each held to a whole percent from 0 to 100 and a
+ * The opacity levels, each held to a whole percent from 0 to 100 and a
  * missing or unreadable one read as the default, or null when none is stored.
  */
-function storedOpacity(stored: StoredView): BaseOpacity | null {
+function storedOpacity(stored: StoredView): LayerOpacity | null {
   const levels = stored.baseOpacity
   if (typeof levels !== 'object' || levels === null) return null
-  const out: Record<BaseLayer, number> = { ...DEFAULT_BASE_OPACITY }
-  for (const layer of BASE_LAYERS) {
+  const out: Record<OpacityLayer, number> = { ...DEFAULT_LAYER_OPACITY }
+  for (const layer of OPACITY_LAYERS) {
     const level = levels[layer]
     if (isFiniteNumber(level)) out[layer] = clampOpacity(level)
   }
@@ -227,9 +232,10 @@ export function readViewPrefs(): ViewPrefs {
     columnOrder: Array.isArray(stored.columnOrder) ? stored.columnOrder : null,
     legendOpen: typeof stored.legendOpen === 'boolean' ? stored.legendOpen : null,
     sectionsOpen: storedSections(stored),
+    controlsTab: PANEL_SECTIONS.find((id) => id === stored.controlsTab) ?? null,
     chartLayout: typeof stored.chartLayout === 'string' && isChartLayout(stored.chartLayout) ? stored.chartLayout : null,
     showPlayer: typeof stored.showPlayer === 'boolean' ? stored.showPlayer : null,
-    baseOpacity: storedOpacity(stored),
+    layerOpacity: storedOpacity(stored),
     playbackSpeed: isPlaybackSpeed(stored.playbackSpeed) ? stored.playbackSpeed : null,
   }
 }
@@ -251,10 +257,11 @@ export function writeViewPrefs(patch: Partial<ViewPrefs>): void {
     if ('modelColumn' in patch) stored.modelColumn = patch.modelColumn ?? undefined
     if ('legendOpen' in patch) stored.legendOpen = patch.legendOpen ?? undefined
     if ('sectionsOpen' in patch) stored.sectionsOpen = patch.sectionsOpen ? { ...patch.sectionsOpen } : undefined
+    if ('controlsTab' in patch) stored.controlsTab = patch.controlsTab ?? undefined
     if ('chartLayout' in patch) stored.chartLayout = patch.chartLayout ?? undefined
     if ('showPlayer' in patch) stored.showPlayer = patch.showPlayer ?? undefined
     if ('playbackSpeed' in patch) stored.playbackSpeed = patch.playbackSpeed ?? undefined
-    if ('baseOpacity' in patch) stored.baseOpacity = patch.baseOpacity ? { ...patch.baseOpacity } : undefined
+    if ('layerOpacity' in patch) stored.baseOpacity = patch.layerOpacity ? { ...patch.layerOpacity } : undefined
     if ('columnOrder' in patch) {
       stored.columnOrder = patch.columnOrder ? [...patch.columnOrder] : undefined
     }

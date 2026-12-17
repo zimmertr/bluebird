@@ -61,17 +61,24 @@ describe('mountFeatures', () => {
       'ofm-trails-casing',
       'ofm-trails',
       'forecast-grid-fill',
+      // Each overlay's empty layer carrying its provider's credit sits under
+      // its drawn layers, shown while they are (record 0453).
+      'smoke-credit',
       'smoke-fill-Light',
       'smoke-fill-Medium',
       'smoke-fill-Heavy',
       'smoke-outline',
+      'closure-area-credit',
       'closure-area-fill',
       'closure-area-outline',
+      'wildfire-credit',
       'wildfire-fill',
       'wildfire-outline',
+      'closure-trail-credit',
       'closure-trail-line',
       'closure-trail-site',
       'forecast-grid-wind',
+      'fire-activity-credit',
       'fire-activity-points',
       'ofm-peaks-glow',
       'ofm-peaks',
@@ -96,6 +103,7 @@ describe('mountFeatures', () => {
       'pending-destinations-halo',
       'pending-destinations-circles',
       'pending-destinations-labels',
+      'snow-rank-credit',
       'results-halo',
       RESULT_MARKER_LAYER,
       'results-wind',
@@ -109,17 +117,26 @@ describe('mountFeatures', () => {
   // under the rain whichever comes first (record 0268).
   it('puts the radar and the snow in their slots when they are switched on', () => {
     const { stub, features } = setup()
-    features.radar.update({ show: true, index: 0 })
+    features.radar.update({ show: true, index: 0, opacity: 0.5 })
     // The warm-up's timer, which this test has no use for.
     features.radar.dispose()
-    features.snow.update({ show: true })
+    features.snow.update({ show: true, opacity: 0.5 })
     const at = stub.stack.indexOf('forecast-grid-fill')
     expect(stub.stack.slice(at, at + 9)).toEqual([
       'forecast-grid-fill',
       'snow-depth-fill',
       ...radarOffsets().map(radarLayerId),
-      'smoke-fill-Light',
+      'smoke-credit',
     ])
+  })
+
+  // The cloud deck hides the ground and its trails and no overlay (record
+  // 0435). It waits on the elevation's chunk, so nothing is added at once.
+  it('adds no cloud deck until it has a field to draw', () => {
+    const { stub, features } = setup()
+    const before = [...stub.stack]
+    features.cloud.update(null)
+    expect(stub.stack).toEqual(before)
   })
 
   // The imagery adds nothing on load, and switched on it goes over the
@@ -171,6 +188,7 @@ describe('mountFeatures', () => {
       [
         'areaClosures',
         'areas',
+        'cloud',
         'drawRing',
         'fireActivity',
         'grid',

@@ -532,8 +532,8 @@ describe('useResultsLayout', () => {
 
     // The maintainer, 2026-11-04: "I want tutorial steps 7 and 8 to have the
     // same results area vertical size as 9, 10, and 11." The room is worked
-    // out once, from the reader's Both at 1280x720 (166, the divider and
-    // 120, so 294), and stands at 440: the table alone on Results, the chart
+    // out once, from the reader's Both at 1280x720 (168, the divider and
+    // 120, so 296), and stands at 440: the table alone on Results, the chart
     // and its legend after, and the reader's own room back at the end.
     it('stands the table, then the chart and its legend, in one room, and gives the reader theirs back', () => {
       setViewport(720)
@@ -541,7 +541,7 @@ describe('useResultsLayout', () => {
       const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
         initialProps: desk,
       })
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([166, 120])
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([168, 120])
       const strip = document.createElement('div')
       strip.getBoundingClientRect = () => ({ height: 40 }) as DOMRect
       act(() => {
@@ -555,9 +555,9 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
       rerender({ ...desk, restView: null, tallResults: true })
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
-      // The reader's own room, the 294 their Both stood in, less the legend.
+      // The reader's own room, the 296 their Both stood in, less the legend.
       rerender({ ...desk, restView: null, tallResults: false })
-      expect(result.current.chartPanelPx).toBe(294 - 40)
+      expect(result.current.chartPanelPx).toBe(296 - 40)
       expect(readViewPrefs().modeChosen).toBeNull()
     })
   })

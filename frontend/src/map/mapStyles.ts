@@ -22,7 +22,7 @@
  * cut the layer out), so a change to one could miss the other. They are one
  * object each now, spread into both layers.
  */
-import type { CircleLayerSpecification, SymbolLayerSpecification } from 'maplibre-gl'
+import type { CircleLayerSpecification, ExpressionSpecification, SymbolLayerSpecification } from 'maplibre-gl'
 import { LABEL_FONT } from '../utils/labelFonts'
 
 /** Tailwind `sky-400`, the app's accent: the ring being drawn and its handles. */
@@ -76,6 +76,22 @@ export const MARKER_HALO_PAINT: CircleLayerSpecification['paint'] = {
   'circle-opacity': 0,
   'circle-stroke-width': 1,
   'circle-stroke-color': MARKER_HALO,
+}
+
+/**
+ * The same ring under a ranked marker or a pending dot, which turns into the
+ * hover ring while the pointer is on the marker or on its row in the table
+ * (record 0434): 3px of Tailwind `sky-500`, outside the white stroke. A step
+ * deeper than the app's `sky-400`, which the white and Liberty's pale ground
+ * both wash out, and one value for both themes, since the map's ground ignores
+ * the theme. The white stroke inside it keeps the marker's edge on any ground.
+ */
+const HOT: ExpressionSpecification = ['boolean', ['feature-state', 'hot'], false]
+export const HOT_RING = '#0ea5e9'
+export const LINKED_HALO_PAINT: CircleLayerSpecification['paint'] = {
+  ...MARKER_HALO_PAINT,
+  'circle-stroke-width': ['case', HOT, 3, 1],
+  'circle-stroke-color': ['case', HOT, HOT_RING, MARKER_HALO],
 }
 
 /** The rank digit drawn inside a result marker. */

@@ -141,7 +141,7 @@ for (const [width, height] of [
       console.log(`phone split ${width}x${height}: ${JSON.stringify({ count: b, run: f })}`)
       expect(b.x).toBeGreaterThanOrEqual(f.x + f.width - 0.5)
       expect(Math.abs(b.y - f.y)).toBeLessThan(1)
-      expect(b.x + b.width).toBeLessThanOrEqual(width - 16 + 0.5)
+      expect(b.x + b.width).toBeLessThanOrEqual(width - 12 + 0.5)
       // A press on the greyed button opens the sheet, headed Messages, with
       // the blocker and no × on it; Done closes it. Forced, since Playwright
       // reads `aria-disabled` as disabled.

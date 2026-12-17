@@ -17,28 +17,30 @@ import { DEFAULT_LIMIT, DEFAULT_SORT, type ShareableState, clampLimit } from '..
  */
 export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLimit: number) {
   const [sortBy, setSortByRaw] = useState<SortBy>(() => restored?.sortBy ?? DEFAULT_SORT)
-  const [sortDesc, setSortDescRaw] = useState(() => restored?.sortDesc ?? false)
+  const [sortDesc, setSortDesc] = useState(() => restored?.sortDesc ?? false)
   // Whether the score ranks the field in place of `sortBy` (record 0359). A
   // new visit opens on it; a link says which it was written under, and one
   // from before the score, which named a metric ranking with `sort` and
   // `desc` alone, reads as that ranking (`decodeLink`).
   const [byScore, setByScore] = useState(() => restored?.byScore ?? true)
   const rankByScore = useCallback(() => setByScore(true), [])
+  // Which end of the score comes first (record 0440). Its own state beside the
+  // metric's: a metric opens lowest first, since less rain and wind is better,
+  // and the score opens highest first, so one direction for both would turn
+  // the ranking over on every press of a radio.
+  const [scoreDesc, setScoreDesc] = useState(() => restored?.scoreDesc ?? true)
+  const rankDesc = byScore ? scoreDesc : sortDesc
   // How long a stretch of daylight the score reads (record 0361). A
   // presentation knob like the rest here: the hours are held, so a new length
   // re-scores and re-ranks them and fetches nothing.
   const [tripHours, setTripHours] = useState<TripHours>(() => restored?.tripHours ?? DEFAULT_TRIP_HOURS)
-  // A metric or a direction picked in the Metrics table is a ranking by that
-  // metric, so it lets go of the score; the table is the only caller of
-  // either setter.
-  const setSortDesc = useCallback((desc: boolean) => {
-    setByScore(false)
-    setSortDescRaw(desc)
-  }, [])
+  // Lowest and Highest turn over whichever ranking is in force, and never
+  // change what ranks.
+  const setRankDesc = useCallback((desc: boolean) => (byScore ? setScoreDesc : setSortDesc)(desc), [byScore])
   // What each metric row's aggregate dropdown holds (#291), the active row's
   // entry always equal to sortBy. One state for every row because a
   // dropdown choice IS a ranking choice — picking an aggregate activates its
-  // row, the same one-click contract the direction toggle has always kept —
+  // row, as its radio does,
   // so the two could only ever disagree by a missed update.
   const [rowKeys, setRowKeys] = useState<Record<MetricFamily, SortBy>>(
     () => restored?.rowKeys ?? { ...DEFAULT_FAMILY_KEY },
@@ -80,15 +82,20 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
   // The knobs the displayed report is rendered under: markers, legend, results
   // header, and table column order all read from here.
   const liveKnobs: PresentationKnobs = useMemo(
-    () => ({ sortBy, sortDesc, limit, constraints, byScore, tripHours }),
-    [sortBy, sortDesc, limit, constraints, byScore, tripHours],
+    () => ({ sortBy, sortDesc: rankDesc, limit, constraints, byScore, tripHours }),
+    [sortBy, rankDesc, limit, constraints, byScore, tripHours],
   )
 
   return {
     sortBy,
     setSortBy,
+    /** The metric's own direction, which a link and a request carry. */
     sortDesc,
-    setSortDesc,
+    /** The score's own direction, which a link carries. */
+    scoreDesc,
+    /** The direction of the ranking in force, the score's or the metric's. */
+    rankDesc,
+    setRankDesc,
     byScore,
     rankByScore,
     tripHours,

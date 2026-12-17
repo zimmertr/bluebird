@@ -17,16 +17,18 @@ import type { DestinationResult, SortBy } from '../types'
 import type { PendingDestination } from '../utils/customList'
 import { featureRow, pendingFC } from '../utils/mapFeatures'
 import type { Point as ScreenPoint, Rect } from '../utils/popup/popupFit'
-import { resultsFeatureCollection, windArrowsShowing } from '../utils/resultFeatures'
+import { resultsFeatureCollection, snowRankCredited, windArrowsShowing } from '../utils/resultFeatures'
+import { NOHRSC_CREDIT } from '../utils/snowDepth'
 import { emptyFC, setSource } from './basemap'
 import { addLayerAt } from './layerOrder'
+import { mountCredit } from './credit'
 import type { MapController } from './controller'
 import type { DestinationCards } from './destinationCards'
 import type { MapPopups, MapTargetHit } from './mapPopups'
 import {
   MARKER_LABEL_LAYOUT,
   MARKER_LABEL_PAINT,
-  MARKER_HALO_PAINT,
+  LINKED_HALO_PAINT,
   MARKER_PAINT,
   PENDING_COLOR,
   RANK_LAYOUT,
@@ -37,6 +39,8 @@ import {
 
 /** The marker circles, which a click anywhere on the map asks about by name. */
 export const RESULT_MARKER_LAYER = 'results-circles'
+/** NOHRSC's credit while its snow depth colours the markers (`mountCredit`). */
+export const SNOW_RANK_CREDIT_LAYER = 'snow-rank-credit'
 /** The pending dots, which a click asks about by name while no ring is drawn (#832). */
 export const PENDING_MARKER_LAYER = 'pending-destinations-circles'
 
@@ -162,6 +166,8 @@ export interface ResultsLayer {
    * size, and hand back what fits them again after (`destinationCards.ts`).
    */
   standingCards(): () => void
+  /** Ring the marker of the table row the pointer is on, by its place's key, or none (record 0434). */
+  hotRow(key: string | null): void
 }
 
 /** How far the marker, and its popup with it, should move across the screen. */
@@ -181,11 +187,15 @@ export function mountResultsLayer(
 ): ResultsLayer {
   const { controller, popups, cards } = deps
 
-  map.addSource('results', { type: 'geojson', data: emptyFC as FeatureCollection })
+  // Each feature by its place (`geoKey`), which is what a row in the table is
+  // known by too, so a hover names one thing on both sides (record 0434).
+  map.addSource('results', { type: 'geojson', data: emptyFC as FeatureCollection, promoteId: 'key' })
+  const snowCredit = mountCredit(map, SNOW_RANK_CREDIT_LAYER, NOHRSC_CREDIT)
 
   // Each dot's dark outer ring, under it, so its edge reads on a light ground
-  // as the white stroke does on a dark one (`MARKER_HALO_PAINT`, #799).
-  addLayerAt(map, { id: 'results-halo', type: 'circle', source: 'results', paint: MARKER_HALO_PAINT })
+  // as the white stroke does on a dark one (`MARKER_HALO_PAINT`, #799), and
+  // the hover ring while the pointer is on it or on its row.
+  addLayerAt(map, { id: 'results-halo', type: 'circle', source: 'results', paint: LINKED_HALO_PAINT })
   addLayerAt(map, {
     id: RESULT_MARKER_LAYER,
     type: 'circle',
@@ -241,12 +251,13 @@ export function mountResultsLayer(
   map.addSource('pending-destinations', {
     type: 'geojson',
     data: emptyFC as FeatureCollection,
+    promoteId: 'key',
   })
   addLayerAt(map, {
     id: 'pending-destinations-halo',
     type: 'circle',
     source: 'pending-destinations',
-    paint: MARKER_HALO_PAINT,
+    paint: LINKED_HALO_PAINT,
   })
   addLayerAt(map, {
     id: PENDING_MARKER_LAYER,
@@ -261,6 +272,35 @@ export function mountResultsLayer(
     layout: { 'text-field': ['get', 'name'], ...MARKER_LABEL_LAYOUT },
     paint: MARKER_LABEL_PAINT,
   })
+
+  // The places the pointer is on, by where it found them: a marker, a pending
+  // dot, or a row of the table. Kept apart, because the map hears the pointer
+  // leave after the table hears it arrive, and one slot would let the first
+  // take away the second's ring.
+  const on: Record<'result' | 'pending' | 'row', string | null> = { result: null, pending: null, row: null }
+  let hot: string | null = null
+  let told: string | null = null
+  function ring() {
+    const marker = on.result ?? on.pending
+    if (marker !== told) {
+      told = marker
+      controller.inputs.onMarkerHover(marker)
+    }
+    const next = marker ?? on.row
+    if (next === hot) return
+    // Both sources, because a place is in one or the other and a row does not
+    // say which; a state set on a key a source lacks draws nothing.
+    for (const source of ['results', 'pending-destinations']) {
+      if (hot !== null) map.setFeatureState({ source, id: hot }, { hot: false })
+      if (next !== null) map.setFeatureState({ source, id: next }, { hot: true })
+    }
+    hot = next
+  }
+  const hover = (target: 'result' | 'pending') => (feature: maplibregl.MapGeoJSONFeature | null) => {
+    const key = feature?.properties?.key
+    on[target] = typeof key === 'string' ? key : null
+    ring()
+  }
 
   const openResultPopup = ({ feature: f }: MapTargetHit) => {
     if (!f.properties) return false
@@ -283,7 +323,7 @@ export function mountResultsLayer(
     // anywhere else rather than a number nobody fetched.
     cards.open({ kind: 'ranked', row: row ?? featureRow(p, lat, lon), rank: p.rank }, anchor)
   }
-  popups.register({ target: 'result', layers: [RESULT_MARKER_LAYER], open: openResultPopup })
+  popups.register({ target: 'result', layers: [RESULT_MARKER_LAYER], open: openResultPopup, hover: hover('result') })
 
   // The dots as last drawn, which a click finds its destination among.
   let pendingNow: PendingDestination[] = []
@@ -291,6 +331,7 @@ export function mountResultsLayer(
   popups.register({
     target: 'pending',
     layers: [PENDING_MARKER_LAYER],
+    hover: hover('pending'),
     open: ({ feature: f }) => {
       const p = f.properties
       const d = p ? pendingAt(p.lat as number, p.lon as number) : undefined
@@ -303,6 +344,7 @@ export function mountResultsLayer(
   return {
     update({ results, sortBy, playbackIndex, byScore = false }) {
       updateResults(map, results, sortBy, playbackIndex, byScore)
+      snowCredit(snowRankCredited(sortBy, byScore, results.length))
       // Set only when it changes, because a scrub calls this twice a second.
       // No arrows under the score: they are the wind ranking's.
       const showing = !byScore && windArrowsShowing(sortBy, playbackIndex)
@@ -348,5 +390,9 @@ export function mountResultsLayer(
     standingCards: () => cards.standing(),
     hasOpenCard: (at) => cards.hasOpenRanked(at),
     refreshPopups: () => cards.refresh(),
+    hotRow(key) {
+      on.row = key
+      ring()
+    },
   }
 }

@@ -242,8 +242,8 @@ export const APP = [
     // The map column draws what it is handed and runs no effect; the loading
     // card's clock is the card's own (analysis-overlay-clock). The rows render
     // at both widths since #714 and carry the Legend and Layers chips handed
-    // to them and a desk's Analyze split, and the phone's foot renders once
-    // beside them.
+    // to them and the Analyze split (record 0448), and the phone's foot renders
+    // once beside them.
     name: 'map-stage',
     files: ['src/components/MapStage.tsx'],
     ban: [{ selector: EFFECT, message: 'Run no effect in MapStage.' }],
@@ -902,8 +902,8 @@ export const APP = [
     require: [
       { selector: EFFECT, count: 2, message: 'useUrlSync.ts runs its two effects through useEffect.' },
       {
-        selector: `${EFFECT} > ArrayExpression[elements.length=37][elements.36.name="sync"]`,
-        message: 'Key the sync effect on all 37 inputs it reads, sync last.',
+        selector: `${EFFECT} > ArrayExpression[elements.length=39][elements.38.name="sync"]`,
+        message: 'Key the sync effect on all 39 inputs it reads, sync last.',
       },
       { selector: keyedOnlyOn('writeUrl'), message: 'Flush on unmount in an effect keyed on writeUrl alone.' },
       { selector: 'ReturnStatement Property[key.name="writeUrl"]', message: 'Return the writer.' },

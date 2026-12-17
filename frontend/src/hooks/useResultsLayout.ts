@@ -18,8 +18,8 @@ import {
   DOCKED_GRIP_PX,
   dockedMapFloorPx,
   draggedMapFloorPx,
+  footShiftPx,
   fullScreenMapFloorPx,
-  fabShiftPx,
   mapCornerLiftPx,
   restingLiftPx,
   restingMapFloorPx,
@@ -143,7 +143,7 @@ export interface ResultsLayoutInputs {
   chartPanels?: number
   /**
    * The reader has the forecast player on, so a phone's full sheet leaves it
-   * room above the Analyze button (#696, `PLAYER_ROOM_PX`).
+   * room over the scale's band (#696, `PLAYER_ROOM_PX`).
    */
   playerOn?: boolean
   /**
@@ -405,7 +405,7 @@ export function useResultsLayout({
   // end it, a ref for the moves between.
   const [sheetDrag, setSheetDrag] = useState<SheetDrag | null>(null)
   const sheetDragRef = useRef<SheetDrag | null>(null)
-  // The map's column, whose foot (the Analyze button, the player, the scale
+  // The map's column, whose foot (the map's buttons, the player, the scale
   // and the credit) a drag moves with the sheet through `--sheet-shift`.
   const stageRef = useRef<HTMLDivElement>(null)
   // The chart panel's box, which a chart drag sizes per move.
@@ -492,7 +492,7 @@ export function useResultsLayout({
   // taller than the looser one allows: the resting reserve holds the whole
   // legend stack and lasts until the reader takes a grip, and the cap holds
   // wherever a drag is let go short of full screen (#837). It keeps the rows
-  // and the Analyze button's strip, and the player's room while it is on.
+  // and the scale's band, and the player's room while it is on.
   // Desktop takes the same split, from the same three constants. A docked
   // panel covers nothing, so there is no sheet to hold up — but its bar and
   // grips come out of the map's own column, so the resting floor counts them
@@ -607,7 +607,7 @@ export function useResultsLayout({
     const release = window.setTimeout(() => setRoomHoldPx(null), ROOM_HOLD_MS)
     return () => window.clearTimeout(release)
   }, [resultsMode, isDesktop, resultsCollapsed])
-  // Whether a phone's sheet covers the map's rows and its Analyze button,
+  // Whether a phone's sheet covers the map's rows and its buttons,
   // which is full screen (#837): they stay where they are under it and are
   // taken out of reach (`inert`), since no finger can reach them.
   const overMapRows = showTable && !resultsCollapsed && atFullScreen
@@ -776,7 +776,7 @@ export function useResultsLayout({
   const dragFrom = useRef({ chart: 0, table: 0 })
   // The last distance a drag reported, which its release is decided from.
   const dragUp = useRef(0)
-  // The map's whole height on a phone, which the Analyze button and the
+  // The map's whole height on a phone, which the map's foot and the
   // player above it measure their room against (#696): the viewport less the
   // preview banner, since the sheet stands over the map rather than beside it.
   const mapPx = viewportH - bannerPx
@@ -1012,7 +1012,7 @@ interface SheetDrag {
   ceilPx: number
   /** The lift the map's foot stood on when the drag began. */
   liftPx: number
-  /** The map's height, which the Analyze button's highest place is measured from. */
+  /** The map's height, which the foot's highest place is measured from. */
   mapPx: number
 }
 
@@ -1025,8 +1025,8 @@ function dragPanelPx(drag: SheetDrag, up: number): number {
  * One move of a phone's sheet drag, with no render (#837). A table's sheet,
  * drawn at its most, is moved down by what the panel has not yet reached; a
  * chart's box takes the panel's height, and the chart redraws to its box.
- * Either way the map's foot is moved by what the Analyze button would,
- * through `--sheet-shift` on the map's column.
+ * Either way the map's foot is moved with the sheet, as `footShiftPx`
+ * says, through `--sheet-shift` on the map's column.
  */
 function placeSheetDrag(
   drag: SheetDrag,
@@ -1038,7 +1038,7 @@ function placeSheetDrag(
   const panelPx = dragPanelPx(drag, up)
   if (drag.panel === 'table') sheet?.style.setProperty('transform', `translateY(${drag.ceilPx - panelPx}px)`)
   else chartPane?.style.setProperty('height', `${panelPx}px`)
-  stage?.style.setProperty('--sheet-shift', `${fabShiftPx(drag.liftPx, panelPx - drag.fromPx, drag.mapPx)}px`)
+  stage?.style.setProperty('--sheet-shift', `${footShiftPx(drag.liftPx, panelPx - drag.fromPx, drag.mapPx)}px`)
 }
 
 /** An element's height once it is laid out; null for none, or for 0, which is no layout yet (and jsdom's every box). */

@@ -4,6 +4,7 @@ import { SCORE_SCALE, colorOnScale, hourlyScale, markerColor } from './colors'
 import { valueAt } from './chart/chartData'
 import { familyOf } from '../metrics'
 import { isFiniteNumber } from './numbers'
+import { geoKey } from './points'
 
 // Sorting by AQI can hit rows with no AQI data (beyond its ~5-day horizon), and
 // scrubbing playback past that horizon hits the same gap an hour at a time.
@@ -116,6 +117,9 @@ export function resultsFeatureCollection(
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [r.longitude, r.latitude] },
       properties: {
+        // The place, as its row in the table is keyed: the feature's id, which
+        // the hover ring is set by (record 0434).
+        key: geoKey(r.latitude, r.longitude),
         name: r.name,
         rank: ranked ? String(i + 1) : '',
         // Carried through so the popup's external link (destinationUrl) can be
@@ -168,4 +172,13 @@ export function resultsFeatureCollection(
  */
 export function windArrowsShowing(sortBy: SortBy, hourIndex: number | null): boolean {
   return hourIndex !== null && familyOf(sortBy) === 'wind'
+}
+
+/**
+ * Whether the markers wear NOHRSC's snow depth, so the map's credits card
+ * names NOHRSC with the snow layer off (record 0453): a snow depth ranking with
+ * rows to colour, and not under the score, whose colours are its own.
+ */
+export function snowRankCredited(sortBy: SortBy, byScore: boolean, rows: number): boolean {
+  return !byScore && rows > 0 && familyOf(sortBy) === 'snow_depth'
 }

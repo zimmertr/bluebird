@@ -36,6 +36,7 @@ import {
   BUTTON_SECONDARY,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
+  CALENDAR_INLINE,
   CONTROL_W,
   DAY,
   DISABLED,
@@ -60,11 +61,16 @@ interface Props {
   // for one than for the other. The near one is the archive's reach (#123).
   band: BandLimits
   /**
-   * A phone (record 0136): the calendar opens in a bottom sheet headed When,
-   * the label's word, with the sheet's own Done, rather than in a card under
-   * the field.
+   * A phone (record 0429): the Hours row and the month stand in the Controls
+   * sheet's Forecast tab itself, always, with no field and no menu. A day
+   * pressed under Current chooses Dates.
    */
-  sheet?: boolean
+  inline?: boolean
+  /**
+   * Whether the sheet an inline calendar stands in is up. As it shuts, Dates
+   * with no day picked goes back to Current, the way a desk's card does.
+   */
+  sheetUp?: boolean
 }
 
 // What the Hours toggle opens on: this hour through the end of the day.
@@ -117,7 +123,7 @@ interface Drag {
 const HOURS_NOTE =
   'Hourly sets the start time on the first day and the end time on the last day. Forecast data is inclusive.'
 
-export default function ForecastCalendar({ selection, onChange, band, sheet = false }: Props) {
+export default function ForecastCalendar({ selection, onChange, band, inline = false, sheetUp = false }: Props) {
   // Captured once: a grid that recomputed against a moving `now` would redraw
   // every render, and nothing here changes meaning within a session.
   const now = useMemo(() => new Date(), [])
@@ -217,7 +223,7 @@ export default function ForecastCalendar({ selection, onChange, band, sheet = fa
     if (next === selection) {
       // Dates pressed again with no range is the way back into a card that
       // was closed without a pick: there is no field to press instead.
-      if (kind === 'days' && !hasDates(selection)) openCalendar()
+      if (!inline && kind === 'days' && !hasDates(selection)) openCalendar()
       return
     }
     // A half-made range does not survive leaving the arm it was being made in.
@@ -231,7 +237,7 @@ export default function ForecastCalendar({ selection, onChange, band, sheet = fa
     // Dates with no range to bring back has no field to show, so the card
     // opens for the first pick. A restored range opens nothing: its field
     // already says what was chosen.
-    if (next.kind === 'days' && !hasDates(next)) {
+    if (!inline && next.kind === 'days' && !hasDates(next)) {
       setFromField(false)
       setOpen(true)
     }
@@ -310,12 +316,22 @@ export default function ForecastCalendar({ selection, onChange, band, sheet = fa
     setOpen(next)
   }
 
+  // The inline calendar has no card to close, so the sheet round it shutting
+  // is the close `dismiss` answers.
+  const wasUp = useRef(sheetUp)
+  useEffect(() => {
+    if (wasUp.current && !sheetUp) dismiss(false)
+    wasUp.current = sheetUp
+    // Keyed on the sheet alone: it is the shutting that decides, over
+    // whatever is selected then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheetUp])
+
   // Hourly adds two rows and a month can hold five weeks or six, and either
   // changes the card's height while it is open; a card that grew without
   // being placed again would scroll in a gap the viewport could give it.
-  // Closed to the hook on a phone, whose sheet places and dismisses itself.
   const { popoverRef, box, closing } = usePopover({
-    open: open && !sheet,
+    open,
     onOpenChange: dismiss,
     triggerRef,
     remeasure: [hours !== undefined, weeks.length],
@@ -386,193 +402,108 @@ export default function ForecastCalendar({ selection, onChange, band, sheet = fa
   // label-plus-control row, lining up with Model above it.
   const revealsGrid = selection.kind === 'days'
 
-  return (
+  // Hours stands directly under the arm switch, over the grid. Both rows are
+  // the same label-plus-segment shape, so the two decisions the window needs,
+  // which arm and how much of a day, read as one block above the thing they
+  // qualify. Under the grid it sat six rows down, which put it below the fold
+  // on a laptop; a reviewer once got eight points into a review without
+  // finding it at all, back when it was a collapsed disclosure.
+  const hoursRows = (
     <>
-      {/* Both arms of the control, named, in the shape this panel already uses
-          for a choice between two things — the same one the Hours row beneath it
-          and the ranking direction toggle wear.
-
-          Neither arm is an action, which is why neither is a button. A filled
-          full-width bar here would carry the shape, weight and hue of Analyze
-          further down the same panel, and only one of those two spends upstream
-          quota; a secondary-button look would say the same thing more quietly.
-          What is actually being expressed is which arm is live.
-
-          The grid appears only under Dates, the way the hour fields appear only
-          under Hourly. Each control reveals the next thing its answer makes
-          relevant, and Current has no next thing: it takes no input at all, so
-          a calendar under it would be 250px of card that does nothing. */}
-      <div className="flex items-center justify-between gap-2">
-        <span id={whenId} className={TEXT.control}>
-          When
+      <div className={`flex items-center justify-between gap-2 ${inline ? CALENDAR_INLINE.row : ''}`}>
+        <span className={TEXT.control} title={HOURS_NOTE}>
+          Hours
         </span>
-        <div ref={segmentRef} className={SEGMENT}>
+        <div className={SEGMENT} title={HOURS_NOTE}>
           {[
-            {
-              kind: 'now' as const,
-              label: WHEN_ARM_LABEL.now,
-              hint: 'Analyze conditions at the current hour',
-            },
-            // The word is `WHEN_ARM_LABEL`'s, which says why it is "Dates".
-            { kind: 'days' as const, label: WHEN_ARM_LABEL.days, hint: 'Analyze a day or a range of days' },
+            { hourly: false, label: 'All day' },
+            { hourly: true, label: 'Hourly' },
           ].map((option, i) => (
             <button
-              key={option.kind}
-              ref={option.kind === 'days' ? datesRef : currentRef}
-              aria-pressed={selection.kind === option.kind}
-              onClick={() => switchMode(option.kind)}
-              className={`${SEGMENT_ITEM} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
-                selection.kind === option.kind ? ACCENT.fill : SEGMENT_IDLE
+              key={option.label}
+              aria-pressed={option.hourly === (hours !== undefined)}
+              aria-describedby={hoursNoteId}
+              // An inline row stands under Current too, where there are no
+              // days for hours to narrow.
+              disabled={!revealsGrid}
+              onClick={() => setHours(option.hourly ? hours ?? defaultHours(now) : undefined)}
+              className={`${SEGMENT_ITEM} ${DISABLED} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
+                option.hourly === (hours !== undefined) ? ACCENT.fill : SEGMENT_IDLE
               }`}
             >
               {option.label}
             </button>
           ))}
         </div>
+        {/* The note is the row's `title`, which reaches a pointer and
+            nobody else, so it is mounted again as the hidden text both
+            halves of the segment point at (#576). */}
+        <span id={hoursNoteId} className={SR_ONLY}>
+          {HOURS_NOTE}
+        </span>
       </div>
-
-      {/* Hours, stacked directly under the arm switch rather than under the
-          grid. Both rows are the same label-plus-segment shape, so the two
-          decisions the window needs — which arm, and how much of a day — read
-          as one block above the thing they qualify. Under the grid it sat six
-          rows down, which put it below the fold on a laptop; a reviewer once
-          got eight points into a review without finding it at all, back when it
-          was a collapsed disclosure. */}
-      {/* The field under the arm: full width, like the calendar it stands in
-          for, because the window's words do not fit the control column (a
-          two-day range is 26 characters) and record 0040 keeps the calendar
-          as the one control with its own block. It is a field for the same
-          reason the model picker is: a recessed box with a chevron is what
-          opens a choice in this panel, and the one control here that may
-          stand two lines tall (CALENDAR_FIELD). Named by the When label and
-          its own words together, so it is announced as the window it holds.
-
-          It is drawn only when it has something to show (#687): with no range
-          picked an empty box would stand above the card. The card it opens
-          stands 4px under it at its width, the field lit over it the way
-          every field is while its menu is out (record 0201). The slot stays
-          while a card Dates opened is out with no field in it, empty, as
-          what that card is placed under. A phone's sheet is placed by the
-          screen's edge, so there it is drawn for the field alone. */}
-      {revealsGrid && (fieldText !== '' || (open && !sheet)) && (
-        <div ref={slotRef} className="relative mt-2">
-          {fieldText !== '' && (!open || fromField) && (
-            <MenuButton
-              ref={fieldRef}
-              shape="field"
-              open={open}
-              aria-labelledby={`${whenId} ${fieldTextId}`}
-              onClick={() => (open ? dismiss(false) : openCalendar())}
-              className={CALENDAR_FIELD.box}
-              chevronClassName={CALENDAR_FIELD.arrow}
-            >
-              {/* Wraps rather than truncating: the longest window, hours and a
-                  year, needs two lines at panel width, and the end of it is
-                  what an ellipsis would hide. */}
-              <span id={fieldTextId} className="min-w-0">
-                {fieldText}
-              </span>
-            </MenuButton>
-          )}
-        </div>
-      )}
-
-      {revealsGrid && (box || (sheet && open)) && (
-        <Menu
-          box={box}
-          popoverRef={popoverRef}
-          closing={closing}
-          // The sheet's Done is the card's below, closing the same way.
-          sheet={sheet ? { heading: 'When', onClose: () => dismiss(false) } : undefined}
-        >
-          <div className={CALENDAR_GROUND}>
-          <div className="flex items-center justify-between gap-2">
-            <span className={TEXT.control} title={HOURS_NOTE}>
-              Hours
-            </span>
-            <div className={SEGMENT} title={HOURS_NOTE}>
-              {[
-                { hourly: false, label: 'All day' },
-                { hourly: true, label: 'Hourly' },
-              ].map((option, i) => (
-                <button
-                  key={option.label}
-                  aria-pressed={option.hourly === (hours !== undefined)}
-                  aria-describedby={hoursNoteId}
-                  onClick={() => setHours(option.hourly ? hours ?? defaultHours(now) : undefined)}
-                  className={`${SEGMENT_ITEM} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
-                    option.hourly === (hours !== undefined) ? ACCENT.fill : SEGMENT_IDLE
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            {/* The note is the row's `title`, which reaches a pointer and
-                nobody else, so it is mounted again as the hidden text both
-                halves of the segment point at (#576). */}
-            <span id={hoursNoteId} className={SR_ONLY}>
-              {HOURS_NOTE}
-            </span>
+      {/* Two label-plus-control rows, not a side-by-side pair: every other
+          control in this panel sits beside its label at CONTROL_W, and the
+          time fields lining up under the segments is what makes the well
+          read as part of the same column. */}
+      {hours && (
+        <>
+          <div className={`flex items-center gap-2 ${inline ? CALENDAR_INLINE.row : 'mt-1.5'}`}>
+            <label htmlFor="window-start-time" className={`${TEXT.control} flex-1`}>
+              Start
+            </label>
+            <input
+              id="window-start-time"
+              type="time"
+              value={hours.start}
+              onChange={(e) => {
+                if (!isTimeOfDay(e.target.value)) return
+                // On a single day, clamp the end time if start moves past it.
+                // This prevents overnight spans (18:00-06:00) from being entered
+                // on a single day, where they are invalid.
+                const isSingleDay =
+                  selection.kind === 'days' && selection.startDate === selection.endDate
+                const newEnd =
+                  isSingleDay && e.target.value >= hours.end
+                    ? addOneHour(e.target.value)
+                    : hours.end
+                setHours({ ...hours, start: e.target.value, end: newEnd })
+              }}
+              className={`${FIELD} ${CONTROL_W} px-2 py-1.5`}
+            />
           </div>
-          {/* Two label-plus-control rows, not a side-by-side pair: every other
-              control in this panel sits beside its label at CONTROL_W, and the
-              time fields lining up under the segments is what makes the well
-              read as part of the same column. */}
-          {hours && (
-            <>
-              <div className="mt-1.5 flex items-center gap-2">
-                <label htmlFor="window-start-time" className={`${TEXT.control} flex-1`}>
-                  Start
-                </label>
-                <input
-                  id="window-start-time"
-                  type="time"
-                  value={hours.start}
-                  onChange={(e) => {
-                    if (!isTimeOfDay(e.target.value)) return
-                    // On a single day, clamp the end time if start moves past it.
-                    // This prevents overnight spans (18:00-06:00) from being entered
-                    // on a single day, where they are invalid.
-                    const isSingleDay =
-                      selection.kind === 'days' && selection.startDate === selection.endDate
-                    const newEnd =
-                      isSingleDay && e.target.value >= hours.end
-                        ? addOneHour(e.target.value)
-                        : hours.end
-                    setHours({ ...hours, start: e.target.value, end: newEnd })
-                  }}
-                  className={`${FIELD} ${CONTROL_W} px-2 py-1.5`}
-                />
-              </div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <label htmlFor="window-end-time" className={`${TEXT.control} flex-1`}>
-                  End
-                </label>
-                <input
-                  id="window-end-time"
-                  type="time"
-                  value={hours.end}
-                  onChange={(e) => {
-                    if (!isTimeOfDay(e.target.value)) return
-                    // No clamp on the start, unlike the field above. A time
-                    // typed digit by digit passes through the early hours on
-                    // its way (the "1" of "10" is 01:00), which a start rarely
-                    // crosses but an end nearly always does, so a clamp here
-                    // moved the start to midnight on the first keystroke. An
-                    // end left before its start is the 'order' warning's case.
-                    setHours({ ...hours, end: e.target.value })
-                  }}
-                  className={`${FIELD} ${CONTROL_W} px-2 py-1.5`}
-                />
-              </div>
-            </>
-          )}
+          <div className={`flex items-center gap-2 ${inline ? CALENDAR_INLINE.row : 'mt-1.5'}`}>
+            <label htmlFor="window-end-time" className={`${TEXT.control} flex-1`}>
+              End
+            </label>
+            <input
+              id="window-end-time"
+              type="time"
+              value={hours.end}
+              onChange={(e) => {
+                if (!isTimeOfDay(e.target.value)) return
+                // No clamp on the start, unlike the field above. A time
+                // typed digit by digit passes through the early hours on
+                // its way (the "1" of "10" is 01:00), which a start rarely
+                // crosses but an end nearly always does, so a clamp here
+                // moved the start to midnight on the first keystroke. An
+                // end left before its start is the 'order' warning's case.
+                setHours({ ...hours, end: e.target.value })
+              }}
+              className={`${FIELD} ${CONTROL_W} px-2 py-1.5`}
+            />
+          </div>
+        </>
+      )}
+    </>
+  )
 
+  const monthView = (
+    <>
       {/* Month navigation, bounded by the servable band rather than open-ended:
           paging into a month with nothing pickable in it is a dead end, unless
           it is a step back toward the band from a month outside it. */}
-      <div className={`mb-1 mt-2 flex items-center justify-between border-t ${SURFACE_DIVIDER} pt-2`}>
+      <div className={`mb-1 flex items-center justify-between ${inline ? '' : `mt-2 border-t ${SURFACE_DIVIDER} pt-2`}`}>
         <MonthButton
           label="Previous month"
           glyph="‹"
@@ -637,22 +568,120 @@ export default function ForecastCalendar({ selection, onChange, band, sheet = fa
           </div>
         ))}
       </div>
-          </div>
-          {/* A way out that is a control, not only a press outside or Escape
-              (the maintainer, 2026-10-13, #687). Outside the ground, so a
-              card capped by a short window scrolls its days and keeps Done
-              in view. Done keeps what is picked: over a range the card
-              closes on Dates and its field, and with no day picked the arm
-              goes back to Current, as every other close does (`dismiss`).
-              The word and the button are draw mode's Done. */}
-          {!sheet && (
-            <div className="flex justify-end p-2">
-              <button type="button" onClick={() => dismiss(false)} className={BUTTON_ACCENT}>
-                Done
-              </button>
+    </>
+  )
+
+  return (
+    <>
+      {/* Both arms of the control, named, in the shape this panel already uses
+          for a choice between two things, the same one the Hours row beneath it
+          and the ranking direction toggle wear.
+
+          Neither arm is an action, which is why neither is a button. A filled
+          full-width bar here would carry the shape, weight and hue of Analyze
+          further down the same panel, and only one of those two spends upstream
+          quota; a secondary-button look would say the same thing more quietly.
+          What is actually being expressed is which arm is live.
+
+          The grid appears only under Dates, the way the hour fields appear only
+          under Hourly. Each control reveals the next thing its answer makes
+          relevant, and Current has no next thing: it takes no input at all, so
+          a calendar under it would be 250px of card that does nothing. */}
+      <div className={`flex items-center justify-between gap-2 ${inline ? CALENDAR_INLINE.row : ''}`}>
+        <span id={whenId} className={TEXT.control}>
+          When
+        </span>
+        <div ref={segmentRef} className={SEGMENT}>
+          {[
+            {
+              kind: 'now' as const,
+              label: WHEN_ARM_LABEL.now,
+              hint: 'Analyze conditions at the current hour',
+            },
+            // The word is `WHEN_ARM_LABEL`'s, which says why it is "Dates".
+            { kind: 'days' as const, label: WHEN_ARM_LABEL.days, hint: 'Analyze a day or a range of days' },
+          ].map((option, i) => (
+            <button
+              key={option.kind}
+              ref={option.kind === 'days' ? datesRef : currentRef}
+              aria-pressed={selection.kind === option.kind}
+              onClick={() => switchMode(option.kind)}
+              className={`${SEGMENT_ITEM} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
+                selection.kind === option.kind ? ACCENT.fill : SEGMENT_IDLE
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {inline ? (
+        <>
+          {hoursRows}
+          <div className={CALENDAR_INLINE.ground}>{monthView}</div>
+        </>
+      ) : (
+        <>
+          {/* The field under the arm: full width, like the calendar it stands in
+              for, because the window's words do not fit the control column (a
+              two-day range is 26 characters) and record 0040 keeps the calendar
+              as the one control with its own block. It is a field for the same
+              reason the model picker is: a recessed box with a chevron is what
+              opens a choice in this panel, and the one control here that may
+              stand two lines tall (CALENDAR_FIELD). Named by the When label and
+              its own words together, so it is announced as the window it holds.
+
+              It is drawn only when it has something to show (#687): with no range
+              picked an empty box would stand above the card. The card it opens
+              stands 4px under it at its width, the field lit over it the way
+              every field is while its menu is out (record 0201). The slot stays
+              while a card Dates opened is out with no field in it, empty, as
+              what that card is placed under. */}
+          {revealsGrid && (fieldText !== '' || open) && (
+            <div ref={slotRef} className="relative mt-2">
+              {fieldText !== '' && (!open || fromField) && (
+                <MenuButton
+                  ref={fieldRef}
+                  shape="field"
+                  open={open}
+                  aria-labelledby={`${whenId} ${fieldTextId}`}
+                  onClick={() => (open ? dismiss(false) : openCalendar())}
+                  className={CALENDAR_FIELD.box}
+                  chevronClassName={CALENDAR_FIELD.arrow}
+                >
+                  {/* Wraps rather than truncating: the longest window, hours and a
+                      year, needs two lines at panel width, and the end of it is
+                      what an ellipsis would hide. */}
+                  <span id={fieldTextId} className="min-w-0">
+                    {fieldText}
+                  </span>
+                </MenuButton>
+              )}
             </div>
           )}
-        </Menu>
+
+          {revealsGrid && box && (
+            <Menu box={box} popoverRef={popoverRef} closing={closing}>
+              <div className={CALENDAR_GROUND}>
+                {hoursRows}
+                {monthView}
+              </div>
+              {/* A way out that is a control, not only a press outside or Escape
+                  (the maintainer, 2026-10-13, #687). Outside the ground, so a
+                  card capped by a short window scrolls its days and keeps Done
+                  in view. Done keeps what is picked: over a range the card
+                  closes on Dates and its field, and with no day picked the arm
+                  goes back to Current, as every other close does (`dismiss`).
+                  The word and the button are draw mode's Done. */}
+              <div className="flex justify-end p-2">
+                <button type="button" onClick={() => dismiss(false)} className={BUTTON_ACCENT}>
+                  Done
+                </button>
+              </div>
+            </Menu>
+          )}
+        </>
       )}
     </>
   )

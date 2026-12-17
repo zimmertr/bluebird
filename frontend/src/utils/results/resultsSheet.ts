@@ -19,8 +19,11 @@
 import { resolvePanelHeights } from '../layout'
 import { SHEET_SNAP_PX } from '../sheetDrag'
 
-/** Where the map's two rows end, from the map's top edge (`MAP_ROWS`), at both widths since #714. */
-export const MAP_ROWS_PX = 88
+/** Where a desk's two rows end, from the map's top edge (`MAP_ROWS`). */
+export const MAP_ROWS_PX = 82
+
+/** Where a phone's end: its rows are 40px each where a desk's are 32 (record 0447). */
+export const PHONE_ROWS_PX = 98
 
 /**
  * The top a phone's resting sheet reserves map below: the inset the legend
@@ -28,26 +31,11 @@ export const MAP_ROWS_PX = 88
  * 44px rows 4px apart from a 12px inset.
  *
  * A phone has stood no legend on its map since #696, its key being the Legend
- * sheet's, and no column since its two rows (`MAP_ROWS_PX`). The number stays
+ * sheet's, and no column since its two rows (`PHONE_ROWS_PX`). The number stays
  * on purpose: the sheet rests where it has since #249, so its half height is
- * the one a reader knows. Its full height is the Analyze button's
- * (`DRAGGED_MAP_PX`).
+ * the one a reader knows. Its full height is `DRAGGED_MAP_PX`'s.
  */
 export const RESTING_TOP_PX = 156
-
-/**
- * The phone's Analyze button (#696; record 0135), an extended floating action
- * button in Material's sense: 56px tall (`FAB_PX`), 16px off the map's right
- * edge and off whatever it stands on (`FAB_INSET_PX`). `FAB_STRIP_PX` is the
- * map a full sheet leaves it, the button and an inset above and below, so the
- * sheet's highest stop is that strip under the chip row.
- */
-export const FAB_PX = 56
-export const FAB_INSET_PX = 16
-export const FAB_STRIP_PX = FAB_INSET_PX + FAB_PX + FAB_INSET_PX
-
-/** The gap the player keeps above the button. */
-export const FAB_GAP_PX = 8
 
 /**
  * What the legend needs to render with no scrolling: ONE card holding the
@@ -82,9 +70,6 @@ export const FAB_GAP_PX = 8
  */
 export const LEGEND_STACK_PX = 182
 
-/** The gap the legend keeps below itself when no timeline is on. */
-export const LEGEND_GAP_PX = 32
-
 /**
  * The gap between the top of the results and the bottom of the forecast player:
  * the band MapLibre's two bottom controls stand in, one per corner, each
@@ -92,14 +77,14 @@ export const LEGEND_GAP_PX = 32
  *
  * Sized by the taller control plus the library's own margin on BOTH sides of
  * it. Measured in Chrome on macOS 2026-09-13 against maplibre-gl's stylesheet:
- * the compact attribution a phone gets is a 20px line plus 2px of padding top
- * and bottom (`CORNER_CONTROL_PX`), the scale bar is a 20px line plus its 2px
- * rule, and the expanded attribution a desk gets is a bare 20px line. The
- * library keeps 10px between a control and the container's edge
- * (`CORNER_MARGIN_PX`), and the band keeps that same 10px between the control
- * and the player above it, so a control is exactly as far from the player as
- * it is from the results — and stands exactly where the library would put it
- * with no player on screen at all. Re-measure if the library changes either
+ * the attribution's (i) is a 20px line plus 2px of padding top
+ * and bottom (`CORNER_CONTROL_PX`), and the scale bar is a 20px line plus its 2px
+ * rule. Each stands the map's own inset up (`CORNER_MARGIN_PX`), as far from
+ * the map's foot as the rows stand from its top and everything stands from its
+ * sides (TJ, 2026-12-16; record 0452), where the library's 10px left the foot
+ * 2px tighter than the other three. The band keeps the same inset between the
+ * control and the player above it, so a control is exactly as far from the
+ * player as it is from the results. Re-measure if the library changes either
  * control's box.
  *
  * A band of the control plus ONE margin was tried first (#249 review, round
@@ -110,8 +95,17 @@ export const LEGEND_GAP_PX = 32
  * gap in every results mode (#249 review).
  */
 export const CORNER_CONTROL_PX = 24
-export const CORNER_MARGIN_PX = 10
+/** The map's edge inset (`MAP_EDGE.publish`'s 0.75rem), which everything on the map stands in from each side. */
+export const MAP_EDGE_INSET_PX = 12
+export const CORNER_MARGIN_PX = MAP_EDGE_INSET_PX
 export const TRANSPORT_GAP_PX = CORNER_CONTROL_PX + 2 * CORNER_MARGIN_PX
+
+/**
+ * The gap a desk's legend and controls cards keep below themselves when no
+ * timeline is on: the same band, since the scale and the (i) stand in it under
+ * them (record 0445). The controls card spells it in `DESK_CARD.card`.
+ */
+export const LEGEND_GAP_PX = TRANSPORT_GAP_PX
 
 /**
  * The transport's own height, in its tallest state: the axis switch appears
@@ -132,15 +126,15 @@ export const TRANSPORT_BAND_PX = TRANSPORT_GAP_PX + TRANSPORT_HEIGHT_PX
 /**
  * The sheet's header bar, which is also the sheet's collapsed height.
  *
- * 71px on a coarse pointer: 12px of padding, the 20px title row, the 4px
- * gap, the 34px actions line (the mode switch and the button group, 32px
- * controls in a 1px-bordered well, record 0223, side by side on one line
- * since #687 drops their words where the bar is narrow, `BAR_LABEL`), and the
- * sheet's own 1px top border. The rule under the bar is the grip's, counted
- * in `GRIP_PX`. Measured 2026-10-22 at 360, 390, 402 and 430 wide on a coarse
- * pointer. It was 84 with 44px controls and a rule of its own, 104 when the
- * actions were links that wrapped onto a second row, and briefly 106 when
- * they were buttons that wrapped onto three.
+ * 87px on a coarse pointer: 12px of padding, the 32px title row, as tall as
+ * its collapse chevron (record 0443), the 8px gap, the 34px actions line (the
+ * mode switch and the button group, 32px controls in a 1px-bordered well,
+ * record 0223, side by side on one line since #687 drops their words where the
+ * bar is narrow, `BAR_LABEL`), and the sheet's own 1px top border. The rule
+ * under the bar is the grip's, counted in `GRIP_PX`. It was 71 while the
+ * chevron was pulled into a 20px row, 84 with 44px controls and a rule of its
+ * own, 104 when the actions were links that wrapped onto a second row, and
+ * briefly 106 when they were buttons that wrapped onto three.
  *
  * Re-measure when the bar gains a member, because one glyph more than the
  * line holds at 360px wide wraps the group and moves this number.
@@ -152,7 +146,7 @@ export const TRANSPORT_BAND_PX = TRANSPORT_GAP_PX + TRANSPORT_HEIGHT_PX
  * because an estimate that was 20px out put a different gap under the player in
  * every results mode. Re-measure if a member joins or leaves the bar.
  */
-export const SHEET_HEADER_PX = 71
+export const SHEET_HEADER_PX = 87
 
 /**
  * One drag grip, of which the sheet carries one or two. `h-2` is 8px, but
@@ -172,22 +166,25 @@ const GRIP_PX = 24
 export const RESTING_MAP_PX = RESTING_TOP_PX + LEGEND_STACK_PX + TRANSPORT_BAND_PX
 
 /**
- * Map that stays uncovered however high the reader drags, which is a phone's
- * question alone (a desk's results are docked): the two rows and the strip
- * under them the Analyze button stands on (#696). It reserved the old column
- * and the player's band until then, 280px, which left the button nowhere to
- * stand under a full sheet. The player now stands above the button, and a
- * full sheet leaves it its room too while it is on (`PLAYER_ROOM_PX`).
+ * The gap between a phone's map buttons, and over the player they stand on:
+ * 12px, where two presses reaching 6px past a button meet (record 0254).
  */
-export const DRAGGED_MAP_PX = MAP_ROWS_PX + FAB_STRIP_PX
+export const MAP_BUTTON_GAP_PX = 12
 
 /**
- * The room the player takes above the button: its bar and the gap under it.
- * A full sheet leaves it while the reader has the player on (`draggedMapFloorPx`),
- * so a chart and its playhead stay on screen together; with the player off,
- * a phone's default, the sheet stops at the button's strip alone.
+ * Map that stays uncovered however high the reader drags, which is a phone's
+ * question alone (a desk's results are docked): the two rows and the band
+ * under them the scale and the (i) stand in (record 0448). It held the
+ * Analyze button's 88px strip while that floated at the map's foot.
  */
-export const PLAYER_ROOM_PX = FAB_GAP_PX + TRANSPORT_HEIGHT_PX
+export const DRAGGED_MAP_PX = PHONE_ROWS_PX + TRANSPORT_GAP_PX
+
+/**
+ * The room the player takes over that band: its bar and the gap it keeps
+ * under the rows. A full sheet leaves it while the reader has the player on
+ * (`draggedMapFloorPx`), so a chart and its playhead stay on screen together.
+ */
+export const PLAYER_ROOM_PX = TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX
 
 /**
  * The results bar above the docked panels: the mode segment, the row count and
@@ -237,7 +234,7 @@ export const DOCKED_GRIP_PX = 8
  */
 export function dockedMapFloorPx(gripCount: number, barPx: number = RESULTS_BAR_PX): number {
   // The legend card hangs from its chip, so its top is where the rows end, at
-  // either pointer: the rows are the same 92px under a finger.
+  // either pointer: the rows are the same height under a finger.
   const reserve = MAP_ROWS_PX + LEGEND_STACK_PX + TRANSPORT_BAND_PX
   return reserve + barPx + gripCount * DOCKED_GRIP_PX
 }
@@ -249,7 +246,7 @@ export function dockedMapFloorPx(gripCount: number, barPx: number = RESULTS_BAR_
  * One number for both, because they are two halves of one answer and an 8px
  * difference between them read as a mistake. The value is what Both mode can
  * spend on a 1000px-tall window: 1000 less the docked map floor
- * (`dockedMapFloorPx`, 434 with two grips) is 566, and two panels of 220 fit
+ * (`dockedMapFloorPx`, 438 with two grips) is 562, and two panels of 220 fit
  * inside it with the map a few pixels clear of its floor. They were 288 and
  * 280, chosen before the legend stack had a number, and at those heights the
  * bottom of the stack sat under the results bar on exactly this window.
@@ -295,8 +292,7 @@ export type SheetTopRelease = 'full' | 'cap' | 'hold'
  *
  * Within `SHEET_SNAP_PX` of full screen it goes there, the menu sheets' snap.
  * Above the cap but short of that it falls back to the cap, because between
- * the two the map's rows and its Analyze button would stand over the sheet's
- * bar. Anywhere lower holds where it was let go, as it always has.
+ * the two the map's rows would stand over the sheet's bar. Anywhere lower holds where it was let go, as it always has.
  */
 export function sheetTopRelease(panelPx: number, capPx: number, fullPx: number): SheetTopRelease {
   if (fullPx - panelPx <= SHEET_SNAP_PX) return 'full'
@@ -417,15 +413,14 @@ export function legendBottomPx(liftPx: number, timelineShown: boolean): number {
 }
 
 /**
- * The gap between a chip and the menu standing under it at a desk (#714):
- * 4px, half the 8px between the pill and the chip row, so the card reads as
- * its chip's (TJ, 2026-10-18). `MAP_CHIP_MENU`'s `mt-1` in `styles.ts`; the
- * test there holds the two to one number.
+ * The gap between a chip and the menu standing under it (#714), and the one
+ * gap the map's buttons keep: 6px between the two rows, between the chips,
+ * and from any button to what hangs under it, so the cluster reads as one
+ * even piece (TJ, 2026-12-16; it was 4px under a button and 12px between the
+ * rows). `MAP_CHIP_MENU`'s `mt-1.5` and `MAP_ROWS`' gaps in `styles.ts`; the
+ * tests there hold them to this number.
  */
-export const CHIP_MENU_GAP_PX = 4
-
-/** The map's edge inset (`MAP_EDGE.publish`'s 0.75rem), which the legend card stands in from the left. */
-export const MAP_EDGE_INSET_PX = 12
+export const CHIP_MENU_GAP_PX = 6
 
 /**
  * How far a desk's open controls card reaches in from the map's left edge
@@ -436,8 +431,11 @@ export const MAP_EDGE_INSET_PX = 12
 export const DESK_CARD_W_PX = 392
 export const DESK_CARD_REACH_PX = MAP_EDGE_INSET_PX + DESK_CARD_W_PX
 
-/** A desk's legend card's width (`CHIP_CARD_W.key`, `w-56`). */
-export const LEGEND_CARD_W_PX = 224
+/**
+ * A desk's legend card's width (`CHIP_CARD_W.key`): the chip row's, the
+ * controls button's 208px less 2.5px (`--map-row` in `MAP_ROWS.stack`).
+ */
+export const LEGEND_CARD_W_PX = 205.5
 
 /**
  * The player's width on any map wide enough to matter here: the 23rem of
@@ -451,25 +449,25 @@ export const TRANSPORT_W_PX = 368
  * legend card, so the card need not stop above it. The bar's left edge is
  * half the map less half the bar; the card's right edge is the inset plus its
  * width, and the two keep one more inset between them so they never stand
- * closer than either stands to the map's edge. 864px.
+ * closer than either stands to the map's edge. 827px.
  */
 export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CARD_W_PX) + TRANSPORT_W_PX
 
 /**
  * The same line while the chip row stands beside a desk's open controls card
- * (record 0363): one inset past the card's right edge, so the legend card's
- * right edge is the controls card's width and that inset further in, and the
- * line is twice that wider. 1672px at the card's 392px.
+ * (record 0363): the map's one gap past the card's right edge, so the legend
+ * card's right edge is the controls card's width and that gap further in, and
+ * the line is twice that wider. 1623px at the card's 392px.
  */
 export const LEGEND_BESIDE_CARD_TRANSPORT_PX =
-  LEGEND_BESIDE_TRANSPORT_PX + 2 * (DESK_CARD_W_PX + MAP_EDGE_INSET_PX)
+  LEGEND_BESIDE_TRANSPORT_PX + 2 * (DESK_CARD_W_PX + CHIP_MENU_GAP_PX)
 
 /**
  * How far up the chip row stands beside a desk's open controls card: the
- * search pill's 32px row and the 12px under it, which the card holds
+ * search pill's 32px row and the 6px under it, which the card holds
  * (`MAP_ROWS`). The chips are then the map's first row.
  */
-export const CARD_CHIPS_RISE_PX = 44
+export const CARD_CHIPS_RISE_PX = 38
 
 /**
  * Where the map's rows end around a desk's controls card, from the map's
@@ -526,89 +524,92 @@ export function legendMaxCss(liftPx: number, timelineShown: boolean): string {
 }
 
 /**
- * Where the phone's Analyze button stands (#696; record 0135). One thing
- * moves it and nothing else, Material's rule for a floating button: the
- * sheet, whose top edge it rides 16px above at every height. Never higher
- * than one inset under the chip row (`mapPx`, the map's whole height), which
- * is where a dragged sheet stops anyway (`DRAGGED_MAP_PX`). The notice band
- * that stood on the sheet's edge and raised the button by its height went
- * with record 0208: the panel's messages are a count on the button now, and
- * a list it opens.
+ * The edge a phone's foot stands on: the scale, the (i), the player and the
+ * map's buttons. The results sheet's top edge, at every height, up to one
+ * band under the rows, which is where a dragged sheet stops anyway
+ * (`DRAGGED_MAP_PX`). `mapPx` is the map's whole height.
  */
-export function fabBottomPx(liftPx: number, mapPx: number): number {
-  const highest = mapPx - MAP_ROWS_PX - FAB_INSET_PX - FAB_PX
-  return Math.min(liftPx + FAB_INSET_PX, highest)
+export function phoneFootPx(liftPx: number, mapPx: number): number {
+  return Math.min(liftPx, mapPx - DRAGGED_MAP_PX)
 }
 
 /**
- * How far a drag on a phone's results sheet moves the Analyze button, down
- * positive (#837): from where it stood on the lift the drag began at to
- * where it would stand with the sheet `risePx` higher. The drag moves the
- * button, the player on it and the scale and credit beside it by this, as a
+ * How far a drag on a phone's results sheet moves that foot, down positive
+ * (#837): from where it stood on the lift the drag began at to where it would
+ * stand with the sheet `risePx` higher. The drag moves it by this, as a
  * transform, so a move renders nothing (record 0259); the release renders the
- * new lift, which puts them all where this said.
+ * new lift, which puts it all where this said.
  */
-export function fabShiftPx(liftPx: number, risePx: number, mapPx: number): number {
-  return fabBottomPx(liftPx, mapPx) - fabBottomPx(liftPx + risePx, mapPx)
+export function footShiftPx(liftPx: number, risePx: number, mapPx: number): number {
+  return phoneFootPx(liftPx, mapPx) - phoneFootPx(liftPx + risePx, mapPx)
 }
 
 /**
- * Where a phone's scale and (i) stand: on the Analyze button's row, at its
- * left, each with its bottom on the button's bottom edge (record 0140; TJ,
- * 2026-10-14). `map.css` stands each control on the library's 10px margin
- * inside the corner band, so the band starts that margin under the button,
- * and the opened credit line, taller than the band, grows up from the same
- * edge. They were centred on the button's middle until the maintainer read
- * it on a Pixel: the credit line opened above the button's top and the
- * collapsed controls stood 6px higher than the button's foot.
+ * The map the Controls sheet leaves on a phone (record 0427): 194px, so its
+ * top stands 194px down the map on every tab, and lower on a map tall enough
+ * that the sheet reaches `CONTROLS_FIT_PX` first (record 0454).
  */
-export function phoneCornerLiftPx(fabBottom: number): number {
-  return fabBottom - CORNER_MARGIN_PX
+export const CONTROLS_MAP_PX = 194
+
+/**
+ * The most the Controls sheet opens at, less the home indicator's band: the
+ * height its tallest tab, Metrics, stands whole in (record 0454). Measured
+ * 2026-12-16 on the preview of PR 1085 at a phone's width: 434px of rows and
+ * the tab's 16px either side, and 105px of grip, tabs and foot. A taller
+ * phone shows more map over it rather than empty room under the rows; the
+ * browser suite fails a sheet this leaves Metrics scrolling in, or one with
+ * more than a few pixels to spare.
+ */
+export const CONTROLS_FIT_PX = 571
+
+/**
+ * The Controls sheet's height on a phone whose map is `mapPx` tall and whose
+ * home indicator's band is `safeBottomPx`: the map less `CONTROLS_MAP_PX`,
+ * never under half the map (#927; record 0292) and never over what its
+ * tallest tab needs (record 0454). Upright, the strip is well under half the
+ * map; sideways, it would take most of the screen and leave the sheet little
+ * more than its tabs.
+ */
+export function controlsSheetPx(mapPx: number, safeBottomPx = 0): number {
+  const share = Math.max(mapPx - CONTROLS_MAP_PX, Math.round(Math.max(0, mapPx) / 2))
+  return Math.min(share, CONTROLS_FIT_PX + safeBottomPx)
 }
 
 /**
- * The map the Controls sheet leaves on a phone (#696; record 0141): 256px,
- * so its top stands 256px down the map at every size. The number was a sum,
- * the two rows (92), the strip a full results sheet leaves the Analyze
- * button (88), and the notice band at its fullest on the sheet's edge (10
- * over the edge and 66 of band). The band went with record 0208 and the
- * button stands under the sheet's dim (record 0207), so nothing above the
- * sheet needs the 164px under the rows; the sheet keeps them so it opens at
- * the height a reader knows, and taking them back is the maintainer's call.
- */
-export const CONTROLS_MAP_PX = 256
-
-/**
- * The Controls sheet's height on a phone whose map is `mapPx` tall: the map
- * less `CONTROLS_MAP_PX`, and never under half the map (#927; record 0292).
- * Upright, 256px is well under half, so the sheet opens where it always
- * has; sideways, the strip took most of the screen and left the sheet its
- * title alone, or nothing at all on a map 256px tall or less.
- */
-export function controlsSheetPx(mapPx: number): number {
-  return Math.max(mapPx - CONTROLS_MAP_PX, Math.round(Math.max(0, mapPx) / 2))
-}
-
-/**
- * The player on a phone stands on the Analyze button rather than on the sheet
- * (#696): its bottom edge 8px above the button's top. Answered as the edge
- * `transportBottomPx` measures from, so the bar keeps one way of placing
- * itself.
- */
-export function transportStandPx(fabBottom: number): number {
-  return fabBottom + FAB_PX + FAB_GAP_PX - TRANSPORT_GAP_PX
-}
-
-/**
- * Whether the player fits on a phone's map above the button, under the rows
- * and one inset clear of them. A full sheet leaves the player its room while
- * it is on (`draggedMapFloorPx`); a sheet dragged high before the player came
- * on leaves none, and the bar then steps off until there is room again rather
+ * Whether the player fits on a phone's map over the foot, under the rows and
+ * a gap clear of them. A full sheet leaves the player its room while it is on
+ * (`draggedMapFloorPx`); a sheet dragged high before the player came on
+ * leaves none, and the bar then steps off until there is room again rather
  * than standing over the chips.
  */
-export function transportFits(fabBottom: number, mapPx: number): boolean {
-  const top = fabBottom + FAB_PX + FAB_GAP_PX + TRANSPORT_HEIGHT_PX
-  return top <= mapPx - MAP_ROWS_PX - FAB_INSET_PX
+export function transportFits(footPx: number, mapPx: number): boolean {
+  return footPx + TRANSPORT_BAND_PX <= mapPx - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX
+}
+
+/**
+ * A phone's map buttons (record 0433): 3D and locate, with the compass over
+ * them while the map is turned or tilted, 40px each (record 0447).
+ */
+const MAP_BUTTON_PX = 40
+
+/**
+ * Where the lowest of them stands: its foot on the scale's and the (i)'s at
+ * the map's other end (record 0448), and over the player while it is up, so
+ * they rise with the results sheet as those do.
+ */
+export function mapButtonsBottomPx(footPx: number, playerShown: boolean): number {
+  return footPx + (playerShown ? TRANSPORT_BAND_PX + MAP_BUTTON_GAP_PX : CORNER_MARGIN_PX)
+}
+
+/**
+ * Whether the map has room for them under its rows. A sheet dragged high
+ * takes it, and they step off as the player does (`transportFits`) rather than
+ * cover the chips. Measured with the compass, so a turn of the map cannot
+ * take the other two away.
+ */
+export function mapButtonsFit(bottomPx: number, mapPx: number): boolean {
+  const top = bottomPx + 3 * MAP_BUTTON_PX + 2 * MAP_BUTTON_GAP_PX
+  return top <= mapPx - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX
 }
 
 /** Where the timeline transport's bottom edge goes, on the same terms. */

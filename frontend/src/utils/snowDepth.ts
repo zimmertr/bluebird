@@ -47,6 +47,7 @@
  */
 
 import { RampTick, rampCss, rampTicks } from './legendRamp'
+import { creditLink } from './creditLink'
 
 /**
  * The NOHRSC snow analysis map service: `export` draws the layer, and
@@ -57,8 +58,11 @@ export const SNOW_SERVICE_URL =
 
 const EXPORT_URL = `${SNOW_SERVICE_URL}/export`
 
-/** Where a click on the snow legend goes: NOAA's own page for the analysis. */
+/** Where NOHRSC's credit links: NOAA's own page for the analysis. */
 export const NOHRSC_HREF = 'https://www.nohrsc.noaa.gov/nsa/'
+
+/** NOHRSC on the map's card while snow depth is drawn or ranks the markers (record 0453). */
+export const NOHRSC_CREDIT = creditLink(NOHRSC_HREF, 'NOAA NOHRSC')
 
 /** The MapLibre source and layer ids. One layer, so both are constants. */
 export const SNOW_SOURCE_ID = 'snow-depth'

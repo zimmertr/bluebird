@@ -25,6 +25,16 @@ describe('useTimeline', () => {
     expect(render(REPORT).result.current.timelineAxis).toBe('forecast')
   })
 
+  // Before a report the row may be ticked and no bar is drawn (record 0441);
+  // over a report of one hour, with no radar, there is nothing to play.
+  it('can be switched on before a report, and not over a single hour', () => {
+    const offered = (inputs: TimelineInputs) => render(inputs).result.current.playerOffered
+    expect(offered(EMPTY)).toBe(true)
+    expect(offered(REPORT)).toBe(true)
+    expect(offered({ ...REPORT, times: [0] })).toBe(false)
+    expect(offered({ ...REPORT, times: [0], showRadar: true })).toBe(true)
+  })
+
   // The markers wear the window, as the table does, until the reader picks an
   // hour (TJ, 2026-12-11): the playhead's first hour was often midnight.
   it('picks no hour for the markers until the reader does, and none again on a new report', () => {

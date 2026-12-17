@@ -17,7 +17,6 @@ type Props = ComponentProps<typeof AnalyzeSplit>
 
 function props(over: Partial<Props> = {}): Props {
   return {
-    size: 'chip',
     analyzeEnabled: true,
     word: 'Analyze',
     onAnalyze: () => {},
@@ -47,13 +46,11 @@ describe('AnalyzeSplit', () => {
     expect(onAnalyze).toHaveBeenCalledOnce()
   })
 
-  it('wears the chip at a desk and the floating button on a phone', () => {
-    const { rerender } = render(<AnalyzeSplit {...props()} />)
-    expect(run().parentElement!.className).toBe(ANALYZE_SPLIT.chip)
-    expect(run().className).toBe(`${ANALYZE_SPLIT.runChip} ${DISABLED} ${BLOCKED}`)
-    rerender(<AnalyzeSplit {...props({ size: 'fab' })} />)
-    expect(run().parentElement!.className).toBe(ANALYZE_SPLIT.fab)
-    expect(run().className).toBe(`${ANALYZE_SPLIT.runFab} ${DISABLED} ${BLOCKED}`)
+  // The last chip of the map's row at both widths (record 0448).
+  it.each([false, true])('wears the one chip, on a phone (%s)', (sheet) => {
+    render(<AnalyzeSplit {...props({ sheet })} />)
+    expect(run().parentElement!.className).toBe(ANALYZE_SPLIT.shell)
+    expect(run().className).toBe(`${ANALYZE_SPLIT.run} ${DISABLED} ${BLOCKED}`)
     // The tour's Analyze step lights the run half at either width (#536).
     expect(run().dataset.tour).toBe('analyze')
   })
@@ -70,20 +67,14 @@ describe('AnalyzeSplit', () => {
     expect(onAnalyze).toHaveBeenCalledOnce()
   })
 
-  // The width is the widest word's whichever is showing: every word stands
-  // in one cell, the others invisible and out of the name.
-  it('reserves the width of every word, and names itself by the one it shows', () => {
+  // The width is the shell's, the rest of the search pill's (record 0452),
+  // so the run half holds its one word and nothing else.
+  it('reads its one word, and is named by it', () => {
     const { rerender } = render(<AnalyzeSplit {...props()} />)
-    const cell = () => run().firstElementChild as HTMLElement
-    const words = () => [...cell().children] as HTMLElement[]
-    expect(cell().className).toBe(ANALYZE_SPLIT.words)
-    expect(words().map((w) => w.textContent)).toEqual(['Analyze', 'Analyzing…', 'Try again'])
-    for (const hidden of words().slice(1)) {
-      expect(hidden.className).toBe(ANALYZE_SPLIT.wordHidden)
-      expect(hidden.getAttribute('aria-hidden')).toBe('true')
-    }
+    expect(run().textContent).toBe('Analyze')
+    expect(run().className).toBe(`${ANALYZE_SPLIT.run} ${DISABLED} ${BLOCKED}`)
     rerender(<AnalyzeSplit {...props({ word: 'Try again' })} />)
-    expect(words().map((w) => w.textContent)).toEqual(['Try again', 'Analyze', 'Analyzing…'])
+    expect(run().textContent).toBe('Try again')
   })
 
   it('draws no count half and opens no list with nothing to say', () => {
@@ -96,7 +87,7 @@ describe('AnalyzeSplit', () => {
     const { user } = render(<AnalyzeSplit {...props({ messages: panelMessages({ messages: MESSAGES }) })} />)
     expect(count().textContent).toBe('4')
     expect(count().getAttribute('aria-label')).toBe('4 messages')
-    expect(count().className).toBe(ANALYZE_SPLIT.countChip)
+    expect(count().className).toBe(ANALYZE_SPLIT.count)
     expect(count().firstElementChild!.className).toBe(`${MESSAGE_MARK.count} ${MESSAGE_MARK.error}`)
     // In the one shell, straight after the run half.
     expect(count().parentElement).toBe(run().parentElement)
@@ -272,8 +263,8 @@ describe('AnalyzeSplit', () => {
   // A phone's count opens the messages as a sheet headed Messages, and
   // carries no chevron, its sheet rising from below.
   it("opens a phone's messages as a sheet headed Messages", () => {
-    render(<AnalyzeSplit {...props({ size: 'fab', messages: panelMessages({ messages: MESSAGES }) })} />)
-    expect(count().className).toBe(ANALYZE_SPLIT.countFab)
+    render(<AnalyzeSplit {...props({ sheet: true, messages: panelMessages({ messages: MESSAGES }) })} />)
+    expect(count().className).toBe(ANALYZE_SPLIT.count)
     expect(count().querySelectorAll('svg')).toHaveLength(1)
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(count())
@@ -286,15 +277,15 @@ describe('AnalyzeSplit', () => {
   // #834: on a phone a check or the basemap failing opens the sheet, which
   // takes the keyboard, being modal (the maintainer, 2026-10-30).
   it("opens a phone's sheet for a check or basemap failure, keyboard and all", () => {
-    const { rerender } = render(<AnalyzeSplit {...props({ size: 'fab', messages: panelMessages({ messages: MESSAGES }) })} />)
-    rerender(<AnalyzeSplit {...props({ size: 'fab', messages: panelMessages({ messages: MESSAGES, openingSeq: 1 }) })} />)
+    const { rerender } = render(<AnalyzeSplit {...props({ sheet: true, messages: panelMessages({ messages: MESSAGES }) })} />)
+    rerender(<AnalyzeSplit {...props({ sheet: true, messages: panelMessages({ messages: MESSAGES, openingSeq: 1 }) })} />)
     const sheet = screen.getByRole('dialog', { name: 'Messages' })
     expect(sheet.contains(document.activeElement)).toBe(true)
   })
 
   // The tutorial's Messages card frames a phone's sheet whole.
   it("holds a phone's sheet open for the tutorial under the anchor its card frames", () => {
-    render(<AnalyzeSplit {...props({ size: 'fab', messages: panelMessages({ messages: MESSAGES, held: true }) })} />)
+    render(<AnalyzeSplit {...props({ sheet: true, messages: panelMessages({ messages: MESSAGES, held: true }) })} />)
     const sheet = screen.getByRole('dialog', { name: 'Messages' })
     expect(sheet.closest('[data-tour="messages-list"]')).not.toBeNull()
   })

@@ -367,7 +367,7 @@ describe('the list across its row', () => {
     expect(card.style.right).toBe(`${window.innerWidth - 343}px`)
     expect(card.style.left).toBe('')
     expect(card.style.width).toBe('327px')
-    expect(card.style.top).toBe('434px')
+    expect(card.style.top).toBe('436px')
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
   })
 })

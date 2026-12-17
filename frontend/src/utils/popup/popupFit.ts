@@ -265,7 +265,8 @@ export function standingRoom(marker: Point, anchor: PopupSide, region: Rect): Si
  * 2026-11-04), since a body much shorter cuts its rows mid-line and is no
  * size to read a card at. A body that holds less than the floor stops at its
  * own height instead, since under it there is nothing to scroll into. The
- * most is the room the card has on its side of its point less its header,
+ * most is the room the card has on its side of its point less its header
+ * (the room is already clear of the tip, so the tip comes off once),
  * and never more than the free map's height, the region less the fit's
  * breath at both edges, the marker's half square and the tip: past the
  * content's own height the body stands taller than what it holds, with the
@@ -286,7 +287,7 @@ export function dragBodyRange(
   if (height === 0) return { min: content, max: content }
   const min = Math.min(content, bodyBounds(region).floor)
   const free = Math.floor(height - 2 * FIT_MARGIN_PX - MARKER_HALF_PX - TIP_PX - chrome)
-  const most = Math.min(free, Math.floor(room - chrome))
+  const most = Math.min(free, Math.floor(room + TIP_PX - chrome))
   return { min, max: Math.max(min, most) }
 }
 

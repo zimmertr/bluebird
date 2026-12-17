@@ -506,7 +506,7 @@ function layerSection(section: PointSection, view: CardView): string {
  */
 export function destinationPopupHtml(s: CardSubject, view: CardView = {}): string {
   const action = cardAction(s, view)
-  const button = action ? cardButton(`${CARD_ACTION_ATTR}="${action}"`, CARD_ACTION_WORD[action], CARD_ACTION_LABEL[action]) : ''
+  const button = action ? cardButton(`${CARD_ACTION_ATTR}="${action}"`, CARD_ACTION_WORD[action], CARD_ACTION_LABEL[action], action) : ''
   const at = subjectPoint(s)
   const forecast = s.kind === 'ranked' ? forecastSection(s, view) : null
   const header =

@@ -84,5 +84,16 @@ export function forecastSummary(summary: ControlsSummary): string {
 export type PanelSectionId = 'destinations' | 'forecast' | 'metrics'
 export const PANEL_SECTIONS: readonly PanelSectionId[] = ['destinations', 'forecast', 'metrics']
 
+/** Each section's name: its heading in a desk's card, and its tab on a phone (record 0427). */
+export const SECTION_NAME: Readonly<Record<PanelSectionId, string>> = {
+  destinations: 'Destinations',
+  forecast: 'Forecast',
+  metrics: 'Metrics',
+}
+
+/** The ids that tie a phone's tab to the panel it shows (`ControlsTabs`, `PanelSection`). */
+export const controlsTabId = (id: PanelSectionId) => `controls-tab-${id}`
+export const controlsPanelId = (id: PanelSectionId) => `controls-panel-${id}`
+
 /** The Destinations section's line while nothing is added. */
 export const NOTHING_ADDED = 'None yet'
