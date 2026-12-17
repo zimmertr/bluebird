@@ -1,6 +1,6 @@
 # 0459. A phone reads a step larger, and what is pressed keeps its size
 
-- Status: Accepted; amends [0131](0131-type-scale-floor-and-elevation-scale.md) (11px is the floor at a desk; a phone's is 12px) and [0447](0447-a-phones-map-buttons-are-40px.md) (the map's 14px words are now a phone's reading size too)
+- Status: Accepted; amends [0131](0131-type-scale-floor-and-elevation-scale.md) (11px is the floor at a desk; a phone's is 12px) [0447](0447-a-phones-map-buttons-are-40px.md) (the map's 14px words are now a phone's reading size too) and [0454](0454-the-controls-sheet-stops-at-what-metrics-needs.md) (the sheet's most is 573px)
 - Date: 2026-12-16
 - Decider: the maintainer (TJ), on the preview of #1085: "I feel like font should be bigger in some places and not others. Place where it oculd be increased: Control Panel (Destinations, Forecast, Metrics), Layers. But not results. And button text shouldn't change size.", then "Legend menu should also increase right? And the bluebird score menu. And the /foobar page text. Basiucally, I just don't want the results table to be even harder to use on mobile", choosing 14px
 - Issues and PRs: #1070, PR #1090
@@ -23,6 +23,7 @@ Record 0447 brought a phone's map buttons to 40px and their words to 14px. Every
 - `MICRO_SIZE` is the `--text-micro` token's class rather than `text-[11px]`, because an arbitrary size cannot read a variable. `MAP_EDGE.publish` still carries 11px for the map's credits and scale, which are map chrome.
 - The numbers are written twice, in `index.css` and in the two roles, because Tailwind builds no class from a variable; `styles.test.ts` holds the two to one set.
 - The base layer holds the block, so both roles, which are utilities, outrank it.
+- The Metrics tab stands 2px taller on a phone, so `CONTROLS_FIT_PX` is 573px, where it was 571: the browser suite measured the tab needing 458px of the 456 it had at 390x844.
 
 ## Alternatives rejected
 

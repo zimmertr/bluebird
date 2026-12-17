@@ -573,10 +573,10 @@ describe('the Controls sheet', () => {
   // Never taller than its tallest tab needs (record 0454), the home
   // indicator's band on top, so a tall phone shows more map.
   it('stops at the height Metrics needs, and the home indicator\'s band', () => {
-    expect(CONTROLS_FIT_PX).toBe(571)
-    expect(controlsSheetPx(765)).toBe(571)
-    expect(controlsSheetPx(844)).toBe(571)
-    expect(controlsSheetPx(844, 34)).toBe(605)
+    expect(CONTROLS_FIT_PX).toBe(573)
+    expect(controlsSheetPx(767)).toBe(573)
+    expect(controlsSheetPx(844)).toBe(573)
+    expect(controlsSheetPx(844, 34)).toBe(607)
     expect(controlsSheetPx(740, 34)).toBe(740 - CONTROLS_MAP_PX)
   })
 

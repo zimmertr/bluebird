@@ -1,6 +1,6 @@
 # 0454. The Controls sheet stops at the height its tallest tab needs
 
-- Status: Accepted; amends [0427](0427-a-phones-controls-are-three-tabs.md) (the sheet's height, which was the map less 194px on every phone)
+- Status: Accepted; amends [0427](0427-a-phones-controls-are-three-tabs.md) (the sheet's height, which was the map less 194px on every phone); amended by [0459](0459-a-phone-reads-a-step-larger.md) (`CONTROLS_FIT_PX` is 573px)
 - Date: 2026-12-16
 - Decider: the maintainer (TJ), on the preview of #1085: "Lets start by shrinking it. I notice, at least on my pixel 10 pro resolution, that the busiest window (Metrics) still has some empty space at the bottom. So we should be able to shrink all three to that minimum size, right?"
 - Issues and PRs: #1070, PR #1085

@@ -2638,9 +2638,11 @@ describe('the results table cell mark', () => {
     expect(STYLES.TABLE.mark.split(' ')).toContain('leading-0')
     // And no taller than the cell text it follows: the table sets 12px text
     // (text-xs), and the mark's glyph must fit inside that line.
-    const markPx = Number(STYLES.TABLE.mark.match(/text-\[(\d+)px\]/)![1])
+    // The results sheet keeps a desk's sizes on a phone (`TYPE_DESK`, record
+    // 0459), so the two numbers hold there too.
+    expect(sizes(STYLES.TABLE.mark)).toEqual([MICRO_SIZE])
     expect(TEXT.control.split(' ')).toContain('text-xs')
-    expect(markPx).toBeLessThan(12)
+    expect(MICRO_PX).toBeLessThan(12)
   })
 
   // The Closure cell's cap (#551). A clamp that let the text overflow would

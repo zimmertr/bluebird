@@ -555,12 +555,14 @@ export const CONTROLS_MAP_PX = 194
  * The most the Controls sheet opens at, less the home indicator's band: the
  * height its tallest tab, Metrics, stands whole in (record 0454). Measured
  * 2026-12-16 on the preview of PR 1085 at a phone's width: 434px of rows and
- * the tab's 16px either side, and 105px of grip, tabs and foot. A taller
+ * the tab's 16px either side, and 105px of grip, tabs and foot; 2px more since
+ * a phone reads a step larger (record 0459), measured by the browser suite at
+ * 390x844, where the tab needed 458px of the 456 it had. A taller
  * phone shows more map over it rather than empty room under the rows; the
  * browser suite fails a sheet this leaves Metrics scrolling in, or one with
  * more than a few pixels to spare.
  */
-export const CONTROLS_FIT_PX = 571
+export const CONTROLS_FIT_PX = 573
 
 /**
  * The Controls sheet's height on a phone whose map is `mapPx` tall and whose
