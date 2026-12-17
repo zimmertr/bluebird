@@ -2534,8 +2534,12 @@ export const SEGMENT_FILL = `flex w-full ${RADIUS.control} overflow-hidden ${REC
  * 64px leaves `Total` 2.46px and the label 3px, so neither truncates. Re-measure
  * both sums before changing this, the box width, the grid gap, the toggle, or
  * the nouns.
+ *
+ * 68px on a phone, where the word reads 14px (record 0459): `Total` is then
+ * 32.2px, and with the same 34px of padding, arrow and border it needs 66.2px,
+ * which 64px cut short on the preview of #1090.
  */
-export const SELECT_W_AGGREGATE = 'w-[4rem]'
+export const SELECT_W_AGGREGATE = 'w-[4rem] max-lg:w-[4.25rem]'
 
 /**
  * A Metrics row's chart toggle (record 0290): the chart glyph after the

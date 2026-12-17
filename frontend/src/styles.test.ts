@@ -1488,6 +1488,9 @@ describe('shared recipes', () => {
     // padding, its arrow's reserve and its 2px of border, so it never cuts off.
     const TOTAL_PX = 27.63
     expect(dropdownPx - 8 - selectArrowPx() - 2).toBeGreaterThanOrEqual(TOTAL_PX)
+    // On a phone the word reads 14px (record 0459), so the dropdown widens there.
+    const phoneDropdownPx = Number(SELECT_W_AGGREGATE.match(/max-lg:w-\[(\d+(?:\.\d+)?)rem\]/)![1]) * 16
+    expect(phoneDropdownPx - 8 - selectArrowPx() - 2).toBeGreaterThanOrEqual((TOTAL_PX * 14) / 12)
   })
 
   // A Metrics row's chart toggle (record 0290) wears the Search by list

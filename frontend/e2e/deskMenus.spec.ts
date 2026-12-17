@@ -331,7 +331,7 @@ test.describe('on a phone', () => {
 
     const tab = page.getByRole('tab', { name: 'Forecast' })
     const sheetTop = async () => Math.round((await page.locator('[role="dialog"]').first().boundingBox())!.y)
-    await expect.poll(sheetTop).toBe(844 - 573)
+    await expect.poll(sheetTop).toBe(844 - 597)
     await page.getByRole('button', { name: /^Forecast model:/ }).tap()
     const models = page.getByRole('dialog', { name: 'Model' })
     await expect(models.getByRole('listbox', { name: 'Forecast model' })).toBeVisible()
@@ -342,7 +342,7 @@ test.describe('on a phone', () => {
       return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[role="dialog"]')?.querySelector('h2')?.textContent
     })
     expect(over).toBe('Model')
-    expect(await sheetTop()).toBe(844 - 573)
+    expect(await sheetTop()).toBe(844 - 597)
     await models.getByRole('button', { name: 'Model', exact: true }).tap()
     await expect(models).toHaveCount(0)
     await expect(tab).toHaveAttribute('aria-selected', 'true')

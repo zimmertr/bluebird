@@ -75,7 +75,7 @@ for (const [width, height] of [
       // Once the slide has landed: its top where its share of the map puts it,
       // or lower where the map has room over the height Metrics needs
       // (record 0454).
-      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(Math.max(194, height - 573))
+      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(Math.max(194, height - 597))
 
       // A cue arriving while a control changes joins the live region at once
       // and the count, with no list open and nothing on the sheet.
