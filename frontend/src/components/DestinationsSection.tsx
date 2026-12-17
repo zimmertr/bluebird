@@ -368,18 +368,12 @@ export default function DestinationsSection({
           the lists as a page of its sheet, where a tick adds one. */}
       <MenuBrowse
         {...lists}
-        onChange={presetLists.add}
         widthRef={addRowRef}
-        sheet={
-          phone
-            ? {
-                ticked: {
-                  ids: presetLists.ids,
-                  onChange: (ids, on) => ids.forEach((id) => (on ? presetLists.add(id) : presetLists.remove(id))),
-                },
-              }
-            : undefined
-        }
+        ticked={{
+          ids: presetLists.ids,
+          onChange: (ids, on) => ids.forEach((id) => (on ? presetLists.add(id) : presetLists.remove(id))),
+        }}
+        sheet={phone}
         face={
           <>
             <IconList />

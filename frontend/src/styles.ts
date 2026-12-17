@@ -4028,10 +4028,12 @@ export const MENU_GROUP = {
  *   headings down stands 24px in.
  * - `row`: one list: its star, its name and count, and its info button. The
  *   raised fill follows the pointer over the whole row, since a press on the
- *   name or the count picks it.
- * - `pick`: the name and the count, the press that picks the list. The name
- *   takes the room left and cuts off with an ellipsis; the description says
- *   the rest.
+ *   name or the count ticks it.
+ * - `tick`: the checkbox, the name and the count, the press that adds the
+ *   list or takes it away, at a desk and on a phone alike (TJ, 2026-12-16;
+ *   record 0458). The name takes the room left and cuts off with an
+ *   ellipsis; the description says the rest. A label rather than a button,
+ *   so its ring is drawn where the box inside it has the keyboard.
  * - `mark`: the star and the info button, each a 14px glyph in a box as tall
  *   as its row and 22px wide, 32 under a finger: two more targets beside the
  *   name, so they take a phone control's 32 rather than a lone button's 44
@@ -4050,14 +4052,23 @@ export const MENU_GROUP = {
  */
 export const MENU_BROWSE = {
   top: `border-b ${SURFACE_DIVIDER} p-2`,
-  input: `${FIELD} w-full px-2 py-[5px]`,
+  /**
+   * The search at a desk: the magnifier and the field in one field's frame,
+   * as the phone's Lists page draws its search row (record 0458), the frame
+   * taking the mark while the field has the keyboard, so the caret stands
+   * inside the lit box and the magnifier with it. As tall as a button.
+   */
+  field: `${FIELD_LOOK} ${TAP.height} flex items-center gap-2 pl-2 has-[input[type=text]:focus]:border-mark`,
+  input: 'w-full min-w-0 bg-transparent py-[5px] pr-2 placeholder-ink-soft focus:outline-none',
   heading: `${MENU.heading} px-1.5 pt-1 pb-0.5`,
   region: `${TEXT.control} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left font-semibold`,
   fold: 'flex-shrink-0 text-ink-soft',
   count: `${TEXT.caption} flex-shrink-0 tabular-nums`,
   nest: 'pl-2',
   row: `${TAP.row} ${RADIUS.control} ${MENU.hover}`,
-  pick: `${TEXT.control} ${FOCUS_RING_INSET} flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch py-0.5 pr-1.5 text-left`,
+  tick:
+    `${TEXT.control} flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch py-0.5 pr-1.5 text-left ` +
+    'has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent-ink',
   mark: `${FOCUS_RING_INSET} flex flex-shrink-0 cursor-pointer items-center justify-center self-stretch ${RADIUS.control} px-1 touch:min-w-8 transition-colors`,
   markOff: `text-ink-soft ${ACCENT.hoverText}`,
   markOn: ACCENT.text,
@@ -4081,8 +4092,7 @@ export const MENU_BROWSE = {
  * - `rows`: each under a rule, the first one's drawn on the search row's own.
  * - `region`, `row`, `heading`, `description`: `MENU_BROWSE`'s own, 36px tall
  *   as the rows of what is added are, square so the rule runs straight.
- * - `tick`: `MENU_BROWSE.pick` as a checkbox's label, which shows the ring the
- *   box inside it takes.
+ * The checkbox rows are `MENU_BROWSE.tick`, the same at a desk (record 0458).
  */
 export const BROWSE_IN_PLACE = {
   root: 'mt-4 flex-shrink-0',
@@ -4097,9 +4107,6 @@ export const BROWSE_IN_PLACE = {
   row: `flex min-h-9 items-center border-t ${SURFACE_DIVIDER} pl-1 ${MENU.hover}`,
   heading: `${MENU.heading} border-t ${SURFACE_DIVIDER} px-2.5 py-1.5`,
   description: `${MENU.description} whitespace-normal pb-2 pl-9 pr-2.5`,
-  tick:
-    `${TEXT.control} flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch py-0.5 pr-1.5 text-left ` +
-    'has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent-ink',
 } as const
 
 /**

@@ -557,7 +557,8 @@ describe('MenuSelect', () => {
 // The menu a reader searches and browses (#848, record 0281), behind a desk's
 // List button. What the list itself does is `BrowseList.test.tsx`'s.
 describe('MenuBrowse', () => {
-  function Browse({ onChange = () => {} }: { onChange?: (id: string) => void }) {
+  function Browse({ onChange = () => {} }: { onChange?: (ids: string[], on: boolean) => void }) {
+    const [ids, setIds] = useState<readonly string[]>([])
     const rowRef = useRef<HTMLDivElement>(null)
     return (
       <div ref={rowRef}>
@@ -572,7 +573,13 @@ describe('MenuBrowse', () => {
             { name: 'Oregon', words: [] },
             { name: 'Washington', words: [] },
           ]}
-          onChange={onChange}
+          ticked={{
+            ids,
+            onChange: (reached, on) => {
+              onChange(reached, on)
+              setIds((held) => (on ? [...held, ...reached] : held.filter((id) => !reached.includes(id))))
+            },
+          }}
           starred={[]}
           onToggleStar={() => {}}
           widthRef={rowRef}
@@ -583,7 +590,7 @@ describe('MenuBrowse', () => {
   const button = () => screen.getByRole('button', { name: 'Search by list' })
   const search = () => screen.getByRole('textbox', { name: 'Search lists' })
   const region = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} \\d+ lists?$`) })
-  const pick = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} \\d+ peaks?$`) })
+  const pick = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: new RegExp(`^${name} \\d+ peaks?$`) })
 
   it('is a button that opens on the search box', async () => {
     const { user } = render(<Browse />)
@@ -595,14 +602,21 @@ describe('MenuBrowse', () => {
     expect(screen.getByRole('group', { name: 'Search by list' }).className).toBe(MENU.list)
   })
 
-  it('closes on a pick, and opens next with the last search and groups forgotten', async () => {
+  // A tick adds a list and leaves the card open for the next, as the phone's
+  // page does (TJ, 2026-12-16; record 0458); an untick takes it away.
+  it('stays open over several ticks, and opens next with the last search and groups forgotten', async () => {
     const onChange = vi.fn()
     const { user } = render(<Browse onChange={onChange} />)
     await user.click(button())
     await user.click(region('Washington'))
     await user.click(pick('The Bulger List'))
-    expect(onChange).toHaveBeenCalledExactlyOnceWith('wa-bulger-list')
-    expect(screen.queryByRole('textbox', { name: 'Search lists' })).toBeNull()
+    expect(onChange).toHaveBeenLastCalledWith(['wa-bulger-list'], true)
+    expect(pick('The Bulger List').checked).toBe(true)
+    await user.click(pick('The Bulger List'))
+    expect(onChange).toHaveBeenLastCalledWith(['wa-bulger-list'], false)
+    expect(search()).toBeTruthy()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Search lists' })).toBeNull())
     await user.click(button())
     expect(region('Washington').getAttribute('aria-expanded')).toBe('false')
     await user.type(search(), 'bulger')

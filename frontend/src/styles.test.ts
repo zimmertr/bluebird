@@ -5770,7 +5770,7 @@ describe('the browsing menu', () => {
     const read = [
       MENU_BROWSE.heading,
       MENU_BROWSE.region,
-      MENU_BROWSE.pick,
+      MENU_BROWSE.tick,
       MENU_BROWSE.count,
       MENU_BROWSE.description,
       MENU_BROWSE.empty,
@@ -5800,7 +5800,7 @@ describe('the browsing menu', () => {
   // A count stands inside a row that is pressed, so it keeps the 12px floor
   // (record 0131).
   it('sets nothing a press lands on under the control size', () => {
-    for (const recipe of [MENU_BROWSE.region, MENU_BROWSE.pick, MENU_BROWSE.count]) {
+    for (const recipe of [MENU_BROWSE.region, MENU_BROWSE.tick, MENU_BROWSE.count]) {
       expect(sizes(recipe), recipe).toEqual(sizes(TEXT.control))
     }
     expect(MENU_BROWSE.count).toMatch(/\btabular-nums\b/)
@@ -5825,12 +5825,17 @@ describe('the browsing menu', () => {
     expect(ratio(light(token(MENU.description, 'text')), light('menu'))).toBe(8.91)
   })
 
-  // The search box is the panel's field at a 5px inset, the 6px of a button
-  // less the field's border, so it stands 28px at a desk and 32 on touch.
-  it('stands the search box as tall as a button', () => {
-    expect(MENU_BROWSE.input.startsWith(`${FIELD} `)).toBe(true)
+  // The search box is a field's frame round the magnifier and the field, the
+  // field at a 5px inset, the 6px of a button less the frame's border, so it
+  // stands 28px at a desk and 32 on touch, and the frame lights while the
+  // field has the keyboard, as the phone's does (record 0458).
+  it('stands the search box as tall as a button, its frame lit from the field', () => {
+    for (const part of [...FIELD.split(' ').filter((t) => !t.startsWith('focus:') && !t.startsWith('placeholder')), 'has-[input[type=text]:focus]:border-mark']) {
+      expect(MENU_BROWSE.field.split(' '), part).toContain(part)
+    }
     const inset = (recipe: string) => recipe.match(/(?:^|\s)py-\[(\d+)px\]/)![1]
     expect(inset(MENU_BROWSE.input)).toBe('5')
+    expect(MENU_BROWSE.input).toContain('focus:outline-none')
   })
 
   // A description starts under its row's name: past the star's glyph and the

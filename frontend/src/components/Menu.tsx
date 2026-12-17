@@ -315,27 +315,24 @@ export function MenuSelect<V extends string>({
 interface MenuBrowseProps extends BrowseRows {
   /** What the trigger shows: a glyph and a word. `label` names it, and holds that word (WCAG 2.5.3). */
   face: ReactNode
-  /** A row was picked. */
-  onChange: (id: string) => void
+  /** Each list ticked while it is added; a tick adds it and an untick takes it away, so the menu stays open over several (record 0458). */
+  ticked: ComponentProps<typeof BrowseList>['ticked']
   /** An element whose width the card takes: its descriptions wrap, so its rows have no width of their own. */
   widthRef: React.RefObject<HTMLElement | null>
-  /**
-   * A phone: the lists open as a page of the Controls sheet headed `Lists`,
-   * as the model list does (record 0450), each ticked to add it and
-   * unticked to take it away, so the page stays open over several picks.
-   */
-  sheet?: { ticked: NonNullable<ComponentProps<typeof BrowseList>['ticked']> }
+  /** A phone: the lists open as a page of the Controls sheet headed `Lists`, as the model list does (record 0450). */
+  sheet?: boolean
 }
 
 /**
  * The ready-made lists (`BrowseList`, record 0281) as the one menu: what the
  * Destinations section's List button opens at a desk. `MenuSelect` is a short
  * list a reader scans; this is one they search and browse. The keyboard goes
- * into the search box, and the card closes on a pick and never on a star or an
- * info press. A phone opens the same list as a page of its Controls sheet,
- * where a tick adds a list and the page stays (TJ, 2026-12-16; record 0451).
+ * into the search box. A tick adds a list and the card stays, so several go
+ * in at once; Escape, a press outside or the button shut it. A phone opens the
+ * same list as a page of its Controls sheet (record 0451), the same rows
+ * ticked the same way (TJ, 2026-12-16; record 0458).
  */
-export function MenuBrowse({ label, face, onChange, widthRef, sheet, ...rows }: MenuBrowseProps) {
+export function MenuBrowse({ label, face, ticked, widthRef, sheet = false, ...rows }: MenuBrowseProps) {
   const [open, setOpen] = useState(false)
   // A new list for each opening, so it forgets the last one's search and groups.
   const [openings, setOpenings] = useState(0)
@@ -374,21 +371,12 @@ export function MenuBrowse({ label, face, onChange, widthRef, sheet, ...rows }: 
       </MenuButton>
       {sheet && open && (
         <Menu box={null} popoverRef={popoverRef} closing={false} sheet={{ heading: 'Lists', onClose: () => setOpen(false) }}>
-          <BrowseList key={openings} {...rows} label={label} ticked={sheet.ticked} />
+          <BrowseList key={openings} {...rows} label={label} ticked={ticked} framed />
         </Menu>
       )}
       {box && (
         <Menu box={box} popoverRef={popoverRef} closing={closing}>
-          <BrowseList
-            key={openings}
-            {...rows}
-            label={label}
-            inputRef={inputRef}
-            onPick={(id) => {
-              setOpen(false)
-              onChange(id)
-            }}
-          />
+          <BrowseList key={openings} {...rows} label={label} inputRef={inputRef} ticked={ticked} />
         </Menu>
       )}
     </>

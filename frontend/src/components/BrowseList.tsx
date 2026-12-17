@@ -38,15 +38,18 @@ export interface BrowseRows {
 }
 
 interface Props extends BrowseRows {
-  /** In a menu: a press on a row picks it. */
-  onPick?: (id: string) => void
   /**
-   * On a phone's Lists page (record 0451): each row is a checkbox, ticked
-   * while its id is in `ids`, and `onChange` sets every id a press reaches,
-   * which Shift makes a range (record 0209). The rows then stand in a field's
-   * box under the search, which sticks to the page's top.
+   * Each row is a checkbox, ticked while its id is in `ids`, and `onChange`
+   * sets every id a press reaches, which Shift makes a range (record 0209).
+   * The same at a desk and on a phone (record 0458).
    */
-  ticked?: { ids: readonly string[]; onChange: (ids: string[], on: boolean) => void }
+  ticked: { ids: readonly string[]; onChange: (ids: string[], on: boolean) => void }
+  /**
+   * On a phone's Lists page (record 0451), where no card frames the list: the
+   * rows stand in a field's box under the search, which sticks to the page's
+   * top.
+   */
+  framed?: boolean
   /** The search box, which a desk's menu hands the keyboard as it opens. */
   inputRef?: Ref<HTMLInputElement>
 }
@@ -81,14 +84,14 @@ const BROWSE_ITEMS = '[data-browse-item]'
  * who is searching is comparing.
  *
  * Buttons in groups rather than a listbox, because a listbox holds options
- * and nothing else, and each row here carries two controls beside the pick.
+ * and nothing else, and each row here carries two controls beside the tick.
  * So Tab walks every control, and the arrow keys walk the rows a press picks
  * or opens, Home and End their ends.
  *
  * It starts with every group shut, or the only top group open when there is
  * one: a lone heading over rows the reader would otherwise open every time.
  */
-export default function BrowseList({ label, items, groups, starred, onToggleStar, onPick, ticked, inputRef }: Props) {
+export default function BrowseList({ label, items, groups, starred, onToggleStar, ticked, framed = false, inputRef }: Props) {
   const rowsOf = (name: string) => items.filter((item) => item.group === name)
   // Every row under a heading, its own and those of the groups inside it.
   const rowsUnder = (name: string): number =>
@@ -105,7 +108,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
   const bodyRef = useRef<HTMLDivElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
   const baseId = useId()
-  const inPlace = ticked !== undefined
+  const inPlace = framed
   const searching = query.trim() !== ''
 
   // A group and the groups above it, outermost first.
@@ -150,7 +153,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
   const press = useShiftRange(true)
   const onTick = (id: string) => (e: ChangeEvent<HTMLInputElement>) => {
     const shown = searching ? found.flatMap(({ rows }) => rows) : [...starredRows, ...openRows(undefined)]
-    ticked?.onChange(press(shown.map((item) => item.id), id, shiftHeld(e)), e.target.checked)
+    ticked.onChange(press(shown.map((item) => item.id), id, shiftHeld(e)), e.target.checked)
   }
 
   // The arrow keys walk the rows a press picks or opens; Up from the first
@@ -202,22 +205,16 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
           >
             <IconStar filled={isStarred} />
           </button>
-          {ticked ? (
-            <label className={BROWSE_IN_PLACE.tick}>
-              <input
-                type="checkbox"
-                data-browse-item=""
-                checked={ticked.ids.includes(item.id)}
-                onChange={onTick(item.id)}
-                className={CHOICE_INPUT}
-              />
-              {words}
-            </label>
-          ) : (
-            <button type="button" data-browse-item="" onClick={() => onPick?.(item.id)} className={MENU_BROWSE.pick}>
-              {words}
-            </button>
-          )}
+          <label className={MENU_BROWSE.tick}>
+            <input
+              type="checkbox"
+              data-browse-item=""
+              checked={ticked.ids.includes(item.id)}
+              onChange={onTick(item.id)}
+              className={CHOICE_INPUT}
+            />
+            {words}
+          </label>
           {!searching && (
             <button
               type="button"
@@ -306,7 +303,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
   const search = (
     <input
       ref={inputRef}
-      // Spelled, so the frame in place can light on this field alone and not
+      // Spelled, so the search's frame can light on this field alone and not
       // on a row's checkbox (`BROWSE_IN_PLACE.box`).
       type="text"
       value={query}
@@ -329,7 +326,10 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
     return (
       <>
         <div ref={topRef} className={MENU_BROWSE.top}>
-          {search}
+          <div className={MENU_BROWSE.field}>
+            <IconSearch className={BROWSE_IN_PLACE.glyph} />
+            {search}
+          </div>
         </div>
         <div ref={bodyRef} role="group" aria-label={label} onKeyDown={onBodyKeyDown} className={MENU.list}>
           {shown}

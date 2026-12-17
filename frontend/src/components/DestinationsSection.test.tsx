@@ -68,7 +68,7 @@ async function openBox(user: ReturnType<typeof render>['user']) {
 // headings above it, so opening one opens each of those first (#892).
 const peaks = (count: number) => `${count} ${count === 1 ? 'peak' : 'peaks'}`
 const listRow = (list: (typeof PRESET_LISTS)[number]) =>
-  screen.getByRole('button', { name: `${list.name} ${peaks(list.peaks)}` })
+  screen.getByRole('checkbox', { name: `${list.name} ${peaks(list.peaks)}` })
 const pathTo = (region: string): string[] => {
   const parent = PRESET_REGIONS.find((each) => each.name === region)?.parent ?? null
   return parent === null ? [region] : [...pathTo(parent), region]
@@ -164,16 +164,23 @@ describe('DestinationsSection', () => {
       expect(byArea().disabled).toBe(true)
     })
 
-    it('adds a list from the menu, under its region', async () => {
+    // A tick adds a list and an untick takes it away, at a desk as on a
+    // phone (record 0458).
+    it('adds a list from the menu, under its region, and takes it away', async () => {
       const add = vi.fn()
+      const remove = vi.fn()
       const list = PRESET_LISTS[0]
-      const { user } = render(<DestinationsSection {...props({ presetLists: { ids: [], add, remove: vi.fn() } })} />)
+      const { user, rerender } = render(<DestinationsSection {...props({ presetLists: { ids: [], add, remove } })} />)
       expect(byList().getAttribute('aria-haspopup')).toBe('dialog')
       await user.click(byList())
       await openRegion(user, list.region)
       await user.click(listRow(list))
       expect(add).toHaveBeenCalledExactlyOnceWith(list.id)
       expect(noBox()).toBe(true)
+      rerender(<DestinationsSection {...props({ presetLists: { ids: [list.id], add, remove } })} />)
+      expect((listRow(list) as HTMLInputElement).checked).toBe(true)
+      await user.click(listRow(list))
+      expect(remove).toHaveBeenCalledExactlyOnceWith(list.id)
     })
 
     // The menu opens on the headings no heading stands over, A to Z, and a

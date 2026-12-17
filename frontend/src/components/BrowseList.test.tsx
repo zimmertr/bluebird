@@ -23,14 +23,16 @@ describe('BrowseList', () => {
     { id: 'id-one', name: 'Lone Peak List', description: 'One peak.', group: 'Northern Rockies', count: 1 },
   ]
 
-  function Browse({ onPick = () => {}, stars = [] }: { onPick?: (id: string) => void; stars?: readonly string[] }) {
+  // Ticked at both widths (record 0458): a desk's menu, unframed.
+  const NO_TICKS = { ids: [], onChange: () => {} }
+  function Browse({ onTick = () => {}, stars = [] }: { onTick?: (ids: string[], on: boolean) => void; stars?: readonly string[] }) {
     const [starred, setStarred] = useState<readonly string[]>(stars)
     return (
       <BrowseList
         label="Search by list"
         items={ITEMS}
         groups={GROUPS}
-        onPick={onPick}
+        ticked={{ ids: [], onChange: onTick }}
         starred={starred}
         onToggleStar={(id) => setStarred((held) => (held.includes(id) ? held.filter((x) => x !== id) : [...held, id]))}
       />
@@ -39,13 +41,16 @@ describe('BrowseList', () => {
 
   const search = () => screen.getByRole('textbox', { name: 'Search lists' })
   const region = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} \\d+ lists?$`) })
-  const pick = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} \\d+ peaks?$`) })
-  const noPick = (name: string) => screen.queryByRole('button', { name: new RegExp(`^${name} \\d+ peaks?$`) }) === null
+  const pick = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: new RegExp(`^${name} \\d+ peaks?$`) })
+  const noPick = (name: string) => screen.queryByRole('checkbox', { name: new RegExp(`^${name} \\d+ peaks?$`) }) === null
+  const words = (name: string) => pick(name).closest('label')!.textContent
   const star = (name: string) => screen.getByRole('button', { name: `Star ${name}` })
 
   it('shows every group that holds a row, each shut and counted', () => {
     render(<Browse />)
     expect(search().getAttribute('placeholder')).toBe('Search lists')
+    // The magnifier and the field in one frame at a desk too (record 0458).
+    expect(search().parentElement!.className).toBe(MENU_BROWSE.field)
     expect(region('Washington').getAttribute('aria-expanded')).toBe('false')
     expect(region('Washington').textContent).toBe('Washington 2 lists')
     expect(region('Northern Rockies').textContent).toBe('Northern Rockies 2 lists')
@@ -62,7 +67,7 @@ describe('BrowseList', () => {
     const rows = screen.getByRole('group', { name: 'Washington' })
     expect(region('Washington').getAttribute('aria-controls')).toBe(rows.id)
     expect(rows.className).toBe(MENU_BROWSE.nest)
-    expect(pick('The Bulger List').textContent).toBe('The Bulger List 100 peaks')
+    expect(words('The Bulger List')).toBe('The Bulger List 100 peaks')
     // A second group opens beside the first rather than shutting it.
     await user.click(region('Northern Rockies'))
     expect(region('Washington').getAttribute('aria-expanded')).toBe('true')
@@ -71,17 +76,17 @@ describe('BrowseList', () => {
     expect(region('Washington').getAttribute('aria-expanded')).toBe('false')
     expect(noPick('The Bulger List')).toBe(true)
     // One peak is a peak.
-    expect(pick('Lone Peak List').textContent).toBe('Lone Peak List 1 peak')
+    expect(words('Lone Peak List')).toBe('Lone Peak List 1 peak')
     await user.click(region('Northern Rockies'))
     expect(noPick('Wyoming 13ers')).toBe(true)
   })
 
-  it('hands over the row pressed', async () => {
-    const onPick = vi.fn()
-    const { user } = render(<Browse onPick={onPick} />)
+  it('hands over the row ticked', async () => {
+    const onTick = vi.fn()
+    const { user } = render(<Browse onTick={onTick} />)
     await user.click(region('Northern Rockies'))
     await user.click(pick('Wyoming 13ers'))
-    expect(onPick).toHaveBeenCalledExactlyOnceWith('wy-13ers')
+    expect(onTick).toHaveBeenCalledExactlyOnceWith(['wy-13ers'], true)
   })
 
   it("keeps a starred row under Starred, and opens a row's description under it", async () => {
@@ -103,7 +108,7 @@ describe('BrowseList', () => {
         label="Search by list"
         items={ITEMS.filter((item) => item.group === 'Washington')}
         groups={GROUPS}
-        onPick={() => {}}
+        ticked={NO_TICKS}
         starred={[]}
         onToggleStar={() => {}}
       />,
@@ -193,7 +198,7 @@ describe('BrowseList', () => {
     ]
 
     const Tree = () => (
-      <BrowseList label="Search by list" items={ROWS} groups={TREE} onPick={() => {}} starred={[]} onToggleStar={() => {}} />
+      <BrowseList label="Search by list" items={ROWS} groups={TREE} ticked={NO_TICKS} starred={[]} onToggleStar={() => {}} />
     )
     const shut = (name: string) => screen.queryByRole('button', { name: new RegExp(`^${name} \\d+ lists?$`) }) === null
     const isOpen = (name: string) => region(name).getAttribute('aria-expanded')
@@ -271,8 +276,8 @@ describe('BrowseList', () => {
     })
   })
 
-  // A phone's Lists page (record 0451): the same rows ticked rather than
-  // picked, so the page stays open over several.
+  // A phone's Lists page (record 0451): the same rows in a field's frame,
+  // since no card frames them there.
   describe('in place', () => {
     function Ticked({ onChange = () => {} }: { onChange?: (ids: string[], on: boolean) => void }) {
       const [ids, setIds] = useState<readonly string[]>([])
@@ -284,6 +289,7 @@ describe('BrowseList', () => {
             groups={GROUPS}
             starred={[]}
             onToggleStar={() => {}}
+            framed
             ticked={{
               ids,
               onChange: (reached, on) => {
