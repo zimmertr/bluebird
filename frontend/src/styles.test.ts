@@ -1146,7 +1146,7 @@ describe('shared recipes', () => {
   // corner, so the grid's style button beside it and the well read as one
   // pair of controls.
   it("builds the coverage slider's well from the same surface at the segment's corner", () => {
-    expect(SLIDER.well).toBe(`${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control}`)
+    expect(SLIDER.well).toBe(`${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} ${TYPE_DESK}`)
     expect(SEGMENT_FLUID).toContain(RADIUS.control)
   })
 
