@@ -33,8 +33,6 @@ function props(over: Partial<Props> = {}): Props {
     limit: DEFAULT_LIMIT,
     setLimit: noop,
     maxLimit: 1500,
-    charted: ['precip'],
-    onChart: noop,
     ...over,
   }
 }
@@ -287,100 +285,16 @@ describe('MetricsTable', () => {
   })
   // --- end #803 W6 and W7
 
-  // Each row draws its metric as a panel of the results chart (record 0290).
-  describe('the chart toggles', () => {
-    const toggle = (family: keyof typeof NOUN) =>
-      screen.getByRole('button', { name: `Show ${NOUN[family]} on the chart` }) as HTMLButtonElement
-    const scoreToggle = () => screen.getByRole('button', { name: 'Show Bluebird score on the chart' }) as HTMLButtonElement
-
-    it('gives every row one, pressed while its metric is drawn', () => {
-      render(<MetricsTable {...props({ charted: ['precip', 'wind'] })} />)
-      for (const family of RANKED_FAMILIES) {
-        expect(toggle(family).getAttribute('aria-pressed')).toBe(String(family === 'precip' || family === 'wind'))
-      }
-    })
-
-    // Any row's panel is taken away by its toggle, the ranked row's included
-    // (record 0439).
-    it("takes any row's panel away, the ranked row's included", async () => {
-      const onChart = vi.fn()
-      const { user } = render(<MetricsTable {...props({ charted: ['score', 'precip'], byScore: true, onChart })} />)
-      expect(scoreToggle().hasAttribute('aria-disabled')).toBe(false)
-      await user.click(scoreToggle())
-      expect(onChart).toHaveBeenLastCalledWith(['score'], false)
-      await user.click(toggle('precip'))
-      expect(onChart).toHaveBeenLastCalledWith(['precip'], false)
-    })
-
-    // A chart always has one (record 0390): the last row charted stays lit
-    // and takes no press.
-    it('holds the last panel drawn', async () => {
-      const onChart = vi.fn()
-      const { user } = render(<MetricsTable {...props({ charted: ['wind'], onChart })} />)
-      expect(toggle('wind').getAttribute('aria-pressed')).toBe('true')
-      expect(toggle('wind').getAttribute('aria-disabled')).toBe('true')
-      await user.click(toggle('wind'))
-      expect(onChart).not.toHaveBeenCalled()
-    })
-
-    // The score's row charts like the rows under it.
-    it("draws the score's panel and takes it away", async () => {
-      const onChart = vi.fn()
-      const { user, rerender } = render(<MetricsTable {...props({ charted: [], onChart })} />)
-      expect(scoreToggle().getAttribute('aria-pressed')).toBe('false')
-      await user.click(scoreToggle())
-      expect(onChart).toHaveBeenLastCalledWith(['score'], true)
-      rerender(<MetricsTable {...props({ charted: ['score', 'wind'], onChart })} />)
-      expect(scoreToggle().getAttribute('aria-pressed')).toBe('true')
-      await user.click(scoreToggle())
-      expect(onChart).toHaveBeenLastCalledWith(['score'], false)
-    })
-
-    it("reaches from the score's row into the metrics' with Shift", () => {
-      const onChart = vi.fn()
-      render(<MetricsTable {...props({ charted: [], onChart })} />)
-      fireEvent.click(scoreToggle())
-      fireEvent.click(toggle(RANKED_FAMILIES[1]), { shiftKey: true })
-      expect(onChart).toHaveBeenLastCalledWith(['score', RANKED_FAMILIES[0], RANKED_FAMILIES[1]], true)
-    })
-
-    it('draws an undrawn metric and takes a drawn one away', async () => {
-      const onChart = vi.fn()
-      const { user } = render(<MetricsTable {...props({ charted: ['precip', 'wind'], onChart })} />)
-      await user.click(toggle('temp'))
-      expect(onChart).toHaveBeenLastCalledWith(['temp'], true)
-      await user.click(toggle('wind'))
-      expect(onChart).toHaveBeenLastCalledWith(['wind'], false)
-    })
-
-    it('greys the undrawn toggles once the chart holds four panels', () => {
-      render(<MetricsTable {...props({ charted: ['precip', 'wind', 'temp', 'aqi'] })} />)
-      expect(toggle('snowfall').disabled).toBe(true)
-      expect(toggle('wind').disabled).toBe(false)
-    })
-
-    it('greys the toggle of a metric the window cannot answer', () => {
-      render(<MetricsTable {...props({ unanswered: new Map([['cloud_deck', 'archive']]) })} />)
-      expect(toggle('cloud_deck').disabled).toBe(true)
-    })
-
-    // Every group of toggles takes a Shift range (record 0209). The range is
-    // the rows between the two presses, both included, less a greyed one,
-    // all set to the state the second press takes.
-    it('sets every row a Shift press reaches, past a greyed row', () => {
-      const onChart = vi.fn()
-      render(
-        <MetricsTable
-          {...props({ sortBy: DEFAULT_FAMILY_KEY.freeze, charted: ['freeze'], onChart, unanswered: new Map([['cloud_deck', 'archive']]) })}
-        />,
-      )
-      fireEvent.click(toggle('aqi'))
-      fireEvent.click(toggle('snowfall'), { shiftKey: true })
-      const from = RANKED_FAMILIES.indexOf('aqi')
-      const to = RANKED_FAMILIES.indexOf('snowfall')
-      const reached = RANKED_FAMILIES.slice(from, to + 1).filter((f) => f !== 'cloud_deck')
-      expect(onChart).toHaveBeenLastCalledWith(reached, true)
-    })
+  // Charts are added and taken away in the results chart alone (record 0461),
+  // so no Metrics row carries a chart button, and a name wraps rather than
+  // ending in an ellipsis.
+  it('draws no chart button, and lets a long name wrap', () => {
+    render(<MetricsTable {...props()} />)
+    expect(screen.queryByRole('button', { name: /on the chart$/ })).toBeNull()
+    for (const family of RANKED_FAMILIES) {
+      expect(screen.getByText(NOUN[family]).className).not.toMatch(/\btruncate\b/)
+    }
+    expect(screen.getByText('Bluebird score').className).not.toMatch(/\btruncate\b/)
   })
 
   // The score's row (record 0365): where a metric has its aggregate, the

@@ -11,7 +11,7 @@ import ResultsBar from './ResultsBar'
 import ResultsPanels, { type ResultsPanelsProps } from './ResultsPanels'
 import { type RankedOver, resultsHeading } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { LAYER, SAFE_AREA, SR_ONLY, SURFACE_SHEET } from '../styles'
+import { LAYER, SAFE_AREA, SR_ONLY, SURFACE_SHEET, TYPE_DESK } from '../styles'
 
 interface ResultsSheetProps
   extends Omit<
@@ -225,7 +225,7 @@ export default function ResultsSheet({
                 // sized from the header's estimate, and a header taller than
                 // that clips the table's foot rather than lifting the bar off
                 // the top of the screen.
-                `absolute inset-x-0 bottom-0 max-h-full flex flex-col ${SURFACE_SHEET} ${SAFE_AREA.pad} ${
+                `absolute inset-x-0 bottom-0 max-h-full flex flex-col ${TYPE_DESK} ${SURFACE_SHEET} ${SAFE_AREA.pad} ${
                   layout.sheetRaised ? LAYER.sheetRaised : LAYER.sheet
                 }`
           }

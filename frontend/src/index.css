@@ -81,6 +81,9 @@
    that changing DAY.range moves the floor. */
 @theme {
   --color-sky-650: oklch(0.5587 0.145 242.3);
+  /* The micro step (`MICRO_SIZE` in styles.ts), a token rather than an
+     arbitrary size so a phone can step it up with the rest (record 0459). */
+  --text-micro: 0.6875rem;
   /* Inter first, then the system stack it replaced, which draws for the moment
      before the file arrives (the package declares `font-display: swap`) and
      on a reader whose browser refuses web fonts. */
@@ -581,4 +584,26 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover,
 input[type="time"]::-webkit-calendar-picker-indicator:hover,
 input[type="number"]::-webkit-inner-spin-button:hover {
   opacity: 1;
+}
+
+/* A phone reads a step larger than a desk (TJ, 2026-12-16; record 0459): the
+   12px text 14px, as the map's buttons already are, the 11px notes 12px and
+   the 14px headings 16px, the controls with the words beside them. The
+   ramp's utilities read these tokens, so every role follows and no call site
+   spells a phone size. `TYPE_DESK` in styles.ts puts the desk's sizes back
+   on the map's rows, whose buttons were sized for a phone already, on the
+   sheet heads, whose titles stand at a tab's 14px, and on the results sheet,
+   which keeps its dense table; `TYPE_READ` hands a head's Done the phone's
+   back. In the base layer, so both roles, which are utilities, outrank it.
+   `styles.test.ts` holds the three to the same numbers. */
+@layer base {
+  @media (width < 64rem) {
+    :root {
+      --text-xs: 0.875rem;
+      --text-xs--line-height: 1.25rem;
+      --text-sm: 1rem;
+      --text-sm--line-height: 1.5rem;
+      --text-micro: 0.75rem;
+    }
+  }
 }

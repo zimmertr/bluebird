@@ -443,7 +443,7 @@ export default function App() {
   // The chart's metric slots (#499), here rather than in the results view
   // because the address bar's sync below carries them. The reader's ranking,
   // never the demonstration's, so the tour moves none of the reader's slots;
-  // a new one puts its chart first (record 0439).
+  // its chart leads and is held (record 0461).
   const chartMetrics = useChartMetrics(restored?.chart, storedView.chartLayout, rankedChartMetric(sortBy, byScore))
 
   const report = usePresentedReport({
@@ -849,7 +849,6 @@ export default function App() {
       destinationInputs={destinationInputs}
       forecastSelection={forecastSelection}
       rankingKnobs={rankingKnobs}
-      chartMetrics={chartMetrics}
       caps={caps}
       mapRef={mapRef}
       onPointAtMapPois={setPoisPointed}

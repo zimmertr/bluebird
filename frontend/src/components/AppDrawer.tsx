@@ -12,7 +12,6 @@ import type { DrawMode } from '../hooks/useDrawMode'
 import type { ForecastSelectionState } from '../hooks/useForecastSelection'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import type { RankingKnobs } from '../hooks/useRankingKnobs'
-import type { ChartMetricsState } from '../hooks/useChartMetrics'
 import { DESK_CARD } from '../styles'
 import type { PanelSectionId } from '../utils/controlsSummary'
 import type { Theme } from '../utils/viewPrefs'
@@ -103,8 +102,6 @@ interface AppDrawerProps {
     | 'setLimit'
     | 'clearFilters'
   >
-  /** The results chart's panels, which the Metrics rows' chart toggles move (`useChartMetrics`, record 0290). */
-  chartMetrics: Pick<ChartMetricsState, 'metrics' | 'chart'>
   /** The deployment's published limits and models (`useCapabilities`). */
   caps: LiveCapabilities
   /** The map, which a pasted list of coordinates fits to. */
@@ -158,7 +155,6 @@ export default function AppDrawer({
   destinationInputs,
   forecastSelection,
   rankingKnobs,
-  chartMetrics,
   caps,
   mapRef,
   onPointAtMapPois,
@@ -269,8 +265,6 @@ export default function AppDrawer({
       onTutorial={onTutorial}
       tutorialWaits={tutorialWaits}
       theme={themeButton}
-      charted={chartMetrics.metrics}
-      onChart={chartMetrics.chart}
       card={isDesktop && onSection && isSectionOpen ? { open: open || closing, isOpen: isSectionOpen, onSection } : undefined}
     />
   )

@@ -31,6 +31,7 @@ describe('rangeKeys', () => {
 const views = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 const NO_GROUP: Record<string, string> = {
   '../components/ResultsTableHeader.tsx': 'the one select-all box over the chart column',
+  '../components/MetricsTable.tsx': 'radios, which pick one; its chart toggles, the group a Shift range reached, went in record 0461',
 }
 
 describe('every checkbox group', () => {

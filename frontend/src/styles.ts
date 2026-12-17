@@ -80,7 +80,7 @@
  * Re-measured at 11px: the calendar's weekday row, the player's marks and
  * the model picker's reach column (record 0131).
  */
-export const MICRO_SIZE = 'text-[11px]'
+export const MICRO_SIZE = 'text-micro'
 const MICRO = `${MICRO_SIZE} text-ink-mid`
 
 /**
@@ -105,6 +105,25 @@ const GLYPH_SIZE = 'text-[10px]'
  * as with MICRO above, a call site cannot dim it back. (#165)
  */
 const CAPTION = 'text-xs text-ink-soft'
+
+/**
+ * The desk's sizes kept on a phone (record 0459), where everything else reads
+ * a step larger (`index.css`): on the map's rows, whose controls were sized
+ * for a phone already (record 0447), on the sheet heads, whose titles stand
+ * at a tab's 14px, on the results sheet, whose table would only grow wider,
+ * and in the marker card, whose grid is that table's numbers in small. The
+ * desk's own numbers, which `styles.test.ts` holds.
+ */
+export const TYPE_DESK =
+  '[--text-xs:0.75rem] [--text-xs--line-height:1rem] [--text-sm:0.875rem] [--text-sm--line-height:1.25rem] [--text-micro:0.6875rem]'
+
+/**
+ * A phone's reading sizes handed back inside `TYPE_DESK` (record 0459): a
+ * sheet head's Done, which stands beside the tabs at their 14px rather than
+ * at the title's desk sizes.
+ */
+export const TYPE_READ =
+  'max-lg:[--text-xs:0.875rem] max-lg:[--text-xs--line-height:1.25rem] max-lg:[--text-sm:1rem] max-lg:[--text-sm--line-height:1.5rem] max-lg:[--text-micro:0.75rem]'
 
 /** The compact tier: panel, table, map chrome, chart. */
 export const TEXT = {
@@ -1997,7 +2016,8 @@ export const MAP_ROWS = {
     `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-1.5 pointer-events-none ` +
     '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
     '[--map-chip:calc((var(--map-row)_-_6px)/2)] ' +
-    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)]',
+    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)] ' +
+    TYPE_DESK,
   /**
    * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
    * new window or model never moves the field beside it. Not while the
@@ -2503,45 +2523,22 @@ export const SEGMENT_FILL = `flex w-full ${RADIUS.control} overflow-hidden ${REC
  * 4rem (64px) is a budget, not a taste. The row it sits in is the Metrics
  * grid's (#341): panel content is 327px, and a metric row spends 14px on the
  * radio, 10px on its label gap, 18px on its three gap-1.5 grid gaps, this
- * width on the dropdown and two `METRIC_BOX_W` boxes, and `METRIC_CHART`'s
- * 18px toggle, leaving the label what is left — and its longest noun,
- * `Freezing level`, is measured at text-xs in `styles.test.ts`, which pins
- * the sum. The dropdown's own floor is its content: the widest aggregate
- * word, `Total`, measures 27.54px, plus the field's 8px left padding, the
- * 24px the TRIGGER_FIELD recipe reserves for its arrow and its 2px of border
- * — 61.54px (measured in production on 2026-11-12). It was 72px, with 12px of
- * slack, until the chart toggle took 18px of the label's room (record 0290):
- * 64px leaves `Total` 2.46px and the label 3px, so neither truncates. Re-measure
- * both sums before changing this, the box width, the grid gap, the toggle, or
- * the nouns.
- */
-export const SELECT_W_AGGREGATE = 'w-[4rem]'
-
-/**
- * A Metrics row's chart toggle (record 0290): the chart glyph after the
- * metric's name, which draws that metric as a panel of the results chart or
- * takes it away. The first panel's is lit and takes no press, because the
- * chart keeps that slot for the ranking.
+ * width on the dropdown and two `METRIC_BOX_W` boxes, leaving the label what
+ * is left — and its longest noun, `Freezing level`, is measured at text-xs in
+ * `styles.test.ts`, which pins the sum. The dropdown's own floor is its
+ * content: the widest aggregate word, `Total`, measures 27.54px, plus the
+ * field's 8px left padding, the 24px the TRIGGER_FIELD recipe reserves for
+ * its arrow and its 2px of border — 61.54px (measured in production on 2026-11-12). It was 72px, with 12px of
+ * slack, until a chart toggle took 18px of the label's room (record 0290).
+ * The toggle went in record 0461 and 64px stayed: it leaves `Total` 2.46px,
+ * and the label about 21px over its longest noun. Re-measure both sums before
+ * changing this, the box width, the grid gap, or the nouns.
  *
- * - `toggle`: the box. 18px wide (a 16px glyph and 1px either side), as tall
- *   as its row, which is what the label budget beside `SELECT_W_AGGREGATE`
- *   can give it at a desk: `Freezing level` leaves 21px. 28px under a finger,
- *   where a phone's Controls sheet has 32px to spare; the WCAG 2.2 floor is
- *   24 and the row's other targets are 32 tall, not wide.
- * - `off` and `on`: `MENU_BROWSE`'s two marks, the faint glyph that lights in
- *   the accent under the pointer and the accent a drawn metric's glyph holds.
- *   The pressed glyph also fills under its line (`IconChart`'s `filled`), so
- *   the state is a shape as well as a colour, the way a starred list's star
- *   fills. On the panel the faint glyph is 3.07:1 dark and 4.32:1 light, and
- *   the accent 6.71:1 and 5.74:1 (computed from the tokens, 2026-11-12).
+ * 68px on a phone, where the word reads 14px (record 0459): `Total` is then
+ * 32.2px, and with the same 34px of padding, arrow and border it needs 66.2px,
+ * which 64px cut short on the preview of #1090.
  */
-export const METRIC_CHART = {
-  toggle:
-    `${FOCUS_RING} ${DISABLED} flex w-[18px] flex-shrink-0 cursor-pointer items-center justify-center ` +
-    `self-stretch ${RADIUS.control} touch:min-w-7 transition-colors aria-disabled:cursor-default`,
-  off: ICON_ACTION,
-  on: ACCENT.text,
-} as const
+export const SELECT_W_AGGREGATE = 'w-[4rem] max-lg:w-[4.25rem]'
 
 /**
  * A segmented control OUTSIDE the panel's column, sized by its content.
@@ -2608,6 +2605,14 @@ export const METRIC_HEAD_GAP = 'pt-2'
  * (`FIELD_NUMERIC`).
  */
 export const METRIC_BOX_W = 'w-14'
+/**
+ * A Metrics box's inset either side of its number: 8px at a desk, 4px on a
+ * phone (record 0461). At a phone's 14px a five-digit bound such as 12000 did
+ * not fit `METRIC_BOX_W` inside 8px insets, and does inside 4. By width, like
+ * the type step it follows (record 0459), so it lives here with
+ * `SELECT_W_AGGREGATE`'s phone width.
+ */
+export const METRIC_BOX_INSET = 'px-2 max-lg:px-1'
 /**
  * One half of a segmented control: the shape, and the inset the panel's own
  * segments take.
@@ -2990,10 +2995,10 @@ export const BOTTOM_SHEET = {
    * browser's own pan, which Chrome and Firefox on Android read at the page's
    * top as a pull to refresh (record 0291).
    */
-  head: 'flex flex-shrink-0 touch-none items-center gap-2 px-4 [&>button]:mb-1.5',
+  head: `flex flex-shrink-0 touch-none items-center gap-2 px-4 [&>button]:mb-1.5 ${TYPE_DESK}`,
   /** The sheet's name, a tab's height and type, as a page's title is (`SHEET_PAGE.back`). */
   title: 'flex h-11 items-center pb-1.5 text-sm font-bold text-ink-strong',
-  done: `${CONTROL_SIZE} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
+  done: `${CONTROL_SIZE} ${TYPE_READ} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
   /**
    * The grip and the title row on the cards' head band (`CARD.head`), on
    * every sheet (record 0457): the Controls sheet under its tabs (record

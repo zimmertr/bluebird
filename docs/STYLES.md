@@ -92,7 +92,6 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `SEGMENT_DIVIDER` | The rule between two segment halves |
 | `CONTROL_SIZE` | The one type size every control reads at (`text-xs`); `SLIDER.value` and `SLIDER.wordmark` compose it |
 | `SELECT_W_AGGREGATE` | The aggregate menu in a Metrics row: 64px (w-[4rem]), the widest aggregate word (`Total`, 27.54px) plus the field's 8px padding, the 24px the field trigger reserves for its chevron and its 2px of border, with 2.46px to spare. It was 72px until the chart toggle took 18px of the row's label, record [0290](architectural-decision-records/0290-metrics-rows-draw-chart-panels.md) |
-| `METRIC_CHART` | A Metrics row's chart toggle, record [0290](architectural-decision-records/0290-metrics-rows-draw-chart-panels.md): `toggle` (an 18px box as tall as its row, 28px under a finger), `off` and `on` (`MENU_BROWSE`'s two marks: the faint glyph that lights in the accent under the pointer, and the accent a drawn metric's glyph holds, which also fills under its line). 3.07:1 and 4.32:1 at rest on the panel, 6.71:1 and 5.74:1 lit |
 | `CAPTION_LIFTED` | `TEXT.caption` re-derived for the slate-700 fills: the window caption on the results sheet's header bar, and a search result's description, which stood on slate-700 until the search list took the menu card. slate-300 (6.97:1) because slate-400 falls to 3.93:1 on that fill |
 | `SEARCH_KIND` | A search result's kind beside its name: `CAPTION_LIFTED` at the heading weight, 600, so places with similar names read apart by what each one is (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `SLIDER` | The parts of the two range inputs that are not the input itself, one object since #687: `overlay`, `value`, `wordmark` and `idle` are the coverage slider in the Layers popover (the transparent range input laid over the drawn track, the value readout at `CONTROL_SIZE`, the in-track wordmark at the same size in sentence case, and the idle tint), `well` is the recessed well that slider's layers stack in, and `track` is the rail the map timeline's scrubber slides on |
@@ -179,6 +178,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `MICRO_SIZE` | The ramp's smallest step as a utility, 11px since #687. `MAP_EDGE.publish` spells the same 11px a second time as a custom property, and `CHART_TICK_PX` a third as the number Recharts takes, because Tailwind compiles no interpolated class and the library's credit line has no call site; `styles.test.ts` holds the two to one number |
 | `METRICS_GRID` | The Metrics table: label, aggregate menu, Min box, Max box; the control columns are `auto`, sized by the roles their controls wear |
 | `METRIC_BOX_W` | One bound box in the Metrics table: 56px (w-14), the widest the metric row's label budget allows. The results cap spans both box columns instead, so it wears `w-full` off the same shape |
+| `METRIC_BOX_INSET` | A Metrics box's inset either side of its number: 8px at a desk, 4px on a phone, where 12000 at 14px did not fit inside 8, record [0461](architectural-decision-records/0461-the-ranked-chart-is-held-and-metrics-rows-draw-no-chart.md) |
 | `METRIC_HEAD_GAP` | The Metrics table's one deliberate break: 8px (pt-2) above the two box headings, on every cell of that row because the columns are grid tracks. The only vertical space in the grid that `gap-y` does not set |
 
 **Moving a column**
@@ -668,6 +668,20 @@ and the chart's ticks, which take the step as `CHART_TICK_PX` and still fit the
 time, so a dialog heading and the panel's name are one size.
 Record: [0131](architectural-decision-records/0131-type-scale-floor-and-elevation-scale.md)
 
+A phone reads a step larger. Under 1024px `index.css` raises the ramp's
+tokens, so 12px text reads 14px, the micro step 12px and 14px text 16px, the
+map's words since record 0447. Every role follows, and no call site spells a
+phone size, which is why `MICRO_SIZE` is the `--text-micro` token's class
+rather than an arbitrary 11px. Controls grow with the words beside them: a
+field, a segment, a calendar's days and a list's rows read 14px like the labels
+they stand by. `TYPE_DESK` keeps a desk's sizes where a phone should not grow:
+the map's rows, a phone sheet's title row, the results sheet and the marker
+card. `TYPE_READ` hands the reading sizes back inside it, to a sheet head's
+Done, which stands beside the tabs at their 14px. The map's credits and scale keep
+11px through `MAP_EDGE.publish`. `styles.test.ts` holds the stylesheet's numbers
+and the two roles to one set.
+Record: [0459](architectural-decision-records/0459-a-phone-reads-a-step-larger.md)
+
 ### The elevation scale
 
 Every shadow is one of three steps of `ELEVATION` (#687). The audit found five
@@ -939,7 +953,7 @@ Record: [0260](architectural-decision-records/0260-messages-draw-the-eye-and-fai
 The controls button raises the panel as the Controls sheet (`CONTROLS_SHEET`),
 the bottom sheet the menus below are, kept mounted: modal over the same dim,
 slid below the map while shut, its height the map less 194px
-(`CONTROLS_MAP_PX`) and no more than the 571px the whole Metrics tab needs
+(`CONTROLS_MAP_PX`) and no more than the 597px the whole Metrics tab needs
 (`CONTROLS_FIT_PX`), with the home indicator's band on top
 (record [0454](architectural-decision-records/0454-the-controls-sheet-stops-at-what-metrics-needs.md)). Its top row is the sections' tabs (`CONTROLS_SHEET.tabs`) and Done, on the
 cards' head band (`BOTTOM_SHEET.band`): a name in a section heading's 14px bold,
@@ -1083,7 +1097,7 @@ Every stacked panel control composes `CONTROL_W = 'w-[118px]'` = 118px.
 
 118px is not a taste. It is 2 x `METRIC_BOX_W` + the Metrics grid's `gap-x-1.5`, so the Forecast section's model picker and its two segments stand on exactly the edges the bound boxes below them do. The panel is one column at 225 and 343, measured. It was 144px, set by the widest segment label, until the Metrics row's label budget forced the narrower boxes and left the two sections 26px apart. `styles.test.ts` derives the sum from the roles.
 
-The Metrics table still sizes nothing by that token. Its row is the panel's widest: radio, label, the chart toggle (`METRIC_CHART`, 18px), aggregate menu (`SELECT_W_AGGREGATE`, 64px), Min box and Max box (`METRIC_BOX_W`, 56px each), and the label has to hold `Freezing level` at text-xs inside the panel's 327px of content, which is 317px beside the 10px scroll bar the body keeps room for since #697, and inside a phone's Controls sheet, 328px with no bar kept (#586). The direction segment above the rows spans the two box columns and wears `SEGMENT_FILL`, because a fixed width in a grid cell states a number the tracks already decide.
+The Metrics table still sizes nothing by that token. Its row is the panel's widest: radio, label, aggregate menu (`SELECT_W_AGGREGATE`, 64px on a desk, 68px on a phone), Min box and Max box (`METRIC_BOX_W`, 56px each), and the label has to hold `Freezing level` at text-xs inside the panel's 327px of content, which is 317px beside the 10px scroll bar the body keeps room for since #697, and inside a phone's Controls sheet, 328px with no bar kept (#586), at 14px there. No chart button stands in the row since record 0461, and a name too long for its cell takes a second line, which on a 360px phone is `Bluebird score` alone, beside its (i). The direction segment above the rows spans the two box columns and wears `SEGMENT_FILL`, because a fixed width in a grid cell states a number the tracks already decide.
 
 Four controls in that section share one pair of edges: the direction segment, the results cap box, the Clear filters button, and every bound pair. The three wide ones span the two box columns rather than spelling their sum, so the width lives in `METRIC_BOX_W` alone. Clear filters is always drawn and disables when there is nothing to clear, so the section's last row never moves.
 
