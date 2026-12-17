@@ -43,6 +43,7 @@ import {
   FOCUS_RING_INSET,
   ICON,
   METRICS_GRID,
+  METRIC_BOX_INSET,
   METRIC_BOX_W,
   METRIC_HEAD_GAP,
   ICON_ACTION,
@@ -1486,6 +1487,9 @@ describe('shared recipes', () => {
     // On a phone the word reads 14px (record 0459), so the dropdown widens there.
     const phoneDropdownPx = Number(SELECT_W_AGGREGATE.match(/max-lg:w-\[(\d+(?:\.\d+)?)rem\]/)![1]) * 16
     expect(phoneDropdownPx - 8 - selectArrowPx() - 2).toBeGreaterThanOrEqual((TOTAL_PX * 14) / 12)
+    // A box's insets: 8px at a desk and 4px on a phone, where 12000 at 14px
+    // did not fit inside 8 (record 0461).
+    expect(METRIC_BOX_INSET).toBe('px-2 max-lg:px-1')
     // And `Freezing level` at 14px keeps one line on a 360px phone beside it.
     // Only Bluebird score, with its (i), takes a second line there (record 0461).
     expect(labelAt(PHONE_CONTENT_PX, 0, phoneDropdownPx)).toBeGreaterThanOrEqual((FREEZING_LEVEL_PX * 14) / 12)

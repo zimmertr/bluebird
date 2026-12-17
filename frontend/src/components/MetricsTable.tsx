@@ -9,6 +9,7 @@ import {
   FIELD_NUMERIC,
   METRICS_GRID,
   METRIC_HEAD_GAP,
+  METRIC_BOX_INSET,
   METRIC_BOX_W,
   METRIC_LABEL_PITCH,
   MUTED,
@@ -152,10 +153,7 @@ const BOUNDS: Record<
 // its own height or inset: py-0.5 matches the dropdown and the segment beside
 // it. Only the width differs, and only because the grid gives a box either one
 // column or two.
-const METRIC_BOX_SHAPE = `${FIELD_NUMERIC} px-2 py-0.5 text-center max-lg:px-1`
-// A phone gives the number 4px either side rather than 8 (record 0461): at
-// 14px a five-digit bound such as 12000 did not fit a 56px box with 8px
-// either side, and does with 4.
+const METRIC_BOX_SHAPE = `${FIELD_NUMERIC} ${METRIC_BOX_INSET} py-0.5 text-center`
 /** A bound: one box column, paired with its opposite edge on the same row. */
 const METRIC_BOX = `${METRIC_BOX_SHAPE} ${METRIC_BOX_W}`
 /**

@@ -2606,6 +2606,14 @@ export const METRIC_HEAD_GAP = 'pt-2'
  */
 export const METRIC_BOX_W = 'w-14'
 /**
+ * A Metrics box's inset either side of its number: 8px at a desk, 4px on a
+ * phone (record 0461). At a phone's 14px a five-digit bound such as 12000 did
+ * not fit `METRIC_BOX_W` inside 8px insets, and does inside 4. By width, like
+ * the type step it follows (record 0459), so it lives here with
+ * `SELECT_W_AGGREGATE`'s phone width.
+ */
+export const METRIC_BOX_INSET = 'px-2 max-lg:px-1'
+/**
  * One half of a segmented control: the shape, and the inset the panel's own
  * segments take.
  *
