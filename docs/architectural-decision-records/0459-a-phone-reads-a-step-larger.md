@@ -15,7 +15,7 @@ Record 0447 brought a phone's map buttons to 40px and their words to 14px. Every
 
 - Under 1024px the type ramp steps up once: 12px text reads 14px, the 11px notes 12px, and 14px text 16px. `index.css` sets it by raising the ramp's tokens (`--text-xs`, `--text-sm` and the new `--text-micro`), so every role in `styles.ts` follows and no call site spells a phone size.
 - What a reader presses or types in keeps a desk's sizes: the same block puts them back on every button, input, select and textarea, so no button, field or segment moves and no width measured for its words changes.
-- `TYPE_DESK` keeps a desk's sizes on the map's rows (record 0447 sized them for a phone already), a phone sheet's title row (so the Layers title stands at the Controls tabs' 14px), the results sheet (its table, chart and bar) and the marker card (its grid is the table's numbers in small, measured at a desk's sizes).
+- `TYPE_DESK` keeps a desk's sizes on the map's rows (record 0447 sized them for a phone already), a phone sheet's title row (so the Layers title stands at the Controls tabs' 14px), the results sheet (its table, chart and bar) and the marker card (its grid is the table's numbers in small, measured at a desk's sizes). It also stands on what is pressed without being a native control: a kind's pill (a label around a hidden checkbox), an Added chip and an opacity slider's words, which the first preview showed growing beside the buttons that did not.
 - `TYPE_READ` hands the reading sizes back to a button that is a row to read: a list's region heading among list rows that read a step larger.
 
 ## Consequences

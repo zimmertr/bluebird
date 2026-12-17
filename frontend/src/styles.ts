@@ -3749,7 +3749,7 @@ export const DESTINATION_ADD = {
  *   1px edges), the hint where a chip's name stands.
  */
 export const DESTINATION_PHONE_CHIP = {
-  chip: `${CHIP_SHAPE} min-h-9 bg-raised text-ink`,
+  chip: `${CHIP_SHAPE} ${TYPE_DESK} min-h-9 bg-raised text-ink`,
   label: `min-w-0 cursor-pointer truncate py-2 pl-3 ${FOCUS_RING}`,
   text: 'min-w-0 truncate py-2 pl-3',
   remove: 'h-9 w-8',
@@ -3765,7 +3765,7 @@ export const DESTINATION_PHONE_CHIP = {
 export const KIND_PILL = {
   row: 'flex flex-wrap gap-2',
   pill:
-    `${CONTROL_SIZE} ${TAP.height} group/kind relative inline-flex min-h-7 items-center gap-1 ${RADIUS.pill} ` +
+    `${CONTROL_SIZE} ${TYPE_DESK} ${TAP.height} group/kind relative inline-flex min-h-7 items-center gap-1 ${RADIUS.pill} ` +
     'border border-edge px-3 text-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-fill ' +
     'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink',
   input: 'absolute inset-0 cursor-pointer opacity-0',
@@ -4475,7 +4475,7 @@ export const SLIDER = {
    * and edge as every other well, at the control radius the segment above it
    * wears. The caller sizes and positions it.
    */
-  well: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control}`,
+  well: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} ${TYPE_DESK}`,
 } as const
 
 /**

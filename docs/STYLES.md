@@ -676,7 +676,8 @@ rather than an arbitrary 11px. What a reader presses or types in keeps a desk's
 sizes: the same block puts them back on every button, input, select and
 textarea, so no control's width moves. `TYPE_DESK` keeps a desk's sizes where
 a phone should not grow: the map's rows, a phone sheet's title row, the results
-sheet and the marker card. `TYPE_READ` hands the reading sizes back to a button
+sheet, the marker card, and what is pressed without being a native control (a
+kind's pill, an Added chip and an opacity slider's words). `TYPE_READ` hands the reading sizes back to a button
 that is a row to read, a list's region heading. The map's credits and scale keep
 11px through `MAP_EDGE.publish`. `styles.test.ts` holds the stylesheet's numbers
 and the two roles to one set.

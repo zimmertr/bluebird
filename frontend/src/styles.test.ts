@@ -7,6 +7,7 @@ import {
   ACCENT,
   TYPE_DESK,
   TYPE_READ,
+  DESTINATION_PHONE_CHIP,
   DESTINATION_ADD,
   DESTINATION_FIELD,
   KIND_PILL,
@@ -4103,6 +4104,10 @@ describe('the phone reading step', () => {
   it('keeps the map rows, the sheet heads and the results sheet at the desk sizes', () => {
     expect(MAP_ROWS.stack).toContain(TYPE_DESK)
     expect(BOTTOM_SHEET.head).toContain(TYPE_DESK)
+    // Pressed things that are not native buttons: a kind's pill is a label
+    // around a hidden checkbox, an Added chip a frame around its name, and
+    // an opacity slider's words stand over its range input.
+    for (const role of [KIND_PILL.pill, DESTINATION_PHONE_CHIP.chip, SLIDER.well]) expect(role).toContain(TYPE_DESK)
     expect(CONTROLS_SHEET.head).toBe(BOTTOM_SHEET.head)
   })
 })
