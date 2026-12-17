@@ -24,7 +24,8 @@ function sheet(onClose = vi.fn()) {
   )
   return onClose
 }
-const grip = () => screen.getByRole('dialog').firstElementChild as HTMLElement
+// The grip, first on the head band every sheet wears (record 0457).
+const grip = () => screen.getByRole('dialog').firstElementChild!.firstElementChild as HTMLElement
 // The px a held sheet's share of the ceiling stands at, which its CSS works
 // out on a real screen: the screen jsdom reports, as there is no status bar
 // band. Null for its own height.

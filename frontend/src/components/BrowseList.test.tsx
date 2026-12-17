@@ -218,7 +218,8 @@ describe('BrowseList', () => {
       await user.click(region('North America'))
       const inside = screen.getByRole('group', { name: 'North America' })
       expect(inside.className).toBe(MENU_BROWSE.nest)
-      expect([...inside.querySelectorAll('[data-browse-item]')].map((each) => each.textContent)).toEqual([
+      // A row's press is its checkbox, whose words are its label's.
+      expect([...inside.querySelectorAll('[data-browse-item]')].map((each) => each.closest('label')?.textContent ?? each.textContent)).toEqual([
         'United States 1 list',
         'Canada 1 list',
         'Country High Points 44 peaks',

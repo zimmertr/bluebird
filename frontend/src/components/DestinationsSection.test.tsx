@@ -197,8 +197,8 @@ describe('DestinationsSection', () => {
       )
       const region = PRESET_LISTS[0].region
       await openRegion(user, region)
-      const rows = within(screen.getByRole('group', { name: region })).getAllByRole('button', { name: /\d+ peaks?$/ })
-      expect(rows.map((b) => b.textContent)).toEqual(
+      const rows = within(screen.getByRole('group', { name: region })).getAllByRole('checkbox', { name: /\d+ peaks?$/ })
+      expect(rows.map((b) => b.closest('label')!.textContent)).toEqual(
         PRESET_LISTS.filter((list) => list.region === region).map((list) => `${list.name} ${peaks(list.peaks)}`),
       )
       expect(screen.queryByRole('button', { name: 'Custom coordinates' })).toBeNull()
@@ -217,7 +217,7 @@ describe('DestinationsSection', () => {
       const again = render(<DestinationsSection {...props()} />)
       await again.user.click(byList())
       const starredGroup = screen.getByRole('group', { name: 'Starred' })
-      expect(within(starredGroup).getByRole('button', { name: `${list.name} ${peaks(list.peaks)}` })).toBeTruthy()
+      expect(within(starredGroup).getByRole('checkbox', { name: `${list.name} ${peaks(list.peaks)}` })).toBeTruthy()
       await again.user.click(within(starredGroup).getByRole('button', { name: `Star ${list.name}` }))
       expect(localStorage.getItem(STARRED_LISTS_KEY)).toBeNull()
     })
