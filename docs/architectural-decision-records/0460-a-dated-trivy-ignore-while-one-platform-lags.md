@@ -1,6 +1,6 @@
 # 0460. A dated `.trivyignore` entry while one platform's packages lag
 
-- Status: Accepted
+- Status: Accepted. Its one entry, CVE-2026-119586, came out once Alpine's aarch64 index carried the fix, and `.trivyignore` went with it
 - Date: 2026-12-17
 - Decider: the maintainer (TJ), who chose to let the finding through for a while over waiting for Alpine or dropping arm64; the file and its expiry are the author's (git is the source)
 - Issues and PRs: the failed releases of #1087, #1089 and #1085
