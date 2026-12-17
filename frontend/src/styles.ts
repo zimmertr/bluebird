@@ -109,17 +109,18 @@ const CAPTION = 'text-xs text-ink-soft'
 /**
  * The desk's sizes kept on a phone (record 0459), where everything else reads
  * a step larger (`index.css`): on the map's rows, whose controls were sized
- * for a phone already (record 0447), and on the results sheet, whose table
- * would only grow wider. Every native control keeps them by `index.css`'s own
- * rule. The same numbers as that rule, which `styles.test.ts` holds.
+ * for a phone already (record 0447), on the sheet heads, whose titles stand
+ * at a tab's 14px, on the results sheet, whose table would only grow wider,
+ * and in the marker card, whose grid is that table's numbers in small. The
+ * desk's own numbers, which `styles.test.ts` holds.
  */
 export const TYPE_DESK =
   '[--text-xs:0.75rem] [--text-xs--line-height:1rem] [--text-sm:0.875rem] [--text-sm--line-height:1.25rem] [--text-micro:0.6875rem]'
 
 /**
- * A phone's reading sizes handed back to a button that is a row to read
- * rather than a control (record 0459): a list's region heading, among list
- * rows that read a step larger.
+ * A phone's reading sizes handed back inside `TYPE_DESK` (record 0459): a
+ * sheet head's Done, which stands beside the tabs at their 14px rather than
+ * at the title's desk sizes.
  */
 export const TYPE_READ =
   'max-lg:[--text-xs:0.875rem] max-lg:[--text-xs--line-height:1.25rem] max-lg:[--text-sm:1rem] max-lg:[--text-sm--line-height:1.5rem] max-lg:[--text-micro:0.75rem]'
@@ -3012,7 +3013,7 @@ export const BOTTOM_SHEET = {
   head: `flex flex-shrink-0 touch-none items-center gap-2 px-4 [&>button]:mb-1.5 ${TYPE_DESK}`,
   /** The sheet's name, a tab's height and type, as a page's title is (`SHEET_PAGE.back`). */
   title: 'flex h-11 items-center pb-1.5 text-sm font-bold text-ink-strong',
-  done: `${CONTROL_SIZE} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
+  done: `${CONTROL_SIZE} ${TYPE_READ} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
   /**
    * The grip and the title row on the cards' head band (`CARD.head`), on
    * every sheet (record 0457): the Controls sheet under its tabs (record
@@ -3749,7 +3750,7 @@ export const DESTINATION_ADD = {
  *   1px edges), the hint where a chip's name stands.
  */
 export const DESTINATION_PHONE_CHIP = {
-  chip: `${CHIP_SHAPE} ${TYPE_DESK} min-h-9 bg-raised text-ink`,
+  chip: `${CHIP_SHAPE} min-h-9 bg-raised text-ink`,
   label: `min-w-0 cursor-pointer truncate py-2 pl-3 ${FOCUS_RING}`,
   text: 'min-w-0 truncate py-2 pl-3',
   remove: 'h-9 w-8',
@@ -3765,7 +3766,7 @@ export const DESTINATION_PHONE_CHIP = {
 export const KIND_PILL = {
   row: 'flex flex-wrap gap-2',
   pill:
-    `${CONTROL_SIZE} ${TYPE_DESK} ${TAP.height} group/kind relative inline-flex min-h-7 items-center gap-1 ${RADIUS.pill} ` +
+    `${CONTROL_SIZE} ${TAP.height} group/kind relative inline-flex min-h-7 items-center gap-1 ${RADIUS.pill} ` +
     'border border-edge px-3 text-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-fill ' +
     'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink',
   input: 'absolute inset-0 cursor-pointer opacity-0',
@@ -4082,7 +4083,7 @@ export const MENU_BROWSE = {
   field: `${FIELD_LOOK} ${TAP.height} flex items-center gap-2 pl-2 has-[input[type=text]:focus]:border-mark`,
   input: 'w-full min-w-0 bg-transparent py-[5px] pr-2 placeholder-ink-soft focus:outline-none',
   heading: `${MENU.heading} px-1.5 pt-1 pb-0.5`,
-  region: `${TEXT.control} ${TYPE_READ} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left font-semibold`,
+  region: `${TEXT.control} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left font-semibold`,
   fold: 'flex-shrink-0 text-ink-soft',
   count: `${TEXT.caption} flex-shrink-0 tabular-nums`,
   nest: 'pl-2',
@@ -4475,7 +4476,7 @@ export const SLIDER = {
    * and edge as every other well, at the control radius the segment above it
    * wears. The caller sizes and positions it.
    */
-  well: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} ${TYPE_DESK}`,
+  well: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control}`,
 } as const
 
 /**

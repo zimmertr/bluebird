@@ -588,16 +588,14 @@ input[type="number"]::-webkit-inner-spin-button:hover {
 
 /* A phone reads a step larger than a desk (TJ, 2026-12-16; record 0459): the
    12px text 14px, as the map's buttons already are, the 11px notes 12px and
-   the 14px headings 16px. The ramp's utilities read these tokens, so every
-   role follows and no call site spells a phone size. What a reader presses
-   or types in keeps the desk's sizes, so a button, a field or a segment is
-   the size it was and no width measured for its words moves: the second rule
-   puts them back on every native control, and `TYPE_DESK` in styles.ts does
-   the same for the map's rows and the results sheet, which keeps its dense
-   table. `TYPE_READ` hands a button that is a row to read, a list's region
-   heading, the reading sizes back. In the base layer, so both roles, which
-   are utilities, outrank it. `styles.test.ts` holds the three to the same
-   numbers. */
+   the 14px headings 16px, the controls with the words beside them. The
+   ramp's utilities read these tokens, so every role follows and no call site
+   spells a phone size. `TYPE_DESK` in styles.ts puts the desk's sizes back
+   on the map's rows, whose buttons were sized for a phone already, on the
+   sheet heads, whose titles stand at a tab's 14px, and on the results sheet,
+   which keeps its dense table; `TYPE_READ` hands a head's Done the phone's
+   back. In the base layer, so both roles, which are utilities, outrank it.
+   `styles.test.ts` holds the three to the same numbers. */
 @layer base {
   @media (width < 64rem) {
     :root {
@@ -606,17 +604,6 @@ input[type="number"]::-webkit-inner-spin-button:hover {
       --text-sm: 1rem;
       --text-sm--line-height: 1.5rem;
       --text-micro: 0.75rem;
-    }
-
-    button,
-    input,
-    select,
-    textarea {
-      --text-xs: 0.75rem;
-      --text-xs--line-height: 1rem;
-      --text-sm: 0.875rem;
-      --text-sm--line-height: 1.25rem;
-      --text-micro: 0.6875rem;
     }
   }
 }

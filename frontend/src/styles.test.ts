@@ -1146,7 +1146,7 @@ describe('shared recipes', () => {
   // corner, so the grid's style button beside it and the well read as one
   // pair of controls.
   it("builds the coverage slider's well from the same surface at the segment's corner", () => {
-    expect(SLIDER.well).toBe(`${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} ${TYPE_DESK}`)
+    expect(SLIDER.well).toBe(`${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control}`)
     expect(SEGMENT_FLUID).toContain(RADIUS.control)
   })
 
@@ -4061,25 +4061,21 @@ describe('the tutorial', () => {
 // #687's design-system pass: one floor for text that is read, one for text
 // that is pressed, one named exception under them, and three depths.
 // A phone reads a step larger (record 0459): `index.css` raises the ramp's
-// tokens under 64rem and puts the desk's back on every native control, and two
-// roles spell the same numbers as classes, `TYPE_DESK` for the map's rows and
-// the results sheet, `TYPE_READ` for a button that is a row to read. Tailwind
-// cannot build a class from a variable, so the numbers are written twice, and
-// this is where the two spellings are held to one.
+// tokens under 64rem, controls with the words beside them, and two roles spell
+// numbers as classes, `TYPE_DESK` putting the desk's back for the map's rows,
+// the sheet heads and the results sheet, `TYPE_READ` handing a head's Done the
+// phone's. Tailwind cannot build a class from a variable, so the numbers are
+// written twice, and this is where the two spellings are held to one.
 describe('the phone reading step', () => {
   const block = indexCss.match(/@layer base \{\s*@media \(width < 64rem\) \{([\s\S]*?)\n {2}\}\n\}/)
-  const rule = (selector: RegExp) => {
-    const body = block![1].match(selector)![1]
-    return Object.fromEntries([...body.matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]))
-  }
   const classes = (role: string, prefix = '') =>
     Object.fromEntries(
       [...role.matchAll(new RegExp(String.raw`(?:^|\s)${prefix}\[(--[\w-]+):([^\]]+)\]`, 'g'))].map((m) => [m[1], m[2]]),
     )
-  const phone = () => rule(/:root \{([^}]*)\}/)
-  const desk = () => rule(/textarea \{([^}]*)\}/)
+  const phone = () =>
+    Object.fromEntries([...block![1].match(/:root \{([^}]*)\}/)![1].matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]))
 
-  it('raises 12px to 14px, the notes to 12px and 14px to 16px', () => {
+  it('raises 12px to 14px, the notes to 12px and 14px to 16px, controls included', () => {
     expect(block).not.toBeNull()
     expect(phone()).toEqual({
       '--text-xs': '0.875rem',
@@ -4088,27 +4084,31 @@ describe('the phone reading step', () => {
       '--text-sm--line-height': '1.5rem',
       '--text-micro': '0.75rem',
     })
+    // One rule, on the root: no control is put back to a desk's sizes by tag.
+    expect(block![1]).not.toMatch(/\b(button|input|select|textarea)\b/)
   })
 
-  it('keeps every native control at the desk sizes', () => {
-    expect(block![1]).toMatch(/button,\s*input,\s*select,\s*textarea \{/)
-    expect(desk()).toEqual(classes(TYPE_DESK))
-    expect(desk()['--text-micro']).toBe(`${MICRO_PX / 16}rem`)
-  })
-
-  it('hands a reading row the phone sizes back', () => {
+  it('spells the desk sizes in TYPE_DESK and the phone sizes in TYPE_READ', () => {
+    expect(classes(TYPE_DESK)).toEqual({
+      '--text-xs': '0.75rem',
+      '--text-xs--line-height': '1rem',
+      '--text-sm': '0.875rem',
+      '--text-sm--line-height': '1.25rem',
+      '--text-micro': `${MICRO_PX / 16}rem`,
+    })
     expect(classes(TYPE_READ, 'max-lg:')).toEqual(phone())
-    expect(MENU_BROWSE.region).toContain(TYPE_READ)
   })
 
-  it('keeps the map rows, the sheet heads and the results sheet at the desk sizes', () => {
+  it('keeps the map rows, the sheet heads and the results sheet at the desk sizes, and a head\'s Done at the phone\'s', () => {
     expect(MAP_ROWS.stack).toContain(TYPE_DESK)
     expect(BOTTOM_SHEET.head).toContain(TYPE_DESK)
-    // Pressed things that are not native buttons: a kind's pill is a label
-    // around a hidden checkbox, an Added chip a frame around its name, and
-    // an opacity slider's words stand over its range input.
-    for (const role of [KIND_PILL.pill, DESTINATION_PHONE_CHIP.chip, SLIDER.well]) expect(role).toContain(TYPE_DESK)
+    expect(BOTTOM_SHEET.done).toContain(TYPE_READ)
     expect(CONTROLS_SHEET.head).toBe(BOTTOM_SHEET.head)
+    // Pressed things in the Controls tabs grow with the words beside them.
+    for (const role of [KIND_PILL.pill, DESTINATION_PHONE_CHIP.chip, SLIDER.well, MENU_BROWSE.region]) {
+      expect(role).not.toContain(TYPE_DESK)
+      expect(role).not.toContain(TYPE_READ)
+    }
   })
 })
 
