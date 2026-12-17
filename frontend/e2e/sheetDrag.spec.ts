@@ -118,11 +118,11 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: /^Open controls/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Controls' })
     // The height Metrics needs (record 0454), which this map has room over.
-    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(844 - 571)
+    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(844 - 573)
     const grip = (await sheet.locator('div[aria-hidden="true"]').first().boundingBox())!
     await drag(page, { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }, -100)
     const held = Math.round((await sheet.boundingBox())!.height)
-    expect(held).toBe(571 + 100)
+    expect(held).toBe(573 + 100)
     const height = async () => (await sheet.boundingBox())!.height
 
     await page.setViewportSize({ width: 844, height: 390 })
