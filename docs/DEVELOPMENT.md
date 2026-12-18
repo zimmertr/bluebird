@@ -317,10 +317,15 @@ every runner.
 network, and runs the suite from the pinned Playwright image with the repo
 root mounted (the fixtures read `backend/tests/data/weather_vectors.json`). A
 failed run leaves the served container running, and `docker rm -f e2e-target`
-clears it. It runs the suite as `npm test` in `frontend/e2e`, as CI does, and
-that is three invocations: every spec but four on four workers, then the four
-that read layout mid-move on one, for the reason in `playwright.config.ts`,
-then the phone tests marked `@webkit` on Safari's engine.
+clears it. It runs the suite as `npm test` in `frontend/e2e`, which is three
+scripts in a row: `test:chromium`, every spec but four on four workers, then
+`test:motion`, the four that read layout mid-move on one, for the reason in
+`playwright.config.ts`, then `test:webkit`, the phone tests marked `@webkit` on
+Safari's engine. CI runs the same three scripts on runners of their own, with
+`test:chromium` split five ways by `--shard`. The Chromium specs run in any
+order and beside each other, two tests of one file included, so a test may not
+lean on what another one left behind. When a job fails, its
+`playwright-report-<job>` artifact holds the traces and screenshots.
 
 The phone's safe area has its own spec, `safeArea.spec.ts` (record 0371).
 Chromium is told through DevTools to report an iPhone's 34px band at the
