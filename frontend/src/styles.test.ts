@@ -146,6 +146,7 @@ import {
   SWATCH_CHIP,
   SWATCH_STAR,
   SWATCH_EDGE,
+  SWATCH_LEVELS,
   SWATCH_LINE,
   SWATCH_RAMP,
   SWATCH_RAMP_SCRIM,
@@ -167,6 +168,7 @@ import {
   MAP_BUTTON_GAP_PX,
   MAP_EDGE_INSET_PX,
   PHONE_ROWS_PX,
+  LEGEND_CARD_W_PX,
 } from './utils/results/resultsSheet'
 import { PANEL_FLOOR_PX } from './utils/layout'
 import { SCALE_MAX_WIDTH_PX } from './map/controls'
@@ -3783,7 +3785,15 @@ describe('the map legend sections', () => {
     'label: gridLegend.label',
   ]
 
-  // The danger chips' numbers (#1062), on fills the scale fixes: white on the
+  // The level strip against what its row leaves (#1062): the name's 102px,
+  // measured, and the gap, inside the card's padding and its edge.
+  it('fits the danger scale beside its name in a desk legend card', () => {
+    const strip = Number(SWATCH_LEVELS.strip.match(/\bw-([\d.]+)\b/)![1]) * 4
+    expect(strip).toBe(70)
+    expect(102 + 8 + strip).toBeLessThanOrEqual(LEGEND_CARD_W_PX - 2 * 10 - 2)
+  })
+
+  // The danger cells' numbers (#1062), on fills the scale fixes: white on the
   // two dark ones, near black on the rest, each AA as text. Measured
   // 2026-12-18, one value for both themes because the map's colours are.
   it('keeps each danger level readable on its own colour', () => {

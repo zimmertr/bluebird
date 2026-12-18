@@ -17,6 +17,7 @@ import {
   SWATCH_CHIP,
   SWATCH_STAR,
   SWATCH_EDGE,
+  SWATCH_LEVELS,
   SWATCH_LINE,
   SWATCH_TWO_TONE,
   SWATCH_RAMP,
@@ -393,20 +394,20 @@ export function legendSections(
           },
         ]
       : []),
-    // The danger scale (#1062): one numbered chip a level, the number because
+    // The danger scale (#1062): one numbered cell a level, the number because
     // that is how the scale is read aloud and printed, with its word as hidden
-    // text. A zone with no rating is grey on the map and has no chip, since it
+    // text. A zone with no rating is grey on the map and has no cell, since it
     // is no level and its card says so.
     ...(showAvalanche
       ? [
           {
             label: AVALANCHE_LABEL,
             swatch: (
-              <span className="flex flex-shrink-0 gap-0.5">
+              <span className={SWATCH_LEVELS.strip} style={{ borderColor: SWATCH_EDGE }}>
                 {DANGER_LEVELS.map((level) => (
                   <span
                     key={level}
-                    className={SWATCH_CHIP}
+                    className={SWATCH_LEVELS.cell}
                     style={dangerSwatch(level)}
                     aria-describedby={`${smokeId}-danger-${level}`}
                   >

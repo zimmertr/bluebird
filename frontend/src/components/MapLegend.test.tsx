@@ -261,7 +261,7 @@ describe('MapLegend', () => {
     expect(words.every((word) => word.className === SR_ONLY)).toBe(true)
   })
 
-  // The danger scale (#1062): a numbered chip a level in the scale's own
+  // The danger scale (#1062): a numbered cell a level in the scale's own
   // colours, its word for a screen reader, and none for a zone with no rating.
   it('keys the five danger levels on one line, each named to a screen reader', () => {
     render(<Legend {...BASE} overlays={{ ...NONE, showAvalanche: true }} />)

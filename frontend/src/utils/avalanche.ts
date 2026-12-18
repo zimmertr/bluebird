@@ -62,9 +62,9 @@ export const EXTREME_EDGE = '#e32321'
 export const UNRATED_EDGE = '#104efb'
 export const ZONE_OPACITY = 0.5
 
-/** The ink a legend chip's number wears: white on the two dark fills (4.8 and 16:1), near black on the rest. */
-export function dangerSwatch(level: DangerLevel): { backgroundColor: string; borderColor: string; color: string } {
-  return { backgroundColor: DANGER_FILL[level], borderColor: ZONE_EDGE, color: level >= 4 ? '#ffffff' : '#141b21' }
+/** A level's cell in the legend: its fill, and white on the two dark ones or near black on the rest. */
+export function dangerSwatch(level: DangerLevel): { backgroundColor: string; color: string } {
+  return { backgroundColor: DANGER_FILL[level], color: level >= 4 ? '#ffffff' : '#141b21' }
 }
 
 /**

@@ -1075,6 +1075,22 @@ const SWATCH_GLYPH = `${GLYPH_SIZE} font-semibold text-slate-900`
 export const SWATCH_CHIP = `inline-flex h-4 w-4 items-center justify-center ${RADIUS.control} border ${SWATCH_GLYPH}`
 
 /**
+ * A legend swatch for a scale of numbered levels: the avalanche danger scale's
+ * five (#1062), joined into one strip inside one edge, so it reads as a scale
+ * and the darkest level still has an edge on the dark card. Joined and 70px
+ * wide because the row leaves no more: a desk's legend card is 205.5px
+ * (`CHIP_CARD_W.key`), 183.5 inside its padding and its edge, and the layer's
+ * name takes 102 of that and the row's gap 8 (measured on the preview,
+ * 2026-12-18), where five of `SWATCH_CHIP`'s squares were 88 and the last was
+ * cut off. `cell` carries no ink: each level's comes with its fill
+ * (`dangerSwatch`).
+ */
+export const SWATCH_LEVELS = {
+  strip: `inline-flex h-4 w-17.5 flex-shrink-0 overflow-hidden ${RADIUS.control} border`,
+  cell: `flex flex-1 items-center justify-center ${GLYPH_SIZE} font-semibold`,
+} as const
+
+/**
  * A legend swatch that is a starburst with its hour drawn on it: the fire
  * detections' three age bands (#799), one line like the smoke key's three
  * chips. The icon is `IconFireAge`, coloured from `utils/fireActivity.ts`,
