@@ -18,10 +18,13 @@ beforeEach(() => {
   setWelcomed()
 })
 
-// Two browser methods jsdom does not implement and the components call as a
-// side effect of doing something else: the model list scrolls its highlighted
-// row into view, and a column grip captures the pointer it was pressed with.
-// A no-op is the truth here, since jsdom lays nothing out to scroll or capture.
+// Browser methods the components call as a side effect of doing something else:
+// the model list scrolls its highlighted row into view, and a column grip or a
+// chart's title captures the pointer it was pressed with. A no-op is the truth
+// here, since jsdom lays nothing out to scroll or capture. jsdom has no
+// `scrollIntoView`. Its capture methods (31.1) are replaced rather than kept,
+// because they throw for any pointer but its own mouse, and the fingers the
+// tests press with are pointers it never saw.
 Element.prototype.scrollIntoView ??= function () {}
-Element.prototype.setPointerCapture ??= function () {}
-Element.prototype.releasePointerCapture ??= function () {}
+Element.prototype.setPointerCapture = function () {}
+Element.prototype.releasePointerCapture = function () {}
