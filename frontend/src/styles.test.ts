@@ -34,6 +34,7 @@ import {
   CHOICE_INPUT,
   CHOICE_RADIO,
   CHOICE_ROW,
+  CHOICE_ROW_PANEL,
   DAY,
   CHART_LEGEND,
   CHART_LEGEND_MAX_PX,
@@ -436,6 +437,31 @@ describe('the compact tier', () => {
     )
   })
 
+  // The panel's own headings and the names under them (#1095, record 0470):
+  // one size, parted by weight and by ink. In the dark theme the ink has to
+  // differ too: in one ink, weight alone did not read as a heading.
+  it("sets a section's headings apart from the names under them by weight and ink", () => {
+    expect(sizes(TEXT.part)).toEqual(sizes(TEXT.label))
+    expect(words(TEXT.part)).toContain('font-bold')
+    const read = [dark, light].map((theme) => {
+      const on = (role: string) => ratio(theme(token(role, 'text')), theme('panel'))
+      return [on(TEXT.part), on(TEXT.label)]
+    })
+    expect(read).toEqual([[14.62, 9.83], [15.25, 11.51]])
+  })
+
+  // Every name beside a control in the three sections is the one role, and
+  // every heading in them the other, so neither can drift in one section.
+  it('wears the two roles in each of the panel\'s sections', () => {
+    expect(destinationsSource).toContain('<h3 className={TEXT.part}>')
+    expect(forecastCalendarSource).toContain('<span className={TEXT.part}>')
+    expect(metricsTableSource.match(/\$\{TEXT\.part\} col-span-2/g)).toHaveLength(2)
+    for (const source of [destinationsSource, forecastSectionSource, forecastCalendarSource, metricsTableSource]) {
+      expect(source).not.toContain('TEXT.subheading')
+    }
+    expect(CHOICE_ROW_PANEL).toBe(CHOICE_ROW.replace(TEXT.control, TEXT.label))
+  })
+
   // The same relationship one step down: an overline is the micro step wearing
   // weight, so the legend's metric name and a search result's kind cannot
   // drift apart from the credits sharing their size. It wore capitals and
@@ -447,7 +473,7 @@ describe('the compact tier', () => {
   // No role shouts (record 0304): sentence case and the app's own tracking on
   // every heading, overline and badge.
   it('sets no role in capitals', () => {
-    for (const role of [CARD_SECTION.name, TEXT.overline, TEXT.subheading, BADGE_ACCENT]) {
+    for (const role of [CARD_SECTION.name, TEXT.overline, TEXT.subheading, TEXT.part, BADGE_ACCENT]) {
       expect(role).not.toMatch(/(^|\s)(uppercase|tracking-\w+)(\s|$)/)
     }
   })

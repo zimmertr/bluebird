@@ -1,10 +1,10 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { SortBy } from '../types'
 import {
   ACCENT,
   BUTTON_SECONDARY,
   CHOICE_RADIO,
-  CHOICE_ROW,
+  CHOICE_ROW_PANEL,
   DISABLED,
   FIELD_NUMERIC,
   METRICS_GRID,
@@ -198,8 +198,8 @@ const SCORE_BOUNDS = {
   hint: ['The score must be at least this.', 'The score must be at most this.'],
 } as const
 
-// The elevation's row filters and never ranks (#1095), so it stands with Rank
-// by and Max results rather than among the metrics. Its name and unit are the
+// The elevation's row filters and never ranks (#1095), so it stands with Max
+// results under Limit by rather than among the metrics. Its name and unit are the
 // Elevation column's, whose number it compares.
 const ELEVATION = headerLines(ELEVATION_COL)
 const ELEVATION_BOUNDS = {
@@ -242,11 +242,11 @@ function RankRadio(props: { checked: boolean; disabled?: boolean; onChange: () =
   )
 }
 
-/** The Min and Max headings, over each area's boxes. */
-function BoundHeads() {
+/** The Min and Max headings, over each area's boxes, and what stands at their left. */
+function BoundHeads({ children = <div className="col-span-2" /> }: { children?: ReactNode }) {
   return (
     <>
-      <div className="col-span-2" />
+      {children}
       {EDGES.map(([edge, aggregate]) => (
         <span key={edge} className={`${TEXT.caption} text-center`} aria-hidden="true">
           {aggregate}
@@ -388,11 +388,11 @@ export default function MetricsTable({
   const inverted = new Set(invertedFamilies(constraints))
 
   // Metrics — the ranking and the bounds in one grid (#341), in two areas
-  // with a line between them (#1095, record 0470). The first is what shapes
-  // the whole list: which way it is ordered, how far down it goes, and how
-  // high a destination stands. The second is one row per metric: its radio,
-  // its aggregate dropdown, and its floor and ceiling boxes, so "order by
-  // what?" and "who qualifies?" are answered on the same line.
+  // with a line between them and a heading each (#1095, record 0470). Limit by
+  // cuts the list by what ranks nothing: how high a destination stands, and
+  // how many to show. Rank by is the direction and one row per metric: its
+  // radio, its aggregate dropdown, and its floor and ceiling boxes, so "order
+  // by what?" and "who qualifies?" are answered on the same line.
   //
   // The Lowest/Highest choice is ONE segment rather than one per row: it is a
   // property of the ranking, not of each metric. The dropdowns hide for a
@@ -408,34 +408,26 @@ export default function MetricsTable({
       summary={rankingTitle(sortBy, sortDesc, over, byScore)}
     >
       <div className={METRICS_GRID}>
-        {/* The one direction. Pressing a half never changes WHAT ranks, the
-            score included (record 0440); the radios own that. Two grid cells rather than a row of
-            its own: the label spans the label and dropdown columns like
-            each metric row's label below, and the segment spans the two box columns, so
-            it is the boxes' width in both states and every control in the
-            section shares their two edges. That is why it wears
-            SEGMENT_FILL rather than SEGMENT, whose CONTROL_W would hang
-            past the boxes on the left. */}
-        <span id="rank-by" className={`${TEXT.control} col-span-2 truncate`}>
-          Rank by
-        </span>
-        <div className={`${SEGMENT_FILL} col-span-2`} role="group" aria-labelledby="rank-by">
-          {DIRECTIONS.map((dir, i) => (
-            <button
-              key={dir.label}
-              aria-pressed={sortDesc === dir.desc}
-              onClick={() => setSortDesc(dir.desc)}
-              className={`${SEGMENT_ITEM} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
-                sortDesc === dir.desc ? ACCENT.fill : SEGMENT_IDLE
-              }`}
-            >
-              {dir.label}
-            </button>
-          ))}
-        </div>
-        {/* How many of that order to show, directly under the direction
-            that orders it: the two finish one sentence — "the 200 lowest by
-            total precipitation".
+        {/* The box columns' headings, the two aggregate names: for most
+            rows that is literally what a box bounds (see BOUNDS). The unit is
+            each box's placeholder, because `Freezing level (ft)` does not fit
+            beside a dropdown and two boxes. Each area has its own pair, so no
+            box is read against a heading on the other side of the line.
+            This area's name stands on the line with them. */}
+        <BoundHeads>
+          <h3 className={`${TEXT.part} col-span-2`}>Limit by</h3>
+        </BoundHeads>
+        <span className={`${TEXT.label} ${METRIC_LABEL_PITCH} col-span-2`}>{ELEVATION.name}</span>
+        <BoundBoxes
+          row="elevation"
+          name={ELEVATION.name}
+          bounds={ELEVATION_BOUNDS}
+          placeholder={ELEVATION.unit ?? ''}
+          constraints={constraints}
+          setConstraints={setConstraints}
+          inverted={inverted.has('elevation')}
+        />
+        {/* How many of the ranked order to show.
 
             The ceiling is the live analysis cap from /api/capabilities. The
             default rides as a placeholder, like the boxes below, so
@@ -445,7 +437,7 @@ export default function MetricsTable({
             table's header says what it is doing. */}
         <label
           htmlFor="max-results"
-          className={`${TEXT.control} col-span-2 truncate`}
+          className={`${TEXT.label} col-span-2 truncate`}
           title={LIMIT_NOTE}
         >
           {AGGREGATE.maximum} results
@@ -463,23 +455,33 @@ export default function MetricsTable({
           title={LIMIT_NOTE}
           className={`${METRIC_BOX_WIDE} col-span-2`}
         />
-        {/* The box columns' headings, the two aggregate names: for most
-            rows that is literally what a box bounds (see BOUNDS). The unit is
-            each box's placeholder, because `Freezing level (ft)` does not fit
-            beside a dropdown and two boxes. Each area has its own pair, so no
-            box is read against a heading on the other side of the line. */}
-        <BoundHeads />
-        <span className={`${TEXT.control} ${METRIC_LABEL_PITCH} col-span-2`}>{ELEVATION.name}</span>
-        <BoundBoxes
-          row="elevation"
-          name={ELEVATION.name}
-          bounds={ELEVATION_BOUNDS}
-          placeholder={ELEVATION.unit ?? ''}
-          constraints={constraints}
-          setConstraints={setConstraints}
-          inverted={inverted.has('elevation')}
-        />
         <div aria-hidden="true" className={METRIC_RULE} />
+        {/* The second area's heading, with the one direction on its line.
+            Pressing a half never changes WHAT ranks, the
+            score included (record 0440); the radios own that. Two grid cells rather than a row of
+            its own: the label spans the label and dropdown columns like
+            each metric row's label below, and the segment spans the two box columns, so
+            it is the boxes' width in both states and every control in the
+            section shares their two edges. That is why it wears
+            SEGMENT_FILL rather than SEGMENT, whose CONTROL_W would hang
+            past the boxes on the left. */}
+        <h3 id="rank-by" className={`${TEXT.part} col-span-2`}>
+          Rank by
+        </h3>
+        <div className={`${SEGMENT_FILL} col-span-2`} role="group" aria-labelledby="rank-by">
+          {DIRECTIONS.map((dir, i) => (
+            <button
+              key={dir.label}
+              aria-pressed={sortDesc === dir.desc}
+              onClick={() => setSortDesc(dir.desc)}
+              className={`${SEGMENT_ITEM} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
+                sortDesc === dir.desc ? ACCENT.fill : SEGMENT_IDLE
+              }`}
+            >
+              {dir.label}
+            </button>
+          ))}
+        </div>
         <BoundHeads />
         {/* The score's row (records 0359 and 0365), the first of the radios
             and the one a new visit opens on. It ranks best first, so neither
@@ -493,7 +495,7 @@ export default function MetricsTable({
               never picks the score; at both widths (record 0414), where a
               phone's stood over the row. Its sheet on a phone. */}
           <span className="flex min-w-0 flex-1 items-center">
-            <label className={`${CHOICE_ROW} min-w-0`}>
+            <label className={`${CHOICE_ROW_PANEL} min-w-0`}>
               <RankRadio checked={byScore} onChange={onRankByScore} />
               <span className={METRIC_NAME}>{SCORE_COL.label}</span>
             </label>
@@ -539,7 +541,7 @@ export default function MetricsTable({
                   ending in an ellipsis (record 0461). */}
               <div className={`flex min-w-0 items-center ${METRIC_LABEL_PITCH} ${pointSample ? 'col-span-2' : ''}`}>
                 <label
-                  className={`${CHOICE_ROW} min-w-0 flex-1`}
+                  className={`${CHOICE_ROW_PANEL} min-w-0 flex-1`}
                   title={inert ? undefined : bounds.note}
                 >
                   <RankRadio checked={isActive} disabled={inert} onChange={() => setSortBy(rowKey)} />

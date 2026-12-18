@@ -339,7 +339,7 @@ describe('MetricsTable', () => {
     })
   })
   // The elevation filters and never ranks (#1095, record 0470), so its row
-  // stands with Rank by and Max results over the line, with no radio.
+  // stands under Limit by with Max results, with no radio.
   describe("the elevation's row", () => {
     const box = (aggregate: string) =>
       screen.getByRole('spinbutton', { name: new RegExp(`^Elevation ${aggregate}\\.`) }) as HTMLInputElement
@@ -365,11 +365,21 @@ describe('MetricsTable', () => {
       expect(screen.queryByRole('radio', { name: 'Elevation' })).toBeNull()
     })
 
-    it('stands over the first metric, under Max results', () => {
+    it('leads Limit by, over Max results, and Rank by heads the metrics', () => {
       render(<MetricsTable {...props()} />)
-      const after = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-      expect(after(results(), box(AGGREGATE.minimum))).toBe(true)
-      expect(after(box(AGGREGATE.maximum), screen.getByRole('radio', { name: 'Bluebird score' }))).toBe(true)
+      const heading = (name: string) => screen.getByRole('heading', { level: 3, name })
+      const order = [
+        heading('Limit by'),
+        box(AGGREGATE.minimum),
+        box(AGGREGATE.maximum),
+        results(),
+        heading('Rank by'),
+        screen.getByRole('button', { name: 'Lowest' }),
+        screen.getByRole('radio', { name: 'Bluebird score' }),
+      ]
+      for (const [i, el] of order.slice(1).entries()) {
+        expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      }
     })
 
     it('marks a floor above its ceiling invalid', () => {

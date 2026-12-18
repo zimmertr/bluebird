@@ -102,7 +102,7 @@ export default function ForecastSection({
             input, so this is a span with nothing to point `htmlFor` at.
             A narrow trigger costs the list nothing: the list takes this
             row's width, under the label (record 0201). */}
-        <span className={`${TEXT.control} flex-1`}>Model</span>
+        <span className={`${TEXT.label} flex-1`}>Model</span>
         <div className={`relative ${CONTROL_W}`}>
           {/* A model named by a link but not offered here still has to
               appear, or the control would silently show a different model

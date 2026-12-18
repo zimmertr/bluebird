@@ -102,10 +102,6 @@ const follows = (ref, pattern) =>
   upTo(0, SLOTS)
     .map((k) => `TemplateLiteral${exprIs(k, ref)} > TemplateElement:nth-child(${k + 2})[value.raw=/${pattern}/]`)
     .join(', ')
-const precedes = (ref, pattern) =>
-  upTo(0, SLOTS)
-    .map((k) => `TemplateLiteral${exprIs(k, ref)} > TemplateElement:nth-child(${k + 1})[value.raw=/${pattern}/]`)
-    .join(', ')
 
 // `${A}<sep>${B}`: two interpolations side by side, one match per pair.
 const pair = (a, b, sep) =>
@@ -814,12 +810,12 @@ export const STYLES = [
   },
   {
     // The Metrics section: every control stands on the box columns' edges,
-    // every numeric box comes off one shape, nothing is drawn inside the
-    // table, and Clear filters is always drawn and disables instead.
+    // every numeric box comes off one shape, one line parts the two areas,
+    // and Clear filters is always drawn and disables instead.
     name: 'style-metrics-table',
     files: [PANEL.metrics],
     ban: [
-      { selector: within(GRID, 'border-t|border-b'), message: 'Draw no rule inside the Metrics table.' },
+      { selector: within(GRID, 'border-t|border-b'), message: 'Draw no rule in the Metrics table but METRIC_RULE.' },
       { selector: `${CLEAR} Identifier[name="CONTROL_W"]`, message: 'Size Clear filters by the box columns, not CONTROL_W.' },
       {
         // A button that appears and disappears moves everything under it.
@@ -851,18 +847,13 @@ export const STYLES = [
       // Vacuous if the grid stops being where the section is.
       { selector: within(GRID, 'Rank by'), message: 'The Metrics grid holds Rank by.' },
       { selector: within(GRID, 'results'), message: 'The Metrics grid holds the results cap.' },
+      { selector: within(GRID, 'Limit by'), message: 'The Metrics grid holds Limit by.' },
+      { selector: `${GRID} Identifier[name="METRIC_RULE"]`, count: 1, message: 'One METRIC_RULE parts the two areas.' },
       {
-        // One per heading cell: the spacer, and the two headings EDGES maps.
-        selector: `${GRID} Identifier[name="METRIC_HEAD_GAP"]`,
+        // One pair of Min and Max headings over each area's boxes.
+        selector: `${GRID} JSXOpeningElement[name.name="BoundHeads"]`,
         count: 2,
-        message: 'Two heading cells in the grid wear METRIC_HEAD_GAP.',
-      },
-      {
-        selector: precedes('METRIC_HEAD_GAP', 'col-span-2 $')
-          .split(', ')
-          .map((s) => `${GRID} ${s}`)
-          .join(', '),
-        message: 'The heading spacer spans two columns before METRIC_HEAD_GAP.',
+        message: 'Each of the two areas draws its own BoundHeads.',
       },
       {
         selector: `${CLEAR}:has(${text('col-span-2')}):has(${text('col-start-3')})`,

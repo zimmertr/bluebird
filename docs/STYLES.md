@@ -11,9 +11,11 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | Role | Purpose |
 |---|---|
 | `TEXT.appTitle` | Panel identity in the header |
-| `TEXT.subheading` | Named sub-blocks and field labels |
+| `TEXT.subheading` | A name over a few lines of a card or a table: a column, a plot, a model |
+| `TEXT.part` | A heading inside one of the panel's three sections: Added, Area, Limit by, Rank by and the calendar's month. Bold in the heading ink, because weight alone did not set one apart from its labels on the dark panel (record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)) |
+| `TEXT.label` | The name beside a control in those sections: Model, When, Hours, a metric, a kind of destination, at one weight (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) and one ink step under what is typed or picked: 9.83:1 on the dark panel and 11.51:1 on the light one (record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)) |
 | `TEXT.cta` | Single call-to-action text, step up from body |
-| `TEXT.control` | Anything you read or type in a control, and every field label beside one: Model, When, Rank by, Hours, at one weight (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
+| `TEXT.control` | Anything you read or type in a control: an input, a picker, a menu's rows |
 | `TEXT.caption` | Secondary text: descriptions, notes |
 | `TEXT.helper` | Italic prose explaining a control |
 | `TEXT.overline` | Tiny labels in the micro step's semibold: the model list's group heads and columns, the player's axis. Sentence case since record [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md) |
@@ -83,6 +85,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `MUTED` | The other half of that pair: a control that is not the one in force but still works. 60% against `DISABLED`'s 40%, unscoped, and no cursor change, because a press still does something. 60 rather than 50 because a working control's text owes 4.5:1: the slate-200 label measures 5.26:1 on the panel, 5.98:1 on an idle metric select and 5.41:1 on an unplotted chart chip, where 50% was 4.14, 4.61 and 4.23. The fade is the `--ui-muted` token, 65% in light, where 60% leaves the dark ink at 4.31, 4.50 and 4.38 and 65% measures 5.07, 5.34 and 5.10 (#706) |
 | `SR_ONLY` | Text for assistive technology only: the twin of an approved tooltip, the one sentence a row's metric links are described by, and a live region that must exist before it speaks |
 | `CHOICE_ROW` | Radio or checkbox and its label as one strip; a row marked `data-greyed` fades its box alone as far as a disabled row fades, its label at full ink, while its box stays live, for a Layers row still ticked where its layer cannot draw (#803); under the pointer an enabled row's label takes the accent ink (record [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)) |
+| `CHOICE_ROW_PANEL` | The same strip in the panel's sections, its words in `TEXT.label` |
 | `CHOICE_INPUT` | The box itself inside a choice row |
 | `SEGMENT` | Geometry of a panel segmented control (fixed to `CONTROL_W`) |
 | `SEGMENT_FILL` | Segmented control sized by the box it is placed in, for a row whose column is not the panel's (the Metrics direction row) |
@@ -179,7 +182,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `METRICS_GRID` | The Metrics table: label, aggregate menu, Min box, Max box; the control columns are `auto`, sized by the roles their controls wear |
 | `METRIC_BOX_W` | One bound box in the Metrics table: 56px (w-14), the widest the metric row's label budget allows. The results cap spans both box columns instead, so it wears `w-full` off the same shape |
 | `METRIC_BOX_INSET` | A Metrics box's inset either side of its number: 8px at a desk, 4px on a phone, where 12000 at 14px did not fit inside 8, record [0461](architectural-decision-records/0461-the-ranked-chart-is-held-and-metrics-rows-draw-no-chart.md) |
-| `METRIC_RULE` | The line between the Metrics grid's two areas, across the panel and 12px from the rows either side: Rank by, Max results and Elevation over it, the metrics under it (record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)) |
+| `METRIC_RULE` | The line between the Metrics grid's two areas, across the panel and 12px from the rows either side: Limit by over it, Rank by under it (record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)) |
 
 **Moving a column**
 
@@ -1103,7 +1106,7 @@ The Metrics table still sizes nothing by that token. Its row is the panel's wide
 
 Four controls in that section share one pair of edges: the direction segment, the results cap box, the Clear filters button, and every bound pair, the elevation's included. The three wide ones span the two box columns rather than spelling their sum, so the width lives in `METRIC_BOX_W` alone. Clear filters is always drawn and disables when there is nothing to clear, so the section's last row never moves.
 
-One line parts the section's two areas (`METRIC_RULE`, record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)). Over it stands what shapes the whole list: Rank by, Max results and Elevation, which has bounds and no radio. Under it stand the metrics. Each area has its own Min and Max headings, so no box is read against a heading across the line.
+One line parts the section's two areas (`METRIC_RULE`, record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)). Over it is Limit by: Elevation, which has bounds and no radio, then Max results. Under it is Rank by: its heading with the direction on its line, then the metrics. Each area has its own Min and Max headings, the first pair on Limit by's line, so no box is read against a heading across the line.
 
 **Segment arithmetic:** 118px less the 2px border and the 1px divider is 57.5px a half. The longest words are `Highest` at 43.69px and `Current` at 42.89px, both at text-xs, so `SEGMENT_ITEM` carries a 4px inset leaving 49.5px. An 8px inset leaves 41.5px and clips them both, which is why there is one inset for every segment in the panel rather than two. Checked in `styles.test.ts`.
 
