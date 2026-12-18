@@ -99,6 +99,16 @@ export interface ResultsLayoutInputs {
    * or leaving is no analysis landing (#850). `response` when not given.
    */
   ownResponse?: unknown
+  /**
+   * Whether `response` is a report of one hour, which has no line to chart
+   * and so opens as the table alone (record 0463).
+   */
+  oneHour?: boolean
+  /**
+   * The same of the reader's own report, which the Both widening reads for
+   * `ownResponse`'s reason. `oneHour` when not given.
+   */
+  ownOneHour?: boolean
   analysisSeq: number
   /**
    * A run the reader started is under way, from the press of Analyze to its
@@ -174,6 +184,8 @@ export function useResultsLayout({
   showTable,
   response,
   ownResponse = response,
+  oneHour = false,
+  ownOneHour = oneHour,
   analysisSeq,
   running = false,
   collapsedOverride = null,
@@ -194,8 +206,8 @@ export function useResultsLayout({
   // its empty panel rather than quietly displaying a different one, or the
   // segment reads as broken (#242 review: it sat on Chart while the table
   // showed, and clicking did nothing visible). A mode nobody pressed over
-  // these rows waits for a report (`heldResultsMode`), and the segment says
-  // Table while it does.
+  // these rows waits for a report with a line to chart (`heldResultsMode`),
+  // and the segment says Table while it does.
   //
   // Everyone opens on Table; a desktop-width window widens to Both when an
   // analysis lands (the effect below). Only an EXPLICIT press on the segment
@@ -214,14 +226,18 @@ export function useResultsLayout({
   // than state because nothing draws it: every render that reads it is one a
   // press or a resize already caused.
   const lastPanelRef = useRef(panelOf(modeChosen))
-  // Whether the segment has been pressed since there was last a report, which
-  // is what lifts the pending-only hold below (`heldResultsMode`): a stored
+  // Whether there is a line to chart: a report, of more than one hour.
+  const noLine = response === null || oneHour
+  // Whether the segment has been pressed since there was last a line to
+  // chart, which is what lifts the hold below (`heldResultsMode`): a stored
   // mode is a habit the hold may set aside for a moment, and a press is an
   // answer it may not. State, because pressing the mode the hold is keeping
-  // back changes nothing else, and a ref drew nothing for it. A report
-  // forgets it, adjusted while rendering, so clearing one holds again.
+  // back changes nothing else, and a ref drew nothing for it. A report with a
+  // line forgets it, adjusted while rendering, so the next one without holds
+  // again. The tutorial's demonstration forgets nothing: it is not the
+  // reader's report, and theirs comes back as they left it.
   const [pressed, setPressed] = useState(false)
-  if (pressed && response !== null) setPressed(false)
+  if (pressed && !noLine && response === ownResponse) setPressed(false)
   // A desk's press on the segment keeps the results' height (#850; the
   // maintainer, 2026-11-04: "Everywhere"): the mode pressed takes the room
   // the panes stood in, its legend's included in Chart, and Both splits it
@@ -231,6 +247,8 @@ export function useResultsLayout({
     desk: boolean
     collapsed: boolean
     mode: ResultsMode
+    /** The mode asked for, which a hold or a short window may not be drawing. */
+    pref: ResultsMode
     chart: number
     table: number
     legend: number
@@ -437,22 +455,27 @@ export function useResultsLayout({
   // leaving would have undone the chart the tour leaves open. Not a press,
   // so Both opens at the split it last had, the opening heights until then,
   // rather than in the room the panes stand in.
+  //
+  // A report of one hour widens nothing, having no line to chart (record
+  // 0463). One after a report that did is held to the table with Both still
+  // asked for, so the next window finds Both at the heights it was left at.
   useEffect(() => {
     if (modeChosenRef.current) return
     if (ownResponse === null) {
       if (analysisSeq === 0) setModePref('table')
       return
     }
+    if (ownOneHour) return
     if (!window.matchMedia('(min-width: 1024px)').matches) return
     const barPx = laidOutHeight(barRef.current) ?? undefined
     if (!bothOpensWithRoom(window.innerHeight - bannerPx, DEFAULT_PANEL_HEIGHT, dockedMapFloorPx(2, barPx))) return
-    if (shownRef.current?.mode !== 'both') {
+    if (shownRef.current?.pref !== 'both') {
       setChartHeight(bothSplitRef.current.chart)
       setTableHeight(bothSplitRef.current.table)
       setChartRoomPx(null)
     }
     setModePref('both')
-  }, [ownResponse, analysisSeq, bannerPx])
+  }, [ownResponse, ownOneHour, analysisSeq, bannerPx])
 
   // Applied panel heights, re-derived every render from the desired (state)
   // heights and the live viewport. Chart-priority: enabling the chart shrinks an
@@ -481,7 +504,7 @@ export function useResultsLayout({
   // With nothing charted the table stands alone, and the reader's mode is
   // kept for when a chart is turned on again (record 0365).
   const resultsMode = heldResultsMode(resolveResultsMode(modePref, lastPanelRef.current, bothHasRoom), {
-    pendingOnly: response === null,
+    noLine,
     pressed,
   })
   // Which panels are visible: the mode and the collapse chevron alone decide.
@@ -652,6 +675,7 @@ export function useResultsLayout({
       desk: isDesktop,
       collapsed: resultsCollapsed,
       mode: resultsMode,
+      pref: modePref,
       chart: own.chart,
       table: own.table,
       legend: legendPx,

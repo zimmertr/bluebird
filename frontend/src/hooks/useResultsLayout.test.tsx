@@ -794,6 +794,80 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsMode).toBe('chart')
   })
 
+  describe('a report of one hour', () => {
+    const own = {}
+    const HOUR: ResultsLayoutInputs = { ...DESKTOP, response: own, oneHour: true, analysisSeq: 1 }
+    const WINDOW: ResultsLayoutInputs = { ...DESKTOP, response: {}, analysisSeq: 2 }
+    const layoutOf = (initialProps: ResultsLayoutInputs) =>
+      renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), { initialProps })
+
+    it.each([
+      ['a phone', false, 'both' as const],
+      ['a desk', true, 'both' as const],
+      ['a desk', true, 'chart' as const],
+    ])('opens on the table on %s, and gives the saved mode back with a window', (_, isDesktop, modeChosen) => {
+      setDesktopQuery(isDesktop)
+      const { result, rerender } = layoutOf({ ...HOUR, isDesktop, modeChosen })
+      expect(result.current.resultsMode).toBe('table')
+      rerender({ ...WINDOW, isDesktop, modeChosen })
+      expect(result.current.resultsMode).toBe(modeChosen)
+    })
+
+    it('widens no desk to Both, and the first window does', () => {
+      const { result, rerender } = layoutOf(DESKTOP)
+      rerender(HOUR)
+      expect(result.current.resultsMode).toBe('table')
+      rerender(WINDOW)
+      expect(result.current.resultsMode).toBe('both')
+    })
+
+    it('gives Both back at the heights it was left at', () => {
+      const { result, rerender } = layoutOf(WINDOW)
+      act(() => result.current.tableGrip.onDragStart())
+      act(() => result.current.tableGrip.onDrag(40))
+      act(() => result.current.tableGrip.onDragEnd())
+      const split = [result.current.chartPanelPx, result.current.tablePanelPx]
+      expect(split).toEqual([180, 260])
+      rerender({ ...HOUR, analysisSeq: 3 })
+      expect(result.current.resultsMode).toBe('table')
+      rerender({ ...WINDOW, response: {}, analysisSeq: 4 })
+      expect(result.current.resultsMode).toBe('both')
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual(split)
+    })
+
+    it('draws the chart for a press, through the next hour and until a window', () => {
+      const { result, rerender } = layoutOf(HOUR)
+      act(() => result.current.chooseResultsMode('both'))
+      expect(result.current.resultsMode).toBe('both')
+      rerender({ ...HOUR, response: {}, analysisSeq: 2 })
+      expect(result.current.resultsMode).toBe('both')
+      rerender({ ...WINDOW, analysisSeq: 3 })
+      expect(result.current.resultsMode).toBe('both')
+      rerender({ ...HOUR, analysisSeq: 4 })
+      expect(result.current.resultsMode).toBe('table')
+    })
+
+    // The demonstration spans days, and is not the reader's report: it
+    // neither widens their results nor forgets their press.
+    it("is the reader's own under the tutorial's demonstration", () => {
+      const demo = {}
+      const tour = { ...HOUR, response: demo, ownResponse: own, oneHour: false, ownOneHour: true }
+      const untouched = layoutOf(HOUR)
+      untouched.rerender({ ...tour, restView: 'table' })
+      expect(untouched.result.current.resultsMode).toBe('table')
+      untouched.rerender({ ...tour, restView: 'chart' })
+      expect(untouched.result.current.resultsMode).toBe('chart')
+      untouched.rerender(HOUR)
+      expect(untouched.result.current.resultsMode).toBe('table')
+
+      const pressed = layoutOf(HOUR)
+      act(() => pressed.result.current.chooseResultsMode('both'))
+      pressed.rerender({ ...tour, restView: 'chart' })
+      pressed.rerender(HOUR)
+      expect(pressed.result.current.resultsMode).toBe('chart')
+    })
+  })
+
   // A searched place is framed for the sheet it is about to open (#696): the
   // padding before the sheet opens is the one the camera takes once it has.
   it('knows the resting lift of a sheet that is not open yet', () => {

@@ -145,22 +145,23 @@ export function resolveResultsMode(
   return lastPanel ?? 'table'
 }
 
-// The mode the results draw while they hold only rows nobody has forecast yet:
-// the table alone, whatever the reader's saved mode says. A chart with no
-// report has nothing to plot. On a phone its empty frame took most of the
+// The mode the results draw while there is no line to chart: the table alone,
+// whatever the reader's saved mode says. That is rows nobody has forecast yet,
+// and a report of one hour, whose chart is a column of dots saying what the
+// table already does (record 0463). With no report, on a phone its empty frame took most of the
 // sheet a searched place had just opened, under a single row of dashes (#696),
 // and at a desk it took the height the controls card needs, so the card
-// scrolled while the reader was still setting the analysis up (record 0463).
+// scrolled while the reader was still setting the analysis up.
 //
 // Like the fit above, it leaves the preference alone, so the saved mode comes
-// back with the first report. A press made while the hold stands is the reader
+// back with the first report of more than one hour. A press made while the hold stands is the reader
 // answering it, so it wins: a segment that does nothing when pressed reads as
 // broken (the #242 review's lesson).
 export function heldResultsMode(
   mode: ResultsMode,
-  { pendingOnly, pressed }: { pendingOnly: boolean; pressed: boolean },
+  { noLine, pressed }: { noLine: boolean; pressed: boolean },
 ): ResultsMode {
-  return pendingOnly && !pressed ? 'table' : mode
+  return noLine && !pressed ? 'table' : mode
 }
 
 // The table's drag handle when the chart is visible: a chart│table divider.

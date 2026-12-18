@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, resultRows, DESTINATION_NAMES } from './fixtures'
+import { test, expect, expectRanked, isoDay, resultRows, DESTINATION_NAMES } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // A desk's controls are a card over the map (#825; record 0363), so opening
@@ -299,7 +299,8 @@ function paneFramesAfter(page: Page, label: string, ms: number) {
 const distinct = <T,>(values: T[]) => new Set(values).size
 
 async function analyzedAt(page: Page, mode: 'Show both chart and table' | 'Show chart only' | 'Show table only') {
-  await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
+  // A window, whose report opens the chart by itself (record 0463).
+  await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await page.getByRole('button', { name: 'Analyze' }).click()
   await expectRanked(page)

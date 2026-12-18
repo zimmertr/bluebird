@@ -194,7 +194,7 @@ describe('resolveResultsMode', () => {
 // A phone sheet holding only rows nobody has forecast yet shows the table
 // alone (#696), whatever the reader saved, until a report or a press.
 describe('heldResultsMode', () => {
-  const HELD = { pendingOnly: true, pressed: false }
+  const HELD = { noLine: true, pressed: false }
 
   it('holds a pending-only phone sheet to the table', () => {
     expect(heldResultsMode('both', HELD)).toBe('table')
@@ -202,7 +202,7 @@ describe('heldResultsMode', () => {
   })
 
   it('gives the saved mode back once a report is in', () => {
-    expect(heldResultsMode('both', { ...HELD, pendingOnly: false })).toBe('both')
+    expect(heldResultsMode('both', { ...HELD, noLine: false })).toBe('both')
   })
 
   // A segment that ignores a press reads as broken.

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, resultRows, openControls } from './fixtures'
+import { test, expect, isoDay, resultRows, openControls } from './fixtures'
 
 // The guided tutorial (#536), walked the way a reader walks it. The unit
 // suites pin the steps, the placement arithmetic and the source anchors; this
@@ -394,7 +394,8 @@ async function walkDeskViews(page: Page) {
 // demonstration, nothing is stored (record 0150), and the first report opens
 // in the chart the tour left open.
 test('at a desk a reader who never analyzed sees the table on Results and the chart after', async ({ page }) => {
-  await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
+  // A window, since a report of one hour opens on the table (record 0463).
+  await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await walkDeskViews(page)
   expect(await storedMode(page)).toBeUndefined()

@@ -1,4 +1,4 @@
-import { test, expect, drawRing, message, DESTINATION_NAMES, resultRows } from './fixtures'
+import { test, expect, drawRing, isoDay, message, DESTINATION_NAMES, resultRows } from './fixtures'
 import type { Route } from '@playwright/test'
 
 // #782: a polygon search whose forecasts fail keeps what it found on screen as
@@ -21,10 +21,11 @@ test('a failed polygon run keeps its found destinations, and Try again forecasts
   await page.route('https://api.open-meteo.com/**', refuse)
   // A reader whose saved view is Both. With no report there is nothing to
   // chart, so the rows stand in the table alone until one lands (record 0463).
+  // A window, because a report of one hour opens no chart either.
   await page.addInitScript(() => localStorage.setItem('bluebird_forecast_view', JSON.stringify({ modeChosen: 'both' })))
   const view = (name: string) => page.locator('[data-tour="results"]').getByRole('button', { name, exact: true })
 
-  await page.goto('/')
+  await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await drawRing(page)
   await page.getByRole('checkbox', { name: 'Peaks', exact: true }).check()

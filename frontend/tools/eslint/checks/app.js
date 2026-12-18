@@ -642,7 +642,7 @@ export const APP = [
     require: [
       {
         selector:
-          // Held to the table while the results hold only pending rows
+          // Held to the table while the results have no line to chart
           // (#696; record 0463), which `heldResultsMode` decides around the room's answer.
           'VariableDeclarator[id.name="resultsMode"] > CallExpression[callee.name="heldResultsMode"] > ' +
           'CallExpression[callee.name="resolveResultsMode"][arguments.length=3]' +
