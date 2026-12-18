@@ -1,6 +1,6 @@
 # 0306. CI takes yggdrasil v3: both images through docker-build, Lighthouse and cache cleanup through their modules, and signed provenance on every release
 
-- Status: Accepted. Amends [0276](0276-pr-checks-run-on-yggdrasils-modules.md) (the fill's image is linted and scanned by Docker Build, not Planet Fill)
+- Status: Accepted. Amends [0276](0276-pr-checks-run-on-yggdrasils-modules.md) (the fill's image is linted and scanned by Docker Build, not Planet Fill). Amended by [0468](0468-the-browser-suite-runs-on-seven-runners.md)
 - Date: 2026-11-21
 - Decider: the maintainer (TJ), in zimmertr/yggdrasil#133, which moves every repo onto yggdrasil's v3 modules and has this one drop the Planet Fill scan and its own `cache-cleanup.yml`
 - Issues and PRs: zimmertr/yggdrasil#133

@@ -6,7 +6,10 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "description": "The browser smoke suite and the axe audit, run against the built image. A package of its own so the image build's `npm ci` and the Frontend job's never download Playwright, and so the pinned version here is the one tag the Docker image for local runs must match. It carries no TypeScript: Playwright strips the types itself.",
   "scripts": {
-    "test": "playwright test --project=chromium --workers=4 && playwright test --project=motion --workers=1 && playwright test --project=webkit --workers=1"
+    "test": "npm run test:chromium && npm run test:motion && npm run test:webkit",
+    "test:chromium": "playwright test --project=chromium --workers=4",
+    "test:motion": "playwright test --project=motion --workers=1",
+    "test:webkit": "playwright test --project=webkit --workers=1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -1,6 +1,6 @@
 # 0232. The browser job runs the motion specs alone after the rest, installs Chromium alone, loads the image from an artifact, and every PR job times out at 15 minutes
 
-- Status: Accepted
+- Status: Accepted. Amended by [0468](0468-the-browser-suite-runs-on-seven-runners.md)
 - Date: 2026-10-28
 - Decider: the maintainer (TJ), who set the rules on #794 (no retries, one flat timeout, the check names stay, and the winner is the variant with the lower p90 and no flakes), and the measurement, which chose within them
 - Issues and PRs: #794, #805, #412, #368, #793
