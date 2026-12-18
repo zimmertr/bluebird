@@ -94,6 +94,7 @@ describe('layersOutOfView', () => {
     ])
     // The Alps: nothing reaches.
     expect([...layersOutOfView(view(6, 45, 12, 48), coverage)].sort()).toEqual([
+      'avalanche',
       'closedareas',
       'closedtrails',
       'fires',
@@ -108,15 +109,17 @@ describe('layersOutOfView', () => {
     expect(layersOutOfView(view(-118, 46, -114, 48), coverage).has('closedareas')).toBe(false)
   })
 
-  // Anchorage: the radar network and HMS reach, the snow analysis does not.
-  it('reads the measured extents of the raster and plume layers', () => {
+  // Anchorage: the radar network, HMS and the avalanche centers reach, the
+  // snow analysis does not.
+  it('reads the measured extents of the raster, plume and avalanche layers', () => {
     const out = layersOutOfView(view(-150.5, 61, -149, 61.5), {})
     expect([out.has('radar'), out.has('smoke'), out.has('snow')]).toEqual([false, false, true])
+    expect(out.has('avalanche')).toBe(false)
   })
 
   it('greys nothing on an outline the server never published', () => {
     const out = layersOutOfView(view(6, 45, 12, 48), {})
-    expect([...out].sort()).toEqual(['radar', 'smoke', 'snow'])
+    expect([...out].sort()).toEqual(['avalanche', 'radar', 'smoke', 'snow'])
   })
 
   it('answers the whole world as inside every layer', () => {

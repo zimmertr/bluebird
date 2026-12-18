@@ -63,6 +63,9 @@ describe('mountFeatures', () => {
       'forecast-grid-fill',
       // Each overlay's empty layer carrying its provider's credit sits under
       // its drawn layers, shown while they are (record 0453).
+      'avalanche-credit',
+      'avalanche-fill',
+      'avalanche-outline',
       'smoke-credit',
       'smoke-fill-Light',
       'smoke-fill-Medium',
@@ -113,7 +116,7 @@ describe('mountFeatures', () => {
   })
 
   // The radar and the snow go on when they are switched on, last of all, and
-  // still land in their slots: under the smoke and over the grid, the snow
+  // still land in their slots: under the hazards and over the grid, the snow
   // under the rain whichever comes first (record 0268).
   it('puts the radar and the snow in their slots when they are switched on', () => {
     const { stub, features } = setup()
@@ -126,7 +129,7 @@ describe('mountFeatures', () => {
       'forecast-grid-fill',
       'snow-depth-fill',
       ...radarOffsets().map(radarLayerId),
-      'smoke-credit',
+      'avalanche-credit',
     ])
   })
 
@@ -188,6 +191,7 @@ describe('mountFeatures', () => {
       [
         'areaClosures',
         'areas',
+        'avalanche',
         'cloud',
         'drawRing',
         'fireActivity',

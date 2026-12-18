@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Feature, FeatureCollection, Geometry, Point } from 'geojson'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
-import { closureFeature } from '../testSupport/fixtures'
+import { avalancheZone, closureFeature } from '../testSupport/fixtures'
+import type { AvalancheProps, AvalancheZones } from './avalanche'
 import {
   CLOSED_TRAIL_MILES,
   USFS_SOURCE,
+  avalancheSectionAt,
   closureSectionAt,
   distanceText,
   hotspotSectionAt,
@@ -359,3 +361,59 @@ describe('closureSectionAt', () => {
 function markupRows(section: { rows: readonly string[] }): string {
   return section.rows.join('')
 }
+
+// The danger of the forecast zone a point stands in (#1062), and the ways from
+// it to the full forecast.
+describe('avalancheSectionAt', () => {
+  const FROM = avalancheZone().valid_from!
+  const UNTIL = avalancheZone().valid_until!
+  const HERE = { lng: -121.5, lat: 47.5, zoom: 8 }
+  const zones = (over: Partial<AvalancheProps> = {}) =>
+    collection(feature(square(-122, 47, -121, 48), { ...avalancheZone(over) })) as AvalancheZones
+
+  it('names the level, the zone and how long it holds, as a warning', () => {
+    const section = avalancheSectionAt(zones(), HERE, FROM)!
+    expect(section).toMatchObject({ kind: 'avalanche', layer: 'Avalanche danger', title: 'Considerable', warning: true })
+    expect(section.rows).toEqual([
+      row('Zone', 'Stevens Pass'),
+      row('Valid until', escapeHtml(updatedAt(UNTIL)!)),
+      row('Forecast', 'Northwest Avalanche Center', avalancheZone().url),
+    ])
+    expect(section.when).toBe(escapeHtml(updatedAt(FROM)!))
+  })
+
+  // Low is a level of danger rather than its absence.
+  it('warns at Low too', () => {
+    expect(avalancheSectionAt(zones({ danger_level: 1 }), HERE, FROM)).toMatchObject({ title: 'Low', warning: true })
+  })
+
+  it('links the level and the center to the zone\'s forecast, and the source to avalanche.org', () => {
+    const section = avalancheSectionAt(zones(), HERE, FROM)!
+    expect(section.link).toEqual({
+      href: 'https://nwac.us/avalanche-forecast/#/stevens-pass',
+      label: 'Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass',
+    })
+    expect(section.source).toContain('href="https://avalanche.org"')
+  })
+
+  it('says there is no rating for a zone without one, or whose rating has ended', () => {
+    for (const section of [
+      avalancheSectionAt(zones({ danger_level: null }), HERE, FROM)!,
+      avalancheSectionAt(zones(), HERE, UNTIL)!,
+    ]) {
+      expect(section.title).toBe('No rating')
+      expect(section.warning).toBeUndefined()
+      expect(section.rows.join()).not.toContain('Valid until')
+      expect(section.link).toBeDefined()
+    }
+  })
+
+  it('leaves off what the zone does not carry, escapes what it does, and says nothing outside one', () => {
+    const bare = avalancheSectionAt(zones({ center: null, url: null, zone: '<b>Pass</b>', valid_from: null }), HERE, FROM)!
+    expect(bare.link).toBeUndefined()
+    expect(bare.when).toBeUndefined()
+    expect(bare.rows[0]).toBe(row('Zone', '&lt;b&gt;Pass&lt;/b&gt;'))
+    expect(bare.rows).toHaveLength(2)
+    expect(avalancheSectionAt(zones(), { lng: -100, lat: 40, zoom: 8 }, FROM)).toBeNull()
+  })
+})

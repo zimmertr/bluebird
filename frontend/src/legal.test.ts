@@ -16,6 +16,7 @@ import panelFooter from './components/PanelFooter.tsx?raw'
 import dataSourceList from './components/DataSourceList.tsx?raw'
 import notFoundPage from './components/NotFoundPage.tsx?raw'
 import privacyPage from './components/PrivacyPage.tsx?raw'
+import avalancheNotice from './components/AvalancheNotice.tsx?raw'
 import safetyNotice from './components/SafetyNotice.tsx?raw'
 import termsPage from './components/TermsPage.tsx?raw'
 import welcomeModal from './components/WelcomeModal.tsx?raw'
@@ -26,7 +27,7 @@ import { SUPPORT_EMAIL } from './utils/contact'
 import { DATA_SOURCES } from './utils/dataSources'
 import { STORAGE_KEY } from './utils/forecastStore'
 import forecastStore from './utils/forecastStore.ts?raw'
-import { CAPABILITIES_KEY, STARRED_LISTS_KEY, THEME_KEY, VIEW_KEY, WELCOME_KEY } from './utils/viewPrefs'
+import { AVALANCHE_AGREED_KEY, AVALANCHE_AGREEMENT_MS, CAPABILITIES_KEY, STARRED_LISTS_KEY, THEME_KEY, VIEW_KEY, WELCOME_KEY } from './utils/viewPrefs'
 import viewPrefs from './utils/viewPrefs.ts?raw'
 import { CHUNK_RELOAD_KEY } from './staleChunk'
 import { WILDFIRE_ROW_LABEL } from './utils/wildfires'
@@ -62,6 +63,7 @@ const PROSE_SOURCES: Record<string, string> = {
   'ContactBody.tsx': contactBody,
   'DataSourceList.tsx': dataSourceList,
   'SafetyNotice.tsx': safetyNotice,
+  'AvalancheNotice.tsx': avalancheNotice,
   'WelcomeModal.tsx': welcomeModal,
 }
 
@@ -146,6 +148,10 @@ describe('the document pages', () => {
     }
     expect(welcomeModal).not.toMatch(/planning aid/)
     expect(termsPage).not.toMatch(/planning aid/)
+    for (const source of [welcomeModal, termsPage]) expect(source).not.toMatch(/not a safety tool/)
+    // The avalanche notice agreed to is the one the terms page carries.
+    expect(termsPage).toMatch(/<AvalancheTerms /)
+    expect(termsPage).not.toMatch(/move through avalanche/)
   })
 
   it('renders one safety notice in both the welcome dialog and the terms', () => {
@@ -377,13 +383,14 @@ describe('the privacy copy, held to the code', () => {
       [STARRED_LISTS_KEY]: /which coordinate lists you starred/,
       [VIEW_KEY]: /how you laid out the results and the map: which views are open, which columns show and in what order, how the chart's panels are arranged, whether the forecast player shows, how faded each base map is, and whether the map's legend and each section of the controls are folded/,
       [CAPABILITIES_KEY]: /the last list of forecast models and limits the server sent, so a visit when it cannot be reached still offers them/,
+      [AVALANCHE_AGREED_KEY]: /when you agreed to the avalanche danger notice, so you are asked again after 30 days/,
       [STORAGE_KEY]: /Session storage, which ends when you close the tab, keeps the forecasts fetched/,
       [CHUNK_RELOAD_KEY]: /the version of the app that last reloaded itself after an update/,
     }
     expect([...literals].sort()).toEqual(Object.keys(described).sort())
     for (const pattern of Object.values(described)) expect(text).toMatch(pattern)
 
-    const count = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'].indexOf(
+    const count = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'].indexOf(
       text.match(/Bluebird Forecast saves (\w+) things and sends none of them anywhere/)?.[1] ?? '',
     ) + 1
     expect(count).toBe(literals.size)
@@ -395,6 +402,9 @@ describe('the privacy copy, held to the code', () => {
     expect(viewPrefs).toMatch(/localStorage\.setItem\(THEME_KEY/)
     expect(viewPrefs).toMatch(/localStorage\.setItem\(STARRED_LISTS_KEY/)
     expect(viewPrefs).toMatch(/localStorage\.setItem\(CAPABILITIES_KEY/)
+    expect(viewPrefs).toMatch(/localStorage\.setItem\(AVALANCHE_AGREED_KEY/)
+    // The page's "after 30 days".
+    expect(AVALANCHE_AGREEMENT_MS).toBe(30 * 86_400_000)
     expect(forecastStore).toMatch(/sessionStorage\?\.setItem\(STORAGE_KEY/)
     expect(mainEntry).toMatch(/reloadOnStaleChunk\(\{[\s\S]*?storage: \(\) => window\.sessionStorage/)
     // The page's "last 15 minutes".

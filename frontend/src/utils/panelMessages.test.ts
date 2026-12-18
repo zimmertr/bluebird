@@ -375,7 +375,7 @@ describe('panelMessages', () => {
         closureCheckFailed: true,
         basemapFailed: true,
         presetListFailed: true,
-        failingLayers: new Set<FailingLayer>(['wildfires', 'area-closures', 'trail-closures', 'fire-activity', 'smoke', 'landmarks']),
+        failingLayers: new Set<FailingLayer>(['wildfires', 'area-closures', 'trail-closures', 'fire-activity', 'smoke', 'avalanche', 'landmarks']),
       })
       expect([...LIST_OPENING_KEYS].sort()).toEqual([...failing].sort())
     })
@@ -394,6 +394,7 @@ describe('panelMessages', () => {
         'Fire activity data unavailable. Try again later.',
       )
       expect(only({ failingLayers: new Set<FailingLayer>(['smoke']) }).text).toBe('Smoke data unavailable. Try again later.')
+      expect(only({ failingLayers: new Set<FailingLayer>(['avalanche']) }).text).toBe('Avalanche data unavailable. Try again later.')
       expect(only({ failingLayers: new Set<FailingLayer>(['landmarks']) }).text).toBe(
         'Map destinations unavailable. Try again later.',
       )

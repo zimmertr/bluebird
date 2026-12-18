@@ -3,13 +3,18 @@ import { FAMILY_KEYS } from '../metrics'
 import { DEFAULT_LAYER_OPACITY } from './layerOpacity'
 import { CLOSURE_KEY, WILDFIRE_KEY } from './tableColumns'
 import {
+  AVALANCHE_AGREED_KEY,
+  AVALANCHE_AGREEMENT_MS,
+  AVALANCHE_TERMS,
   STARRED_LISTS_KEY,
   THEME_KEY,
   hasWelcomed,
+  readAvalancheAgreement,
   readStarredLists,
   readTheme,
   readViewPrefs,
   setWelcomed,
+  writeAvalancheAgreement,
   writeStarredLists,
   writeTheme,
   writeViewPrefs,
@@ -561,5 +566,37 @@ describe('the starred coordinate lists (#848)', () => {
     })
     expect(readStarredLists()).toEqual([])
     expect(() => writeStarredLists([])).not.toThrow()
+  })
+})
+
+// The agreement to the Avalanche danger layer's notice (#1062): the wording it
+// was given to and when, good for thirty days.
+describe('the avalanche agreement', () => {
+  const NOW = Date.UTC(2026, 11, 18, 18)
+
+  it('holds for thirty days and no longer', () => {
+    vi.stubGlobal('localStorage', fakeStorage())
+    expect(readAvalancheAgreement(NOW)).toBeNull()
+    writeAvalancheAgreement(NOW)
+    expect(readAvalancheAgreement(NOW)).toBe(NOW)
+    expect(readAvalancheAgreement(NOW + AVALANCHE_AGREEMENT_MS - 1)).toBe(NOW)
+    expect(readAvalancheAgreement(NOW + AVALANCHE_AGREEMENT_MS)).toBeNull()
+  })
+
+  it('reads none from other wording, a date to come, or a value no build wrote', () => {
+    const kept = (value: string) => {
+      vi.stubGlobal('localStorage', fakeStorage({ [AVALANCHE_AGREED_KEY]: value }))
+      return readAvalancheAgreement(NOW)
+    }
+    expect(kept(JSON.stringify({ terms: AVALANCHE_TERMS, at: NOW - 1 }))).toBe(NOW - 1)
+    expect(kept(JSON.stringify({ terms: AVALANCHE_TERMS - 1, at: NOW - 1 }))).toBeNull()
+    expect(kept(JSON.stringify({ terms: AVALANCHE_TERMS, at: NOW + 1 }))).toBeNull()
+    for (const value of ['not json', 'null', '1', '{}', '{"terms":1,"at":"now"}']) expect(kept(value)).toBeNull()
+  })
+
+  it('answers none and does not throw when there is no storage', () => {
+    vi.stubGlobal('localStorage', undefined)
+    expect(readAvalancheAgreement(NOW)).toBeNull()
+    expect(() => writeAvalancheAgreement(NOW)).not.toThrow()
   })
 })

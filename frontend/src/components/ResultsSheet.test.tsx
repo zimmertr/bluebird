@@ -136,6 +136,7 @@ function props(
     movePlayheadTo: NOOP,
     fire: { status: 'ready', warnings: new Map(), uncovered: new Set() },
     closure: { status: 'ready', warnings: new Map(), uncovered: new Set() },
+    avalanche: { on: false, status: 'idle', ratings: new Map() },
     modelId: 'gfs_seamless',
   } as unknown as Props
 }

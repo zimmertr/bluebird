@@ -147,6 +147,7 @@ const OVERLAYS = {
   showTrailClosures: true,
   showRadar: false,
   showSmoke: false,
+  showAvalanche: false,
   showSnow: true,
   showContours: true,
   showRelief: false,

@@ -90,7 +90,7 @@ describe('resolveMapClick while drawing', () => {
   it('treats every overlay and basemap label as scenery a corner lands on', () => {
     const scenery = MAP_TARGETS.filter((t) => !DRAW_TARGETS.includes(t))
     // A pending dot is scenery while drawing too (#832): a corner lands on it.
-    expect(scenery).toEqual(['pending', 'fire-activity', 'poi', 'area', 'closure-trail', 'fire', 'closure-area', 'smoke', 'radar', 'snow'])
+    expect(scenery).toEqual(['pending', 'fire-activity', 'poi', 'area', 'closure-trail', 'fire', 'closure-area', 'smoke', 'avalanche', 'radar', 'snow'])
     expect(resolveMapClick(true, scenery)).toEqual({ kind: 'add-vertex' })
   })
 
@@ -131,10 +131,10 @@ describe('mapCursor', () => {
 })
 
 describe('pointTargetsToAsk', () => {
-  // Every layer a card reads at its point, the five hazards and the two
+  // Every layer a card reads at its point, the six hazards and the two
   // pictures, in the order their sections stand on a card (#832).
   it('lists the layers a card reads at its point, in rank order', () => {
-    expect(POINT_TARGETS).toEqual(['fire-activity', 'closure-trail', 'fire', 'closure-area', 'smoke', 'radar', 'snow'])
+    expect(POINT_TARGETS).toEqual(['fire-activity', 'closure-trail', 'fire', 'closure-area', 'smoke', 'avalanche', 'radar', 'snow'])
     expect(MAP_TARGETS.filter((t) => POINT_TARGETS.includes(t))).toEqual(POINT_TARGETS)
   })
 

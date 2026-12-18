@@ -16,6 +16,7 @@ const NONE = {
   showTrailClosures: false,
   showRadar: false,
   showSmoke: false,
+  showAvalanche: false,
   showSnow: false,
   showFireActivity: false,
   showSlope: false,
@@ -80,6 +81,7 @@ describe('MapLegend', () => {
       showTrailClosures: true,
       showRadar: true,
       showSmoke: true,
+      showAvalanche: true,
       showSnow: true,
       showFireActivity: true,
       showSlope: true,
@@ -92,6 +94,7 @@ describe('MapLegend', () => {
       'Active wildfires',
       'Fire activity',
       'Smoke',
+      'Avalanche danger',
       'Area closures',
       'Trail closures',
       'Rain radar',
@@ -256,6 +259,19 @@ describe('MapLegend', () => {
     const words = chips.map((chip) => document.getElementById(chip.getAttribute('aria-describedby')!)!)
     expect(words.map((word) => word.textContent)).toEqual(['Under 12 hours', '12 to 24 hours', '24 to 48 hours'])
     expect(words.every((word) => word.className === SR_ONLY)).toBe(true)
+  })
+
+  // The danger scale (#1062): a numbered chip a level in the scale's own
+  // colours, its word for a screen reader, and none for a zone with no rating.
+  it('keys the five danger levels on one line, each named to a screen reader', () => {
+    render(<Legend {...BASE} overlays={{ ...NONE, showAvalanche: true }} />)
+    const row = screen.getByText('Avalanche danger').closest('div')!
+    expect(row.textContent).toBe('Avalanche danger1Low2Moderate3Considerable4High5Extreme')
+    const chips = [...row.querySelectorAll<HTMLElement>('[aria-describedby]')]
+    const words = chips.map((chip) => document.getElementById(chip.getAttribute('aria-describedby')!)!)
+    expect(words.map((word) => word.textContent)).toEqual(['Low', 'Moderate', 'Considerable', 'High', 'Extreme'])
+    expect(words.every((word) => word.className === SR_ONLY)).toBe(true)
+    expect(chips.every((chip) => !chip.hasAttribute('title'))).toBe(true)
   })
 
   it('lists the fire activity section after the wildfires and before the smoke', () => {

@@ -188,6 +188,7 @@ import { SNOW_RAMP, SNOW_ROW_LABEL } from './utils/snowDepth'
 import { CLOUD_ROW_LABEL } from './utils/cloudSea'
 import { WILDFIRE_ROW_LABEL } from './utils/wildfires'
 import { SMOKE_ROW_LABEL } from './utils/smoke'
+import { AVALANCHE_LABEL, DANGER_FILL, DANGER_LEVELS, dangerSwatch } from './utils/avalanche'
 import { CLOSURE_ROW_LABELS } from './utils/closures'
 import { contrast, mixOver, relativeLuminance, round2 } from './testSupport/contrast'
 import {
@@ -3604,7 +3605,7 @@ describe('the chart picker row', () => {
 
 })
 
-// The map's Layers popover: thirteen rows in three groups (record 0249).
+// The map's Layers popover: fifteen rows in three groups (record 0249).
 describe('the map layer rows', () => {
   // Read out of the source rather than out of a render, for the reason every
   // other check here is: Vitest has no DOM, and the order is a property of the
@@ -3612,7 +3613,7 @@ describe('the map layer rows', () => {
   const block = layersPopoverSource.match(/const MAP_LAYERS(?:: [^=]+)? = \[[\s\S]*?\n {2}\]/)?.[0] ?? ''
   // The radar's and the snow's rows read their name off the layer's module,
   // because the spot card's section heading says the same name (#832).
-  // So do the five hazards', because each card's section opens on it (#832),
+  // So do the six hazards', because each card's section opens on it (#832),
   // a fire's and a closure's in the singular spelled beside the row's.
   const NAMED: Record<string, string> = {
     RADAR_ROW_LABEL,
@@ -3621,6 +3622,7 @@ describe('the map layer rows', () => {
     WILDFIRE_ROW_LABEL,
     FIRE_ACTIVITY_ROW_LABEL,
     SMOKE_ROW_LABEL,
+    AVALANCHE_LABEL,
     'CLOSURE_ROW_LABELS.area': CLOSURE_ROW_LABELS.area,
     'CLOSURE_ROW_LABELS.trail': CLOSURE_ROW_LABELS.trail,
   }
@@ -3628,7 +3630,7 @@ describe('the map layer rows', () => {
   const headings = [...block.matchAll(/heading: '([^']+)'/g)].map((m) => m[1])
 
   it('found every row', () => {
-    expect(labels).toHaveLength(14)
+    expect(labels).toHaveLength(15)
   })
 
   // By what a layer changes: the map itself, a hazard on it, the weather on
@@ -3644,6 +3646,7 @@ describe('the map layer rows', () => {
       'Active wildfires',
       'Fire activity',
       'Smoke',
+      'Avalanche danger',
       'Area closures',
       'Trail closures',
       'Rain radar',
@@ -3763,6 +3766,7 @@ describe('the map legend sections', () => {
     'label: gridLegend.label',
     'label: RADAR_ROW_LABEL',
     'label: SMOKE_ROW_LABEL',
+    'label: AVALANCHE_LABEL',
     'label: SNOW_LABEL',
     'label: FIRE_ACTIVITY_ROW_LABEL',
   ]
@@ -3771,12 +3775,21 @@ describe('the map legend sections', () => {
     'label: WILDFIRE_ROW_LABEL',
     'label: FIRE_ACTIVITY_ROW_LABEL',
     'label: SMOKE_ROW_LABEL',
+    'label: AVALANCHE_LABEL',
     'label: CLOSURE_ROW_LABELS.area',
     'label: CLOSURE_ROW_LABELS.trail',
     'label: RADAR_ROW_LABEL',
     'label: SNOW_LABEL',
     'label: gridLegend.label',
   ]
+
+  // The danger chips' numbers (#1062), on fills the scale fixes: white on the
+  // two dark ones, near black on the rest, each AA as text. Measured
+  // 2026-12-18, one value for both themes because the map's colours are.
+  it('keeps each danger level readable on its own colour', () => {
+    const floor = DANGER_LEVELS.map((level) => ratio(dangerSwatch(level).color, DANGER_FILL[level]))
+    for (const each of floor) expect(each).toBeGreaterThanOrEqual(4.5)
+  })
 
   it('found every section', () => {
     expect(box).not.toBe('')

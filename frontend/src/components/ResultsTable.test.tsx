@@ -2,7 +2,7 @@ import { Profiler, type ComponentProps, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import ResultsTable from './ResultsTable'
-import { displayedColumns, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, CLOSURE_COL, withModelColumn } from '../utils/tableColumns'
+import { displayedColumns, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, AVALANCHE_COL, CLOSURE_COL, withModelColumn } from '../utils/tableColumns'
 import { fireLoadingFrame } from '../utils/fireProximity'
 import { resultRow, series } from '../testSupport/fixtures'
 import { geoKey } from '../utils/points'
@@ -42,6 +42,7 @@ const ROWS = [
 // Stable empties, because the table is memoized and a fresh value per render
 // is exactly what App must never hand it.
 const NO_KEYS = new Set<string>()
+const NO_RATINGS: Props['avalancheRatings'] = new Map()
 const NO_WARNINGS = new Map()
 
 function props(over: Partial<Props> = {}): Props {
@@ -58,6 +59,8 @@ function props(over: Partial<Props> = {}): Props {
     closureWarnings: NO_WARNINGS,
     closureUncovered: NO_KEYS,
     closureStatus: 'ready',
+    avalancheRatings: NO_RATINGS,
+    avalancheStatus: 'idle',
     pendingHeights: NO_KEYS,
     ...over,
   }
@@ -298,6 +301,17 @@ describe('what a render redraws', () => {
     rerender(table(NO_KEYS))
     expect(vi.getTimerCount()).toBe(0)
     expect(screen.getByText('14,411')).toBeTruthy()
+  })
+
+  it('keeps the clock running while the avalanche ratings alone are still out', () => {
+    vi.useFakeTimers()
+    const table = (avalancheStatus: Props['avalancheStatus']) => (
+      <ResultsTable {...props({ results: CHARTED, columns: [...COLUMNS, AVALANCHE_COL], avalancheStatus })} />
+    )
+    const { rerender } = render(table('loading'))
+    expect(screen.getAllByText(fireLoadingFrame(0))).toHaveLength(3)
+    rerender(table('ready'))
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   // One clock for both flag columns: it runs while EITHER check waits, and

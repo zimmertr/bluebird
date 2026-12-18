@@ -26,6 +26,7 @@ import { LAKE_LAYERS, PLACE_LAYERS } from '../utils/basemapPoi'
 import { LANDMARK_LAYERS } from '../utils/landmarks'
 import { radarLayerId, radarOffsets } from '../utils/radar'
 import { SMOKE_DENSITIES, smokeLayerId } from '../utils/smoke'
+import { AVALANCHE_CREDIT_LAYER, AVALANCHE_FILL_LAYER, AVALANCHE_LINE_LAYER } from './overlays/avalanche'
 import { SNOW_LAYER_ID } from '../utils/snowDepth'
 import { stubMap } from '../testSupport/stubMap'
 // Liberty's layer list as OpenFreeMap served it on 2026-10-27, cut to each
@@ -69,6 +70,7 @@ describe('the slots', () => {
       'grid',
       'snow',
       'radar',
+      'avalanche',
       'smoke',
       'closure-areas',
       'wildfires',
@@ -111,6 +113,9 @@ describe('the slots', () => {
       [FIRE_ACTIVITY_CREDIT_LAYER, 'hotspots'],
       [WILDFIRE_CREDIT_LAYER, 'wildfires'],
       ['smoke-credit', 'smoke'],
+      [AVALANCHE_FILL_LAYER, 'avalanche'],
+      [AVALANCHE_LINE_LAYER, 'avalanche'],
+      [AVALANCHE_CREDIT_LAYER, 'avalanche'],
       ['closure-area-credit', 'closure-areas'],
       ['closure-trail-credit', 'closure-trails'],
       [SNOW_RANK_CREDIT_LAYER, 'results'],

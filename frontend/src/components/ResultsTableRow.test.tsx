@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import ResultsTableRow, { FireClock, PendingRow } from './ResultsTableRow'
 import type { ChartBox } from '../hooks/useChartBox'
-import { CLOSURE_COL, displayedColumns, MODEL_COL, TYPE_COL, WILDFIRE_COL, type ColDef } from '../utils/tableColumns'
+import { AVALANCHE_COL, CLOSURE_COL, displayedColumns, MODEL_COL, TYPE_COL, WILDFIRE_COL, type ColDef } from '../utils/tableColumns'
 import { FIRE_UNCOVERED_NOTE, fireLoadingFrame } from '../utils/fireProximity'
 import {
   CLOSURE_UNAVAILABLE_NOTE,
@@ -14,7 +14,7 @@ import { FREEZE_UNAVAILABLE_NOTE } from '../utils/freezingLevel'
 import { pendingChartRow } from '../utils/results/resultsCells'
 import { CHOICE_INPUT, TABLE } from '../styles'
 import { formatPrecipTotal } from '../metrics'
-import { closureWarning, fakeResponse, fireWarning, pendingDestination, resultRow } from '../testSupport/fixtures'
+import { avalancheZone, closureWarning, fakeResponse, fireWarning, pendingDestination, resultRow } from '../testSupport/fixtures'
 import outlines from '../utils/usStateOutlines.json'
 import { render } from '../testSupport/render'
 
@@ -60,6 +60,7 @@ function props(over: Partial<Props> = {}): Props {
     fireUncovered: false,
     closureStatus: 'ready',
     closureUncovered: false,
+    avalancheStatus: 'idle',
     heightPending: false,
     charted: false,
     ...over,
@@ -280,6 +281,36 @@ describe('a row still waiting on its elevation', () => {
     )
     expect(screen.queryByText(fireLoadingFrame(0))).toBeNull()
     expect(screen.getByText('12,281')).toBeTruthy()
+  })
+})
+
+describe('the Avalanche danger cell', () => {
+  const only = (over: Partial<Props> = {}) =>
+    inTable(<ResultsTableRow {...props({ columns: [AVALANCHE_COL], avalancheStatus: 'ready', ...over })} />)
+  const cell = () => within(screen.getByRole('row')).getAllByRole('cell')[1]
+
+  // The hop to the full forecast (#1062): the rating is a link to the zone's
+  // own page at its center, and says so to a screen reader.
+  it('links the level to the zone\'s forecast at its center', () => {
+    only({ avalancheRating: { level: 3, zone: avalancheZone() } })
+    const link = screen.getByRole('link', {
+      name: '⚠️ Considerable. Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass. Opens in a new tab.',
+    })
+    expect(link.textContent).toBe('⚠️ Considerable')
+    expect(link.getAttribute('href')).toBe('https://nwac.us/avalanche-forecast/#/stevens-pass')
+    expect(link.getAttribute('target')).toBe('_blank')
+  })
+
+  // A Low zone is not a safe one, so it wears the mark like the rest.
+  it('marks Low as it marks the rest, and prints a rating with no page as text', () => {
+    only({ avalancheRating: { level: 1, zone: avalancheZone({ url: null }) } })
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(cell().textContent).toBe('⚠️ Low')
+  })
+
+  it('reads N/A where there is no rating, never a level', () => {
+    only()
+    expect(cell().textContent).toBe('N/A')
   })
 })
 

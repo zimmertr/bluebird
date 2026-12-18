@@ -125,6 +125,8 @@ export function zoneAt(zones: AvalancheZones, lat: number, lon: number): Avalanc
 
 /** How long the server holds one copy, so asking sooner for a newer rating gets the same one. */
 const SERVER_HOLDS_MS = 30 * 60 * 1000
+/** The longest wait: a timer set past 24.8 days fires at once, and no rating runs near it. */
+const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * How long until these zones should be asked for again: when the next rating
@@ -134,7 +136,7 @@ const SERVER_HOLDS_MS = 30 * 60 * 1000
  */
 export function askAgainInMs(zones: readonly Pick<AvalancheProps, 'valid_until'>[], nowMs: number): number | null {
   const waits = zones.flatMap(({ valid_until: end }) => (end === null ? [] : [end > nowMs ? end - nowMs : SERVER_HOLDS_MS]))
-  return waits.length === 0 ? null : Math.min(...waits)
+  return waits.length === 0 ? null : Math.min(DAY_MS, ...waits)
 }
 
 /**
