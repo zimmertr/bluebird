@@ -1268,7 +1268,7 @@ west, Alaska and parts of New England. The row in the Layers menu grays over a
 view wholly outside it (`AVALANCHE_EXTENTS` in
 `frontend/src/utils/avalanche.ts`). Canada's forecasts are Avalanche Canada's,
 and are not here. Record:
-[0468](architectural-decision-records/0468-avalanche-danger-behind-an-agreement.md)
+[0469](architectural-decision-records/0469-avalanche-danger-behind-an-agreement.md)
 
 ## Closures
 

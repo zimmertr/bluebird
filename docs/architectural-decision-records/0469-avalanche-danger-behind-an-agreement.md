@@ -1,10 +1,10 @@
-# 0468. Avalanche danger is a layer behind an agreement, a column beside it, and no part of the score
+# 0469. Avalanche danger is a layer behind an agreement, a column beside it, and no part of the score
 
 - Status: Accepted
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on #1062, 2026-12-18: the layer and a warning on each card and row, no points from the score, no email to avalanche.org, and a notice the reader agrees to in place of a disclaimer beside every rating. The notice's words are TJ's
 - Issues and PRs: #1062, PR #1109
-- Cited in code as: #1062, record 0468
+- Cited in code as: #1062, record 0469
 - Guide: [`CLAUDE.md`](../../CLAUDE.md), Architecture, the bullet "A map overlay is never a knob at all"; [`backend/CLAUDE.md`](../../backend/CLAUDE.md): `avalanche.py`; [`components/`](../../frontend/src/components/CLAUDE.md) guide: `AvalancheNotice.tsx`; [`hooks/`](../../frontend/src/hooks/CLAUDE.md) guide: `useMapOverlays.ts`, `useAvalancheRatings.ts`; [`utils/`](../../frontend/src/utils/CLAUDE.md) guide: `avalanche.ts`; [`docs/DATA.md`](../DATA.md), Avalanche danger; [`docs/USAGE.md`](../USAGE.md), Map layers
 
 ## Context

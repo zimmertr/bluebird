@@ -914,6 +914,27 @@ method is written beside each figure so it can be repeated.
 
 ### The pull request path
 
+Today, from #1061. Over the 30 green runs of 2026-12-16 to 2026-12-18 before
+it, a run took 477 s median (575 s p90, 591 s max) and none finished within
+300 s. `Browser Smoke & Axe` finished last in the median run: it started at
+100 s and took 370 s, 303 s of it the suite. Two changes took that apart:
+
+- **The suite runs on seven runners**, the `Browser Suite` jobs: the Chromium
+  specs in five shards of four workers, the motion specs on one worker, and
+  WebKit. `Browser Smoke & Axe` is now a job that passes only when all seven
+  do. Run 50396926219 on 2026-12-18 ran each job ten times, 110 jobs with no
+  failure. The slowest job took 98 s median with five shards and 119 s with
+  four. One job took 401 s because its checkout waited 300 s on a GitHub
+  timeout, and its tests took the usual 58 s.
+- **The browser and Lighthouse jobs start at the image's upload.** `Docker
+  Build` stops there, and `Image Check` runs the scan and the structure test
+  beside them. They used to wait for both, 35 s median.
+
+The first run of the new shape (50396926219) reported its last required check
+180 s after it started. Record: [0468](architectural-decision-records/0468-the-browser-suite-runs-on-seven-runners.md)
+
+The rest of this section is how the job reached its earlier shape, under #794.
+
 `pr.yml` before #794: 150 runs from 2026-10-15 to 2026-10-22, read from the
 Actions API, successful jobs only.
 
@@ -1020,11 +1041,13 @@ cache keys, which fed straight into the budget problem below. The trade is that
 a branch pushed with no pull request open gets no checks until one is opened.
 Every check branch protection requires is a `pull_request` check anyway.
 
-Branch protection requires sixteen contexts, set in zimmertr/yggdrasil's
+Branch protection requires eighteen contexts, set in zimmertr/yggdrasil's
 `repos/zimmertr/bluebird.yml`: `Python Lint`, `Frontend Typecheck & Tests`,
 `Backend Tests`, `Database Tests`, `Planet Fill`,
 `Docker Build / Docker Build (zimmertr/bluebird)`,
-`Docker Build / Docker Build (zimmertr/bluebird-fill)`, `Browser Smoke & Axe`,
+`Docker Build / Docker Build (zimmertr/bluebird-fill)`,
+`Image Check / Image Check (zimmertr/bluebird)`,
+`Image Check / Image Check (zimmertr/bluebird-fill)`, `Browser Smoke & Axe`,
 `Lighthouse / Lighthouse`, `Dependency Review / Dependency Review`,
 `PR Title / PR Title` and the five `Lint /` checks (record [0306](architectural-decision-records/0306-ci-takes-yggdrasil-v3.md)). The
 Lighthouse gate joined on 2026-10-06 under #375, as `Lighthouse Budgets`,
@@ -1033,8 +1056,9 @@ after 54 passes and 0 failures over its first 60 PR runs. The ones with a
 (record 0276). **A job here cannot be renamed or deleted on its own**: branch
 protection matches the name exactly, and a name it requires that no longer
 reports strands every open pull request. That is also why `Browser Smoke & Axe`
-splits its suite into two invocations rather than a matrix, which would report
-as `Browser Smoke & Axe (1)`. `Aggregation vectors in sync` was required too
+is a job of its own behind the `Browser Suite` matrix: the matrix reports one
+check per shard, and their number can change without the required list.
+`Aggregation vectors in sync` was required too
 from 2026-09-15 until #380 deleted the job, and it had to leave the required
 list in the same change.
 
@@ -1169,7 +1193,7 @@ flowchart LR
 
     subgraph BB["zimmertr/bluebird"]
         pr["PR opened / updated"]
-        checks["pr.yml<br/>typecheck, ESLint, Vitest, ruff, mypy, pytest, OpenAPI + API-type drift,<br/>database tests against PostGIS, planet fill build + suite + Trivy,<br/>hadolint, docker build + Trivy scan (sticky comment),<br/>Lighthouse budgets, browser smoke + axe"]
+        checks["pr.yml<br/>typecheck, ESLint, Vitest, ruff, mypy, pytest, OpenAPI + API-type drift,<br/>database tests against PostGIS, planet fill build + suite + Trivy,<br/>hadolint, docker build, then beside each other:<br/>Trivy scan (sticky comment) + structure test,<br/>Lighthouse budgets, browser smoke + axe on seven runners"]
         title["pr-title.yml<br/>PR Title: yggdrasil's pr-title module checks the type<br/>(also on a title edit)"]
         automerge["dependabot-auto-merge.yml<br/>yggdrasil's auto-merge module: a Dependabot patch<br/>or minor fix merges once the checks pass"]
         lint["lint.yml<br/>yggdrasil's lint module: actionlint, zizmor,<br/>Semgrep's base-image digest rule"]
@@ -1240,9 +1264,10 @@ flowchart LR
   the fixtures and fails unless each ban reports its own violation and nothing
   else, and each per-file check reports every message it carries: a selector
   that matches nothing otherwise reads as a clean tree.
-- `pr.yml`'s docker-build job calls yggdrasil's **docker-build** module with
-  the release's two images, the app and the fill, as one matrix job each. Each
-  lints its Dockerfile, builds the amd64 image into the runner and scans it
+- `pr.yml` calls yggdrasil's **docker-build** module twice with the release's
+  two images, the app and the fill, as one matrix job each. **Docker Build**
+  lints each Dockerfile, builds the amd64 image and uploads it, and **Image
+  Check** loads that image and scans it
   with **Trivy** (`ignore-unfixed`: Debian/Alpine no-fix CVEs never gate). The
   report lands in the job step summary and as a **sticky PR comment** (matched
   by its `image-scan` header, so it can't clobber the preview-URL comment).
@@ -1276,7 +1301,7 @@ flowchart LR
 - `pr.yml`'s **Planet Fill** job (#760) builds the fill's test stage while the
   same test database starts in the background, and runs the fill's suite
   against it (unit tests, and an end to end fill of a small fixture planet).
-  `Docker Build` lints, builds and scans the fill's image beside the app's,
+  `Docker Build` and `Image Check` lint, build and scan the fill's image beside the app's,
   under the same fixable Critical/High gate, with a sticky comment of its own
   (record [0306](architectural-decision-records/0306-ci-takes-yggdrasil-v3.md)).
   It keeps no Actions layer cache, for the reason the fill's release build
@@ -1305,14 +1330,17 @@ flowchart LR
   module, which fails a PR that adds a package version with a known High or
   Critical vulnerability. It reports as `Dependency Review / Dependency
   Review`. Record: [0306](architectural-decision-records/0306-ci-takes-yggdrasil-v3.md)
-- `pr.yml`'s **Browser Smoke & Axe** job (issue #412) also runs after
-  `docker-build` and loads the same artifact. It serves the image on the
-  runner, installs **Chromium alone** with `npx playwright install chromium`
-  and no `--with-deps`, since the runner already carries the libraries it needs
-  (the browser folder is cached under the exact Playwright version, since each
-  release pins its own Chromium build), and runs `npm test` in
-  **`frontend/e2e/`**, two invocations: all but four specs on four workers,
-  then those four, which read layout mid-move, on one. The suite draws a ring
+- `pr.yml`'s **Browser Suite** jobs (issue #412) also run after
+  `docker-build` and load the same artifact. Each serves the image on its
+  runner and runs one script of **`frontend/e2e/`**: `test:chromium` in five
+  shards, all but four specs on four workers, `test:motion`, those four, which
+  read layout mid-move, on one, and `test:webkit`, the phone tests on Safari's
+  engine. The Chromium jobs install **Chromium alone** with `npx playwright
+  install chromium` and no `--with-deps`, since the runner already carries the
+  libraries it needs. Only the WebKit job runs apt. Each browser's folder is
+  cached under the exact Playwright version, since each release pins its own
+  builds. **Browser Smoke & Axe** is the required check, and passes only when
+  every one of them does. The suite draws a ring
   and analyzes,
   opens a share link, clicks the map under the legend stack and scrolls the
   stack, and runs **axe** on the panel, the results, and the Layers
@@ -1321,9 +1349,8 @@ flowchart LR
   cannot go red on someone else's outage. Axe fails on serious and critical
   violations only, and there are none today. A violation can only be accepted
   by an entry in `KNOWN` in `accessibility.spec.ts`, and an entry that stops
-  occurring fails too. It is a required check. On a
-  red run the HTML report, with a trace and a screenshot per failure, is
-  uploaded as the `playwright-report` artifact. The pinned
+  occurring fails too. On a red run each failed job uploads its HTML report,
+  with a trace and a screenshot per failure, as `playwright-report-<job>`. The pinned
   `mcr.microsoft.com/playwright` image is for local runs only
   (`docs/DEVELOPMENT.md`): on a runner it was measured at a 29 s pull against
   1 s to install Chromium alone ([The pull request path](#the-pull-request-path)).

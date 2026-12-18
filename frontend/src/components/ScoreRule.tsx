@@ -16,7 +16,7 @@ export const SCORE_RULE_TEXT =
  * that reads 95 on the first clear day after a storm is the day avalanche
  * danger is often highest, and a reader who never opens the page must still
  * hear it. `avalanche danger` stays in the line though the app draws the
- * ratings (#1062), because no point is taken for one (record 0468);
+ * ratings (#1062), because no point is taken for one (record 0469);
  * `snow coverage` leaves it once an activity's score reads it (#1055).
  */
 export const SCORE_LIMITS_TEXT =

@@ -211,38 +211,39 @@ jobs:
           docker run --rm --network fill-net \
             -e TEST_DATABASE_URL=postgresql://postgres:test@fill-db/postgres bluebird:fill-test
 
-  # yggdrasil's docker-build module, one matrix job per image in the release's
-  # list: hadolint, the linux/amd64 image built but not pushed, a Trivy scan
-  # with a sticky PR comment, the structure test below, and a refusal on any
-  # fixable Critical or High. amd64-only on purpose: this gate proves the
-  # Dockerfile assembles; the release workflow builds the arm64 half (emulated
-  # builds would roughly double this job for no extra signal). The scan
-  # settings are yggdrasil's default trivy.yaml. Decision records 0276, 0278
-  # and 0306.
+  # yggdrasil's docker-build module, called twice: this job lints, builds and
+  # uploads, one matrix job per image in the release's list, and Image Check
+  # below scans and tests what it uploaded. Two calls, because `needs:` on a
+  # reusable workflow waits for every job in it, and the browser and Lighthouse
+  # jobs waited 35 s (median) for a scan they don't read (issue #1061).
+  # amd64-only on purpose: this gate proves the Dockerfile assembles; the
+  # release workflow builds the arm64 half (emulated builds would roughly
+  # double this job for no extra signal). Decision records 0276, 0278 and 0306.
   docker-build:
     # Branch protection requires `Docker Build / Docker Build (zimmertr/bluebird)`
-    # and `(zimmertr/bluebird-fill)` (this job's name, then the module's);
-    # renaming either strands PRs on a phantom "Expected" check that never
-    # reports.
+    # and `(zimmertr/bluebird-fill)` (this job's name, then the module's), and
+    # the same two from Image Check; renaming any strands PRs on a phantom
+    # "Expected" check that never reports.
     name: Docker Build
-    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@3eef768733bfbf24cab7f40642c728e7e99a7bfc # v3.2.9
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
     permissions:
       contents: read
-      pull-requests: write # the sticky scan comments
+      pull-requests: write # asked for by the module in either phase
     with:
+      phase: build
       # The release's two images. The app's carries its layer cache and what
       # only a built image can show, in tests/structure-test.yaml: the files
       # the build output must hold, and the sentinel version read back through
       # the app. The HTTP behaviour behind those files is the backend's own
       # tests, against stand-ins at the same paths (record 0060 in yggdrasil).
-      images: >-
+      images: &images >-
         [{"image": "zimmertr/bluebird",
           "cache": true,
           "structure-test": "tests/structure-test.yaml"},
          {"image": "zimmertr/bluebird-fill",
           "file": "fill/Dockerfile"}]
-      # The browser and Lighthouse jobs load the app's image rather than build
-      # it again (the Lighthouse job's comment has the measurement).
+      # Image Check, the browser jobs and Lighthouse load the images rather
+      # than build them again (the Lighthouse job's comment has the measurement).
       upload-image: true
       # A sentinel rather than a real version: the structure test asserts this
       # exact string comes back through the app, which is what proves the
@@ -251,6 +252,20 @@ jobs:
         APP_VERSION=0.0.0-ci
         APP_COMMIT=${{ github.sha }}
         APP_BUILT_AT=1970-01-01T00:00:00Z
+
+  # The module's second half: a Trivy scan with a sticky PR comment, the
+  # structure test, and a refusal on any fixable Critical or High. The scan
+  # settings are yggdrasil's default trivy.yaml.
+  image-check:
+    name: Image Check
+    needs: docker-build
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
+    permissions:
+      contents: read
+      pull-requests: write # the sticky scan comments
+    with:
+      phase: check
+      images: *images
 
   # The cold-load gate (issue #337), through yggdrasil's lighthouse module.
   # Separate from Docker Build because a red Lighthouse run should say "the
@@ -267,7 +282,7 @@ jobs:
   lighthouse:
     name: Lighthouse
     needs: docker-build
-    uses: zimmertr/yggdrasil/.github/workflows/lighthouse.yml@3eef768733bfbf24cab7f40642c728e7e99a7bfc # v3.2.9
+    uses: zimmertr/yggdrasil/.github/workflows/lighthouse.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
     permissions:
       contents: read
     with:
@@ -280,7 +295,7 @@ jobs:
   # version with a known High or Critical vulnerability. Decision record 0306.
   dependency-review:
     name: Dependency Review
-    uses: zimmertr/yggdrasil/.github/workflows/dependency-review.yml@3eef768733bfbf24cab7f40642c728e7e99a7bfc # v3.2.9
+    uses: zimmertr/yggdrasil/.github/workflows/dependency-review.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
     permissions:
       contents: read
 
@@ -290,22 +305,40 @@ jobs:
   # in frontend/e2e/fixtures.ts, so it spends no Open-Meteo quota and no
   # upstream outage can turn it red.
   #
+  # Split across runners, because one runner took five minutes over it (issue
+  # #1061): the Chromium specs in five shards of four workers, the motion specs
+  # on one worker, and WebKit. Five, because the slowest job took 98 s median
+  # with five and 119 s with four, over ten runs of each on 2026-12-18 with no
+  # flake in either (record 0468). The worker counts are in
+  # frontend/e2e/package.json and the reason for them in playwright.config.ts.
+  #
   # Shaped like the Lighthouse job: `needs: docker-build` is for the image
   # artifact, which this job loads rather than building again.
   #
-  # Chromium alone is installed on the plain runner, which already carries the
-  # libraries it needs. `--with-deps` ran apt on every run, and on 2026-10-22 a
-  # slow mirror held it for 588 s (job 120075136268). Measured 2026-10-27 over
-  # ten runs each (issue #794): Chromium alone installs in 1 s median, and the
-  # Playwright image, the other way to skip apt, pulled in 29 s median and 34 s
-  # at most. Neither flaked, and the two specs that measure text width
-  # (popupFit, scaleBar) passed without the fonts apt installed. The image
-  # stays the way to run the suite locally (docs/DEVELOPMENT.md; record 0232).
-  browser:
-    name: Browser Smoke & Axe
+  # Chromium is installed alone on the plain runner, which already carries the
+  # libraries it needs. `--with-deps` runs apt, and on 2026-10-22 a slow mirror
+  # held it for 588 s (job 120075136268). Measured 2026-10-27 over ten runs each
+  # (issue #794): Chromium alone installs in 1 s median, and the Playwright
+  # image, the other way to skip apt, pulled in 29 s median. Only WebKit needs
+  # the system packages, so only its job waits for apt. The image stays the way
+  # to run the suite locally (docs/DEVELOPMENT.md; record 0232).
+  browser-suite:
+    name: Browser Suite (${{ matrix.name }})
     needs: docker-build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      # Every job reports, so one run shows every failing test.
+      fail-fast: false
+      matrix:
+        include:
+          - { name: chromium-1, project: chromium, shard: 1/5 }
+          - { name: chromium-2, project: chromium, shard: 2/5 }
+          - { name: chromium-3, project: chromium, shard: 3/5 }
+          - { name: chromium-4, project: chromium, shard: 4/5 }
+          - { name: chromium-5, project: chromium, shard: 5/5 }
+          - { name: motion, project: motion, shard: 1/1 }
+          - { name: webkit, project: webkit, shard: 1/1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -336,29 +369,48 @@ jobs:
 
       # Keyed on the exact Playwright version, because each release pins its
       # own browser builds and a browser from another release will not launch.
-      # WebKit runs the phone specs that need no DevTools (record 0371).
+      # One entry per browser, so no job restores one it doesn't run.
       - name: Read the Playwright version
         id: pw
         run: echo "version=$(jq -r '.packages["node_modules/@playwright/test"].version' frontend/e2e/package-lock.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-webkit-${{ steps.pw.outputs.version }}
-      - run: npx playwright install --with-deps chromium webkit
+          key: playwright-${{ matrix.project == 'webkit' && 'webkit' || 'chromium' }}-${{ steps.pw.outputs.version }}
+      - if: matrix.project != 'webkit'
+        run: npx playwright install chromium
+        working-directory: frontend/e2e
+      - if: matrix.project == 'webkit'
+        run: npx playwright install --with-deps webkit
         working-directory: frontend/e2e
 
-      # Three invocations, the motion specs alone after the rest and WebKit
-      # last: the reasons are in frontend/e2e/playwright.config.ts.
-      - run: npm test
+      - run: npm run "test:$PROJECT" -- --shard="$SHARD"
         working-directory: frontend/e2e
         env:
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
           BASE_URL: http://localhost:8000
 
       # The HTML report carries a trace and a screenshot of every failed
-      # test, so a red run can be read rather than guessed at.
+      # test, so a red run can be read rather than guessed at. One per failed
+      # job, named for it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.name }}
           path: frontend/e2e/playwright-report
           retention-days: 7
+
+  # The one check branch protection requires for the suite above, so the number
+  # of shards can change without a change to the required list. `always()`,
+  # because a skipped job counts as passed: without it a failed shard would
+  # skip this job and the PR could merge.
+  browser:
+    name: Browser Smoke & Axe
+    needs: browser-suite
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - if: needs.browser-suite.result != 'success'
+        run: exit 1
