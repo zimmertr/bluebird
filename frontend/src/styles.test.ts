@@ -71,6 +71,7 @@ import {
   TRANSPORT_READOUT,
   TRANSPORT_READOUT_DATED,
   TRANSPORT_SPEED,
+  TRANSPORT_WELL,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
   CALENDAR_INLINE,
@@ -1145,6 +1146,12 @@ describe('shared recipes', () => {
     expect(TRANSPORT_AXIS_SWITCH.split(' ')).toEqual(expect.arrayContaining(look))
     expect(TRANSPORT_AXIS_SWITCH.split(' ')).toEqual(expect.arrayContaining(['h-7', 'touch:h-8', 'flex-shrink-0']))
     expect(TRANSPORT_AXIS_SWITCH).toContain(['whitespace', 'nowrap'].join('-'))
+  })
+
+  it("stands the phone's slider at the play button's height, in the sliders' well", () => {
+    const heights = (role: string) => role.split(' ').filter((c) => /^(touch:)?h-/.test(c))
+    expect(heights(TRANSPORT_WELL)).toEqual(heights(TRANSPORT_PLAY))
+    expect(TRANSPORT_WELL).toContain(SLIDER.well)
   })
 
   // The readout keeps the widest hour's width, so the slider holds still as it

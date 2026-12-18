@@ -4476,6 +4476,12 @@ export const TRANSPORT_READOUT = `${TRANSPORT_READOUT_BOX} min-w-[67px]`
 export const TRANSPORT_READOUT_DATED = `${TRANSPORT_READOUT_BOX} min-w-[88px]`
 
 /**
+ * The slider a phone's player writes its hour inside (record 0463): the
+ * sliders' well, at the play button's height beside it.
+ */
+export const TRANSPORT_WELL = `relative h-7 touch:h-8 min-w-0 flex-1 overflow-hidden ${SLIDER.well}`
+
+/**
  * The player's play button: a 28px square on a fine pointer and a finger's
  * 32 on touch (`TAP`, record 0223), square on both. `TAP.action` would give
  * it 44px of width under a finger and draw it as a bar.

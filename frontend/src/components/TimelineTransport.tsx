@@ -12,6 +12,7 @@ import {
   TRANSPORT_READOUT,
   TRANSPORT_READOUT_DATED,
   TRANSPORT_SPEED,
+  TRANSPORT_WELL,
   TYPE_DESK,
 } from '../styles'
 import { IconPlay } from './icons'
@@ -173,7 +174,7 @@ export default function TimelineTransport({
         // sliders write their levels: the line twice, on the well and in the
         // fill's ink, the top copy clipped to the fill. Beside it the hour
         // left 23px of slider on a 360px phone (record 0463).
-        <div className={`relative min-w-0 flex-1 overflow-hidden h-7 touch:h-8 ${SLIDER.well}`}>
+        <div className={TRANSPORT_WELL}>
           <div aria-hidden="true" className={`absolute inset-0 ${TEXT.control}`}>
             {hour}
           </div>
