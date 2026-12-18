@@ -15,8 +15,8 @@
  * its row live, and the layer draws to its edge, which is honest. The outlines
  * for the three snapshot layers are the server's, published by
  * `/api/capabilities` as the same geometries that ride each layer's own
- * response (`useCapabilities.ts`); the three raster and plume layers carry a
- * measured extent each in their own pure module. A missing outline (an older
+ * response (`useCapabilities.ts`); the raster, plume and avalanche layers carry
+ * a measured extent each in their own pure module. A missing outline (an older
  * server, or the moment before the fetch answers) keeps every row live, which
  * is what the menu did before.
  *
@@ -24,6 +24,7 @@
  * source's `bounds` and the overlay fetches already take.
  */
 import type { MultiPolygon, Position } from 'geojson'
+import { AVALANCHE_EXTENTS } from './avalanche'
 import { pointInRing } from './fireProximity'
 import { RADAR_EXTENTS } from './radar'
 import { SMOKE_EXTENT } from './smoke'
@@ -38,7 +39,7 @@ export interface LayerCoverage {
 }
 
 /** The Layers rows whose data has an edge, by the keys the menu uses. */
-export type BoundedLayer = 'closedareas' | 'closedtrails' | 'fires' | 'radar' | 'smoke' | 'snow'
+export type BoundedLayer = 'closedareas' | 'closedtrails' | 'fires' | 'radar' | 'smoke' | 'snow' | 'avalanche'
 
 /** What MapLibre's `getBounds()` answers, without naming its class. */
 export interface ViewBounds {
@@ -158,6 +159,7 @@ export function layersOutOfView(view: ViewBounds, coverage: LayerCoverage): Read
   if (!boxesMeetAny(boxes, RADAR_EXTENTS)) out.add('radar')
   if (!boxesMeetAny(boxes, [SMOKE_EXTENT])) out.add('smoke')
   if (!boxesMeetAny(boxes, [SNOW_BOUNDS])) out.add('snow')
+  if (!boxesMeetAny(boxes, AVALANCHE_EXTENTS)) out.add('avalanche')
   return out.size === 0 ? NONE : out
 }
 

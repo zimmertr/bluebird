@@ -1,4 +1,5 @@
 import PageShell, { Section } from './PageShell'
+import { AvalancheTerms } from './AvalancheNotice'
 import ContactBody from './ContactBody'
 import DataSourceList from './DataSourceList'
 import SafetyNotice from './SafetyNotice'
@@ -87,6 +88,10 @@ export default function TermsPage() {
         <p className={PROSE.body}>
           <SafetyNotice />
         </p>
+        <h3 className={`${PROSE.heading} mt-3 mb-1`}>Avalanche danger is not safety advice</h3>
+        <div className="space-y-3">
+          <AvalancheTerms className={PROSE.body} />
+        </div>
       </Section>
 
       <Section id="data" heading="Data licenses">
@@ -102,7 +107,7 @@ export default function TermsPage() {
         <ContactBody />
       </Section>
 
-      <p className={`${PROSE.note} mt-6`}>Last updated 1 October 2026.</p>
+      <p className={`${PROSE.note} mt-6`}>Last updated 18 December 2026.</p>
     </PageShell>
   )
 }

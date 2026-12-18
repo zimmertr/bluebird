@@ -2,6 +2,7 @@ import { createContext, memo, useContext, useEffect, useId, useState } from 'rea
 import type { MouseEvent, ReactNode } from 'react'
 import type { DestinationResult } from '../types'
 import {
+  AVALANCHE_KEY,
   CLOSURE_KEY,
   ELEVATION_COL,
   MODEL_KEY,
@@ -24,6 +25,8 @@ import {
   type FireWarning,
 } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
+import { avalancheCellText, forecastLinkLabel } from '../utils/avalanche'
+import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import type { ChartBox } from '../hooks/useChartBox'
 import { destinationUrl } from '../utils/destinationUrl'
 import { useUsStates } from '../hooks/useUsStates'
@@ -250,6 +253,8 @@ interface CellContext {
   closureStatus: ClosureProximityStatus
   closureWarning?: ClosureWarning
   closureUncovered: boolean
+  avalancheStatus: FireProximityStatus
+  avalancheRating?: AvalancheRating
   // The row's elevation lookup is still out (#673).
   heightPending: boolean
   // Centres the map on the row: the name button's fly-to.
@@ -365,6 +370,34 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
   return <td className={`${TABLE.cell} whitespace-nowrap ${FIGURES}`}>{sized(ctx.widths, colKey, body)}</td>
 }
 
+// The Avalanche danger column (#1062): the level of the zone the place stands
+// in, linked to that zone's own forecast, because the rating alone is not what
+// a trip is planned on. `N/A` covers every row without one (outside the zones,
+// not rated now, or a window the forecast does not reach) and a failed fetch,
+// which the Analyze button's messages name.
+function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
+  const frame = useContext(FireFrame)
+  const rating = ctx.avalancheRating
+  const text = avalancheCellText(rating?.level ?? null)
+  let body: ReactNode = text
+  if (frame !== null && checkRunning(ctx.avalancheStatus)) {
+    body = <span className={TEXT.caption}>{frame}</span>
+  } else if (rating?.zone.url) {
+    body = (
+      <a
+        href={rating.zone.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${text}. ${forecastLinkLabel(rating.zone)}. Opens in a new tab.`}
+        className={LINK_QUIET}
+      >
+        {text}
+      </a>
+    )
+  }
+  return <td className={`${TABLE.cell} whitespace-nowrap`}>{sized(ctx.widths, colKey, body)}</td>
+}
+
 // One body cell of a ranked row: every column after the rank, the name, Model
 // Wildfire and Closure columns included.
 function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: CellContext }) {
@@ -379,6 +412,7 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}`
   if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
   if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
+  if (col.key === AVALANCHE_KEY) return <AvalancheTd colKey={key} ctx={ctx} />
   // A row whose elevation is still being looked up has a forecast, but its
   // elevation and the numbers read at that elevation are not yet what the
   // lookup will make them (#673), so those cells tick the flag columns' dots
@@ -536,6 +570,8 @@ interface RowProps {
   closureStatus: ClosureProximityStatus
   closureWarning?: ClosureWarning
   closureUncovered: boolean
+  avalancheStatus: FireProximityStatus
+  avalancheRating?: AvalancheRating
   heightPending: boolean
   // Absent when the table has no chart column.
   chartBox?: ChartBox
@@ -562,6 +598,8 @@ function ResultsTableRow({
   closureStatus,
   closureWarning,
   closureUncovered,
+  avalancheStatus,
+  avalancheRating,
   heightPending,
   chartBox,
   charted,
@@ -584,6 +622,8 @@ function ResultsTableRow({
     closureStatus,
     closureWarning,
     closureUncovered,
+    avalancheStatus,
+    avalancheRating,
     heightPending,
     onCenter: () => onFocusResult?.(row),
     rowId,

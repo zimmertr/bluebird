@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { AnalyzedView } from './analyzeTypes'
 import type { ForecastModelOption } from './useCapabilities'
+import type { AvalancheRatings } from './useAvalancheRatings'
 import type { ClosureProximity } from './useClosureProximity'
 import type { FireProximity } from './useFireProximity'
 import type { ComparedModel } from './useModelCompare'
@@ -22,6 +23,7 @@ import type { WeatherResult } from '../utils/openMeteo'
 import { geoKey } from '../utils/points'
 import { compareValues, isRankingOrder } from '../utils/sortResults'
 import {
+  AVALANCHE_KEY,
   CLOSURE_KEY,
   FLAG_COLS,
   MODEL_KEY,
@@ -35,6 +37,7 @@ import {
   moveGroup,
   visibleColumns,
   withModelColumn,
+  withAvalancheColumn,
   withScoreColumn,
   SCORE_KEY,
 } from '../utils/tableColumns'
@@ -90,6 +93,8 @@ export interface TableViewInputs {
   fire: FireProximity
   /** The closure check (`useClosureProximity`), which sorts and fills the Closure column. */
   closure: ClosureProximity
+  /** The zones' danger ratings (`useAvalancheRatings`), which stand, sort and fill the Avalanche danger column. */
+  avalanche: AvalancheRatings
 }
 
 /**
@@ -122,6 +127,7 @@ export function useTableView({
   shared,
   fire,
   closure,
+  avalanche,
 }: TableViewInputs) {
   // Whether the report's rows carry a score (record 0359), which stands the
   // Score column after the name. The tutorial's demonstration carries none.
@@ -311,6 +317,10 @@ export function useTableView({
   // whichever way it runs (#698).
   const fireWarnings = fire.warnings
   const closureWarnings = closure.warnings
+  // The Avalanche danger column sorts by the level's number, so Considerable
+  // stands over Moderate rather than under it, and a row with no rating is null
+  // and last.
+  const avalancheRatings = avalanche.ratings
   // Each row stamped with its place in the RANKING before a header sort moves
   // it, so the # column and the file's Rank name the same destination the
   // marker and its popup do (the maintainer, 2026-10-01, #579; record 0070).
@@ -335,17 +345,19 @@ export function useTableView({
           ? (fireWarnings.get(geoKey(r.latitude, r.longitude))?.miles ?? null)
           : detailSort.key === CLOSURE_KEY
             ? (closureWarnings.get(geoKey(r.latitude, r.longitude))?.name ?? null)
-            : detailSort.key === MODEL_KEY
-              ? ((r as ModelRow).modelLabel ?? null)
-              : detailSort.key === 'elevation_ft'
-                // The column sorts by the number it shows: the terrain height
-                // stands in for a place with none recorded (decision 0116).
-                ? (r.elevation_ft ?? r.terrain_ft ?? null)
-                : r[detailSort.key]
+            : detailSort.key === AVALANCHE_KEY
+              ? (avalancheRatings.get(geoKey(r.latitude, r.longitude))?.level ?? null)
+              : detailSort.key === MODEL_KEY
+                ? ((r as ModelRow).modelLabel ?? null)
+                : detailSort.key === 'elevation_ft'
+                  // The column sorts by the number it shows: the terrain height
+                  // stands in for a place with none recorded (decision 0116).
+                  ? (r.elevation_ft ?? r.terrain_ft ?? null)
+                  : r[detailSort.key]
     const base: DestinationResult[] = comparedTableRows ?? rankedRows
     if (rankingOrder) return base
     return [...base].sort((a, b) => compareValues(value(a), value(b), detailSort.dir))
-  }, [rankedRows, comparedTableRows, detailSort, rankingOrder, fireWarnings, closureWarnings])
+  }, [rankedRows, comparedTableRows, detailSort, rankingOrder, fireWarnings, closureWarnings, avalancheRatings])
 
   // Columns displayed in the table (filtered by visibility). The wildfire
   // column and then the Closure column come last, each shown by default and
@@ -361,14 +373,16 @@ export function useTableView({
   // phone's first view has room for one value, and a file should read the same
   // from either device. Record: 0239.
   const rankedFirst = !isDesktop
+  const avalancheOn = avalanche.on
   const tableColumns = useMemo(() => {
     const cols = visibleColumns(pointSample, rankedBy, effectiveVisibleKeys, rankedFirst)
     const flags = FLAG_COLS.filter((c) => effectiveVisibleKeys.has(c.key as string))
-    return withScoreColumn(
-      applyColumnOrder(withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? rankedBy : null), columnOrder),
-      scored,
+    const ordered = applyColumnOrder(
+      withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? rankedBy : null),
+      columnOrder,
     )
-  }, [pointSample, rankedBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst, scored])
+    return withAvalancheColumn(withScoreColumn(ordered, scored), avalancheOn)
+  }, [pointSample, rankedBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst, scored, avalancheOn])
 
   // Every column there is, in the reader's order: what the Columns picker
   // lists, and the list a move is made within.

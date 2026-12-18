@@ -102,6 +102,7 @@ export interface ShareableState {
   showTrailClosures: boolean
   showRadar: boolean
   showSmoke: boolean
+  showAvalanche: boolean
   showSnow: boolean
   showCloud: boolean
   showGrid: boolean
@@ -218,6 +219,7 @@ export function encodeState(
     state.showTrailClosures ||
     state.showRadar ||
     state.showSmoke ||
+    state.showAvalanche ||
     state.showSnow ||
     state.showCloud ||
     state.showGrid ||

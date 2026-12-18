@@ -127,6 +127,12 @@ export const DATA_SOURCES: readonly DataSource[] = [
     provides: 'Smoke plumes traced from satellite imagery, for the optional smoke overlay.',
   },
   {
+    name: 'avalanche.org',
+    href: 'https://avalanche.org',
+    provides:
+      'Avalanche danger ratings from the avalanche centers of the United States, for the optional avalanche danger layer and its column.',
+  },
+  {
     name: 'Iowa Environmental Mesonet',
     href: 'https://mesonet.agron.iastate.edu/ogc/',
     provides: 'NEXRAD radar mosaic tiles for the optional rain radar overlay.',

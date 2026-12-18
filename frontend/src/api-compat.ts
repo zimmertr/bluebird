@@ -426,6 +426,7 @@ type Unmirrored =
   // against. The exceptions are the fire and closure coverage members,
   // asserted above.
   | 'SmokeCollection'
+  | 'AvalancheCollection'
   // Build identity, for humans and for the release probe. Nothing in the SPA
   // fetches it.
   | 'VersionResponse'

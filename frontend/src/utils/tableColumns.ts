@@ -13,6 +13,7 @@ import {
   SCORE_NOUN,
   windowAggregate,
 } from '../metrics'
+import { AVALANCHE_LABEL } from './avalanche'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 import { cloudDeckMark } from './cloudDeckMark'
 import { grouped } from './numbers'
@@ -39,7 +40,7 @@ import { BEST_WINDOW } from './score/bestWindow'
  * statement and the one the screen already makes with its mark.
  */
 export type ColDef = {
-  key: keyof DestinationResult | typeof WILDFIRE_KEY | typeof CLOSURE_KEY | typeof MODEL_KEY
+  key: keyof DestinationResult | typeof WILDFIRE_KEY | typeof CLOSURE_KEY | typeof AVALANCHE_KEY | typeof MODEL_KEY
   label: string
   format?: (v: NonNullable<unknown>) => string
   csv?: (v: NonNullable<unknown>) => string
@@ -83,6 +84,28 @@ export const WILDFIRE_COL: ColDef = { key: WILDFIRE_KEY, label: 'Wildfire (mi)' 
  */
 export const CLOSURE_KEY = 'closure'
 export const CLOSURE_COL: ColDef = { key: CLOSURE_KEY, label: 'Closure' }
+
+/**
+ * The avalanche danger column (#1062): the rating of the zone a destination
+ * stands in. Virtual like the two above, its value living in
+ * `useAvalancheRatings`. Unlike them it stands only while the Avalanche danger
+ * layer is on, because no rating reaches the screen before the reader has
+ * agreed to the layer's notice. So it is not one of `FLAG_COLS`: the Columns
+ * picker never offers it, the layer's switch being its switch, and the CSV
+ * never carries it, because a rating is good for about a day and a file is
+ * read for longer than that with nothing to take it down.
+ */
+export const AVALANCHE_KEY = 'avalanche'
+export const AVALANCHE_COL: ColDef = { key: AVALANCHE_KEY, label: AVALANCHE_LABEL }
+
+/**
+ * The columns with the avalanche danger last, while its layer is on. Appended
+ * after the reader's order, as the score is inserted after it, so a stored
+ * order never has to know a column that comes and goes with a layer.
+ */
+export function withAvalancheColumn(cols: readonly ColDef[], on: boolean): ColDef[] {
+  return on ? [...cols, AVALANCHE_COL] : [...cols]
+}
 
 /**
  * The score (record 0359), a whole number from 0 to 100. Not in `COLUMNS`,
@@ -387,7 +410,7 @@ export const COLUMNS: ColDef[] = [
   { key: 'wind_max_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.maximum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
 ]
 
-// Every key a header click can sort on: the table's columns, the three
+// Every key a header click can sort on: the table's columns, the four
 // virtual ones and the # header's. A link's `tsort` is checked against it, so
 // a hand-edited key the table has no header for is dropped rather than sorting
 // by nothing.
@@ -395,6 +418,7 @@ const SORT_KEYS: ReadonlySet<string> = new Set([
   ...COLUMNS.map((c) => c.key),
   WILDFIRE_KEY,
   CLOSURE_KEY,
+  AVALANCHE_KEY,
   MODEL_KEY,
   RANK_KEY,
 ])

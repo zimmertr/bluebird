@@ -35,6 +35,7 @@ import { createGroundReadings } from './groundReadings'
 import { serveHeldTiles } from './heldTileProtocol'
 import { mountLandmarks, type LandmarkLayer } from './landmarks'
 import { mountMapPopups } from './mapPopups'
+import { mountAvalanche, type AvalancheOverlay } from './overlays/avalanche'
 import { mountClosures, type ClosureOverlay } from './overlays/closures'
 import { mountFireActivity, type FireActivityOverlay } from './overlays/fireActivity'
 import { mountForecastGrid, type ForecastGridOverlay } from './overlays/forecastGrid'
@@ -55,6 +56,7 @@ export interface MapFeatures {
   grid: ForecastGridOverlay
   landmarks: LandmarkLayer
   smoke: SmokeOverlay
+  avalanche: AvalancheOverlay
   wildfires: WildfireOverlay
   areaClosures: ClosureOverlay
   trailClosures: ClosureOverlay
@@ -125,6 +127,7 @@ export function mountFeatures(
   const cloud = mountCloudSea(map, () => terrain.demTiles())
   const grid = mountForecastGrid(map)
   const smoke = mountSmoke(map, { popups: mapPopups, onFailing: failing('smoke') })
+  const avalanche = mountAvalanche(map, { popups: mapPopups, onFailing: failing('avalanche') })
   const wildfires = mountWildfires(map, { popups: mapPopups, onFailing: failing('wildfires') })
   const areaClosures = mountClosures(map, 'area', { popups: mapPopups, onFailing: failing('area-closures') })
   const trailClosures = mountClosures(map, 'trail', { popups: mapPopups, onFailing: failing('trail-closures') })
@@ -174,6 +177,7 @@ export function mountFeatures(
     grid,
     landmarks,
     smoke,
+    avalanche,
     wildfires,
     areaClosures,
     trailClosures,

@@ -69,14 +69,15 @@ export default function PrivacyPage() {
             to everyone; each count is deleted within an hour of your last request.
           </li>
           <li>
-            <span className={PROSE.strong}>On your device</span>, Bluebird Forecast saves seven
+            <span className={PROSE.strong}>On your device</span>, Bluebird Forecast saves eight
             things and sends none of them anywhere. Your browser's local storage keeps whether you
             dismissed the welcome dialog, whether you chose the light or dark theme, which
             coordinate lists you starred, and how you laid out the results and the map: which views are open, which
             columns show and in what order, how the chart's panels are arranged, whether the
             forecast player shows, how faded each base map is, and whether the map's legend and
             each section of the controls are folded, and the last list of forecast models and limits the server sent, so a visit
-            when it cannot be reached still offers them.
+            when it cannot be reached still offers them. It also keeps when you agreed to the
+            avalanche danger notice, so you are asked again after 30 days.
             Session storage, which ends when you close the
             tab, keeps the forecasts fetched in the last 15 minutes so a reload does not fetch them
             again, and the version of the app that last reloaded itself after an update. So that
@@ -119,7 +120,7 @@ export default function PrivacyPage() {
         <ContactBody />
       </Section>
 
-      <p className={`${PROSE.note} mt-6`}>Last updated 25 November 2026.</p>
+      <p className={`${PROSE.note} mt-6`}>Last updated 18 December 2026.</p>
     </PageShell>
   )
 }

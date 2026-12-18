@@ -164,7 +164,7 @@ function rowKey(label: string): string {
  * whatever follows it becomes markup, so the link cannot leave it to every
  * caller to remember (#621). `inner` is markup the caller has already built.
  */
-function popupLink(href: string, inner: string, extra = ''): string {
+export function popupLink(href: string, inner: string, extra = ''): string {
   return `<a data-popup-link href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:inherit;${extra}">${inner}</a>`
 }
 

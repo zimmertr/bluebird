@@ -37,6 +37,7 @@ const COLOR_OWNERS = [
   'src/map/terrain.ts',
   'src/utils/wildfires.ts',
   'src/utils/smoke.ts',
+  'src/utils/avalanche.ts',
   'src/utils/closures.ts',
   'src/utils/snowDepth.ts',
   'src/utils/radar.ts',

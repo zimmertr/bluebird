@@ -2,8 +2,8 @@
 // opens with, which columns the table carries, in which order, how a desk
 // arranges the chart's panels, whether the forecast player shows, how faded
 // each base map draws, whether a desk's legend is folded, which sections of a
-// desk's controls are open, which tab a phone's controls were last on, whether the welcome modal has been seen, and which
-// theme it reads in.
+// desk's controls are open, which tab a phone's controls were last on, whether the welcome modal has been seen, whether
+// the avalanche notice was agreed to, and which theme it reads in.
 //
 // One module rather than the six inline reads App.tsx used to carry, because
 // every one of them re-parsed the same stored object behind its own try/catch
@@ -52,6 +52,19 @@ export const STARRED_LISTS_KEY = 'bluebird_forecast_starred_lists'
  * is the one that owns local storage.
  */
 export const CAPABILITIES_KEY = 'bluebird_forecast_capabilities'
+
+/** The agreement to the Avalanche danger layer's notice (#1062), and when it was given. */
+export const AVALANCHE_AGREED_KEY = 'bluebird_forecast_avalanche_agreed'
+
+/**
+ * Which wording of the notice was agreed to. Raise it with any change to what
+ * `AvalancheTerms` says, and every browser is asked again, because nobody has
+ * agreed to words they were never shown.
+ */
+export const AVALANCHE_TERMS = 1
+
+/** How long an agreement stands (TJ, 2026-12-18): a season is too long to remember a warning for. */
+export const AVALANCHE_AGREEMENT_MS = 30 * 24 * 60 * 60 * 1000
 
 /** The two themes the app paints in (#706). */
 export type Theme = 'dark' | 'light'
@@ -302,6 +315,35 @@ export function setWelcomed(): void {
     localStorage.setItem(WELCOME_KEY, '1')
   } catch {
     // As above: a storage that refuses only costs the reader a second welcome.
+  }
+}
+
+/**
+ * Whether an agreement given at `agreedAt` still stands. One dated after now
+ * does not: a clock set back would otherwise hold it for years.
+ */
+export function avalancheAgreementHolds(agreedAt: number | null, nowMs: number): boolean {
+  return agreedAt !== null && agreedAt <= nowMs && nowMs - agreedAt < AVALANCHE_AGREEMENT_MS
+}
+
+/** When this browser agreed to the notice as it reads now, or null where it must be asked. */
+export function readAvalancheAgreement(nowMs: number): number | null {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(AVALANCHE_AGREED_KEY) ?? 'null')
+    if (typeof stored !== 'object' || stored === null) return null
+    const { terms, at } = stored as { terms?: unknown; at?: unknown }
+    return terms === AVALANCHE_TERMS && isFiniteNumber(at) && avalancheAgreementHolds(at, nowMs) ? at : null
+  } catch {
+    return null
+  }
+}
+
+/** Record the agreement and the wording it was given to. */
+export function writeAvalancheAgreement(nowMs: number): void {
+  try {
+    localStorage.setItem(AVALANCHE_AGREED_KEY, JSON.stringify({ terms: AVALANCHE_TERMS, at: nowMs }))
+  } catch {
+    // A storage that refuses keeps the agreement for this visit only.
   }
 }
 

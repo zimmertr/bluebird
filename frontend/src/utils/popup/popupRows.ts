@@ -1,7 +1,7 @@
 import { DestinationResult, SortBy } from '../../types'
 import { AGGREGATE, FAMILY_KEYS, MetricFamily, aggregateToken, familyOf, metricLabel, windowAggregate } from '../../metrics'
 import { cellTint } from '../results/resultsCells'
-import { BEST_WINDOW_KEY, CLOSURE_KEY, ColDef, ELEVATION_COL, LEAD_KEYS, MODEL_KEY, SCORE_KEY, WILDFIRE_KEY } from '../tableColumns'
+import { AVALANCHE_KEY, BEST_WINDOW_KEY, CLOSURE_KEY, ColDef, ELEVATION_COL, LEAD_KEYS, MODEL_KEY, SCORE_KEY, WILDFIRE_KEY } from '../tableColumns'
 import { ModelRow } from '../model/modelCompare'
 import { extremeHourMs, windyUrl } from '../windy'
 import { NO_VALUE_MARK, isUnavailableKey, unavailableCellText } from '../unavailableCell'
@@ -180,6 +180,7 @@ export function popupGroups(
       key === ELEVATION_COL.key ||
       key === WILDFIRE_KEY ||
       key === CLOSURE_KEY ||
+      key === AVALANCHE_KEY ||
       key === MODEL_KEY ||
       // The score and its best window belong to no metric family (records
       // 0359 and 0367), and the card's grid is the families; the card's own

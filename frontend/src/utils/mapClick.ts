@@ -29,8 +29,9 @@
  * or site, then a fire perimeter, then the closed ground around it, then a
  * smoke plume. A fire
  * outranks the closure drawn around it because the perimeter is the smaller
- * shape and the hazard itself, and smoke is the last of the shapes because a
- * plume routinely covers states.
+ * shape and the hazard itself, and smoke comes after both because a plume
+ * routinely covers states. An avalanche zone is the last of the shapes: the
+ * zones tile whole ranges, so under one of them there is always ground.
  *
  * The rain radar and the snow depth come after every shape (#737). They are
  * pictures rather than features, so nothing is under the cursor until they
@@ -50,6 +51,7 @@ export const MAP_TARGETS = [
   'fire',
   'closure-area',
   'smoke',
+  'avalanche',
   'radar',
   'snow',
 ] as const
@@ -57,7 +59,7 @@ export type MapTarget = (typeof MAP_TARGETS)[number]
 
 /**
  * The targets a card reads at its point rather than finds under the cursor
- * (#832): the five hazard layers from the features they hold, and the two
+ * (#832): the six hazard layers from the features they hold, and the two
  * pictures from their tiles, which `map/mapPopups.ts` also asks for the
  * cursor over bare map. In rank order, which is the order their sections
  * stand on a card.
@@ -68,6 +70,7 @@ export const POINT_TARGETS: readonly MapTarget[] = [
   'fire',
   'closure-area',
   'smoke',
+  'avalanche',
   'radar',
   'snow',
 ]

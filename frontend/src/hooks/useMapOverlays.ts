@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { OPACITY_LAYERS, type OpacityLayer, DEFAULT_LAYER_OPACITY, clampOpacity } from '../utils/layerOpacity'
 import type { ShareableState } from '../utils/urlState'
-import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
+import {
+  type ViewPrefs,
+  avalancheAgreementHolds,
+  readAvalancheAgreement,
+  writeAvalancheAgreement,
+  writeViewPrefs,
+} from '../utils/viewPrefs'
 
 /**
  * The map's overlay switches (#121, #246, #446, #550, #799), the forecast
@@ -39,6 +45,28 @@ export function useMapOverlays(
   // national GeoJSON from the pod.
   const [showRadar, setShowRadar] = useState(() => restored?.showRadar ?? false)
   const [showSmoke, setShowSmoke] = useState(() => restored?.showSmoke ?? false)
+  // The avalanche danger ratings (#1062), the one layer with a notice in front
+  // of it. `avalancheWanted` is the switch as it was asked for, by a press or
+  // by a link, and the layer is on only once this browser has agreed, so a
+  // link cannot carry the agreement and nothing is drawn while the notice is
+  // up. The agreement is held here as well as in storage, so a browser that
+  // refuses storage is asked once a load rather than on every press.
+  const [avalancheWanted, setAvalancheWanted] = useState(() => restored?.showAvalanche ?? false)
+  const [avalancheAgreedAt, setAvalancheAgreedAt] = useState(() => readAvalancheAgreement(Date.now()))
+  const avalancheAgreed = avalancheAgreedAt !== null
+  const showAvalanche = avalancheWanted && avalancheAgreed
+  const setShowAvalanche = useCallback((on: boolean) => {
+    // Checked at the press as well as at the load, since a page can stay open
+    // for longer than an agreement lasts.
+    if (on) setAvalancheAgreedAt((at) => (avalancheAgreementHolds(at, Date.now()) ? at : null))
+    setAvalancheWanted(on)
+  }, [])
+  const agreeToAvalanche = useCallback(() => {
+    const now = Date.now()
+    writeAvalancheAgreement(now)
+    setAvalancheAgreedAt(now)
+  }, [])
+  const declineAvalanche = useCallback(() => setAvalancheWanted(false), [])
   // The snow analysis (#446). NOAA renders each tile on request, so like the
   // radar it is the browser that fetches them, and like the radar it draws
   // nothing the ranking ever reads.
@@ -114,6 +142,12 @@ export function useMapOverlays(
     setShowRadar,
     showSmoke,
     setShowSmoke,
+    showAvalanche,
+    setShowAvalanche,
+    avalancheWanted,
+    avalancheAsking: avalancheWanted && !avalancheAgreed,
+    agreeToAvalanche,
+    declineAvalanche,
     showSnow,
     setShowSnow,
     showCloud,

@@ -1,6 +1,7 @@
 import { LINK } from '../styles'
+import { AVALANCHE_ORG, AVALANCHE_ORG_HREF } from '../utils/avalanche'
 
-// The one sentence the lawyers asked for: people plan real backcountry trips
+// The sentences the lawyers asked for: people plan real backcountry trips
 // with this data, so the app itself must say it is not a safety tool, because
 // the README saying so isn't user-visible.
 //
@@ -14,8 +15,9 @@ import { LINK } from '../styles'
 export default function SafetyNotice() {
   return (
     <>
-      Bluebird Forecast is a planning aid, not a safety tool. Forecasts are automated estimates.
-      Verify conditions with official sources such as{' '}
+      Bluebird Forecast is not a safety tool. Do not use it to make safety decisions. Forecasts and
+      avalanche ratings are automated copies and estimates, and can be wrong. Check official sources
+      such as{' '}
       <a
         href="https://www.weather.gov"
         target="_blank"
@@ -24,7 +26,11 @@ export default function SafetyNotice() {
       >
         weather.gov
       </a>{' '}
-      before committing to backcountry travel.
+      and{' '}
+      <a href={AVALANCHE_ORG_HREF} target="_blank" rel="noopener noreferrer" className={LINK}>
+        {AVALANCHE_ORG}
+      </a>{' '}
+      before every trip.
     </>
   )
 }

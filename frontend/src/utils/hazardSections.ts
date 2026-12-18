@@ -2,7 +2,8 @@
  * What each hazard layer says at a point, as a section of the place's card
  * (#832, TJ 2026-11-03): the active wildfire within ten miles, the satellite
  * hotspot within ten, the smoke plume over the point, the area closure it
- * stands in, and the closed trail within a mile.
+ * stands in, the closed trail within a mile, and the avalanche danger of the
+ * forecast zone around it (#1062).
  *
  * Each layer used to open a card of its own when its shape was clicked, so a
  * click on a hotspot said nothing about the rain under it, and a destination
@@ -33,6 +34,17 @@
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import {
+  AVALANCHE_LABEL,
+  AVALANCHE_ORG,
+  AVALANCHE_ORG_HREF,
+  type AvalancheZones,
+  DANGER_NAMES,
+  NO_RATING,
+  forecastLinkLabel,
+  levelAt,
+  zoneAt,
+} from './avalanche'
+import {
   CLOSURE_LINK_LABEL,
   CLOSURE_SECTION_LABELS,
   type ClosureKind,
@@ -46,7 +58,7 @@ import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_SOURCE, HOTSPOT_TITLE, hotspotRows } fro
 import { FIRE_WARN_MILES, featureCenter, nearestPoint, type NearestPoint } from './fireProximity'
 import { isFiniteNumber } from './numbers'
 import type { MapPoint, PointSection } from './pointReadout'
-import { escapeHtml, row, updatedAt } from './popup/popupChrome'
+import { escapeHtml, popupLink, row, updatedAt } from './popup/popupChrome'
 import { HMS_SOURCE, SMOKE_DENSITIES, SMOKE_ROW_LABEL, type SmokeProps, densityOf, observedSpan } from './smoke'
 import { compassPoint } from './slopeAngle'
 import {
@@ -220,6 +232,39 @@ export function closureSectionAt(closures: FeatureCollection, kind: ClosureKind,
     // stated, an open end as "closed forever" or a missing start as "closed
     // since always".
     ...(from !== null && to !== null && { when: escapeHtml(`${from} to ${to}`) }),
+  }
+}
+
+/**
+ * The avalanche section (#1062): the level of the zone the point stands in,
+ * which zone that is, how long the rating holds, and whose forecast it came
+ * from. A rating says nothing a reader can act on alone, so the center's own
+ * forecast is two presses away in the same card: the glyph beside the level
+ * and the center's name both open it, and the source in the fine print opens
+ * avalanche.org. A zone with no rating now, one that has ended included, says
+ * so rather than leaving the section off, because "no rating" and "not a
+ * forecast zone" are different answers; it is not a warning, having no danger
+ * to warn of.
+ */
+export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: number): PointSection | null {
+  const props = zoneAt(zones, at.lat, at.lng)?.properties
+  if (!props) return null
+  const level = levelAt(props, nowMs)
+  const until = level === null ? null : updatedAt(props.valid_until)
+  const issued = updatedAt(props.valid_from)
+  return {
+    kind: 'avalanche',
+    layer: escapeHtml(AVALANCHE_LABEL),
+    ...(level !== null && { warning: true }),
+    title: escapeHtml(level === null ? NO_RATING : DANGER_NAMES[level]),
+    ...(props.url !== null && { link: { href: props.url, label: forecastLinkLabel(props) } }),
+    source: popupLink(AVALANCHE_ORG_HREF, escapeHtml(AVALANCHE_ORG)),
+    rows: [
+      props.zone ? row('Zone', escapeHtml(props.zone)) : null,
+      until !== null ? row('Valid until', escapeHtml(until)) : null,
+      props.center ? row('Forecast', escapeHtml(props.center), props.url) : null,
+    ].filter((r): r is string => r !== null),
+    ...(issued !== null && { when: escapeHtml(issued) }),
   }
 }
 

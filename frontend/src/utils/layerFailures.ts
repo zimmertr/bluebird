@@ -1,3 +1,4 @@
+import { AVALANCHE_DATA_UNAVAILABLE } from './avalanche'
 import { CLOSURE_DATA_UNAVAILABLE } from './closures'
 import { FIRE_ACTIVITY_DATA_UNAVAILABLE } from './fireActivity'
 import { LANDMARKS_UNAVAILABLE } from './landmarks'
@@ -15,7 +16,14 @@ import { WILDFIRE_DATA_UNAVAILABLE } from './wildfires'
  * (`map/overlays/recovery.ts`). The two closure layers are one line: they
  * share a sentence and a feed.
  */
-export type FailingLayer = 'wildfires' | 'area-closures' | 'trail-closures' | 'fire-activity' | 'smoke' | 'landmarks'
+export type FailingLayer =
+  | 'wildfires'
+  | 'area-closures'
+  | 'trail-closures'
+  | 'fire-activity'
+  | 'smoke'
+  | 'avalanche'
+  | 'landmarks'
 
 /** No layer failing: one frozen set, so a quiet map hands every reader the same value. */
 export const NO_FAILING_LAYERS: ReadonlySet<FailingLayer> = new Set()
@@ -41,6 +49,7 @@ export const LAYER_FAILURES: readonly { key: string; layers: readonly FailingLay
   { key: 'layer:wildfires', layers: ['wildfires'], text: WILDFIRE_DATA_UNAVAILABLE },
   { key: 'layer:fire-activity', layers: ['fire-activity'], text: FIRE_ACTIVITY_DATA_UNAVAILABLE },
   { key: 'layer:smoke', layers: ['smoke'], text: SMOKE_DATA_UNAVAILABLE },
+  { key: 'layer:avalanche', layers: ['avalanche'], text: AVALANCHE_DATA_UNAVAILABLE },
   { key: 'layer:closures', layers: ['area-closures', 'trail-closures'], text: CLOSURE_DATA_UNAVAILABLE },
   { key: 'layer:landmarks', layers: ['landmarks'], text: LANDMARKS_UNAVAILABLE },
 ]
