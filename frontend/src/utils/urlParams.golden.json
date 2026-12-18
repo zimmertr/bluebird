@@ -49,7 +49,9 @@
       "minSnowDepthIn": 12,
       "maxSnowDepthIn": 120,
       "minScore": 55,
-      "maxScore": 98
+      "maxScore": 98,
+      "minElevationFt": 6000,
+      "maxElevationFt": 12500
     },
     "areas": [
       {
@@ -156,7 +158,9 @@
       "minSnowDepthIn": null,
       "maxSnowDepthIn": null,
       "minScore": null,
-      "maxScore": null
+      "maxScore": null,
+      "minElevationFt": null,
+      "maxElevationFt": null
     }
   },
   "dateless": {
@@ -239,7 +243,9 @@
           "minSnowDepthIn": null,
           "maxSnowDepthIn": null,
           "minScore": null,
-          "maxScore": null
+          "maxScore": null,
+          "minElevationFt": null,
+          "maxElevationFt": null
         }
       }
     },
@@ -455,7 +461,9 @@
           "minSnowDepthIn": null,
           "maxSnowDepthIn": null,
           "minScore": null,
-          "maxScore": null
+          "maxScore": null,
+          "minElevationFt": null,
+          "maxElevationFt": null
         }
       }
     },

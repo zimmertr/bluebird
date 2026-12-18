@@ -37,6 +37,7 @@ import {
   withModelColumn,
   withScoreColumn,
   SCORE_KEY,
+  shownElevationFt,
 } from '../utils/tableColumns'
 import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
 
@@ -340,7 +341,7 @@ export function useTableView({
               : detailSort.key === 'elevation_ft'
                 // The column sorts by the number it shows: the terrain height
                 // stands in for a place with none recorded (decision 0116).
-                ? (r.elevation_ft ?? r.terrain_ft ?? null)
+                ? shownElevationFt(r)
                 : r[detailSort.key]
     const base: DestinationResult[] = comparedTableRows ?? rankedRows
     if (rankingOrder) return base
