@@ -316,9 +316,14 @@ describe('the Avalanche danger cell', () => {
 
   // Outside the rating's link, because the mark is a link of its own in a table.
   it('marks a rating that ends inside the window, beside its link', () => {
-    only({ avalancheRating: { level: 2, zone: avalancheZone(), endsEarly: true } })
+    only({ avalancheRating: { level: 2, zone: avalancheZone(), outsideWindow: true } })
     expect(cell().textContent).toBe('2Moderate‡')
     expect(screen.getByRole('link', { name: /^Moderate\./ }).textContent).toBe('2Moderate')
+  })
+
+  it('marks no rating the same way where the window misses the one in effect', () => {
+    only({ avalancheRating: { level: null, zone: avalancheZone(), outsideWindow: true } })
+    expect(cell().textContent).toBe('No rating‡')
   })
 
   it('reads N/A for a place in no zone, never a level', () => {

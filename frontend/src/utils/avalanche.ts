@@ -187,14 +187,15 @@ export function levelForWindow(
 }
 
 /**
- * The mark on a rating that ends before the forecast window does, and the one
- * line under the table it points at (the maintainer, 2026-12-18). The table's
+ * The mark on a rating that ends before the forecast window does, and on `No
+ * rating` where one is in effect and the window misses it, with the one line
+ * under the table both point at (the maintainer, 2026-12-18). The table's
  * own idiom for a number that covers less than the window, the Model cell's
  * `*`; a third sign because a row can carry all three. The line names no time,
  * because zones end at different ones and each card gives its own.
  */
-export const RATING_ENDS_MARK = '‡'
-export const RATING_ENDS_NOTE = `${RATING_ENDS_MARK} Avalanche ratings are based on current data, not your forecast window.`
+export const RATING_WINDOW_MARK = '‡'
+export const RATING_WINDOW_NOTE = `${RATING_WINDOW_MARK} Avalanche ratings are based on current data, not your forecast window.`
 
 /**
  * Whether a level wears the app's warning mark, in the table and on a card

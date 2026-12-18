@@ -303,7 +303,8 @@ forecast:
   colour and its name. `No rating` means a center covers the place but has no
   rating for your forecast window, and `N/A` means no center covers it. A rating
   lasts about a day, so one that ends before your window does carries a `‡`, and
-  a line under the table explains it. Its card gives the time it ends. The column
+  so does `No rating` when your window misses the rating in effect. A line under
+  the table explains it, and the card gives the time a rating ends. The column
   goes when you switch the layer off, and the CSV never carries it.
 
 The ⚠️ stands beside a rating from Considerable up, in the table and on a card.

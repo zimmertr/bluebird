@@ -59,7 +59,7 @@ describe('useAvalancheRatings', () => {
     })
     await settle()
     expect(result.current.status).toBe('ready')
-    expect([...result.current.ratings]).toEqual([[AT, { level: 3, zone: avalancheZone(), endsEarly: true }]])
+    expect([...result.current.ratings]).toEqual([[AT, { level: 3, zone: avalancheZone(), outsideWindow: true }]])
     rerender({ on: false })
     expect(result.current.ratings.size).toBe(0)
   })
@@ -71,18 +71,26 @@ describe('useAvalancheRatings', () => {
     // The zone is kept, so its row can say it has no rating and link to it.
     expect([result.current.status, [...result.current.ratings]]).toEqual([
       'ready',
-      [[AT, { level: null, zone: avalancheZone() }]],
+      [[AT, { level: null, zone: avalancheZone(), outsideWindow: true }]],
     ])
   })
 
-  it('says a rating ends early only where the window outlasts it', async () => {
+  // The window is not why, so the footnote about it would be wrong.
+  it('marks no zone whose center has no rating out', async () => {
+    fetchMock.mockReturnValue(Promise.resolve(fakeResponse(body({ danger_level: null }))))
+    const { result } = renderHook(() => useAvalancheRatings(FIELD, 1, true, WINDOW))
+    await settle()
+    expect([...result.current.ratings]).toEqual([[AT, { level: null, zone: avalancheZone({ danger_level: null }) }]])
+  })
+
+  it('marks a rating only where the window outlasts it', async () => {
     const { result, rerender } = renderHook(({ endMs }) => useAvalancheRatings(FIELD, 1, true, { startMs: FROM, endMs }), {
       initialProps: { endMs: UNTIL },
     })
     await settle()
-    expect(result.current.ratings.get(AT)?.endsEarly).toBeUndefined()
+    expect(result.current.ratings.get(AT)?.outsideWindow).toBeUndefined()
     rerender({ endMs: UNTIL + 1 })
-    expect(result.current.ratings.get(AT)?.endsEarly).toBe(true)
+    expect(result.current.ratings.get(AT)?.outsideWindow).toBe(true)
   })
 
   it('takes an ended rating down and asks for the next one', async () => {

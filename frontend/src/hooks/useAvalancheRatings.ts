@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { type AvalancheProps, askAgainInMs, fetchAvalanche, levelForWindow, type DangerLevel, zoneAt } from '../utils/avalanche'
+import { type AvalancheProps, askAgainInMs, fetchAvalanche, levelAt, levelForWindow, type DangerLevel, zoneAt } from '../utils/avalanche'
 import type { FireProximityStatus } from '../utils/fireProximity'
 import { geoKey } from '../utils/points'
 import { type ProximityLookup, useProximityCheck } from './useProximityCheck'
@@ -9,8 +9,12 @@ export interface AvalancheRating {
   /** Null where the zone has no rating for the window. */
   level: DangerLevel | null
   zone: AvalancheProps
-  /** Set where the rating ends inside the window, which its cell marks. */
-  endsEarly?: true
+  /**
+   * Set where the rating in effect leaves some of the window uncovered, or all
+   * of it, which the cell marks. A zone with no rating out is never marked: its
+   * window is not why.
+   */
+  outsideWindow?: true
 }
 
 export interface AvalancheRatings {
@@ -78,8 +82,8 @@ export function useAvalancheRatings(
       const now = Date.now()
       for (const [key, zone] of zones) {
         const level = levelForWindow(zone, { startMs, endMs }, now)
-        const endsEarly = level !== null && endMs > zone.valid_until!
-        ratings.set(key, { level, zone, ...(endsEarly && { endsEarly }) })
+        const outsideWindow = levelAt(zone, now) !== null && (level === null || endMs > zone.valid_until!)
+        ratings.set(key, { level, zone, ...(outsideWindow && { outsideWindow }) })
       }
     }
     // Off is answered rather than idle: the table's clock ticks for an idle

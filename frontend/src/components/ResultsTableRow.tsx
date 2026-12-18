@@ -25,7 +25,7 @@ import {
   type FireWarning,
 } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
-import { avalancheCellText, dangerSwatch, forecastLinkLabel, RATING_ENDS_MARK } from '../utils/avalanche'
+import { avalancheCellText, dangerSwatch, forecastLinkLabel, RATING_WINDOW_MARK } from '../utils/avalanche'
 import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import type { ChartBox } from '../hooks/useChartBox'
 import { destinationUrl } from '../utils/destinationUrl'
@@ -414,7 +414,7 @@ function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
     )
   }
   // The mark stands after the link rather than in it, being a link of its own.
-  const marked = rating?.endsEarly && !checkRunning(ctx.avalancheStatus)
+  const marked = rating?.outsideWindow && !checkRunning(ctx.avalancheStatus)
   return (
     <td className={`${TABLE.cell} whitespace-nowrap`}>
       {sized(
@@ -423,7 +423,7 @@ function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
         marked ? (
           <>
             {body}
-            <FootnoteMark glyph={RATING_ENDS_MARK} target="avalanche" />
+            <FootnoteMark glyph={RATING_WINDOW_MARK} target="avalanche" />
           </>
         ) : (
           body
