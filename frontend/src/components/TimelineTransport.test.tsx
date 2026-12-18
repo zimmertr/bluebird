@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import TimelineTransport from './TimelineTransport'
 import { render } from '../testSupport/render'
+import { TRANSPORT_READOUT, TRANSPORT_READOUT_DATED } from '../styles'
 
 type Props = ComponentProps<typeof TimelineTransport>
 
@@ -22,13 +23,10 @@ function props(over: Partial<Props> = {}): Props {
     speed: 1,
     onSpeedChange: () => {},
     readout: 'Tue 14:00',
-    scale: [
-      { label: 'Mon', at: 0 },
-      { label: 'Tue', at: 0.5 },
-      { label: 'Wed', at: 1 },
-    ],
+    readoutDated: false,
     forecastLabel: 'Forecast',
     liftPx: 0,
+    desk: true,
     ...over,
   }
 }
@@ -40,6 +38,23 @@ describe('TimelineTransport', () => {
     const { container } = render(<TimelineTransport {...props()} />)
     expect(container.querySelectorAll('[data-map-overlay]')).toHaveLength(1)
     expect(container.firstElementChild?.hasAttribute('data-map-overlay')).toBe(true)
+  })
+
+  // The gap under it is a phone's scale and (i), which a desk keeps in its
+  // corner (#1079).
+  it('stands on the map\'s inset at a desk, and over the scale on a phone', () => {
+    const { container, rerender } = render(<TimelineTransport {...props()} />)
+    const bar = container.firstElementChild as HTMLElement
+    expect(bar.style.bottom).toBe('12px')
+    rerender(<TimelineTransport {...props({ desk: false, liftPx: 100 })} />)
+    expect(bar.style.bottom).toBe('148px')
+  })
+
+  it('holds room for a date where the window states one', () => {
+    const { rerender } = render(<TimelineTransport {...props()} />)
+    expect(screen.getByText('Tue 14:00').className).toBe(TRANSPORT_READOUT)
+    rerender(<TimelineTransport {...props({ readout: 'Dec 23, 2 PM', readoutDated: true })} />)
+    expect(screen.getByText('Dec 23, 2 PM').className).toBe(TRANSPORT_READOUT_DATED)
   })
 
   it('plays from pause and pauses from play', async () => {
@@ -83,34 +98,26 @@ describe('TimelineTransport', () => {
 
   it('names the one axis there is instead of offering a choice', () => {
     render(<TimelineTransport {...props()} />)
-    expect(screen.queryByRole('button', { name: 'Radar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Switch to/ })).toBeNull()
     expect(screen.getByText('Forecast')).toBeTruthy()
   })
 
-  it('switches between two axes', async () => {
+  // One button, as the legend's grid style is (record 0463): it shows the
+  // axis playing and its name says what a press does. The other word stands
+  // hidden in the same cell, so the bar does not shift on a press.
+  it('names the axis playing on a button that swaps it', async () => {
     const onAxisChange = vi.fn()
-    const { user } = render(
+    const { user, rerender } = render(
       <TimelineTransport {...props({ axes: ['radar', 'forecast'], onAxisChange })} />,
     )
-    expect(screen.getByRole('button', { name: 'Forecast' }).getAttribute('aria-pressed')).toBe('true')
-    await user.click(screen.getByRole('button', { name: 'Radar' }))
+    const swap = screen.getByRole('button', { name: 'Switch to Radar' })
+    expect(within(swap).getByText('Forecast').getAttribute('aria-hidden')).toBeNull()
+    expect(within(swap).getByText('Radar').getAttribute('aria-hidden')).toBe('true')
+    expect(swap.textContent).toContain('\u21c4')
+    await user.click(swap)
     expect(onAxisChange).toHaveBeenLastCalledWith('radar')
-  })
-
-  it('draws the scale marks it is given', () => {
-    render(<TimelineTransport {...props()} />)
-    for (const mark of ['Mon', 'Tue', 'Wed']) expect(screen.getByText(mark)).toBeTruthy()
-  })
-
-  // Each mark stands where its frame is on the track rather than being spread
-  // evenly, which is what put Wed under 11 PM on a two-day window (#687).
-  it('places each mark at its own position along the track', () => {
-    render(<TimelineTransport {...props()} />)
-    expect(screen.getByText('Mon').style.marginLeft).toBe('0px')
-    // jsdom simplifies a calc, and halfway along the thumb's inset cancels out:
-    // 7px + (100% - 14px) * 0.5. markPlacement's own test pins the formula.
-    expect(screen.getByText('Tue').style.marginLeft).toBe('calc(50% + 0px)')
-    expect(screen.getByText('Tue').style.transform).toBe('translateX(-50%)')
-    expect(screen.getByText('Wed').style.transform).toBe('translateX(-100%)')
+    rerender(<TimelineTransport {...props({ axes: ['radar', 'forecast'], axis: 'radar', onAxisChange })} />)
+    await user.click(screen.getByRole('button', { name: 'Switch to Forecast' }))
+    expect(onAxisChange).toHaveBeenLastCalledWith('forecast')
   })
 })

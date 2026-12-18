@@ -1,6 +1,6 @@
 # 0439. The ranking's chart comes first, and the reader may swap it or close it
 
-- Status: Accepted; supersedes the hold in [0400](0400-the-ranked-metrics-chart-leads-and-is-held.md) (its chart still takes the first slot when the ranking changes)
+- Status: Superseded by [0461](0461-the-ranked-chart-is-held-and-metrics-rows-draw-no-chart.md), which holds the ranked chart again; it had superseded the hold in [0400](0400-the-ranked-metrics-chart-leads-and-is-held.md)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ): "You used to be able to swap around the charted metric with this, despite the fact that the data may have been ranked on another metric", then "Yes, I can close it"
 - Issues and PRs: PR #1085

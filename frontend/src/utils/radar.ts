@@ -171,7 +171,6 @@ export function radarOffsetLabel(offsetMin: number): string {
   return offsetMin === 0 ? 'Now' : `-${offsetMin} min`
 }
 
-/** The two ends of the scale under the scrubber. */
 /**
  * The legend's swatch: four stops read off NEXRAD's own reflectivity ramp
  * (green through yellow to orange), as a gradient rather than banded chips,
@@ -182,8 +181,4 @@ export function radarOffsetLabel(offsetMin: number): string {
  */
 export function radarSwatchCss(): string {
   return 'linear-gradient(90deg,#1c8a3c,#40b450,#e7c000,#eb7814)'
-}
-
-export function radarScaleEnds(): [string, string] {
-  return [`-${RADAR_OLDEST_MIN} min`, 'Now']
 }

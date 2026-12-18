@@ -9,6 +9,7 @@ import type { TableView } from '../hooks/useTableView'
 import type { PendingDestination } from '../utils/customList'
 import type { TimelineAxis } from '../utils/timeline'
 import type { ChartTour } from '../tour/useTour'
+import { rankedChartMetric } from '../utils/chart/chartData'
 import ModelCompare from './ModelCompare'
 import ResizeGrip from './ResizeGrip'
 import ResultsTable from './ResultsTable'
@@ -204,6 +205,8 @@ export default function ResultsPanels({
   // Over the tutorial's demonstration the chart draws the tour's own panels
   // (#850): temperature, and on the Panels card and the two after it the
   // three beside it, each list one identity from `useTour`.
+  // The ranking's chart, held on its panel (record 0461).
+  const rankedChart = rankedChartMetric(sortBy, byScore)
   const tourMetrics = chartTour.metrics
   const {
     tableRows,
@@ -229,14 +232,14 @@ export default function ResultsPanels({
   //
   // At a desk it is a pane of its own under the chart, held to the foot the
   // way the table is (#795): Chart to Both shuts it while the table opens, at
-  // the panes' speed, and it stands inside the room a press hands the chart
-  // (#850). In the chart's box it would take its height from the plot, and
+  // the panes' speed, and it comes out of the height Chart stands at (record
+  // 0465). In the chart's box it would take its height from the plot, and
   // every press that brought it or took it away would redraw the chart once
   // the move had ended.
   const legendStrip =
     legend.length > 0 ? (
-      // Measured at a desk (`legendRef`), whose Chart takes it out of the
-      // room a press hands the chart (#850).
+      // Measured at a desk (`legendRef`), where it counts toward the room the
+      // results slide to (record 0465).
       <div ref={legendRef} className={CHART_LEGEND.strip}>
         <div className={CHART_LEGEND.chips}>
           {legend.map(({ key, row, suffix }) => {
@@ -327,6 +330,7 @@ export default function ResultsPanels({
                         onPick={chartMetrics.pick}
                         onAdd={chartMetrics.add}
                         onRemove={chartMetrics.remove}
+                        held={tourMetrics ? undefined : rankedChart}
                         onMove={chartMetrics.move}
                         layout={tourMetrics ? null : chartMetrics.layout}
                         layoutMenuOpen={chartTour.layoutOpen}

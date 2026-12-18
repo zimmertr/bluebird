@@ -80,7 +80,7 @@
  * Re-measured at 11px: the calendar's weekday row, the player's marks and
  * the model picker's reach column (record 0131).
  */
-export const MICRO_SIZE = 'text-[11px]'
+export const MICRO_SIZE = 'text-micro'
 const MICRO = `${MICRO_SIZE} text-ink-mid`
 
 /**
@@ -105,6 +105,25 @@ const GLYPH_SIZE = 'text-[10px]'
  * as with MICRO above, a call site cannot dim it back. (#165)
  */
 const CAPTION = 'text-xs text-ink-soft'
+
+/**
+ * The desk's sizes kept on a phone (record 0459), where everything else reads
+ * a step larger (`index.css`): on the map's rows, whose controls were sized
+ * for a phone already (record 0447), on the sheet heads, whose titles stand
+ * at a tab's 14px, on the results sheet, whose table would only grow wider,
+ * and in the marker card, whose grid is that table's numbers in small. The
+ * desk's own numbers, which `styles.test.ts` holds.
+ */
+export const TYPE_DESK =
+  '[--text-xs:0.75rem] [--text-xs--line-height:1rem] [--text-sm:0.875rem] [--text-sm--line-height:1.25rem] [--text-micro:0.6875rem]'
+
+/**
+ * A phone's reading sizes handed back inside `TYPE_DESK` (record 0459): a
+ * sheet head's Done, which stands beside the tabs at their 14px rather than
+ * at the title's desk sizes.
+ */
+export const TYPE_READ =
+  'max-lg:[--text-xs:0.875rem] max-lg:[--text-xs--line-height:1.25rem] max-lg:[--text-sm:1rem] max-lg:[--text-sm--line-height:1.5rem] max-lg:[--text-micro:0.75rem]'
 
 /** The compact tier: panel, table, map chrome, chart. */
 export const TEXT = {
@@ -1997,7 +2016,8 @@ export const MAP_ROWS = {
     `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-1.5 pointer-events-none ` +
     '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
     '[--map-chip:calc((var(--map-row)_-_6px)/2)] ' +
-    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)]',
+    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)] ' +
+    TYPE_DESK,
   /**
    * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
    * new window or model never moves the field beside it. Not while the
@@ -2480,9 +2500,8 @@ export const SEGMENT = `flex ${CONTROL_W} ${RADIUS.control} overflow-hidden ${RE
  * The same segmented control sized by the box it is placed in, for a row whose
  * column is not the panel's.
  *
- * The third width a segment can have, and the three are exhaustive: `SEGMENT`
- * takes the panel's control column, `SEGMENT_FLUID` takes its own content, and
- * this one takes whatever it is given. It exists for the Metrics table's
+ * The other width a segment can have: `SEGMENT` takes the panel's control
+ * column, and this one takes whatever it is given. It exists for the Metrics table's
  * direction row (#341), where the column is two grid tracks and the gap between
  * them rather than a width this file names. `CONTROL_W` now measures the same
  * 118px, but a fixed width in a grid cell states a number the tracks already
@@ -2503,60 +2522,22 @@ export const SEGMENT_FILL = `flex w-full ${RADIUS.control} overflow-hidden ${REC
  * 4rem (64px) is a budget, not a taste. The row it sits in is the Metrics
  * grid's (#341): panel content is 327px, and a metric row spends 14px on the
  * radio, 10px on its label gap, 18px on its three gap-1.5 grid gaps, this
- * width on the dropdown and two `METRIC_BOX_W` boxes, and `METRIC_CHART`'s
- * 18px toggle, leaving the label what is left — and its longest noun,
- * `Freezing level`, is measured at text-xs in `styles.test.ts`, which pins
- * the sum. The dropdown's own floor is its content: the widest aggregate
- * word, `Total`, measures 27.54px, plus the field's 8px left padding, the
- * 24px the TRIGGER_FIELD recipe reserves for its arrow and its 2px of border
- * — 61.54px (measured in production on 2026-11-12). It was 72px, with 12px of
- * slack, until the chart toggle took 18px of the label's room (record 0290):
- * 64px leaves `Total` 2.46px and the label 3px, so neither truncates. Re-measure
- * both sums before changing this, the box width, the grid gap, the toggle, or
- * the nouns.
- */
-export const SELECT_W_AGGREGATE = 'w-[4rem]'
-
-/**
- * A Metrics row's chart toggle (record 0290): the chart glyph after the
- * metric's name, which draws that metric as a panel of the results chart or
- * takes it away. The first panel's is lit and takes no press, because the
- * chart keeps that slot for the ranking.
+ * width on the dropdown and two `METRIC_BOX_W` boxes, leaving the label what
+ * is left — and its longest noun, `Freezing level`, is measured at text-xs in
+ * `styles.test.ts`, which pins the sum. The dropdown's own floor is its
+ * content: the widest aggregate word, `Total`, measures 27.54px, plus the
+ * field's 8px left padding, the 24px the TRIGGER_FIELD recipe reserves for
+ * its arrow and its 2px of border — 61.54px (measured in production on 2026-11-12). It was 72px, with 12px of
+ * slack, until a chart toggle took 18px of the label's room (record 0290).
+ * The toggle went in record 0461 and 64px stayed: it leaves `Total` 2.46px,
+ * and the label about 21px over its longest noun. Re-measure both sums before
+ * changing this, the box width, the grid gap, or the nouns.
  *
- * - `toggle`: the box. 18px wide (a 16px glyph and 1px either side), as tall
- *   as its row, which is what the label budget beside `SELECT_W_AGGREGATE`
- *   can give it at a desk: `Freezing level` leaves 21px. 28px under a finger,
- *   where a phone's Controls sheet has 32px to spare; the WCAG 2.2 floor is
- *   24 and the row's other targets are 32 tall, not wide.
- * - `off` and `on`: `MENU_BROWSE`'s two marks, the faint glyph that lights in
- *   the accent under the pointer and the accent a drawn metric's glyph holds.
- *   The pressed glyph also fills under its line (`IconChart`'s `filled`), so
- *   the state is a shape as well as a colour, the way a starred list's star
- *   fills. On the panel the faint glyph is 3.07:1 dark and 4.32:1 light, and
- *   the accent 6.71:1 and 5.74:1 (computed from the tokens, 2026-11-12).
+ * 68px on a phone, where the word reads 14px (record 0459): `Total` is then
+ * 32.2px, and with the same 34px of padding, arrow and border it needs 66.2px,
+ * which 64px cut short on the preview of #1090.
  */
-export const METRIC_CHART = {
-  toggle:
-    `${FOCUS_RING} ${DISABLED} flex w-[18px] flex-shrink-0 cursor-pointer items-center justify-center ` +
-    `self-stretch ${RADIUS.control} touch:min-w-7 transition-colors aria-disabled:cursor-default`,
-  off: ICON_ACTION,
-  on: ACCENT.text,
-} as const
-
-/**
- * A segmented control OUTSIDE the panel's column, sized by its content.
- *
- * `SEGMENT` bakes in `CONTROL_W` because the panel's rows must line up on both
- * edges — but that width is the sidebar's, and a segment that lives elsewhere
- * inherits a straitjacket instead of an alignment. The results bar's
- * three-way mode switch shipped clipped for exactly this reason: three
- * icon-plus-label halves cannot fit in 144px, and `overflow-hidden` (needed to
- * clip the halves' corners to the radius) cut the third one off silently
- * rather than visibly. Anything segmented that does not sit in the panel's
- * control column wears this and takes the width its labels need.
- */
-const SEGMENT_FLUID_SHAPE = `inline-flex ${RADIUS.control} overflow-hidden`
-export const SEGMENT_FLUID = `${SEGMENT_FLUID_SHAPE} ${RECESSED_EDGE}`
+export const SELECT_W_AGGREGATE = 'w-[4rem] max-lg:w-[4.25rem]'
 
 /**
  * The Metrics grid (#341): the ranking and the bounds in one table, one row
@@ -2609,11 +2590,19 @@ export const METRIC_HEAD_GAP = 'pt-2'
  */
 export const METRIC_BOX_W = 'w-14'
 /**
+ * A Metrics box's inset either side of its number: 8px at a desk, 4px on a
+ * phone (record 0461). At a phone's 14px a five-digit bound such as 12000 did
+ * not fit `METRIC_BOX_W` inside 8px insets, and does inside 4. By width, like
+ * the type step it follows (record 0459), so it lives here with
+ * `SELECT_W_AGGREGATE`'s phone width.
+ */
+export const METRIC_BOX_INSET = 'px-2 max-lg:px-1'
+/**
  * One half of a segmented control: the shape, and the inset the panel's own
  * segments take.
  *
- * The two are split because the map timeline's halves need a wider inset and
- * nothing else about them differs (`TRANSPORT_AXIS_ITEM` below). Two `px-*`
+ * The two are split because the results bar's buttons take an inset of their
+ * own (`ACTION_ITEM`) and nothing else about them differs. Two `px-*`
  * utilities in one class list would resolve by stylesheet order rather than by
  * intent, so the inset is part of the recipe rather than something a call site
  * adds.
@@ -2650,7 +2639,7 @@ export const SEGMENT_DIVIDER = 'border-l border-edge'
  * built into a segment: the panel's segments press what they draw.
  *
  * A group that clipped its halves to its corners would clip that press too,
- * so `BAR_GROUP` is `SEGMENT_FLUID`'s well without the clip, and the two end
+ * so `BAR_GROUP` is a segment's well without the clip, and the two end
  * halves round their own outer corners instead: 3px, the group's 4px less its
  * 1px edge, so a lit end's fill follows the edge's curve.
  */
@@ -2990,10 +2979,10 @@ export const BOTTOM_SHEET = {
    * browser's own pan, which Chrome and Firefox on Android read at the page's
    * top as a pull to refresh (record 0291).
    */
-  head: 'flex flex-shrink-0 touch-none items-center gap-2 px-4 [&>button]:mb-1.5',
+  head: `flex flex-shrink-0 touch-none items-center gap-2 px-4 [&>button]:mb-1.5 ${TYPE_DESK}`,
   /** The sheet's name, a tab's height and type, as a page's title is (`SHEET_PAGE.back`). */
   title: 'flex h-11 items-center pb-1.5 text-sm font-bold text-ink-strong',
-  done: `${CONTROL_SIZE} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
+  done: `${CONTROL_SIZE} ${TYPE_READ} font-semibold ml-auto ${TAP.action} px-1 ${LINK_ACTION} ${FOCUS_RING}`,
   /**
    * The grip and the title row on the cards' head band (`CARD.head`), on
    * every sheet (record 0457): the Controls sheet under its tabs (record
@@ -3129,11 +3118,13 @@ export const MOTION = {
   section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
   /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
+  /** A desk's results sliding to another height as their panes open or close, on a Table, Chart or Both press (record 0465): the panes' speed, so the two keep step. */
+  room: 'transition-[height] duration-300 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
   progress: 'transition-all duration-300 ease-out motion-reduce:transition-none',
 } as const
 
-/** The duration `MOTION.slide` and `MOTION.pane` share, in milliseconds. */
+/** The duration `MOTION.slide`, `MOTION.pane` and `MOTION.room` share, in milliseconds. */
 export const PANEL_MS = 300
 
 /**
@@ -3307,8 +3298,8 @@ export const RESULTS_PANE = {
  * The chart-only legend: one chip per charted line, under the plot in Chart
  * alone. At a desk it is a results pane of its own between the chart's and
  * the table's, held to the foot like the table, so Chart to Both shuts it
- * while the table opens (#795), and it stands inside the room a press hands
- * the chart, measured, so the results keep their height (#850). On a phone
+ * while the table opens (#795), measured, and comes out of the height
+ * Chart alone stands at, which opens with room for its tallest (record 0465). On a phone
  * it stands in the chart's box, where panes change at once.
  *
  * Two rows of 26px chips and the 6px gap between them, 58px, then it
@@ -3318,6 +3309,13 @@ export const CHART_LEGEND = {
   strip: 'flex-shrink-0 border-t border-frame bg-page/50 px-3 py-1.5',
   chips: `${SCROLL_BARS} flex max-h-[58px] flex-wrap gap-1.5 overflow-y-auto`,
 } as const
+
+/**
+ * The tallest that strip stands, in pixels, for script: a desk's Table and
+ * Chart alone open at a panel's height plus this (record 0465).
+ * `styles.test.ts` adds it up from the classes above.
+ */
+export const CHART_LEGEND_MAX_PX = 71
 
 /**
  * What holds one size while a desk's layout moves (#714; record 0202,
@@ -4257,11 +4255,20 @@ export const CALENDAR_FIELD = {
 } as const
 
 /**
+ * The look of a button that names the state in force and swaps it on a press
+ * (`SwapButton`): the legend's grid style and the player's axis (record 0463).
+ * Each adds its own box.
+ */
+const SWAP_BUTTON =
+  `inline-flex items-center ${RADIUS.control} bg-accent/15 hover:bg-accent/20 ` +
+  `${ACCENT.text} font-semibold cursor-pointer ${FOCUS_RING}`
+
+/**
  * The grid's style named in its legend line, as the button that switches it
  * (the maintainer, 2026-10-30): the word and a swap mark in the accent's ink
  * on a faint wash of the accent, matching the pitch beside it, which wears
- * the accent's ink too. The one control in the legend, and the one place the
- * app draws a button this way: it must add no height to the line, so it has
+ * the accent's ink too. The one control in the legend, in
+ * the look the player's axis shares (`SWAP_BUTTON`): it must add no height to the line, so it has
  * no edge and only a pixel of padding over and under the 12px word.
  *
  * The ink on the wash, on the legend card (`bg-floating`), measured
@@ -4270,20 +4277,18 @@ export const CALENDAR_FIELD = {
  * to 4.47. The wash stands only 1.16 to 1.29 off the card, which 1.4.11
  * does not ask of it: the word names the control, as a text link's does.
  */
-export const LEGEND_GRID_STYLE =
-  `inline-flex items-center gap-0.5 px-1.5 py-px ${RADIUS.control} bg-accent/15 hover:bg-accent/20 ` +
-  `${ACCENT.text} font-semibold cursor-pointer ${FOCUS_RING}`
+export const LEGEND_GRID_STYLE = `${SWAP_BUTTON} gap-0.5 px-1.5 py-px`
 
 /**
- * The button's word held at the width of the wider name, so the button stays
- * one size as it switches between `Smooth` and `Blocks` (the maintainer,
- * 2026-10-30, #832): every name stands in one grid cell (`stack`, each
+ * A swap button's word held at the width of its widest name, so the button
+ * stays one size as it switches between `Smooth` and `Blocks` (the maintainer,
+ * 2026-10-30, #832) or `Radar` and the ranked metric (record 0463): every name stands in one grid cell (`stack`, each
  * `word` on the cell's one area), the one not shown `hidden` from sight and,
  * by `aria-hidden` at the call site, from a screen reader. The way
  * `widestName` holds a popup's changing name at one width. Centred, so the
  * narrower word sits in the middle of the room the wider one keeps.
  */
-export const LEGEND_GRID_STYLE_WORDS = {
+export const SWAP_WORDS = {
   stack: 'inline-grid text-center',
   word: '[grid-area:1/1]',
   hidden: 'invisible',
@@ -4460,65 +4465,24 @@ export const SLIDER = {
 } as const
 
 /**
- * The floor under a timeline axis half: what `Radar` takes, so the metric
- * beside it is never the narrower of the two.
- *
- * `Radar` measures 33.02px at text-xs and the half spends 12px of inset on
- * each side, so the half is 57.02px and 58px is that rounded up. The right
- * half spends one of those pixels on the divider between them, which is the
- * whole difference between the two at rest. Both halves wear the floor, so a
- * one-word metric — `AQI` is 20.14px, `Wind` 28.95px — stands as a matching
- * pair beside Radar rather than as the short half of a lopsided one (measured
- * in Chrome on macOS, 2026-09-14).
- *
- * Spelled twice on purpose. `TAP.action` carries `touch:min-w-11` for the
- * icon-only buttons that have no width of their own, Tailwind v4 resolves
- * competing utilities by stylesheet order rather than by class list, and the
- * variant's rule is the later one — so on a coarse pointer a single plain
- * `min-w` here would be overridden and the floor would drop to 44px, which is
- * under `Radar`. The value is one number in one role either way.
+ * The player's axis, named on the one button that swaps it (record 0463): the
+ * legend's swap look at the play button's height. It stood as two halves,
+ * Radar beside the ranked metric, which at `Freezing level` took 163px of a
+ * 368px bar and left a one-line bar about 9px of slider (measured 2026-12-18).
  */
-// Not exported (#687): the call site takes `TRANSPORT_AXIS_ITEM`, which
-// carries it, and `styles.test.ts` reads the floor off that role.
-const TRANSPORT_AXIS_W = 'min-w-[58px] touch:min-w-[58px]'
+export const TRANSPORT_AXIS_SWITCH = `${SWAP_BUTTON} flex-shrink-0 gap-1 h-7 touch:h-8 px-1.5 text-xs whitespace-nowrap`
+
+const TRANSPORT_READOUT_BOX = `${TEXT.control} ${FIGURES} flex-shrink-0 whitespace-nowrap text-right`
 
 /**
- * The timeline's axis halves: Radar beside the metric the report ranks by.
- *
- * The one segment whose labels this file does not choose. The right half is
- * whatever metric the report ranks by, spelled by `metrics.ts` — the longest of
- * them are "Freezing level", "Temperature" and "Precipitation" — where every
- * other segment in the app carries a word picked to fit the control. So it
- * takes one step more horizontal inset than `SEGMENT_ITEM`, and it is the one
- * half that sizes itself to the label it was handed.
- *
- * Three things follow from that, and only those three. `whitespace-nowrap`,
- * because a half whose label is a phrase wraps where a half whose label is one
- * word cannot: `Freezing level` broke over two lines and made the bar taller
- * than the strings it was carrying. `flex-none` in place of the panel half's
- * `flex-1`, because a segment of two equal halves is a segment sized to its
- * longer label twice over — the metric half has to take the width its own
- * label needs and leave Radar the width of `Radar`. And `TRANSPORT_AXIS_W`,
- * the floor that keeps a one-word metric from being the runt beside it.
- *
- * The flex value and the floor are one decision, not two. An explicit
- * `min-width` REPLACES the automatic content floor a flex item otherwise has,
- * so a floored half that could still shrink squeezed `Freezing level` to 81px
- * of a label that needs 103 and spilled it over its own insets — measured in
- * the running app, 2026-09-14. `flex-none` is what makes the floor a floor.
- *
- * The inset is the slack that keeps a long noun clear of the clip. This segment
- * is `SEGMENT_FLUID`, sized by its own content and `overflow-hidden` so the
- * halves' corners follow the radius, which means a label that fills its half to
- * the last pixel has nowhere to lose one: the longest nouns read as too wide for
- * the half they sit in (TJ, 2026-09-13). Re-measure here before shortening it,
- * and remember the widest case is a metric name rather than a string this file
- * controls.
- *
- * Everything else is `SEGMENT_ITEM`, and `styles.test.ts` asserts that, so the
- * bar cannot become a second kind of segment.
+ * The hour or the minutes under the playhead, held at the width of the widest
+ * hour, `Mon 12 PM` (66.3px at text-xs in Inter, 2026-12-18), so the slider
+ * beside it keeps one length as the bar plays.
  */
-export const TRANSPORT_AXIS_ITEM = `${segmentHalf('flex-none')} px-3 whitespace-nowrap ${TRANSPORT_AXIS_W}`
+export const TRANSPORT_READOUT = `${TRANSPORT_READOUT_BOX} min-w-[67px]`
+
+/** The same where it states a date, held at `May 23, 12 PM` (88px, measured the same way). */
+export const TRANSPORT_READOUT_DATED = `${TRANSPORT_READOUT_BOX} min-w-[88px]`
 
 /**
  * The player's play button: a 28px square on a fine pointer and a finger's

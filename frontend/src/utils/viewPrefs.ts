@@ -113,7 +113,7 @@ export interface ViewPrefs {
   controlsTab: PanelSectionId | null
   /** The arrangement picked from the chart's Panel layout menu, or null for the panel count's own (#864). */
   chartLayout: ChartLayout | null
-  /** The forecast player's switch as the reader left it, or null for the device's default (#864). */
+  /** The forecast player's switch as the reader left it, or null while they have not touched it, which is off (#864, #1079). */
   showPlayer: boolean | null
   /** The layers' opacity levels (`utils/layerOpacity.ts`), or null while every slider is where it starts (#864). */
   layerOpacity: LayerOpacity | null

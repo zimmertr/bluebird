@@ -75,6 +75,9 @@ export interface ResultsViewInputs {
   removeResult: (row: DestinationResult) => void
 }
 
+// Whether a report holds one hour, read off the hours the chart would plot.
+const isOneHour = (report: AnalyzeResponse | null) => report?.times?.length === 1
+
 /**
  * The results sheet's view: whether it shows, its layout, the comparison
  * chart, the table's shape and its file, and the table's callbacks that reach
@@ -131,13 +134,14 @@ export function useResultsView({
     showTable,
     response,
     ownResponse,
+    oneHour: isOneHour(response),
+    ownOneHour: isOneHour(ownResponse),
     analysisSeq,
     running: arriving,
     collapsedOverride,
     restView,
     fullOverride,
     tallResults,
-    chartPanels: chartMetrics.metrics.length,
   })
 
   // ── The comparison chart (#232) ───────────────────────────────────────────

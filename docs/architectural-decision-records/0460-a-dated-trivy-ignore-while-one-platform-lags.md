@@ -1,9 +1,9 @@
 # 0460. A dated `.trivyignore` entry while one platform's packages lag
 
-- Status: Accepted. Its one entry, CVE-2026-119586, came out once Alpine's aarch64 index carried the fix, and `.trivyignore` went with it
+- Status: Accepted. Its entries, CVE-2026-119586, CVE-2026-124747 and CVE-2026-38754, came out once Alpine's aarch64 index carried the fixes, and `.trivyignore` went with them
 - Date: 2026-12-17
 - Decider: the maintainer (TJ), who chose to let the finding through for a while over waiting for Alpine or dropping arm64; the file and its expiry are the author's (git is the source)
-- Issues and PRs: the failed releases of #1087, #1089 and #1085
+- Issues and PRs: the failed releases of #1087, #1089 and #1085, and of the six merges from #1088 to #1096
 - Cited in code as: record 0460, in `.trivyignore`
 - Guide: [`docs/CICD.md`](../CICD.md), The release scan
 
@@ -13,7 +13,7 @@ The release scans its own push on `linux/amd64` and `linux/arm64` and holds the 
 
 ## Decision
 
-- `.trivyignore` at the repository root lets CVE-2026-119586 through until 2027-01-15 (`exp:`), with a comment saying why.
+- `.trivyignore` at the repository root lets CVE-2026-119586 through until 2027-01-15 (`exp:`), with a comment saying why. CVE-2026-124747 and CVE-2026-38754 joined it on 2026-12-18, to the same date.
 - Trivy reads `.trivyignore` from its working directory by default. The PR gate, the release scan and the weekly rescan in yggdrasil's modules all run Trivy from a checkout of this repository and pass no ignore file of their own, so one file reaches all three, and the three still judge an image alike.
 - An entry is for a fix one platform has and another lacks, never for a finding with no fix anywhere, which `ignore-unfixed` already passes. Each one carries an `exp:` date, so a forgotten entry stops hiding the finding on its own, and it comes out as soon as the scan no longer needs it.
 
@@ -24,6 +24,7 @@ The release scans its own push on `linux/amd64` and `linux/arm64` and holds the 
 - Every node in the production cluster reported `amd64` (`kubectl get nodes`, 2026-12-17). The arm64 image serves pulls outside it.
 - The scan log shows `INPUT_TRIVYIGNORES` empty and Trivy run as `trivy image <ref>` from the workspace root, so Trivy's default ignore file applies.
 - 2026-12-17: Trivy 0.70.0 in Docker, with yggdrasil's default `trivy.yaml`, `TRIVY_PLATFORM=linux/arm64` and the release's flags, scanned `ghcr.io/zimmertr/bluebird:0.146.0`. It exited 1 on this one finding without `.trivyignore` in its working directory and 0 with it.
+- 2026-12-18: the six releases from #1088 to #1096 failed on the arm64 leg. The last, run 50390862294, found CVE-2026-124747 and CVE-2026-38754 (both High) in `busybox`, `busybox-binsh` and `ssl_client` 1.37.0-r32, and the amd64 leg passed. Alpine 3.24's x86_64 index listed 1.37.0-r35. Its aarch64 and armv7 indexes stood at 2026-12-15 in 3.22, 3.23, 3.24 and edge, while the other platforms' `main` indexes were all dated 2026-12-18. Alpine's tracker has it as [infra 10893](https://gitlab.alpinelinux.org/alpine/infra/infra/-/work_items/10893), open and without a stated cause.
 
 ## Alternatives rejected
 

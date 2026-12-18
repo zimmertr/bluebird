@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
+import { ALONE_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
 import { readViewPrefs } from '../utils/viewPrefs'
 import {
   RESULTS_BAR_PX,
@@ -9,6 +9,7 @@ import {
   fullScreenMapFloorPx,
 } from '../utils/results/resultsSheet'
 import { SHEET_SNAP_PX } from '../utils/sheetDrag'
+import { CHART_LEGEND_MAX_PX } from '../styles'
 
 // jsdom has no media queries, so the one the Both widening asks is answered
 // here: a desktop width unless a test says otherwise.
@@ -38,7 +39,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('useResultsLayout', () => {
   it('opens on Table, or on the mode a reader once pressed', () => {
     expect(renderHook(() => useResultsLayout(DESKTOP)).result.current.resultsMode).toBe('table')
-    const stored = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+    const stored = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart', response: {} }))
     expect(stored.result.current.resultsMode).toBe('chart')
   })
 
@@ -87,8 +88,16 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsMode).toBe('table')
     rerender({ ...DESKTOP, response: demo, ownResponse: null, restView: 'chart' })
     expect(result.current.resultsMode).toBe('chart')
+    // With the demonstration gone there is no report to chart (record 0464).
     rerender({ ...DESKTOP, response: null, ownResponse: null, restView: null })
+    expect(result.current.resultsMode).toBe('table')
+    // The chart the tour left open is kept for the first report, on a desk too
+    // short for that report to widen to Both.
+    setViewport(720)
+    const first = {}
+    rerender({ ...DESKTOP, response: first, ownResponse: first, analysisSeq: 1, restView: null })
     expect(result.current.resultsMode).toBe('chart')
+    setViewport(1000)
     // A reader's own report over the demonstration: the same.
     const own = {}
     const reader = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
@@ -143,7 +152,7 @@ describe('useResultsLayout', () => {
   })
 
   it('draws one panel on a phone too short for two, and gives Both back when it grows', () => {
-    setViewport(520)
+    setViewport(470)
     // A report on screen, so the pending-only hold below is not what decides.
     const { result } = renderHook(() =>
       useResultsLayout({ ...DESKTOP, isDesktop: false, modeChosen: 'both', response: {} }),
@@ -192,11 +201,11 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsMode).toBe('chart')
   })
 
-  // A phone's Chart alone rests at the sheet's full stop, because the rest
-  // stop is the table's (#696; record 0155). Table comes back at the height
-  // it had, a drag on the Chart is the reader's and wins, and the tutorial's
-  // Chart step holds the full stop whatever the reader did.
-  describe('a phone Chart at the full stop', () => {
+  // A phone's Chart and Both rest at the sheet's full stop, because the rest
+  // stop is the table's (#696; records 0155 and 0467). Table comes back at the
+  // height it had, a drag on the sheet is the reader's and wins, and the
+  // tutorial's Chart step holds the full stop whatever the reader did.
+  describe('a phone Chart and Both at the full stop', () => {
     function phone() {
       setDesktopQuery(false)
       setViewport(1000)
@@ -233,7 +242,7 @@ describe('useResultsLayout', () => {
       expect(result.current.tablePanelPx).toBe(chosen)
     })
 
-    it('lets a drag on the Chart win, until Chart is picked again', () => {
+    it('lets a drag on the Chart win, until a double press', () => {
       const { result } = phone()
       act(() => result.current.chooseResultsMode('chart'))
       const full = result.current.chartPanelPx
@@ -245,7 +254,7 @@ describe('useResultsLayout', () => {
       drag(result, 'chartGrip', -200)
       act(() => result.current.chooseResultsMode('table'))
       act(() => result.current.chooseResultsMode('chart'))
-      expect(result.current.chartPanelPx).toBe(full)
+      expect(result.current.chartPanelPx).toBe(full - 200)
     })
 
     // A drag reports its whole distance so far, so each move is measured from
@@ -264,6 +273,83 @@ describe('useResultsLayout', () => {
       for (const up of [10, 20, 30]) act(() => result.current.tableGrip.onDrag(up))
       act(() => result.current.tableGrip.onDragEnd())
       expect(result.current.tablePanelPx).toBe(table + 30)
+    })
+
+    // Both splits what the stop leaves two grips evenly, with any number of
+    // plots, pressed or saved from an earlier visit (record 0467).
+    it.each([['pressed'], ['saved']])('opens Both at the full stop, half chart and half table, %s', (how) => {
+      setDesktopQuery(false)
+      setViewport(1000)
+      const { result } = renderHook(() =>
+        useResultsLayout({ ...DESKTOP, isDesktop: false, response: {}, modeChosen: how === 'saved' ? 'both' : null }),
+      )
+      if (how === 'pressed') act(() => result.current.chooseResultsMode('both'))
+      const stop = 1000 - draggedMapFloorPx(2)
+      expect(result.current.chartPanelPx).toBe(Math.floor(stop / 2))
+      expect(result.current.chartPanelPx + result.current.tablePanelPx).toBe(stop)
+      expect(result.current.overMapRows).toBe(false)
+    })
+
+    it('gives Table and Chart back their own heights after Both', () => {
+      const { result } = phone()
+      const table = result.current.tablePanelPx
+      act(() => result.current.chooseResultsMode('chart'))
+      const chart = result.current.chartPanelPx
+      act(() => result.current.chooseResultsMode('both'))
+      drag(result, 'chartGrip', -100)
+      act(() => result.current.chooseResultsMode('table'))
+      expect(result.current.tablePanelPx).toBe(table)
+      act(() => result.current.chooseResultsMode('chart'))
+      expect(result.current.chartPanelPx).toBe(chart)
+    })
+
+    // As at a desk (TJ, 2026-12-18): what a drag left Chart and Both at is
+    // theirs through a press on another view.
+    it('keeps a drag on Chart and on Both through a press on another view', () => {
+      const { result } = phone()
+      const pair = () => [result.current.chartPanelPx, result.current.tablePanelPx]
+      act(() => result.current.chooseResultsMode('chart'))
+      drag(result, 'chartGrip', -200)
+      const alone = result.current.chartPanelPx
+      act(() => result.current.chooseResultsMode('both'))
+      const opened = pair()
+      drag(result, 'chartGrip', -150)
+      drag(result, 'tableGrip', -50)
+      const left = pair()
+      expect(left).toEqual([opened[0] - 100, opened[1] - 50])
+      for (const other of ['table', 'chart'] as const) {
+        act(() => result.current.chooseResultsMode(other))
+        if (other === 'chart') expect(result.current.chartPanelPx).toBe(alone)
+        act(() => result.current.chooseResultsMode('both'))
+        expect(pair()).toEqual(left)
+      }
+      // A double press sends it back up, with the halves it opened at.
+      act(() => result.current.chartGrip.onReset())
+      expect(pair()).toEqual(opened)
+    })
+
+    it('rests at the full stop again once let go there, on a taller screen too', () => {
+      const { result } = phone()
+      act(() => result.current.chooseResultsMode('both'))
+      drag(result, 'tableGrip', -50)
+      const pair = [result.current.chartPanelPx, result.current.tablePanelPx]
+      drag(result, 'chartGrip', -150)
+      drag(result, 'chartGrip', 160)
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual(pair)
+      act(() => {
+        setViewport(1060)
+        window.dispatchEvent(new Event('resize'))
+      })
+      expect(result.current.chartPanelPx + result.current.tablePanelPx).toBe(1060 - draggedMapFloorPx(2))
+    })
+
+    // The stop leaves 6px of map, so the camera frames for Table's rest,
+    // which is what the reader lowers the sheet to.
+    it('frames the map for the rest and not for the full stop', () => {
+      const { result } = phone()
+      const resting = result.current.cameraPadBottomPx
+      act(() => result.current.chooseResultsMode('chart'))
+      expect(result.current.cameraPadBottomPx).toBe(resting)
     })
 
     it("holds the full stop for the tutorial's Chart step, and gives the reader's drag back", () => {
@@ -300,30 +386,6 @@ describe('useResultsLayout', () => {
     const capPx = VIEWPORT - draggedMapFloorPx(1)
     const fullPx = VIEWPORT - fullScreenMapFloorPx(1)
 
-    // Two stacked charts need more than a half sheet before the table gets a
-    // row (PR 1048, task 11; record 0371), so Both lifts the sheet to full
-    // screen, and a drag back down returns to the height and the panel the
-    // reader had. One chart or none, and Both behaves as it did.
-    it('lifts Both to full screen with two charts, and a drag down returns to the table', () => {
-      const { result } = phone({ chartPanels: 2 })
-      expect(result.current.resultsMode).toBe('table')
-      const resting = result.current.tablePanelPx
-      act(() => result.current.chooseResultsMode('both'))
-      expect(result.current.resultsMode).toBe('both')
-      expect(result.current.overMapRows).toBe(true)
-      drag(result, 'chartGrip', -200)
-      expect(result.current.resultsMode).toBe('table')
-      expect(result.current.tablePanelPx).toBe(resting)
-      expect(result.current.overMapRows).toBe(false)
-    })
-
-    it('leaves Both where it stands with one chart', () => {
-      const { result } = phone({ chartPanels: 1 })
-      act(() => result.current.chooseResultsMode('both'))
-      expect(result.current.resultsMode).toBe('both')
-      expect(result.current.overMapRows).toBe(false)
-    })
-
     it('opens at rest, and goes full when let go near the top', () => {
       const { result } = phone()
       const resting = result.current.tablePanelPx
@@ -347,7 +409,7 @@ describe('useResultsLayout', () => {
       expect(result.current.sheetRaised).toBe(true)
       expect(result.current.sheetLiftPx).toBe(lift)
       const before = result.current
-      act(() => result.current.tableGrip.onDrag(capPx + 60 - resting))
+      act(() => result.current.tableGrip.onDrag(capPx + 40 - resting))
       // No render: the hook hands back the very object it did.
       expect(result.current).toBe(before)
       act(() => result.current.tableGrip.onDragEnd())
@@ -361,6 +423,8 @@ describe('useResultsLayout', () => {
     // until the finger does, and in Both the table stays where it was.
     it('leaves a chart at its height for a drag, and sizes its box per move', () => {
       const { result } = phone({ modeChosen: 'both' })
+      // Down from the full stop first, so there is room to drag up into.
+      drag(result, 'chartGrip', -200)
       const pane = document.createElement('div')
       result.current.chartPaneRef.current = pane
       const chart = result.current.chartPanelPx
@@ -427,35 +491,31 @@ describe('useResultsLayout', () => {
       expect(result.current.overMapRows).toBe(true)
     })
 
-    // The divider's double press in Both puts the table back alone (the
-    // maintainer, 2026-11-03): the chart keeps the height it had, and the
-    // sheet's top moves by the difference, out of full screen if it stood
-    // there.
-    it('resets the table alone from the divider in Both', () => {
+    // The divider's double press in Both puts the table back and the chart
+    // takes the difference, so the sheet's top stays put (record 0466).
+    it('resets the table from the divider in Both, and holds the sheet\'s top', () => {
       const { result } = phone({ modeChosen: 'both' })
       const rest = { chart: result.current.chartPanelPx, table: result.current.tablePanelPx }
-      drag(result, 'chartGrip', 100)
+      drag(result, 'chartGrip', -100)
       drag(result, 'tableGrip', -60)
-      const chart = result.current.chartPanelPx
+      const pair = result.current.chartPanelPx + result.current.tablePanelPx
       expect(result.current.tablePanelPx).not.toBe(rest.table)
       act(() => result.current.tableGrip.onReset())
       expect(result.current.tablePanelPx).toBe(rest.table)
-      expect(result.current.chartPanelPx).toBe(chart)
-      // The map grip's double press puts the chart back alone the same way,
-      // and the table keeps the height it has.
+      expect(result.current.chartPanelPx).toBe(pair - rest.table)
+      // The map grip's double press puts the sheet back at the full stop with
+      // the halves it opened at (record 0467).
       drag(result, 'tableGrip', 40)
-      const table = result.current.tablePanelPx
       act(() => result.current.chartGrip.onReset())
       expect(result.current.chartPanelPx).toBe(rest.chart)
-      expect(result.current.tablePanelPx).toBe(table)
-      drag(result, 'chartGrip', 100)
+      expect(result.current.tablePanelPx).toBe(rest.table)
       // At full screen the top cannot move, so the chart takes the
       // difference and the sheet stays full.
       drag(result, 'chartGrip', 2000)
       expect(result.current.overMapRows).toBe(true)
       const sum = result.current.chartPanelPx + result.current.tablePanelPx
       drag(result, 'tableGrip', -100)
-      expect(result.current.tablePanelPx).toBe(table - 100)
+      expect(result.current.tablePanelPx).toBe(rest.table - 100)
       act(() => result.current.tableGrip.onReset())
       expect(result.current.overMapRows).toBe(true)
       expect(result.current.tablePanelPx).toBe(rest.table)
@@ -502,17 +562,17 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx).toBe(rest)
     })
 
-    // A chart a press handed a room taller than the hold keeps that room.
+    // A chart dragged taller than the hold keeps its height.
     it('leaves a chart already taller at its height', () => {
       setViewport(1200)
       const desk = { ...DESKTOP, modeChosen: 'both' as const, response: {} }
       const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
         initialProps: desk,
       })
-      act(() => result.current.tableGrip.onDragStart())
-      act(() => result.current.tableGrip.onDrag(-200))
-      act(() => result.current.tableGrip.onDragEnd())
       act(() => result.current.chooseResultsMode('chart'))
+      act(() => result.current.chartGrip.onDragStart())
+      act(() => result.current.chartGrip.onDrag(400))
+      act(() => result.current.chartGrip.onDragEnd())
       const room = result.current.chartPanelPx
       expect(room).toBeGreaterThan(TALL_RESULTS_PX)
       rerender({ ...desk, tallResults: true })
@@ -555,9 +615,9 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
       rerender({ ...desk, restView: null, tallResults: true })
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
-      // The reader's own room, the 296 their Both stood in, less the legend.
+      // Chart's own height, its legend counted (record 0465).
       rerender({ ...desk, restView: null, tallResults: false })
-      expect(result.current.chartPanelPx).toBe(296 - 40)
+      expect(result.current.chartPanelPx).toBe(ALONE_HEIGHT_PX - 40)
       expect(readViewPrefs().modeChosen).toBeNull()
     })
   })
@@ -607,25 +667,24 @@ describe('useResultsLayout', () => {
       initialProps: desk,
     })
     act(() => result.current.chooseResultsMode('both'))
-    const room = result.current.chartPanelPx + 8 + result.current.tablePanelPx
     rerender({ ...desk, restView: 'table' })
     expect(result.current.resultsMode).toBe('table')
-    // The table takes the room Both stood in.
-    expect(result.current.tablePanelPx).toBe(room)
+    // The table at its own height, and then the chart.
+    expect(result.current.tablePanelPx).toBe(ALONE_HEIGHT_PX)
     expect(readViewPrefs().modeChosen).toBe('both')
     rerender({ ...desk, restView: 'chart' })
     expect(result.current.resultsMode).toBe('chart')
-    expect(result.current.chartPanelPx).toBe(room)
+    expect(result.current.chartPanelPx).toBe(ALONE_HEIGHT_PX)
     expect(readViewPrefs().modeChosen).toBe('both')
     rerender({ ...desk, restView: null })
     expect(result.current.resultsMode).toBe('chart')
     expect(readViewPrefs().modeChosen).toBe('both')
-    const later = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: readViewPrefs().modeChosen }))
+    const later = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: readViewPrefs().modeChosen, response: {} }))
     expect(later.result.current.resultsMode).toBe('both')
   })
 
   it('puts a dragged panel back on a double press', () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart', response: {} }))
     const opened = result.current.chartPanelPx
     act(() => result.current.chartGrip.onDragStart())
     expect(result.current.isDragging).toBe(true)
@@ -639,7 +698,7 @@ describe('useResultsLayout', () => {
 
   // A chart whose panels fall short of their floors asks for the room (#925).
   it("raises a desk's chart by what its panels ask, and never lowers it", () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart', response: {} }))
     const opened = result.current.chartPanelPx
     act(() => result.current.raiseChart(60))
     expect(result.current.chartPanelPx).toBe(opened + 60)
@@ -664,27 +723,27 @@ describe('useResultsLayout', () => {
     expect(table.result.current.chartShowing).toBe(false)
 
     setDesktopQuery(false)
-    const phone = renderHook(() => useResultsLayout({ ...DESKTOP, isDesktop: false, modeChosen: 'both' }))
+    const phone = renderHook(() => useResultsLayout({ ...DESKTOP, isDesktop: false, modeChosen: 'both', response: {} }))
     const phonePx = phone.result.current.chartPanelPx
     act(() => phone.result.current.raiseChart(60))
     expect(phone.result.current.chartPanelPx).toBe(phonePx)
 
     setDesktopQuery(true)
     const tour = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
-      initialProps: { ...DESKTOP, modeChosen: 'chart', tallResults: true },
+      initialProps: { ...DESKTOP, modeChosen: 'chart', response: {}, tallResults: true },
     })
     const heldPx = tour.result.current.chartPanelPx
     act(() => tour.result.current.raiseChart(60))
     expect(tour.result.current.chartPanelPx).toBe(heldPx)
     // And the reader's own height is the one that comes back after.
-    tour.rerender({ ...DESKTOP, modeChosen: 'chart' })
-    const fresh = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+    tour.rerender({ ...DESKTOP, modeChosen: 'chart', response: {} })
+    const fresh = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart', response: {} }))
     expect(tour.result.current.chartPanelPx).toBe(fresh.result.current.chartPanelPx)
   })
 
   // In Both the divider trades one panel for the other and keeps the sum.
   it('keeps the pair its sum when the divider moves', () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both', response: {} }))
     const sum = result.current.chartPanelPx + result.current.tablePanelPx
     act(() => result.current.tableGrip.onDragStart())
     act(() => result.current.tableGrip.onDrag(40))
@@ -693,7 +752,7 @@ describe('useResultsLayout', () => {
   })
 
   it('collapses both panels and leaves no chart showing', () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both', response: {} }))
     expect(result.current.chartShowing).toBe(true)
     act(() => result.current.toggleCollapsed())
     expect(result.current.resultsCollapsed).toBe(true)
@@ -728,34 +787,136 @@ describe('useResultsLayout', () => {
     expect(result.current.cameraPadBottomPx).toBe(0)
   })
 
-  // A phone sheet holding only rows nobody has forecast yet draws the table
-  // alone (#696): an empty chart took most of the sheet a search had opened.
+  // Results holding only rows nobody has forecast yet draw the table alone: an
+  // empty chart took most of the sheet a phone's search had opened (#696), and
+  // a desk's height from the controls card (record 0464).
   // The saved mode is left alone and comes back with the first report.
-  it('holds a pending-only phone sheet to the table, and gives the saved mode back', () => {
-    setDesktopQuery(false)
-    const phone: ResultsLayoutInputs = { ...DESKTOP, isDesktop: false, modeChosen: 'both' }
-    const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
-      initialProps: phone,
+  it.each([
+    ['a phone sheet', false, 'both' as const],
+    ["a desk's results", true, 'both' as const],
+    ["a desk's results", true, 'chart' as const],
+  ])('holds %s with only pending rows to the table, and gives the saved mode back', (_, isDesktop, modeChosen) => {
+    setDesktopQuery(isDesktop)
+    const inputs: ResultsLayoutInputs = { ...DESKTOP, isDesktop, modeChosen }
+    const { result, rerender } = renderHook((props: ResultsLayoutInputs) => useResultsLayout(props), {
+      initialProps: inputs,
     })
     expect(result.current.resultsMode).toBe('table')
     expect(result.current.chartShowing).toBe(false)
     expect(readViewPrefs().modeChosen).toBeNull()
-    rerender({ ...phone, response: {}, analysisSeq: 1 })
-    expect(result.current.resultsMode).toBe('both')
+    rerender({ ...inputs, response: {}, analysisSeq: 1 })
+    expect(result.current.resultsMode).toBe(modeChosen)
+    expect(result.current.chartShowing).toBe(true)
+  })
+
+  // What the hold is for at a desk (record 0464): the results stand no taller
+  // than the table, so the map column keeps the chart's height for the card.
+  it('leaves a desk the chart height while the hold stands', () => {
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
+    expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([0, ALONE_HEIGHT_PX])
   })
 
   // A press is the reader answering the hold, and a segment that ignores one
-  // reads as broken.
-  it('lets a press on the segment lift the hold', () => {
-    setDesktopQuery(false)
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, isDesktop: false }))
+  // reads as broken. Pressing the saved mode the hold keeps back counts too.
+  it.each([
+    ['a phone', false, null],
+    ['a phone with Both saved', false, 'both' as const],
+    ['a desk', true, null],
+    ['a desk with Both saved', true, 'both' as const],
+  ])('lets a press on the segment lift the hold on %s', (_, isDesktop, modeChosen) => {
+    setDesktopQuery(isDesktop)
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, isDesktop, modeChosen }))
+    expect(result.current.resultsMode).toBe('table')
+    act(() => result.current.chooseResultsMode('both'))
+    expect(result.current.resultsMode).toBe('both')
+  })
+
+  // A press over a report answers no hold, so clearing the report holds again.
+  it('holds again once the report is cleared', () => {
+    const report: ResultsLayoutInputs = { ...DESKTOP, response: {}, analysisSeq: 1 }
+    const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
+      initialProps: report,
+    })
     act(() => result.current.chooseResultsMode('chart'))
+    expect(result.current.resultsMode).toBe('chart')
+    rerender({ ...report, response: null })
+    expect(result.current.resultsMode).toBe('table')
+    rerender(report)
     expect(result.current.resultsMode).toBe('chart')
   })
 
-  it('never holds a desktop', () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
-    expect(result.current.resultsMode).toBe('chart')
+  describe('a report of one hour', () => {
+    const own = {}
+    const HOUR: ResultsLayoutInputs = { ...DESKTOP, response: own, oneHour: true, analysisSeq: 1 }
+    const WINDOW: ResultsLayoutInputs = { ...DESKTOP, response: {}, analysisSeq: 2 }
+    const layoutOf = (initialProps: ResultsLayoutInputs) =>
+      renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), { initialProps })
+
+    it.each([
+      ['a phone', false, 'both' as const],
+      ['a desk', true, 'both' as const],
+      ['a desk', true, 'chart' as const],
+    ])('opens on the table on %s, and gives the saved mode back with a window', (_, isDesktop, modeChosen) => {
+      setDesktopQuery(isDesktop)
+      const { result, rerender } = layoutOf({ ...HOUR, isDesktop, modeChosen })
+      expect(result.current.resultsMode).toBe('table')
+      rerender({ ...WINDOW, isDesktop, modeChosen })
+      expect(result.current.resultsMode).toBe(modeChosen)
+    })
+
+    it('widens no desk to Both, and the first window does', () => {
+      const { result, rerender } = layoutOf(DESKTOP)
+      rerender(HOUR)
+      expect(result.current.resultsMode).toBe('table')
+      rerender(WINDOW)
+      expect(result.current.resultsMode).toBe('both')
+    })
+
+    it('gives Both back at the heights it was left at', () => {
+      const { result, rerender } = layoutOf(WINDOW)
+      act(() => result.current.tableGrip.onDragStart())
+      act(() => result.current.tableGrip.onDrag(40))
+      act(() => result.current.tableGrip.onDragEnd())
+      const split = [result.current.chartPanelPx, result.current.tablePanelPx]
+      expect(split).toEqual([180, 260])
+      rerender({ ...HOUR, analysisSeq: 3 })
+      expect(result.current.resultsMode).toBe('table')
+      rerender({ ...WINDOW, response: {}, analysisSeq: 4 })
+      expect(result.current.resultsMode).toBe('both')
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual(split)
+    })
+
+    it('draws the chart for a press, through the next hour and until a window', () => {
+      const { result, rerender } = layoutOf(HOUR)
+      act(() => result.current.chooseResultsMode('both'))
+      expect(result.current.resultsMode).toBe('both')
+      rerender({ ...HOUR, response: {}, analysisSeq: 2 })
+      expect(result.current.resultsMode).toBe('both')
+      rerender({ ...WINDOW, analysisSeq: 3 })
+      expect(result.current.resultsMode).toBe('both')
+      rerender({ ...HOUR, analysisSeq: 4 })
+      expect(result.current.resultsMode).toBe('table')
+    })
+
+    // The demonstration spans days, and is not the reader's report: it
+    // neither widens their results nor forgets their press.
+    it("is the reader's own under the tutorial's demonstration", () => {
+      const demo = {}
+      const tour = { ...HOUR, response: demo, ownResponse: own, oneHour: false, ownOneHour: true }
+      const untouched = layoutOf(HOUR)
+      untouched.rerender({ ...tour, restView: 'table' })
+      expect(untouched.result.current.resultsMode).toBe('table')
+      untouched.rerender({ ...tour, restView: 'chart' })
+      expect(untouched.result.current.resultsMode).toBe('chart')
+      untouched.rerender(HOUR)
+      expect(untouched.result.current.resultsMode).toBe('table')
+
+      const pressed = layoutOf(HOUR)
+      act(() => pressed.result.current.chooseResultsMode('both'))
+      pressed.rerender({ ...tour, restView: 'chart' })
+      pressed.rerender(HOUR)
+      expect(pressed.result.current.resultsMode).toBe('chart')
+    })
   })
 
   // A searched place is framed for the sheet it is about to open (#696): the
@@ -838,7 +999,7 @@ describe('useResultsLayout', () => {
     const BAR = 85
     const bar = document.createElement('div')
     bar.getBoundingClientRect = () => ({ height: BAR }) as DOMRect
-    const { result, rerender } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
+    const { result, rerender } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both', response: {} }))
     const panels = () => result.current.chartPanelPx + result.current.tablePanelPx
     const estimated = panels()
     act(() => {
@@ -850,63 +1011,131 @@ describe('useResultsLayout', () => {
     expect(768 - BAR - 2 * 8 - panels()).toBe(dockedMapFloorPx(0) - RESULTS_BAR_PX)
   })
 
-  // A desk's press keeps the results' height (#850; the maintainer,
-  // 2026-11-04: "Yes, area keeps its height"): the mode pressed takes the
-  // room the panes stood in, Chart's legend coming out of the chart, and Both
-  // splits it back the way it last split it.
+  // Each view at a desk has a height of its own (record 0465): a press goes to
+  // the one its view was left at, the opening heights until then, and slides
+  // the results there.
   describe("a desk's press on the segment", () => {
     const desk = { ...DESKTOP, modeChosen: 'both' as const, response: {} }
-    const legendOf = (result: { current: ReturnType<typeof useResultsLayout> }, px: number) => {
-      const strip = document.createElement('div')
-      strip.getBoundingClientRect = () => ({ height: px }) as DOMRect
-      act(() => {
-        result.current.legendRef.current = strip
-      })
+    type Hook = { current: ReturnType<typeof useResultsLayout> }
+    const heights = (result: Hook) => [result.current.chartPanelPx, result.current.tablePanelPx]
+    const press = (result: Hook, mode: 'table' | 'chart' | 'both') => act(() => result.current.chooseResultsMode(mode))
+    const drag = (result: Hook, grip: 'chartGrip' | 'tableGrip', up: number) => {
+      act(() => result.current[grip].onDragStart())
+      act(() => result.current[grip].onDrag(up))
+      act(() => result.current[grip].onDragEnd())
     }
 
-    it('hands the room to the mode pressed and splits it back', () => {
+    it('opens each view at its opening height', () => {
+      const { result } = renderHook(() => useResultsLayout(desk))
+      expect(heights(result)).toEqual([220, 220])
+      press(result, 'table')
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
+      press(result, 'chart')
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX, 0])
+      press(result, 'both')
+      expect(heights(result)).toEqual([220, 220])
+    })
+
+    it('gives each view back the height it was left at, and no other view takes it', () => {
+      const { result } = renderHook(() => useResultsLayout(desk))
+      // The divider, then each view's own grip.
+      drag(result, 'tableGrip', 40)
+      expect(heights(result)).toEqual([180, 260])
+      press(result, 'table')
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
+      drag(result, 'tableGrip', 100)
+      press(result, 'chart')
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX, 0])
+      drag(result, 'chartGrip', 60)
+      press(result, 'both')
+      expect(heights(result)).toEqual([180, 260])
+      press(result, 'table')
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX + 100])
+      press(result, 'chart')
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX + 60, 0])
+      // A double press puts back the view it is on.
+      act(() => result.current.chartGrip.onReset())
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX, 0])
+      press(result, 'both')
+      expect(heights(result)).toEqual([180, 260])
+    })
+
+    // One height for the two, so a press between them moves nothing, and the
+    // chart is never drawn shorter than Both draws it, whatever its legend.
+    it.each([[0], [39], [CHART_LEGEND_MAX_PX]])('opens Table and Chart at one height with a legend of %ipx', (legendPx) => {
       const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
         initialProps: desk,
       })
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([220, 220])
-      const room = 220 + 8 + 220
-      act(() => result.current.chooseResultsMode('table'))
-      expect(result.current.tablePanelPx).toBe(room)
-      act(() => result.current.chooseResultsMode('chart'))
-      expect(result.current.chartPanelPx).toBe(room)
-      act(() => result.current.chooseResultsMode('both'))
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([220, 220])
-      // A divider drag moves the split, and Both comes back to it.
-      act(() => result.current.tableGrip.onDragStart())
-      act(() => result.current.tableGrip.onDrag(40))
-      act(() => result.current.tableGrip.onDragEnd())
-      const split = [result.current.chartPanelPx, result.current.tablePanelPx]
-      expect(split).toEqual([180, 260])
-      act(() => result.current.chooseResultsMode('chart'))
-      expect(result.current.chartPanelPx).toBe(room)
-      // Chart's legend, once laid out, comes out of the chart.
-      legendOf(result, 40)
+      press(result, 'table')
+      const tablePx = result.current.tablePanelPx
+      press(result, 'chart')
+      const strip = document.createElement('div')
+      strip.getBoundingClientRect = () => ({ height: legendPx }) as DOMRect
+      act(() => {
+        result.current.legendRef.current = strip
+      })
       rerender(desk)
-      expect(result.current.chartPanelPx).toBe(room - 40)
-      act(() => result.current.chooseResultsMode('table'))
-      expect(result.current.tablePanelPx).toBe(room)
-      act(() => result.current.chooseResultsMode('both'))
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual(split)
+      expect(result.current.chartPanelPx + legendPx).toBe(tablePx)
+      expect(result.current.chartPanelPx).toBeGreaterThanOrEqual(220)
+      // A drag moves the chart by the drag, the legend still counted.
+      const before = result.current.chartPanelPx
+      drag(result, 'chartGrip', 50)
+      expect(result.current.chartPanelPx).toBe(before + 50)
+      act(() => result.current.raiseChart(10))
+      expect(result.current.chartPanelPx).toBe(before + 60)
+      act(() => result.current.chartGrip.onReset())
+      expect(result.current.chartPanelPx).toBe(before)
     })
 
-    it('shares a room that moved in the split Both last had', () => {
+    // The divider's double press undoes its drag (TJ, 2026-12-18; record
+    // 0466), and after the map's grip has moved the results it still leaves
+    // their top where it stands.
+    it.each([[-100], [100]])("undoes a divider dragged %ipx with a double press, holding the results' height", (up) => {
       const { result } = renderHook(() => useResultsLayout(desk))
-      act(() => result.current.chooseResultsMode('table'))
-      act(() => result.current.tableGrip.onDragStart())
-      act(() => result.current.tableGrip.onDrag(-100))
-      act(() => result.current.tableGrip.onDragEnd())
-      expect(result.current.tablePanelPx).toBe(348)
-      act(() => result.current.chooseResultsMode('both'))
-      // 348 less the divider, shared 220 to 220.
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([170, 170])
+      drag(result, 'tableGrip', up)
+      expect(heights(result)).toEqual([220 - up, 220 + up])
+      act(() => result.current.tableGrip.onReset())
+      expect(heights(result)).toEqual([220, 220])
+      drag(result, 'chartGrip', 60)
+      drag(result, 'tableGrip', up)
+      act(() => result.current.tableGrip.onReset())
+      expect(heights(result)).toEqual([280, 220])
     })
 
-    it('holds the results at their height while the panes move, and only for a press', () => {
+    // Results too short for the table's own height give it what the chart's
+    // floor leaves.
+    it('stops a double press on the divider at the chart floor', () => {
+      const { result } = renderHook(() => useResultsLayout(desk))
+      drag(result, 'tableGrip', -100)
+      drag(result, 'chartGrip', -200)
+      expect(heights(result)).toEqual([120, 120])
+      act(() => result.current.tableGrip.onReset())
+      expect(heights(result)).toEqual([120, 120])
+    })
+
+    it("raises the chart of the view on screen alone", () => {
+      const { result } = renderHook(() => useResultsLayout(desk))
+      press(result, 'chart')
+      act(() => result.current.raiseChart(60))
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX + 60, 0])
+      press(result, 'both')
+      expect(heights(result)).toEqual([220, 220])
+    })
+
+    // A Current report opens on the table at its opening height (record
+    // 0464), which a press on Both grows and a press on Table gives back.
+    it('grows the table of a report of one hour to Both, and shrinks back', () => {
+      const { result } = renderHook(() =>
+        useResultsLayout({ ...DESKTOP, response: {}, oneHour: true, analysisSeq: 1 }),
+      )
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
+      press(result, 'both')
+      expect(heights(result)).toEqual([220, 220])
+      press(result, 'table')
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
+    })
+
+    it('moves the results to the height a press leaves them at, and only for a press', () => {
       vi.useFakeTimers()
       try {
         const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
@@ -924,11 +1153,22 @@ describe('useResultsLayout', () => {
         act(() => {
           result.current.sheetRef.current = sheet
         })
+        // Chart's own height is shorter than Both's 448, which the results
+        // slide to from where they stood.
         act(() => result.current.chooseResultsMode('chart'))
-        expect(result.current.roomHoldPx).toBe(492)
+        expect(sheet.style.height).toBe('492px')
+        expect(result.current.roomHoldPx).toBe(492 - 448 + ALONE_HEIGHT_PX)
+        // Its legend, measured after, comes out of the chart and moves nothing.
+        const strip = document.createElement('div')
+        strip.getBoundingClientRect = () => ({ height: 40 }) as DOMRect
+        act(() => {
+          result.current.legendRef.current = strip
+        })
+        rerender({ ...DESKTOP, response: {}, analysisSeq: 1 })
+        expect(result.current.roomHoldPx).toBe(492 - 448 + ALONE_HEIGHT_PX)
         act(() => vi.advanceTimersByTime(ROOM_HOLD_MS))
         expect(result.current.roomHoldPx).toBeNull()
-        act(() => result.current.chooseResultsMode('table'))
+        act(() => result.current.chooseResultsMode('both'))
         expect(result.current.roomHoldPx).not.toBeNull()
         // The chevron lets go at once.
         act(() => result.current.toggleCollapsed())
@@ -943,7 +1183,7 @@ describe('useResultsLayout', () => {
       act(() => result.current.toggleCollapsed())
       act(() => result.current.chooseResultsMode('table'))
       act(() => result.current.toggleCollapsed())
-      expect(result.current.tablePanelPx).toBe(220)
+      expect(result.current.tablePanelPx).toBe(ALONE_HEIGHT_PX)
     })
 
     it('leaves a phone to size its own panes', () => {

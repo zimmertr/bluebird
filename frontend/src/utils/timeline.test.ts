@@ -4,11 +4,6 @@ import {
   LAST_FRAME_DWELL_MS,
   availableAxes,
   clampIndex,
-  forecastDayLabel,
-  endMarks,
-  forecastDateLabel,
-  forecastScaleMarks,
-  markPlacement,
   forecastStampLabel,
   frameHoldMs,
   DEFAULT_SPEED,
@@ -20,6 +15,7 @@ import {
   nearestIndex,
   nextFrame,
   playerAvailable,
+  repeatsAWeekday,
   resolveAxis,
 } from './timeline'
 
@@ -168,72 +164,34 @@ describe('forecast labels', () => {
     expect(label).toMatch(/12/)
   })
 
-  it('labels a scale mark with the day alone, since the readout carries the hour', () => {
-    expect(forecastDayLabel(noon)).toMatch(/^Sat$/)
-  })
-
-  // Local constructors, so each case is a window that starts on a local
-  // midnight in whatever zone the suite runs in.
-  const hours = (startMs: number, n: number) => Array.from({ length: n }, (_, i) => startMs + i * 3_600_000)
-  const wed = new Date(2026, 9, 14, 0).getTime()
-
-  it('marks a one-day window once, at its start', () => {
-    expect(forecastScaleMarks(hours(wed, 24))).toEqual([{ label: forecastDayLabel(wed), at: 0 }])
-  })
-
-  // The bug this replaced: index floor((n-1)/2) of a 48-hour window is 11 PM on
-  // the first day, so the three marks read Wed, Wed, Thu.
-  it('marks a two-day window on its two midnights, at their true positions', () => {
-    const marks = forecastScaleMarks(hours(wed, 48))
-    expect(marks).toEqual([
-      { label: forecastDayLabel(wed), at: 0 },
-      { label: forecastDayLabel(wed + 24 * 3_600_000), at: 24 / 47 },
-    ])
-    expect(new Set(marks.map((m) => m.label)).size).toBe(2)
-  })
-
-  it('keeps three of sixteen midnights, by date since they are a week apart', () => {
-    const times = hours(wed, 16 * 24)
-    const day = (d: number) => wed + d * 24 * 3_600_000
-    expect(forecastScaleMarks(times)).toEqual([
-      { label: forecastDateLabel(day(0)), at: 0 },
-      { label: forecastDateLabel(day(7)), at: (7 * 24) / 383 },
-      { label: forecastDateLabel(day(15)), at: (15 * 24) / 383 },
-    ])
-  })
-
-  it('marks a window that starts mid-day where the next day begins', () => {
-    const start = wed + 14 * 3_600_000
-    expect(forecastScaleMarks(hours(start, 24))).toEqual([
-      { label: forecastDayLabel(start + 10 * 3_600_000), at: 10 / 23 },
-    ])
-  })
-
-  it('labels a window inside one day at its start rather than leaving the scale empty', () => {
-    const start = wed + 9 * 3_600_000
-    expect(forecastScaleMarks(hours(start, 6))).toEqual([{ label: forecastDayLabel(start), at: 0 }])
-  })
-
-  it('marks nothing on an empty grid', () => {
-    expect(forecastScaleMarks([])).toEqual([])
+  it('states the date in place of the weekday where it is asked to', () => {
+    const label = forecastStampLabel(noon, true)
+    expect(label).toMatch(/Aug 8/)
+    expect(label).toMatch(/12/)
+    expect(label).not.toMatch(/Sat/)
   })
 })
 
-describe('scale mark placement', () => {
-  it('puts the radar ends at the two ends of the track', () => {
-    expect(endMarks(['-60 min', 'Now'])).toEqual([
-      { label: '-60 min', at: 0 },
-      { label: 'Now', at: 1 },
-    ])
+describe('repeatsAWeekday', () => {
+  const at = (stamp: string) => Date.parse(stamp)
+
+  it('is false over a single week, to its last hour', () => {
+    expect(repeatsAWeekday([])).toBe(false)
+    expect(repeatsAWeekday([at('2026-08-08T12:00:00')])).toBe(false)
+    expect(repeatsAWeekday([at('2026-08-08T00:00:00'), at('2026-08-14T23:00:00')])).toBe(false)
   })
 
-  it('aligns an end mark to the track edge and centres the rest over the thumb', () => {
-    expect(markPlacement(0, 14)).toEqual({ marginLeft: '0px', transform: 'none' })
-    expect(markPlacement(1, 14)).toEqual({ marginLeft: '100%', transform: 'translateX(-100%)' })
-    expect(markPlacement(0.5, 14)).toEqual({
-      marginLeft: 'calc(7px + (100% - 14px) * 0.5)',
-      transform: 'translateX(-50%)',
-    })
+  it('is true from the first hour of the same weekday again', () => {
+    expect(repeatsAWeekday([at('2026-08-08T00:00:00'), at('2026-08-15T00:00:00')])).toBe(true)
+    // Under 168 hours, and still two Saturdays.
+    expect(repeatsAWeekday([at('2026-08-08T20:00:00'), at('2026-08-15T06:00:00')])).toBe(true)
+  })
+
+  // 2026-11-01 is 25 hours long in the suite's zone, so counting 168 hours
+  // would call the last hour of one week a second Thursday.
+  it('counts days rather than hours across a clock change', () => {
+    expect(repeatsAWeekday([at('2026-10-29T00:00:00'), at('2026-11-04T23:00:00')])).toBe(false)
+    expect(repeatsAWeekday([at('2026-10-29T00:00:00'), at('2026-11-05T00:00:00')])).toBe(true)
   })
 })
 

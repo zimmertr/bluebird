@@ -1,6 +1,6 @@
 # 0447. A phone's map buttons are 40px, and its words 14px
 
-- Status: Accepted; amends [0254](0254-map-buttons-are-the-chips-height.md) (32px is a desk's height), [0222](0222-one-card-one-close-one-type-ramp.md) (12px is a desk's chip and search type) and [0433](0433-a-phones-map-buttons-stand-over-analyze.md) (the column's buttons grow with them)
+- Status: Accepted; amends [0254](0254-map-buttons-are-the-chips-height.md) (32px is a desk's height), [0222](0222-one-card-one-close-one-type-ramp.md) (12px is a desk's chip and search type) and [0433](0433-a-phones-map-buttons-stand-over-analyze.md) (the column's buttons grow with them); amended by [0459](0459-a-phone-reads-a-step-larger.md) (a phone's reading text steps up to the map's 14px)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ), on a Pixel 10 Pro: "The mobile map interface feels a bit tiny on my Pixel 10 pro. The Analyze button feels right sized, but the rest of the buttons feel too small."
 - Issues and PRs: #1070, PR #1085

@@ -158,8 +158,6 @@ function props(over: Over = {}): Props {
     maxLimit: 1500,
     archiveDays: 365,
     aqiForecastDays: 5,
-    charted: ['precip'],
-    onChart: noop,
     ...panel,
   }
 }

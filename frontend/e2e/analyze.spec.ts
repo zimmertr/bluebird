@@ -1,6 +1,8 @@
 import { test, expect, drawRing, startRing, DESTINATION_NAMES, resultRows } from './fixtures'
 
 test('draw a ring, analyze, and see the rows and the chart', async ({ page }) => {
+  // Tall enough that a window's report would open the chart by itself.
+  await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   // The first area ticks Peaks as it is started, so nothing holds Analyze up
@@ -19,8 +21,21 @@ test('draw a ring, analyze, and see the rows and the chart', async ({ page }) =>
   await expect(rows).toHaveCount(DESTINATION_NAMES.length)
   await expect(rows.first()).toContainText(new RegExp(DESTINATION_NAMES.join('|')))
 
+  // Current is one hour, which has no line to chart, so it opens on the table
+  // alone, and a press still charts it (record 0464).
+  await expect(page.getByRole('button', { name: 'Show table only' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-tour="chart"]')).toHaveCount(0)
+  // Both opens at its own height rather than sharing the table's, 448px to
+  // Table's 291, so the results grow by the difference (record 0465).
+  const results = page.locator('[data-tour="results"]')
+  const tall = async () => Math.round((await results.boundingBox())!.height)
+  const alone = await tall()
   await page.getByRole('button', { name: 'Show both chart and table' }).click()
   await expect(page.locator('svg.recharts-surface').first()).toBeVisible()
+  await expect.poll(async () => (await tall()) - alone).toBe(157)
+  // And Table puts them back.
+  await page.getByRole('button', { name: 'Show table only' }).click()
+  await expect.poll(tall).toBe(alone)
 })
 
 // The map's labels in the app's typeface (record 0360): a marker's name and

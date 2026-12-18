@@ -827,8 +827,10 @@
  * maplibre anchors the scale bar and the attribution to the map container's
  * bottom edge, and the app stands its results on that edge: docked below the
  * map at a desk, and as a sheet the map runs on behind on a phone (#249). The
- * attribution is a licence term and cannot be covered; the scale reads against
- * the map rather than against a control. So both corners step up together,
+ * attribution is a licence term, in view wherever there is map to credit; the
+ * scale reads against the map rather than against a control. On a phone the
+ * two stop one band under the map's rows, and a sheet raised past them, which
+ * leaves no map worth either, covers them (record 0467). So both corners step up together,
  * rather than each control taking an offset of its own.
  *
  * `--map-corner-lift` is that one step, published by App on the map wrapper and

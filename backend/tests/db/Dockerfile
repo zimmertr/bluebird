@@ -9,7 +9,7 @@
 # minor, and a digest pinned before that minor reached the image carries an
 # older server the new library cannot load into (PostGIS 3.7.0+dfsg-1.pgdg13+2
 # against 18.6 failed on `heap_datum_check`, 2026-11-12).
-FROM mirror.gcr.io/library/postgres:19-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+FROM mirror.gcr.io/library/postgres:19-trixie@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --allow-change-held-packages \
         postgresql-19 postgresql-19-postgis-3 \

@@ -145,21 +145,23 @@ export function resolveResultsMode(
   return lastPanel ?? 'table'
 }
 
-// The mode a phone sheet draws while it holds only rows nobody has forecast
-// yet (#696): the table alone, whatever the reader's saved mode says. A chart
-// with no report has nothing to plot, and on a phone its empty frame took most
-// of the sheet a searched place had just opened, under a single row of dashes.
+// The mode the results draw while there is no line to chart: the table alone,
+// whatever the reader's saved mode says. That is rows nobody has forecast yet,
+// and a report of one hour, whose chart is a column of dots saying what the
+// table already does (record 0464). With no report, on a phone its empty frame took most of the
+// sheet a searched place had just opened, under a single row of dashes (#696),
+// and at a desk it took the height the controls card needs, so the card
+// scrolled while the reader was still setting the analysis up.
 //
 // Like the fit above, it leaves the preference alone, so the saved mode comes
-// back with the first report. A press made while the hold stands is the reader
+// back with the first report of more than one hour. A press made while the hold stands is the reader
 // answering it, so it wins: a segment that does nothing when pressed reads as
-// broken (the #242 review's lesson). A desktop is never held, because the
-// results are docked beside the map there and an empty chart covers nothing.
+// broken (the #242 review's lesson).
 export function heldResultsMode(
   mode: ResultsMode,
-  { pendingOnly, pressed, isDesktop }: { pendingOnly: boolean; pressed: boolean; isDesktop: boolean },
+  { noLine, pressed }: { noLine: boolean; pressed: boolean },
 ): ResultsMode {
-  return pendingOnly && !pressed && !isDesktop ? 'table' : mode
+  return noLine && !pressed ? 'table' : mode
 }
 
 // The table's drag handle when the chart is visible: a chart│table divider.
@@ -180,28 +182,13 @@ export function splitChartTable(
 
 // The room a desk's results stand in below the map's grip (#850): the chart,
 // the divider and the table in Both, the chart and its legend in Chart, the
-// table in Table. A press on the segment hands that room to the mode pressed,
-// so the results keep their height and the map does not move (the
-// maintainer, 2026-11-04: "Yes, area keeps its height").
+// table in Table. Each view has heights of its own (record 0465), so a press
+// slides the results by the difference between two of these, and the
+// tutorial's held room starts from the one on screen.
 export function deskRoomPx(
   mode: ResultsMode,
   { chart, table, legend }: { chart: number; table: number; legend: number },
   dividerPx: number,
 ): number {
   return mode === 'both' ? chart + dividerPx + table : mode === 'chart' ? chart + legend : table
-}
-
-// Both's two heights in a room handed back to it (#850): split the way Both
-// last split it, so Both to Chart and back is where the reader left it, and
-// the room less the divider shared in that ratio when the room has moved.
-// `resolvePanelHeights` applies the floors after.
-export function splitBoth(
-  roomPx: number,
-  last: { chart: number; table: number },
-  dividerPx: number,
-): { chart: number; table: number } {
-  const inner = Math.max(0, roomPx - dividerPx)
-  const sum = last.chart + last.table
-  const chart = Math.round(sum > 0 ? (inner * last.chart) / sum : inner / 2)
-  return { chart, table: inner - chart }
 }

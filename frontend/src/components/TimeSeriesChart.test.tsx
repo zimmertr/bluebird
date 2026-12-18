@@ -910,16 +910,16 @@ describe('TimeSeriesChart with more than one metric', () => {
     expect(onRemove).not.toHaveBeenCalled()
   })
 
-  // The first panel is the reader's like the rest (record 0439): its picker
-  // opens and its × takes it away.
-  it('lets the first panel be swapped and taken away', () => {
+  // The ranking's panel is held while it ranks (record 0461): its × greys and
+  // its picker takes no press, while every other panel's stays free.
+  it("holds the ranking's panel", () => {
     const onRemove = vi.fn()
-    render(<TimeSeriesChart {...props({ metrics: ['wind', 'temp'], onRemove })} />)
-    const [first] = screen.getAllByRole('button', { name: /^Remove / }) as HTMLButtonElement[]
-    expect(first.disabled).toBe(false)
-    fireEvent.click(first)
-    expect(onRemove).toHaveBeenLastCalledWith(0)
-    expect((screen.getByRole('button', { name: /^Chart metric / }) as HTMLButtonElement).disabled).toBe(false)
+    render(<TimeSeriesChart {...props({ metrics: ['wind', 'temp'], held: 'wind', onRemove })} />)
+    const [first, second] = screen.getAllByRole('button', { name: /^Remove / }) as HTMLButtonElement[]
+    expect(first.disabled).toBe(true)
+    expect(second.disabled).toBe(false)
+    fireEvent.click(second)
+    expect(onRemove).toHaveBeenLastCalledWith(1)
   })
 
   // The panels follow the row (#499; TJ 2026-10-30): every picker has a grip

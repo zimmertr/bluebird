@@ -1,6 +1,6 @@
 # 0155. A phone's Chart rests at the sheet's full stop
 
-- Status: Accepted. Amends [0154](0154-phone-readout-rises-into-the-sheet.md)
+- Status: Accepted. Amends [0154](0154-phone-readout-rises-into-the-sheet.md). Amended by [0467](0467-a-phones-chart-and-both-rise-to-the-chips.md) (Both rests at the full stop too, the stop is just under the chips, the camera keeps the lower rest, and leaving Chart no longer forgets a drag)
 - Date: 2026-10-14
 - Decider: the maintainer (TJ), on issue #696 (round 9 review of #708), 2026-10-14
 - Issues and PRs: #696, #708

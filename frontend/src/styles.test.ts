@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   ACCENT,
+  TYPE_DESK,
+  TYPE_READ,
+  DESTINATION_PHONE_CHIP,
   DESTINATION_ADD,
   DESTINATION_FIELD,
   KIND_PILL,
@@ -32,6 +35,7 @@ import {
   CHOICE_ROW,
   DAY,
   CHART_LEGEND,
+  CHART_LEGEND_MAX_PX,
   CHART_METRIC_W,
   CONTROL_W,
   FIELD,
@@ -40,8 +44,8 @@ import {
   FOCUS_RING_INSET,
   ICON,
   METRICS_GRID,
+  METRIC_BOX_INSET,
   METRIC_BOX_W,
-  METRIC_CHART,
   METRIC_HEAD_GAP,
   ICON_ACTION,
   ICON_DISMISS,
@@ -56,7 +60,6 @@ import {
   SCRUBBER,
   CONTROL_SIZE,
   SEGMENT,
-  SEGMENT_FLUID,
   SEGMENT_IDLE,
   SEGMENT_ITEM,
   DISABLED,
@@ -64,8 +67,10 @@ import {
   SELECT_W_AGGREGATE,
   SPINNER,
   STATUS,
-  TRANSPORT_AXIS_ITEM,
+  TRANSPORT_AXIS_SWITCH,
   TRANSPORT_PLAY,
+  TRANSPORT_READOUT,
+  TRANSPORT_READOUT_DATED,
   TRANSPORT_SPEED,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
@@ -97,7 +102,7 @@ import {
   MENU_BROWSE,
   MENU_GROUP,
   LEGEND_GRID_STYLE,
-  LEGEND_GRID_STYLE_WORDS,
+  SWAP_WORDS,
   LAYER_ROW,
   SHEET_ASIDE,
   MODEL_ROW,
@@ -153,7 +158,6 @@ import * as STYLES from './styles'
 import { CHEVRON_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
 import { CHART_TICK_PX } from './utils/chart/chartColors'
 import { THEME_SWITCHING_CLASS } from './hooks/useTheme'
-import { SCRUBBER_THUMB_PX } from './utils/timeline'
 import {
   CHIP_MENU_GAP_PX,
   CORNER_MARGIN_PX,
@@ -223,6 +227,7 @@ import layersPopoverSource from './components/LayersPopover.tsx?raw'
 import columnsPickerSource from './components/ColumnsPicker.tsx?raw'
 import modelsPickerSource from './components/ModelsPicker.tsx?raw'
 import mapLegendSource from './components/MapLegend.tsx?raw'
+import swapButtonSource from './components/SwapButton.tsx?raw'
 import bottomSheetSource from './components/BottomSheet.tsx?raw'
 import phoneFootSource from './components/PhoneFoot.tsx?raw'
 import mapStageSource from './components/MapStage.tsx?raw'
@@ -245,6 +250,9 @@ const mapCss: string = readFileSync(new URL('./map.css', import.meta.url), 'utf8
 // The other stylesheet with a decision in it, read the same way and for the
 // same reason.
 const indexCss: string = readFileSync(new URL('./index.css', import.meta.url), 'utf8')
+// The micro step at a desk, read off its `@theme` token: `MICRO_SIZE` is the
+// token's class rather than a number, so a phone can step it (record 0459).
+const MICRO_PX = Number(indexCss.match(/--text-micro: ([\d.]+)rem;/)![1]) * 16
 
 // The theme layer (#706; record 0158). Every colour role names a semantic
 // token (`text-ink-mid`, `bg-panel`), and `index.css` gives each one two
@@ -401,13 +409,10 @@ const metricPairPx = (): number =>
 // The building blocks `styles.ts` does not export (#687), read back off the
 // roles that compose them, so every assertion below tests what a call site is
 // actually handed.
-const RECESSED_EDGE = SEGMENT_FLUID.split(' ').filter((c) => c.startsWith('border')).join(' ')
+const RECESSED_EDGE = BAR_GROUP.split(' ').filter((c) => c.startsWith('border')).join(' ')
 const RECESSED_FILL = SEGMENT_IDLE.split(' ').find((c) => c.startsWith('bg-'))!
-const TRANSPORT_AXIS_W = (TRANSPORT_AXIS_ITEM.match(/(?:^|\s)((?:touch:)?min-w-\[\d+px\])/g) ?? [])
-  .map((c) => c.trim())
-  .join(' ')
 
-const SIZE = /\btext-(?:xs|sm|base|lg|xl|2xl|3xl)\b|\btext-\[[^\]]+\]/g
+const SIZE = /(?<!-)\btext-(?:xs|sm|base|lg|xl|2xl|3xl|micro)\b|\btext-\[[^\]]+\]/g
 
 function sizes(classes: string): string[] {
   return classes.match(SIZE) ?? []
@@ -840,16 +845,6 @@ describe('grouping and segmenting', () => {
     expect(SLIDER.well).toContain(RECESSED_EDGE)
   })
 
-  // The fluid segment is the panel segment minus the panel's width: same edge,
-  // same radius, same clipping, no CONTROL_W. The width assertion is the
-  // regression test for the results bar's mode switch, which overflow-hidden
-  // clipped to two and a half buttons when it inherited the 144px column.
-  it('sizes an out-of-panel segment by its content, not the panel column', () => {
-    expect(SEGMENT_FLUID).toContain(RECESSED_EDGE)
-    expect(SEGMENT_FLUID).toContain('overflow-hidden')
-    expect(SEGMENT_FLUID).not.toContain(CONTROL_W)
-  })
-
   // The edge separates two surfaces and owes 3:1 against BOTH (WCAG 1.4.11).
   // slate-600, which the inputs used to carry, reads 1.93:1 against the
   // slate-800 panel and 2.35:1 against the slate-900 fill; slate-500 reads
@@ -1141,71 +1136,25 @@ describe('shared recipes', () => {
   // pair of controls.
   it("builds the coverage slider's well from the same surface at the segment's corner", () => {
     expect(SLIDER.well).toBe(`${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control}`)
-    expect(SEGMENT_FLUID).toContain(RADIUS.control)
+    expect(SEGMENT_FILL).toContain(RADIUS.control)
   })
 
-  // The timeline's axis halves are the one segment whose labels the design
-  // system does not choose: the right one is the ranked metric's noun, and the
-  // longest of them read as too wide for the half at the panel's inset. One
-  // step more, the nowrap and the floor below, and only those: everything else
-  // is the same half, so the bar cannot become a second kind of segment.
-  it('gives the timeline axis halves room for a metric noun', () => {
-    expect(TRANSPORT_AXIS_ITEM).toMatch(/(^|\s)px-3(\s|$)/)
-    expect(SEGMENT_ITEM).toMatch(/(^|\s)px-1(\s|$)/)
-    const shared = TRANSPORT_AXIS_ITEM.replace('px-3', 'px-1')
-      .replace('flex-none', 'flex-1')
-      .replace(TRANSPORT_AXIS_W, '')
-      .replace(['whitespace', 'nowrap'].join('-'), '')
-      .replace(/\s+/g, ' ')
-      .trim()
-    expect(shared).toBe(SEGMENT_ITEM)
+  // The player's axis wears the legend's swap look (record 0463), at the play
+  // button's height on either pointer, and one line whatever the metric.
+  it("draws the player's axis as the legend draws its grid style", () => {
+    const look = LEGEND_GRID_STYLE.split(' ').filter((c) => !/^(gap|px|py)-/.test(c))
+    expect(TRANSPORT_AXIS_SWITCH.split(' ')).toEqual(expect.arrayContaining(look))
+    expect(TRANSPORT_AXIS_SWITCH.split(' ')).toEqual(expect.arrayContaining(['h-7', 'touch:h-8', 'flex-shrink-0']))
+    expect(TRANSPORT_AXIS_SWITCH).toContain(['whitespace', 'nowrap'].join('-'))
   })
 
-  // A metric noun is a phrase as readily as a word, and a phrase wraps: at the
-  // old recipe `Freezing level` broke over two lines and made the whole bar
-  // taller than the strings in it. The half holds one line and takes the width
-  // that line needs.
-  it('keeps an axis half on one line', () => {
-    // Spelled from parts: v4 scans this file as raw text and would compile the
-    // class for any utility quoted here.
-    expect(TRANSPORT_AXIS_ITEM).toContain(['whitespace', 'nowrap'].join('-'))
-  })
-
-  // What a half may not do is shrink under `Radar` when the metric is short,
-  // which is what sizing to the label alone would have done to `AQI`. The
-  // floor is Radar's own width, and both halves wear it, so the pair reads as
-  // one control rather than as a wide half beside a runt.
-  //
-  // The second spelling is the load-bearing one. `TAP.action` carries a
-  // `touch:` min-width for the buttons that have no width of their own, v4
-  // resolves competing utilities by stylesheet order, and the variant's rule
-  // is the later one — so a plain `min-w` alone would lose on a coarse pointer
-  // and the floor would drop to the tap target, which is under Radar.
-  // A half takes the width its own label needs: the panel's `flex-1` split the
-  // segment evenly, which is a box sized to the longer label twice over, and
-  // under the floor below it squeezed the longer label instead (an explicit
-  // min-width replaces the content floor a flex item has by default).
-  it('sizes each axis half to its own label', () => {
-    expect(TRANSPORT_AXIS_ITEM).toMatch(/(^|\s)flex-none(\s|$)/)
-    expect(SEGMENT_ITEM).toMatch(/(^|\s)flex-1(\s|$)/)
-  })
-
-  it('floors an axis half at the width Radar takes', () => {
-    // `Radar` at text-xs: 33.02px in Chrome on macOS, 2026-09-14, and 33.01px
-    // in Inter (record 0304), 2026-11-16, plus the
-    // half's two insets and the pixel the divider takes.
-    const RADAR_PX = 34
-    const floors = [...TRANSPORT_AXIS_W.matchAll(/min-w-\[(\d+)px\]/g)].map((m) => Number(m[1]))
-    const insetPx = stepPx(TRANSPORT_AXIS_ITEM, 'px')
-    const tapPx = Number(TAP.action.match(/touch:min-w-(\d+)/)![1]) * 4
-
-    expect(floors[0]).toBeGreaterThanOrEqual(RADAR_PX + 2 * insetPx)
-    // One number, under both pointers, and the coarse one still clears the tap
-    // target it is overriding.
-    expect(floors).toHaveLength(2)
-    expect(new Set(floors).size).toBe(1)
-    expect(TRANSPORT_AXIS_W).toContain(`touch:min-w-[${floors[0]}px]`)
-    expect(floors[0]).toBeGreaterThanOrEqual(tapPx)
+  // The readout keeps the widest hour's width, so the slider holds still as it
+  // plays: `Mon 12 PM` is 66.3px at text-xs in Inter, and `May 23, 12 PM`, the
+  // widest date, is 88 (2026-12-18).
+  it("holds the player's hour at one width", () => {
+    expect(Number(TRANSPORT_READOUT.match(/min-w-\[(\d+)px\]/)![1])).toBeGreaterThanOrEqual(66.3)
+    expect(Number(TRANSPORT_READOUT_DATED.match(/min-w-\[(\d+)px\]/)![1])).toBeGreaterThanOrEqual(88)
+    for (const role of [TRANSPORT_READOUT, TRANSPORT_READOUT_DATED]) expect(role).toContain('tabular-nums')
   })
 
   // The segmented control had been built twice from scratch and matched only by
@@ -1438,8 +1387,7 @@ describe('shared recipes', () => {
 
   // The metric row is the panel's widest, and the label pays for everything
   // else in it: radio (14px) + label gap (10px) + the grid's three gap-1.5
-  // gaps (18px) + the dropdown + two boxes + the chart toggle (record 0290)
-  // must leave `Freezing level` its measured width at text-xs, inside the
+  // gaps (18px) + the dropdown + two boxes must leave `Freezing level` its measured width at text-xs, inside the
   // panel's measured 327px of content.
   // The old Ranking row budgeted for "Precipitation" (72px) and shipped
   // `Freezing le…` when the longer noun arrived, so the noun is named here.
@@ -1461,13 +1409,11 @@ describe('shared recipes', () => {
     // (measured 2026-10-13; the browser's own bar was 15px).
     const SHARED_BAR_PX = 10
     expect(CONTROLS_SHEET.body).toContain('[scrollbar-gutter:stable]')
-    // The chart toggle: its own width at a desk, its touch floor on a phone.
-    const toggleDeskPx = Number(METRIC_CHART.toggle.match(/(?:^|\s)w-\[(\d+)px\]/)![1])
-    const toggleTouchPx = (Number(METRIC_CHART.toggle.match(/touch:min-w-(\d+)/)![1]) / 4) * 16
-    const labelAt = (contentPx: number, barPx: number, togglePx: number) =>
-      contentPx - barPx - 14 - 10 - 3 * gapPx - dropdownPx - 2 * boxPx - togglePx
+    // No chart button stands in the row since record 0461.
+    const labelAt = (contentPx: number, barPx: number, menuPx: number) =>
+      contentPx - barPx - 14 - 10 - 3 * gapPx - menuPx - 2 * boxPx
 
-    expect(labelAt(327, SHARED_BAR_PX, toggleDeskPx)).toBeGreaterThanOrEqual(FREEZING_LEVEL_PX)
+    expect(labelAt(327, SHARED_BAR_PX, dropdownPx)).toBeGreaterThanOrEqual(FREEZING_LEVEL_PX)
     // A phone's Controls sheet (#586): at 360x780 with touch emulated and a
     // date range picked, the Metrics grid measured 328px wide and its scroller
     // reserved nothing for a bar, because a phone draws overlay scroll bars
@@ -1475,24 +1421,21 @@ describe('shared recipes', () => {
     // budget; it is pinned so a future sheet gutter or a longer noun fails here
     // too.
     const PHONE_CONTENT_PX = 328
-    expect(labelAt(PHONE_CONTENT_PX, 0, toggleTouchPx)).toBeGreaterThanOrEqual(FREEZING_LEVEL_PX)
     // The dropdown's floor: `Total`, its widest word, 27.54px at text-xs in
     // production (Chrome on macOS, 2026-11-12) and 27.63px in Inter (record 0304), 2026-11-16,
     // beside the field's 8px left
     // padding, its arrow's reserve and its 2px of border, so it never cuts off.
     const TOTAL_PX = 27.63
     expect(dropdownPx - 8 - selectArrowPx() - 2).toBeGreaterThanOrEqual(TOTAL_PX)
-  })
-
-  // A Metrics row's chart toggle (record 0290) wears the Search by list
-  // menu's two marks, and stands on the panel rather than a card, so its
-  // glyph's 3:1 (1.4.11) is measured there, at rest and lit.
-  it('draws the chart toggle past 3:1 on the panel, at rest and lit', () => {
-    expect(METRIC_CHART.off).toBe(ICON_ACTION)
-    expect(METRIC_CHART.on).toBe(ACCENT.text)
-    expect(() => token(METRIC_CHART.toggle, 'text')).toThrow()
-    expect([ratio(dark('ink-faint'), dark('panel')), ratio(light('ink-faint'), light('panel'))]).toEqual([3.07, 4.32])
-    expect([ratio(dark('accent-ink'), dark('panel')), ratio(light('accent-ink'), light('panel'))]).toEqual([6.71, 5.74])
+    // On a phone the word reads 14px (record 0459), so the dropdown widens there.
+    const phoneDropdownPx = Number(SELECT_W_AGGREGATE.match(/max-lg:w-\[(\d+(?:\.\d+)?)rem\]/)![1]) * 16
+    expect(phoneDropdownPx - 8 - selectArrowPx() - 2).toBeGreaterThanOrEqual((TOTAL_PX * 14) / 12)
+    // A box's insets: 8px at a desk and 4px on a phone, where 12000 at 14px
+    // did not fit inside 8 (record 0461).
+    expect(METRIC_BOX_INSET).toBe('px-2 max-lg:px-1')
+    // And `Freezing level` at 14px keeps one line on a 360px phone beside it.
+    // Only Bluebird score, with its (i), takes a second line there (record 0461).
+    expect(labelAt(PHONE_CONTENT_PX, 0, phoneDropdownPx)).toBeGreaterThanOrEqual((FREEZING_LEVEL_PX * 14) / 12)
   })
 
   // The Metrics direction segment is the section's one control that is not a
@@ -1753,10 +1696,10 @@ describe('shared recipes', () => {
   // The button stays one size as it switches: every name in one cell, the
   // unshown ones invisible rather than gone, so they keep their room.
   it("holds the legend's grid style word at its widest name", () => {
-    expect(LEGEND_GRID_STYLE_WORDS.stack).toContain('inline-grid')
-    expect(LEGEND_GRID_STYLE_WORDS.word).toBe('[grid-area:1/1]')
-    expect(LEGEND_GRID_STYLE_WORDS.hidden).toBe('invisible')
-    expect(mapLegendSource).toContain('className={LEGEND_GRID_STYLE_WORDS.stack}')
+    expect(SWAP_WORDS.stack).toContain('inline-grid')
+    expect(SWAP_WORDS.word).toBe('[grid-area:1/1]')
+    expect(SWAP_WORDS.hidden).toBe('invisible')
+    expect(swapButtonSource).toContain('className={SWAP_WORDS.stack}')
   })
 
   // The floating button is the skip link's now, at the control size the map
@@ -2211,6 +2154,9 @@ describe('every role', () => {
     // `MAP_EDGE.publish` because Tailwind cannot compile an interpolated class
     // and MapLibre's credit line has no call site. Components take `TEXT.micro`.
     MICRO_SIZE: 'binds the ramp step to the custom property map.css reads',
+    // The phone's reading sizes handed back, which `MENU_BROWSE.region`
+    // composes; this file holds it to `index.css`'s phone block.
+    TYPE_READ: 'holds the reading sizes to the stylesheet that sets them',
     // The three depths a surface may stand at (#687). Every surface composes
     // its step here, and a call site takes the finished surface; this file
     // asserts the steps are the three and that each surface wears its own.
@@ -2630,9 +2576,11 @@ describe('the results table cell mark', () => {
     expect(STYLES.TABLE.mark.split(' ')).toContain('leading-0')
     // And no taller than the cell text it follows: the table sets 12px text
     // (text-xs), and the mark's glyph must fit inside that line.
-    const markPx = Number(STYLES.TABLE.mark.match(/text-\[(\d+)px\]/)![1])
+    // The results sheet keeps a desk's sizes on a phone (`TYPE_DESK`, record
+    // 0459), so the two numbers hold there too.
+    expect(sizes(STYLES.TABLE.mark)).toEqual([MICRO_SIZE])
     expect(TEXT.control.split(' ')).toContain('text-xs')
-    expect(markPx).toBeLessThan(12)
+    expect(MICRO_PX).toBeLessThan(12)
   })
 
   // The Closure cell's cap (#551). A clamp that let the text overflow would
@@ -2689,7 +2637,8 @@ describe('the map edge inset', () => {
   it('publishes the credit size from the ramp', () => {
     const published = MAP_EDGE.publish.match(/--map-credit-size:(\d+)px/)
     expect(published).not.toBeNull()
-    expect(MICRO_SIZE).toBe(`text-[${published![1]}px]`)
+    expect(MICRO_SIZE).toBe('text-micro')
+    expect(Number(published![1])).toBe(MICRO_PX)
   })
 
   // The library's top-right stack takes the map's inset through `map.css`,
@@ -4048,8 +3997,60 @@ describe('the tutorial', () => {
 
 // #687's design-system pass: one floor for text that is read, one for text
 // that is pressed, one named exception under them, and three depths.
+// A phone reads a step larger (record 0459): `index.css` raises the ramp's
+// tokens under 64rem, controls with the words beside them, and two roles spell
+// numbers as classes, `TYPE_DESK` putting the desk's back for the map's rows,
+// the sheet heads and the results sheet, `TYPE_READ` handing a head's Done the
+// phone's. Tailwind cannot build a class from a variable, so the numbers are
+// written twice, and this is where the two spellings are held to one.
+describe('the phone reading step', () => {
+  const block = indexCss.match(/@layer base \{\s*@media \(width < 64rem\) \{([\s\S]*?)\n {2}\}\n\}/)
+  const classes = (role: string, prefix = '') =>
+    Object.fromEntries(
+      [...role.matchAll(new RegExp(String.raw`(?:^|\s)${prefix}\[(--[\w-]+):([^\]]+)\]`, 'g'))].map((m) => [m[1], m[2]]),
+    )
+  const phone = () =>
+    Object.fromEntries([...block![1].match(/:root \{([^}]*)\}/)![1].matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]))
+
+  it('raises 12px to 14px, the notes to 12px and 14px to 16px, controls included', () => {
+    expect(block).not.toBeNull()
+    expect(phone()).toEqual({
+      '--text-xs': '0.875rem',
+      '--text-xs--line-height': '1.25rem',
+      '--text-sm': '1rem',
+      '--text-sm--line-height': '1.5rem',
+      '--text-micro': '0.75rem',
+    })
+    // One rule, on the root: no control is put back to a desk's sizes by tag.
+    expect(block![1]).not.toMatch(/\b(button|input|select|textarea)\b/)
+  })
+
+  it('spells the desk sizes in TYPE_DESK and the phone sizes in TYPE_READ', () => {
+    expect(classes(TYPE_DESK)).toEqual({
+      '--text-xs': '0.75rem',
+      '--text-xs--line-height': '1rem',
+      '--text-sm': '0.875rem',
+      '--text-sm--line-height': '1.25rem',
+      '--text-micro': `${MICRO_PX / 16}rem`,
+    })
+    expect(classes(TYPE_READ, 'max-lg:')).toEqual(phone())
+  })
+
+  it('keeps the map rows, the sheet heads and the results sheet at the desk sizes, and a head\'s Done at the phone\'s', () => {
+    expect(MAP_ROWS.stack).toContain(TYPE_DESK)
+    expect(BOTTOM_SHEET.head).toContain(TYPE_DESK)
+    expect(BOTTOM_SHEET.done).toContain(TYPE_READ)
+    expect(CONTROLS_SHEET.head).toBe(BOTTOM_SHEET.head)
+    // Pressed things in the Controls tabs grow with the words beside them.
+    for (const role of [KIND_PILL.pill, DESTINATION_PHONE_CHIP.chip, SLIDER.well, MENU_BROWSE.region]) {
+      expect(role).not.toContain(TYPE_DESK)
+      expect(role).not.toContain(TYPE_READ)
+    }
+  })
+})
+
 describe('the type floor', () => {
-  const px = (cls: string) => Number(cls.match(/^text-\[(\d+)px\]$/)?.[1] ?? NaN)
+  const px = (cls: string) => (cls === MICRO_SIZE ? MICRO_PX : Number(cls.match(/^text-\[(\d+)px\]$/)?.[1] ?? NaN))
   // Every class string a role carries, objects opened up.
   const recipes = Object.values(STYLES).flatMap((v) =>
     typeof v === 'string' ? [v] : Object.values(v as Record<string, unknown>).filter((x): x is string => typeof x === 'string'),
@@ -4683,13 +4684,6 @@ describe('the merged roles', () => {
     expect(Object.keys(DRAG).sort()).toEqual(['carried', 'ghost', 'grip', 'gripActive', 'insert'])
     expect(Object.keys(SLIDER).sort()).toEqual(['idle', 'overlay', 'track', 'value', 'well', 'wordmark'])
   })
-
-  // The marks under the scrubber stand over the thumb's centre, which the
-  // timeline module computes from a number this file draws as a class.
-  it('places the scale marks off the thumb this file draws', () => {
-    expect(SCRUBBER).toContain('[&::-webkit-slider-thumb]:w-3.5')
-    expect(stepPx('w-3.5', 'w')).toBe(SCRUBBER_THUMB_PX)
-  })
 })
 
 describe('the results bar buttons', () => {
@@ -4697,9 +4691,9 @@ describe('the results bar buttons', () => {
   // same well, the same half and the same idle fill, so the two read as
   // siblings and stand at one height on either pointer.
   it('reads as the sibling of the mode switch', () => {
-    // SEGMENT_FLUID's well without its clip, so the bar's press can reach
-    // past its edges (record 0223).
-    expect(BAR_GROUP).toBe(SEGMENT_FLUID.replace(' overflow-hidden', ''))
+    // A segment's well without its clip, so the bar's press can reach past
+    // its edges (record 0223).
+    expect(BAR_GROUP).toBe(SEGMENT_FILL.replace(' overflow-hidden', '').replace('flex w-full', 'inline-flex'))
     expect(ACTION_GROUP).toBe(BAR_GROUP)
     // The switch's idle fill and ink, and the one hover both take: the
     // accent label (records 0201 and 0251).
@@ -5130,7 +5124,7 @@ describe('the panel frame', () => {
     const easing = (recipe: string) => recipe.match(/(?:^|\s)(ease-[a-z-]+)(?=\s|$)/)?.[1]
     expect(PANEL_MS).toBe(300)
     expect(duration(MOTION.menu)).toBe(150)
-    for (const recipe of [MOTION.slide, MOTION.pane]) {
+    for (const recipe of [MOTION.slide, MOTION.pane, MOTION.room]) {
       expect(duration(recipe)).toBe(PANEL_MS)
       expect(easing(recipe)).toBe('ease-in-out')
     }
@@ -5138,6 +5132,7 @@ describe('the panel frame', () => {
     // a pane's height never chases the finger.
     expect(MOTION.slide).toMatch(/(^|\s)transition-transform(\s|$)/)
     expect(MOTION.pane).toMatch(/(^|\s)transition-\[grid-template-rows\](\s|$)/)
+    expect(MOTION.room).toMatch(/(^|\s)transition-\[height\](\s|$)/)
     expect(MOTION.menu).toMatch(/(^|\s)transition-\[opacity,translate\](\s|$)/)
   })
 
@@ -5281,8 +5276,8 @@ describe('the panel frame', () => {
 
   // The chart-only legend's tallest strip (#795): two rows of 26px chips and
   // their 6px gap, its padding above and below, and its 1px edge. At a desk
-  // it stands inside the room a press hands Chart (#850), which a table at
-  // its floor hands over at the least, so it must fit there.
+  // it opens as the table's pane shuts, so on a column too short for more it
+  // fits where a table at its floor stood.
   it('fits the chart legend\'s tallest strip in the table\'s floor', () => {
     const strip = CHART_LEGEND.strip.split(' ')
     const chips = CHART_LEGEND.chips.split(' ')
@@ -5294,7 +5289,7 @@ describe('the panel frame', () => {
     const padPx = Number(strip.find((t) => /^py-/.test(t))!.slice(3)) * 4
     expect(strip).toContain('border-t')
     const tallestPx = maxPx + 2 * padPx + 1
-    expect(tallestPx).toBe(71)
+    expect(tallestPx).toBe(CHART_LEGEND_MAX_PX)
     expect(tallestPx).toBeLessThanOrEqual(PANEL_FLOOR_PX)
   })
 

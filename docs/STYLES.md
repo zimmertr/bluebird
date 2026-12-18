@@ -66,7 +66,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `SHEET_PAGE` | A menu opened inside a phone's Controls sheet, as a page over its tabs and panel: the title behind a back arrow on the head band where the tabs stood, with Done where it was (record [0450](architectural-decision-records/0450-a-menu-in-the-controls-sheet-is-a-page-of-it.md)) |
 | `DESTINATION_FIELD` | The field every destination added stands in as a `CHIP`: a field's edge and fill around the chips; `text` is a chip's name that does nothing when pressed, a list's (record 0355) |
 | `ACTION_GROUP` / `ACTION_ITEM` | The results bar's Columns, Models, Removed and Download CSV as one group in the mode switch's look: the same bordered well, the same half and height, the same idle fill, a divider between each two, and a 6px inset so a glyph alone is 28px wide and passes target spacing on a fine pointer. They were underlined links, then ghost buttons that wrapped to three rows on a phone. Under a finger each is 44 wide and 32 tall, and presses 44 (`BAR_PRESS`) |
-| `BAR_GROUP` / `BAR_PRESS` | The results bar's two groups on a finger: `SEGMENT_FLUID`'s well without its clip, and a pseudo-element 6px over and under each button so a 32px button presses 44, as a chip does. The end buttons round their own outer corners at 3px, the group's 4px less its edge (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
+| `BAR_GROUP` / `BAR_PRESS` | The results bar's two groups on a finger: a segment's well without its clip, and a pseudo-element 6px over and under each button so a 32px button presses 44, as a chip does. The end buttons round their own outer corners at 3px, the group's 4px less its edge (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
 | `BAR_LABEL` | Every word on the results bar, the switch's three and the buttons' four: shown only where the bar's content is 584px or wider, the measured line of both groups labelled with Removed showing; under it each control is its glyph, named by its word |
 | `DIALOG_FOOT` | The welcome dialog's actions, in a foot that sticks to the card's bottom edge while the body scrolls. `secondary` is the tutorial button: the primary's 14px semibold label, padding and 8px corners in the secondary fill (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `BUTTON_FLOATING` | Pressable floating box: the skip link's look since the map's buttons became chips (#714) |
@@ -86,13 +86,11 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `CHOICE_INPUT` | The box itself inside a choice row |
 | `SEGMENT` | Geometry of a panel segmented control (fixed to `CONTROL_W`) |
 | `SEGMENT_FILL` | Segmented control sized by the box it is placed in, for a row whose column is not the panel's (the Metrics direction row) |
-| `SEGMENT_FLUID` | Segmented control outside the panel column, sized by content |
 | `SEGMENT_IDLE` | Unchosen half of segmented control; under the pointer its label takes the accent ink, as every trigger's does (record [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)) |
 | `SEGMENT_ITEM` | Individual segment half with padding and transitions |
 | `SEGMENT_DIVIDER` | The rule between two segment halves |
 | `CONTROL_SIZE` | The one type size every control reads at (`text-xs`); `SLIDER.value` and `SLIDER.wordmark` compose it |
 | `SELECT_W_AGGREGATE` | The aggregate menu in a Metrics row: 64px (w-[4rem]), the widest aggregate word (`Total`, 27.54px) plus the field's 8px padding, the 24px the field trigger reserves for its chevron and its 2px of border, with 2.46px to spare. It was 72px until the chart toggle took 18px of the row's label, record [0290](architectural-decision-records/0290-metrics-rows-draw-chart-panels.md) |
-| `METRIC_CHART` | A Metrics row's chart toggle, record [0290](architectural-decision-records/0290-metrics-rows-draw-chart-panels.md): `toggle` (an 18px box as tall as its row, 28px under a finger), `off` and `on` (`MENU_BROWSE`'s two marks: the faint glyph that lights in the accent under the pointer, and the accent a drawn metric's glyph holds, which also fills under its line). 3.07:1 and 4.32:1 at rest on the panel, 6.71:1 and 5.74:1 lit |
 | `CAPTION_LIFTED` | `TEXT.caption` re-derived for the slate-700 fills: the window caption on the results sheet's header bar, and a search result's description, which stood on slate-700 until the search list took the menu card. slate-300 (6.97:1) because slate-400 falls to 3.93:1 on that fill |
 | `SEARCH_KIND` | A search result's kind beside its name: `CAPTION_LIFTED` at the heading weight, 600, so places with similar names read apart by what each one is (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `SLIDER` | The parts of the two range inputs that are not the input itself, one object since #687: `overlay`, `value`, `wordmark` and `idle` are the coverage slider in the Layers popover (the transparent range input laid over the drawn track, the value readout at `CONTROL_SIZE`, the in-track wordmark at the same size in sentence case, and the idle tint), `well` is the recessed well that slider's layers stack in, and `track` is the rail the map timeline's scrubber slides on |
@@ -107,7 +105,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `CARD` | One card's anatomy, worn by a desk's controls card and every card on the map, so the two are built from one object (record [0416](architectural-decision-records/0416-one-card-anatomy-for-the-controls-and-the-map.md)): `frame` (a 1px ring in the edge ink, 12px corners, the overlay step), `head` (the head band from edge to edge on the heading band, its rule and shade, its corners the card's), `side` (16px, which a map card's × and the controls card's theme button keep too, so each lines up with the fold marks, records [0421](architectural-decision-records/0421-the-corner-button-stands-over-the-fold-marks.md) and [0423](architectural-decision-records/0423-the-theme-button-ends-the-footer-at-both-widths.md)), `narrow` and `narrowBleed` (a map card's 10px sides on a map under 412px, where 16px would scroll a ranked card's grid on a 360px phone) and `foot` (a rule above, the foot's line at the sides). Only content differs: the controls card's title and links, a map card's place and its italic `Analyzed:` line |
 | `CARD_SECTION` | A section in that card, its heading drawn as a marker card's section heading (record [0411](architectural-decision-records/0411-the-cards-section-headings-wear-the-marker-cards.md)): `head`, a 36px button on the `heading-band` token that opens it and collapses it, each section on its own, and takes a 12% tint and the hand under a pointer, `name`, the section's name 14px bold in the strongest ink, followed by a colon while folded, `bleed`, which runs the band from the card's edge to its edge with the 16px sides inside it, `stack`, the 8px of card between one band and the next, so three collapsed sections are 140px with the body's 8px over and under, `summary`, a collapsed section's line after its name, `names`, `first`, `more` and `measure`, a line of names that shortens to the first and `and N more` once it no longer fits, measured on an invisible copy inside it, `mark`, a 16px chevron in the ×'s 22px frame at the row's end, down while folded and up while open as every dropdown's reads, `held`, `press` and `over`, a map card's heading, whose fold covers the row and takes every press on it while the (i) and the link stand over it, `frame`, `open`, `shut`, `slide`, `clip` and `unseen`, the body's 150ms slide, on only for a press (record [0420](architectural-decision-records/0420-a-cards-section-heading-says-it-presses.md)), `body`, the 12px over and under an open section's controls, and `anchor`, `peer` and `action`, a command such as `Clear all` centred on an open section's heading row 8px left of the mark, so it costs no line, with `SECTION_HEAD_ROW` the same row on a phone (record [0363](architectural-decision-records/0363-the-controls-stand-as-a-card-over-a-desks-map.md)) |
 | `RESULTS_PANE` | A results pane at a desk, the chart or the table with its grip: a one-row grid frame, `1fr` open and `0fr` shut, around a body mounted at the press at the height it will stand at and kept, inert, while the pane is shut (#786), held to the results bar (`top`, the chart) or to the column's foot (`foot`, the table) (#714) |
-| `CHART_LEGEND` | The chart-only legend: one chip per charted line, two rows of chips at most, then it scrolls. At a desk it is a results pane of its own between the chart's and the table's, held to the foot, so Chart to Both shuts it as the table opens; on a phone it stands in the chart's box. Its tallest strip fits inside the table's floor, which a desk's Chart keeps free under the chart (#795). Since #850 it stands inside the room a press hands the chart, measured |
+| `CHART_LEGEND` | The chart-only legend: one chip per charted line, two rows of chips at most, then it scrolls. At a desk it is a results pane of its own between the chart's and the table's, held to the foot, so Chart to Both shuts it as the table opens; on a phone it stands in the chart's box. Its tallest strip fits inside the table's floor (#795). At a desk it is measured, and comes out of the height Chart stands at (record [0465](architectural-decision-records/0465-each-desk-view-has-its-own-height.md)) |
 | `LAYOUT_HOLD` | What keeps one size while a desk's results panes move (#714): the map's box at the window's height, centred on its column, which clips it (`clip`). `rest` is the map's box the rest of the time. The controls move no edge since #825, so the holds for the panel's slide are gone |
 | `BADGE_STEP` | The step-number badge in the welcome modal, derived from `ACCENT.fill` |
 | `SWATCH_CHIP` | A legend swatch that carries a letter: the smoke section's three density chips, side by side so the opacity ramp reads against itself. 16px square around a 10px letter, the one size under the type floor (`GLYPH_SIZE`, private to `styles.ts`), which the strip's numerals in `SWATCH_RAMP_TICK` share |
@@ -171,7 +169,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `MENU_BROWSE` | The parts of the menu a reader searches and browses, the Search by list menu's (#848, record [0281](architectural-decision-records/0281-coordinate-lists-in-a-manifest-and-a-browsing-menu.md)): `top` (the strip the search box stands in, over a hairline), `field` (the search box: the magnifier and the field in one field's frame that takes the mark while the field has the keyboard, as the phone's does, 28px at a desk and 32 on touch, record 0458), `input` (the bare field inside it, at the Coordinate list field's inset), `heading` (`MENU.heading` at a row's inset, over the starred rows and a search's matches), `region` (a region's heading, which is pressed: the control type in semibold with the fold mark and its list count), `fold` (the fold mark's faint ink), `count` (a list or peak count in the caption's ink and tabular figures, 12px because it stands inside a pressed row), `nest` (what stands under a heading, 8px in at each level: the headings under it, then its rows, #892), `row` (one list: star, name and count, info button, with the raised fill under the pointer), `tick` (the checkbox, name and count, the press that adds the list or takes it away, at both widths), `mark` (the star and the info button: a 14px glyph in a box 22px wide, 32 under a finger), `markOff` and `markOn` (the faint glyph, and the accent ink a starred star and an open info button hold; two roles because two colour utilities on one element resolve by stylesheet order), `description` (what a list is, under its row: `MENU.description`, wrapping, set in 22px under the name), `empty` (the line a search with no match leaves) and `other` (`Custom coordinates`, an option under the rule) |
 | `LAYER_ROW` | A row of the Layers menu (record [0250](architectural-decision-records/0250-layers-palette-and-base-map-opacity.md)): the menu's checkbox (`CHOICE_ROW`, `CHOICE_INPUT`), the name, and an opacity slider at the right of the four Base map rows, **Rain radar**, **Snow depth** and **Cloud deck** (record [0446](architectural-decision-records/0446-the-weather-pictures-carry-an-opacity-slider.md)), which the forecast grid's coverage slider shares the size and the column of. A greyed row's slider is faded with it. The record first drew the box as an eye, which the maintainer took back the same day. `slider` is the well at a desk, 120 by 20, and `sliderSheet` on a phone, half the row and 32 tall, the phone's control height: at the lab's 96 the thumb at 50% stood on the wordmark. An off layer's slider looks the same as an on one's, because a drag on it checks the box. `cardRows` rules a group's rows at a desk the sheet's way, and `cardRow` makes each 28px |
 | `LEGEND_GRID_STYLE` | The grid's style in its legend line, the button that switches it: the word and a swap mark in the accent's ink on a faint accent wash, no edge, so the line keeps its height |
-| `LEGEND_GRID_STYLE_WORDS` | That button's word, held at the wider name's width: `Smooth` and `Blocks` stand in one grid cell, the one not shown invisible, so the button keeps one size as it switches |
+| `SWAP_WORDS` | A swap button's word, held at its widest name's width: the names stand in one grid cell, the ones not shown invisible, so the button keeps one size as it switches. `SwapButton` draws it for the legend's grid style and the player's axis |
 | `SHEET_ASIDE` | A phone sheet stepping aside while a finger drags one of its sliders: `dim` lifts the scrim, `card` hides the card and every row in it, and `keep` brings back the one row being dragged on the sheet's fill with its edge and shadow (record [0250](architectural-decision-records/0250-layers-palette-and-base-map-opacity.md)). Only the Layers sheet does it |
 | `MODEL_ROW` | A row of the model list: the box first, a hairline (`SURFACE_DIVIDER`) between rows with 8px over and under each, every name semibold (`name`). The fill follows a mouse (`MENU.hover`) and the keyboard while the list shows its ring (`keys`, through `list`'s `group/list`), never a finger (record [0225](architectural-decision-records/0225-model-rows-box-first-ruled.md)) |
 | `DRAW_BAR` | The draw bar: the area's name field on a line of its own (`DRAW_BAR_NAME`, record 0384), then the polygon readout, Done and Cancel on the map while a ring is drawn, a floating box under the chip row at its width and none of its own, at both widths (`MAP_ROWS.chipColumn`, record [0455](architectural-decision-records/0455-the-draw-bar-on-the-map-at-both-widths.md)) |
@@ -179,6 +177,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `MICRO_SIZE` | The ramp's smallest step as a utility, 11px since #687. `MAP_EDGE.publish` spells the same 11px a second time as a custom property, and `CHART_TICK_PX` a third as the number Recharts takes, because Tailwind compiles no interpolated class and the library's credit line has no call site; `styles.test.ts` holds the two to one number |
 | `METRICS_GRID` | The Metrics table: label, aggregate menu, Min box, Max box; the control columns are `auto`, sized by the roles their controls wear |
 | `METRIC_BOX_W` | One bound box in the Metrics table: 56px (w-14), the widest the metric row's label budget allows. The results cap spans both box columns instead, so it wears `w-full` off the same shape |
+| `METRIC_BOX_INSET` | A Metrics box's inset either side of its number: 8px at a desk, 4px on a phone, where 12000 at 14px did not fit inside 8, record [0461](architectural-decision-records/0461-the-ranked-chart-is-held-and-metrics-rows-draw-no-chart.md) |
 | `METRIC_HEAD_GAP` | The Metrics table's one deliberate break: 8px (pt-2) above the two box headings, on every cell of that row because the columns are grid tracks. The only vertical space in the grid that `gap-y` does not set |
 
 **Moving a column**
@@ -199,9 +198,10 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 |---|---|
 | `SCRUBBER` | The timeline's `<input type="range">`: suppresses the platform slider on every engine that draws one, and draws the thumb |
 | `SLIDER.track` | The rail behind it, on the same recessed surface as every other well. It was `SCRUBBER_TRACK` until #687 grouped the slider parts |
-| `TRANSPORT_AXIS_ITEM` | The axis switch's halves: `SEGMENT_ITEM` with one step more inset, because the right half carries a ranked metric's noun rather than a word the app chose. That half also holds one line and takes the width its own noun needs, where a panel half splits a fixed box with its neighbour |
+| `TRANSPORT_AXIS_SWITCH` | The player's axis, Radar or the ranked metric, on the one button that swaps it: the legend's swap look at the play button's height (record [0463](architectural-decision-records/0463-the-forecast-player-is-one-line.md)) |
+| `TRANSPORT_READOUT` | The hour under the playhead, held at the widest hour's width so the slider keeps one length as the bar plays |
+| `TRANSPORT_READOUT_DATED` | The same held at the widest date's, where the window reaches a weekday twice and the readout states the date (record [0463](architectural-decision-records/0463-the-forecast-player-is-one-line.md)) |
 | `TRANSPORT_PLAY` | The player's play button: 28px square on a fine pointer and a finger's 32 on touch, square on both, where `TAP.action` would stretch it to 44 wide (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
-| `TRANSPORT_AXIS_W` | Private to `styles.ts` since #687, composed into `TRANSPORT_AXIS_ITEM`. The floor under both halves: the width `Radar` takes, so a one-word metric beside it is a matching half rather than a runt. Spelled again under `touch:`, because the tap target's own min-width is a later rule and would otherwise lower it |
 
 **Layers**
 
@@ -668,6 +668,20 @@ and the chart's ticks, which take the step as `CHART_TICK_PX` and still fit the
 time, so a dialog heading and the panel's name are one size.
 Record: [0131](architectural-decision-records/0131-type-scale-floor-and-elevation-scale.md)
 
+A phone reads a step larger. Under 1024px `index.css` raises the ramp's
+tokens, so 12px text reads 14px, the micro step 12px and 14px text 16px, the
+map's words since record 0447. Every role follows, and no call site spells a
+phone size, which is why `MICRO_SIZE` is the `--text-micro` token's class
+rather than an arbitrary 11px. Controls grow with the words beside them: a
+field, a segment, a calendar's days and a list's rows read 14px like the labels
+they stand by. `TYPE_DESK` keeps a desk's sizes where a phone should not grow:
+the map's rows, a phone sheet's title row, the results sheet and the marker
+card. `TYPE_READ` hands the reading sizes back inside it, to a sheet head's
+Done, which stands beside the tabs at their 14px. The map's credits and scale keep
+11px through `MAP_EDGE.publish`. `styles.test.ts` holds the stylesheet's numbers
+and the two roles to one set.
+Record: [0459](architectural-decision-records/0459-a-phone-reads-a-step-larger.md)
+
 ### The elevation scale
 
 Every shadow is one of three steps of `ELEVATION` (#687). The audit found five
@@ -764,7 +778,7 @@ The results bar is one line when its container is 896px or wider, and two lines 
 
 The four actions are one `ACTION_GROUP` of `ACTION_ITEM` buttons, the mode switch's sibling in look and height, each a glyph and a word (#687). They were underlined links, so the one bar carried four control styles; the linter's `style-results-bar` check now requires the four items, the one group and `BAR_LABEL` on all seven words, and fails a link anywhere in the bar. The Open-Meteo credit that stood at the end of the row is in the map's credits, beside MapLibre's and the basemap's, where a credit reads as one rather than as a fifth action, and where it stands in every results mode. Record: [0133](architectural-decision-records/0133-results-bar-buttons-and-footnote-credit.md)
 
-The mode switch wears `SEGMENT_FLUID`, not `SEGMENT`: the panel's segment role bakes in the sidebar's column, which three icon-plus-label halves cannot fit. That mismatch is how the switch once shipped clipped by its own `overflow-hidden`.
+The mode switch wears `BAR_GROUP`, not `SEGMENT`: the panel's segment role bakes in the sidebar's column, which three icon-plus-label halves cannot fit. That mismatch is how the switch once shipped clipped by its own `overflow-hidden`.
 
 ### Map chrome
 
@@ -939,7 +953,7 @@ Record: [0260](architectural-decision-records/0260-messages-draw-the-eye-and-fai
 The controls button raises the panel as the Controls sheet (`CONTROLS_SHEET`),
 the bottom sheet the menus below are, kept mounted: modal over the same dim,
 slid below the map while shut, its height the map less 194px
-(`CONTROLS_MAP_PX`) and no more than the 571px the whole Metrics tab needs
+(`CONTROLS_MAP_PX`) and no more than the 597px the whole Metrics tab needs
 (`CONTROLS_FIT_PX`), with the home indicator's band on top
 (record [0454](architectural-decision-records/0454-the-controls-sheet-stops-at-what-metrics-needs.md)). Its top row is the sections' tabs (`CONTROLS_SHEET.tabs`) and Done, on the
 cards' head band (`BOTTOM_SHEET.band`): a name in a section heading's 14px bold,
@@ -978,8 +992,10 @@ Record: [0145](architectural-decision-records/0145-safe-area-bottom.md), [0152](
 A phone's map rows and its map buttons stand above a resting results
 sheet (`LAYER.mapControls`). For a whole drag and at full screen the sheet
 takes `LAYER.sheetRaised`, one step over them and under the analysis overlay,
-so it slides over them; at full screen they are `inert` under it.
-Record: [0259](architectural-decision-records/0259-phone-results-sheet-drags-to-full-screen.md)
+so it slides over them; at full screen they are `inert` under it. Short of
+that it stops 6px under the chips, over the scale and the (i), and Chart and
+Both open there.
+Record: [0259](architectural-decision-records/0259-phone-results-sheet-drags-to-full-screen.md), [0467](architectural-decision-records/0467-a-phones-chart-and-both-rise-to-the-chips.md)
 
 The results table's Name column sticks at the left edge on an opaque fill
 (`TABLE.stickyNameCell`, `TABLE.stickyNameHead`), with the row's hover tint
@@ -1059,19 +1075,18 @@ so Table to Both starts moving 54ms after the press rather than 120
 (2026-10-22).
 Record: [0216](architectural-decision-records/0216-desk-moves-paint-less.md)
 
-The chart stands at one size in every mode at a desk. Its legend is a pane
-of its own between the chart's and the table's (`CHART_LEGEND`), so Chart to
-Both shuts it as the table opens, and Chart sizes the chart the way Both does,
-keeping the table's floor free under it for the legend. No press between them
-draws the chart again (#795).
+The chart's legend at a desk is a pane of its own between the chart's and the
+table's (`CHART_LEGEND`), so Chart to Both shuts it as the table opens and
+neither takes height from the plot (#795).
 Record: [0218](architectural-decision-records/0218-chart-legend-is-a-pane.md)
 
-Since #850 a press keeps the results' height instead, and the chart is drawn
-again at its new size: the mode pressed takes the room the panes stood in,
-Chart's measured legend inside it, and Both splits it back the way it last
-split it. While the panes move, the results hold that height and the panes
-move inside it, so the map stands still.
-Record: [0271](architectural-decision-records/0271-desk-press-keeps-the-results-height.md)
+Table, Chart and Both each have a height of their own at a desk. A press
+slides the results to the height its view was left at, at the panes' speed
+(`MOTION.room`), with the panes moving inside, clipped, and the map follows
+the results' top. Table and Chart open at one height, a panel's plus the
+legend at its tallest (`CHART_LEGEND_MAX_PX`), so the map holds still between
+them.
+Record: [0465](architectural-decision-records/0465-each-desk-view-has-its-own-height.md)
 
 ### Control width
 
@@ -1083,7 +1098,7 @@ Every stacked panel control composes `CONTROL_W = 'w-[118px]'` = 118px.
 
 118px is not a taste. It is 2 x `METRIC_BOX_W` + the Metrics grid's `gap-x-1.5`, so the Forecast section's model picker and its two segments stand on exactly the edges the bound boxes below them do. The panel is one column at 225 and 343, measured. It was 144px, set by the widest segment label, until the Metrics row's label budget forced the narrower boxes and left the two sections 26px apart. `styles.test.ts` derives the sum from the roles.
 
-The Metrics table still sizes nothing by that token. Its row is the panel's widest: radio, label, the chart toggle (`METRIC_CHART`, 18px), aggregate menu (`SELECT_W_AGGREGATE`, 64px), Min box and Max box (`METRIC_BOX_W`, 56px each), and the label has to hold `Freezing level` at text-xs inside the panel's 327px of content, which is 317px beside the 10px scroll bar the body keeps room for since #697, and inside a phone's Controls sheet, 328px with no bar kept (#586). The direction segment above the rows spans the two box columns and wears `SEGMENT_FILL`, because a fixed width in a grid cell states a number the tracks already decide.
+The Metrics table still sizes nothing by that token. Its row is the panel's widest: radio, label, aggregate menu (`SELECT_W_AGGREGATE`, 64px on a desk, 68px on a phone), Min box and Max box (`METRIC_BOX_W`, 56px each), and the label has to hold `Freezing level` at text-xs inside the panel's 327px of content, which is 317px beside the 10px scroll bar the body keeps room for since #697, and inside a phone's Controls sheet, 328px with no bar kept (#586), at 14px there. No chart button stands in the row since record 0461, and a name too long for its cell takes a second line, which on a 360px phone is `Bluebird score` alone, beside its (i). The direction segment above the rows spans the two box columns and wears `SEGMENT_FILL`, because a fixed width in a grid cell states a number the tracks already decide.
 
 Four controls in that section share one pair of edges: the direction segment, the results cap box, the Clear filters button, and every bound pair. The three wide ones span the two box columns rather than spelling their sum, so the width lives in `METRIC_BOX_W` alone. Clear filters is always drawn and disables when there is nothing to clear, so the section's last row never moves.
 

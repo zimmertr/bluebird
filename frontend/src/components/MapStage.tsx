@@ -104,7 +104,7 @@ export interface MapStageProps {
     | 'cycleSpeed'
     | 'playbackIndex'
     | 'timelineReadout'
-    | 'timelineScale'
+    | 'readoutDated'
   >
   /** The displayed rows and the named destinations not yet forecast. */
   report: Pick<PresentedReport, 'results' | 'pending'>
@@ -388,8 +388,8 @@ export default function MapStage({
     // `--map-corner-lift` and `--map-corner-band` are read by map.css:
     // how far MapLibre's own bottom controls rise off the container's
     // bottom edge, and the height of the band they are centred in. Both
-    // controls have a reason to rise: the attribution is a licence term
-    // that cannot be covered by the phone sheet, and the scale bar reads
+    // controls have a reason to rise: the attribution is a licence term,
+    // in view wherever there is map to credit, and the scale bar reads
     // against the map rather than against the forecast player centred over
     // the same edge. One number for the corner rather than an offset per
     // control, derived beside every other anchor in `resultsSheet.ts`. The
@@ -557,11 +557,12 @@ export default function MapStage({
           speed={timeline.speed}
           onSpeedChange={timeline.cycleSpeed}
           readout={timeline.timelineReadout}
-          scale={timeline.timelineScale}
+          readoutDated={timeline.readoutDated}
           // The score ranks with the last metric picked still in `sortBy`,
           // AQI by default, so the bar named AQI under it (TJ, 2026-12-11).
           forecastLabel={byScore ? SCORE_NOUN : NOUN[familyOf(sortBy)]}
           liftPx={isDesktop ? layout.sheetLiftPx : footPx}
+          desk={isDesktop}
         />
       )}
       <ScoreInfo open={scoreInfoOpen} onOpenChange={setScoreInfoOpen} triggerRef={scoreInfoTrigger} sheet={!isDesktop} />

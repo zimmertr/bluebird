@@ -3,6 +3,7 @@ import { clampPanelHeight, resolvePanelHeights } from '../layout'
 import {
   DEFAULT_PANEL_HEIGHT,
   DRAGGED_MAP_PX,
+  FOOT_MAP_PX,
   CONTROLS_FIT_PX,
   CONTROLS_MAP_PX,
   MAP_ROWS_PX,
@@ -14,6 +15,8 @@ import {
   RESTING_MAP_PX,
   RESULTS_BAR_PX,
   SHEET_HEADER_PX,
+  DESK_TRANSPORT_BAND_PX,
+  FOOT_RESERVE_PX,
   TRANSPORT_BAND_PX,
   CORNER_CONTROL_PX,
   CORNER_MARGIN_PX,
@@ -59,6 +62,7 @@ import { SHEET_SNAP_PX } from '../sheetDrag'
 // tools/eslint/checks/app.js.
 import stylesSource from '../../styles.ts?raw'
 import transportSource from '../../components/TimelineTransport.tsx?raw'
+import controlsSource from '../../map/controls.ts?raw'
 
 // What `legendMaxCss` reads off the rows, with the shut card's two rows and line as the fallbacks.
 const ROWS = `var(--legend-rows, ${MAP_ROWS_PX}px)`
@@ -92,7 +96,7 @@ describe("a phone's map buttons", () => {
   it('stand level with the scale, or over the player while it is up, and rise with both', () => {
     const foot = phoneFootPx(0, mapPx)
     expect(mapButtonsBottomPx(foot, false)).toBe(CORNER_MARGIN_PX)
-    expect(mapButtonsBottomPx(foot, true)).toBe(transportBottomPx(foot) + TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX)
+    expect(mapButtonsBottomPx(foot, true)).toBe(transportBottomPx(foot, false) + TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX)
     expect(mapButtonsBottomPx(phoneFootPx(200, mapPx), false)).toBe(200 + CORNER_MARGIN_PX)
   })
 
@@ -114,20 +118,30 @@ describe("a phone's map buttons", () => {
 describe('the map chrome anchors', () => {
   it('leaves every offset alone where the results are docked', () => {
     expect(legendBottomPx(0, false)).toBe(LEGEND_GAP_PX)
-    expect(legendBottomPx(0, true)).toBe(TRANSPORT_BAND_PX)
-    expect(transportBottomPx(0)).toBe(TRANSPORT_GAP_PX)
+    expect(legendBottomPx(0, true)).toBe(DESK_TRANSPORT_BAND_PX + MAP_EDGE_INSET_PX)
+    expect(transportBottomPx(0, false)).toBe(TRANSPORT_GAP_PX)
   })
 
   it('rides the whole bottom cluster up by the sheet, keeping the gaps it had', () => {
     const lift = 392
     expect(legendBottomPx(lift, false) - lift).toBe(LEGEND_GAP_PX)
-    expect(legendBottomPx(lift, true) - lift).toBe(TRANSPORT_BAND_PX)
-    expect(transportBottomPx(lift) - lift).toBe(TRANSPORT_GAP_PX)
-    // The legend clears the transport by the same margin either way, so the bar
+    expect(legendBottomPx(lift, true) - lift).toBe(DESK_TRANSPORT_BAND_PX + MAP_EDGE_INSET_PX)
+    expect(transportBottomPx(lift, false) - lift).toBe(TRANSPORT_GAP_PX)
+    // A desk's legend stops the map's inset over the tallest bar, so the bar
     // appearing never lands it under a control.
-    expect(legendBottomPx(lift, true) - transportBottomPx(lift)).toBe(
-      TRANSPORT_BAND_PX - TRANSPORT_GAP_PX,
-    )
+    expect(legendBottomPx(lift, true) - transportBottomPx(lift, true)).toBe(TRANSPORT_HEIGHT_PX + MAP_EDGE_INSET_PX)
+  })
+
+  // The scale and the (i) stand in a desk's bottom-left corner, so the bar
+  // stands on their line rather than over them (#1079). The narrowest desk is
+  // 1024px, where its left edge is past the end of the longest scale.
+  it("stands a desk's player the map's inset up, clear of the scale beside it", () => {
+    expect(transportBottomPx(0, true)).toBe(CORNER_MARGIN_PX)
+    expect(TRANSPORT_BAND_PX - DESK_TRANSPORT_BAND_PX).toBe(36)
+    const barLeft = 1024 / 2 - TRANSPORT_W_PX / 2
+    expect(controlsSource).toContain('SCALE_MAX_WIDTH_PX = 120')
+    const scaleRight = 3 * MAP_EDGE_INSET_PX + CORNER_CONTROL_PX + 120
+    expect(barLeft).toBeGreaterThan(scaleRight + MAP_EDGE_INSET_PX)
   })
 
   // The rows are four numbers in the role (`MAP_ROWS`): the 12px inset, the
@@ -165,7 +179,7 @@ describe('the map chrome anchors', () => {
   // for the centred bar to reach under it; wider, it keeps the plain gap.
   it('clears the player only where the bar reaches under the card', () => {
     const base = CHIP_MENU_GAP_PX + LEGEND_GAP_PX
-    const extra = TRANSPORT_BAND_PX - LEGEND_GAP_PX
+    const extra = DESK_TRANSPORT_BAND_PX + MAP_EDGE_INSET_PX - LEGEND_GAP_PX
     expect(legendMaxCss(0, true)).toBe(
       `calc(100cqh - ${ROWS} - ${base}px - clamp(0px, (${LINE} - 100cqw) * 1000, ${extra}px))`,
     )
@@ -176,22 +190,22 @@ describe('the map chrome anchors', () => {
     const reserve = (mapW: number) => LEGEND_GAP_PX + Math.min(extra, Math.max(0, (LEGEND_BESIDE_TRANSPORT_PX - mapW) * 1000))
     expect(reserve(LEGEND_BESIDE_TRANSPORT_PX)).toBe(LEGEND_GAP_PX)
     expect(reserve(1648)).toBe(LEGEND_GAP_PX)
-    expect(reserve(LEGEND_BESIDE_TRANSPORT_PX - 1)).toBe(TRANSPORT_BAND_PX)
-    expect(reserve(737)).toBe(TRANSPORT_BAND_PX)
+    expect(reserve(LEGEND_BESIDE_TRANSPORT_PX - 1)).toBe(LEGEND_GAP_PX + extra)
+    expect(reserve(737)).toBe(LEGEND_GAP_PX + extra)
   })
 
   // Beside a desk's open controls card (records 0363 and 0389) the chip row
   // is the map's first row, 38px higher, whatever the card's height, and the
   // legend's card stands the controls card's reach further right, so the
-  // line it clears the player under moves out by twice that: 1623px. Shut,
+  // line it clears the player under moves out by twice that: 1735px. Shut,
   // the rows are the two of a phone.
   it('ends the rows at the chip row beside an open controls card', () => {
     expect(CARD_CHIPS_RISE_PX).toBe(32 + CHIP_MENU_GAP_PX)
-    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1623)
+    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1735)
     expect(LEGEND_BESIDE_CARD_TRANSPORT_PX - LEGEND_BESIDE_TRANSPORT_PX).toBe(2 * (DESK_CARD_W_PX + CHIP_MENU_GAP_PX))
     expect(legendRowsPx(false)).toBe(MAP_ROWS_PX)
     expect(legendRowsPx(true)).toBe(44)
-    expect(CARD_OPEN_ROW_VARS).toEqual({ '--legend-rows': '44px', '--legend-line': '1623px' })
+    expect(CARD_OPEN_ROW_VARS).toEqual({ '--legend-rows': '44px', '--legend-line': '1735px' })
   })
 
   // The line is where the bar's left edge stands one inset clear of the
@@ -204,11 +218,11 @@ describe('the map chrome anchors', () => {
     expect(stylesSource).toContain('[--map-lead:208px]')
     expect(stylesSource).toContain('[--map-row:calc(var(--map-lead)_-_2.5px)]')
     expect(208 - 2.5).toBe(LEGEND_CARD_W_PX)
-    expect(TRANSPORT_W_PX).toBe(368)
-    expect(transportSource).toContain(`w-[min(${TRANSPORT_W_PX / 16}rem,calc(100%-4rem))]`)
+    expect(TRANSPORT_W_PX).toBe(480)
+    expect(transportSource).toContain(`w-[min(${TRANSPORT_W_PX / 16}rem,calc(100%-1.5rem))]`)
     const w = LEGEND_BESIDE_TRANSPORT_PX
     expect(w / 2 - TRANSPORT_W_PX / 2).toBe(MAP_EDGE_INSET_PX + LEGEND_CARD_W_PX + MAP_EDGE_INSET_PX)
-    expect(w).toBe(827)
+    expect(w).toBe(939)
   })
 
   // The band above the results holds the taller of MapLibre's two bottom
@@ -222,7 +236,11 @@ describe('the map chrome anchors', () => {
     expect(TRANSPORT_GAP_PX).toBe(CORNER_CONTROL_PX + 2 * CORNER_MARGIN_PX)
     expect(TRANSPORT_GAP_PX).toBe(48)
     expect(TRANSPORT_BAND_PX).toBe(TRANSPORT_GAP_PX + TRANSPORT_HEIGHT_PX)
-    expect(legendBottomPx(0, true) - transportBottomPx(0)).toBe(TRANSPORT_HEIGHT_PX)
+    expect(DESK_TRANSPORT_BAND_PX).toBe(CORNER_MARGIN_PX + TRANSPORT_HEIGHT_PX)
+    // One line (record 0463): the bar's two edges, its 3px either side, and a
+    // finger's 32px play button.
+    expect(transportSource).toContain('py-[3px]')
+    expect(TRANSPORT_HEIGHT_PX).toBe(2 + 2 * 3 + 32)
   })
 
   // The one gap the review is about: the distance from the top of the results
@@ -234,11 +252,11 @@ describe('the map chrome anchors', () => {
     // heights and one gap rather than four gaps.
     for (const measuredPx of [387.5, 395.5, 416.5, 83.5]) {
       const lift = resolveSheetLift({ docked: false, measuredPx, estimatePx: 392 })
-      expect(transportBottomPx(lift) - lift).toBe(TRANSPORT_GAP_PX)
+      expect(transportBottomPx(lift, false) - lift).toBe(TRANSPORT_GAP_PX)
     }
     // Docked, the map's own bottom edge is the top of the results.
-    expect(transportBottomPx(resolveSheetLift({ docked: true, measuredPx: 300, estimatePx: 392 })))
-      .toBe(TRANSPORT_GAP_PX)
+    expect(transportBottomPx(resolveSheetLift({ docked: true, measuredPx: 300, estimatePx: 392 }), true))
+      .toBe(CORNER_MARGIN_PX)
   })
 
   // The estimate is the first frame's answer and nothing else's: it has to
@@ -263,14 +281,18 @@ describe('mapCornerLiftPx', () => {
     expect(mapCornerLiftPx(392)).toBe(392)
     // The band between the results and the bar is the transport's own gap, and
     // the corner sits inside it rather than taking a step of its own.
-    expect(transportBottomPx(392) - mapCornerLiftPx(392)).toBe(TRANSPORT_GAP_PX)
+    expect(transportBottomPx(392, false) - mapCornerLiftPx(392)).toBe(TRANSPORT_GAP_PX)
   })
 })
 
 describe('the resting height', () => {
   it('counts the transport band whether or not a timeline is on screen', () => {
     // A map overlay must never resize the results, so the reserve is one number.
-    expect(RESTING_MAP_PX).toBe(RESTING_TOP_PX + LEGEND_STACK_PX + TRANSPORT_BAND_PX)
+    expect(RESTING_MAP_PX).toBe(RESTING_TOP_PX + LEGEND_STACK_PX + FOOT_RESERVE_PX)
+    // The number it was with the two-line bar, so the results did not grow
+    // into the room the one line gave back (record 0463).
+    expect(FOOT_RESERVE_PX).toBe(116)
+    expect(FOOT_RESERVE_PX).toBeGreaterThanOrEqual(TRANSPORT_BAND_PX)
   })
 
   it('reserves the sheet its own chrome on top of the map it must not cover', () => {
@@ -306,9 +328,9 @@ describe('the resting height', () => {
       })
       const sheet = sheetHeightPx({ collapsed: false, gripCount, panelsPx: chart + table })
       const visibleMap = VIEWPORT - sheet
-      const legendBand = visibleMap - RESTING_TOP_PX - legendBottomPx(0, true)
+      const legendBand = visibleMap - RESTING_TOP_PX - TRANSPORT_BAND_PX
       expect(legendBand).toBeGreaterThanOrEqual(wanted)
-      // The transport occupies the band's bottom 112px, so it clears the map's
+      // The transport occupies the band's bottom, so it clears the map's
       // button column — the collision the issue reports beside the legends.
       expect(visibleMap - TRANSPORT_BAND_PX).toBeGreaterThan(RESTING_TOP_PX)
       // And the criterion the issue pins the trade to: the sheet covers less map
@@ -334,23 +356,23 @@ describe('the resting height', () => {
   })
 })
 
-// The drag is capped where a full sheet still leaves the scale and the (i)
-// their band under the chip row (#696; record 0448). The resting reserve above holds only until
+// The drag is capped where a full sheet still leaves the map's rows and the
+// one gap under them (record 0467). The resting reserve above holds only until
 // the reader takes hold of a grip; this one holds however far they pull.
 describe('the drag cap', () => {
-  it('leaves the rows and the scale\'s band: 98 and 48', () => {
+  it('leaves the rows and one gap: 98 and 6', () => {
     expect(PHONE_ROWS_PX).toBe(98)
-    expect(TRANSPORT_GAP_PX).toBe(48)
-    expect(DRAGGED_MAP_PX).toBe(146)
+    expect(CHIP_MENU_GAP_PX).toBe(6)
+    expect(DRAGGED_MAP_PX).toBe(104)
   })
 
-  // With the player on, a full sheet also leaves the bar its room over the
-  // band, so a chart and its playhead stay on screen together.
+  // With the player on, a full sheet leaves the scale its band and the bar its
+  // room over it, so a chart and its playhead stay on screen together.
   it('leaves the player its room while it is on, and it fits there', () => {
     expect(PLAYER_ROOM_PX).toBe(TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX)
-    expect(draggedMapFloorPx(2, true) - draggedMapFloorPx(2)).toBe(PLAYER_ROOM_PX)
+    expect(draggedMapFloorPx(2, true) - draggedMapFloorPx(2)).toBe(FOOT_MAP_PX + PLAYER_ROOM_PX - DRAGGED_MAP_PX)
     const mapPx = 740
-    const lift = mapPx - DRAGGED_MAP_PX - PLAYER_ROOM_PX
+    const lift = mapPx - FOOT_MAP_PX - PLAYER_ROOM_PX
     expect(transportFits(phoneFootPx(lift, mapPx), mapPx)).toBe(true)
     expect(transportFits(phoneFootPx(lift + 1, mapPx), mapPx)).toBe(false)
   })
@@ -364,7 +386,7 @@ describe('the drag cap', () => {
     expect(sheetHeightPx({ collapsed: false, gripCount, panelsPx })).toBe(availPx - DRAGGED_MAP_PX)
   })
 
-  it('stops a long drag with the scale\'s band left under the rows', () => {
+  it('stops a long drag one gap under the rows, over the scale', () => {
     const VIEWPORT = 757
     const { table } = resolvePanelHeights(288, 280, {
       chartShown: false,
@@ -375,8 +397,11 @@ describe('the drag cap', () => {
     const lift = (panelsPx: number) => sheetHeightPx({ collapsed: false, gripCount: 1, panelsPx })
     const capped = lift(clampPanelHeight(table, 600, 0, VIEWPORT, draggedMapFloorPx(1)))
     expect(capped).toBe(VIEWPORT - DRAGGED_MAP_PX)
-    expect(phoneFootPx(capped, VIEWPORT)).toBe(capped)
-    expect(VIEWPORT - capped - TRANSPORT_GAP_PX).toBe(PHONE_ROWS_PX)
+    expect(VIEWPORT - capped - CHIP_MENU_GAP_PX).toBe(PHONE_ROWS_PX)
+    // The band the scale and the (i) stand in is wholly under the sheet, but
+    // for the gap, which is shallower than the inset over them.
+    expect(phoneFootPx(capped, VIEWPORT) + TRANSPORT_GAP_PX - capped).toBe(CHIP_MENU_GAP_PX)
+    expect(CHIP_MENU_GAP_PX).toBeLessThan(CORNER_MARGIN_PX)
   })
 })
 
@@ -408,10 +433,10 @@ describe('full screen', () => {
     expect(footShiftPx(200, 0, mapPx)).toBe(0)
     expect(footShiftPx(200, 100, mapPx)).toBe(-100)
     expect(footShiftPx(200, -50, mapPx)).toBe(50)
-    expect(footShiftPx(200, 2000, mapPx)).toBe(200 - (mapPx - DRAGGED_MAP_PX))
+    expect(footShiftPx(200, 2000, mapPx)).toBe(200 - (mapPx - FOOT_MAP_PX))
   })
 
-  // The band between the cap and the top is the rows and the scale's band,
+  // The band between the cap and the top is the rows and the gap under them,
   // wider than the snap, so a release short of the top lands on the cap.
   it('is farther above the cap than the snap reaches', () => {
     expect(draggedMapFloorPx(1) - fullScreenMapFloorPx(1)).toBe(DRAGGED_MAP_PX)
@@ -426,17 +451,18 @@ describe("a phone's foot", () => {
     for (const lift of [0, 84, 300]) expect(phoneFootPx(lift, 844)).toBe(lift)
   })
 
-  // A sheet dragged to its cap puts the band under the chip row, and no lift
-  // past the cap raises it over the rows.
+  // The foot stops with its band under the chip row, and a sheet raised past
+  // that, to its cap included, covers it rather than pushing it onto the rows.
   it('never rises over the rows', () => {
-    const cap = 844 - DRAGGED_MAP_PX
-    expect(phoneFootPx(cap, 844)).toBe(cap)
-    expect(phoneFootPx(cap + 60, 844)).toBe(cap)
+    const highest = 844 - FOOT_MAP_PX
+    expect(phoneFootPx(highest, 844)).toBe(highest)
+    expect(phoneFootPx(844 - DRAGGED_MAP_PX, 844)).toBe(highest)
+    expect(phoneFootPx(844, 844)).toBe(highest)
   })
 
   // Over the band, and off the map while that would cross the rows.
   it('carries the player, which steps off when there is no room', () => {
-    expect(transportBottomPx(phoneFootPx(120, 844))).toBe(120 + TRANSPORT_GAP_PX)
+    expect(transportBottomPx(phoneFootPx(120, 844), false)).toBe(120 + TRANSPORT_GAP_PX)
     expect(transportFits(0, 844)).toBe(true)
     const highest = 844 - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX - TRANSPORT_BAND_PX
     expect(transportFits(highest, 844)).toBe(true)
@@ -513,7 +539,7 @@ describe('dockedMapFloorPx', () => {
   // that predates the legend stack and is under half of what the stack needs.
   it('is the rows, the legend card and the band, plus the chrome the panels are stacked under', () => {
     expect(dockedMapFloorPx(0)).toBe(
-      MAP_ROWS_PX + LEGEND_STACK_PX + TRANSPORT_BAND_PX + RESULTS_BAR_PX,
+      MAP_ROWS_PX + LEGEND_STACK_PX + FOOT_RESERVE_PX + RESULTS_BAR_PX,
     )
     // Lower than the phone's reserve by exactly the inset the two disagree on.
     expect(RESTING_MAP_PX - (dockedMapFloorPx(0) - RESULTS_BAR_PX)).toBe(
@@ -573,10 +599,10 @@ describe('the Controls sheet', () => {
   // Never taller than its tallest tab needs (record 0454), the home
   // indicator's band on top, so a tall phone shows more map.
   it('stops at the height Metrics needs, and the home indicator\'s band', () => {
-    expect(CONTROLS_FIT_PX).toBe(571)
-    expect(controlsSheetPx(765)).toBe(571)
-    expect(controlsSheetPx(844)).toBe(571)
-    expect(controlsSheetPx(844, 34)).toBe(605)
+    expect(CONTROLS_FIT_PX).toBe(597)
+    expect(controlsSheetPx(791)).toBe(597)
+    expect(controlsSheetPx(844)).toBe(597)
+    expect(controlsSheetPx(844, 34)).toBe(631)
     expect(controlsSheetPx(740, 34)).toBe(740 - CONTROLS_MAP_PX)
   })
 

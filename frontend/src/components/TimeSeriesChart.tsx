@@ -191,8 +191,14 @@ interface Props {
   onPick: (index: number, m: ChartMetric) => void
   /** Add a panel, holding the first metric not drawn yet. */
   onAdd: () => void
-  /** Take slot `index` away, any slot but the last one left (record 0390). */
+  /** Take slot `index` away, any slot but the ranking's and the last one left (records 0390 and 0461). */
   onRemove: (index: number) => void
+  /**
+   * The ranking's chart, which leads and is held while it ranks (record
+   * 0461): its panel's picker, × and grip take no press. Absent while the
+   * tour draws panels of its own.
+   */
+  held?: ChartMetric
   /** Move the panel in slot `from` to slot `to`. */
   onMove: (from: number, to: number) => void
   /** The arrangement the reader picked at a desk, or null for the count's own (#499). */
@@ -281,6 +287,7 @@ function TimeSeriesChart({
   onPick,
   onAdd,
   onRemove,
+  held,
   onMove,
   layout = null,
   onLayout,
@@ -874,6 +881,7 @@ function TimeSeriesChart({
           label={p.label}
           value={p.metric}
           options={METRIC_OPTIONS}
+          disabled={p.metric === held}
           onChange={(m: ChartMetric) => onPick(p.index, m)}
           className={`${CHART_METRIC_W} px-2 py-0.5`}
           shape="segment"
@@ -885,9 +893,9 @@ function TimeSeriesChart({
           metricLabel={p.metricLabel}
           onRemove={onRemove}
           width={CHART_PICKER.x}
-          held={metrics.length <= 1}
+          held={metrics.length <= 1 || p.metric === held}
         />,
-        metrics.length > 1 ? (
+        metrics.length > 1 && p.metric !== held ? (
           <MoveGrip
             index={p.index}
             count={metrics.length}
@@ -1428,7 +1436,8 @@ function MoveGrip({
 
 /**
  * The × that takes a panel away (#499): the right segment of its picker's
- * field. Greyed on the last panel left, as the + greys at the ceiling: a chart
+ * field. Greyed on the ranking's panel, which is held while it ranks (record
+ * 0461), and on the last panel left, as the + greys at the ceiling: a chart
  * always has one (record 0390).
  */
 function RemoveButton({

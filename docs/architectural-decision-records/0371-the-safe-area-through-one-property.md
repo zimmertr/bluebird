@@ -1,6 +1,6 @@
 # 0371. The safe area through one property, and a phone's sheets that make room
 
-- Status: Accepted; extends 0262 (Android also zeroes the insets)
+- Status: Accepted; extends 0262 (Android also zeroes the insets). Amended by [0467](0467-a-phones-chart-and-both-rise-to-the-chips.md) (Both opens just under the chips with any number of charts, rather than at full screen with two)
 - Date: 2026-12-10
 - Decider: the maintainer (TJ), in the PR #1048 plan signed off on 2026-12-09 (feedback items 23c, 23d, 23f, 23g and 23h): every inset read through one property that Android zeroes, a lint rule against any other read, the four tests and a WebKit project, Both lifting the sheet with two charts, the list's sheet above the keyboard, and Controls back after Done or Cancel on an area. Claude chose the details below the line marked as such
 - Issues and PRs: PR #1048, #837
