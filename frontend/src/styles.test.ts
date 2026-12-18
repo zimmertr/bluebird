@@ -4085,17 +4085,19 @@ describe('the type floor', () => {
   })
 
   // Under 11px only the glyphs in boxes of fixed size, at 10px, named as the
-  // exception: the strip's numerals in their 11px scrim band and the smoke
-  // key's letters in their chips. The fire key's hours are drawn in its
+  // exception: the strip's numerals in their 11px scrim band, the smoke
+  // key's letters in their chips and the danger scale's numbers in their
+  // cells. The fire key's hours are drawn in its
   // icons, so its box sets no type (#799). Nothing is 9px any more.
   it('keeps 10px for the glyphs in fixed boxes, and nothing smaller', () => {
     const under = recipes.flatMap((r) => sizes(r).filter((c) => px(c) < 11))
     expect(new Set(under)).toEqual(new Set(['text-[10px]']))
     expect(sizes(SWATCH_RAMP_TICK)).toEqual(['text-[10px]'])
     expect(sizes(SWATCH_CHIP)).toEqual(['text-[10px]'])
+    expect(sizes(SWATCH_LEVELS.cell)).toEqual(['text-[10px]'])
     expect(sizes(SWATCH_STAR)).toEqual([])
     expect(recipes.filter((r) => sizes(r).includes('text-[10px]')).sort()).toEqual(
-      [SWATCH_CHIP, SWATCH_RAMP_TICK].sort(),
+      [SWATCH_CHIP, SWATCH_LEVELS.cell, SWATCH_RAMP_TICK].sort(),
     )
   })
 

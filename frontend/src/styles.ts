@@ -86,8 +86,9 @@ const MICRO = `${MICRO_SIZE} text-ink-mid`
 /**
  * The one size under the floor, for a glyph inside a box whose size is fixed
  * by something else: the legend strip's numerals in their 11px scrim band
- * (`SWATCH_RAMP_TICK`) and the smoke key's letters in their chips
- * (`SWATCH_CHIP`). The fire key's hours are drawn into its icons rather than
+ * (`SWATCH_RAMP_TICK`), the smoke key's letters in their chips
+ * (`SWATCH_CHIP`) and the danger scale's numbers in their cells
+ * (`SWATCH_LEVELS`). The fire key's hours are drawn into its icons rather than
  * set in type (`SWATCH_STAR`). Named so it reads as the exception it is rather than as a
  * step of the ramp (#687): nothing here is prose, and each is measured against
  * its box. Spelled for `MICRO_SIZE`'s reason.

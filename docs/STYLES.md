@@ -655,9 +655,9 @@ map, which carries the Open-Meteo credit since #687.
 
 One size stays under the floor, `GLYPH_SIZE` at 10px, private to `styles.ts`: a
 glyph inside a box whose size something else decides, the legend strip's
-numerals in their scrim band and the smoke key's letters in their chips, which
-grew to 16px squares to take them. Neither is prose, and each is measured
-against its box. The map's scale bar is at the floor: its label sits in a
+numerals in their scrim band, the smoke key's letters in their chips, which
+grew to 16px squares to take them, and the danger scale's numbers in their
+14px cells. None is prose, and each is measured against its box. The map's scale bar is at the floor: its label sits in a
 bar whose width the distance decides, so the bar draws up to 120px rather
 than the library's 100 (110 until Inter, record 0304), and `1000 km` at 11px fits its narrowest bar (record
 [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)).
