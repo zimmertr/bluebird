@@ -156,3 +156,9 @@ def test_the_route_answers_503_before_any_fetch_has_landed():
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "snapshot_unavailable"
     assert int(response.headers["Retry-After"]) >= 1
+
+
+def test_a_pod_asks_for_itself_while_no_row_is_written():
+    """A PR preview reads production's database, which has no row until this ships."""
+    assert avalanche.SHARED.source == "avalanche"
+    assert avalanche.SHARED.fetch_when_absent is True

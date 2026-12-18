@@ -204,7 +204,11 @@ def _decode(data: dict[str, Any]) -> Snapshot:
 
 # The snapshot as the shared cache's `snapshots` row holds it (#760). Bump
 # `format` whenever `_encode` changes shape.
-SHARED = Shared(source="avalanche", format=1, encode=_encode, decode=_decode)
+#
+# It fetches for itself while its row is absent, as the fire detections do
+# (#799), for the same reason: production has no row until the release that adds
+# this runs, and a PR preview reads production's. One small request a pod.
+SHARED = Shared(source="avalanche", format=1, encode=_encode, decode=_decode, fetch_when_absent=True)
 
 avalanche_cache = cache_factory(
     label=PROVIDER,

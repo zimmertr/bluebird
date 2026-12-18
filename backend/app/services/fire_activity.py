@@ -410,7 +410,7 @@ def _describe(snapshot: Snapshot) -> str:
 # columns as JSON lists, about 7 MB before the row's gzip. Bump `format`
 # whenever `_encode` changes shape.
 #
-# The one source that fetches for itself while its row is absent: a brand-new
+# It fetches for itself while its row is absent, as `avalanche.py` does: a brand-new
 # source has no production row, so a PR preview, which reads production's
 # database and writes nothing, and a fresh deployment's pods before the first
 # refresh lands, each download the three files themselves and hold them for

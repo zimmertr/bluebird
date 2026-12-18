@@ -653,7 +653,9 @@ a refresh, about 28 MB an hour. The cadence no longer follows traffic, so an idl
 refreshes as often as a busy one. Every pod serves the row, and none calls the
 upstream while the database answers. A new deployment answers each overlay's
 `503` until its first refresh lands, which starts at the first refresh tick,
-24 to 36 s after a pod starts. The fire detections are the exception: while
+24 to 36 s after a pod starts. Avalanche danger and the fire detections are the
+exceptions. While no avalanche row exists each pod makes the one request itself.
+For the fire detections, while
 no row exists, each pod downloads the three files itself, about 28 MB, and
 holds them for an hour before it reads the row again, so a PR preview, which
 reads production's row and writes none, fetches FIRMS once an hour per pod
