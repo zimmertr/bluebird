@@ -4,7 +4,8 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import ResultsTable from './ResultsTable'
 import { displayedColumns, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, AVALANCHE_COL, CLOSURE_COL, withModelColumn } from '../utils/tableColumns'
 import { fireLoadingFrame } from '../utils/fireProximity'
-import { resultRow, series } from '../testSupport/fixtures'
+import { RATING_ENDS_NOTE } from '../utils/avalanche'
+import { avalancheZone, resultRow, series } from '../testSupport/fixtures'
 import { geoKey } from '../utils/points'
 import { render } from '../testSupport/render'
 import { TABLE, TEXT } from '../styles'
@@ -368,6 +369,22 @@ describe('a place with no recorded elevation', () => {
     render(<ResultsTable {...props({ results: TERRAIN, columns: COLUMNS.filter((c) => c.key !== 'elevation_ft') })} />)
     expect(screen.queryByText(TERRAIN_HEIGHT_NOTE)).toBeNull()
     expect(document.querySelector('sup')).toBeNull()
+  })
+
+  it('prints the avalanche note once while a rating on display ends inside the window', () => {
+    const at = geoKey(ROWS[0].latitude, ROWS[0].longitude)
+    const table = (endsEarly?: true, columns = [...COLUMNS, AVALANCHE_COL]) => (
+      <ResultsTable
+        {...props({ columns, avalancheRatings: new Map([[at, { level: 3, zone: avalancheZone(), endsEarly }]]) })}
+      />
+    )
+    const { rerender } = render(table(true))
+    const note = screen.getByText(RATING_ENDS_NOTE)
+    expect(screen.getByRole('link', { name: '‡' }).getAttribute('href')).toBe(`#${note.id}`)
+    rerender(table())
+    expect(screen.queryByText(RATING_ENDS_NOTE)).toBeNull()
+    rerender(table(true, COLUMNS))
+    expect(screen.queryByText(RATING_ENDS_NOTE)).toBeNull()
   })
 
   it('prints both notes, each on its own line, beside a model that ends early', () => {

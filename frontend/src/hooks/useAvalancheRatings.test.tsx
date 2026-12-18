@@ -59,7 +59,7 @@ describe('useAvalancheRatings', () => {
     })
     await settle()
     expect(result.current.status).toBe('ready')
-    expect([...result.current.ratings]).toEqual([[AT, { level: 3, zone: avalancheZone() }]])
+    expect([...result.current.ratings]).toEqual([[AT, { level: 3, zone: avalancheZone(), endsEarly: true }]])
     rerender({ on: false })
     expect(result.current.ratings.size).toBe(0)
   })
@@ -73,6 +73,16 @@ describe('useAvalancheRatings', () => {
       'ready',
       [[AT, { level: null, zone: avalancheZone() }]],
     ])
+  })
+
+  it('says a rating ends early only where the window outlasts it', async () => {
+    const { result, rerender } = renderHook(({ endMs }) => useAvalancheRatings(FIELD, 1, true, { startMs: FROM, endMs }), {
+      initialProps: { endMs: UNTIL },
+    })
+    await settle()
+    expect(result.current.ratings.get(AT)?.endsEarly).toBeUndefined()
+    rerender({ endMs: UNTIL + 1 })
+    expect(result.current.ratings.get(AT)?.endsEarly).toBe(true)
   })
 
   it('takes an ended rating down and asks for the next one', async () => {

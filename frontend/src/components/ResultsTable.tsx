@@ -2,10 +2,11 @@ import { memo, useId, useMemo, useRef } from 'react'
 import { DestinationResult, SortBy } from '../types'
 import { FAMILY_KEYS, familyOf } from '../metrics'
 import { selectionState } from '../utils/chart/chartData'
-import { MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, groupEdges, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
+import { AVALANCHE_KEY, MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, groupEdges, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
 import { checkRunning, type FireProximityStatus, type FireWarning } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
 import type { AvalancheRating } from '../hooks/useAvalancheRatings'
+import { RATING_ENDS_NOTE } from '../utils/avalanche'
 import type { PendingDestination } from '../utils/customList'
 import { geoKey } from '../utils/points'
 import { pendingChartRow, rankText, rowKeys } from '../utils/results/resultsCells'
@@ -202,19 +203,30 @@ function ResultsTable({
   const headState = selectionState(chartableRows, (r) => isCharted?.(r) ?? false)
 
   // The lines under the table, each explaining a mark on a column it is drawn
-  // with: the model coverage note while the Model column is (#508), and the
+  // with: the model coverage note while the Model column is (#508), the
   // terrain height note while the Elevation column is and a row on display
-  // shows one (#673, decision 0116).
+  // shows one (#673, decision 0116), and the avalanche note while a rating on
+  // display ends inside the window (#1062).
   // A row still ticking for its lookup shows no mark yet, so it raises no note.
   const terrainShown = useMemo(
     () => results.some((r) => readAtTerrainHeight(r) && !pendingHeights.has(geoKey(r.latitude, r.longitude))),
     [results, pendingHeights],
   )
+  const ratingEnds = useMemo(
+    () =>
+      !checkRunning(avalancheStatus) &&
+      results.some((r) => avalancheRatings.get(geoKey(r.latitude, r.longitude))?.endsEarly === true),
+    [results, avalancheRatings, avalancheStatus],
+  )
   // Each note has an id the marks on its column link to, built from one
   // `useId` so two tables on a page cannot share a target.
   const noteBase = useId()
   const noteTargets = useMemo<NoteTargets>(
-    () => ({ model: `${noteBase}-model-note`, terrain: `${noteBase}-terrain-note` }),
+    () => ({
+      model: `${noteBase}-model-note`,
+      terrain: `${noteBase}-terrain-note`,
+      avalanche: `${noteBase}-avalanche-note`,
+    }),
     [noteBase],
   )
   const footnotes = useMemo(() => {
@@ -223,8 +235,11 @@ function ResultsTable({
     if (terrainShown && orderedColumns.some((c) => c.key === 'elevation_ft')) {
       notes.push({ id: noteTargets.terrain, text: TERRAIN_HEIGHT_NOTE })
     }
+    if (ratingEnds && orderedColumns.some((c) => c.key === AVALANCHE_KEY)) {
+      notes.push({ id: noteTargets.avalanche, text: RATING_ENDS_NOTE })
+    }
     return notes
-  }, [orderedColumns, partialNote, terrainShown, noteTargets])
+  }, [orderedColumns, partialNote, terrainShown, ratingEnds, noteTargets])
 
   // Every data cell is sized by the same widths the header resizes.
   const widths = columnWidths ?? NO_WIDTHS

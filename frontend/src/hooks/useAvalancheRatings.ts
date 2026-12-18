@@ -9,6 +9,8 @@ export interface AvalancheRating {
   /** Null where the zone has no rating for the window. */
   level: DangerLevel | null
   zone: AvalancheProps
+  /** Set where the rating ends inside the window, which its cell marks. */
+  endsEarly?: true
 }
 
 export interface AvalancheRatings {
@@ -75,7 +77,9 @@ export function useAvalancheRatings(
     if (on && startMs !== undefined && endMs !== undefined) {
       const now = Date.now()
       for (const [key, zone] of zones) {
-        ratings.set(key, { level: levelForWindow(zone, { startMs, endMs }, now), zone })
+        const level = levelForWindow(zone, { startMs, endMs }, now)
+        const endsEarly = level !== null && endMs > zone.valid_until!
+        ratings.set(key, { level, zone, ...(endsEarly && { endsEarly }) })
       }
     }
     // Off is answered rather than idle: the table's clock ticks for an idle

@@ -314,6 +314,13 @@ describe('the Avalanche danger cell', () => {
     expect(screen.getByRole('link', { name: /^No rating\. Open the avalanche forecast/ }).textContent).toBe('No rating')
   })
 
+  // Outside the rating's link, because the mark is a link of its own in a table.
+  it('marks a rating that ends inside the window, beside its link', () => {
+    only({ avalancheRating: { level: 2, zone: avalancheZone(), endsEarly: true } })
+    expect(cell().textContent).toBe('2Moderate‡')
+    expect(screen.getByRole('link', { name: /^Moderate\./ }).textContent).toBe('2Moderate')
+  })
+
   it('reads N/A for a place in no zone, never a level', () => {
     only()
     expect(cell().textContent).toBe('N/A')

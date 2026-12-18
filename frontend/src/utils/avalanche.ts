@@ -187,6 +187,16 @@ export function levelForWindow(
 }
 
 /**
+ * The mark on a rating that ends before the forecast window does, and the one
+ * line under the table it points at (the maintainer, 2026-12-18). The table's
+ * own idiom for a number that covers less than the window, the Model cell's
+ * `*`; a third sign because a row can carry all three. The line names no time,
+ * because zones end at different ones and each card gives its own.
+ */
+export const RATING_ENDS_MARK = '‡'
+export const RATING_ENDS_NOTE = `${RATING_ENDS_MARK} This avalanche rating ends before your forecast window does.`
+
+/**
  * Whether a level wears the app's warning mark, in the table and on a card
  * alike: from Considerable up (the maintainer, 2026-12-18). The mark says
  * something is wrong here in the Wildfire and Closure columns, and on every
