@@ -1,6 +1,6 @@
 # 0038. One Metrics table replaces Ranking and Filters, in two blocks with nothing between them
 
-- Status: Accepted
+- Status: Accepted; amended by [0470](0470-metrics-in-two-areas-with-an-elevation-bound.md) (a line parts the two blocks, the Elevation row joins the first, and each has its own headings)
 - Date: 2026-09-14 (git: the merge of #358)
 - Decider: TJ (git: author and merger of #358)
 - Issues and PRs: #341, #358, #449

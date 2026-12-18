@@ -132,14 +132,24 @@ export const TEXT = {
   cta: 'text-sm font-semibold',
   /** Panel identity in the header. Outside the body ramp on purpose. */
   appTitle: 'text-lg font-bold text-ink-strong leading-tight',
-  /** Named sub-blocks: a part of Destinations, a calendar's month. */
+  /** A name over a few lines of a card or a table: a column, a plot, a model. */
   subheading: 'text-xs font-semibold text-ink',
   /**
-   * Anything you read or type in a control (radio labels, inputs, pickers)
-   * and the label beside a field: Model, When, Rank by, Hours. One weight for
-   * every field label, so none reads as a heading over the others (record
-   * 0222).
+   * A heading inside one of the panel's three sections: Added and Area, Limit
+   * by and Rank by, the calendar's month (#1095, record 0470). Bold in the
+   * heading ink, because in one ink weight alone did not set a heading apart
+   * from its labels on the dark panel.
    */
+  part: 'text-xs font-bold text-ink-strong',
+  /**
+   * The name beside a control in those sections: Model, When, Hours, a
+   * metric, a kind of destination. One weight for all of them, so none reads
+   * as a heading over the others (record 0222), and one ink step under what
+   * is typed or picked, which on the dark panel takes the glare off a column
+   * of names (9.83:1 there and 11.51:1 on the light one; record 0470).
+   */
+  label: 'text-xs text-ink-mid',
+  /** Anything you read or type in a control: inputs, pickers, a menu's rows. */
   control: 'text-xs text-ink',
   /** Secondary text: the app tagline, a place's description, a dialog's note. */
   caption: CAPTION,
@@ -2587,24 +2597,21 @@ export const SELECT_W_AGGREGATE = 'w-[4rem] max-lg:w-[4.25rem]'
 export const METRICS_GRID =
   'grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-1.5 gap-y-[var(--metric-gap,0.375rem)]'
 /**
- * The one deliberate break inside the Metrics grid: the space above the two box
- * headings, separating the controls that order the list from the table of
- * bounds below them.
+ * The line between the Metrics grid's two areas (#1095, record 0470): Limit by
+ * over it, Rank by under it. The elevation's row has bounds and no radio, so
+ * among the metrics it read as a row that had lost one; the line and the two
+ * headings tell the two kinds of row apart.
  *
- * Padding on every cell of the heading row rather than a margin on one of them,
- * because the four columns are grid tracks and a margin on a single item would
- * shift that item alone. It is deliberately not a rule: a rule of any weight in
- * this section read as a break the size of the one between whole sections,
- * which is the only thing that weight may say (TJ, 2026-09-14). It is also the
- * only vertical space in the grid that `gap-y` does not set, which is why it is
- * named here rather than spelled at the call site.
+ * One item across all four tracks, so no column shifts, pulled out over the
+ * section's 16px insets to cross the panel. With the grid's own row gap it
+ * stands 12px from the rows either side. The divider's 1.41:1 rather than a
+ * heading's band, because it parts one section and opens none.
  */
-export const METRIC_HEAD_GAP = 'pt-2'
+export const METRIC_RULE = `col-span-4 -mx-4 my-1.5 border-t border-rule`
 /**
  * One box in the Metrics grid: a floor, a ceiling, or the Max results count.
  * Every numeric box in the section wears it, so a new control cannot pick a
- * width of its own and the two rows under the rule line up with the bounds
- * above them. 56px is the widest the label budget above allows and holds five
+ * width of its own and both areas' boxes stand in the same two columns. 56px is the widest the label budget above allows and holds five
  * digits at text-xs inside the field's 8px insets, the spinner being off
  * (`FIELD_NUMERIC`).
  */
@@ -2760,11 +2767,30 @@ export const BAR_LABEL = 'hidden @min-[584px]:inline'
  * dark panel and card and 4.74 on a dark menu row's hover fill (measured
  * 2026-10-30 from the tokens).
  */
-export const CHOICE_ROW =
-  `${TEXT.control} ${TAP.row} gap-2.5 cursor-pointer has-[:enabled]:hover:text-accent-ink ` +
+const CHOICE_STRIP =
+  `${TAP.row} gap-2.5 cursor-pointer has-[:enabled]:hover:text-accent-ink ` +
   `has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40 data-[greyed]:[&>input]:opacity-40 ` +
   `has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink`
+export const CHOICE_ROW = `${TEXT.control} ${CHOICE_STRIP}`
+/** The same strip in the panel's sections, its words a control's name (`TEXT.label`). */
+export const CHOICE_ROW_PANEL = `${TEXT.label} ${CHOICE_STRIP}`
 export const CHOICE_INPUT = `${ACCENT.input} flex-shrink-0 cursor-pointer align-middle`
+
+/**
+ * The Metrics rows' radio, drawn by the app rather than the browser (#1095,
+ * record 0470): a 16px ring that fills with the accent and wears a check on
+ * the metric that ranks. It is the native input with its own drawing taken
+ * off, so the arrow keys, the label's press and a screen reader all meet a
+ * radio. The check says it beside the fill, so colour is never alone in it,
+ * as on a kind's pill (`KIND_PILL`). The row it stands in is `CHOICE_ROW_PANEL`.
+ */
+export const CHOICE_RADIO = {
+  box: 'relative flex size-4 flex-shrink-0 items-center justify-center text-on-fill',
+  input:
+    `peer absolute inset-0 m-0 cursor-pointer appearance-none ${RADIUS.pill} border border-edge ` +
+    'checked:border-accent checked:bg-accent disabled:cursor-not-allowed',
+  mark: 'pointer-events-none invisible relative peer-checked:visible',
+} as const
 
 /**
  * Status color, for the lines the type ramp deliberately does not cover.

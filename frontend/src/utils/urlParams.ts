@@ -623,9 +623,10 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   // `minel`/`maxel` were: sixteen terse keys would be sixteen guesses in the
   // address bar, and readability is what the URL convention buys (#210).
   // `minel` and `maxel` have no row, so they are deliberately not read. They
-  // carried the elevation band the panel dropped in #341, so an old link still
-  // parses and simply analyzes the whole range, the reading every other
-  // retired parameter gets. `mincloudbase`, `maxcloudbase`, `mincloudcover`
+  // carried the elevation band the panel dropped in #341, which chose what was
+  // fetched, so an old link still parses and shows the whole range, the
+  // reading every other retired parameter gets. The elevation bound of #1095
+  // is `minelevation` and `maxelevation`. `mincloudbase`, `maxcloudbase`, `mincloudcover`
   // and `maxcloudcover` are retired the same way, with the `cloud_base` and
   // `cloud_cover` aggregate params: the cloud deck replaced both families
   // (#670), and a bound on a number the app no longer computes is no bound.
@@ -651,6 +652,9 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   // The Bluebird score's two (PR 1048), named as the others are.
   bound('minscore', 'minScore'),
   bound('maxscore', 'maxScore'),
+  // The elevation's two (#1095).
+  bound('minelevation', 'minElevationFt'),
+  bound('maxelevation', 'maxElevationFt'),
   // The areas' names (record 0384), one per ring `poly` writes and in its
   // order, `,`-joined, an unnamed area an empty field: `polyname=Foobar,`.
   // Each name escapes `,` on top of the value escape, as a pin's label does,
@@ -883,6 +887,7 @@ export const FIELD_PARAMS = {
     'minprecip', 'maxprecip', 'mintemp', 'maxtemp', 'minwind', 'maxwind',
     'minfreeze', 'maxfreeze', 'minsnowfall', 'maxsnowfall', 'minsnow', 'maxsnow', 'minaqi', 'maxaqi',
     'minclouddeck', 'maxclouddeck', 'minscore', 'maxscore',
+    'minelevation', 'maxelevation',
   ],
   limit: ['limit'],
   customCsv: ['customz'],

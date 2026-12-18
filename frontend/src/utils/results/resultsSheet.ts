@@ -571,11 +571,13 @@ export function footShiftPx(liftPx: number, risePx: number, mapPx: number): numb
 }
 
 /**
- * The map the Controls sheet leaves on a phone (record 0427): 194px, so its
- * top stands 194px down the map on every tab, and lower on a map tall enough
- * that the sheet reaches `CONTROLS_FIT_PX` first (record 0454).
+ * The least map the Controls sheet leaves on a phone (record 0427): 160px, the
+ * two rows and 62px under them. A map tall enough for the sheet to reach
+ * `CONTROLS_FIT_PX` (record 0454) shows more. At 160 that is any map of 832px
+ * or taller, so Metrics stands whole on a 390 by 844 phone and on the
+ * maintainer's under a preview's banner (record 0470).
  */
-export const CONTROLS_MAP_PX = 194
+export const CONTROLS_MAP_PX = 160
 
 /**
  * The most the Controls sheet opens at, less the home indicator's band: the
@@ -584,20 +586,22 @@ export const CONTROLS_MAP_PX = 194
  * the tab's 16px either side, and 105px of grip, tabs and foot; 26px more since
  * a phone reads a step larger, its controls with it (record 0459), measured by
  * the browser suite at 390x844, where the tab needed 482px of the 458 it had
- * at 573px. A taller
+ * at 573px; and 75px more for the Elevation row, its headings and the line
+ * under them (record 0470), the tab's 557px measured on an emulated 390px
+ * touch phone, 2026-12-18. A taller
  * phone shows more map over it rather than empty room under the rows; the
  * browser suite fails a sheet this leaves Metrics scrolling in, or one with
  * more than a few pixels to spare.
  */
-export const CONTROLS_FIT_PX = 597
+export const CONTROLS_FIT_PX = 672
 
 /**
  * The Controls sheet's height on a phone whose map is `mapPx` tall and whose
  * home indicator's band is `safeBottomPx`: the map less `CONTROLS_MAP_PX`,
  * never under half the map (#927; record 0292) and never over what its
- * tallest tab needs (record 0454). Upright, the strip is well under half the
- * map; sideways, it would take most of the screen and leave the sheet little
- * more than its tabs.
+ * tallest tab needs (record 0454). On a map under 320px, a small phone
+ * held sideways, the strip would take most of the screen and leave the sheet
+ * little more than its tabs.
  */
 export function controlsSheetPx(mapPx: number, safeBottomPx = 0): number {
   const share = Math.max(mapPx - CONTROLS_MAP_PX, Math.round(Math.max(0, mapPx) / 2))

@@ -11,9 +11,11 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | Role | Purpose |
 |---|---|
 | `TEXT.appTitle` | Panel identity in the header |
-| `TEXT.subheading` | Named sub-blocks and field labels |
+| `TEXT.subheading` | A name over a few lines of a card or a table: a column, a plot, a model |
+| `TEXT.part` | A heading inside one of the panel's three sections: Added, Area, Limit by, Rank by and the calendar's month. Bold in the heading ink, because weight alone did not set one apart from its labels on the dark panel (record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)) |
+| `TEXT.label` | The name beside a control in those sections: Model, When, Hours, a metric, a kind of destination, at one weight (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) and one ink step under what is typed or picked: 9.83:1 on the dark panel and 11.51:1 on the light one (record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)) |
 | `TEXT.cta` | Single call-to-action text, step up from body |
-| `TEXT.control` | Anything you read or type in a control, and every field label beside one: Model, When, Rank by, Hours, at one weight (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
+| `TEXT.control` | Anything you read or type in a control: an input, a picker, a menu's rows |
 | `TEXT.caption` | Secondary text: descriptions, notes |
 | `TEXT.helper` | Italic prose explaining a control |
 | `TEXT.overline` | Tiny labels in the micro step's semibold: the model list's group heads and columns, the player's axis. Sentence case since record [0304](architectural-decision-records/0304-the-refreshed-look-and-a-denser-table.md) |
@@ -83,6 +85,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `MUTED` | The other half of that pair: a control that is not the one in force but still works. 60% against `DISABLED`'s 40%, unscoped, and no cursor change, because a press still does something. 60 rather than 50 because a working control's text owes 4.5:1: the slate-200 label measures 5.26:1 on the panel, 5.98:1 on an idle metric select and 5.41:1 on an unplotted chart chip, where 50% was 4.14, 4.61 and 4.23. The fade is the `--ui-muted` token, 65% in light, where 60% leaves the dark ink at 4.31, 4.50 and 4.38 and 65% measures 5.07, 5.34 and 5.10 (#706) |
 | `SR_ONLY` | Text for assistive technology only: the twin of an approved tooltip, the one sentence a row's metric links are described by, and a live region that must exist before it speaks |
 | `CHOICE_ROW` | Radio or checkbox and its label as one strip; a row marked `data-greyed` fades its box alone as far as a disabled row fades, its label at full ink, while its box stays live, for a Layers row still ticked where its layer cannot draw (#803); under the pointer an enabled row's label takes the accent ink (record [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)) |
+| `CHOICE_ROW_PANEL` | The same strip in the panel's sections, its words in `TEXT.label` |
 | `CHOICE_INPUT` | The box itself inside a choice row |
 | `SEGMENT` | Geometry of a panel segmented control (fixed to `CONTROL_W`) |
 | `SEGMENT_FILL` | Segmented control sized by the box it is placed in, for a row whose column is not the panel's (the Metrics direction row) |
@@ -122,6 +125,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `ACCENT.fillHover` | Hover state for fill buttons |
 | `ACCENT.mark` | Bare graphic with nothing on it: progress bar fill |
 | `ACCENT.input` | Native checkbox/radio tint and sizing |
+| `CHOICE_RADIO` | The Metrics rows' radio: the native input with its own drawing off, a 16px ring that fills with the accent and wears a check on the metric that ranks (record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)) |
 | `ACCENT.text` | Resting accent text: table detail-sort arrow |
 | `ACCENT.hoverText` | The one hover: a control's label or glyph takes the accent ink under the pointer, unless it is disabled or open. Nothing spells another (`style-hover-accent-only`, record [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)) |
 | `COLUMN_GRIP` | A results header's resize grip: a 2px line drawn by its `before`, the edge ink at rest and the accent under the pointer (record [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md)) |
@@ -179,7 +183,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `METRICS_GRID` | The Metrics table: label, aggregate menu, Min box, Max box; the control columns are `auto`, sized by the roles their controls wear |
 | `METRIC_BOX_W` | One bound box in the Metrics table: 56px (w-14), the widest the metric row's label budget allows. The results cap spans both box columns instead, so it wears `w-full` off the same shape |
 | `METRIC_BOX_INSET` | A Metrics box's inset either side of its number: 8px at a desk, 4px on a phone, where 12000 at 14px did not fit inside 8, record [0461](architectural-decision-records/0461-the-ranked-chart-is-held-and-metrics-rows-draw-no-chart.md) |
-| `METRIC_HEAD_GAP` | The Metrics table's one deliberate break: 8px (pt-2) above the two box headings, on every cell of that row because the columns are grid tracks. The only vertical space in the grid that `gap-y` does not set |
+| `METRIC_RULE` | The line between the Metrics grid's two areas, across the panel and 12px from the rows either side: Limit by over it, Rank by under it (record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)) |
 
 **Moving a column**
 
@@ -443,7 +447,7 @@ button against the panel's in a browser. Record: [0163](architectural-decision-r
 | A panel heading takes a role | `eslint.config.js` | Ban a quoted class list on an `h1`-`h3` in the same files |
 | The map's edges are one inset | `checks/styles.js`, `styles.test.ts` | `style-map-chrome` bans a top or left inset at the map's chrome in `App.tsx` and the four map components (`MapLegend`, `LayersPopover`, `MapRows`, `AnalysisOverlay`); the test does the same for `map.css`, which ESLint does not read |
 | No component dims a placeholder | `eslint.config.js` | Ban placeholder utilities below AA contrast |
-| Every radio/checkbox uses the shared recipe | `styles.test.ts`, `checks/styles.js` | The test checks `CHOICE_INPUT` composition and counts one per `CHOICE_ROW` in each panel file; `style-call-site-classes` bans a size after `ACCENT.input` |
+| Every radio/checkbox uses the shared recipe | `styles.test.ts`, `checks/styles.js` | The test checks `CHOICE_INPUT` composition and counts one per `CHOICE_ROW` in each panel file, or `RankRadio` in the Metrics table; `style-call-site-classes` bans a size after `ACCENT.input` |
 | Every focus-able control has focus ring | `styles.test.ts` | List per control type |
 | Segmented controls are built one way | `styles.test.ts` | Check `SEGMENT` / `SEGMENT_IDLE` / `SEGMENT_ITEM` composition |
 | One trigger: every control that opens a menu has the same states | `styles.test.ts`, `Menu.test.tsx`, `checks/styles.js` | Every `MENU_TRIGGER` shape's state variants are exactly `TRIGGER_STATE`'s and none has a `focus:` state; every chevron takes its trigger's ink; a button with `aria-expanded` outside `MenuButton` fails (`style-menu-trigger`; a card section's heading in `PanelSection.tsx` is the one exemption, a disclosure that opens no menu, record 0363), and so does a colour, a state or a state role handed to a `MenuButton` or `MenuSelect` or set inside one (`style-trigger-no-look`); a native `<select>` fails anywhere (`style-one-menu`); the Analyze split's count half lights as a trigger while open, its mark turning the fill's label colour (records [0251](architectural-decision-records/0251-controls-light-their-label-on-hover.md), [0252](architectural-decision-records/0252-every-trigger-is-one-component.md)) |
@@ -953,10 +957,10 @@ Record: [0260](architectural-decision-records/0260-messages-draw-the-eye-and-fai
 
 The controls button raises the panel as the Controls sheet (`CONTROLS_SHEET`),
 the bottom sheet the menus below are, kept mounted: modal over the same dim,
-slid below the map while shut, its height the map less 194px
-(`CONTROLS_MAP_PX`) and no more than the 597px the whole Metrics tab needs
+slid below the map while shut, its height the map less 160px
+(`CONTROLS_MAP_PX`) and no more than the 672px the whole Metrics tab needs
 (`CONTROLS_FIT_PX`), with the home indicator's band on top
-(record [0454](architectural-decision-records/0454-the-controls-sheet-stops-at-what-metrics-needs.md)). Its top row is the sections' tabs (`CONTROLS_SHEET.tabs`) and Done, on the
+(records [0454](architectural-decision-records/0454-the-controls-sheet-stops-at-what-metrics-needs.md) and [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)). Its top row is the sections' tabs (`CONTROLS_SHEET.tabs`) and Done, on the
 cards' head band (`BOTTOM_SHEET.band`): a name in a section heading's 14px bold,
 44px tall, in the strong ink over a 2px accent line while it is up and in the
 soft ink while it is not (12.39:1 and 4.71:1 on the band in dark, 12.88:1 and
@@ -1101,15 +1105,15 @@ Every stacked panel control composes `CONTROL_W = 'w-[118px]'` = 118px.
 
 The Metrics table still sizes nothing by that token. Its row is the panel's widest: radio, label, aggregate menu (`SELECT_W_AGGREGATE`, 64px on a desk, 68px on a phone), Min box and Max box (`METRIC_BOX_W`, 56px each), and the label has to hold `Freezing level` at text-xs inside the panel's 327px of content, which is 317px beside the 10px scroll bar the body keeps room for since #697, and inside a phone's Controls sheet, 328px with no bar kept (#586), at 14px there. No chart button stands in the row since record 0461, and a name too long for its cell takes a second line, which on a 360px phone is `Bluebird score` alone, beside its (i). The direction segment above the rows spans the two box columns and wears `SEGMENT_FILL`, because a fixed width in a grid cell states a number the tracks already decide.
 
-Four controls in that section share one pair of edges: the direction segment, the results cap box, the Clear filters button, and every bound pair. The three wide ones span the two box columns rather than spelling their sum, so the width lives in `METRIC_BOX_W` alone. Clear filters is always drawn and disables when there is nothing to clear, so the section's last row never moves.
+Four controls in that section share one pair of edges: the direction segment, the results cap box, the Clear filters button, and every bound pair, the elevation's included. The three wide ones span the two box columns rather than spelling their sum, so the width lives in `METRIC_BOX_W` alone. Clear filters is always drawn and disables when there is nothing to clear, so the section's last row never moves.
 
-Nothing is drawn between the section's two blocks. `METRIC_HEAD_GAP` is the whole separation: 8px of padding above the heading row, which is what tells the two controls that order the list from the table of bounds under them.
+One line parts the section's two areas (`METRIC_RULE`, record [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)). Over it is Limit by: Elevation, which has bounds and no radio, then Max results. Under it is Rank by: its heading with the direction on its line, then the metrics. Each area has its own Min and Max headings, the first pair on Limit by's line, so no box is read against a heading across the line.
 
 **Segment arithmetic:** 118px less the 2px border and the 1px divider is 57.5px a half. The longest words are `Highest` at 43.69px and `Current` at 42.89px, both at text-xs, so `SEGMENT_ITEM` carries a 4px inset leaving 49.5px. An 8px inset leaves 41.5px and clips them both, which is why there is one inset for every segment in the panel rather than two. Checked in `styles.test.ts`.
 
 **The chevron:** the field trigger reserves `pr-6` = 24px, which is the chevron's own box and nothing more: `ICON_ADORNMENT` puts a 16px glyph 8px from the edge. It reserved 32px until the column came down to 118px, where those 8px were the difference between `UK Met Office` (79.69px) fitting the model picker's 84px of label and truncating. `Meteo-France ARPEGE` at 130.03px fits no trigger the panel can offer and truncated at 144px too.
 
-**Arithmetic:** `327 − 14 (radio) − 10 (label gap) − 3 × 6 (grid gaps) − 72 − 2 × 56 = 101px` for the label, and 91px with the 10px bar's room taken off. The noun's measured width is pinned beside that sum in `styles.test.ts`; re-measure before moving a width, the gap, or the nouns.
+**Arithmetic:** `327 − 16 (radio) − 10 (label gap) − 3 × 6 (grid gaps) − 64 − 2 × 56 = 107px` for the label, and 97px with the 10px bar's room taken off. The noun's measured width is pinned beside that sum in `styles.test.ts`; re-measure before moving a width, the gap, or the nouns.
 
 ### Welcome dialog height
 

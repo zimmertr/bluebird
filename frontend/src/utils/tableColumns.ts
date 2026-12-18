@@ -315,6 +315,15 @@ export function headerLines(col: ColDef): { name: string; unit: string | null } 
     : { name: col.label, unit: null }
 }
 
+/**
+ * The height a row's Elevation cell shows: the recorded one, or the terrain
+ * height its numbers were read at (decision 0116). The column sorts by it and
+ * the elevation bound tests it, so both go by the number on screen.
+ */
+export function shownElevationFt(row: DestinationResult): number | null {
+  return row.elevation_ft ?? row.terrain_ft ?? null
+}
+
 /** Whether a row's Elevation cell shows the terrain height its numbers were read at. */
 export function readAtTerrainHeight(row: DestinationResult): boolean {
   return row.elevation_ft == null && row.terrain_ft != null

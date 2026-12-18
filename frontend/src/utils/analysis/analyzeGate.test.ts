@@ -677,6 +677,9 @@ describe('analyzeGateFor', () => {
     const cloud = { ...NO_CONSTRAINTS, minCloudDeckFt: 9000, maxCloudDeckFt: 3000 }
     expect(gateOf({ constraints: cloud, source: 'forecast' }).boundOrder).toBe(true)
     expect(gateOf({ constraints: cloud, source: 'archive' }).boundOrder).toBe(false)
+    // The elevation has no metric to be unanswered (#1095).
+    const elevation = { ...NO_CONSTRAINTS, minElevationFt: 9000, maxElevationFt: 5000 }
+    expect(gateOf({ constraints: elevation, source: 'archive' }).boundOrder).toBe(true)
   })
 
   // W8: a regional model's published grid against every point to analyze.

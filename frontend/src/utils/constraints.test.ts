@@ -213,13 +213,21 @@ describe('filterConstraints', () => {
 })
 
 describe('constraint round trips', () => {
-  it('carries every forecast bound out to the wire fields and back, and the score\'s nowhere', () => {
+  it('carries every forecast bound out to the wire fields and back, and the score\'s and the elevation\'s nowhere', () => {
     // Every key, each with its own value, so a dropped mapping or a min and a
     // max swapped on the way out cannot come back looking right. The score's
-    // two are the browser's alone (PR 1048): the API returns no score.
+    // two are the browser's alone (PR 1048): the API returns no score. The
+    // elevation's two are as well (#1095), though the API has fields for them:
+    // sent, they would choose what is fetched.
     const c = Object.fromEntries(Object.keys(NO_CONSTRAINTS).map((k, i) => [k, i + 1])) as unknown as Constraints
-    expect(constraintsFromRequest({ ...REQUEST, ...constraintFields(c) })).toEqual({ ...c, minScore: null, maxScore: null })
-    expect(Object.keys(constraintFields(c)).some((k) => k.includes('score'))).toBe(false)
+    expect(constraintsFromRequest({ ...REQUEST, ...constraintFields(c) })).toEqual({
+      ...c,
+      minScore: null,
+      maxScore: null,
+      minElevationFt: null,
+      maxElevationFt: null,
+    })
+    expect(Object.keys(constraintFields(c)).some((k) => /score|elevation/.test(k))).toBe(false)
   })
 
   it('reads an unbounded request as no bounds at all', () => {
@@ -263,8 +271,8 @@ describe('invertedFamilies', () => {
   })
 
   // One table for the row and the check, covering every bound exactly once.
-  it('pairs every ranked metric and the score with two bounds, each used once', () => {
-    expect(Object.keys(FAMILY_BOUNDS).sort()).toEqual([...RANKED_FAMILIES, 'score'].sort())
+  it('pairs every ranked metric, the score and the elevation with two bounds, each used once', () => {
+    expect(Object.keys(FAMILY_BOUNDS).sort()).toEqual([...RANKED_FAMILIES, 'score', 'elevation'].sort())
     const keys = Object.values(FAMILY_BOUNDS).flat()
     expect(new Set(keys).size).toBe(keys.length)
     expect([...keys].sort()).toEqual(Object.keys(NO_CONSTRAINTS).sort())
@@ -286,5 +294,31 @@ describe('filterConstraints on the score', () => {
 
   it('reads a floor over its ceiling as a contradiction', () => {
     expect(invertedFamilies({ ...NO_CONSTRAINTS, minScore: 80, maxScore: 50 })).toEqual(['score'])
+  })
+})
+
+// The elevation's bounds (#1095) read the height the table shows, so the
+// estimate under a dagger is tested and only a row showing none passes.
+describe('filterConstraints on the elevation', () => {
+  const low = resultRow({ name: 'Low', elevation_ft: 5000 })
+  const high = resultRow({ name: 'High', elevation_ft: 9000 })
+  const estimate = resultRow({ name: 'Estimate', elevation_ft: null, terrain_ft: 6200 })
+  const none = resultRow({ name: 'None', elevation_ft: null, terrain_ft: null })
+  const rows = [low, high, estimate, none]
+  const kept = (c: Partial<Constraints>) => filterConstraints(rows, bounded(c)).map((r) => r.name)
+
+  it('keeps a floor to the rows at least that high, and a ceiling to those at most', () => {
+    expect(kept({ minElevationFt: 8000 })).toEqual(['High', 'None'])
+    expect(kept({ maxElevationFt: 8000 })).toEqual(['Low', 'Estimate', 'None'])
+    expect(kept({ minElevationFt: 5000, maxElevationFt: 9000 })).toEqual(['Low', 'High', 'Estimate', 'None'])
+  })
+
+  it('reads a recorded elevation over the estimate', () => {
+    const both = resultRow({ name: 'Both', elevation_ft: 9000, terrain_ft: 6200 })
+    expect(filterConstraints([both], bounded({ minElevationFt: 8000 }))).toEqual([both])
+  })
+
+  it('reads a floor over its ceiling as a contradiction', () => {
+    expect(invertedFamilies(bounded({ minElevationFt: 9000, maxElevationFt: 5000 }))).toEqual(['elevation'])
   })
 })

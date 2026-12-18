@@ -49,12 +49,13 @@ test.describe('on a phone', () => {
   // strip, the menu sheets one inset under the chips. Let go there, each
   // stands over the search box and the Analyze button.
   // `down` is a drag from full on the turned screen that lands clear of the
-  // sheet's own height, which a release near takes: the Layers rows open at
-  // the cap, 290 of 390, so 120 down would snap back to them.
+  // sheet's own height, which a release near takes: the Controls sheet opens
+  // 160 down that screen and the Layers rows at the cap, 290 of 390, so 120
+  // down would snap to either.
   for (const [opener, name, down] of [
     // The controls chip is named with the search it shows after its verb
     // (record 0356), so it is found by how its name starts.
-    [/^Open controls/, 'Controls', 120],
+    [/^Open controls/, 'Controls', 80],
     [/^Layers$/, 'Layers', 200],
   ] as const) {
     test(`the ${name} sheet rises to the top of the screen, over the search box and Analyze`, async ({ page }) => {
@@ -118,11 +119,11 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: /^Open controls/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Controls' })
     // The height Metrics needs (record 0454), which this map has room over.
-    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(844 - 597)
+    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(844 - 672)
     const grip = (await sheet.locator('div[aria-hidden="true"]').first().boundingBox())!
     await drag(page, { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }, -100)
     const held = Math.round((await sheet.boundingBox())!.height)
-    expect(held).toBe(597 + 100)
+    expect(held).toBe(672 + 100)
     const height = async () => (await sheet.boundingBox())!.height
 
     await page.setViewportSize({ width: 844, height: 390 })
@@ -134,13 +135,13 @@ test.describe('on a phone', () => {
 
   // Held sideways, the Controls sheet opens at half the screen at least
   // (#927; record 0292), where a fixed strip of map would leave it its tabs alone.
-  test('the Controls sheet opens at half a sideways screen', async ({ page }) => {
+  test('the Controls sheet opens at half a sideways screen at least', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 })
     await page.goto('/')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: /^Open controls/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Controls' })
-    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(194)
-    expect(Math.round((await sheet.boundingBox())!.height)).toBe(196)
+    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(160)
+    expect(Math.round((await sheet.boundingBox())!.height)).toBe(390 - 160)
   })
 })
