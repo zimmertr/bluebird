@@ -43,7 +43,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', testIgnore: [PERF, ...MOTION], use: { browserName: 'chromium' } },
+    // `fullyParallel` splits a file's tests between workers and between CI's
+    // shards. By file, the first of four shards held twice the work of the
+    // last (issue #1061). No test here shares state with its neighbours, and
+    // a new one must not either.
+    { name: 'chromium', testIgnore: [PERF, ...MOTION], fullyParallel: true, use: { browserName: 'chromium' } },
     { name: 'motion', testMatch: MOTION, use: { browserName: 'chromium' } },
     // Safari's engine on the phone tests that need no DevTools (record 0371),
     // marked @webkit in their titles. It is not an iPhone: Safari's moving
