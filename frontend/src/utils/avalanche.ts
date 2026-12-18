@@ -68,13 +68,43 @@ export function dangerSwatch(level: DangerLevel): { backgroundColor: string; col
 }
 
 /**
- * Where avalanche.org has zones, as two boxes round the 93 it listed on
- * 2026-12-18 (the contiguous states and southern Alaska), drawn wide because
- * centers join and zones move. The Layers menu greys the row outside both.
+ * Where avalanche.org has zones: one box a center round the 93 zones it listed
+ * on 2026-12-18, each side at least 0.05 degrees clear of them. The Layers menu
+ * greys the row over a view outside them all. One box a center because the
+ * zones are small and far apart: a box round the contiguous states kept the
+ * row live over Michigan, states away from the nearest zone. A center that joins
+ * needs a line here, or its row stays grey over it alone.
  */
 export const AVALANCHE_EXTENTS: readonly BBox[] = [
-  [-125, 31, -66, 50],
-  [-170, 54, -129, 72],
+  [-149.9, 60, -148.7, 61.4], // Chugach
+  [-149.4, 61.6, -149, 61.9], // Hatcher Pass
+  [-146.5, 60.9, -145.1, 61.4], // Valdez
+  [-146.1, 60.3, -144.7, 60.9], // Cordova
+  [-145.9, 63, -145.1, 63.6], // Eastern Alaska Range
+  [-137, 59.1, -135.3, 60], // Haines
+  [-135.1, 58.1, -134, 58.9], // Coastal Alaska
+  [-124, 45.1, -119.7, 49.1], // Northwest
+  [-122.8, 41, -121.8, 41.8], // Mount Shasta
+  [-122.8, 41.9, -121.4, 43.8], // Southern Oregon
+  [-122, 43.5, -121, 44.6], // Central Oregon
+  [-120.7, 38.4, -119.7, 39.7], // Sierra
+  [-119.7, 37.9, -119.1, 38.6], // Bridgeport
+  [-119.4, 37, -118.3, 38.2], // Eastern Sierra
+  [-118.4, 44.6, -116.9, 46.1], // Wallowa
+  [-117.1, 47.3, -115.4, 49.1], // Idaho Panhandle
+  [-116.4, 44.2, -115.7, 45.5], // Payette
+  [-115.6, 43.2, -113.8, 44.6], // Sawtooth
+  [-115.1, 47.7, -113.1, 49.1], // Flathead
+  [-114.8, 45.6, -113.1, 47.5], // West Central Montana
+  [-113.1, 37.4, -109, 42.4], // Utah
+  [-111.9, 44.4, -109.8, 46.1], // Gallatin
+  [-111.9, 35.1, -111.2, 35.6], // Kachina Peaks
+  [-111.4, 42.3, -109.7, 44.2], // Bridger-Teton
+  [-108.5, 36.9, -104.8, 41.1], // Colorado
+  [-108.1, 40.9, -105.9, 45.1], // Eastern Wyoming
+  [-105.7, 36.4, -105.2, 36.8], // Taos
+  [-74.5, 43.9, -73.4, 44.6], // Adirondacks
+  [-71.5, 44.1, -71.1, 44.5], // Mount Washington
 ]
 
 /** A zone's properties, as `GET /api/avalanche` returns them. */

@@ -117,6 +117,20 @@ describe('layersOutOfView', () => {
     expect(out.has('avalanche')).toBe(false)
   })
 
+  // The zones are small and far apart, so the row reads a box a center: a box
+  // round the contiguous states kept it live over every place named here.
+  it('greys the avalanche row where no center forecasts', () => {
+    const grey = (...box: [number, number, number, number]) => layersOutOfView(view(...box), {}).has('avalanche')
+    expect(grey(-87, 41.5, -82.5, 47)).toBe(true) // Michigan
+    expect(grey(-102, 37, -95, 40)).toBe(true) // Kansas
+    expect(grey(-80.5, 39.7, -75, 42)).toBe(true) // Pennsylvania
+    expect(grey(-119, 39.5, -115, 41.5)).toBe(true) // Nevada
+    expect(grey(-71.4, 44.2, -71.2, 44.3)).toBe(false) // Mount Washington
+    expect(grey(-74.1, 44, -73.8, 44.2)).toBe(false) // the Adirondacks
+    expect(grey(-121.8, 46.8, -121.7, 46.9)).toBe(false) // Rainier
+    expect(grey(-87, 41, -70, 48)).toBe(false) // from Michigan to Maine, both eastern centers in it
+  })
+
   it('greys nothing on an outline the server never published', () => {
     const out = layersOutOfView(view(6, 45, 12, 48), {})
     expect([...out].sort()).toEqual(['avalanche', 'radar', 'smoke', 'snow'])

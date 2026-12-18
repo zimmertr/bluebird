@@ -1264,9 +1264,10 @@ just published. A copy is served through a failed refresh for up to 24 hours,
 like the perimeters, and a rating inside it still ends when its center said.
 
 Coverage is the United States, and only where a center forecasts: the mountain
-west, Alaska and parts of New England. The row in the Layers menu grays over a
-view wholly outside it (`AVALANCHE_EXTENTS` in
-`frontend/src/utils/avalanche.ts`). Canada's forecasts are Avalanche Canada's,
+west, Alaska, the Adirondacks and Mount Washington. The row in the Layers menu grays over a
+view that holds none of their zones (`AVALANCHE_EXTENTS` in
+`frontend/src/utils/avalanche.ts`, one box a center, measured 2026-12-18, so a
+center that joins needs a line there). Canada's forecasts are Avalanche Canada's,
 and are not here. Record:
 [0469](architectural-decision-records/0469-avalanche-danger-behind-an-agreement.md)
 
