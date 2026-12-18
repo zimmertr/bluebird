@@ -58,6 +58,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/avalanche": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avalanche danger ratings from avalanche.org
+         * @description **Not for safety decisions.** These are copies of the danger ratings US avalanche centers publish through avalanche.org. They can be late, inaccurate or missing, and each one covers an entire zone, not a specific slope. Read the full forecast at each zone's `url` or at avalanche.org.
+         *
+         *     The whole country comes back in one response and there is no bounding box to send.
+         *
+         *     Bluebird Forecast fetches the file on a timer and serves it past its refresh deadline when avalanche.org is unreachable, so a rating can arrive after it has expired. It answers 503 when no fetch has completed yet, or when every refresh has failed for more than 24 hours since the last good one.
+         *
+         *     Coverage is the parts of the United States an avalanche center forecasts for. Outside every zone means "not covered", never "no danger".
+         */
+        get: operations["avalanche_api_avalanche_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/capabilities": {
         parameters: {
             query?: never;
@@ -669,6 +695,33 @@ export interface components {
              * @description Whether sending the identical request again is worth trying. False means only the caller can change the outcome. On a 429 or 503 the `Retry-After` header says when.
              */
             retryable: boolean;
+        };
+        /**
+         * AvalancheCollection
+         * @description A GeoJSON FeatureCollection of avalanche forecast zones.
+         *
+         *     Declared for the schema only: the handler returns pre-serialized text, since
+         *     every caller gets the same whole-country answer.
+         */
+        AvalancheCollection: {
+            /**
+             * Features
+             * @description Forecast zones as `Polygon` or `MultiPolygon` features. `danger_level` is 1 (Low), 2 (Moderate), 3 (Considerable), 4 (High) or 5 (Extreme), the highest rating anywhere in the zone, and null where the center gives no rating. Null is never Low. `valid_from` and `valid_until` bound the rating in epoch milliseconds: stop showing it past `valid_until`. `zone` and `center` name the zone and the center that forecasts it, and `url` is that center's own forecast, which is the one to read.
+             */
+            features: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Fetched At
+             * @description When Bluebird Forecast last fetched from avalanche.org, in epoch milliseconds. It does not say whether a rating still holds: read each zone's `valid_until` for that.
+             */
+            fetched_at: number;
+            /**
+             * Type
+             * @description Always `FeatureCollection`, so the body drops straight into a map library.
+             * @constant
+             */
+            type: "FeatureCollection";
         };
         /**
          * CapabilitiesResponse
@@ -1586,6 +1639,16 @@ export interface components {
              */
             analyze_per_minute: number;
             /**
+             * Avalanche Burst
+             * @description How many avalanche danger requests an idle client can send back-to-back before the per-minute pace applies.
+             */
+            avalanche_burst: number;
+            /**
+             * Avalanche Per Minute
+             * @description Sustained `GET /api/avalanche` requests per client address per minute. It answers from a snapshot this instance already holds and reaches no upstream. 0 means the limit is disabled.
+             */
+            avalanche_per_minute: number;
+            /**
              * Closures Burst
              * @description How many closure requests an idle client can send back-to-back before the per-minute pace applies. Sized for a map pan with both closure layers on.
              */
@@ -2043,6 +2106,44 @@ export interface operations {
             };
             /** @description This client is analyzing faster than the per-address limit. `Retry-After` says how many seconds to wait. `GET /api/capabilities` publishes the limit. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    avalanche_api_avalanche_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every forecast zone, with its rating and when it expires. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvalancheCollection"];
+                };
+            };
+            /** @description This client is requesting faster than the per-address limit. `Retry-After` says how many seconds to wait. `GET /api/capabilities` publishes the limit. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No fetch from avalanche.org has completed yet, or every refresh has failed for more than 24 hours since the last good one, so there is nothing to serve. Transient; `Retry-After` says when to retry. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

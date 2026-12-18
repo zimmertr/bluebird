@@ -526,6 +526,7 @@ def test_capabilities_publishes_live_limiter_values(monkeypatch):
     monkeypatch.setattr(ratelimit.client, "GEOCODE_LIMITER", ratelimit.RateLimiter(30, 10))
     monkeypatch.setattr(ratelimit.client, "WILDFIRES_LIMITER", ratelimit.RateLimiter(90, 30))
     monkeypatch.setattr(ratelimit.client, "SMOKE_LIMITER", ratelimit.RateLimiter(90, 30))
+    monkeypatch.setattr(ratelimit.client, "AVALANCHE_LIMITER", ratelimit.RateLimiter(90, 30))
     monkeypatch.setattr(ratelimit.client, "CLOSURES_LIMITER", ratelimit.RateLimiter(90, 30))
     monkeypatch.setattr(ratelimit.client, "LANDMARKS_LIMITER", ratelimit.RateLimiter(90, 30))
     monkeypatch.setattr(ratelimit.client, "SNOW_DEPTH_LIMITER", ratelimit.RateLimiter(30, 10))
@@ -543,6 +544,8 @@ def test_capabilities_publishes_live_limiter_values(monkeypatch):
         "wildfires_burst": 30,
         "smoke_per_minute": 90,
         "smoke_burst": 30,
+        "avalanche_per_minute": 90,
+        "avalanche_burst": 30,
         "closures_per_minute": 90,
         "closures_burst": 30,
         "landmarks_per_minute": 90,

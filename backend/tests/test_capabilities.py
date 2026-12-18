@@ -91,6 +91,8 @@ def test_limits_mirror_the_constants_the_validators_enforce():
             "wildfires_burst": ratelimit.client.WILDFIRES_LIMITER.burst,
             "smoke_per_minute": ratelimit.client.SMOKE_LIMITER.per_minute,
             "smoke_burst": ratelimit.client.SMOKE_LIMITER.burst,
+            "avalanche_per_minute": ratelimit.client.AVALANCHE_LIMITER.per_minute,
+            "avalanche_burst": ratelimit.client.AVALANCHE_LIMITER.burst,
             "closures_per_minute": ratelimit.client.CLOSURES_LIMITER.per_minute,
             "closures_burst": ratelimit.client.CLOSURES_LIMITER.burst,
             "landmarks_per_minute": ratelimit.client.LANDMARKS_LIMITER.per_minute,

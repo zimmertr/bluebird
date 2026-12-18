@@ -33,7 +33,7 @@ from prometheus_client import REGISTRY
 
 from app.db import refresh
 from app.error_codes import ApiError
-from app.services import fire_activity, hms, nifc, snapshot, usfs_closures, usfs_coverage
+from app.services import avalanche, fire_activity, hms, nifc, snapshot, usfs_closures, usfs_coverage
 from app.services.errors import UpstreamError, UpstreamRateLimited
 from app.services.snapshot import MAX_STALE_S, SnapshotCache, snapshot_or_503
 
@@ -522,6 +522,12 @@ def _random_snapshot(rng: random.Random, module):
             trails_coarse=_stored(rng, usfs_closures.Closure),
             regions=frozenset(regions),
         )
+    if module is avalanche:
+        return avalanche.Snapshot(
+            fetched_at_ms=fetched_at_ms,
+            zones=rng.randint(0, 100),
+            body=_blob(rng, _box(rng)),
+        )
     return hms.Snapshot(
         fetched_at_ms=fetched_at_ms,
         analysis_date=f"2026-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}",
@@ -530,7 +536,7 @@ def _random_snapshot(rng: random.Random, module):
     )
 
 
-@pytest.mark.parametrize("module", [nifc, usfs_closures, hms, fire_activity], ids=lambda m: m.SHARED.source)
+@pytest.mark.parametrize("module", [nifc, usfs_closures, hms, fire_activity, avalanche], ids=lambda m: m.SHARED.source)
 def test_every_snapshot_reads_back_from_the_shared_cache_unchanged(module):
     # Property-style: two hundred generated snapshots per overlay, each one
     # equal after a trip through the row's body, and the same bytes when
@@ -543,12 +549,13 @@ def test_every_snapshot_reads_back_from_the_shared_cache_unchanged(module):
         assert module.SHARED.pack(original) == body
 
 
-def test_the_four_overlays_name_four_rows():
-    assert [m.SHARED.source for m in (nifc, usfs_closures, hms, fire_activity)] == [
+def test_the_five_overlays_name_five_rows():
+    assert [m.SHARED.source for m in (nifc, usfs_closures, hms, fire_activity, avalanche)] == [
         "wildfires",
         "closures",
         "smoke",
         "fire_activity",
+        "avalanche",
     ]
 
 
@@ -578,7 +585,7 @@ def test_every_overlay_registers_its_refresh_at_its_own_ttl():
     # The interval is the TTL knob each pod refreshed on alone, so the pods
     # together ask the upstream as often as one did. The source's own deadline
     # sits past `publish`'s, which is the one that words the failure.
-    for module in (nifc, usfs_closures, hms, fire_activity):
+    for module in (nifc, usfs_closures, hms, fire_activity, avalanche):
         source = refresh._sources[module.SHARED.source]
         assert source.interval_s == module.TTL_S
         assert source.deadline_s > snapshot.SHARED_REFRESH_DEADLINE_S

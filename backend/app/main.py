@@ -36,6 +36,7 @@ from app.error_codes import (
 )
 from app.limits import MAX_REQUEST_BYTES
 from app.routes.analyze import router
+from app.routes.avalanche import router as avalanche_router
 from app.routes.capabilities import router as capabilities_router
 from app.routes.closures import router as closures_router
 from app.routes.config import router as config_router
@@ -199,6 +200,14 @@ _TAGS = [
             "Smoke plumes traced by NOAA analysts from satellite imagery, "
             "cached from their file server. Roughly two analyses land per day, "
             "so this is a picture of the smoke rather than a forecast of it."
+        ),
+    },
+    {
+        "name": "avalanche",
+        "description": (
+            "Avalanche danger ratings by forecast zone, cached from "
+            "avalanche.org. Not for safety decisions: read the full forecast "
+            "from the avalanche center each zone names."
         ),
     },
     {
@@ -478,6 +487,7 @@ app.include_router(version_router, prefix="/api")
 app.include_router(capabilities_router, prefix="/api")
 app.include_router(wildfires_router, prefix="/api")
 app.include_router(smoke_router, prefix="/api")
+app.include_router(avalanche_router, prefix="/api")
 app.include_router(closures_router, prefix="/api")
 app.include_router(landmarks_router, prefix="/api")
 app.include_router(snow_depth_router, prefix="/api")
