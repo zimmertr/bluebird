@@ -3134,11 +3134,13 @@ export const MOTION = {
   section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
   /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
+  /** A desk's results sliding to another height as their panes open or close, on a press to or from Table (record 0464): the panes' speed, so the two keep step. */
+  room: 'transition-[height] duration-300 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
   progress: 'transition-all duration-300 ease-out motion-reduce:transition-none',
 } as const
 
-/** The duration `MOTION.slide` and `MOTION.pane` share, in milliseconds. */
+/** The duration `MOTION.slide`, `MOTION.pane` and `MOTION.room` share, in milliseconds. */
 export const PANEL_MS = 300
 
 /**

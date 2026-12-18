@@ -5188,7 +5188,7 @@ describe('the panel frame', () => {
     const easing = (recipe: string) => recipe.match(/(?:^|\s)(ease-[a-z-]+)(?=\s|$)/)?.[1]
     expect(PANEL_MS).toBe(300)
     expect(duration(MOTION.menu)).toBe(150)
-    for (const recipe of [MOTION.slide, MOTION.pane]) {
+    for (const recipe of [MOTION.slide, MOTION.pane, MOTION.room]) {
       expect(duration(recipe)).toBe(PANEL_MS)
       expect(easing(recipe)).toBe('ease-in-out')
     }
@@ -5196,6 +5196,7 @@ describe('the panel frame', () => {
     // a pane's height never chases the finger.
     expect(MOTION.slide).toMatch(/(^|\s)transition-transform(\s|$)/)
     expect(MOTION.pane).toMatch(/(^|\s)transition-\[grid-template-rows\](\s|$)/)
+    expect(MOTION.room).toMatch(/(^|\s)transition-\[height\](\s|$)/)
     expect(MOTION.menu).toMatch(/(^|\s)transition-\[opacity,translate\](\s|$)/)
   })
 

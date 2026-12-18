@@ -33,6 +33,9 @@ test('draw a ring, analyze, and see the rows and the chart', async ({ page }) =>
   await page.getByRole('button', { name: 'Show both chart and table' }).click()
   await expect(page.locator('svg.recharts-surface').first()).toBeVisible()
   await expect.poll(async () => (await tall()) - alone).toBe(228)
+  // And Table puts them back.
+  await page.getByRole('button', { name: 'Show table only' }).click()
+  await expect.poll(tall).toBe(alone)
 })
 
 // The map's labels in the app's typeface (record 0360): a marker's name and

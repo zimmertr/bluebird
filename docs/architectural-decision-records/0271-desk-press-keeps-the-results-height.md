@@ -1,6 +1,6 @@
 # 0271. At a desk a press on Table, Chart or Both keeps the results' height
 
-- Status: Accepted. Supersedes [0218](0218-chart-legend-is-a-pane.md) in part: its second Decision bullet, Chart sizing the chart the way Both does. Amended by [0464](0464-both-never-opens-shorter-than-it-last-stood.md) (a press on Both grows results shorter than Both last stood).
+- Status: Accepted. Supersedes [0218](0218-chart-legend-is-a-pane.md) in part: its second Decision bullet, Chart sizing the chart the way Both does. Amended by [0464](0464-table-has-its-own-height.md) (Table has a height of its own, so only Chart and Both keep one height between them).
 - Date: 2026-11-04
 - Decider: the maintainer (TJ), on PR #851, 2026-11-04: "Can we also make sure that when we switch to Chart-only the vertical size of the results area doesn't change?" Asked whether for the tutorial alone or everywhere: "Everywhere. Lets fold it into this PR though." Told that this reverses record 0218's chart at one size in every mode: "Yes, area keeps its height". The remembered split, the legend measured inside the room and the hold while the panes move are Claude's, for review on the PR.
 - Issues and PRs: #850, #851, #795, #789

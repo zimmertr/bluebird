@@ -201,6 +201,10 @@ export function useResultsLayout({
   // resizer restores. Named rather than inline because a reset that hard-coded
   // its own numbers would be a second opinion about what "default" means.
   const [tableHeight, setTableHeight] = useState(DEFAULT_TABLE_HEIGHT)
+  // A desk's Table alone has a height of its own (record 0464), and
+  // `tableHeight` is then its share of Both: pressing Both grows the results,
+  // and pressing Table puts them back where they stood. A phone has one.
+  const [tableAlonePx, setTableAlonePx] = useState(DEFAULT_TABLE_HEIGHT)
   const [chartHeight, setChartHeight] = useState(DEFAULT_CHART_HEIGHT)
   // Which views the results area shows: chart-only, table-only, or both. A
   // press is always honored literally — a mode with nothing to draw yet shows
@@ -239,11 +243,12 @@ export function useResultsLayout({
   // reader's report, and theirs comes back as they left it.
   const [pressed, setPressed] = useState(false)
   if (pressed && !noLine && response === ownResponse) setPressed(false)
-  // A desk's press on the segment keeps the results' height (#850; the
-  // maintainer, 2026-11-04: "Everywhere"): the mode pressed takes the room
-  // the panes stood in, its legend's included in Chart, and Both splits it
-  // back the way it last split it, growing a room shorter than the one it
-  // last stood in (record 0464). Read from what the last commit laid out
+  // A desk's press between Chart and Both keeps the results' height (#850;
+  // the maintainer, 2026-11-04: "Yes, area keeps its height"): the two share
+  // one room, its legend's included in Chart, and Both splits it back the way
+  // it last split it, growing a room shorter than the one it last stood in.
+  // Table has a height of its own, so a press to or from it moves the
+  // results' top (record 0464). Read from what the last commit laid out
   // (`shownRef`), so the press handler can stay one function for the bar.
   const shownRef = useRef<{
     desk: boolean
@@ -254,6 +259,8 @@ export function useResultsLayout({
     chart: number
     table: number
     legend: number
+    /** The room the panes are drawn in, the tutorial's held one included. */
+    room: number
     /** What the map│chart grip may not drag the chart over, which a raise is held to too (#925). */
     chartReserved: number
     /** Whether the tutorial holds the room, which a raise leaves alone (#925). */
@@ -264,34 +271,32 @@ export function useResultsLayout({
   // by every commit that draws Both, since a report with no line to chart can
   // put the table in its place with no press (record 0463).
   const bothSplitRef = useRef({ chart: DEFAULT_CHART_HEIGHT, table: DEFAULT_TABLE_HEIGHT })
+  // The room Chart and Both share, as the last commit that drew either left
+  // it, which a press on either takes from Table (record 0464).
+  const sharedRoomRef = useRef(DEFAULT_CHART_HEIGHT + DOCKED_GRIP_PX + DEFAULT_TABLE_HEIGHT)
   // The room a press handed a desk's Chart, the chart and its legend
   // together, so the legend's own height, measured once it is laid out,
   // comes out of the chart rather than the map. Null when Chart's height is
   // the reader's own: a grip, a double press, or no press yet.
   const [chartRoomPx, setChartRoomPx] = useState<number | null>(null)
-  // Set by a press that kept the room, for the commit its mode lands in,
-  // which holds the results at the height they stood at when it came, read
-  // off the element at the press, before anything moves.
+  // Set by a press, for the commit its mode lands in, which moves the results
+  // from the height they stood at when it came, read off the element at the
+  // press, before anything moves, and the room the panes had in it.
   const roomKeptRef = useRef(false)
-  const roomHoldFromRef = useRef<number | null>(null)
+  const roomHoldFromRef = useRef<{ px: number; room: number } | null>(null)
   const keepRoom = useCallback((to: ResultsMode) => {
     const shown = shownRef.current
     if (!shown || !shown.desk || shown.collapsed || shown.mode === to) return
-    const room = deskRoomPx(shown.mode, shown, DOCKED_GRIP_PX)
+    const room = sharedRoomRef.current
     if (to === 'both') {
       const grown = bothRoomPx(room, bothSplitRef.current, DOCKED_GRIP_PX)
       const split = splitBoth(grown, bothSplitRef.current, DOCKED_GRIP_PX)
       setChartHeight(split.chart)
       setTableHeight(split.table)
-      setChartRoomPx(null)
-      // Results that grow hold no height: the map gives way as the pane
-      // opens, as it does when a report opens Both by itself.
-      if (grown > room) return
-    } else if (to === 'table') {
-      setTableHeight(room)
     }
     setChartRoomPx(to === 'chart' ? room : null)
-    roomHoldFromRef.current = laidOutHeight(sheetRef.current)
+    const px = laidOutHeight(sheetRef.current)
+    roomHoldFromRef.current = px === null ? null : { px, room: shown.room }
     roomKeptRef.current = true
   }, [])
   // What a phone's press on Both lifts from (PR 1048, task 11; record 0371):
@@ -348,7 +353,7 @@ export function useResultsLayout({
   // set, without persisting the mode: the tour chose it, the reader did not.
   // A desk leaves Both for the step's view as a phone does (#850): in Both
   // the Chart card said to switch to the chart with the table still under
-  // it. At a desk it is a press's move, keeping the room the panes stand in.
+  // it. At a desk it is a press's move.
   useLayoutEffect(() => {
     if (restView === null) return
     bothLiftRef.current = null
@@ -401,9 +406,11 @@ export function useResultsLayout({
   // holds while its pane's frame opens round it. `null` until it is laid out.
   const [legendMeasuredPx, setLegendMeasuredPx] = useState<number | null>(null)
   const legendRef = useRef<HTMLDivElement>(null)
-  // The results' height while a press's panes move at a desk (#850): the
-  // height they stood at before it, which the panes move inside, clipped, so
-  // the map holds still. Null at rest, when the panes decide the height, and
+  // The results' height while a press's panes move at a desk (#850): the one
+  // they will stand at, which is the one they stood at between Chart and
+  // Both, so the map holds still, and which they slide to from or to Table
+  // (`MOTION.room`, record 0464). The panes move inside it, clipped. Null at
+  // rest, when the panes decide the height, and
   // while the chevron moves them. The opening pane is drawn at its end size
   // from the press, so the room it is handed overlaps the closing one's
   // until that has shut.
@@ -584,6 +591,10 @@ export function useResultsLayout({
   // The chart a desk's Chart asks for: the room a press handed it less the
   // legend, or the reader's own height.
   const chartWantPx = deskChart && chartRoomPx !== null ? chartRoomPx - legendPx : chartHeight
+  // And the table: its own height alone at a desk, or its share of Both.
+  const deskTable = isDesktop && resultsMode === 'table'
+  const tableWantPx = deskTable ? tableAlonePx : tableHeight
+  const setTableOwnHeight = deskTable ? setTableAlonePx : setTableHeight
   // The pair's heights at first load: what a double press on either grip in
   // Both puts its own panel back to, the other keeping its height, so a
   // press before any drag changes nothing and a reset after one moves one
@@ -616,7 +627,7 @@ export function useResultsLayout({
         ? sheetDrag.ceilPx
         : heldFull || atFullScreen
           ? usableH
-          : tableHeight,
+          : tableWantPx,
     { ...panelOptions, mapMinPx: heldRoom !== null ? undefined : mapFloorPx },
   )
   // The heights the reader's own state gives a desk, held room or not, which
@@ -624,26 +635,12 @@ export function useResultsLayout({
   // never becomes the reader's.
   const own =
     heldRoom !== null
-      ? resolvePanelHeights(chartWantPx, tableHeight, { ...panelOptions, mapMinPx: mapFloorPx })
+      ? resolvePanelHeights(chartWantPx, tableWantPx, { ...panelOptions, mapMinPx: mapFloorPx })
       : { chart: chartPanelPx, table: tablePanelPx }
   // What the map│chart grip may not drag the chart over: the table while it
   // is rendered, which is the one thing that differs between Both and
   // chart-only mode, and at a desk in Chart the legend under it.
   const chartReservedPx = (resultsMode === 'both' ? tablePanelPx : 0) + legendPx + reservedPx
-  // A press that kept the room holds the results at their height until its
-  // panes have moved; a mode that changed by itself, or the chevron, lets go.
-  useLayoutEffect(() => {
-    const kept = roomKeptRef.current
-    roomKeptRef.current = false
-    const fromPx = roomHoldFromRef.current
-    if (!kept || !isDesktop || resultsCollapsed || fromPx === null) {
-      setRoomHoldPx(null)
-      return
-    }
-    setRoomHoldPx(fromPx)
-    const release = window.setTimeout(() => setRoomHoldPx(null), ROOM_HOLD_MS)
-    return () => window.clearTimeout(release)
-  }, [resultsMode, isDesktop, resultsCollapsed])
   // Whether a phone's sheet covers the map's rows and its buttons,
   // which is full screen (#837): they stay where they are under it and are
   // taken out of reach (`inert`), since no finger can reach them.
@@ -687,11 +684,13 @@ export function useResultsLayout({
       chart: own.chart,
       table: own.table,
       legend: legendPx,
+      room: deskRoomPx(resultsMode, { chart: chartPanelPx, table: tablePanelPx, legend: legendPx }, DOCKED_GRIP_PX),
       chartReserved: chartReservedPx,
       held: heldRoom !== null,
     }
-    if (isDesktop && !resultsCollapsed && resultsMode === 'both') {
-      bothSplitRef.current = { chart: own.chart, table: own.table }
+    if (isDesktop && !resultsCollapsed && resultsMode !== 'table') {
+      sharedRoomRef.current = deskRoomPx(resultsMode, { ...own, legend: legendPx }, DOCKED_GRIP_PX)
+      if (resultsMode === 'both') bothSplitRef.current = { chart: own.chart, table: own.table }
     }
     // A render that lands mid-drag has written the chart's starting height
     // back; the drag's own goes on before the paint, and the sheet's height
@@ -714,6 +713,34 @@ export function useResultsLayout({
     const legend = isDesktop ? laidOutHeight(legendRef.current) : null
     setLegendMeasuredPx((prev) => (prev === legend ? prev : legend))
   })
+
+  // A press moves the results to the height its mode stands at (#850; record
+  // 0464): held where they stood between Chart and Both, and slid there from
+  // or to Table, in step with the panes inside them. The height they stood at
+  // goes on the element and is laid out first, because a height that was
+  // `auto` has nothing to slide from. It lets go once the panes have moved;
+  // a mode that changed by itself, or the chevron, holds nothing. After the
+  // effect above, which writes the room this commit drew.
+  useLayoutEffect(() => {
+    const kept = roomKeptRef.current
+    roomKeptRef.current = false
+    const from = roomHoldFromRef.current
+    const el = sheetRef.current
+    const room = shownRef.current?.room
+    if (!kept || !isDesktop || resultsCollapsed || from === null || el === null || room === undefined) {
+      setRoomHoldPx(null)
+      return
+    }
+    // Under a pixel is a measured legend's fraction, and no move.
+    const by = Math.abs(room - from.room) < 1 ? 0 : room - from.room
+    if (by !== 0) {
+      el.style.setProperty('height', `${from.px}px`)
+      el.getBoundingClientRect()
+    }
+    setRoomHoldPx(from.px + by)
+    const release = window.setTimeout(() => setRoomHoldPx(null), ROOM_HOLD_MS)
+    return () => window.clearTimeout(release)
+  }, [resultsMode, isDesktop, resultsCollapsed])
 
   // And the second path: a resize that no render caused. On a phone that is a
   // font landing, the on-screen keyboard or a scrollbar appearing inside the
@@ -968,7 +995,7 @@ export function useResultsLayout({
         )
         return
       }
-      setTableHeight(DEFAULT_TABLE_HEIGHT)
+      setTableOwnHeight(DEFAULT_TABLE_HEIGHT)
       setHeightsChosen(false)
       setFullScreen(false)
     },
@@ -985,7 +1012,7 @@ export function useResultsLayout({
       if (resultsMode === 'both') return
       setHeightsChosen(true)
       setFullScreen(false)
-      setTableHeight(tablePanelPx)
+      setTableOwnHeight(tablePanelPx)
       beginSheetDrag('table', tablePanelPx, reservedPx)
     },
     onDrag: (up) => {
@@ -1000,7 +1027,7 @@ export function useResultsLayout({
         setTableHeight(next.table)
         return
       }
-      setTableHeight(clampPanelHeight(dragFrom.current.table, up, reservedPx, window.innerHeight, dragFloorPx))
+      setTableOwnHeight(clampPanelHeight(dragFrom.current.table, up, reservedPx, window.innerHeight, dragFloorPx))
     },
     onDragEnd: () => {
       setIsDragging(false)

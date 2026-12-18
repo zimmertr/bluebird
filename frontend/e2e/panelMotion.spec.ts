@@ -216,10 +216,11 @@ test('the chips stand beside the open card at every height, and under the bar wh
 const shutChart = (page: Page) => page.locator('[data-tour="results"] [inert] .recharts-wrapper')
 const shutTable = (page: Page) => page.locator('[data-tour="results"] [inert] [data-results-table]')
 
-// A press keeps the results' height (#850; the maintainer, 2026-11-04: "Yes,
-// area keeps its height"), so the panes move inside it and the map holds
-// still in every frame, on the results' top.
-test('a press on Both opens the chart pane at the panel speed, holding the map still', async ({ page }) => {
+// Table has a height of its own and Both another (record 0464), so a press
+// between them slides the results' top one way to where it will stand, with
+// the map on it in every frame and its canvas resized only where the move
+// starts and ends.
+test('a press on Both and back slides the results one way, with the map on them', async ({ page }) => {
   // Read once the press to Table has finished moving: the chart's pane is
   // inert from the press, so its shut body says nothing about where the map
   // stands.
@@ -228,17 +229,24 @@ test('a press on Both opens the chart pane at the panel speed, holding the map s
   const mapBottom = () => page.locator('main > div').first().evaluate((el) => el.getBoundingClientRect().bottom)
   const before = await mapBottom()
 
-  const opening = await paneFramesAfter(page, 'Show both chart and table', 900)
-  for (const f of opening) {
-    expect(Math.abs(f.mapBottom - f.resultsTop)).toBeLessThan(1)
-    expect(Math.abs(f.mapBottom - before)).toBeLessThan(1)
+  type Frames = Awaited<ReturnType<typeof paneFramesAfter>>
+  const slides = (frames: Frames, dir: 1 | -1) => {
+    for (const f of frames) expect(Math.abs(f.mapBottom - f.resultsTop)).toBeLessThan(1)
+    for (let i = 1; i < frames.length; i += 1) {
+      expect((frames[i].mapBottom - frames[i - 1].mapBottom) * dir).toBeGreaterThan(-1)
+    }
+    expect(distinct(frames.map((f) => Math.round(f.mapBottom)))).toBeGreaterThan(1)
+    expect(distinct(frames.map((f) => f.canvas))).toBeLessThanOrEqual(3)
+    expect(partOpen(frames, 'chartFrame')).toBeGreaterThan(0)
   }
-  // The chart's pane opened over more than one frame.
-  expect(partOpen(opening, 'chartFrame')).toBeGreaterThan(0)
+  const opening = await paneFramesAfter(page, 'Show both chart and table', 900)
+  slides(opening, -1)
+  // The chart and its grip.
+  expect(before - (await mapBottom())).toBeCloseTo(228, 0)
 
   const closing = await paneFramesAfter(page, 'Show table only', 900)
-  for (const f of closing) expect(Math.abs(f.mapBottom - before)).toBeLessThan(1)
-  expect(partOpen(closing, 'chartFrame')).toBeGreaterThan(0)
+  slides(closing, 1)
+  expect(await mapBottom()).toBeCloseTo(before, 0)
   // The chart kept, inert, behind its shut pane.
   await expect(shutChart(page)).toHaveCount(1)
 })
@@ -370,14 +378,14 @@ test('an opening pane\'s chart is mounted and drawn at its end size in every mov
   for (const f of opening) expect(f.table).toBe(true)
 })
 
-// The results keep one height through every press (#850; the maintainer,
+// The results keep one height between Chart and Both (#850; the maintainer,
 // 2026-11-04: "Can we also make sure that when we switch to Chart-only the
 // vertical size of the results area doesn't change?"), which reverses the
 // chart's one size in every mode (#795): the chart grows into the table's
 // room with its legend under it, and Both splits the room back. The legend
 // is a pane of its own, which opens as the table's frame shuts and shuts as
 // it opens.
-test('the results keep one height through every press, and the chart grows into the table\'s room', async ({ page }) => {
+test('Chart and Both keep one height, and the chart grows into the table\'s room', async ({ page }) => {
   await analyzedAt(page, 'Show both chart and table')
   const top = await page.locator('[data-tour="results"]').evaluate((el) => el.getBoundingClientRect().top)
   const size = await page
@@ -406,14 +414,15 @@ test('the results keep one height through every press, and the chart grows into 
   // Split back the way Both stood.
   expect(end(toBoth).chartSize).toBe(size)
 
-  // Table to Chart hands the chart the same room the table had.
+  // Table stands at its own height, lower, and Chart comes back to the room
+  // it shares with Both (record 0464).
   const toTable = await paneFramesAfter(page, 'Show table only', 900)
-  held(toTable)
+  expect(end(toTable).resultsTop).toBeGreaterThan(top + 1)
   expect(partOpen(toTable, 'chartFrame')).toBeGreaterThan(0)
   expect(blankFrames(toTable)).toBe(0)
   await expect(shutChart(page)).toHaveCount(1)
   const tableToChart = await paneFramesAfter(page, 'Show chart only', 900)
-  held(tableToChart)
+  expect(Math.abs(end(tableToChart).resultsTop - top)).toBeLessThan(1)
   expect(partOpen(tableToChart, 'legendFrame')).toBeGreaterThan(0)
   expect(end(tableToChart).chartSize).toBe(chartSize)
 })

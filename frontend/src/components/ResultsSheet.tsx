@@ -11,7 +11,7 @@ import ResultsBar from './ResultsBar'
 import ResultsPanels, { type ResultsPanelsProps } from './ResultsPanels'
 import { type RankedOver, resultsHeading } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { LAYER, SAFE_AREA, SR_ONLY, SURFACE_SHEET, TYPE_DESK } from '../styles'
+import { LAYER, MOTION, SAFE_AREA, SR_ONLY, SURFACE_SHEET, TYPE_DESK } from '../styles'
 
 interface ResultsSheetProps
   extends Omit<
@@ -216,9 +216,12 @@ export default function ResultsSheet({
           className={
             isDesktop
               ? 'flex flex-shrink-0 flex-col bg-panel' +
-                // A press's panes move inside the height the results stood
-                // at, so the map holds still (#850).
-                (layout.roomHoldPx !== null ? ' overflow-hidden' : '')
+                // A press's panes move inside the height the results will
+                // stand at, so the map holds still between Chart and Both
+                // (#850) and follows one slide to or from Table (record
+                // 0464). Worn for the move alone: a grip's drag must not
+                // chase the pointer.
+                (layout.roomHoldPx !== null ? ` overflow-hidden ${MOTION.room}` : '')
               : // The sheet's surface runs under a phone's home indicator and
                 // its grip and header stand above it (record 0145). Never
                 // taller than the map: at full screen (#837) its panels are
