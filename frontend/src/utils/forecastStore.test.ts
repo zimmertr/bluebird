@@ -4,12 +4,15 @@ import {
   NO_DATA,
   STORAGE_KEY,
   buildSnapshot,
+  cacheFind,
   cacheGet,
+  cacheKey,
   cachePut,
   hydrateForecastCache,
   keepForecastsAcrossReload,
   readSnapshot,
   resetForecastCache,
+  windowsHolding,
 } from './forecastStore'
 import { MINUTE_MS } from './forecastWindow'
 
@@ -195,6 +198,41 @@ describe('the in-memory cache', () => {
     expect(cacheGet('weather|0')).toBeUndefined()
     expect(cacheGet('weather|1')).toBe(NO_DATA)
     expect(cacheGet('weather|5000')).toBe(NO_DATA)
+  })
+})
+
+// Record 0471: a window inside one already fetched is answered from it.
+describe('the windows the cache holds', () => {
+  const C = { latitude: 47.5, longitude: -121.9 }
+  const put = (startMs: number, endMs: number) => cachePut(cacheKey('aqi', C, startMs, endMs), NO_DATA)
+  afterEach(() => {
+    vi.restoreAllMocks()
+    resetForecastCache()
+  })
+
+  it('names the same window first, then every longer one, newest first', () => {
+    put(0, 100)
+    put(10, 90)
+    put(20, 80)
+    put(0, 50)
+    put(30, 70)
+    expect(windowsHolding(20, 80)).toEqual([
+      { startMs: 20, endMs: 80 },
+      { startMs: 10, endMs: 90 },
+      { startMs: 0, endMs: 100 },
+    ])
+    expect(windowsHolding(0, 101)).toEqual([])
+  })
+
+  it('finds the first window that still has an entry, and says how old it is', () => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(PERF)
+    put(0, 100)
+    clock.mockReturnValue(PERF + 5 * MINUTE_MS)
+    const windows = [{ startMs: 10, endMs: 90 }, { startMs: 0, endMs: 100 }]
+    const find = () => cacheFind(windows, (w) => cacheKey('aqi', C, w.startMs, w.endMs))
+    expect(find()).toEqual({ value: NO_DATA, window: windows[1], ageMs: 5 * MINUTE_MS })
+    clock.mockReturnValue(PERF + 15 * MINUTE_MS)
+    expect(find()).toBeUndefined()
   })
 })
 

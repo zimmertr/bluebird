@@ -47,6 +47,11 @@ describe('holdForecasts', () => {
     expect(holdForecasts(null, HELD.rows, HELD.times, ASKED, T0, new Set(), columns).columns).toBe(columns)
   })
 
+  it('takes the older clock when a reusing run also read an older cached forecast', () => {
+    const at = T0 - 5 * MIN
+    expect(holdForecasts(HELD, HELD.rows, HELD.times, ASKED, at, new Set(), new Map()).fetchedAtMs).toBe(at)
+  })
+
   it('keeps the first fetch clock across a reuse, so a field cannot be kept alive', () => {
     // Re-analyzed at +14 min, reusing the field fetched at T0.
     const second = holdForecasts(HELD, HELD.rows, HELD.times, ASKED, T0 + 14 * MIN, new Set(), new Map())

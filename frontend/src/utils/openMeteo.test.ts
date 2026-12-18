@@ -842,6 +842,48 @@ describe('fetchForecast', () => {
     expect(out.weather.every((w) => w !== null)).toBe(true)
   })
 
+  // Record 0471.
+  describe('over a window inside one already fetched', () => {
+    const place = [{ latitude: 1, longitude: 1, elevation_ft: 328 }]
+    const FIRST_HOUR = WINDOW.startMs + 59 * 60_000
+    const stub = () => {
+      const spy = vi.fn(async () => fakeResponse(both()))
+      vi.stubGlobal('fetch', spy)
+      return spy
+    }
+
+    it('cuts the forecast, the weather alone and the cloud alone from it', async () => {
+      const spy = stub()
+      await fetchForecast(place, WINDOW.startMs, WINDOW.endMs, OPTS)
+      const cut = await fetchForecast(place, WINDOW.startMs, FIRST_HOUR, OPTS)
+      expect(cut.weather[0]?.precip_total_in).toBe(0.1)
+      expect(cut.weather[0]?.series?.times).toEqual([WINDOW.startMs])
+      expect(cut.cloud[0]?.series?.times).toEqual([WINDOW.startMs])
+      expect((await fetchWeather(place, WINDOW.startMs, FIRST_HOUR, OPTS))[0]?.precip_total_in).toBe(0.1)
+      expect((await fetchCloud(place, WINDOW.startMs, FIRST_HOUR, OPTS))[0]?.series?.times).toHaveLength(1)
+      expect(spy).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks again for a longer window, another model and another height', async () => {
+      const spy = stub()
+      await fetchForecast(place, WINDOW.startMs, WINDOW.endMs, OPTS)
+      await fetchForecast(place, WINDOW.startMs, WINDOW.endMs + 3_600_000, OPTS)
+      expect(spy).toHaveBeenCalledTimes(2)
+      await fetchForecast(place, WINDOW.startMs, FIRST_HOUR, { ...OPTS, model: 'icon_seamless' })
+      expect(spy).toHaveBeenCalledTimes(3)
+      await fetchForecast([{ ...place[0], elevation_ft: 9000 }], WINDOW.startMs, FIRST_HOUR, OPTS)
+      expect(spy).toHaveBeenCalledTimes(4)
+    })
+
+    it('never cuts a window from one another endpoint answered', async () => {
+      const spy = stub()
+      await fetchWeather(place, WINDOW.startMs, WINDOW.endMs, OPTS)
+      // The clock has moved on, so the shorter window is the archive's now.
+      await fetchWeather(place, WINDOW.startMs, FIRST_HOUR, { ...OPTS, nowMs: WINDOW.startMs + 200 * 86_400_000 })
+      expect(spy).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('asks a window wholly in the archive for the weather alone', async () => {
     const urls: URL[] = []
     vi.stubGlobal(
@@ -915,6 +957,19 @@ describe('the forecast model on the browser path', () => {
 })
 
 describe('fetchAqi', () => {
+  it('cuts a shorter window from one already fetched (record 0471)', async () => {
+    const spy = vi.fn(async () =>
+      fakeResponse({ hourly: { time: ['2026-07-21T00:00', '2026-07-21T01:00'], us_aqi: [40, 80] } }),
+    )
+    vi.stubGlobal('fetch', spy)
+    const at = [{ latitude: 3, longitude: 3 }]
+    await fetchAqi(at, WINDOW.startMs, WINDOW.endMs, { nowMs: NOW_MS })
+    const out = await fetchAqi(at, WINDOW.startMs, WINDOW.startMs + 59 * 60_000, { nowMs: NOW_MS })
+    expect(out.results[0]).toMatchObject({ aqi_avg: 40, aqi_max: 40 })
+    expect(out.failed).toEqual([false])
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
   it('degrades any failure to nulls instead of throwing', async () => {
     vi.stubGlobal(
       'fetch',
@@ -1924,6 +1979,14 @@ describe('columns kept for a lookup still out (#673)', () => {
     await fetchWeather(known, WINDOW.startMs, WINDOW.endMs, { ...OPTS, onColumn: (i) => kept.push(i) })
     expect(fetchSpy).toHaveBeenCalledTimes(3)
     expect(kept).toEqual([])
+  })
+
+  it('reads the cache for a place no lookup will place', async () => {
+    const fetchSpy = vi.fn(async () => fakeResponse(windyPayload()))
+    vi.stubGlobal('fetch', fetchSpy)
+    await fetchWeather(PLACE, WINDOW.startMs, WINDOW.endMs, OPTS)
+    await fetchWeather(PLACE, WINDOW.startMs, WINDOW.endMs, { ...OPTS, onColumn: () => {}, awaitsHeight: () => false })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
   it('falls back to the terrain height where the lookup found nothing', async () => {

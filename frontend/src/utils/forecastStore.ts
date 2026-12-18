@@ -242,6 +242,56 @@ export function cacheGet(key: string): CacheEntry['value'] | undefined {
   return entry.value
 }
 
+/** A window some cached entry answers for. */
+export interface CacheWindow {
+  startMs: number
+  endMs: number
+}
+
+/**
+ * The windows the cache holds that contain this one: the same window first,
+ * then the most recently fetched (record 0471). A shorter window inside one
+ * already fetched asks for hours the browser has, so it is answered from them
+ * rather than bought again.
+ *
+ * Read off the keys once a fetch, not once a destination: one analysis leaves
+ * thousands of entries and a window or two between them.
+ */
+export function windowsHolding(startMs: number, endMs: number): CacheWindow[] {
+  const found = new Map<string, CacheWindow>()
+  for (const key of forecastCache.keys()) {
+    const [, , , start, end] = key.split('|')
+    const held = { startMs: Number(start), endMs: Number(end) }
+    if (held.startMs <= startMs && held.endMs >= endMs) found.set(`${start}|${end}`, held)
+  }
+  const same = `${startMs}|${endMs}`
+  const exact = found.get(same)
+  found.delete(same)
+  return [...(exact ? [exact] : []), ...[...found.values()].reverse()]
+}
+
+/** A cached answer, the window it covers, and how long ago it was fetched. */
+export interface CacheHit {
+  value: CacheEntry['value']
+  window: CacheWindow
+  ageMs: number
+}
+
+/** The first of `windows` that has an entry, under the key the caller spells for it. */
+export function cacheFind(
+  windows: readonly CacheWindow[],
+  keyFor: (window: CacheWindow) => string,
+): CacheHit | undefined {
+  for (const window of windows) {
+    const key = keyFor(window)
+    const value = cacheGet(key)
+    if (value === undefined) continue
+    const expires = forecastCache.get(key)?.expires ?? 0
+    return { value, window, ageMs: CACHE_TTL_MS - (expires - performance.now()) }
+  }
+  return undefined
+}
+
 export function cachePut(key: string, value: CacheEntry['value']): void {
   forecastCache.set(key, { expires: performance.now() + CACHE_TTL_MS, value })
   cacheDirty = true

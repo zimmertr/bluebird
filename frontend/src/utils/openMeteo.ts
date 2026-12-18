@@ -15,7 +15,16 @@ import {
   windowSource,
   type WindowLimits,
 } from './forecastWindow'
-import { NO_DATA, cacheGet, cacheKey, cachePut, resetForecastCache } from './forecastStore'
+import {
+  NO_DATA,
+  cacheFind,
+  cacheKey,
+  cachePut,
+  resetForecastCache,
+  windowsHolding,
+  type CacheHit,
+} from './forecastStore'
+import { narrowAqi, narrowCloud, narrowWeather } from './forecastNarrow'
 import {
   CLOUD_VARIABLES,
   FT_TO_M,
@@ -722,9 +731,16 @@ export interface FetchWeatherOptions {
    * While this is set, a coordinate with no `elevation_ft` skips the cache
    * read, so its column is always in hand: the cache holds reduced rows under
    * the elevation they were reduced at, and a hit there would have nothing to
-   * reduce again (0101).
+   * reduce again (0101). `awaitsHeight` narrows which of them do.
    */
   onColumn?: (index: number, column: HourlyPayload) => void
+  /**
+   * Whether a lookup may still place this coordinate, by index. Omitted, every
+   * one with no elevation counts. A lake or a trailhead often has none and
+   * never will, and fetching it again for a column nothing will reduce would
+   * spend quota on every shorter window (record 0471).
+   */
+  awaitsHeight?: (index: number) => boolean
   /**
    * The run this fetch belongs to, whose outage window and hedges it spends
    * (record 0345). An analysis hands the same one to its weather, cloud and
@@ -1033,11 +1049,21 @@ export function reduceCloud(
   return result
 }
 
-// Whether this coordinate must be fetched rather than read from the cache: a
-// caller keeping columns needs the column of every place whose elevation is
-// still unknown, and the cache has none to give.
-function columnWanted(c: Coordinate, onColumn: FetchForecastOptions['onColumn']): boolean {
-  return onColumn !== undefined && c.elevation_ft == null
+/**
+ * A cached answer as this window's: itself when it was fetched for the same
+ * window, and cut down when it was fetched for a longer one. Not cached again
+ * under the shorter window, which would start its fifteen minutes over.
+ */
+function fromCache<T>(
+  hit: CacheHit,
+  startMs: number,
+  endMs: number,
+  narrow: (held: T | null, startMs: number, endMs: number) => T | null,
+): T | null {
+  if (hit.value === NO_DATA) return null
+  const value = hit.value as T
+  const same = hit.window.startMs === startMs && hit.window.endMs === endMs
+  return same ? value : narrow(value, startMs, endMs)
 }
 
 /** Which of the forecast host's two columns a fetch asks for. */
@@ -1047,6 +1073,8 @@ export type ForecastPart = 'weather' | 'cloud'
 export interface ForecastFetch {
   weather: WeatherResult[]
   cloud: CloudResult[]
+  /** How long ago the oldest cached answer among them was fetched, 0 with none. */
+  ageMs: number
 }
 
 export interface FetchForecastOptions extends Omit<FetchWeatherOptions, 'onColumn'> {
@@ -1092,6 +1120,7 @@ async function fetchParts(
     windowLimits = FALLBACK_WINDOW_LIMITS,
     terrainElevation = false,
     onColumn,
+    awaitsHeight = () => true,
     run = new RunBudget(),
   }: FetchForecastOptions,
   want: Readonly<Record<ForecastPart, boolean>>,
@@ -1099,7 +1128,7 @@ async function fetchParts(
   const n = destinations.length
   const weather: WeatherResult[] = new Array(n).fill(null)
   const cloud: CloudResult[] = new Array(n).fill(null)
-  if (n === 0) return { weather, cloud }
+  if (n === 0) return { weather, cloud, ageMs: 0 }
 
   // Which endpoint answers, decided once for the whole fetch so the URLs, the
   // `models=` decision and the cache key cannot disagree. A window crossing the
@@ -1117,30 +1146,34 @@ async function fetchParts(
   if (!parts.weather && !parts.cloud) {
     onProgress?.(n, n)
     onBatch?.(everyIndex, weather, cloud)
-    return { weather, cloud }
+    return { weather, cloud, ageMs: 0 }
   }
   const spans = fetchSpans(startMs, endMs, nowMs, windowLimits)
   const reduceOptions: ReduceOptions = { model, nowMs, windowLimits, terrainElevation }
   const variables = [...(parts.weather ? HOURLY_VARIABLES : []), ...(parts.cloud ? CLOUD_VARIABLES : [])]
 
-  // A destination is a hit only when every part asked for is held. A caller
-  // keeping columns skips the cache for places with no elevation, so their
-  // column is always in hand (`FetchWeatherOptions.onColumn`).
+  // A destination is a hit only when every part asked for is held, for this
+  // window or a longer one around it (record 0471). The source stays in the
+  // key, so a window is never cut from one another endpoint answered. A caller
+  // keeping columns skips the cache for places whose elevation may still come,
+  // so their column is always in hand (`FetchWeatherOptions.onColumn`).
   const missIdx: number[] = []
   const hitIdx: number[] = []
+  let ageMs = 0
+  const windows = windowsHolding(startMs, endMs)
+  const find = (part: ForecastPart, c: Coordinate) =>
+    cacheFind(windows, (w) => cacheKey(part, c, w.startMs, w.endMs, model, terrainElevation, source))
   destinations.forEach((c, i) => {
-    if (columnWanted(c, onColumn)) {
+    const columnWanted = onColumn !== undefined && c.elevation_ft == null && awaitsHeight(i)
+    const wx = parts.weather && !columnWanted ? find('weather', c) : undefined
+    const cl = parts.cloud && !columnWanted ? find('cloud', c) : undefined
+    if (columnWanted || (parts.weather && !wx) || (parts.cloud && !cl)) {
       missIdx.push(i)
       return
     }
-    const wx = parts.weather ? cacheGet(cacheKey('weather', c, startMs, endMs, model, terrainElevation, source)) : NO_DATA
-    const cl = parts.cloud ? cacheGet(cacheKey('cloud', c, startMs, endMs, model, terrainElevation, source)) : NO_DATA
-    if (wx === undefined || cl === undefined) {
-      missIdx.push(i)
-      return
-    }
-    weather[i] = wx === NO_DATA ? null : (wx as WeatherResult)
-    cloud[i] = cl === NO_DATA ? null : (cl as CloudResult)
+    if (wx) weather[i] = fromCache(wx, startMs, endMs, narrowWeather)
+    if (cl) cloud[i] = fromCache(cl, startMs, endMs, narrowCloud)
+    ageMs = Math.max(ageMs, wx?.ageMs ?? 0, cl?.ageMs ?? 0)
     hitIdx.push(i)
   })
   let processed = hitIdx.length
@@ -1148,7 +1181,7 @@ async function fetchParts(
     onProgress?.(processed, n)
     onBatch?.(hitIdx, hitIdx.map((i) => weather[i]), hitIdx.map((i) => cloud[i]))
   }
-  if (missIdx.length === 0) return { weather, cloud }
+  if (missIdx.length === 0) return { weather, cloud, ageMs }
 
   const chunks = chunked(missIdx, BATCH_SIZE)
   const tasks = chunks.map((at) => async (): Promise<void> => {
@@ -1230,7 +1263,7 @@ async function fetchParts(
   })
 
   await pooled(tasks, MAX_CONCURRENT_BATCHES, signal)
-  return { weather, cloud }
+  return { weather, cloud, ageMs }
 }
 
 /**
@@ -1350,6 +1383,8 @@ export function aqiSpan(
 export interface AqiFetch {
   results: AqiResult[]
   failed: boolean[]
+  /** How long ago the oldest cached answer among them was fetched, 0 with none. */
+  ageMs: number
 }
 
 // Port of air_quality.fetch_aqi_batch: best-effort by design. Any failure —
@@ -1374,11 +1409,11 @@ export async function fetchAqi(
     onBatch,
   }: FetchAqiOptions = {},
 ): Promise<AqiFetch> {
-  if (destinations.length === 0) return { results: [], failed: [] }
+  if (destinations.length === 0) return { results: [], failed: [], ageMs: 0 }
 
   const span = aqiSpan(startMs, endMs, nowMs, aqiForecastDays)
   if (span === null) {
-    const none = { results: destinations.map(() => null), failed: destinations.map(() => false) }
+    const none = { results: destinations.map(() => null), failed: destinations.map(() => false), ageMs: 0 }
     onBatch?.(destinations.map((_, i) => i), none.results, none.failed)
     return none
   }
@@ -1388,17 +1423,20 @@ export async function fetchAqi(
   const failed: boolean[] = new Array(destinations.length).fill(false)
   const missIdx: number[] = []
   const hitIdx: number[] = []
+  let ageMs = 0
+  const windows = windowsHolding(startMs, endMs)
   destinations.forEach((c, i) => {
-    const hit = cacheGet(cacheKey('aqi', c, startMs, endMs))
+    const hit = cacheFind(windows, (w) => cacheKey('aqi', c, w.startMs, w.endMs))
     if (hit === undefined) missIdx.push(i)
     else {
-      results[i] = hit === NO_DATA ? null : (hit as AqiResult)
+      results[i] = fromCache(hit, startMs, endMs, narrowAqi)
+      ageMs = Math.max(ageMs, hit.ageMs)
       hitIdx.push(i)
     }
   })
   if (hitIdx.length > 0) onBatch?.(hitIdx, hitIdx.map((i) => results[i]), hitIdx.map(() => false))
   const misses = missIdx.map((i) => destinations[i])
-  if (misses.length === 0) return { results, failed }
+  if (misses.length === 0) return { results, failed, ageMs }
 
   // Set by the first rate limit or timeout, after which no batch is asked.
   let stopped = false
@@ -1471,5 +1509,5 @@ export async function fetchAqi(
     })
     offset += rows.length
   }
-  return { results, failed }
+  return { results, failed, ageMs }
 }
