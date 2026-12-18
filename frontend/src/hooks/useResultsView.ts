@@ -142,7 +142,6 @@ export function useResultsView({
     restView,
     fullOverride,
     tallResults,
-    chartPanels: chartMetrics.metrics.length,
   })
 
   // ── The comparison chart (#232) ───────────────────────────────────────────

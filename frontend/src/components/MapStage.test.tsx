@@ -7,7 +7,7 @@ import { render } from '../testSupport/render'
 import { panelMessages, place, resultRow } from '../testSupport/fixtures'
 import { DEFAULT_FAMILY_KEY } from '../metrics'
 import { MAX_POLYGON_POINTS } from '../utils/drawGeometry'
-import { CORNER_MARGIN_PX, DRAGGED_MAP_PX, mapButtonsBottomPx } from '../utils/results/resultsSheet'
+import { CORNER_MARGIN_PX, DRAGGED_MAP_PX, FOOT_MAP_PX, mapButtonsBottomPx } from '../utils/results/resultsSheet'
 import { DRAW_BAR_NAME, LAYOUT_HOLD, MAP_EDGE, STATUS } from '../styles'
 import { DESK_CARD_REACH_PX } from '../utils/results/resultsSheet'
 import type { Place } from '../utils/geocode'
@@ -622,14 +622,18 @@ describe('MapStage', () => {
     expect(aside()).toBe('true')
   })
 
-  // A sheet at its highest leaves the scale its band and no room for the
-  // player, which steps off rather than standing over the chips.
+  // A sheet at its highest leaves no room for the player or the map's
+  // buttons, which step off rather than standing over the chips, and the
+  // corner stops under the rows, where the sheet covers it (record 0467).
   it('takes the player off a phone\'s map while a sheet leaves it no room', () => {
     const timeline = { ...TIMELINE, timelineAxis: 'forecast' } as MapStageProps['timeline']
     const layout = { ...LAYOUT, sheetLiftPx: 800 - DRAGGED_MAP_PX }
-    render(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout, timeline })} />)
+    const { container } = render(<MapStage {...props({ isDesktop: false, sidebarOpen: false, layout, timeline })} />)
     expect(screen.queryByTestId('transport')).toBeNull()
     expect(screen.getByTestId('foot').dataset.buttons).toBe('away')
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--map-corner-lift')).toBe(
+      `${LAYOUT.mapPx - FOOT_MAP_PX}px`,
+    )
   })
 
   // The Controls sheet opens over the foot (record 0207): its buttons, the

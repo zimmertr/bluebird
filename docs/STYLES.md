@@ -992,8 +992,10 @@ Record: [0145](architectural-decision-records/0145-safe-area-bottom.md), [0152](
 A phone's map rows and its map buttons stand above a resting results
 sheet (`LAYER.mapControls`). For a whole drag and at full screen the sheet
 takes `LAYER.sheetRaised`, one step over them and under the analysis overlay,
-so it slides over them; at full screen they are `inert` under it.
-Record: [0259](architectural-decision-records/0259-phone-results-sheet-drags-to-full-screen.md)
+so it slides over them; at full screen they are `inert` under it. Short of
+that it stops 6px under the chips, over the scale and the (i), and Chart and
+Both open there.
+Record: [0259](architectural-decision-records/0259-phone-results-sheet-drags-to-full-screen.md), [0467](architectural-decision-records/0467-a-phones-chart-and-both-rise-to-the-chips.md)
 
 The results table's Name column sticks at the left edge on an opaque fill
 (`TABLE.stickyNameCell`, `TABLE.stickyNameHead`), with the row's hover tint

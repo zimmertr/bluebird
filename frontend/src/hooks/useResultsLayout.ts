@@ -571,9 +571,8 @@ export function useResultsLayout({
   const restPx = resolvePanelHeights(openPx.chart, openPx.table, { ...panelOptions, mapMinPx: restFloorPx })
   // At the full stop and at full screen every panel asks for the whole
   // screen, except Both's chart, which keeps its share so the table fills
-  // the rest. A
-  // table under a phone's drag asks for the most the drag can reach; a chart
-  // keeps the height it began at, and the layout effect below puts the
+  // the rest. A table under a phone's drag asks for the most the drag can
+  // reach; a chart keeps the height it began at, and the layout effect below puts the
   // drag's own on its box after any render that lands mid-drag.
   // The tutorial's held room at a desk (#850) goes to whichever pane the
   // mode shows, asks the map only for the floor a reader's own drag keeps

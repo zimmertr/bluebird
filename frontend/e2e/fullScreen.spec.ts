@@ -67,7 +67,7 @@ test('the results sheet goes full screen dragged to the top, and comes back down
   for (const control of [controls, run, locate]) expect(await inert(control)).toBe(false)
 })
 
-test('a release short of the top falls back to the strip under the chips', async ({ page }) => {
+test('a release short of the top falls back to just under the chips', async ({ page }) => {
   await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const analyze = page.getByRole('main').getByRole('button', { name: 'Analyze' })
@@ -77,14 +77,14 @@ test('a release short of the top falls back to the strip under the chips', async
   const sheet = page.locator('[data-tour="results"]')
   const box = (await page.locator('.cursor-ns-resize').last().boundingBox())!
   const grip = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  // The sheet's top let go 120px down the screen: over the rows, and well
-  // short of the top. The grip stands under the sheet's bar, so the finger
+  // The sheet's top let go 70px down the screen: over the rows, and short of
+  // the 48px that would take it to the top. The grip stands under the sheet's bar, so the finger
   // goes that much lower.
   const below = grip.y - (await sheet.boundingBox())!.y
-  await dragTo(page, grip, 120 + below)
-  // The cap leaves the rows and the scale's band, 146px of map.
+  await dragTo(page, grip, 70 + below)
+  // The cap leaves the rows and the gap under them, 104px of map.
   const top = async () => (await sheet.boundingBox())!.y
-  await expect.poll(top).toBeGreaterThan(140)
-  expect(await top()).toBeLessThan(153)
+  await expect.poll(top).toBeGreaterThan(98)
+  expect(await top()).toBeLessThan(111)
   await expect(analyze).toBeVisible()
 })
