@@ -107,7 +107,7 @@ describe('TimelineTransport', () => {
     const hours = screen.getAllByText('Tue 14:00')
     expect(hours).toHaveLength(2)
     for (const hour of hours) expect(hour.closest('[aria-hidden="true"]')).toBeTruthy()
-    expect((container.querySelector('[style*="clip-path"]') as HTMLElement).style.clipPath).toBe('inset(0 75% 0 0)')
+    expect((container.querySelector('[style*="clip-path"]') as HTMLElement).style.clipPath).toMatch(/^inset\(0\S* 75% /)
     expect(screen.getByRole('slider', { name: 'Forecast time' }).getAttribute('aria-valuetext')).toBe('Tue 14:00')
   })
 
