@@ -577,6 +577,9 @@ The button beside play sets how fast it runs. Each press steps from 1× to 2×,
 16-day window takes over three minutes, and 8× brings that under 30 seconds. The bar
 remembers the speed in this browser, never in a link.
 
+The hour it stands on is written at its right end, as `Wed 2 PM`. A window that
+reaches the same weekday twice shows the date instead, as `Dec 23, 2 PM`.
+
 It has up to two axes. When both exist, a button names the one playing, and a
 press swaps it for the other:
 

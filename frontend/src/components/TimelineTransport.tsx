@@ -9,6 +9,7 @@ import {
   TRANSPORT_AXIS_SWITCH,
   TRANSPORT_PLAY,
   TRANSPORT_READOUT,
+  TRANSPORT_READOUT_DATED,
   TRANSPORT_SPEED,
   TYPE_DESK,
 } from '../styles'
@@ -38,6 +39,9 @@ interface Props {
   // owns the vocabulary: relative minutes for radar, a weekday and hour for the
   // forecast. The bar formats nothing itself.
   readout: string
+  // Whether the forecast's readout states a date, which is wider than a
+  // weekday. Said on either axis, so a swap does not move the slider.
+  readoutDated: boolean
   // What the forecast axis is called: the ranked metric's noun ("Wind"),
   // composed by metrics.ts and passed in, so this file never spells a metric
   // name of its own. It used to say "Forecast", which only said which axis it
@@ -82,6 +86,7 @@ export default function TimelineTransport({
   speed,
   onSpeedChange,
   readout,
+  readoutDated,
   forecastLabel,
   liftPx,
   desk,
@@ -165,7 +170,7 @@ export default function TimelineTransport({
       ) : (
         <div className={`${TEXT.overline} flex-shrink-0 whitespace-nowrap`}>{axisLabel(axis)}</div>
       )}
-      <div className={TRANSPORT_READOUT}>{readout}</div>
+      <div className={readoutDated ? TRANSPORT_READOUT_DATED : TRANSPORT_READOUT}>{readout}</div>
     </div>
   )
 }

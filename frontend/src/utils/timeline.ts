@@ -200,11 +200,27 @@ export function nearestIndex(times: readonly number[], ms: number): number | nul
  *
  * Weekday plus hour, matching the chart's own short-span axis ticks, so the
  * playhead line drawn on the chart and the readout above the map are the same
- * moment stated the same way. A long window does not switch to dates the way
- * the chart's axis does: the chart has to fit a dozen ticks side by side and
- * this is one label at a time, and the weekday is the part a person reads when
- * asking "which afternoon".
+ * moment stated the same way. The weekday is the part a person reads when
+ * asking "which afternoon", until the window holds one twice: `dated` then
+ * states the date in its place (`repeatsAWeekday`, record 0463).
  */
-export function forecastStampLabel(ms: number): string {
-  return new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric' })
+export function forecastStampLabel(ms: number, dated = false): string {
+  return new Date(ms).toLocaleString(
+    [],
+    dated ? { month: 'short', day: 'numeric', hour: 'numeric' } : { weekday: 'short', hour: 'numeric' },
+  )
+}
+
+/**
+ * Whether the hours reach a weekday a second time, so `Wed 2 PM` could be
+ * either of two days. Counted in the reader's own days rather than in 168
+ * hours, because a Wednesday evening and the next Wednesday morning are under
+ * a week apart.
+ */
+export function repeatsAWeekday(times: readonly number[]): boolean {
+  if (times.length === 0) return false
+  const weekOn = new Date(times[0])
+  weekOn.setHours(0, 0, 0, 0)
+  weekOn.setDate(weekOn.getDate() + 7)
+  return times[times.length - 1] >= weekOn.getTime()
 }

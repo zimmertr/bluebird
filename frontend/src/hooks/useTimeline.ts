@@ -13,6 +13,7 @@ import {
   type PlaybackSpeed,
   DEFAULT_SPEED,
   playerAvailable,
+  repeatsAWeekday,
   resolveAxis,
 } from '../utils/timeline'
 import { writeViewPrefs } from '../utils/viewPrefs'
@@ -167,11 +168,13 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar, stored
 
   // What the transport reads out, composed by whichever axis owns the
   // vocabulary: relative minutes for radar, a weekday and hour for the
-  // forecast. The bar itself formats nothing.
+  // forecast, or the date where the window holds that weekday twice. The bar
+  // itself formats nothing.
+  const readoutDated = useMemo(() => repeatsAWeekday(forecastTimes), [forecastTimes])
   const timelineReadout =
     timelineAxis === 'radar'
       ? radarOffsetLabel(radarOffsets()[frameIndex] ?? 0)
-      : forecastStampLabel(forecastTimes[frameIndex] ?? forecastTimes[0] ?? Date.now())
+      : forecastStampLabel(forecastTimes[frameIndex] ?? forecastTimes[0] ?? Date.now(), readoutDated)
 
   // Clicking the chart moves the map's playhead to that hour, and takes the
   // transport to the forecast axis if it was showing radar: the reader just
@@ -204,6 +207,7 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar, stored
     cycleSpeed,
     playbackIndex,
     timelineReadout,
+    readoutDated,
     movePlayheadTo,
   }
 }

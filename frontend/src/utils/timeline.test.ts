@@ -15,6 +15,7 @@ import {
   nearestIndex,
   nextFrame,
   playerAvailable,
+  repeatsAWeekday,
   resolveAxis,
 } from './timeline'
 
@@ -161,6 +162,36 @@ describe('forecast labels', () => {
     const label = forecastStampLabel(noon)
     expect(label).toMatch(/Sat/)
     expect(label).toMatch(/12/)
+  })
+
+  it('states the date in place of the weekday where it is asked to', () => {
+    const label = forecastStampLabel(noon, true)
+    expect(label).toMatch(/Aug 8/)
+    expect(label).toMatch(/12/)
+    expect(label).not.toMatch(/Sat/)
+  })
+})
+
+describe('repeatsAWeekday', () => {
+  const at = (stamp: string) => Date.parse(stamp)
+
+  it('is false over a single week, to its last hour', () => {
+    expect(repeatsAWeekday([])).toBe(false)
+    expect(repeatsAWeekday([at('2026-08-08T12:00:00')])).toBe(false)
+    expect(repeatsAWeekday([at('2026-08-08T00:00:00'), at('2026-08-14T23:00:00')])).toBe(false)
+  })
+
+  it('is true from the first hour of the same weekday again', () => {
+    expect(repeatsAWeekday([at('2026-08-08T00:00:00'), at('2026-08-15T00:00:00')])).toBe(true)
+    // Under 168 hours, and still two Saturdays.
+    expect(repeatsAWeekday([at('2026-08-08T20:00:00'), at('2026-08-15T06:00:00')])).toBe(true)
+  })
+
+  // 2026-11-01 is 25 hours long in the suite's zone, so counting 168 hours
+  // would call the last hour of one week a second Thursday.
+  it('counts days rather than hours across a clock change', () => {
+    expect(repeatsAWeekday([at('2026-10-29T00:00:00'), at('2026-11-04T23:00:00')])).toBe(false)
+    expect(repeatsAWeekday([at('2026-10-29T00:00:00'), at('2026-11-05T00:00:00')])).toBe(true)
   })
 })
 

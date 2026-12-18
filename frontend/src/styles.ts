@@ -4463,12 +4463,17 @@ export const SLIDER = {
  */
 export const TRANSPORT_AXIS_SWITCH = `${SWAP_BUTTON} flex-shrink-0 gap-1 h-7 touch:h-8 px-1.5 text-xs whitespace-nowrap`
 
+const TRANSPORT_READOUT_BOX = `${TEXT.control} ${FIGURES} flex-shrink-0 whitespace-nowrap text-right`
+
 /**
  * The hour or the minutes under the playhead, held at the width of the widest
  * hour, `Mon 12 PM` (66.3px at text-xs in Inter, 2026-12-18), so the slider
  * beside it keeps one length as the bar plays.
  */
-export const TRANSPORT_READOUT = `${TEXT.control} ${FIGURES} min-w-[67px] flex-shrink-0 whitespace-nowrap text-right`
+export const TRANSPORT_READOUT = `${TRANSPORT_READOUT_BOX} min-w-[67px]`
+
+/** The same where it states a date, held at `May 23, 12 PM` (88px, measured the same way). */
+export const TRANSPORT_READOUT_DATED = `${TRANSPORT_READOUT_BOX} min-w-[88px]`
 
 /**
  * The player's play button: a 28px square on a fine pointer and a finger's

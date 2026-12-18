@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import TimelineTransport from './TimelineTransport'
 import { render } from '../testSupport/render'
+import { TRANSPORT_READOUT, TRANSPORT_READOUT_DATED } from '../styles'
 
 type Props = ComponentProps<typeof TimelineTransport>
 
@@ -22,6 +23,7 @@ function props(over: Partial<Props> = {}): Props {
     speed: 1,
     onSpeedChange: () => {},
     readout: 'Tue 14:00',
+    readoutDated: false,
     forecastLabel: 'Forecast',
     liftPx: 0,
     desk: true,
@@ -46,6 +48,13 @@ describe('TimelineTransport', () => {
     expect(bar.style.bottom).toBe('12px')
     rerender(<TimelineTransport {...props({ desk: false, liftPx: 100 })} />)
     expect(bar.style.bottom).toBe('148px')
+  })
+
+  it('holds room for a date where the window states one', () => {
+    const { rerender } = render(<TimelineTransport {...props()} />)
+    expect(screen.getByText('Tue 14:00').className).toBe(TRANSPORT_READOUT)
+    rerender(<TimelineTransport {...props({ readout: 'Dec 23, 2 PM', readoutDated: true })} />)
+    expect(screen.getByText('Dec 23, 2 PM').className).toBe(TRANSPORT_READOUT_DATED)
   })
 
   it('plays from pause and pauses from play', async () => {

@@ -69,6 +69,7 @@ import {
   TRANSPORT_AXIS_SWITCH,
   TRANSPORT_PLAY,
   TRANSPORT_READOUT,
+  TRANSPORT_READOUT_DATED,
   TRANSPORT_SPEED,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
@@ -1147,10 +1148,12 @@ describe('shared recipes', () => {
   })
 
   // The readout keeps the widest hour's width, so the slider holds still as it
-  // plays: `Mon 12 PM` is 66.3px at text-xs in Inter (2026-12-18).
+  // plays: `Mon 12 PM` is 66.3px at text-xs in Inter, and `May 23, 12 PM`, the
+  // widest date, is 88 (2026-12-18).
   it("holds the player's hour at one width", () => {
     expect(Number(TRANSPORT_READOUT.match(/min-w-\[(\d+)px\]/)![1])).toBeGreaterThanOrEqual(66.3)
-    expect(TRANSPORT_READOUT).toContain('tabular-nums')
+    expect(Number(TRANSPORT_READOUT_DATED.match(/min-w-\[(\d+)px\]/)![1])).toBeGreaterThanOrEqual(88)
+    for (const role of [TRANSPORT_READOUT, TRANSPORT_READOUT_DATED]) expect(role).toContain('tabular-nums')
   })
 
   // The segmented control had been built twice from scratch and matched only by
