@@ -232,17 +232,17 @@ describe('encodeState / decodeState round-trip', () => {
     expect(out!.limit).toBe(25)
   })
 
-  // The elevation band left the panel in #341 and the API still accepts it, so
-  // a link written before that carries two keys nothing reads. It must parse
-  // as an ordinary link rather than throwing or resurrecting a control.
+  // The band that chose what was fetched left the panel in #341, so a link
+  // written before that carries two keys nothing reads. It must parse as an
+  // ordinary link, and must not set the elevation bound of #1095, whose keys
+  // are its own.
   it('ignores the retired elevation band parameters', () => {
     const params = new URLSearchParams(encodeState(base, DEFAULT_MODEL))
     params.set('minel', '8000')
     params.set('maxel', '12000')
     const out = decodeState(params.toString())
     expect(out).not.toBeNull()
-    expect(Object.keys(out!)).not.toContain('minElevationFt')
-    expect(Object.keys(out!)).not.toContain('maxElevationFt')
+    expect(out!.constraints).toBeUndefined()
     expect(out!.destinationTypes).toEqual(base.destinationTypes)
   })
 
@@ -563,7 +563,7 @@ describe('encodeState', () => {
     // Read off the codec table, so a bound added there is covered on arrival:
     // two ends on each of the eight families and on the score.
     const bounds = URL_PARAMS.map((r) => r.key).filter((k) => /^(min|max)/.test(k))
-    expect(bounds).toHaveLength(18)
+    expect(bounds).toHaveLength(20)
     const params = new URLSearchParams(encodeState(base, DEFAULT_MODEL))
     for (const k of bounds) expect(params.has(k), k).toBe(false)
   })
@@ -588,6 +588,8 @@ describe('encodeState', () => {
       maxCloudDeckFt: 14000,
       minScore: 60,
       maxScore: 95,
+      minElevationFt: 5000,
+      maxElevationFt: 11000,
     }
     const qs = encodeState({ ...base, constraints }, DEFAULT_MODEL)
     // Plain numbers under names you can guess, which is the whole convention:
@@ -600,6 +602,9 @@ describe('encodeState', () => {
     // The score's two (PR 1048).
     expect(new URLSearchParams(qs).get('minscore')).toBe('60')
     expect(new URLSearchParams(qs).get('maxscore')).toBe('95')
+    // The elevation's two (#1095).
+    expect(new URLSearchParams(qs).get('minelevation')).toBe('5000')
+    expect(new URLSearchParams(qs).get('maxelevation')).toBe('11000')
     expect(new URLSearchParams(qs).get('minclouddeck')).toBe('5000')
     expect(new URLSearchParams(qs).get('maxclouddeck')).toBe('14000')
     expect(decodeState(`?${qs}`)?.constraints).toEqual(constraints)

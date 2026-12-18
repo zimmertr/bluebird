@@ -3,7 +3,7 @@ import { CustomDestination, DiscoveryType, GeoPolygon } from '../types'
 import {
   CHIP,
   CHOICE_INPUT,
-  CHOICE_ROW,
+  CHOICE_ROW_PANEL,
   DESTINATION_ADD,
   DESTINATION_FIELD,
   DESTINATION_PART,
@@ -413,7 +413,7 @@ export default function DestinationsSection({
   const part = (name: string, command: ReactNode, body: ReactNode) => (
     <div className={DESTINATION_PART.block}>
       <div className={DESTINATION_PART.head}>
-        <h3 className={TEXT.subheading}>{name}</h3>
+        <h3 className={TEXT.part}>{name}</h3>
         {command}
       </div>
       {body}
@@ -463,7 +463,7 @@ export default function DestinationsSection({
     )
   }
   const kind = (label: string, box: ComponentProps<'input'>) => (
-    <label key={label} className={phone ? KIND_PILL.pill : CHOICE_ROW}>
+    <label key={label} className={phone ? KIND_PILL.pill : CHOICE_ROW_PANEL}>
       <input type="checkbox" className={phone ? KIND_PILL.input : CHOICE_INPUT} {...box} />
       {phone && <IconCheck size="chip" className={KIND_PILL.mark} />}
       <span>{label}</span>

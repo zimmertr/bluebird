@@ -411,7 +411,7 @@ export default function ForecastCalendar({ selection, onChange, band, inline = f
   const hoursRows = (
     <>
       <div className={`flex items-center justify-between gap-2 ${inline ? CALENDAR_INLINE.row : ''}`}>
-        <span className={TEXT.control} title={HOURS_NOTE}>
+        <span className={TEXT.label} title={HOURS_NOTE}>
           Hours
         </span>
         <div className={SEGMENT} title={HOURS_NOTE}>
@@ -449,7 +449,7 @@ export default function ForecastCalendar({ selection, onChange, band, inline = f
       {hours && (
         <>
           <div className={`flex items-center gap-2 ${inline ? CALENDAR_INLINE.row : 'mt-1.5'}`}>
-            <label htmlFor="window-start-time" className={`${TEXT.control} flex-1`}>
+            <label htmlFor="window-start-time" className={`${TEXT.label} flex-1`}>
               Start
             </label>
             <input
@@ -473,7 +473,7 @@ export default function ForecastCalendar({ selection, onChange, band, inline = f
             />
           </div>
           <div className={`flex items-center gap-2 ${inline ? CALENDAR_INLINE.row : 'mt-1.5'}`}>
-            <label htmlFor="window-end-time" className={`${TEXT.control} flex-1`}>
+            <label htmlFor="window-end-time" className={`${TEXT.label} flex-1`}>
               End
             </label>
             <input
@@ -510,7 +510,7 @@ export default function ForecastCalendar({ selection, onChange, band, inline = f
           disabled={!canPageTo(month, prevMonth, now, band)}
           onClick={() => setMonth(prevMonth)}
         />
-        <span className={TEXT.subheading}>{monthLabel(month)}</span>
+        <span className={TEXT.part}>{monthLabel(month)}</span>
         <MonthButton
           label="Next month"
           glyph="›"
@@ -588,7 +588,7 @@ export default function ForecastCalendar({ selection, onChange, band, inline = f
           relevant, and Current has no next thing: it takes no input at all, so
           a calendar under it would be 250px of card that does nothing. */}
       <div className={`flex items-center justify-between gap-2 ${inline ? CALENDAR_INLINE.row : ''}`}>
-        <span id={whenId} className={TEXT.control}>
+        <span id={whenId} className={TEXT.label}>
           When
         </span>
         <div ref={segmentRef} className={SEGMENT}>

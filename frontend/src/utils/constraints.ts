@@ -6,19 +6,20 @@
 
 import type { MetricFamily } from '../metrics'
 import type { AnalyzeRequest, DestinationResult } from '../types'
+import { shownElevationFt } from './tableColumns'
 
 /**
- * The forecast bounds an analysis is narrowed by, mirroring the sixteen optional
- * fields on `AnalyzeRequest`, and the Bluebird score's two (PR 1048), which
- * the browser alone holds: the score is worked out here and the API returns
- * none, so they never ride a request (`constraintFields`).
+ * The bounds a report is narrowed by: the sixteen optional forecast fields on
+ * `AnalyzeRequest`, and two pairs the browser alone holds and never sends
+ * (`constraintFields`). The Bluebird score's (PR 1048) is one: the score is
+ * worked out here and the API returns none. The elevation's (#1095) is the
+ * other.
  *
- * Elevation is deliberately NOT in here, and the app sends no elevation bound
- * at all. It is the one bound known before any forecast exists, so it gates
- * what gets fetched and widening it needs a new analysis; the API still
- * accepts it for direct callers. Nothing in this shape can gate a fetch — a
- * destination's precipitation is unknowable until it has been fetched — which
- * is exactly what makes every one of these live.
+ * Elevation is known before any forecast, so a bound on it COULD gate what is
+ * fetched, and `min_elevation_ft` on the API does for direct callers. The
+ * app does not send it, because widening a bound that gated a fetch needs a
+ * new analysis. Nothing in this shape gates a fetch: each bound re-reads rows
+ * already in hand, which is what makes every one of these live.
  */
 export interface Constraints {
   minPrecipTotalIn: number | null
@@ -39,6 +40,8 @@ export interface Constraints {
   maxCloudDeckFt: number | null
   minScore: number | null
   maxScore: number | null
+  minElevationFt: number | null
+  maxElevationFt: number | null
 }
 
 export const NO_CONSTRAINTS: Constraints = {
@@ -60,6 +63,8 @@ export const NO_CONSTRAINTS: Constraints = {
   maxCloudDeckFt: null,
   minScore: null,
   maxScore: null,
+  minElevationFt: null,
+  maxElevationFt: null,
 }
 
 // Which result field each bound compares — the port of _LOWER_BOUNDS and
@@ -79,6 +84,13 @@ export const NO_CONSTRAINTS: Constraints = {
 // also read one field, and for a third reason: it is today's single number
 // rather than a reduction over hours, so there is no best or worst hour to
 // choose.
+//
+// The score's pair and the elevation's have no row in the backend's tables:
+// both bounds are the browser's alone. Elevation is one number too, and its
+// bound reads the height the table shows, the estimate under a dagger
+// included, so no row stands on screen showing a height outside the bound.
+type BoundEntry = readonly [keyof Constraints, keyof DestinationResult | ((row: DestinationResult) => number | null)]
+
 const LOWER_BOUNDS = [
   ['minPrecipTotalIn', 'precip_total_in'],
   ['minTempF', 'temp_min_f'],
@@ -90,7 +102,8 @@ const LOWER_BOUNDS = [
   ['minCloudDeckFt', 'cloud_deck_min_ft'],
   // The score is one number for the window, so both ends read it (PR 1048).
   ['minScore', 'score'],
-] as const satisfies readonly (readonly [keyof Constraints, keyof DestinationResult])[]
+  ['minElevationFt', shownElevationFt],
+] as const satisfies readonly BoundEntry[]
 
 const UPPER_BOUNDS = [
   ['maxPrecipTotalIn', 'precip_total_in'],
@@ -102,10 +115,11 @@ const UPPER_BOUNDS = [
   ['maxAqi', 'aqi_max'],
   ['maxCloudDeckFt', 'cloud_deck_max_ft'],
   ['maxScore', 'score'],
-] as const satisfies readonly (readonly [keyof Constraints, keyof DestinationResult])[]
+  ['maxElevationFt', shownElevationFt],
+] as const satisfies readonly BoundEntry[]
 
-/** A row of the Metrics table that takes bounds: every metric, and the score's row (PR 1048). */
-export type BoundRow = MetricFamily | 'score'
+/** A row that takes bounds: every metric, the score's (PR 1048) and the elevation's (#1095), which nothing ranks by. */
+export type BoundRow = MetricFamily | 'score' | 'elevation'
 
 /**
  * Each row's floor and ceiling, as the Metrics table's row for it edits
@@ -122,6 +136,7 @@ export const FAMILY_BOUNDS: Record<BoundRow, readonly [lower: keyof Constraints,
   aqi: ['minAqi', 'maxAqi'],
   cloud_deck: ['minCloudDeckFt', 'maxCloudDeckFt'],
   score: ['minScore', 'maxScore'],
+  elevation: ['minElevationFt', 'maxElevationFt'],
 }
 
 /**
@@ -167,6 +182,8 @@ export function constraintsFromRequest(request: AnalyzeRequest): Constraints {
     maxCloudDeckFt: request.max_cloud_deck_ft ?? null,
     minScore: null,
     maxScore: null,
+    minElevationFt: null,
+    maxElevationFt: null,
   }
 }
 
@@ -202,8 +219,9 @@ export function constraintFields(c: Constraints) {
  * would empty the table outright for anyone who set the bound under the wrong
  * model; a missing snowfall means the forecast left those hours blank (HRRR
  * past its hour 45, #678); a missing snow depth means the destination is
- * outside the grid, or the pod holds no grid yet. It is the same call
- * `rankComparator` makes for a nullable ranking key.
+ * outside the grid, or the pod holds no grid yet; a missing elevation means
+ * nothing has placed the row yet. It is the same call `rankComparator` makes
+ * for a nullable ranking key.
  */
 export function filterConstraints(
   rows: readonly DestinationResult[],
@@ -212,13 +230,15 @@ export function filterConstraints(
   const lower = LOWER_BOUNDS.filter(([k]) => c[k] !== null)
   const upper = UPPER_BOUNDS.filter(([k]) => c[k] !== null)
   if (lower.length === 0 && upper.length === 0) return rows
+  const read = (r: DestinationResult, field: BoundEntry[1]) =>
+    typeof field === 'function' ? field(r) : (r[field] as number | null)
   return rows.filter((r) => {
     for (const [k, field] of lower) {
-      const v = r[field] as number | null
+      const v = read(r, field)
       if (v != null && v < (c[k] as number)) return false
     }
     for (const [k, field] of upper) {
-      const v = r[field] as number | null
+      const v = read(r, field)
       if (v != null && v > (c[k] as number)) return false
     }
     return true

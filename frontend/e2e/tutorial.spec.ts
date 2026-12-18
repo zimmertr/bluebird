@@ -271,6 +271,9 @@ async function expectTwoPinnedCards(page: Page) {
 }
 
 test('walks the thirteen cards from the footer link and puts the app back', async ({ page }) => {
+  // Tall enough for the whole Metrics section: it is 535px, and the card has
+  // 494px for it in a 720px window, where it scrolls (record 0470).
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const before = await page.evaluate(() => history.length)
