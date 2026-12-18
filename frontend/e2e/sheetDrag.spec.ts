@@ -134,13 +134,13 @@ test.describe('on a phone', () => {
 
   // Held sideways, the Controls sheet opens at half the screen at least
   // (#927; record 0292), where a fixed strip of map would leave it its tabs alone.
-  test('the Controls sheet opens at half a sideways screen', async ({ page }) => {
+  test('the Controls sheet opens at half a sideways screen at least', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 })
     await page.goto('/')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: /^Open controls/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Controls' })
-    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(194)
-    expect(Math.round((await sheet.boundingBox())!.height)).toBe(196)
+    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(160)
+    expect(Math.round((await sheet.boundingBox())!.height)).toBe(390 - 160)
   })
 })

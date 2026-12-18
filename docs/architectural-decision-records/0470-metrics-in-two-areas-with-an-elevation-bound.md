@@ -26,7 +26,7 @@ Elevation ranks nothing. Put among the metrics, its row read as one that had los
 
 ## Evidence
 
-Measured 2026-12-18 in Chromium on an emulated touch phone: the Metrics tab needs 557px at 390px and 412px wide, where it needed 482px. `CONTROLS_FIT_PX` goes from 597px to 672px. The sheet also left 194px of map over it, so Metrics stood whole only on a map of 866px or more: the maintainer's phone, under a preview's banner, cut off Clear filters. `CONTROLS_MAP_PX` goes from 194px to 160px, and Metrics stands whole from 832px. A shorter map still scrolls it, under a sheet 34px taller.
+Measured 2026-12-18 in Chromium on an emulated touch phone: the Metrics tab needs 557px at 390px and 412px wide, where it needed 482px. `CONTROLS_FIT_PX` goes from 597px to 672px. The sheet also left 194px of map over it, so Metrics stood whole only on a map of 866px or more: the maintainer's phone, under a preview's banner, cut off Clear filters. `CONTROLS_MAP_PX` goes from 194px to 160px, and Metrics stands whole from 832px. A shorter map still scrolls it, under a sheet 34px taller. Held sideways, a 390px map opens the sheet at 230px, where it was 196px, and record [0292](0292-controls-sheet-opens-at-half-the-map-at-least.md)'s half now binds under 320px.
 
 At a desk the section is 535px tall, measured 2026-12-18 on the PR's preview. The card gives it 494px in a window 720px tall, 534px at 760 and 674px at 900, so under about 761px it scrolls.
 

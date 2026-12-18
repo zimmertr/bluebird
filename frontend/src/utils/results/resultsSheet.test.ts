@@ -613,9 +613,10 @@ describe('the Controls sheet', () => {
   // would open the sheet as a strip.
   it('opens at half the map at least, which leaves an upright phone as it was', () => {
     expect(controlsSheetPx(740)).toBe(740 - CONTROLS_MAP_PX)
-    expect(controlsSheetPx(388)).toBe(194)
-    expect(controlsSheetPx(390)).toBe(196)
-    expect(controlsSheetPx(360)).toBe(180)
+    // A common phone held sideways: the strip is under half its map.
+    expect(controlsSheetPx(390)).toBe(390 - CONTROLS_MAP_PX)
+    expect(controlsSheetPx(320)).toBe(160)
+    expect(controlsSheetPx(300)).toBe(150)
     expect(controlsSheetPx(256)).toBe(128)
     expect(controlsSheetPx(100)).toBe(50)
     expect(controlsSheetPx(0)).toBe(0)

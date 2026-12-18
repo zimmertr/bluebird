@@ -599,9 +599,9 @@ export const CONTROLS_FIT_PX = 672
  * The Controls sheet's height on a phone whose map is `mapPx` tall and whose
  * home indicator's band is `safeBottomPx`: the map less `CONTROLS_MAP_PX`,
  * never under half the map (#927; record 0292) and never over what its
- * tallest tab needs (record 0454). Upright, the strip is well under half the
- * map; sideways, it would take most of the screen and leave the sheet little
- * more than its tabs.
+ * tallest tab needs (record 0454). On a map under 320px, a small phone
+ * held sideways, the strip would take most of the screen and leave the sheet
+ * little more than its tabs.
  */
 export function controlsSheetPx(mapPx: number, safeBottomPx = 0): number {
   const share = Math.max(mapPx - CONTROLS_MAP_PX, Math.round(Math.max(0, mapPx) / 2))
