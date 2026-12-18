@@ -10,6 +10,7 @@ import {
   panelOf,
   resolvePanelHeights,
   resolveResultsMode,
+  bothRoomPx,
   splitBoth,
   splitChartTable,
 } from '../utils/layout'
@@ -241,7 +242,8 @@ export function useResultsLayout({
   // A desk's press on the segment keeps the results' height (#850; the
   // maintainer, 2026-11-04: "Everywhere"): the mode pressed takes the room
   // the panes stood in, its legend's included in Chart, and Both splits it
-  // back the way it last split it. Read from what the last commit laid out
+  // back the way it last split it, growing a room shorter than the one it
+  // last stood in (record 0464). Read from what the last commit laid out
   // (`shownRef`), so the press handler can stay one function for the bar.
   const shownRef = useRef<{
     desk: boolean
@@ -257,8 +259,10 @@ export function useResultsLayout({
     /** Whether the tutorial holds the room, which a raise leaves alone (#925). */
     held: boolean
   } | null>(null)
-  // Both's split when it was last left, which a press back to Both shares
-  // the room in. The opening heights until then.
+  // The heights Both last stood at, which a press back to Both shares the room
+  // in and never opens shorter than. The opening heights until then. Written
+  // by every commit that draws Both, since a report with no line to chart can
+  // put the table in its place with no press (record 0463).
   const bothSplitRef = useRef({ chart: DEFAULT_CHART_HEIGHT, table: DEFAULT_TABLE_HEIGHT })
   // The room a press handed a desk's Chart, the chart and its legend
   // together, so the legend's own height, measured once it is laid out,
@@ -274,11 +278,15 @@ export function useResultsLayout({
     const shown = shownRef.current
     if (!shown || !shown.desk || shown.collapsed || shown.mode === to) return
     const room = deskRoomPx(shown.mode, shown, DOCKED_GRIP_PX)
-    if (shown.mode === 'both') bothSplitRef.current = { chart: shown.chart, table: shown.table }
     if (to === 'both') {
-      const split = splitBoth(room, bothSplitRef.current, DOCKED_GRIP_PX)
+      const grown = bothRoomPx(room, bothSplitRef.current, DOCKED_GRIP_PX)
+      const split = splitBoth(grown, bothSplitRef.current, DOCKED_GRIP_PX)
       setChartHeight(split.chart)
       setTableHeight(split.table)
+      setChartRoomPx(null)
+      // Results that grow hold no height: the map gives way as the pane
+      // opens, as it does when a report opens Both by itself.
+      if (grown > room) return
     } else if (to === 'table') {
       setTableHeight(room)
     }
@@ -681,6 +689,9 @@ export function useResultsLayout({
       legend: legendPx,
       chartReserved: chartReservedPx,
       held: heldRoom !== null,
+    }
+    if (isDesktop && !resultsCollapsed && resultsMode === 'both') {
+      bothSplitRef.current = { chart: own.chart, table: own.table }
     }
     // A render that lands mid-drag has written the chart's starting height
     // back; the drag's own goes on before the paint, and the sheet's height

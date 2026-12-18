@@ -1086,6 +1086,9 @@ Chart's measured legend inside it, and Both splits it back the way it last
 split it. While the panes move, the results hold that height and the panes
 move inside it, so the map stands still.
 Record: [0271](architectural-decision-records/0271-desk-press-keeps-the-results-height.md)
+A press on Both from results shorter than it last stood is the exception: they
+grow to that height, and the map gives way as the pane opens.
+Record: [0464](architectural-decision-records/0464-both-never-opens-shorter-than-it-last-stood.md)
 
 ### Control width
 

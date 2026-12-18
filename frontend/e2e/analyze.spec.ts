@@ -25,8 +25,14 @@ test('draw a ring, analyze, and see the rows and the chart', async ({ page }) =>
   // alone, and a press still charts it (record 0463).
   await expect(page.getByRole('button', { name: 'Show table only' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[data-tour="chart"]')).toHaveCount(0)
+  // Both opens at its own height rather than sharing the table's, so the
+  // results grow by the chart and its grip (record 0464).
+  const results = page.locator('[data-tour="results"]')
+  const tall = async () => Math.round((await results.boundingBox())!.height)
+  const alone = await tall()
   await page.getByRole('button', { name: 'Show both chart and table' }).click()
   await expect(page.locator('svg.recharts-surface').first()).toBeVisible()
+  await expect.poll(async () => (await tall()) - alone).toBe(228)
 })
 
 // The map's labels in the app's typeface (record 0360): a marker's name and

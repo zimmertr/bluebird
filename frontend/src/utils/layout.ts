@@ -193,6 +193,20 @@ export function deskRoomPx(
   return mode === 'both' ? chart + dividerPx + table : mode === 'chart' ? chart + legend : table
 }
 
+// The room a press on Both takes (record 0464): the one the results stand in,
+// or the one Both last stood in where that is taller. Two panes sharing a
+// table's opening height came out near their floors, a chart of two gridlines
+// over two rows. Under a pixel is the same room, since a measured legend's
+// height is a fraction.
+export function bothRoomPx(
+  roomPx: number,
+  last: { chart: number; table: number },
+  dividerPx: number,
+): number {
+  const lastPx = last.chart + dividerPx + last.table
+  return lastPx - roomPx >= 1 ? lastPx : roomPx
+}
+
 // Both's two heights in a room handed back to it (#850): split the way Both
 // last split it, so Both to Chart and back is where the reader left it, and
 // the room less the divider shared in that ratio when the room has moved.

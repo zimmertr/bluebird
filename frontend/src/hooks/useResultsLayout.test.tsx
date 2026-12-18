@@ -1004,16 +1004,52 @@ describe('useResultsLayout', () => {
       expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual(split)
     })
 
-    it('shares a room that moved in the split Both last had', () => {
+    it('shares a room dragged taller in the split Both last had', () => {
       const { result } = renderHook(() => useResultsLayout(desk))
       act(() => result.current.chooseResultsMode('table'))
       act(() => result.current.tableGrip.onDragStart())
-      act(() => result.current.tableGrip.onDrag(-100))
+      act(() => result.current.tableGrip.onDrag(100))
       act(() => result.current.tableGrip.onDragEnd())
-      expect(result.current.tablePanelPx).toBe(348)
+      expect(result.current.tablePanelPx).toBe(548)
       act(() => result.current.chooseResultsMode('both'))
-      // 348 less the divider, shared 220 to 220.
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([170, 170])
+      // 548 less the divider, shared 220 to 220.
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([270, 270])
+    })
+
+    // Both never opens shorter than it last stood (record 0464), and holds
+    // no height while it grows, so the map gives way as the pane opens.
+    it.each(['table', 'chart'] as const)('grows a short %s to the heights Both last had', (from) => {
+      const { result } = renderHook(() => useResultsLayout(desk))
+      const sheet = document.createElement('div')
+      sheet.getBoundingClientRect = () => ({ height: 492 }) as DOMRect
+      act(() => {
+        result.current.sheetRef.current = sheet
+      })
+      act(() => result.current.tableGrip.onDragStart())
+      act(() => result.current.tableGrip.onDrag(40))
+      act(() => result.current.tableGrip.onDragEnd())
+      act(() => result.current.chooseResultsMode(from))
+      const grip = from === 'table' ? 'tableGrip' : 'chartGrip'
+      act(() => result.current[grip].onDragStart())
+      act(() => result.current[grip].onDrag(-200))
+      act(() => result.current[grip].onDragEnd())
+      act(() => result.current.chooseResultsMode('both'))
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([180, 260])
+      expect(result.current.roomHoldPx).toBeNull()
+    })
+
+    // A Current report opens on the table at its opening height (record
+    // 0463), which is the short table a first press on Both comes from.
+    it('opens Both at its opening heights from the table of a report of one hour', () => {
+      const { result } = renderHook(() =>
+        useResultsLayout({ ...DESKTOP, response: {}, oneHour: true, analysisSeq: 1 }),
+      )
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([0, 220])
+      act(() => result.current.chooseResultsMode('both'))
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([220, 220])
+      // And back: the room holds, as every other press keeps it.
+      act(() => result.current.chooseResultsMode('table'))
+      expect(result.current.tablePanelPx).toBe(448)
     })
 
     it('holds the results at their height while the panes move, and only for a press', () => {

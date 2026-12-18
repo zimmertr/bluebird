@@ -8,6 +8,7 @@ import {
   panelOf,
   resolvePanelHeights,
   resolveResultsMode,
+  bothRoomPx,
   splitBoth,
   splitChartTable,
 } from './layout'
@@ -302,6 +303,20 @@ describe('deskRoomPx', () => {
     expect(deskRoomPx('both', shown, 8)).toBe(428)
     expect(deskRoomPx('chart', shown, 8)).toBe(259)
     expect(deskRoomPx('table', shown, 8)).toBe(200)
+  })
+})
+
+describe('bothRoomPx', () => {
+  const LAST = { chart: 220, table: 220 }
+
+  it('grows a shorter room to the one Both last stood in', () => {
+    expect(bothRoomPx(220, LAST, 8)).toBe(448)
+  })
+
+  it('keeps a room as tall or taller, and one short by a fraction', () => {
+    expect(bothRoomPx(448, LAST, 8)).toBe(448)
+    expect(bothRoomPx(600, LAST, 8)).toBe(600)
+    expect(bothRoomPx(447.6, LAST, 8)).toBe(447.6)
   })
 })
 
