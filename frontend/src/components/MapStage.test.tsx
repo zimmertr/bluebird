@@ -132,7 +132,6 @@ const TIMELINE = {
   setPlaying: NOOP,
   playbackIndex: null,
   timelineReadout: null,
-  timelineScale: null,
 } as unknown as MapStageProps['timeline']
 const GRID = {
   grid: { spec: null, cells: null },

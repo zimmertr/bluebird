@@ -9,7 +9,6 @@ import {
   CHIP_CARD_W,
   CONTROL_SIZE,
   LEGEND_GRID_STYLE,
-  LEGEND_GRID_STYLE_WORDS,
   MAP_CHIP_MENU,
   RADIUS,
   STATUS,
@@ -37,6 +36,7 @@ import { gridPaints } from '../utils/forecastGrid/forecastGridRaster'
 import type { LabelledScale } from '../utils/colors'
 import { type RampTick, scaleRampCss, scaleTicks } from '../utils/legendRamp'
 import { RADAR_ROW_LABEL, radarSwatchCss } from '../utils/radar'
+import SwapButton from './SwapButton'
 import { legendMaxCss } from '../utils/results/resultsSheet'
 import { SMOKE_DENSITIES, SMOKE_EDGE, SMOKE_ROW_LABEL, smokeSwatch } from '../utils/smoke'
 import { CLOUD_ROW_LABEL, cloudSwatch } from '../utils/cloudSea'
@@ -488,27 +488,13 @@ export function legendSections(
                     {/* Apart from the spacing on space alone (PR 1048, task 9).
                         The style's name is the button that switches it, the
                         one control in the legend (the maintainer, 2026-10-30). */}
-                    <button
-                      type="button"
-                      aria-label={`Grid style: ${gridLegend.styleName}`}
+                    <SwapButton
+                      words={GRID_STYLE_WORD_LIST}
+                      shown={gridLegend.styleName}
+                      label={`Grid style: ${gridLegend.styleName}`}
                       onClick={() => setGridStyle(gridStyle === 'smooth' ? 'blocks' : 'smooth')}
                       className={LEGEND_GRID_STYLE}
-                    >
-                      <span className={LEGEND_GRID_STYLE_WORDS.stack}>
-                        {GRID_STYLE_WORD_LIST.map((name) => (
-                          <span
-                            key={name}
-                            aria-hidden={name === gridLegend.styleName ? undefined : true}
-                            className={`${LEGEND_GRID_STYLE_WORDS.word}${
-                              name === gridLegend.styleName ? '' : ` ${LEGEND_GRID_STYLE_WORDS.hidden}`
-                            }`}
-                          >
-                            {name}
-                          </span>
-                        ))}
-                      </span>
-                      <span aria-hidden="true">⇄</span>
-                    </button>
+                    />
                   </>
                 )}
               </span>

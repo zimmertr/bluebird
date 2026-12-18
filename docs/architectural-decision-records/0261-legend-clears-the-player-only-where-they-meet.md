@@ -1,6 +1,6 @@
 # 0261. A desk's legend card stops above the forecast player only where the two would meet
 
-- Status: Accepted. Amends 0174 (the legend card's height cap). Amended by [0462](0462-the-forecast-player-starts-off-on-every-device.md) (a desk's band is 36px shorter).
+- Status: Accepted. Amends 0174 (the legend card's height cap). Amended by [0462](0462-the-forecast-player-starts-off-on-every-device.md) (a desk's band is 36px shorter). Amended by [0463](0463-the-forecast-player-is-one-line.md).
 - Date: 2026-10-31
 - Decider: the maintainer (TJ), 2026-10-31, from screenshots of a wide desk map where the card stopped above a player that stood well clear of it
 - Issues and PRs: none yet

@@ -8,7 +8,7 @@ import { SMOKE_DENSITIES } from '../utils/smoke'
 import { legendMaxCss } from '../utils/results/resultsSheet'
 import { readViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
 import { IconChevron } from './icons'
-import { LEGEND_GRID_STYLE_WORDS, MENU_CHEVRON, SR_ONLY } from '../styles'
+import { MENU_CHEVRON, SR_ONLY, SWAP_WORDS } from '../styles'
 
 const NONE = {
   showWildfires: false,
@@ -195,11 +195,11 @@ describe('MapLegend', () => {
     for (const shown of ['Smooth', 'Blocks']) {
       const { unmount } = render(<Legend {...BASE} grid={grid(shown)} />)
       const button = screen.getByRole('button', { name: `Grid style: ${shown}` })
-      const words = [...button.querySelectorAll(`.${LEGEND_GRID_STYLE_WORDS.stack.split(' ')[0]} > span`)]
+      const words = [...button.querySelectorAll(`.${SWAP_WORDS.stack.split(' ')[0]} > span`)]
       expect(words.map((w) => w.textContent)).toEqual(['Smooth', 'Blocks'])
       for (const word of words) {
         const hidden = word.textContent !== shown
-        expect(word.classList.contains(LEGEND_GRID_STYLE_WORDS.hidden)).toBe(hidden)
+        expect(word.classList.contains(SWAP_WORDS.hidden)).toBe(hidden)
         expect(word.getAttribute('aria-hidden')).toBe(hidden ? 'true' : null)
       }
       unmount()

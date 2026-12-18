@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import TimelineTransport from './TimelineTransport'
 import { render } from '../testSupport/render'
 
@@ -22,11 +22,6 @@ function props(over: Partial<Props> = {}): Props {
     speed: 1,
     onSpeedChange: () => {},
     readout: 'Tue 14:00',
-    scale: [
-      { label: 'Mon', at: 0 },
-      { label: 'Tue', at: 0.5 },
-      { label: 'Wed', at: 1 },
-    ],
     forecastLabel: 'Forecast',
     liftPx: 0,
     desk: true,
@@ -94,34 +89,26 @@ describe('TimelineTransport', () => {
 
   it('names the one axis there is instead of offering a choice', () => {
     render(<TimelineTransport {...props()} />)
-    expect(screen.queryByRole('button', { name: 'Radar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Switch to/ })).toBeNull()
     expect(screen.getByText('Forecast')).toBeTruthy()
   })
 
-  it('switches between two axes', async () => {
+  // One button, as the legend's grid style is (record 0463): it shows the
+  // axis playing and its name says what a press does. The other word stands
+  // hidden in the same cell, so the bar does not shift on a press.
+  it('names the axis playing on a button that swaps it', async () => {
     const onAxisChange = vi.fn()
-    const { user } = render(
+    const { user, rerender } = render(
       <TimelineTransport {...props({ axes: ['radar', 'forecast'], onAxisChange })} />,
     )
-    expect(screen.getByRole('button', { name: 'Forecast' }).getAttribute('aria-pressed')).toBe('true')
-    await user.click(screen.getByRole('button', { name: 'Radar' }))
+    const swap = screen.getByRole('button', { name: 'Switch to Radar' })
+    expect(within(swap).getByText('Forecast').getAttribute('aria-hidden')).toBeNull()
+    expect(within(swap).getByText('Radar').getAttribute('aria-hidden')).toBe('true')
+    expect(swap.textContent).toContain('\u21c4')
+    await user.click(swap)
     expect(onAxisChange).toHaveBeenLastCalledWith('radar')
-  })
-
-  it('draws the scale marks it is given', () => {
-    render(<TimelineTransport {...props()} />)
-    for (const mark of ['Mon', 'Tue', 'Wed']) expect(screen.getByText(mark)).toBeTruthy()
-  })
-
-  // Each mark stands where its frame is on the track rather than being spread
-  // evenly, which is what put Wed under 11 PM on a two-day window (#687).
-  it('places each mark at its own position along the track', () => {
-    render(<TimelineTransport {...props()} />)
-    expect(screen.getByText('Mon').style.marginLeft).toBe('0px')
-    // jsdom simplifies a calc, and halfway along the thumb's inset cancels out:
-    // 7px + (100% - 14px) * 0.5. markPlacement's own test pins the formula.
-    expect(screen.getByText('Tue').style.marginLeft).toBe('calc(50% + 0px)')
-    expect(screen.getByText('Tue').style.transform).toBe('translateX(-50%)')
-    expect(screen.getByText('Wed').style.transform).toBe('translateX(-100%)')
+    rerender(<TimelineTransport {...props({ axes: ['radar', 'forecast'], axis: 'radar', onAxisChange })} />)
+    await user.click(screen.getByRole('button', { name: 'Switch to Forecast' }))
+    expect(onAxisChange).toHaveBeenLastCalledWith('forecast')
   })
 })

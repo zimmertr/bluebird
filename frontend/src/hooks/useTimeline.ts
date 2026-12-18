@@ -1,11 +1,9 @@
 import { type SetStateAction, useCallback, useEffect, useMemo, useState } from 'react'
-import { RADAR_FRAME_COUNT, radarOffsetLabel, radarOffsets, radarScaleEnds } from '../utils/radar'
+import { RADAR_FRAME_COUNT, radarOffsetLabel, radarOffsets } from '../utils/radar'
 import {
   type TimelineAxis,
   availableAxes,
   clampIndex,
-  endMarks,
-  forecastScaleMarks,
   forecastStampLabel,
   frameHoldMs,
   initialIndex,
@@ -174,8 +172,6 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar, stored
     timelineAxis === 'radar'
       ? radarOffsetLabel(radarOffsets()[frameIndex] ?? 0)
       : forecastStampLabel(forecastTimes[frameIndex] ?? forecastTimes[0] ?? Date.now())
-  const timelineScale =
-    timelineAxis === 'radar' ? endMarks(radarScaleEnds()) : forecastScaleMarks(forecastTimes)
 
   // Clicking the chart moves the map's playhead to that hour, and takes the
   // transport to the forecast axis if it was showing radar: the reader just
@@ -208,7 +204,6 @@ export function useTimeline({ times, analysisSeq, playerShown, showRadar, stored
     cycleSpeed,
     playbackIndex,
     timelineReadout,
-    timelineScale,
     movePlayheadTo,
   }
 }

@@ -142,9 +142,9 @@ test('the desk legend card scrolls when its sections outgrow the map', async ({ 
 // bar reaches under it (record 0261). The controls card is open at both
 // widths with Metrics open in it (record 0363), too tall for the legend to
 // stand under, so the legend stands beside it, in the map's first row, and
-// the bar reaches under it on a map narrower than 1635px.
+// the bar reaches under it on a map narrower than 1735px.
 for (const [width, side] of [
-  [1720, 'wide'],
+  [1840, 'wide'],
   [1280, 'narrow'],
 ] as const) {
   test(`the desk legend card clears the player only where the bar reaches under it, ${side} map`, async ({ page }) => {
@@ -168,8 +168,8 @@ for (const [width, side] of [
         return { maxHeight: parseFloat(getComputedStyle(box).maxHeight), mapW: map.clientWidth, mapH: map.clientHeight }
       })
     // The chip row beside the card (44) and the gap under the chip (6), then
-    // the plain gap (the 24px (i) with 12px under it and over it) or a desk's player's band (80).
-    const floor = side === 'wide' ? 48 : 80
+    // the plain gap (the 24px (i) with 12px under it and over it) or the same 12px over a desk's player (64).
+    const floor = side === 'wide' ? 48 : 64
     await expect
       .poll(async () => {
         const at = await read()
@@ -178,7 +178,7 @@ for (const [width, side] of [
       .toBeLessThanOrEqual(0.5)
     const at = await read()
     test.info().annotations.push({ type: `legend cap ${width} px`, description: JSON.stringify(at) })
-    if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1623)
-    else expect(at.mapW).toBeLessThan(1623)
+    if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1735)
+    else expect(at.mapW).toBeLessThan(1735)
   })
 }

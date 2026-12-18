@@ -577,13 +577,14 @@ The button beside play sets how fast it runs. Each press steps from 1× to 2×,
 16-day window takes over three minutes, and 8× brings that under 30 seconds. The bar
 remembers the speed in this browser, never in a link.
 
-It has up to two axes, and a switch to pick between them when both exist:
+It has up to two axes. When both exist, a button names the one playing, and a
+press swaps it for the other:
 
 - **Radar** plays the last 50 minutes of observed rain, in six frames ten
   minutes apart. The readout counts backwards from now rather than naming a clock
   time, because the frames are addressed as "ten minutes ago" and the capture
   moment is only known that closely.
-- **The forecast axis**, which the switch labels with the ranked metric (Wind, Precipitation, Temperature, Freezing level, Snowfall, Snow depth, or AQI) appears once an analysis covers
+- **The forecast axis**, which the button names for the ranked metric (Wind, Precipitation, Temperature, Freezing level, Snowfall, Snow depth, or AQI) appears once an analysis covers
   more than one hour, and scrubs the window you asked for. The markers recolor to the hour under the playhead, on the
   same bands the legend shows, and the legend follows: precipitation and snowfall
   switch to inches per hour, since an hour of rain or snow and a window's total
@@ -591,9 +592,7 @@ It has up to two axes, and a switch to pick between them when both exist:
   pointing the way the wind is blowing at that hour. With the forecast grid
   switched on, the field scrubs too, on the same colors and with an arrow of its
   own per sample, so an hour of playback shows the whole picture moving rather
-  than a handful of points. Under the scrubber, a mark stands where each day
-  the window crosses begins, at most three of them (the first, the middle and
-  the last), named by weekday, or by date once they are a week or more apart.
+  than a handful of points.
 
 Once you pick an hour, the chart below the map draws the same playhead as a vertical line, and clicking
 or tapping the chart moves it. The two are one grid seen twice, so finding the bad
