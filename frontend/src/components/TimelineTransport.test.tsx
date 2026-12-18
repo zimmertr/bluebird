@@ -96,6 +96,21 @@ describe('TimelineTransport', () => {
     expect(onIndexChange).toHaveBeenLastCalledWith(4)
   })
 
+  // A phone has no room for the hour beside the slider (record 0463), so it
+  // stands inside, once on the well and once on the fill, and one slider still
+  // says it aloud.
+  it('writes the hour inside the slider on a phone, and beside it at a desk', () => {
+    const { container, rerender } = render(<TimelineTransport {...props({ index: 1 })} />)
+    expect(screen.getAllByText('Tue 14:00')).toHaveLength(1)
+    expect(container.querySelector('[style*="clip-path"]')).toBeNull()
+    rerender(<TimelineTransport {...props({ index: 1, desk: false })} />)
+    const hours = screen.getAllByText('Tue 14:00')
+    expect(hours).toHaveLength(2)
+    for (const hour of hours) expect(hour.closest('[aria-hidden="true"]')).toBeTruthy()
+    expect((container.querySelector('[style*="clip-path"]') as HTMLElement).style.clipPath).toBe('inset(0 75% 0 0)')
+    expect(screen.getByRole('slider', { name: 'Forecast time' }).getAttribute('aria-valuetext')).toBe('Tue 14:00')
+  })
+
   it('names the one axis there is instead of offering a choice', () => {
     render(<TimelineTransport {...props()} />)
     expect(screen.queryByRole('button', { name: /^Switch to/ })).toBeNull()

@@ -1,5 +1,6 @@
 import {
   ACCENT,
+  FIGURES,
   LAYER,
   RADIUS,
   SCRUBBER,
@@ -52,7 +53,8 @@ interface Props {
   // height, or 0 wherever the results are docked below the map (#249). The bar
   // keeps its gap from whatever it is standing on.
   liftPx: number
-  // Whether it stands at a desk, on the scale's line rather than over it.
+  // Whether it stands at a desk, on the scale's line rather than over it, with
+  // the hour beside the slider rather than inside it.
   desk: boolean
 }
 
@@ -94,6 +96,28 @@ export default function TimelineTransport({
   // Radar names itself: it is a product, not a metric.
   const axisLabel = (a: TimelineAxis) => (a === 'radar' ? 'Radar' : forecastLabel)
   const other = axes.find((a) => a !== axis)
+  const pct = frameCount > 1 ? (index / (frameCount - 1)) * 100 : 100
+  const slider = (className: string) => (
+    <input
+      type="range"
+      min={0}
+      max={Math.max(0, frameCount - 1)}
+      step={1}
+      value={index}
+      onChange={(e) => onIndexChange(Number(e.target.value))}
+      aria-label={`${axisLabel(axis)} time`}
+      // The value a screen reader announces is the readout, not the
+      // frame number: "8 of 12" says nothing a listener can act on and
+      // "-15 min" is the whole answer.
+      aria-valuetext={readout}
+      className={className}
+    />
+  )
+  const hour = (
+    <div className={`${SLIDER.value} ${FIGURES} pointer-events-none absolute inset-0 flex items-center justify-center whitespace-nowrap`}>
+      {readout}
+    </div>
+  )
   return (
     <div
       // A popup keeps clear of the bar (`resultsLayer.ts` finds every
@@ -132,30 +156,37 @@ export default function TimelineTransport({
         {speedLabel(speed)}
       </button>
 
-      <div className={`relative min-w-0 flex-1 ${SLIDER.track}`}>
-        {/* The filled portion, drawn behind the input rather than by it: a
-            range input's own track is a pseudo-element and cannot carry a
-            second box on top. `pointer-events-none` keeps it from swallowing
-            the drag that belongs to the input above it. */}
-        <div
-          className={`${ACCENT.mark} pointer-events-none absolute inset-y-0 left-0 ${RADIUS.pill}`}
-          style={{ width: `${frameCount > 1 ? (index / (frameCount - 1)) * 100 : 100}%` }}
-        />
-        <input
-          type="range"
-          min={0}
-          max={Math.max(0, frameCount - 1)}
-          step={1}
-          value={index}
-          onChange={(e) => onIndexChange(Number(e.target.value))}
-          aria-label={`${axisLabel(axis)} time`}
-          // The value a screen reader announces is the readout, not the
-          // frame number: "8 of 12" says nothing a listener can act on and
-          // "-15 min" is the whole answer.
-          aria-valuetext={readout}
-          className={`${SCRUBBER} absolute inset-0`}
-        />
-      </div>
+      {desk ? (
+        <div className={`relative min-w-0 flex-1 ${SLIDER.track}`}>
+          {/* The filled portion, drawn behind the input rather than by it: a
+              range input's own track is a pseudo-element and cannot carry a
+              second box on top. `pointer-events-none` keeps it from swallowing
+              the drag that belongs to the input above it. */}
+          <div
+            className={`${ACCENT.mark} pointer-events-none absolute inset-y-0 left-0 ${RADIUS.pill}`}
+            style={{ width: `${pct}%` }}
+          />
+          {slider(`${SCRUBBER} absolute inset-0`)}
+        </div>
+      ) : (
+        // A phone writes the hour inside the slider, as the Layers menu's
+        // sliders write their levels: the line twice, on the well and in the
+        // fill's ink, the top copy clipped to the fill. Beside it the hour
+        // left 23px of slider on a 360px phone (record 0463).
+        <div className={`relative min-w-0 flex-1 overflow-hidden h-7 touch:h-8 ${SLIDER.well}`}>
+          <div aria-hidden="true" className={`absolute inset-0 ${TEXT.control}`}>
+            {hour}
+          </div>
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 ${ACCENT.fill}`}
+            style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }}
+          >
+            {hour}
+          </div>
+          {slider(SLIDER.overlay)}
+        </div>
+      )}
 
       {other ? (
         // Two axes exist, so the one playing is a choice: its name is the
@@ -170,7 +201,7 @@ export default function TimelineTransport({
       ) : (
         <div className={`${TEXT.overline} flex-shrink-0 whitespace-nowrap`}>{axisLabel(axis)}</div>
       )}
-      <div className={readoutDated ? TRANSPORT_READOUT_DATED : TRANSPORT_READOUT}>{readout}</div>
+      {desk && <div className={readoutDated ? TRANSPORT_READOUT_DATED : TRANSPORT_READOUT}>{readout}</div>}
     </div>
   )
 }
