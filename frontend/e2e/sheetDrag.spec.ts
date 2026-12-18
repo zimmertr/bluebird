@@ -49,12 +49,13 @@ test.describe('on a phone', () => {
   // strip, the menu sheets one inset under the chips. Let go there, each
   // stands over the search box and the Analyze button.
   // `down` is a drag from full on the turned screen that lands clear of the
-  // sheet's own height, which a release near takes: the Layers rows open at
-  // the cap, 290 of 390, so 120 down would snap back to them.
+  // sheet's own height, which a release near takes: the Controls sheet opens
+  // 160 down that screen and the Layers rows at the cap, 290 of 390, so 120
+  // down would snap to either.
   for (const [opener, name, down] of [
     // The controls chip is named with the search it shows after its verb
     // (record 0356), so it is found by how its name starts.
-    [/^Open controls/, 'Controls', 120],
+    [/^Open controls/, 'Controls', 80],
     [/^Layers$/, 'Layers', 200],
   ] as const) {
     test(`the ${name} sheet rises to the top of the screen, over the search box and Analyze`, async ({ page }) => {
