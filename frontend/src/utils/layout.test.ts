@@ -194,25 +194,20 @@ describe('resolveResultsMode', () => {
 // A phone sheet holding only rows nobody has forecast yet shows the table
 // alone (#696), whatever the reader saved, until a report or a press.
 describe('heldResultsMode', () => {
-  const PHONE = { pendingOnly: true, pressed: false, isDesktop: false }
+  const HELD = { pendingOnly: true, pressed: false }
 
   it('holds a pending-only phone sheet to the table', () => {
-    expect(heldResultsMode('both', PHONE)).toBe('table')
-    expect(heldResultsMode('chart', PHONE)).toBe('table')
+    expect(heldResultsMode('both', HELD)).toBe('table')
+    expect(heldResultsMode('chart', HELD)).toBe('table')
   })
 
   it('gives the saved mode back once a report is in', () => {
-    expect(heldResultsMode('both', { ...PHONE, pendingOnly: false })).toBe('both')
+    expect(heldResultsMode('both', { ...HELD, pendingOnly: false })).toBe('both')
   })
 
   // A segment that ignores a press reads as broken.
   it('lets a press answer it', () => {
-    expect(heldResultsMode('chart', { ...PHONE, pressed: true })).toBe('chart')
-  })
-
-  // Docked beside the map, an empty chart covers nothing.
-  it('never holds a desktop', () => {
-    expect(heldResultsMode('both', { ...PHONE, isDesktop: true })).toBe('both')
+    expect(heldResultsMode('chart', { ...HELD, pressed: true })).toBe('chart')
   })
 })
 

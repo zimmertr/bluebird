@@ -19,6 +19,10 @@ test('a failed polygon run keeps its found destinations, and Try again forecasts
     return route.fallback()
   })
   await page.route('https://api.open-meteo.com/**', refuse)
+  // A reader whose saved view is Both. With no report there is nothing to
+  // chart, so the rows stand in the table alone until one lands (record 0463).
+  await page.addInitScript(() => localStorage.setItem('bluebird_forecast_view', JSON.stringify({ modeChosen: 'both' })))
+  const view = (name: string) => page.locator('[data-tour="results"]').getByRole('button', { name, exact: true })
 
   await page.goto('/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -42,6 +46,8 @@ test('a failed polygon run keeps its found destinations, and Try again forecasts
   // Pending rows rank nowhere, and each carries its remove, a found one too (#832).
   await expect(table.getByRole('button', { name: /^Remove / })).toHaveCount(DESTINATION_NAMES.length)
   expect(discoveries).toBe(1)
+  await expect(view('Show table only')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-tour="chart"]')).toHaveCount(0)
 
   await page.unroute('https://api.open-meteo.com/**', refuse)
   await retry.click()
@@ -50,6 +56,8 @@ test('a failed polygon run keeps its found destinations, and Try again forecasts
   const ranks = table.locator('tbody td:has(button[aria-label^="Remove "])')
   await expect(ranks).toHaveText(DESTINATION_NAMES.map((_, i) => String(i + 1)))
   await expect(rows).toHaveCount(DESTINATION_NAMES.length)
+  await expect(view('Show both chart and table')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-tour="chart"]')).toBeVisible()
   await expect(message(page, 'Open-Meteo quota reached. Try again later.')).toHaveCount(0)
   expect(discoveries).toBe(1)
 })

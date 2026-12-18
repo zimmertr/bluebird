@@ -38,7 +38,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('useResultsLayout', () => {
   it('opens on Table, or on the mode a reader once pressed', () => {
     expect(renderHook(() => useResultsLayout(DESKTOP)).result.current.resultsMode).toBe('table')
-    const stored = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+    const stored = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart', response: {} }))
     expect(stored.result.current.resultsMode).toBe('chart')
   })
 
@@ -620,12 +620,12 @@ describe('useResultsLayout', () => {
     rerender({ ...desk, restView: null })
     expect(result.current.resultsMode).toBe('chart')
     expect(readViewPrefs().modeChosen).toBe('both')
-    const later = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: readViewPrefs().modeChosen }))
+    const later = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: readViewPrefs().modeChosen, response: {} }))
     expect(later.result.current.resultsMode).toBe('both')
   })
 
   it('puts a dragged panel back on a double press', () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart', response: {} }))
     const opened = result.current.chartPanelPx
     act(() => result.current.chartGrip.onDragStart())
     expect(result.current.isDragging).toBe(true)
@@ -639,7 +639,7 @@ describe('useResultsLayout', () => {
 
   // A chart whose panels fall short of their floors asks for the room (#925).
   it("raises a desk's chart by what its panels ask, and never lowers it", () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart', response: {} }))
     const opened = result.current.chartPanelPx
     act(() => result.current.raiseChart(60))
     expect(result.current.chartPanelPx).toBe(opened + 60)
@@ -664,27 +664,27 @@ describe('useResultsLayout', () => {
     expect(table.result.current.chartShowing).toBe(false)
 
     setDesktopQuery(false)
-    const phone = renderHook(() => useResultsLayout({ ...DESKTOP, isDesktop: false, modeChosen: 'both' }))
+    const phone = renderHook(() => useResultsLayout({ ...DESKTOP, isDesktop: false, modeChosen: 'both', response: {} }))
     const phonePx = phone.result.current.chartPanelPx
     act(() => phone.result.current.raiseChart(60))
     expect(phone.result.current.chartPanelPx).toBe(phonePx)
 
     setDesktopQuery(true)
     const tour = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
-      initialProps: { ...DESKTOP, modeChosen: 'chart', tallResults: true },
+      initialProps: { ...DESKTOP, modeChosen: 'chart', response: {}, tallResults: true },
     })
     const heldPx = tour.result.current.chartPanelPx
     act(() => tour.result.current.raiseChart(60))
     expect(tour.result.current.chartPanelPx).toBe(heldPx)
     // And the reader's own height is the one that comes back after.
-    tour.rerender({ ...DESKTOP, modeChosen: 'chart' })
-    const fresh = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+    tour.rerender({ ...DESKTOP, modeChosen: 'chart', response: {} })
+    const fresh = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart', response: {} }))
     expect(tour.result.current.chartPanelPx).toBe(fresh.result.current.chartPanelPx)
   })
 
   // In Both the divider trades one panel for the other and keeps the sum.
   it('keeps the pair its sum when the divider moves', () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both', response: {} }))
     const sum = result.current.chartPanelPx + result.current.tablePanelPx
     act(() => result.current.tableGrip.onDragStart())
     act(() => result.current.tableGrip.onDrag(40))
@@ -693,7 +693,7 @@ describe('useResultsLayout', () => {
   })
 
   it('collapses both panels and leaves no chart showing', () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both', response: {} }))
     expect(result.current.chartShowing).toBe(true)
     act(() => result.current.toggleCollapsed())
     expect(result.current.resultsCollapsed).toBe(true)
@@ -728,33 +728,61 @@ describe('useResultsLayout', () => {
     expect(result.current.cameraPadBottomPx).toBe(0)
   })
 
-  // A phone sheet holding only rows nobody has forecast yet draws the table
-  // alone (#696): an empty chart took most of the sheet a search had opened.
+  // Results holding only rows nobody has forecast yet draw the table alone: an
+  // empty chart took most of the sheet a phone's search had opened (#696), and
+  // a desk's height from the controls card (record 0463).
   // The saved mode is left alone and comes back with the first report.
-  it('holds a pending-only phone sheet to the table, and gives the saved mode back', () => {
-    setDesktopQuery(false)
-    const phone: ResultsLayoutInputs = { ...DESKTOP, isDesktop: false, modeChosen: 'both' }
-    const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
-      initialProps: phone,
+  it.each([
+    ['a phone sheet', false, 'both' as const],
+    ["a desk's results", true, 'both' as const],
+    ["a desk's results", true, 'chart' as const],
+  ])('holds %s with only pending rows to the table, and gives the saved mode back', (_, isDesktop, modeChosen) => {
+    setDesktopQuery(isDesktop)
+    const inputs: ResultsLayoutInputs = { ...DESKTOP, isDesktop, modeChosen }
+    const { result, rerender } = renderHook((props: ResultsLayoutInputs) => useResultsLayout(props), {
+      initialProps: inputs,
     })
     expect(result.current.resultsMode).toBe('table')
     expect(result.current.chartShowing).toBe(false)
     expect(readViewPrefs().modeChosen).toBeNull()
-    rerender({ ...phone, response: {}, analysisSeq: 1 })
-    expect(result.current.resultsMode).toBe('both')
+    rerender({ ...inputs, response: {}, analysisSeq: 1 })
+    expect(result.current.resultsMode).toBe(modeChosen)
+    expect(result.current.chartShowing).toBe(true)
+  })
+
+  // What the hold is for at a desk (record 0463): the results stand no taller
+  // than the table, so the map column keeps the chart's height for the card.
+  it('leaves a desk the chart height while the hold stands', () => {
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
+    expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([0, 220])
   })
 
   // A press is the reader answering the hold, and a segment that ignores one
-  // reads as broken.
-  it('lets a press on the segment lift the hold', () => {
-    setDesktopQuery(false)
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, isDesktop: false }))
-    act(() => result.current.chooseResultsMode('chart'))
-    expect(result.current.resultsMode).toBe('chart')
+  // reads as broken. Pressing the saved mode the hold keeps back counts too.
+  it.each([
+    ['a phone', false, null],
+    ['a phone with Both saved', false, 'both' as const],
+    ['a desk', true, null],
+    ['a desk with Both saved', true, 'both' as const],
+  ])('lets a press on the segment lift the hold on %s', (_, isDesktop, modeChosen) => {
+    setDesktopQuery(isDesktop)
+    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, isDesktop, modeChosen }))
+    expect(result.current.resultsMode).toBe('table')
+    act(() => result.current.chooseResultsMode('both'))
+    expect(result.current.resultsMode).toBe('both')
   })
 
-  it('never holds a desktop', () => {
-    const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'chart' }))
+  // A press over a report answers no hold, so clearing the report holds again.
+  it('holds again once the report is cleared', () => {
+    const report: ResultsLayoutInputs = { ...DESKTOP, response: {}, analysisSeq: 1 }
+    const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
+      initialProps: report,
+    })
+    act(() => result.current.chooseResultsMode('chart'))
+    expect(result.current.resultsMode).toBe('chart')
+    rerender({ ...report, response: null })
+    expect(result.current.resultsMode).toBe('table')
+    rerender(report)
     expect(result.current.resultsMode).toBe('chart')
   })
 
@@ -838,7 +866,7 @@ describe('useResultsLayout', () => {
     const BAR = 85
     const bar = document.createElement('div')
     bar.getBoundingClientRect = () => ({ height: BAR }) as DOMRect
-    const { result, rerender } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
+    const { result, rerender } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both', response: {} }))
     const panels = () => result.current.chartPanelPx + result.current.tablePanelPx
     const estimated = panels()
     act(() => {

@@ -88,8 +88,9 @@ export interface ResultsLayoutInputs {
   /** Whether the results area is rendered at all. */
   showTable: boolean
   /**
-   * The report, whose arrival widens a desktop to Both. Null while the sheet
-   * holds only pending rows, which a phone shows as the table alone (#696).
+   * The report, whose arrival widens a desktop to Both. Null while the
+   * results hold only pending rows, which show as the table alone (#696;
+   * record 0463).
    */
   response: unknown
   /**
@@ -188,11 +189,13 @@ export function useResultsLayout({
   // its own numbers would be a second opinion about what "default" means.
   const [tableHeight, setTableHeight] = useState(DEFAULT_TABLE_HEIGHT)
   const [chartHeight, setChartHeight] = useState(DEFAULT_CHART_HEIGHT)
-  // Which views the results area shows: chart-only, table-only, or both. The
-  // mode is always honored literally — a mode with nothing to draw yet shows
+  // Which views the results area shows: chart-only, table-only, or both. A
+  // press is always honored literally — a mode with nothing to draw yet shows
   // its empty panel rather than quietly displaying a different one, or the
   // segment reads as broken (#242 review: it sat on Chart while the table
-  // showed, and clicking did nothing visible).
+  // showed, and clicking did nothing visible). A mode nobody pressed over
+  // these rows waits for a report (`heldResultsMode`), and the segment says
+  // Table while it does.
   //
   // Everyone opens on Table; a desktop-width window widens to Both when an
   // analysis lands (the effect below). Only an EXPLICIT press on the segment
@@ -211,10 +214,14 @@ export function useResultsLayout({
   // than state because nothing draws it: every render that reads it is one a
   // press or a resize already caused.
   const lastPanelRef = useRef(panelOf(modeChosen))
-  // Whether the segment has been pressed in this session, which is what lifts
-  // the pending-only hold below (`heldResultsMode`): a stored mode is a habit
-  // the hold may set aside for a moment, and a press is an answer it may not.
-  const pressedRef = useRef(false)
+  // Whether the segment has been pressed since there was last a report, which
+  // is what lifts the pending-only hold below (`heldResultsMode`): a stored
+  // mode is a habit the hold may set aside for a moment, and a press is an
+  // answer it may not. State, because pressing the mode the hold is keeping
+  // back changes nothing else, and a ref drew nothing for it. A report
+  // forgets it, adjusted while rendering, so clearing one holds again.
+  const [pressed, setPressed] = useState(false)
+  if (pressed && response !== null) setPressed(false)
   // A desk's press on the segment keeps the results' height (#850; the
   // maintainer, 2026-11-04: "Everywhere"): the mode pressed takes the room
   // the panes stood in, its legend's included in Chart, and Both splits it
@@ -280,7 +287,7 @@ export function useResultsLayout({
       bothLiftRef.current = null
     }
     keepRoom(mode)
-    pressedRef.current = true
+    setPressed(true)
     modeChosenRef.current = true
     lastPanelRef.current = panelOf(mode) ?? lastPanelRef.current
     setModePref(mode)
@@ -475,13 +482,12 @@ export function useResultsLayout({
   // kept for when a chart is turned on again (record 0365).
   const resultsMode = heldResultsMode(resolveResultsMode(modePref, lastPanelRef.current, bothHasRoom), {
     pendingOnly: response === null,
-    pressed: pressedRef.current,
-    isDesktop,
+    pressed,
   })
   // Which panels are visible: the mode and the collapse chevron alone decide.
-  // Deliberately NOT gated on having data — a mode with nothing to draw shows
-  // its empty panel (the chart with no analysis renders bare axes), because a
-  // segment that says Chart while the table shows reads as broken.
+  // Having no data is the mode's own question (`heldResultsMode` above) and
+  // never a second gate here, because a segment that says Chart while the
+  // table shows reads as broken.
   const chartShowing = !resultsCollapsed && (resultsMode === 'chart' || resultsMode === 'both')
   const tableShowing = !resultsCollapsed && (resultsMode === 'table' || resultsMode === 'both')
   // One grip per panel on screen: the map│chart resizer, the chart│table divider.
