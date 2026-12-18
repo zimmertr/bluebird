@@ -59,7 +59,6 @@ import {
   SCRUBBER,
   CONTROL_SIZE,
   SEGMENT,
-  SEGMENT_FLUID,
   SEGMENT_IDLE,
   SEGMENT_ITEM,
   DISABLED,
@@ -67,8 +66,10 @@ import {
   SELECT_W_AGGREGATE,
   SPINNER,
   STATUS,
-  TRANSPORT_AXIS_ITEM,
+  TRANSPORT_AXIS_SWITCH,
   TRANSPORT_PLAY,
+  TRANSPORT_READOUT,
+  TRANSPORT_READOUT_DATED,
   TRANSPORT_SPEED,
   CALENDAR_FIELD,
   CALENDAR_GROUND,
@@ -100,7 +101,7 @@ import {
   MENU_BROWSE,
   MENU_GROUP,
   LEGEND_GRID_STYLE,
-  LEGEND_GRID_STYLE_WORDS,
+  SWAP_WORDS,
   LAYER_ROW,
   SHEET_ASIDE,
   MODEL_ROW,
@@ -156,7 +157,6 @@ import * as STYLES from './styles'
 import { CHEVRON_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
 import { CHART_TICK_PX } from './utils/chart/chartColors'
 import { THEME_SWITCHING_CLASS } from './hooks/useTheme'
-import { SCRUBBER_THUMB_PX } from './utils/timeline'
 import {
   CHIP_MENU_GAP_PX,
   CORNER_MARGIN_PX,
@@ -226,6 +226,7 @@ import layersPopoverSource from './components/LayersPopover.tsx?raw'
 import columnsPickerSource from './components/ColumnsPicker.tsx?raw'
 import modelsPickerSource from './components/ModelsPicker.tsx?raw'
 import mapLegendSource from './components/MapLegend.tsx?raw'
+import swapButtonSource from './components/SwapButton.tsx?raw'
 import bottomSheetSource from './components/BottomSheet.tsx?raw'
 import phoneFootSource from './components/PhoneFoot.tsx?raw'
 import mapStageSource from './components/MapStage.tsx?raw'
@@ -407,11 +408,8 @@ const metricPairPx = (): number =>
 // The building blocks `styles.ts` does not export (#687), read back off the
 // roles that compose them, so every assertion below tests what a call site is
 // actually handed.
-const RECESSED_EDGE = SEGMENT_FLUID.split(' ').filter((c) => c.startsWith('border')).join(' ')
+const RECESSED_EDGE = BAR_GROUP.split(' ').filter((c) => c.startsWith('border')).join(' ')
 const RECESSED_FILL = SEGMENT_IDLE.split(' ').find((c) => c.startsWith('bg-'))!
-const TRANSPORT_AXIS_W = (TRANSPORT_AXIS_ITEM.match(/(?:^|\s)((?:touch:)?min-w-\[\d+px\])/g) ?? [])
-  .map((c) => c.trim())
-  .join(' ')
 
 const SIZE = /(?<!-)\btext-(?:xs|sm|base|lg|xl|2xl|3xl|micro)\b|\btext-\[[^\]]+\]/g
 
@@ -846,16 +844,6 @@ describe('grouping and segmenting', () => {
     expect(SLIDER.well).toContain(RECESSED_EDGE)
   })
 
-  // The fluid segment is the panel segment minus the panel's width: same edge,
-  // same radius, same clipping, no CONTROL_W. The width assertion is the
-  // regression test for the results bar's mode switch, which overflow-hidden
-  // clipped to two and a half buttons when it inherited the 144px column.
-  it('sizes an out-of-panel segment by its content, not the panel column', () => {
-    expect(SEGMENT_FLUID).toContain(RECESSED_EDGE)
-    expect(SEGMENT_FLUID).toContain('overflow-hidden')
-    expect(SEGMENT_FLUID).not.toContain(CONTROL_W)
-  })
-
   // The edge separates two surfaces and owes 3:1 against BOTH (WCAG 1.4.11).
   // slate-600, which the inputs used to carry, reads 1.93:1 against the
   // slate-800 panel and 2.35:1 against the slate-900 fill; slate-500 reads
@@ -1147,71 +1135,25 @@ describe('shared recipes', () => {
   // pair of controls.
   it("builds the coverage slider's well from the same surface at the segment's corner", () => {
     expect(SLIDER.well).toBe(`${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control}`)
-    expect(SEGMENT_FLUID).toContain(RADIUS.control)
+    expect(SEGMENT_FILL).toContain(RADIUS.control)
   })
 
-  // The timeline's axis halves are the one segment whose labels the design
-  // system does not choose: the right one is the ranked metric's noun, and the
-  // longest of them read as too wide for the half at the panel's inset. One
-  // step more, the nowrap and the floor below, and only those: everything else
-  // is the same half, so the bar cannot become a second kind of segment.
-  it('gives the timeline axis halves room for a metric noun', () => {
-    expect(TRANSPORT_AXIS_ITEM).toMatch(/(^|\s)px-3(\s|$)/)
-    expect(SEGMENT_ITEM).toMatch(/(^|\s)px-1(\s|$)/)
-    const shared = TRANSPORT_AXIS_ITEM.replace('px-3', 'px-1')
-      .replace('flex-none', 'flex-1')
-      .replace(TRANSPORT_AXIS_W, '')
-      .replace(['whitespace', 'nowrap'].join('-'), '')
-      .replace(/\s+/g, ' ')
-      .trim()
-    expect(shared).toBe(SEGMENT_ITEM)
+  // The player's axis wears the legend's swap look (record 0463), at the play
+  // button's height on either pointer, and one line whatever the metric.
+  it("draws the player's axis as the legend draws its grid style", () => {
+    const look = LEGEND_GRID_STYLE.split(' ').filter((c) => !/^(gap|px|py)-/.test(c))
+    expect(TRANSPORT_AXIS_SWITCH.split(' ')).toEqual(expect.arrayContaining(look))
+    expect(TRANSPORT_AXIS_SWITCH.split(' ')).toEqual(expect.arrayContaining(['h-7', 'touch:h-8', 'flex-shrink-0']))
+    expect(TRANSPORT_AXIS_SWITCH).toContain(['whitespace', 'nowrap'].join('-'))
   })
 
-  // A metric noun is a phrase as readily as a word, and a phrase wraps: at the
-  // old recipe `Freezing level` broke over two lines and made the whole bar
-  // taller than the strings in it. The half holds one line and takes the width
-  // that line needs.
-  it('keeps an axis half on one line', () => {
-    // Spelled from parts: v4 scans this file as raw text and would compile the
-    // class for any utility quoted here.
-    expect(TRANSPORT_AXIS_ITEM).toContain(['whitespace', 'nowrap'].join('-'))
-  })
-
-  // What a half may not do is shrink under `Radar` when the metric is short,
-  // which is what sizing to the label alone would have done to `AQI`. The
-  // floor is Radar's own width, and both halves wear it, so the pair reads as
-  // one control rather than as a wide half beside a runt.
-  //
-  // The second spelling is the load-bearing one. `TAP.action` carries a
-  // `touch:` min-width for the buttons that have no width of their own, v4
-  // resolves competing utilities by stylesheet order, and the variant's rule
-  // is the later one — so a plain `min-w` alone would lose on a coarse pointer
-  // and the floor would drop to the tap target, which is under Radar.
-  // A half takes the width its own label needs: the panel's `flex-1` split the
-  // segment evenly, which is a box sized to the longer label twice over, and
-  // under the floor below it squeezed the longer label instead (an explicit
-  // min-width replaces the content floor a flex item has by default).
-  it('sizes each axis half to its own label', () => {
-    expect(TRANSPORT_AXIS_ITEM).toMatch(/(^|\s)flex-none(\s|$)/)
-    expect(SEGMENT_ITEM).toMatch(/(^|\s)flex-1(\s|$)/)
-  })
-
-  it('floors an axis half at the width Radar takes', () => {
-    // `Radar` at text-xs: 33.02px in Chrome on macOS, 2026-09-14, and 33.01px
-    // in Inter (record 0304), 2026-11-16, plus the
-    // half's two insets and the pixel the divider takes.
-    const RADAR_PX = 34
-    const floors = [...TRANSPORT_AXIS_W.matchAll(/min-w-\[(\d+)px\]/g)].map((m) => Number(m[1]))
-    const insetPx = stepPx(TRANSPORT_AXIS_ITEM, 'px')
-    const tapPx = Number(TAP.action.match(/touch:min-w-(\d+)/)![1]) * 4
-
-    expect(floors[0]).toBeGreaterThanOrEqual(RADAR_PX + 2 * insetPx)
-    // One number, under both pointers, and the coarse one still clears the tap
-    // target it is overriding.
-    expect(floors).toHaveLength(2)
-    expect(new Set(floors).size).toBe(1)
-    expect(TRANSPORT_AXIS_W).toContain(`touch:min-w-[${floors[0]}px]`)
-    expect(floors[0]).toBeGreaterThanOrEqual(tapPx)
+  // The readout keeps the widest hour's width, so the slider holds still as it
+  // plays: `Mon 12 PM` is 66.3px at text-xs in Inter, and `May 23, 12 PM`, the
+  // widest date, is 88 (2026-12-18).
+  it("holds the player's hour at one width", () => {
+    expect(Number(TRANSPORT_READOUT.match(/min-w-\[(\d+)px\]/)![1])).toBeGreaterThanOrEqual(66.3)
+    expect(Number(TRANSPORT_READOUT_DATED.match(/min-w-\[(\d+)px\]/)![1])).toBeGreaterThanOrEqual(88)
+    for (const role of [TRANSPORT_READOUT, TRANSPORT_READOUT_DATED]) expect(role).toContain('tabular-nums')
   })
 
   // The segmented control had been built twice from scratch and matched only by
@@ -1753,10 +1695,10 @@ describe('shared recipes', () => {
   // The button stays one size as it switches: every name in one cell, the
   // unshown ones invisible rather than gone, so they keep their room.
   it("holds the legend's grid style word at its widest name", () => {
-    expect(LEGEND_GRID_STYLE_WORDS.stack).toContain('inline-grid')
-    expect(LEGEND_GRID_STYLE_WORDS.word).toBe('[grid-area:1/1]')
-    expect(LEGEND_GRID_STYLE_WORDS.hidden).toBe('invisible')
-    expect(mapLegendSource).toContain('className={LEGEND_GRID_STYLE_WORDS.stack}')
+    expect(SWAP_WORDS.stack).toContain('inline-grid')
+    expect(SWAP_WORDS.word).toBe('[grid-area:1/1]')
+    expect(SWAP_WORDS.hidden).toBe('invisible')
+    expect(swapButtonSource).toContain('className={SWAP_WORDS.stack}')
   })
 
   // The floating button is the skip link's now, at the control size the map
@@ -4741,13 +4683,6 @@ describe('the merged roles', () => {
     expect(Object.keys(DRAG).sort()).toEqual(['carried', 'ghost', 'grip', 'gripActive', 'insert'])
     expect(Object.keys(SLIDER).sort()).toEqual(['idle', 'overlay', 'track', 'value', 'well', 'wordmark'])
   })
-
-  // The marks under the scrubber stand over the thumb's centre, which the
-  // timeline module computes from a number this file draws as a class.
-  it('places the scale marks off the thumb this file draws', () => {
-    expect(SCRUBBER).toContain('[&::-webkit-slider-thumb]:w-3.5')
-    expect(stepPx('w-3.5', 'w')).toBe(SCRUBBER_THUMB_PX)
-  })
 })
 
 describe('the results bar buttons', () => {
@@ -4755,9 +4690,9 @@ describe('the results bar buttons', () => {
   // same well, the same half and the same idle fill, so the two read as
   // siblings and stand at one height on either pointer.
   it('reads as the sibling of the mode switch', () => {
-    // SEGMENT_FLUID's well without its clip, so the bar's press can reach
-    // past its edges (record 0223).
-    expect(BAR_GROUP).toBe(SEGMENT_FLUID.replace(' overflow-hidden', ''))
+    // A segment's well without its clip, so the bar's press can reach past
+    // its edges (record 0223).
+    expect(BAR_GROUP).toBe(SEGMENT_FILL.replace(' overflow-hidden', '').replace('flex w-full', 'inline-flex'))
     expect(ACTION_GROUP).toBe(BAR_GROUP)
     // The switch's idle fill and ink, and the one hover both take: the
     // accent label (records 0201 and 0251).

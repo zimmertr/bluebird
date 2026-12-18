@@ -272,8 +272,7 @@ export default function ResultsBar({
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 @4xl:gap-x-6">
           {/* Mode switch: table, chart, or both — fluid width, since
               three icon-plus-label halves cannot fit the panel's
-              144px column (SEGMENT_FLUID exists because this shipped
-              clipped). The bar's own well, which presses 44 on a finger
+              144px column, where this once shipped clipped. The bar's own well, which presses 44 on a finger
               (BAR_GROUP, BAR_PRESS). */}
           {showResults && (
             <div className={BAR_GROUP}>

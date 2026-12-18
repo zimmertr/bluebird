@@ -807,10 +807,10 @@ export const STYLES = [
     ],
   },
   {
-    // The bar wears the axis half's role, or the role is a number nothing reads.
+    // The bar wears the axis switch's role, or the role is a number nothing reads.
     name: 'style-axis-item',
     files: ['src/components/TimelineTransport.tsx'],
-    require: [{ selector: named('TRANSPORT_AXIS_ITEM'), message: 'TimelineTransport reads TRANSPORT_AXIS_ITEM.' }],
+    require: [{ selector: named('TRANSPORT_AXIS_SWITCH'), message: 'TimelineTransport reads TRANSPORT_AXIS_SWITCH.' }],
   },
   {
     // The Metrics section: every control stands on the box columns' edges,

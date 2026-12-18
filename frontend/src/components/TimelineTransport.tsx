@@ -1,22 +1,22 @@
 import {
   ACCENT,
-  FIGURES,
   LAYER,
   RADIUS,
   SCRUBBER,
   SLIDER,
-  SEGMENT_DIVIDER,
-  SEGMENT_FLUID,
-  SEGMENT_IDLE,
   SURFACE_FLOATING,
   TEXT,
-  TRANSPORT_AXIS_ITEM,
+  TRANSPORT_AXIS_SWITCH,
   TRANSPORT_PLAY,
+  TRANSPORT_READOUT,
+  TRANSPORT_READOUT_DATED,
   TRANSPORT_SPEED,
+  TYPE_DESK,
 } from '../styles'
 import { IconPlay } from './icons'
+import SwapButton from './SwapButton'
 import { transportBottomPx } from '../utils/results/resultsSheet'
-import { SCRUBBER_THUMB_PX, markPlacement, speedLabel, type PlaybackSpeed, type ScaleMark, type TimelineAxis } from '../utils/timeline'
+import { speedLabel, type PlaybackSpeed, type TimelineAxis } from '../utils/timeline'
 
 interface Props {
   // Which axis the bar is playing, and the ones it could offer. The switch only
@@ -39,9 +39,9 @@ interface Props {
   // owns the vocabulary: relative minutes for radar, a weekday and hour for the
   // forecast. The bar formats nothing itself.
   readout: string
-  // Up to three marks under the track, each at the position along it that its
-  // own frame has (#687): the radar's two ends, or the forecast's day starts.
-  scale: ScaleMark[]
+  // Whether the forecast's readout states a date, which is wider than a
+  // weekday. Said on either axis, so a swap does not move the slider.
+  readoutDated: boolean
   // What the forecast axis is called: the ranked metric's noun ("Wind"),
   // composed by metrics.ts and passed in, so this file never spells a metric
   // name of its own. It used to say "Forecast", which only said which axis it
@@ -50,8 +50,10 @@ interface Props {
   forecastLabel: string
   // How far something covers the map's bottom edge: the phone results sheet's
   // height, or 0 wherever the results are docked below the map (#249). The bar
-  // keeps the same gap either way, measured from whatever it is standing on.
+  // keeps its gap from whatever it is standing on.
   liftPx: number
+  // Whether it stands at a desk, on the scale's line rather than over it.
+  desk: boolean
 }
 
 /**
@@ -84,12 +86,14 @@ export default function TimelineTransport({
   speed,
   onSpeedChange,
   readout,
-  scale,
+  readoutDated,
   forecastLabel,
   liftPx,
+  desk,
 }: Props) {
   // Radar names itself: it is a product, not a metric.
   const axisLabel = (a: TimelineAxis) => (a === 'radar' ? 'Radar' : forecastLabel)
+  const other = axes.find((a) => a !== axis)
   return (
     <div
       // A popup keeps clear of the bar (`resultsLayer.ts` finds every
@@ -97,22 +101,22 @@ export default function TimelineTransport({
       // bar stands inside the part of it a card can be seen in, and a card
       // hung over it lost its last rows to it.
       data-map-overlay=""
-      // Sits directly above the attribution control, which is a licence term
-      // and cannot be covered.
+      // On a phone it sits directly above the attribution control, which is a
+      // licence term and cannot be covered. A desk's stands in the corner, well
+      // clear of the bar, so the bar stands on its line (#1079).
       //
-      // It keeps its full width because the scale bar steps over it on the
-      // screens where the two would meet (see map.css). Reserving room for the
-      // scale here was the alternative and a bad trade: this box is CENTRED, so
-      // every pixel left on one side costs two, and clearing a 95px scale on a
-      // phone would have taken most of the bar.
-      className={`${SURFACE_FLOATING} ${LAYER.base} absolute left-1/2 -translate-x-1/2 flex w-[min(23rem,calc(100%-4rem))] items-center gap-2.5 px-3 py-2`}
+      // One line at every width (record 0463), out to the map's inset on a
+      // phone, so the slider keeps what room there is. `TYPE_DESK` holds its
+      // words at the size the map's other controls keep on a phone.
+      className={`${SURFACE_FLOATING} ${LAYER.base} ${TYPE_DESK} absolute left-1/2 -translate-x-1/2 flex w-[min(30rem,calc(100%-1.5rem))] items-center gap-2 px-2.5 py-[3px]`}
       // The offset is a style rather than a class because it is derived, not
-      // chosen: it is the room MapLibre's scale bar and attribution need,
-      // measured from whatever the bar is standing on — the map's own bottom
-      // edge where the results are docked, the top of the sheet where they
-      // cover it (#249). A drag on a phone's sheet moves it with the Analyze
-      // button it stands on, as a transform (`--sheet-shift`, #837).
-      style={{ bottom: transportBottomPx(liftPx), transform: 'translateY(var(--sheet-shift, 0px))' }}
+      // chosen: it is the room MapLibre's scale bar and attribution need on a
+      // phone, and the map's own inset at a desk, measured from whatever the
+      // bar is standing on: the map's own bottom edge where the results are
+      // docked, the top of the sheet where they cover it (#249). A drag on a
+      // phone's sheet moves it with the map's foot, as a transform
+      // (`--sheet-shift`, #837).
+      style={{ bottom: transportBottomPx(liftPx, desk), transform: 'translateY(var(--sheet-shift, 0px))' }}
     >
       <button
         onClick={() => onPlayingChange(!playing)}
@@ -128,71 +132,45 @@ export default function TimelineTransport({
         {speedLabel(speed)}
       </button>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className={`relative ${SLIDER.track}`}>
-          {/* The filled portion, drawn behind the input rather than by it: a
-              range input's own track is a pseudo-element and cannot carry a
-              second box on top. `pointer-events-none` keeps it from swallowing
-              the drag that belongs to the input above it. */}
-          <div
-            className={`${ACCENT.mark} pointer-events-none absolute inset-y-0 left-0 ${RADIUS.pill}`}
-            style={{ width: `${frameCount > 1 ? (index / (frameCount - 1)) * 100 : 100}%` }}
-          />
-          <input
-            type="range"
-            min={0}
-            max={Math.max(0, frameCount - 1)}
-            step={1}
-            value={index}
-            onChange={(e) => onIndexChange(Number(e.target.value))}
-            aria-label={`${axisLabel(axis)} time`}
-            // The value a screen reader announces is the readout, not the
-            // frame number: "8 of 12" says nothing a listener can act on and
-            // "-15 min" is the whole answer.
-            aria-valuetext={readout}
-            className={`${SCRUBBER} absolute inset-0`}
-          />
-        </div>
-        {/* One grid cell that every mark shares, so the row is one line tall
-            and each mark's margin resolves against the track's width. The
-            position is a style for the fill's reason: it is derived from the
-            frame, not chosen. */}
-        <div className={`${TEXT.micro} grid ${FIGURES}`}>
-          {scale.map((mark, i) => (
-            <span
-              key={`${mark.label}-${i}`}
-              className="col-start-1 row-start-1 w-max"
-              style={markPlacement(mark.at, SCRUBBER_THUMB_PX)}
-            >
-              {mark.label}
-            </span>
-          ))}
-        </div>
+      <div className={`relative min-w-0 flex-1 ${SLIDER.track}`}>
+        {/* The filled portion, drawn behind the input rather than by it: a
+            range input's own track is a pseudo-element and cannot carry a
+            second box on top. `pointer-events-none` keeps it from swallowing
+            the drag that belongs to the input above it. */}
+        <div
+          className={`${ACCENT.mark} pointer-events-none absolute inset-y-0 left-0 ${RADIUS.pill}`}
+          style={{ width: `${frameCount > 1 ? (index / (frameCount - 1)) * 100 : 100}%` }}
+        />
+        <input
+          type="range"
+          min={0}
+          max={Math.max(0, frameCount - 1)}
+          step={1}
+          value={index}
+          onChange={(e) => onIndexChange(Number(e.target.value))}
+          aria-label={`${axisLabel(axis)} time`}
+          // The value a screen reader announces is the readout, not the
+          // frame number: "8 of 12" says nothing a listener can act on and
+          // "-15 min" is the whole answer.
+          aria-valuetext={readout}
+          className={`${SCRUBBER} absolute inset-0`}
+        />
       </div>
 
-      <div className="flex-shrink-0 text-right">
-        {axes.length > 1 ? (
-          // Two axes exist, so which one is playing is a choice rather than a
-          // caption, and the label becomes the control.
-          <div className={SEGMENT_FLUID}>
-            {axes.map((option, i) => (
-              <button
-                key={option}
-                onClick={() => onAxisChange(option)}
-                aria-pressed={axis === option}
-                className={`${TRANSPORT_AXIS_ITEM} ${i > 0 ? SEGMENT_DIVIDER : ''} ${
-                  axis === option ? ACCENT.fill : SEGMENT_IDLE
-                }`}
-              >
-                {axisLabel(option)}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className={TEXT.overline}>{axisLabel(axis)}</div>
-        )}
-        <div className={`${TEXT.control} whitespace-nowrap ${FIGURES}`}>{readout}</div>
-      </div>
+      {other ? (
+        // Two axes exist, so the one playing is a choice: its name is the
+        // button that swaps it, as the legend's grid style is.
+        <SwapButton
+          words={axes.map(axisLabel)}
+          shown={axisLabel(axis)}
+          label={`Switch to ${axisLabel(other)}`}
+          onClick={() => onAxisChange(other)}
+          className={TRANSPORT_AXIS_SWITCH}
+        />
+      ) : (
+        <div className={`${TEXT.overline} flex-shrink-0 whitespace-nowrap`}>{axisLabel(axis)}</div>
+      )}
+      <div className={readoutDated ? TRANSPORT_READOUT_DATED : TRANSPORT_READOUT}>{readout}</div>
     </div>
   )
 }

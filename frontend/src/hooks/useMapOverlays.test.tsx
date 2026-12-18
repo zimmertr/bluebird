@@ -24,7 +24,7 @@ afterEach(() => {
 
 describe('useMapOverlays', () => {
   it('starts every overlay off', () => {
-    const fresh = renderHook(() => useMapOverlays(null, true, NOTHING)).result.current
+    const fresh = renderHook(() => useMapOverlays(null, NOTHING)).result.current
     expect([
       fresh.showWildfires,
       fresh.showAreaClosures,
@@ -44,7 +44,7 @@ describe('useMapOverlays', () => {
   })
 
   it('restores what a link carried', () => {
-    const linked = renderHook(() => useMapOverlays(LINK, true, NOTHING)).result.current
+    const linked = renderHook(() => useMapOverlays(LINK, NOTHING)).result.current
     expect([linked.showRadar, linked.showGrid]).toEqual([true, true])
     expect([linked.showAreaClosures, linked.showTrailClosures]).toEqual([false, true])
     expect(linked.showFireActivity).toBe(true)
@@ -57,14 +57,11 @@ describe('useMapOverlays', () => {
     ])
   })
 
-  // Null is the device's default: on at a desktop width, off on a phone. A
-  // reader's decision wins either way.
-  it('follows the device until the reader decides', () => {
-    let desktop = true
-    const { result, rerender } = renderHook(() => useMapOverlays(null, desktop, NOTHING))
-    expect(result.current.playerShown).toBe(true)
-    desktop = false
-    rerender()
+  // Null is no decision, and the player is off on every device until the
+  // reader turns it on (#1079).
+  it('keeps the player off until the reader turns it on', () => {
+    const { result } = renderHook(() => useMapOverlays(null, NOTHING))
+    expect(result.current.showPlayer).toBeNull()
     expect(result.current.playerShown).toBe(false)
     act(() => result.current.setShowPlayer(true))
     expect(result.current.showPlayer).toBe(true)
@@ -74,17 +71,17 @@ describe('useMapOverlays', () => {
   // The player's switch and the opacity levels are this browser's habits
   // (#864): a link carries neither, and the browser's storage holds both.
   it('opens the player and the opacity levels on what this browser kept, whatever the link says', () => {
-    const opened = renderHook(() => useMapOverlays(LINK, true, KEPT)).result.current
+    const opened = renderHook(() => useMapOverlays(LINK, KEPT)).result.current
     expect(opened.playerShown).toBe(false)
     expect(opened.layerOpacity).toEqual({ ...DEFAULT_LAYER_OPACITY, slope: 70 })
-    const fresh = renderHook(() => useMapOverlays(LINK, true, NOTHING)).result.current
+    const fresh = renderHook(() => useMapOverlays(LINK, NOTHING)).result.current
     expect(fresh.showPlayer).toBeNull()
     expect(fresh.layerOpacity).toEqual(DEFAULT_LAYER_OPACITY)
   })
 
   it('keeps a decision about the player and a moved level in this browser', () => {
-    const { result } = renderHook(() => useMapOverlays(null, true, NOTHING))
-    // Nothing decided is nothing kept: the device's default and the sliders'
+    const { result } = renderHook(() => useMapOverlays(null, NOTHING))
+    // Nothing decided is nothing kept: the player's default and the sliders'
     // start are not answers.
     expect(localStorage.getItem(VIEW_KEY)).toBe('{}')
     act(() => result.current.setShowPlayer(false))
@@ -100,7 +97,7 @@ describe('useMapOverlays', () => {
   })
 
   it('keeps its setters stable across renders', () => {
-    const { result, rerender } = renderHook(() => useMapOverlays(null, true, NOTHING))
+    const { result, rerender } = renderHook(() => useMapOverlays(null, NOTHING))
     const before = result.current
     rerender()
     expect(result.current.setShowRadar).toBe(before.setShowRadar)

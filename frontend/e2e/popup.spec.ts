@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, DESTINATION_NAMES, resultRows, isoDay, openControls, openSection } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, resultRows, isoDay, openControls, openSection, playerOn } from './fixtures'
 import type { Locator } from '@playwright/test'
 
 // A result popup is built from the report it opened over, so a new report
@@ -17,6 +17,7 @@ async function box(locator: Locator) {
 }
 
 test('a popup clears the forecast player, and the next analysis closes it', async ({ page }) => {
+  await playerOn(page)
   // A window of days, because one hour gives the player nothing to play.
   await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -27,9 +28,8 @@ test('a popup clears the forecast player, and the next analysis closes it', asyn
   // Table alone, which leaves the map the height a desktop reader works at.
   await page.getByRole('button', { name: 'Show table only' }).click()
 
-  // The player is on by default at a desktop width; its root holds the play
-  // button, found through the button so the test follows the bar rather
-  // than the attribute under test.
+  // The player's root holds the play button, found through the button so the
+  // test follows the bar rather than the attribute under test.
   const bar = page.getByRole('button', { name: 'Play the timeline' }).locator('xpath=..')
   await expect(bar).toBeVisible()
 

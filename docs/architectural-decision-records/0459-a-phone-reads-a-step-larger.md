@@ -1,6 +1,6 @@
 # 0459. A phone reads a step larger, its controls with it
 
-- Status: Accepted; amends [0131](0131-type-scale-floor-and-elevation-scale.md) (11px is the floor at a desk; a phone's is 12px) [0447](0447-a-phones-map-buttons-are-40px.md) (the map's 14px words are now a phone's reading size too) and [0454](0454-the-controls-sheet-stops-at-what-metrics-needs.md) (the sheet's most is 597px)
+- Status: Accepted; amends [0131](0131-type-scale-floor-and-elevation-scale.md) (11px is the floor at a desk; a phone's is 12px) [0447](0447-a-phones-map-buttons-are-40px.md) (the map's 14px words are now a phone's reading size too) and [0454](0454-the-controls-sheet-stops-at-what-metrics-needs.md) (the sheet's most is 597px). Amended by [0463](0463-the-forecast-player-is-one-line.md).
 - Date: 2026-12-16
 - Decider: the maintainer (TJ), on the preview of #1085: "I feel like font should be bigger in some places and not others. Place where it oculd be increased: Control Panel (Destinations, Forecast, Metrics), Layers. But not results. And button text shouldn't change size.", then "Legend menu should also increase right? And the bluebird score menu. And the /foobar page text. Basiucally, I just don't want the results table to be even harder to use on mobile", choosing 14px; then, on this PR's preview, asking "What about the controls like the min/max input boxes on the metrics screen? The lowest/highest selector? The numbers in the calendar picker?" and choosing to grow them to 14px with the words, and to keep the map's credits at 11px
 - Issues and PRs: #1070, PR #1090
