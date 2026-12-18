@@ -4,9 +4,10 @@ import type { FireProximityStatus } from '../utils/fireProximity'
 import { geoKey } from '../utils/points'
 import { type ProximityLookup, useProximityCheck } from './useProximityCheck'
 
-/** One row's rating, as its cell prints and links it. */
+/** The zone a row stands in and its rating, as the row's cell prints and links them. */
 export interface AvalancheRating {
-  level: DangerLevel
+  /** Null where the zone has no rating for the window. */
+  level: DangerLevel | null
   zone: AvalancheProps
 }
 
@@ -14,7 +15,7 @@ export interface AvalancheRatings {
   /** Whether the layer is on, which is what stands the column in the table. */
   on: boolean
   status: FireProximityStatus
-  /** By `geoKey`. A row with no entry has no rating for its window. */
+  /** By `geoKey`. A row with no entry stands in no center's zone. */
   ratings: ReadonlyMap<string, AvalancheRating>
 }
 
@@ -74,8 +75,7 @@ export function useAvalancheRatings(
     if (on && startMs !== undefined && endMs !== undefined) {
       const now = Date.now()
       for (const [key, zone] of zones) {
-        const level = levelForWindow(zone, { startMs, endMs }, now)
-        if (level !== null) ratings.set(key, { level, zone })
+        ratings.set(key, { level: levelForWindow(zone, { startMs, endMs }, now), zone })
       }
     }
     // Off is answered rather than idle: the table's clock ticks for an idle

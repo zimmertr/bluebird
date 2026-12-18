@@ -100,15 +100,16 @@ describe('levelForWindow', () => {
 })
 
 describe('the words', () => {
-  it('marks every level, Low included, and says N/A for none', () => {
-    expect(DANGER_LEVELS.map(avalancheCellText)).toEqual([
-      '⚠️ Low',
-      '⚠️ Moderate',
+  it('marks a level from Considerable up, and tells no rating from no zone', () => {
+    expect(DANGER_LEVELS.map((level) => avalancheCellText({ level }))).toEqual([
+      'Low',
+      'Moderate',
       '⚠️ Considerable',
       '⚠️ High',
       '⚠️ Extreme',
     ])
-    expect(avalancheCellText(null)).toBe('N/A')
+    expect(avalancheCellText({ level: null })).toBe('No rating')
+    expect(avalancheCellText(undefined)).toBe('N/A')
   })
 
   it('names the center and the zone a link opens, as far as they are known', () => {

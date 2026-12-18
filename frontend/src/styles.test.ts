@@ -4095,9 +4095,10 @@ describe('the type floor', () => {
     expect(sizes(SWATCH_RAMP_TICK)).toEqual(['text-[10px]'])
     expect(sizes(SWATCH_CHIP)).toEqual(['text-[10px]'])
     expect(sizes(SWATCH_LEVELS.cell)).toEqual(['text-[10px]'])
+    expect(sizes(SWATCH_LEVELS.chip)).toEqual(['text-[10px]'])
     expect(sizes(SWATCH_STAR)).toEqual([])
     expect(recipes.filter((r) => sizes(r).includes('text-[10px]')).sort()).toEqual(
-      [SWATCH_CHIP, SWATCH_LEVELS.cell, SWATCH_RAMP_TICK].sort(),
+      [SWATCH_CHIP, SWATCH_LEVELS.cell, SWATCH_LEVELS.chip, SWATCH_RAMP_TICK].sort(),
     )
   })
 

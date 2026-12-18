@@ -40,6 +40,7 @@ import {
   type AvalancheZones,
   DANGER_NAMES,
   NO_RATING,
+  dangerWarns,
   forecastLinkLabel,
   levelAt,
   zoneAt,
@@ -243,8 +244,8 @@ export function closureSectionAt(closures: FeatureCollection, kind: ClosureKind,
  * and the center's name both open it, and the source in the fine print opens
  * avalanche.org. A zone with no rating now, one that has ended included, says
  * so rather than leaving the section off, because "no rating" and "not a
- * forecast zone" are different answers; it is not a warning, having no danger
- * to warn of.
+ * forecast zone" are different answers. Which levels are a warning is
+ * `dangerWarns`, the table's own rule.
  */
 export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: number): PointSection | null {
   const props = zoneAt(zones, at.lat, at.lng)?.properties
@@ -255,7 +256,7 @@ export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: n
   return {
     kind: 'avalanche',
     layer: escapeHtml(AVALANCHE_LABEL),
-    ...(level !== null && { warning: true }),
+    ...(level !== null && dangerWarns(level) && { warning: true }),
     title: escapeHtml(level === null ? NO_RATING : DANGER_NAMES[level]),
     ...(props.url !== null && { link: { href: props.url, label: forecastLinkLabel(props) } }),
     source: popupLink(AVALANCHE_ORG_HREF, escapeHtml(AVALANCHE_ORG)),

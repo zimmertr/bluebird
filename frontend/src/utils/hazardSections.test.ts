@@ -382,9 +382,11 @@ describe('avalancheSectionAt', () => {
     expect(section.when).toBe(escapeHtml(updatedAt(FROM)!))
   })
 
-  // Low is a level of danger rather than its absence.
-  it('warns at Low too', () => {
-    expect(avalancheSectionAt(zones({ danger_level: 1 }), HERE, FROM)).toMatchObject({ title: 'Low', warning: true })
+  // The table's own rule, so a card and its row never disagree.
+  it('names Low and Moderate without the warning, which starts at Considerable', () => {
+    const warns = [1, 2, 3, 4, 5].map((danger_level) => avalancheSectionAt(zones({ danger_level }), HERE, FROM)!)
+    expect(warns.map((section) => section.title)).toEqual(['Low', 'Moderate', 'Considerable', 'High', 'Extreme'])
+    expect(warns.map((section) => section.warning ?? false)).toEqual([false, false, true, true, true])
   })
 
   it('links the level and the center to the zone\'s forecast, and the source to avalanche.org', () => {

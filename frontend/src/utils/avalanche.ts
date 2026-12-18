@@ -187,11 +187,22 @@ export function levelForWindow(
 }
 
 /**
- * The table's cell: the mark at every level, Low included, because a level
- * without it would read as a place that is safe.
+ * Whether a level wears the app's warning mark, in the table and on a card
+ * alike: from Considerable up (the maintainer, 2026-12-18). The mark says
+ * something is wrong here in the Wildfire and Closure columns, and on every
+ * level it told no two rows apart. Low and Moderate still show their number in
+ * its colour, so neither reads as a place with nothing to say.
  */
-export function avalancheCellText(level: DangerLevel | null): string {
-  return level === null ? UNAVAILABLE : `${WARNING_MARK} ${DANGER_NAMES[level]}`
+export const dangerWarns = (level: DangerLevel): boolean => level >= 3
+
+/**
+ * The table's cell in words. `N/A` is a place no center forecasts and `No
+ * rating` one whose center has none for the window, which the card says too.
+ */
+export function avalancheCellText(rating: { level: DangerLevel | null } | undefined): string {
+  if (!rating) return UNAVAILABLE
+  if (rating.level === null) return NO_RATING
+  return `${dangerWarns(rating.level) ? `${WARNING_MARK} ` : ''}${DANGER_NAMES[rating.level]}`
 }
 
 /** What a screen reader hears for a link to a zone's forecast. */

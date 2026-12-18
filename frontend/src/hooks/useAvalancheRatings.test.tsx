@@ -68,7 +68,11 @@ describe('useAvalancheRatings', () => {
     const later = { startMs: UNTIL + HOUR, endMs: UNTIL + 48 * HOUR }
     const { result } = renderHook(() => useAvalancheRatings(FIELD, 1, true, later))
     await settle()
-    expect([result.current.status, result.current.ratings.size]).toEqual(['ready', 0])
+    // The zone is kept, so its row can say it has no rating and link to it.
+    expect([result.current.status, [...result.current.ratings]]).toEqual([
+      'ready',
+      [[AT, { level: null, zone: avalancheZone() }]],
+    ])
   })
 
   it('takes an ended rating down and asks for the next one', async () => {
@@ -78,7 +82,7 @@ describe('useAvalancheRatings', () => {
     fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)))
     await act(() => vi.advanceTimersByTimeAsync(UNTIL - Date.now()))
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(result.current.ratings.size).toBe(0)
+    expect(result.current.ratings.get(AT)?.level).toBeNull()
     answer(fakeResponse(body({ danger_level: 4, valid_from: UNTIL, valid_until: UNTIL + 24 * HOUR })))
     await settle()
     expect(result.current.ratings.get(AT)?.level).toBe(4)

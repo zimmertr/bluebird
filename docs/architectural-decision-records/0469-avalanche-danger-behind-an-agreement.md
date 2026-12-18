@@ -20,7 +20,8 @@ The avalanche centers of the United States publish a danger rating a day for eac
 - **A link carries that the layer was asked for, never that the notice was agreed to.** `avalanche=1` opens the notice for whoever opens the link, after the welcome dialog on a first visit.
 - **The full forecast is one press away.** The rating on a card and in the table links to the center's forecast for that zone, and the card's fine print and the map's credits link to avalanche.org.
 - **A rating comes down when it ends.** Every surface asks `levelAt`, which answers null past the rating's end, and the page asks for the next one then.
-- **No rating is never Low.** The zone is grey on the map, `No rating` on the card and `N/A` in the table. Every level wears the ⚠️, Low included.
+- **No rating is never Low.** The zone is grey on the map, and `No rating` on the card and in the table, where `N/A` is kept for a place no center forecasts.
+- **The table numbers each rating in the scale's colour, and the ⚠️ starts at Considerable**, on a card too (`dangerWarns`; the maintainer, 2026-12-18). The first build put the ⚠️ on every level so that Low would not read as safe, which told no two rows apart.
 - **A row is rated only where the rating covers some of the forecast window.** Today's number beside next weekend's weather would read as next weekend's.
 - **The score takes no points for danger**, nothing ranks by it, and nothing bounds on it.
 - **The CSV does not carry the column.** A rating is good for about a day, and nothing can take one down from a file.

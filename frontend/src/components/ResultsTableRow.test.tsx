@@ -296,19 +296,25 @@ describe('the Avalanche danger cell', () => {
     const link = screen.getByRole('link', {
       name: '⚠️ Considerable. Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass. Opens in a new tab.',
     })
-    expect(link.textContent).toBe('⚠️ Considerable')
+    // The number is the legend's square, for the eye alone.
+    expect(link.textContent).toBe('3⚠️ Considerable')
+    expect(within(link).getByText('3').getAttribute('aria-hidden')).toBe('true')
     expect(link.getAttribute('href')).toBe('https://avalanche.org/avalanche-forecast/#/stevens-pass')
     expect(link.getAttribute('target')).toBe('_blank')
   })
 
-  // A Low zone is not a safe one, so it wears the mark like the rest.
-  it('marks Low as it marks the rest, and prints a rating with no page as text', () => {
+  it('numbers Low without the mark, and prints a rating with no page as text', () => {
     only({ avalancheRating: { level: 1, zone: avalancheZone({ url: null }) } })
     expect(screen.queryByRole('link')).toBeNull()
-    expect(cell().textContent).toBe('⚠️ Low')
+    expect(cell().textContent).toBe('1Low')
   })
 
-  it('reads N/A where there is no rating, never a level', () => {
+  it('says a zone has no rating, and still links its center', () => {
+    only({ avalancheRating: { level: null, zone: avalancheZone() } })
+    expect(screen.getByRole('link', { name: /^No rating\. Open the avalanche forecast/ }).textContent).toBe('No rating')
+  })
+
+  it('reads N/A for a place in no zone, never a level', () => {
     only()
     expect(cell().textContent).toBe('N/A')
   })

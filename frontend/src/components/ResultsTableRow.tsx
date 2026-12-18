@@ -25,7 +25,7 @@ import {
   type FireWarning,
 } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
-import { avalancheCellText, forecastLinkLabel } from '../utils/avalanche'
+import { avalancheCellText, dangerSwatch, forecastLinkLabel } from '../utils/avalanche'
 import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import type { ChartBox } from '../hooks/useChartBox'
 import { destinationUrl } from '../utils/destinationUrl'
@@ -45,7 +45,7 @@ import {
   unavailableCell,
   windyCellUrl,
 } from '../utils/results/resultsCells'
-import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, TABLE, TEXT } from '../styles'
+import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, SWATCH_EDGE, SWATCH_LEVELS, TABLE, TEXT } from '../styles'
 import { IconClose, IconExternalLink } from './icons'
 import { sized } from './sizedCell'
 import { rowTapOpens } from '../utils/rowTap'
@@ -372,14 +372,31 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
 
 // The Avalanche danger column (#1062): the level of the zone the place stands
 // in, linked to that zone's own forecast, because the rating alone is not what
-// a trip is planned on. `N/A` covers every row without one (outside the zones,
-// not rated now, or a window the forecast does not reach) and a failed fetch,
-// which the Analyze button's messages name.
+// a trip is planned on. The level's number stands first, in the legend's
+// colour, so a column of them reads at a glance against the map; it is hidden
+// from a screen reader, which hears the level's name. `No rating` is a zone
+// with none for the window, still linked, and `N/A` a place in no zone, or a
+// failed fetch, which the Analyze button's messages name.
 function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
   const frame = useContext(FireFrame)
   const rating = ctx.avalancheRating
-  const text = avalancheCellText(rating?.level ?? null)
+  const text = avalancheCellText(rating)
+  const level = rating?.level ?? null
   let body: ReactNode = text
+  if (level !== null) {
+    body = (
+      <>
+        <span
+          aria-hidden="true"
+          className={`${SWATCH_LEVELS.chip} mr-1.5`}
+          style={{ ...dangerSwatch(level), borderColor: SWATCH_EDGE }}
+        >
+          {level}
+        </span>
+        {text}
+      </>
+    )
+  }
   if (frame !== null && checkRunning(ctx.avalancheStatus)) {
     body = <span className={TEXT.caption}>{frame}</span>
   } else if (rating?.zone.url) {
@@ -391,7 +408,7 @@ function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
         aria-label={`${text}. ${forecastLinkLabel(rating.zone)}. Opens in a new tab.`}
         className={LINK_QUIET}
       >
-        {text}
+        {body}
       </a>
     )
   }
