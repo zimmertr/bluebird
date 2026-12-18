@@ -571,11 +571,13 @@ export function footShiftPx(liftPx: number, risePx: number, mapPx: number): numb
 }
 
 /**
- * The map the Controls sheet leaves on a phone (record 0427): 194px, so its
- * top stands 194px down the map on every tab, and lower on a map tall enough
- * that the sheet reaches `CONTROLS_FIT_PX` first (record 0454).
+ * The least map the Controls sheet leaves on a phone (record 0427): 160px, the
+ * two rows and 62px under them. A map tall enough for the sheet to reach
+ * `CONTROLS_FIT_PX` (record 0454) shows more. At 160 that is any map of 832px
+ * or taller, so Metrics stands whole on a 390 by 844 phone and on the
+ * maintainer's under a preview's banner (record 0470).
  */
-export const CONTROLS_MAP_PX = 194
+export const CONTROLS_MAP_PX = 160
 
 /**
  * The most the Controls sheet opens at, less the home indicator's band: the

@@ -591,7 +591,7 @@ describe('the default panel heights', () => {
 // than a full results sheet does.
 describe('the Controls sheet', () => {
   it('leaves the rows and a strip of map above it', () => {
-    expect(CONTROLS_MAP_PX).toBe(194)
+    expect(CONTROLS_MAP_PX).toBe(160)
     expect(CONTROLS_MAP_PX).toBeGreaterThan(DRAGGED_MAP_PX)
     expect(controlsSheetPx(740)).toBe(740 - CONTROLS_MAP_PX)
   })
@@ -600,11 +600,12 @@ describe('the Controls sheet', () => {
   // indicator's band on top, so a tall phone shows more map.
   it('stops at the height Metrics needs, and the home indicator\'s band', () => {
     expect(CONTROLS_FIT_PX).toBe(672)
-    expect(controlsSheetPx(866)).toBe(672)
+    expect(controlsSheetPx(832)).toBe(672)
+    expect(controlsSheetPx(844)).toBe(672)
     expect(controlsSheetPx(915)).toBe(672)
     expect(controlsSheetPx(932, 34)).toBe(706)
-    // Under 866px of map the share above it binds, and Metrics scrolls.
-    expect(controlsSheetPx(844)).toBe(844 - CONTROLS_MAP_PX)
+    // Under 832px of map the share above it binds, and Metrics scrolls.
+    expect(controlsSheetPx(831)).toBe(831 - CONTROLS_MAP_PX)
     expect(controlsSheetPx(740, 34)).toBe(740 - CONTROLS_MAP_PX)
   })
 

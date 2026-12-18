@@ -956,10 +956,10 @@ Record: [0260](architectural-decision-records/0260-messages-draw-the-eye-and-fai
 
 The controls button raises the panel as the Controls sheet (`CONTROLS_SHEET`),
 the bottom sheet the menus below are, kept mounted: modal over the same dim,
-slid below the map while shut, its height the map less 194px
+slid below the map while shut, its height the map less 160px
 (`CONTROLS_MAP_PX`) and no more than the 672px the whole Metrics tab needs
 (`CONTROLS_FIT_PX`), with the home indicator's band on top
-(record [0454](architectural-decision-records/0454-the-controls-sheet-stops-at-what-metrics-needs.md)). Its top row is the sections' tabs (`CONTROLS_SHEET.tabs`) and Done, on the
+(records [0454](architectural-decision-records/0454-the-controls-sheet-stops-at-what-metrics-needs.md) and [0470](architectural-decision-records/0470-metrics-in-two-areas-with-an-elevation-bound.md)). Its top row is the sections' tabs (`CONTROLS_SHEET.tabs`) and Done, on the
 cards' head band (`BOTTOM_SHEET.band`): a name in a section heading's 14px bold,
 44px tall, in the strong ink over a 2px accent line while it is up and in the
 soft ink while it is not (12.39:1 and 4.71:1 on the band in dark, 12.88:1 and

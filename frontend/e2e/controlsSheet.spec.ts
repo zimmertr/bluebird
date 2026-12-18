@@ -75,7 +75,7 @@ for (const [width, height] of [
       // Once the slide has landed: its top where its share of the map puts it,
       // or lower where the map has room over the height Metrics needs
       // (record 0454).
-      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(Math.max(194, height - 672))
+      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(Math.max(160, height - 672))
 
       // A cue arriving while a control changes joins the live region at once
       // and the count, with no list open and nothing on the sheet.
@@ -192,7 +192,7 @@ for (const [width, height] of [
 // map with room over it, Metrics stands whole, with no more than a few
 // pixels under its last row.
 test.describe('on a tall phone', () => {
-  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true })
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
   test('the Controls sheet is as tall as the Metrics tab, and no taller', async ({ page }) => {
     await page.goto(RING)
@@ -208,7 +208,7 @@ test.describe('on a tall phone', () => {
       const pad = parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom)
       return { room: el.clientHeight, needs: Math.round(bottom - top + pad), scrolls: el.scrollHeight > el.clientHeight }
     })
-    console.log(`metrics tab at 412x915: ${JSON.stringify(fit)}`)
+    console.log(`metrics tab at 390x844: ${JSON.stringify(fit)}`)
     expect(fit.scrolls).toBe(false)
     expect(fit.room - fit.needs).toBeLessThanOrEqual(4)
   })
