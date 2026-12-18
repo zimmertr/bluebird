@@ -1,6 +1,6 @@
 # 0259. A drag on a phone's results sheet takes it to full screen when let go near the top
 
-- Status: Accepted. Amends [0034](0034-phone-sheet-on-map.md) and [0135](0135-phone-opens-on-the-map.md) (a dragged sheet no longer always stops under the chip row)
+- Status: Accepted. Amends [0034](0034-phone-sheet-on-map.md) and [0135](0135-phone-opens-on-the-map.md) (a dragged sheet no longer always stops under the chip row). Amended by [0465](0465-a-double-press-on-the-divider-holds-the-results-top.md) (a double press on Both's divider holds the sheet's top)
 - Date: 2026-10-30
 - Decider: the maintainer (TJ), on issue #837, 2026-10-30: full screen reached by dragging the handle to the top of the screen and never the default; the drag snaps there within 48px of the top; Chart still lifts to the cap. On PR #841, 2026-10-31: the sheet slides over the map's controls rather than hiding them, the controls it covers are out of reach, and the drag must be fast enough for a 120 Hz phone
 - Issues and PRs: #837, #841

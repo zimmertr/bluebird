@@ -436,22 +436,20 @@ describe('useResultsLayout', () => {
       expect(result.current.overMapRows).toBe(true)
     })
 
-    // The divider's double press in Both puts the table back alone (the
-    // maintainer, 2026-11-03): the chart keeps the height it had, and the
-    // sheet's top moves by the difference, out of full screen if it stood
-    // there.
-    it('resets the table alone from the divider in Both', () => {
+    // The divider's double press in Both puts the table back and the chart
+    // takes the difference, so the sheet's top stays put (record 0465).
+    it('resets the table from the divider in Both, and holds the sheet\'s top', () => {
       const { result } = phone({ modeChosen: 'both' })
       const rest = { chart: result.current.chartPanelPx, table: result.current.tablePanelPx }
       drag(result, 'chartGrip', 100)
       drag(result, 'tableGrip', -60)
-      const chart = result.current.chartPanelPx
+      const pair = result.current.chartPanelPx + result.current.tablePanelPx
       expect(result.current.tablePanelPx).not.toBe(rest.table)
       act(() => result.current.tableGrip.onReset())
       expect(result.current.tablePanelPx).toBe(rest.table)
-      expect(result.current.chartPanelPx).toBe(chart)
-      // The map grip's double press puts the chart back alone the same way,
-      // and the table keeps the height it has.
+      expect(result.current.chartPanelPx).toBe(pair - rest.table)
+      // The map grip's double press puts the chart back alone, moving the
+      // sheet's top, and the table keeps the height it has.
       drag(result, 'tableGrip', 40)
       const table = result.current.tablePanelPx
       act(() => result.current.chartGrip.onReset())
@@ -1034,6 +1032,32 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx).toBe(before + 60)
       act(() => result.current.chartGrip.onReset())
       expect(result.current.chartPanelPx).toBe(before)
+    })
+
+    // The divider's double press undoes its drag (TJ, 2026-12-18; record
+    // 0465), and after the map's grip has moved the results it still leaves
+    // their top where it stands.
+    it.each([[-100], [100]])("undoes a divider dragged %ipx with a double press, holding the results' height", (up) => {
+      const { result } = renderHook(() => useResultsLayout(desk))
+      drag(result, 'tableGrip', up)
+      expect(heights(result)).toEqual([220 - up, 220 + up])
+      act(() => result.current.tableGrip.onReset())
+      expect(heights(result)).toEqual([220, 220])
+      drag(result, 'chartGrip', 60)
+      drag(result, 'tableGrip', up)
+      act(() => result.current.tableGrip.onReset())
+      expect(heights(result)).toEqual([280, 220])
+    })
+
+    // Results too short for the table's own height give it what the chart's
+    // floor leaves.
+    it('stops a double press on the divider at the chart floor', () => {
+      const { result } = renderHook(() => useResultsLayout(desk))
+      drag(result, 'tableGrip', -100)
+      drag(result, 'chartGrip', -200)
+      expect(heights(result)).toEqual([120, 120])
+      act(() => result.current.tableGrip.onReset())
+      expect(heights(result)).toEqual([120, 120])
     })
 
     it("raises the chart of the view on screen alone", () => {

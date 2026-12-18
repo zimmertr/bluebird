@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
-  PANEL_FLOOR_PX,
   type SinglePanel,
   bothFits,
   bothOpensWithRoom,
@@ -940,18 +939,15 @@ export function useResultsLayout({
   // against the map exactly as the chart grip above does.
   const tableGrip: GripHandlers = {
     onReset: () => {
-      // In Both the grip is the divider, and a double press puts the table
-      // back alone, at its first-load height (the maintainer, 2026-11-03: it
-      // reset both, and then to a stored height a short phone never shows):
-      // the chart keeps its height and the sheet's top moves by the
-      // difference. At full screen the top cannot move, so the chart takes
-      // the difference and the sheet stays full. Alone, the grip is the
-      // map's, and the sheet goes back to its rest with the table.
+      // In Both the grip is the divider, and a double press is the drag that
+      // puts the table back at its first-load height: the chart gives up or
+      // takes the difference and the results' top stays put, at full screen
+      // too (record 0465). Alone, the grip is the map's, and the sheet goes
+      // back to its rest with the table.
       if (resultsMode === 'both') {
-        setTableHeight(restPx.table)
-        setChartHeight(
-          fullScreen ? Math.max(PANEL_FLOOR_PX, chartPanelPx + tablePanelPx - restPx.table) : chartPanelPx,
-        )
+        const back = splitChartTable(chartPanelPx, tablePanelPx, restPx.table - tablePanelPx)
+        setChartHeight(back.chart)
+        setTableHeight(back.table)
         return
       }
       setTableOwnHeight(deskTable ? ALONE_HEIGHT_PX : DEFAULT_TABLE_HEIGHT)
