@@ -394,7 +394,7 @@ async function walkDeskViews(page: Page) {
 // demonstration, nothing is stored (record 0150), and the first report opens
 // in the chart the tour left open.
 test('at a desk a reader who never analyzed sees the table on Results and the chart after', async ({ page }) => {
-  // A window, since a report of one hour opens on the table (record 0463).
+  // A window, since a report of one hour opens on the table (record 0464).
   await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await walkDeskViews(page)

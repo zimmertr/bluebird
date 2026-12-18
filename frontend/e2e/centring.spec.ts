@@ -66,7 +66,7 @@ async function settledMarker(card: Locator) {
 // closed by its own button in the same frame, before the resize comes.
 async function pressInsideTheMove(page: Page, { close = false } = {}) {
   // A window, whose report opens the chart by itself; Current opens none and
-  // moves nothing (record 0463).
+  // moves nothing (record 0464).
   await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=${RING}`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const pressed = page.evaluate(

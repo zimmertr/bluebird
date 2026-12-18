@@ -26,6 +26,16 @@ export const MAP_ROWS_PX = 82
 export const PHONE_ROWS_PX = 98
 
 /**
+ * The gap between a chip and the menu standing under it (#714), and the one
+ * gap the map's buttons keep: 6px between the two rows, between the chips,
+ * and from any button to what hangs under it, so the cluster reads as one
+ * even piece (TJ, 2026-12-16; it was 4px under a button and 12px between the
+ * rows). `MAP_CHIP_MENU`'s `mt-1.5` and `MAP_ROWS`' gaps in `styles.ts`; the
+ * tests there hold them to this number.
+ */
+export const CHIP_MENU_GAP_PX = 6
+
+/**
  * The top a phone's resting sheet reserves map below: the inset the legend
  * stack had under a coarse pointer's column of search, Controls and Layers,
  * 44px rows 4px apart from a 12px inset.
@@ -172,17 +182,28 @@ export const RESTING_MAP_PX = RESTING_TOP_PX + LEGEND_STACK_PX + TRANSPORT_BAND_
 export const MAP_BUTTON_GAP_PX = 12
 
 /**
- * Map that stays uncovered however high the reader drags, which is a phone's
- * question alone (a desk's results are docked): the two rows and the band
- * under them the scale and the (i) stand in (record 0448). It held the
- * Analyze button's 88px strip while that floated at the map's foot.
+ * Map that stays uncovered at a phone's full stop, which is as high as a drag
+ * leaves the sheet short of full screen, and where Chart and Both rest
+ * (record 0467): the two rows and the map's one gap under them. It is a
+ * phone's question alone, a desk's results being docked. The sheet stands
+ * over the scale and the (i) there, whose band it used to leave: what was
+ * left of the map was too little to use, so it needed no scale.
  */
-export const DRAGGED_MAP_PX = PHONE_ROWS_PX + TRANSPORT_GAP_PX
+export const DRAGGED_MAP_PX = PHONE_ROWS_PX + CHIP_MENU_GAP_PX
+
+/**
+ * The map over a phone's foot at its highest: the rows and the band under
+ * them the scale and the (i) stand in. The foot rises with the sheet this far
+ * and no farther (`phoneFootPx`), so a sheet past it slides over the two
+ * rather than pushing them onto the chips.
+ */
+export const FOOT_MAP_PX = PHONE_ROWS_PX + TRANSPORT_GAP_PX
 
 /**
  * The room the player takes over that band: its bar and the gap it keeps
- * under the rows. A full sheet leaves it while the reader has the player on
- * (`draggedMapFloorPx`), so a chart and its playhead stay on screen together.
+ * under the rows. A full sheet leaves the two while the reader has the player
+ * on (`draggedMapFloorPx`), so a chart and its playhead stay on screen
+ * together.
  */
 export const PLAYER_ROOM_PX = TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX
 
@@ -267,16 +288,16 @@ export function sheetChromePx(gripCount: number): number {
  * only have what is left.
  */
 export function draggedMapFloorPx(gripCount: number, playerOn = false): number {
-  return DRAGGED_MAP_PX + (playerOn ? PLAYER_ROOM_PX : 0) + sheetChromePx(gripCount)
+  return (playerOn ? FOOT_MAP_PX + PLAYER_ROOM_PX : DRAGGED_MAP_PX) + sheetChromePx(gripCount)
 }
 
 /**
  * The map a phone's results sheet leaves at full screen (#837): none. The
  * sheet's chrome is the whole floor, so its panels take every pixel of the
  * map and the sheet's top edge is the map's. A drag on the grip is the one
- * way there: the sheet opens at rest, a phone's Chart lifts to the cap
- * (`draggedMapFloorPx`, record 0155) and the tutorial holds the same, so full
- * screen is never a default.
+ * way there: the sheet opens at rest, a phone's Chart and Both lift to the cap
+ * (`draggedMapFloorPx`, records 0155 and 0467) and the tutorial holds the
+ * same, so full screen is never a default.
  */
 export function fullScreenMapFloorPx(gripCount: number): number {
   return sheetChromePx(gripCount)
@@ -413,16 +434,6 @@ export function legendBottomPx(liftPx: number, timelineShown: boolean): number {
 }
 
 /**
- * The gap between a chip and the menu standing under it (#714), and the one
- * gap the map's buttons keep: 6px between the two rows, between the chips,
- * and from any button to what hangs under it, so the cluster reads as one
- * even piece (TJ, 2026-12-16; it was 4px under a button and 12px between the
- * rows). `MAP_CHIP_MENU`'s `mt-1.5` and `MAP_ROWS`' gaps in `styles.ts`; the
- * tests there hold them to this number.
- */
-export const CHIP_MENU_GAP_PX = 6
-
-/**
  * How far a desk's open controls card reaches in from the map's left edge
  * (record 0363): the inset it stands at and its 392px (`DESK_CARD.card`;
  * `styles.test.ts` holds the two to one number). What a framing move leaves
@@ -525,12 +536,12 @@ export function legendMaxCss(liftPx: number, timelineShown: boolean): string {
 
 /**
  * The edge a phone's foot stands on: the scale, the (i), the player and the
- * map's buttons. The results sheet's top edge, at every height, up to one
- * band under the rows, which is where a dragged sheet stops anyway
- * (`DRAGGED_MAP_PX`). `mapPx` is the map's whole height.
+ * map's buttons. The results sheet's top edge, up to one band under the rows
+ * (`FOOT_MAP_PX`), where it stops and a higher sheet covers it. `mapPx` is
+ * the map's whole height.
  */
 export function phoneFootPx(liftPx: number, mapPx: number): number {
-  return Math.min(liftPx, mapPx - DRAGGED_MAP_PX)
+  return Math.min(liftPx, mapPx - FOOT_MAP_PX)
 }
 
 /**

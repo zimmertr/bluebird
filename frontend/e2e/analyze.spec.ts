@@ -22,11 +22,11 @@ test('draw a ring, analyze, and see the rows and the chart', async ({ page }) =>
   await expect(rows.first()).toContainText(new RegExp(DESTINATION_NAMES.join('|')))
 
   // Current is one hour, which has no line to chart, so it opens on the table
-  // alone, and a press still charts it (record 0463).
+  // alone, and a press still charts it (record 0464).
   await expect(page.getByRole('button', { name: 'Show table only' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[data-tour="chart"]')).toHaveCount(0)
   // Both opens at its own height rather than sharing the table's, 448px to
-  // Table's 291, so the results grow by the difference (record 0464).
+  // Table's 291, so the results grow by the difference (record 0465).
   const results = page.locator('[data-tour="results"]')
   const tall = async () => Math.round((await results.boundingBox())!.height)
   const alone = await tall()

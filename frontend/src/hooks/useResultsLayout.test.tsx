@@ -88,7 +88,7 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsMode).toBe('table')
     rerender({ ...DESKTOP, response: demo, ownResponse: null, restView: 'chart' })
     expect(result.current.resultsMode).toBe('chart')
-    // With the demonstration gone there is no report to chart (record 0463).
+    // With the demonstration gone there is no report to chart (record 0464).
     rerender({ ...DESKTOP, response: null, ownResponse: null, restView: null })
     expect(result.current.resultsMode).toBe('table')
     // The chart the tour left open is kept for the first report, on a desk too
@@ -437,7 +437,7 @@ describe('useResultsLayout', () => {
     })
 
     // The divider's double press in Both puts the table back and the chart
-    // takes the difference, so the sheet's top stays put (record 0465).
+    // takes the difference, so the sheet's top stays put (record 0466).
     it('resets the table from the divider in Both, and holds the sheet\'s top', () => {
       const { result } = phone({ modeChosen: 'both' })
       const rest = { chart: result.current.chartPanelPx, table: result.current.tablePanelPx }
@@ -562,7 +562,7 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
       rerender({ ...desk, restView: null, tallResults: true })
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
-      // Chart's own height, its legend counted (record 0464).
+      // Chart's own height, its legend counted (record 0465).
       rerender({ ...desk, restView: null, tallResults: false })
       expect(result.current.chartPanelPx).toBe(ALONE_HEIGHT_PX - 40)
       expect(readViewPrefs().modeChosen).toBeNull()
@@ -736,7 +736,7 @@ describe('useResultsLayout', () => {
 
   // Results holding only rows nobody has forecast yet draw the table alone: an
   // empty chart took most of the sheet a phone's search had opened (#696), and
-  // a desk's height from the controls card (record 0463).
+  // a desk's height from the controls card (record 0464).
   // The saved mode is left alone and comes back with the first report.
   it.each([
     ['a phone sheet', false, 'both' as const],
@@ -756,7 +756,7 @@ describe('useResultsLayout', () => {
     expect(result.current.chartShowing).toBe(true)
   })
 
-  // What the hold is for at a desk (record 0463): the results stand no taller
+  // What the hold is for at a desk (record 0464): the results stand no taller
   // than the table, so the map column keeps the chart's height for the card.
   it('leaves a desk the chart height while the hold stands', () => {
     const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
@@ -958,7 +958,7 @@ describe('useResultsLayout', () => {
     expect(768 - BAR - 2 * 8 - panels()).toBe(dockedMapFloorPx(0) - RESULTS_BAR_PX)
   })
 
-  // Each view at a desk has a height of its own (record 0464): a press goes to
+  // Each view at a desk has a height of its own (record 0465): a press goes to
   // the one its view was left at, the opening heights until then, and slides
   // the results there.
   describe("a desk's press on the segment", () => {
@@ -1035,7 +1035,7 @@ describe('useResultsLayout', () => {
     })
 
     // The divider's double press undoes its drag (TJ, 2026-12-18; record
-    // 0465), and after the map's grip has moved the results it still leaves
+    // 0466), and after the map's grip has moved the results it still leaves
     // their top where it stands.
     it.each([[-100], [100]])("undoes a divider dragged %ipx with a double press, holding the results' height", (up) => {
       const { result } = renderHook(() => useResultsLayout(desk))
@@ -1070,7 +1070,7 @@ describe('useResultsLayout', () => {
     })
 
     // A Current report opens on the table at its opening height (record
-    // 0463), which a press on Both grows and a press on Table gives back.
+    // 0464), which a press on Both grows and a press on Table gives back.
     it('grows the table of a report of one hour to Both, and shrinks back', () => {
       const { result } = renderHook(() =>
         useResultsLayout({ ...DESKTOP, response: {}, oneHour: true, analysisSeq: 1 }),

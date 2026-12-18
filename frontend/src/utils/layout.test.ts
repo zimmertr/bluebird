@@ -293,7 +293,7 @@ describe('chart│table resize integration', () => {
   })
 })
 
-// The room each mode's panes stand in at a desk (#850; record 0464).
+// The room each mode's panes stand in at a desk (#850; record 0465).
 describe('deskRoomPx', () => {
   it('counts the divider in Both and the legend in Chart', () => {
     const shown = { chart: 220, table: 200, legend: 39 }

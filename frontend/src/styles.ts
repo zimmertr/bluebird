@@ -3134,7 +3134,7 @@ export const MOTION = {
   section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
   /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
-  /** A desk's results sliding to another height as their panes open or close, on a Table, Chart or Both press (record 0464): the panes' speed, so the two keep step. */
+  /** A desk's results sliding to another height as their panes open or close, on a Table, Chart or Both press (record 0465): the panes' speed, so the two keep step. */
   room: 'transition-[height] duration-300 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
   progress: 'transition-all duration-300 ease-out motion-reduce:transition-none',
@@ -3315,7 +3315,7 @@ export const RESULTS_PANE = {
  * alone. At a desk it is a results pane of its own between the chart's and
  * the table's, held to the foot like the table, so Chart to Both shuts it
  * while the table opens (#795), measured, and comes out of the height
- * Chart alone stands at, which opens with room for its tallest (record 0464). On a phone
+ * Chart alone stands at, which opens with room for its tallest (record 0465). On a phone
  * it stands in the chart's box, where panes change at once.
  *
  * Two rows of 26px chips and the 6px gap between them, 58px, then it
@@ -3328,7 +3328,7 @@ export const CHART_LEGEND = {
 
 /**
  * The tallest that strip stands, in pixels, for script: a desk's Table and
- * Chart alone open at a panel's height plus this (record 0464).
+ * Chart alone open at a panel's height plus this (record 0465).
  * `styles.test.ts` adds it up from the classes above.
  */
 export const CHART_LEGEND_MAX_PX = 71

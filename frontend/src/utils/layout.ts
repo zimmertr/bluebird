@@ -148,7 +148,7 @@ export function resolveResultsMode(
 // The mode the results draw while there is no line to chart: the table alone,
 // whatever the reader's saved mode says. That is rows nobody has forecast yet,
 // and a report of one hour, whose chart is a column of dots saying what the
-// table already does (record 0463). With no report, on a phone its empty frame took most of the
+// table already does (record 0464). With no report, on a phone its empty frame took most of the
 // sheet a searched place had just opened, under a single row of dashes (#696),
 // and at a desk it took the height the controls card needs, so the card
 // scrolled while the reader was still setting the analysis up.
@@ -182,7 +182,7 @@ export function splitChartTable(
 
 // The room a desk's results stand in below the map's grip (#850): the chart,
 // the divider and the table in Both, the chart and its legend in Chart, the
-// table in Table. Each view has heights of its own (record 0464), so a press
+// table in Table. Each view has heights of its own (record 0465), so a press
 // slides the results by the difference between two of these, and the
 // tutorial's held room starts from the one on screen.
 export function deskRoomPx(

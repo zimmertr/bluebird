@@ -1,6 +1,6 @@
 # 0271. At a desk a press on Table, Chart or Both keeps the results' height
 
-- Status: Superseded by [0464](0464-each-desk-view-has-its-own-height.md)
+- Status: Superseded by [0465](0465-each-desk-view-has-its-own-height.md)
 - Date: 2026-11-04
 - Decider: the maintainer (TJ), on PR #851, 2026-11-04: "Can we also make sure that when we switch to Chart-only the vertical size of the results area doesn't change?" Asked whether for the tutorial alone or everywhere: "Everywhere. Lets fold it into this PR though." Told that this reverses record 0218's chart at one size in every mode: "Yes, area keeps its height". The remembered split, the legend measured inside the room and the hold while the panes move are Claude's, for review on the PR.
 - Issues and PRs: #850, #851, #795, #789

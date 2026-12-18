@@ -216,7 +216,7 @@ test('the chips stand beside the open card at every height, and under the bar wh
 const shutChart = (page: Page) => page.locator('[data-tour="results"] [inert] .recharts-wrapper')
 const shutTable = (page: Page) => page.locator('[data-tour="results"] [inert] [data-results-table]')
 
-// Each view has a height of its own (record 0464), so a press slides the
+// Each view has a height of its own (record 0465), so a press slides the
 // results' top one way to where it will stand, with the map on it in every
 // frame and its canvas resized only where the move starts and ends.
 const slides = (frames: { mapBottom: number; resultsTop: number; canvas: string }[], dir: 1 | -1) => {
@@ -307,7 +307,7 @@ function paneFramesAfter(page: Page, label: string, ms: number) {
 const distinct = <T,>(values: T[]) => new Set(values).size
 
 async function analyzedAt(page: Page, mode: 'Show both chart and table' | 'Show chart only' | 'Show table only') {
-  // A window, whose report opens the chart by itself (record 0463).
+  // A window, whose report opens the chart by itself (record 0464).
   await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await page.getByRole('button', { name: 'Analyze' }).click()
@@ -379,7 +379,7 @@ test('an opening pane\'s chart is mounted and drawn at its end size in every mov
 })
 
 // Chart alone stands at the height Table alone does, its legend counted, so a
-// press between those two moves nothing (TJ, 2026-12-18; record 0464). The
+// press between those two moves nothing (TJ, 2026-12-18; record 0465). The
 // legend opens as the table's frame shuts, and shuts as it opens.
 test('Chart and Table stand at one height, and Both comes back to its own', async ({ page }) => {
   await analyzedAt(page, 'Show both chart and table')

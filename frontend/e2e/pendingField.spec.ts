@@ -20,7 +20,7 @@ test('a failed polygon run keeps its found destinations, and Try again forecasts
   })
   await page.route('https://api.open-meteo.com/**', refuse)
   // A reader whose saved view is Both. With no report there is nothing to
-  // chart, so the rows stand in the table alone until one lands (record 0463).
+  // chart, so the rows stand in the table alone until one lands (record 0464).
   // A window, because a report of one hour opens no chart either.
   await page.addInitScript(() => localStorage.setItem('bluebird_forecast_view', JSON.stringify({ modeChosen: 'both' })))
   const view = (name: string) => page.locator('[data-tour="results"]').getByRole('button', { name, exact: true })

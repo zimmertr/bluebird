@@ -1,15 +1,15 @@
-# 0464. At a desk Table, Chart and Both each have a height of their own
+# 0465. At a desk Table, Chart and Both each have a height of their own
 
 - Status: Accepted; supersedes [0271](0271-desk-press-keeps-the-results-height.md)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on the preview of PR #1101, in four questions: "Why does "Table -> Both" share the table space instead of increasing in size to the normal table+chart view?", "When you switch from Both -> Table why does it stay the Both height instead of shrinking back down?" and "Why does Both -> Chart not shrink?". Told that the last undoes the 2026-11-04 request behind record 0271, choosing "Chart shrinks too". Then, with Chart 39 to 71px taller than Table by its legend: "Why are chart and table heights different?", choosing "Make Table taller to match". That the two open with room for the legend at its tallest, rather than at the height of the legend on screen, is Claude's, for review on the PR
 - Issues and PRs: PR #1101, #850
-- Cited in code as: record 0464
+- Cited in code as: record 0465
 - Guide: [`hooks/`](../../frontend/src/hooks/CLAUDE.md) guide, `useResultsLayout.ts`; [`components/`](../../frontend/src/components/CLAUDE.md) guide, the `ResultsSheet.tsx`/`ResultsPanels.tsx` bullet; [`utils/`](../../frontend/src/utils/CLAUDE.md) guide, `layout.ts`; [`STYLES.md`](../STYLES.md), Motion; [`USAGE.md`](../USAGE.md), the three viewing modes
 
 ## Context
 
-Record 0271 kept a desk's results at one height through every press. When it was written a desk opened on Both, so the room a press shared out was already two panels tall. Record 0463 opens a Current report on the table alone, at its 220px opening height. A press on Both then split 220px in two, and both panes came out at their 120px floors: a chart of two gridlines over two rows. Growing the results for Both alone left Table and Chart at Both's height afterwards.
+Record 0271 kept a desk's results at one height through every press. When it was written a desk opened on Both, so the room a press shared out was already two panels tall. Record 0464 opens a Current report on the table alone, at its 220px opening height. A press on Both then split 220px in two, and both panes came out at their 120px floors: a chart of two gridlines over two rows. Growing the results for Both alone left Table and Chart at Both's height afterwards.
 
 ## Decision
 

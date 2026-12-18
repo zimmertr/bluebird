@@ -1,10 +1,10 @@
-# 0465. A double press on the divider in Both holds the results' top
+# 0466. A double press on the divider in Both holds the results' top
 
 - Status: Accepted; amends [0259](0259-phone-results-sheet-drags-to-full-screen.md), under which the chart kept its height and the top moved
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on the preview of PR #1101, after dragging the divider down and double pressing it: "Why does total size grow from default when resetting table height to default?", then choosing that it keep the total height, on a desk and a phone, over resetting both panels and over leaving it
 - Issues and PRs: PR #1101, #837
-- Cited in code as: record 0465
+- Cited in code as: record 0466
 - Guide: [`hooks/`](../../frontend/src/hooks/CLAUDE.md) guide, `useResultsLayout.ts`; [`USAGE.md`](../USAGE.md), the three viewing modes
 
 ## Context
