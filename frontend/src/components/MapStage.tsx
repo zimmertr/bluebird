@@ -562,6 +562,7 @@ export default function MapStage({
           // AQI by default, so the bar named AQI under it (TJ, 2026-12-11).
           forecastLabel={byScore ? SCORE_NOUN : NOUN[familyOf(sortBy)]}
           liftPx={isDesktop ? layout.sheetLiftPx : footPx}
+          desk={isDesktop}
         />
       )}
       <ScoreInfo open={scoreInfoOpen} onOpenChange={setScoreInfoOpen} triggerRef={scoreInfoTrigger} sheet={!isDesktop} />

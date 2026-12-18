@@ -29,6 +29,7 @@ function props(over: Partial<Props> = {}): Props {
     ],
     forecastLabel: 'Forecast',
     liftPx: 0,
+    desk: true,
     ...over,
   }
 }
@@ -40,6 +41,16 @@ describe('TimelineTransport', () => {
     const { container } = render(<TimelineTransport {...props()} />)
     expect(container.querySelectorAll('[data-map-overlay]')).toHaveLength(1)
     expect(container.firstElementChild?.hasAttribute('data-map-overlay')).toBe(true)
+  })
+
+  // The gap under it is a phone's scale and (i), which a desk keeps in its
+  // corner (#1079).
+  it('stands on the map\'s inset at a desk, and over the scale on a phone', () => {
+    const { container, rerender } = render(<TimelineTransport {...props()} />)
+    const bar = container.firstElementChild as HTMLElement
+    expect(bar.style.bottom).toBe('12px')
+    rerender(<TimelineTransport {...props({ desk: false, liftPx: 100 })} />)
+    expect(bar.style.bottom).toBe('148px')
   })
 
   it('plays from pause and pauses from play', async () => {

@@ -114,12 +114,11 @@ test('a phone keeps its keys in the Legend sheet, and the gap between the rows i
   await expect(sheet).toHaveCount(0)
 })
 
-// Short enough that four keys outgrow the card even where it keeps the plain
-// gap over the player (record 0261): at 1280 wide the map is past the line, so
-// the player on for radar takes no height from the card.
+// Short enough that the keys outgrow the card with no player on, so the card
+// keeps the plain gap at the map's foot (record 0261).
 test('the desk legend card scrolls when its sections outgrow the map', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 220 })
-  await page.goto('/?wildfires=1&radar=1&smoke=1&snowdepth=1')
+  await page.goto('/?wildfires=1&fireactivity=1&closedareas=1&closedtrails=1&radar=1&smoke=1&snowdepth=1')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const label = page.getByText('Active wildfires').first()
   await expect(label).toBeVisible()
@@ -169,8 +168,8 @@ for (const [width, side] of [
         return { maxHeight: parseFloat(getComputedStyle(box).maxHeight), mapW: map.clientWidth, mapH: map.clientHeight }
       })
     // The chip row beside the card (44) and the gap under the chip (6), then
-    // the plain gap (the 24px (i) with 12px under it and over it) or the player's band (116).
-    const floor = side === 'wide' ? 48 : 116
+    // the plain gap (the 24px (i) with 12px under it and over it) or a desk's player's band (80).
+    const floor = side === 'wide' ? 48 : 80
     await expect
       .poll(async () => {
         const at = await read()

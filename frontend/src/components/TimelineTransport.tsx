@@ -50,8 +50,10 @@ interface Props {
   forecastLabel: string
   // How far something covers the map's bottom edge: the phone results sheet's
   // height, or 0 wherever the results are docked below the map (#249). The bar
-  // keeps the same gap either way, measured from whatever it is standing on.
+  // keeps its gap from whatever it is standing on.
   liftPx: number
+  // Whether it stands at a desk, on the scale's line rather than over it.
+  desk: boolean
 }
 
 /**
@@ -87,6 +89,7 @@ export default function TimelineTransport({
   scale,
   forecastLabel,
   liftPx,
+  desk,
 }: Props) {
   // Radar names itself: it is a product, not a metric.
   const axisLabel = (a: TimelineAxis) => (a === 'radar' ? 'Radar' : forecastLabel)
@@ -97,8 +100,9 @@ export default function TimelineTransport({
       // bar stands inside the part of it a card can be seen in, and a card
       // hung over it lost its last rows to it.
       data-map-overlay=""
-      // Sits directly above the attribution control, which is a licence term
-      // and cannot be covered.
+      // On a phone it sits directly above the attribution control, which is a
+      // licence term and cannot be covered. A desk's stands in the corner, well
+      // clear of the bar, so the bar stands on its line (#1079).
       //
       // It keeps its full width because the scale bar steps over it on the
       // screens where the two would meet (see map.css). Reserving room for the
@@ -107,12 +111,12 @@ export default function TimelineTransport({
       // phone would have taken most of the bar.
       className={`${SURFACE_FLOATING} ${LAYER.base} absolute left-1/2 -translate-x-1/2 flex w-[min(23rem,calc(100%-4rem))] items-center gap-2.5 px-3 py-2`}
       // The offset is a style rather than a class because it is derived, not
-      // chosen: it is the room MapLibre's scale bar and attribution need,
-      // measured from whatever the bar is standing on — the map's own bottom
+      // chosen: it is the room MapLibre's scale bar and attribution need on a
+      // phone, and the map's own inset at a desk, measured from whatever the bar is standing on — the map's own bottom
       // edge where the results are docked, the top of the sheet where they
       // cover it (#249). A drag on a phone's sheet moves it with the Analyze
       // button it stands on, as a transform (`--sheet-shift`, #837).
-      style={{ bottom: transportBottomPx(liftPx), transform: 'translateY(var(--sheet-shift, 0px))' }}
+      style={{ bottom: transportBottomPx(liftPx, desk), transform: 'translateY(var(--sheet-shift, 0px))' }}
     >
       <button
         onClick={() => onPlayingChange(!playing)}
