@@ -225,7 +225,7 @@ jobs:
     # the same two from Image Check; renaming any strands PRs on a phantom
     # "Expected" check that never reports.
     name: Docker Build
-    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@3a2dfeb6b0b2b86fc1d60f74178b5a503e8c4b18 # v3.3.0
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
     permissions:
       contents: read
       pull-requests: write # asked for by the module in either phase
@@ -259,7 +259,7 @@ jobs:
   image-check:
     name: Image Check
     needs: docker-build
-    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@3a2dfeb6b0b2b86fc1d60f74178b5a503e8c4b18 # v3.3.0
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
     permissions:
       contents: read
       pull-requests: write # the sticky scan comments
@@ -282,7 +282,7 @@ jobs:
   lighthouse:
     name: Lighthouse
     needs: docker-build
-    uses: zimmertr/yggdrasil/.github/workflows/lighthouse.yml@3eef768733bfbf24cab7f40642c728e7e99a7bfc # v3.2.9
+    uses: zimmertr/yggdrasil/.github/workflows/lighthouse.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
     permissions:
       contents: read
     with:
@@ -295,7 +295,7 @@ jobs:
   # version with a known High or Critical vulnerability. Decision record 0306.
   dependency-review:
     name: Dependency Review
-    uses: zimmertr/yggdrasil/.github/workflows/dependency-review.yml@3eef768733bfbf24cab7f40642c728e7e99a7bfc # v3.2.9
+    uses: zimmertr/yggdrasil/.github/workflows/dependency-review.yml@308b9275a13fa1d71aae6f1c090056c1626e9260 # v3.3.0
     permissions:
       contents: read
 
@@ -307,8 +307,10 @@ jobs:
   #
   # Split across runners, because one runner took five minutes over it (issue
   # #1061): the Chromium specs in five shards of four workers, the motion specs
-  # on one worker, and WebKit. The worker counts are in frontend/e2e/package.json
-  # and the reason for them in playwright.config.ts.
+  # on one worker, and WebKit. Five, because the slowest job took 98 s median
+  # with five and 119 s with four, over ten runs of each on 2026-12-18 with no
+  # flake in either (record 0468). The worker counts are in
+  # frontend/e2e/package.json and the reason for them in playwright.config.ts.
   #
   # Shaped like the Lighthouse job: `needs: docker-build` is for the image
   # artifact, which this job loads rather than building again.
@@ -330,13 +332,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: chromium-1, project: chromium, shard: 1/5, install: chromium }
-          - { name: chromium-2, project: chromium, shard: 2/5, install: chromium }
-          - { name: chromium-3, project: chromium, shard: 3/5, install: chromium }
-          - { name: chromium-4, project: chromium, shard: 4/5, install: chromium }
-          - { name: chromium-5, project: chromium, shard: 5/5, install: chromium }
-          - { name: motion, project: motion, shard: 1/1, install: chromium }
-          - { name: webkit, project: webkit, shard: 1/1, install: --with-deps webkit }
+          - { name: chromium-1, project: chromium, shard: 1/5 }
+          - { name: chromium-2, project: chromium, shard: 2/5 }
+          - { name: chromium-3, project: chromium, shard: 3/5 }
+          - { name: chromium-4, project: chromium, shard: 4/5 }
+          - { name: chromium-5, project: chromium, shard: 5/5 }
+          - { name: motion, project: motion, shard: 1/1 }
+          - { name: webkit, project: webkit, shard: 1/1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -375,12 +377,18 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ matrix.project == 'webkit' && 'webkit' || 'chromium' }}-${{ steps.pw.outputs.version }}
-      - run: npx playwright install ${{ matrix.install }}
+      - if: matrix.project != 'webkit'
+        run: npx playwright install chromium
+        working-directory: frontend/e2e
+      - if: matrix.project == 'webkit'
+        run: npx playwright install --with-deps webkit
         working-directory: frontend/e2e
 
-      - run: npm run "test:${{ matrix.project }}" -- --shard=${{ matrix.shard }}
+      - run: npm run "test:$PROJECT" -- --shard="$SHARD"
         working-directory: frontend/e2e
         env:
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
           BASE_URL: http://localhost:8000
 
       # The HTML report carries a trace and a screenshot of every failed
@@ -406,46 +414,3 @@ jobs:
     steps:
       - if: needs.browser-suite.result != 'success'
         run: exit 1
-
-  # TEMPORARY, for issue #1061's measurement; leaves before review.
-  measure:
-    name: Measure ${{ matrix.part }} r${{ matrix.rep }}
-    needs: docker-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      max-parallel: 16
-      matrix:
-        rep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-        part: ['chromium 1/4', 'chromium 2/4', 'chromium 3/4', 'chromium 4/4', 'chromium 1/5', 'chromium 2/5', 'chromium 3/5', 'chromium 4/5', 'chromium 5/5', 'motion 1/1', 'webkit 1/1']
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: bluebird-image
-      - run: |
-          docker load -i bluebird-image.tar
-          docker run -d --rm -p 8000:8000 bluebird:pr-scan
-          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null localhost:8000/healthz
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-      - run: npm ci --ignore-scripts
-        working-directory: frontend/e2e
-      - env:
-          PART: ${{ matrix.part }}
-        run: |
-          case "$PART" in
-            webkit*) npx playwright install --with-deps webkit ;;
-            *) npx playwright install chromium ;;
-          esac
-        working-directory: frontend/e2e
-      - name: Suite
-        env:
-          PART: ${{ matrix.part }}
-          BASE_URL: http://localhost:8000
-        run: npm run "test:${PART% *}" -- --shard="${PART#* }"
-        working-directory: frontend/e2e

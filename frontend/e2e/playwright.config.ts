@@ -1,16 +1,17 @@
 import { defineConfig } from '@playwright/test'
 
-// Three projects, run as three invocations by `npm test`, because Playwright has no
-// worker count per project. Three files in MOTION count frames and read
+// Three projects, each with a script of its own in package.json, because Playwright
+// has no worker count per project. CI gives each one its own runners (record 0468),
+// and `npm test` runs the three in a row. Three files in MOTION count frames and read
 // layout mid-move, and under a second worker's CPU load they failed in 2 of 10
 // runs at two workers and 7 to 8 of 10 at four, while every other file passed
 // at four (measured 2026-10-27, run 40623715965, issue #794). The fourth,
 // rowTap, taps a card while the phone sheet moves, and failed 1 of 10 at four
 // workers and 0 of 10 at two (run 40626408663, 2026-10-27). So `chromium`
 // runs the rest on four workers, which passed ten runs of ten with those four
-// apart (run 40733848241, 2026-10-28), and `motion` runs them alone after it. The
-// two are joined by `&&`, so the playwright-report/ left behind is always the
-// failed invocation's. No retries: a retry would hide exactly the flake this
+// apart (run 40733848241, 2026-10-28), and `motion` runs them apart from it. The
+// scripts are joined by `&&`, so the playwright-report/ left behind is always the
+// failed one's. No retries: a retry would hide exactly the flake this
 // suite is meant to show (record 0232).
 const MOTION = ['**/panelMotion.spec.ts', '**/centring.spec.ts', '**/chartTap.spec.ts', '**/rowTap.spec.ts']
 // The render probe runs on request (`make perf`), never in CI.
