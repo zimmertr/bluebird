@@ -199,9 +199,8 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `SCRUBBER` | The timeline's `<input type="range">`: suppresses the platform slider on every engine that draws one, and draws the thumb |
 | `SLIDER.track` | The rail behind it, on the same recessed surface as every other well. It was `SCRUBBER_TRACK` until #687 grouped the slider parts |
 | `TRANSPORT_AXIS_SWITCH` | The player's axis, Radar or the ranked metric, on the one button that swaps it: the legend's swap look at the play button's height (record [0463](architectural-decision-records/0463-the-forecast-player-is-one-line.md)) |
-| `TRANSPORT_READOUT` | A desk's hour beside the slider, held at the widest hour's width so the slider keeps one length as the bar plays |
+| `TRANSPORT_READOUT` | The hour under the playhead, held at the widest hour's width so the slider keeps one length as the bar plays |
 | `TRANSPORT_READOUT_DATED` | The same held at the widest date's, where the window reaches a weekday twice and the readout states the date (record [0463](architectural-decision-records/0463-the-forecast-player-is-one-line.md)) |
-| `TRANSPORT_WELL` | The slider a phone's player writes its hour inside: the sliders' well at the play button's height (record [0463](architectural-decision-records/0463-the-forecast-player-is-one-line.md)) |
 | `TRANSPORT_PLAY` | The player's play button: 28px square on a fine pointer and a finger's 32 on touch, square on both, where `TAP.action` would stretch it to 44 wide (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)) |
 
 **Layers**
