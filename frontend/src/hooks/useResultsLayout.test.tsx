@@ -87,8 +87,16 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsMode).toBe('table')
     rerender({ ...DESKTOP, response: demo, ownResponse: null, restView: 'chart' })
     expect(result.current.resultsMode).toBe('chart')
+    // With the demonstration gone there is no report to chart (record 0463).
     rerender({ ...DESKTOP, response: null, ownResponse: null, restView: null })
+    expect(result.current.resultsMode).toBe('table')
+    // The chart the tour left open is kept for the first report, on a desk too
+    // short for that report to widen to Both.
+    setViewport(720)
+    const first = {}
+    rerender({ ...DESKTOP, response: first, ownResponse: first, analysisSeq: 1, restView: null })
     expect(result.current.resultsMode).toBe('chart')
+    setViewport(1000)
     // A reader's own report over the demonstration: the same.
     const own = {}
     const reader = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
