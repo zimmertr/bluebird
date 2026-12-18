@@ -242,7 +242,7 @@ describe('useResultsLayout', () => {
       expect(result.current.tablePanelPx).toBe(chosen)
     })
 
-    it('lets a drag on the Chart win, until Chart is picked again', () => {
+    it('lets a drag on the Chart win, until a double press', () => {
       const { result } = phone()
       act(() => result.current.chooseResultsMode('chart'))
       const full = result.current.chartPanelPx
@@ -254,7 +254,7 @@ describe('useResultsLayout', () => {
       drag(result, 'chartGrip', -200)
       act(() => result.current.chooseResultsMode('table'))
       act(() => result.current.chooseResultsMode('chart'))
-      expect(result.current.chartPanelPx).toBe(full)
+      expect(result.current.chartPanelPx).toBe(full - 200)
     })
 
     // A drag reports its whole distance so far, so each move is measured from
@@ -303,20 +303,44 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx).toBe(chart)
     })
 
-    it('forgets a drag on Both when it is left, and keeps what its divider set', () => {
+    // As at a desk (TJ, 2026-12-18): what a drag left Chart and Both at is
+    // theirs through a press on another view.
+    it('keeps a drag on Chart and on Both through a press on another view', () => {
+      const { result } = phone()
+      const pair = () => [result.current.chartPanelPx, result.current.tablePanelPx]
+      act(() => result.current.chooseResultsMode('chart'))
+      drag(result, 'chartGrip', -200)
+      const alone = result.current.chartPanelPx
+      act(() => result.current.chooseResultsMode('both'))
+      const opened = pair()
+      drag(result, 'chartGrip', -150)
+      drag(result, 'tableGrip', -50)
+      const left = pair()
+      expect(left).toEqual([opened[0] - 100, opened[1] - 50])
+      for (const other of ['table', 'chart'] as const) {
+        act(() => result.current.chooseResultsMode(other))
+        if (other === 'chart') expect(result.current.chartPanelPx).toBe(alone)
+        act(() => result.current.chooseResultsMode('both'))
+        expect(pair()).toEqual(left)
+      }
+      // A double press sends it back up, with the halves it opened at.
+      act(() => result.current.chartGrip.onReset())
+      expect(pair()).toEqual(opened)
+    })
+
+    it('rests at the full stop again once let go there, on a taller screen too', () => {
       const { result } = phone()
       act(() => result.current.chooseResultsMode('both'))
-      const pair = () => [result.current.chartPanelPx, result.current.tablePanelPx]
-      const [chart, table] = pair()
-      drag(result, 'chartGrip', -150)
-      expect(pair()).toEqual([chart - 150, table])
-      act(() => result.current.chooseResultsMode('table'))
-      act(() => result.current.chooseResultsMode('both'))
-      expect(pair()).toEqual([chart, table])
       drag(result, 'tableGrip', -50)
-      act(() => result.current.chooseResultsMode('table'))
-      act(() => result.current.chooseResultsMode('both'))
-      expect(pair()).toEqual([chart + 50, table - 50])
+      const pair = [result.current.chartPanelPx, result.current.tablePanelPx]
+      drag(result, 'chartGrip', -150)
+      drag(result, 'chartGrip', 160)
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual(pair)
+      act(() => {
+        setViewport(1060)
+        window.dispatchEvent(new Event('resize'))
+      })
+      expect(result.current.chartPanelPx + result.current.tablePanelPx).toBe(1060 - draggedMapFloorPx(2))
     })
 
     // The stop leaves 6px of map, so the camera frames for Table's rest,

@@ -320,9 +320,9 @@ export function useResultsLayout({
     setHeightsChosen(false)
     setFullScreen(false)
     setTableAlonePx(null)
+    setChartAlonePx(null)
     setTableHeight(null)
     setChartHeight(null)
-    setDraggedView(null)
   }, [restView, isDesktop, slideFrom])
   // The tutorial's held room at a desk (#850), worked out once, when the hold
   // begins, from the room the reader's panes stood in, so the table's room on
@@ -377,12 +377,6 @@ export function useResultsLayout({
   // on any map too short for them. A double press on a grip means "put it back",
   // so it returns the resting height with the rest of the default.
   const [heightsChosen, setHeightsChosen] = useState(false)
-  // Which of a phone's Chart and Both the reader has dragged the sheet in
-  // since it opened, if either (#696; records 0155 and 0467). Both rest at
-  // the sheet's full stop on a phone, because the rest stop is the table's:
-  // it leaves Chart a 68px plot at 390x844, and Both two panels at their
-  // floors. A drag is the reader's and wins until that view is left.
-  const [draggedView, setDraggedView] = useState<ResultsMode | null>(null)
   // Whether a phone's sheet covers the whole map (#837): a drag let go near
   // the top puts it there, and the next drag on its map grip or a double
   // press takes it back. Held as a state rather than a height, so a rotation
@@ -500,19 +494,16 @@ export function useResultsLayout({
   // its release decides whether the sheet stays there (`sheetTopRelease`).
   const fullFloorPx = isDesktop ? undefined : fullScreenMapFloorPx(gripCount)
   const atFullScreen = !isDesktop && fullScreen
-  // Leaving a dragged view forgets its drag, so the next pick lifts it again.
-  // Both's chart is what its drag resized, so its share goes with the drag,
-  // where a share the divider set at the full stop is kept.
-  if (draggedView !== null && draggedView !== resultsMode) {
-    if (draggedView === 'both') setChartHeight(null)
-    setDraggedView(null)
-  }
   // A phone's Chart and Both rest at the full stop, the drag cap (record
   // 0467): Chart asks for the whole screen, and Both's table for whatever its
   // chart leaves. Table's own height waits underneath, so it comes back at
-  // the height it had before either was picked.
+  // the height it had before either was picked. A drag on the sheet gives the
+  // view a height of its own, which it keeps through a press on another view,
+  // as a desk's does, until a double press or a drag back up to the stop: in
+  // Both that is the table's, since the divider moves the chart's share at
+  // the stop too.
   const restsFull = !isDesktop && resultsMode !== 'table'
-  const viewLifted = restsFull && draggedView !== resultsMode
+  const viewLifted = restsFull && (resultsMode === 'chart' ? chartAlonePx : tableHeight) === null
   // The tutorial's Chart step holds it there whatever the reader did before.
   const heldFull = !isDesktop && (fullOverride || viewLifted)
   // At a desk Chart's legend is a pane of its own under the chart (#795): the
@@ -820,7 +811,6 @@ export function useResultsLayout({
     sheetDragRef.current = null
     setSheetDrag(null)
     if (!drag) return
-    const setHeight = drag.panel === 'chart' ? setChartOwnHeight : setTableOwnHeight
     const panelPx = dragPanelPx(drag, dragUp.current)
     const capPx = clampPanelHeight(0, Infinity, drag.otherPx, window.innerHeight, dragFloorPx)
     const release = sheetTopRelease(panelPx, capPx, drag.ceilPx)
@@ -830,7 +820,15 @@ export function useResultsLayout({
     // and a drag let go where it began leaves that value where it was while
     // the element still wears the last move's.
     if (drag.panel === 'chart') chartPaneRef.current?.style.setProperty('height', `${px}px`)
-    setHeight(px)
+    if (drag.panel === 'table') setTableOwnHeight(px)
+    else if (release !== 'full' && px >= capPx) {
+      // Let go at the full stop, Chart and Both rest there again rather than
+      // at today's number for it, which a turned phone would leave short.
+      if (resultsMode === 'both') {
+        setChartHeight(px)
+        setTableHeight(null)
+      } else setChartAlonePx(null)
+    } else setChartOwnHeight(px)
     if (release === 'full') setFullScreen(true)
   }
   // The drag's placement goes on in the layout effect above, in the commit
@@ -852,8 +850,10 @@ export function useResultsLayout({
       // Both rest (record 0467), with Both's halves as they opened, and
       // leaves Table's own height alone.
       if (!isDesktop) {
-        if (resultsMode === 'both') setChartHeight(null)
-        setDraggedView(null)
+        if (resultsMode === 'both') {
+          setChartHeight(null)
+          setTableHeight(null)
+        } else setChartAlonePx(null)
         setFullScreen(false)
         return
       }
@@ -876,7 +876,6 @@ export function useResultsLayout({
       // height, so there the drag is this view's alone, and Table, whose
       // floor this would lower, comes back as it was.
       if (isDesktop) setHeightsChosen(true)
-      else setDraggedView(resultsMode)
       setFullScreen(false)
       if (resultsMode === 'both') setTableHeight(tablePanelPx)
       // A drag starts from where the chart stands, which full screen and the
@@ -926,7 +925,8 @@ export function useResultsLayout({
       if (resultsMode === 'both') {
         const back = splitChartTable(chartPanelPx, tablePanelPx, restPx.table - tablePanelPx)
         setChartHeight(back.chart)
-        setTableHeight(back.table)
+        // At a phone's full stop the table fills what the chart leaves.
+        if (!viewLifted) setTableHeight(back.table)
         return
       }
       setTableAlonePx(null)
@@ -958,7 +958,7 @@ export function useResultsLayout({
       if (resultsMode === 'both') {
         const next = splitChartTable(dragFrom.current.chart, dragFrom.current.table, up)
         setChartHeight(next.chart)
-        setTableHeight(next.table)
+        if (!viewLifted) setTableHeight(next.table)
         return
       }
       setTableOwnHeight(clampPanelHeight(dragFrom.current.table, up, reservedPx, window.innerHeight, dragFloorPx))
