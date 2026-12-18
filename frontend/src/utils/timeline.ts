@@ -129,8 +129,8 @@ export function playerAvailable(radarOn: boolean, forecastStamps: number): boole
  * Which axes the transport can offer right now.
  *
  * `playerShown` is the Layers popover's own switch, and it answers first: the
- * player is a band across the bottom of the map, which on a phone is a third of
- * what there is to look at, so it is switched off there by default. Switched
+ * player is a band across the bottom of the map that every marker card keeps
+ * clear of, so it is off until the reader turns it on (#1079). Switched
  * off, nothing spans time as far as the map is concerned — no bar, no playhead,
  * and the markers keep the window aggregate colour they rank by. It is still an
  * overlay switch rather than a knob: it changes what is looked at, never what

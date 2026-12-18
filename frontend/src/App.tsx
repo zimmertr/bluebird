@@ -227,7 +227,7 @@ export default function App() {
     [],
   )
   const listTooLong = customCsvTooLong({ customCsv })
-  const overlays = useMapOverlays(restored, isDesktop, storedView)
+  const overlays = useMapOverlays(restored, storedView)
   const {
     showWildfires,
     showAreaClosures,

@@ -1,5 +1,5 @@
 import { deflateSync } from 'node:zlib'
-import { test, expect } from './fixtures'
+import { test, expect, playerOn } from './fixtures'
 import type { Locator } from '@playwright/test'
 
 // An open radar card renames itself as the forecast player changes frames, and
@@ -82,6 +82,7 @@ function frameTile(url: string): Buffer {
 }
 
 test('an open radar card follows the player at one width', async ({ page }) => {
+  await playerOn(page)
   await page.route('https://mesonet.agron.iastate.edu/**', (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', body: frameTile(route.request().url()) }),
   )

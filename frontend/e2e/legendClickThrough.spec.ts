@@ -1,4 +1,4 @@
-import { test, expect, openSection, startArea } from './fixtures'
+import { test, expect, openSection, playerOn, startArea } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // At a desk the legend is a card under its chip (#714; record 0174), as tall
@@ -150,6 +150,7 @@ for (const [width, side] of [
 ] as const) {
   test(`the desk legend card clears the player only where the bar reaches under it, ${side} map`, async ({ page }) => {
     await page.setViewportSize({ width, height: 720 })
+    await playerOn(page)
     await page.goto('/?wildfires=1&radar=1')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Play the timeline' })).toBeVisible()

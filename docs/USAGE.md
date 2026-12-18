@@ -338,9 +338,9 @@ map itself, **Hazards** draws a danger on it, and **Forecast** draws the weather
 it. Inside a group they go by kind rather than by name, so a fire comes before its
 smoke and an area closure before the trails it closes. The last row of
 **Forecast** draws nothing: **Forecast player** switches the
-timeline bar at the bottom of the map on and off. It is on by default in a
-desktop-sized window and off on a phone, where the bar is a band across a map the
-report already stands on. It changes nothing about the ranking either. Once
+timeline bar at the bottom of the map on and off. It is off until you turn it on,
+on a desk and on a phone alike, because the bar is a band across the map that every
+marker card has to make room for. It changes nothing about the ranking either. Once
 you have set it your browser remembers the choice, and unlike the thirteen above
 it does not ride a shared link, so a link made at a desk never puts the bar on
 someone's phone. It goes gray when
@@ -564,8 +564,8 @@ from drawing between summits.
 ### The timeline
 
 A bar appears at the bottom of the map whenever something on it spans time, as
-long as **Forecast player** is switched on in the map's Layers list: it is on by
-default in a desktop-sized window and off on a phone. Press play to run it, or
+long as **Forecast player** is switched on in the map's Layers list. It starts
+off, so switch it on there the first time. Press play to run it, or
 drag the scrubber to a moment. The spacebar plays and pauses it too, unless you
 are typing in a field or have a button focused. Until you play it, drag the
 scrubber or click the chart, the markers keep the window colors the table ranks

@@ -13,19 +13,16 @@ import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
  * know they exist. Every switch but the player's rides the URL, so a shared
  * link reproduces the picture. The player's switch and the opacity
  * levels are this browser's habits and live in its storage, never in a link
- * (#864): the player's default is the device's, and how faded a layer draws
- * is taste, like the theme. Their own hook because the map, the Layers
+ * (#864): whether the player is on is the reader's call, and how faded a
+ * layer draws is taste, like the theme. Their own hook because the map, the Layers
  * popover, the legend and the timeline all read them and none of them owns
  * them.
  *
  * @param restored The state a shared link restored, or null.
- * @param isDesktop Whether the viewport is at the desktop width, which decides
- *   the player's default.
  * @param stored What this browser kept of the player's switch and the levels.
  */
 export function useMapOverlays(
   restored: Partial<ShareableState> | null,
-  isDesktop: boolean,
   stored: Pick<ViewPrefs, 'showPlayer' | 'layerOpacity'>,
 ) {
   // Live, not part of the analyze request. Toggling queries NIFC for the
@@ -87,15 +84,16 @@ export function useMapOverlays(
   // is the map's own button rather than a Layers row: it changes how the whole
   // map is seen, where a row adds one picture to it.
   const [showTerrain, setShowTerrain] = useState(() => restored?.showTerrain ?? false)
-  // Whether the forecast player is on the map. `null` means "this device's
-  // default": on at a desktop width, off on a phone, where the bar is a band
-  // across a map that can be a third of the screen. A boolean means the reader
-  // has decided, and the decision is this browser's: a link that carried it
-  // put a desk reader's player on someone else's phone (#864).
+  // Whether the forecast player is on the map. `null` means the reader has
+  // not decided, and the player is then off on every device (#1079): its bar
+  // is a band across the bottom of the map that every marker card has to
+  // keep clear of, which on a desk with the results docked under a short map
+  // shrank the cards a reader opens to read. A boolean means the reader has
+  // decided, and the decision is this browser's: a link that carried it put
+  // a desk reader's player on someone else's phone (#864).
   const [showPlayer, setShowPlayer] = useState<boolean | null>(() => stored.showPlayer)
-  // Whether the player is on the map: the reader's decision where they have
-  // made one, this device's default otherwise.
-  const playerShown = showPlayer ?? isDesktop
+  // Whether the player is on the map: the reader's decision, off until they make one.
+  const playerShown = showPlayer ?? false
 
   // Kept whenever either changes, as the table keeps its columns. A null is
   // dropped from storage rather than stored, and levels all at their start
