@@ -3,7 +3,7 @@
 - Status: Accepted; amends [0135](0135-phone-opens-on-the-map.md), whose hold was a phone's alone
 - Date: 2026-12-18
 - Decider: the maintainer (TJ): "I don't think we need to show the results chart until after an analysis has been run. It just takes up space which makes the control panel scroll while someone is still configuring an analysis."
-- Issues and PRs: PR #PRNUM, #696
+- Issues and PRs: PR #1101, #696
 - Cited in code as: record 0463, #696
 - Guide: [`hooks/`](../../frontend/src/hooks/CLAUDE.md) guide, `useResultsLayout.ts`; [`utils/`](../../frontend/src/utils/CLAUDE.md) guide, `layout.ts`; [`USAGE.md`](../USAGE.md), the three viewing modes
 
