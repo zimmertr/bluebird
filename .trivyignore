@@ -9,3 +9,10 @@
 # the arm64 half of every release kept r0 and failed its scan. The amd64 image,
 # the only one production runs, carries r1.
 CVE-2026-119586 exp:2027-01-15
+
+# busybox, busybox-binsh and ssl_client 1.37.0-r32, the same lag. Alpine 3.24
+# fixed these in 1.37.0-r33 and r35 on x86_64, and its aarch64 index still
+# stood at 2026-12-15 on 2026-12-18. Alpine's report of it:
+# https://gitlab.alpinelinux.org/alpine/infra/infra/-/work_items/10893
+CVE-2026-124747 exp:2027-01-15
+CVE-2026-38754 exp:2027-01-15
