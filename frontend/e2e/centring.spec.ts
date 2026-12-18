@@ -1,4 +1,4 @@
-import { test, expect, expectRanked, DESTINATION_NAMES } from './fixtures'
+import { test, expect, expectRanked, isoDay, DESTINATION_NAMES } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
 // A row centred while a desk's layout moves (#714; record 0202). The first
@@ -65,7 +65,9 @@ async function settledMarker(card: Locator) {
 // CPU), and the press never came. With `close`, the card the press opens is
 // closed by its own button in the same frame, before the resize comes.
 async function pressInsideTheMove(page: Page, { close = false } = {}) {
-  await page.goto(`/?type=peak&poly=${RING}`)
+  // A window, whose report opens the chart by itself; Current opens none and
+  // moves nothing (record 0463).
+  await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=${RING}`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const pressed = page.evaluate(
     ({ name, close }) =>
