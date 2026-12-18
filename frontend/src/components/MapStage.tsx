@@ -388,8 +388,8 @@ export default function MapStage({
     // `--map-corner-lift` and `--map-corner-band` are read by map.css:
     // how far MapLibre's own bottom controls rise off the container's
     // bottom edge, and the height of the band they are centred in. Both
-    // controls have a reason to rise: the attribution is a licence term
-    // that cannot be covered by the phone sheet, and the scale bar reads
+    // controls have a reason to rise: the attribution is a licence term,
+    // in view wherever there is map to credit, and the scale bar reads
     // against the map rather than against the forecast player centred over
     // the same edge. One number for the corner rather than an offset per
     // control, derived beside every other anchor in `resultsSheet.ts`. The

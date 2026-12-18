@@ -105,7 +105,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `CARD` | One card's anatomy, worn by a desk's controls card and every card on the map, so the two are built from one object (record [0416](architectural-decision-records/0416-one-card-anatomy-for-the-controls-and-the-map.md)): `frame` (a 1px ring in the edge ink, 12px corners, the overlay step), `head` (the head band from edge to edge on the heading band, its rule and shade, its corners the card's), `side` (16px, which a map card's × and the controls card's theme button keep too, so each lines up with the fold marks, records [0421](architectural-decision-records/0421-the-corner-button-stands-over-the-fold-marks.md) and [0423](architectural-decision-records/0423-the-theme-button-ends-the-footer-at-both-widths.md)), `narrow` and `narrowBleed` (a map card's 10px sides on a map under 412px, where 16px would scroll a ranked card's grid on a 360px phone) and `foot` (a rule above, the foot's line at the sides). Only content differs: the controls card's title and links, a map card's place and its italic `Analyzed:` line |
 | `CARD_SECTION` | A section in that card, its heading drawn as a marker card's section heading (record [0411](architectural-decision-records/0411-the-cards-section-headings-wear-the-marker-cards.md)): `head`, a 36px button on the `heading-band` token that opens it and collapses it, each section on its own, and takes a 12% tint and the hand under a pointer, `name`, the section's name 14px bold in the strongest ink, followed by a colon while folded, `bleed`, which runs the band from the card's edge to its edge with the 16px sides inside it, `stack`, the 8px of card between one band and the next, so three collapsed sections are 140px with the body's 8px over and under, `summary`, a collapsed section's line after its name, `names`, `first`, `more` and `measure`, a line of names that shortens to the first and `and N more` once it no longer fits, measured on an invisible copy inside it, `mark`, a 16px chevron in the ×'s 22px frame at the row's end, down while folded and up while open as every dropdown's reads, `held`, `press` and `over`, a map card's heading, whose fold covers the row and takes every press on it while the (i) and the link stand over it, `frame`, `open`, `shut`, `slide`, `clip` and `unseen`, the body's 150ms slide, on only for a press (record [0420](architectural-decision-records/0420-a-cards-section-heading-says-it-presses.md)), `body`, the 12px over and under an open section's controls, and `anchor`, `peer` and `action`, a command such as `Clear all` centred on an open section's heading row 8px left of the mark, so it costs no line, with `SECTION_HEAD_ROW` the same row on a phone (record [0363](architectural-decision-records/0363-the-controls-stand-as-a-card-over-a-desks-map.md)) |
 | `RESULTS_PANE` | A results pane at a desk, the chart or the table with its grip: a one-row grid frame, `1fr` open and `0fr` shut, around a body mounted at the press at the height it will stand at and kept, inert, while the pane is shut (#786), held to the results bar (`top`, the chart) or to the column's foot (`foot`, the table) (#714) |
-| `CHART_LEGEND` | The chart-only legend: one chip per charted line, two rows of chips at most, then it scrolls. At a desk it is a results pane of its own between the chart's and the table's, held to the foot, so Chart to Both shuts it as the table opens; on a phone it stands in the chart's box. Its tallest strip fits inside the table's floor, which a desk's Chart keeps free under the chart (#795). Since #850 it stands inside the room a press hands the chart, measured |
+| `CHART_LEGEND` | The chart-only legend: one chip per charted line, two rows of chips at most, then it scrolls. At a desk it is a results pane of its own between the chart's and the table's, held to the foot, so Chart to Both shuts it as the table opens; on a phone it stands in the chart's box. Its tallest strip fits inside the table's floor (#795). At a desk it is measured, and comes out of the height Chart stands at (record [0465](architectural-decision-records/0465-each-desk-view-has-its-own-height.md)) |
 | `LAYOUT_HOLD` | What keeps one size while a desk's results panes move (#714): the map's box at the window's height, centred on its column, which clips it (`clip`). `rest` is the map's box the rest of the time. The controls move no edge since #825, so the holds for the panel's slide are gone |
 | `BADGE_STEP` | The step-number badge in the welcome modal, derived from `ACCENT.fill` |
 | `SWATCH_CHIP` | A legend swatch that carries a letter: the smoke section's three density chips, side by side so the opacity ramp reads against itself. 16px square around a 10px letter, the one size under the type floor (`GLYPH_SIZE`, private to `styles.ts`), which the strip's numerals in `SWATCH_RAMP_TICK` share |
@@ -992,8 +992,10 @@ Record: [0145](architectural-decision-records/0145-safe-area-bottom.md), [0152](
 A phone's map rows and its map buttons stand above a resting results
 sheet (`LAYER.mapControls`). For a whole drag and at full screen the sheet
 takes `LAYER.sheetRaised`, one step over them and under the analysis overlay,
-so it slides over them; at full screen they are `inert` under it.
-Record: [0259](architectural-decision-records/0259-phone-results-sheet-drags-to-full-screen.md)
+so it slides over them; at full screen they are `inert` under it. Short of
+that it stops 6px under the chips, over the scale and the (i), and Chart and
+Both open there.
+Record: [0259](architectural-decision-records/0259-phone-results-sheet-drags-to-full-screen.md), [0467](architectural-decision-records/0467-a-phones-chart-and-both-rise-to-the-chips.md)
 
 The results table's Name column sticks at the left edge on an opaque fill
 (`TABLE.stickyNameCell`, `TABLE.stickyNameHead`), with the row's hover tint
@@ -1073,19 +1075,18 @@ so Table to Both starts moving 54ms after the press rather than 120
 (2026-10-22).
 Record: [0216](architectural-decision-records/0216-desk-moves-paint-less.md)
 
-The chart stands at one size in every mode at a desk. Its legend is a pane
-of its own between the chart's and the table's (`CHART_LEGEND`), so Chart to
-Both shuts it as the table opens, and Chart sizes the chart the way Both does,
-keeping the table's floor free under it for the legend. No press between them
-draws the chart again (#795).
+The chart's legend at a desk is a pane of its own between the chart's and the
+table's (`CHART_LEGEND`), so Chart to Both shuts it as the table opens and
+neither takes height from the plot (#795).
 Record: [0218](architectural-decision-records/0218-chart-legend-is-a-pane.md)
 
-Since #850 a press keeps the results' height instead, and the chart is drawn
-again at its new size: the mode pressed takes the room the panes stood in,
-Chart's measured legend inside it, and Both splits it back the way it last
-split it. While the panes move, the results hold that height and the panes
-move inside it, so the map stands still.
-Record: [0271](architectural-decision-records/0271-desk-press-keeps-the-results-height.md)
+Table, Chart and Both each have a height of their own at a desk. A press
+slides the results to the height its view was left at, at the panes' speed
+(`MOTION.room`), with the panes moving inside, clipped, and the map follows
+the results' top. Table and Chart open at one height, a panel's plus the
+legend at its tallest (`CHART_LEGEND_MAX_PX`), so the map holds still between
+them.
+Record: [0465](architectural-decision-records/0465-each-desk-view-has-its-own-height.md)
 
 ### Control width
 

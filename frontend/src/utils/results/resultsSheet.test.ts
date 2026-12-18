@@ -3,6 +3,7 @@ import { clampPanelHeight, resolvePanelHeights } from '../layout'
 import {
   DEFAULT_PANEL_HEIGHT,
   DRAGGED_MAP_PX,
+  FOOT_MAP_PX,
   CONTROLS_FIT_PX,
   CONTROLS_MAP_PX,
   MAP_ROWS_PX,
@@ -355,23 +356,23 @@ describe('the resting height', () => {
   })
 })
 
-// The drag is capped where a full sheet still leaves the scale and the (i)
-// their band under the chip row (#696; record 0448). The resting reserve above holds only until
+// The drag is capped where a full sheet still leaves the map's rows and the
+// one gap under them (record 0467). The resting reserve above holds only until
 // the reader takes hold of a grip; this one holds however far they pull.
 describe('the drag cap', () => {
-  it('leaves the rows and the scale\'s band: 98 and 48', () => {
+  it('leaves the rows and one gap: 98 and 6', () => {
     expect(PHONE_ROWS_PX).toBe(98)
-    expect(TRANSPORT_GAP_PX).toBe(48)
-    expect(DRAGGED_MAP_PX).toBe(146)
+    expect(CHIP_MENU_GAP_PX).toBe(6)
+    expect(DRAGGED_MAP_PX).toBe(104)
   })
 
-  // With the player on, a full sheet also leaves the bar its room over the
-  // band, so a chart and its playhead stay on screen together.
+  // With the player on, a full sheet leaves the scale its band and the bar its
+  // room over it, so a chart and its playhead stay on screen together.
   it('leaves the player its room while it is on, and it fits there', () => {
     expect(PLAYER_ROOM_PX).toBe(TRANSPORT_HEIGHT_PX + MAP_BUTTON_GAP_PX)
-    expect(draggedMapFloorPx(2, true) - draggedMapFloorPx(2)).toBe(PLAYER_ROOM_PX)
+    expect(draggedMapFloorPx(2, true) - draggedMapFloorPx(2)).toBe(FOOT_MAP_PX + PLAYER_ROOM_PX - DRAGGED_MAP_PX)
     const mapPx = 740
-    const lift = mapPx - DRAGGED_MAP_PX - PLAYER_ROOM_PX
+    const lift = mapPx - FOOT_MAP_PX - PLAYER_ROOM_PX
     expect(transportFits(phoneFootPx(lift, mapPx), mapPx)).toBe(true)
     expect(transportFits(phoneFootPx(lift + 1, mapPx), mapPx)).toBe(false)
   })
@@ -385,7 +386,7 @@ describe('the drag cap', () => {
     expect(sheetHeightPx({ collapsed: false, gripCount, panelsPx })).toBe(availPx - DRAGGED_MAP_PX)
   })
 
-  it('stops a long drag with the scale\'s band left under the rows', () => {
+  it('stops a long drag one gap under the rows, over the scale', () => {
     const VIEWPORT = 757
     const { table } = resolvePanelHeights(288, 280, {
       chartShown: false,
@@ -396,8 +397,11 @@ describe('the drag cap', () => {
     const lift = (panelsPx: number) => sheetHeightPx({ collapsed: false, gripCount: 1, panelsPx })
     const capped = lift(clampPanelHeight(table, 600, 0, VIEWPORT, draggedMapFloorPx(1)))
     expect(capped).toBe(VIEWPORT - DRAGGED_MAP_PX)
-    expect(phoneFootPx(capped, VIEWPORT)).toBe(capped)
-    expect(VIEWPORT - capped - TRANSPORT_GAP_PX).toBe(PHONE_ROWS_PX)
+    expect(VIEWPORT - capped - CHIP_MENU_GAP_PX).toBe(PHONE_ROWS_PX)
+    // The band the scale and the (i) stand in is wholly under the sheet, but
+    // for the gap, which is shallower than the inset over them.
+    expect(phoneFootPx(capped, VIEWPORT) + TRANSPORT_GAP_PX - capped).toBe(CHIP_MENU_GAP_PX)
+    expect(CHIP_MENU_GAP_PX).toBeLessThan(CORNER_MARGIN_PX)
   })
 })
 
@@ -429,10 +433,10 @@ describe('full screen', () => {
     expect(footShiftPx(200, 0, mapPx)).toBe(0)
     expect(footShiftPx(200, 100, mapPx)).toBe(-100)
     expect(footShiftPx(200, -50, mapPx)).toBe(50)
-    expect(footShiftPx(200, 2000, mapPx)).toBe(200 - (mapPx - DRAGGED_MAP_PX))
+    expect(footShiftPx(200, 2000, mapPx)).toBe(200 - (mapPx - FOOT_MAP_PX))
   })
 
-  // The band between the cap and the top is the rows and the scale's band,
+  // The band between the cap and the top is the rows and the gap under them,
   // wider than the snap, so a release short of the top lands on the cap.
   it('is farther above the cap than the snap reaches', () => {
     expect(draggedMapFloorPx(1) - fullScreenMapFloorPx(1)).toBe(DRAGGED_MAP_PX)
@@ -447,12 +451,13 @@ describe("a phone's foot", () => {
     for (const lift of [0, 84, 300]) expect(phoneFootPx(lift, 844)).toBe(lift)
   })
 
-  // A sheet dragged to its cap puts the band under the chip row, and no lift
-  // past the cap raises it over the rows.
+  // The foot stops with its band under the chip row, and a sheet raised past
+  // that, to its cap included, covers it rather than pushing it onto the rows.
   it('never rises over the rows', () => {
-    const cap = 844 - DRAGGED_MAP_PX
-    expect(phoneFootPx(cap, 844)).toBe(cap)
-    expect(phoneFootPx(cap + 60, 844)).toBe(cap)
+    const highest = 844 - FOOT_MAP_PX
+    expect(phoneFootPx(highest, 844)).toBe(highest)
+    expect(phoneFootPx(844 - DRAGGED_MAP_PX, 844)).toBe(highest)
+    expect(phoneFootPx(844, 844)).toBe(highest)
   })
 
   // Over the band, and off the map while that would cross the rows.

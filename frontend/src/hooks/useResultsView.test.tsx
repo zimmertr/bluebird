@@ -118,6 +118,21 @@ describe('useResultsView', () => {
     expect(last(fed.layout)).toMatchObject({ modeChosen: 'table', showTable: true, isDesktop: true, analysisSeq: 1 })
   })
 
+  // A report of one hour has no line to chart (record 0464), and the
+  // tutorial's demonstration answers for itself, never for the reader's own.
+  it('tells the layout which report is one hour', () => {
+    const hour = { ...RESPONSE, times: [0] }
+    const window = { ...RESPONSE, times: TIMES }
+    const heard = (over: Partial<ResultsViewInputs>) => {
+      renderHook(() => useResultsView(inputs(over)))
+      return last(fed.layout)
+    }
+    expect(heard({ response: null })).toMatchObject({ oneHour: false, ownOneHour: false })
+    expect(heard({ response: hour })).toMatchObject({ oneHour: true, ownOneHour: true })
+    expect(heard({ response: window })).toMatchObject({ oneHour: false, ownOneHour: false })
+    expect(heard({ response: window, ownResponse: hour })).toMatchObject({ oneHour: false, ownOneHour: true })
+  })
+
   // The chart hears whether the layout shows it, and the table hears the
   // chart's comparison: the order the three had in App.tsx.
   it('passes the layout to the chart and the comparison to the table', () => {

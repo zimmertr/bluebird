@@ -8,7 +8,6 @@ import {
   panelOf,
   resolvePanelHeights,
   resolveResultsMode,
-  splitBoth,
   splitChartTable,
 } from './layout'
 import { dockedMapFloorPx, draggedMapFloorPx } from './results/resultsSheet'
@@ -132,23 +131,17 @@ describe('bothFits', () => {
     expect(bothFits(521)).toBe(true)
   })
 
-  // `draggedMapFloorPx(2)` is 281: the phone's two rows and the band the scale
-  // stands in (146, records 0448 and 0452), the sheet's 87px header (its 32px controls,
+  // `draggedMapFloorPx(2)` is 239: the phone's two rows and the one gap under
+  // them (104, record 0467), the sheet's 87px header (its 32px controls,
   // record 0223, under a title row as tall as the framed chevron in it, record
-  // 0443) and its two 24px grips. So Both needs more than 521px of viewport: a
-  // 520px phone is under it and a 640 one over. It was 527 while the rows
-  // stood 12px apart (TJ moved them to the map's one 6px gap, 2026-12-16), 523 while the foot's
-  // margin was the library's 10px, 567 while the floor kept
-  // the Analyze button's strip, 551 while the rows were 32px each (record 0447), 535 while the title row was
-  // 16px shorter, 539 while the map's first row was 40px with 8px under it
-  // (record 0254), 552 while the bar's controls were 44px, 652 while the floor
-  // kept the old button column and the player's band (412), and 672 before the
-  // results bar's actions became one line of glyphs on a phone (#687).
-  it('puts the phone threshold at 521px', () => {
-    expect(draggedMapFloorPx(2)).toBe(281)
-    expect(bothFits(521, phone)).toBe(false)
-    expect(bothFits(522, phone)).toBe(true)
-    expect(bothFits(520, phone)).toBe(false)
+  // 0443) and its two 24px grips. So Both needs more than 479px of viewport,
+  // which every upright phone has and one held sideways does not. Each number
+  // before it is in the records of what moved it.
+  it('puts the phone threshold at 479px', () => {
+    expect(draggedMapFloorPx(2)).toBe(239)
+    expect(bothFits(479, phone)).toBe(false)
+    expect(bothFits(480, phone)).toBe(true)
+    expect(bothFits(390, phone)).toBe(false)
     expect(bothFits(640, phone)).toBe(true)
   })
 
@@ -194,25 +187,20 @@ describe('resolveResultsMode', () => {
 // A phone sheet holding only rows nobody has forecast yet shows the table
 // alone (#696), whatever the reader saved, until a report or a press.
 describe('heldResultsMode', () => {
-  const PHONE = { pendingOnly: true, pressed: false, isDesktop: false }
+  const HELD = { noLine: true, pressed: false }
 
   it('holds a pending-only phone sheet to the table', () => {
-    expect(heldResultsMode('both', PHONE)).toBe('table')
-    expect(heldResultsMode('chart', PHONE)).toBe('table')
+    expect(heldResultsMode('both', HELD)).toBe('table')
+    expect(heldResultsMode('chart', HELD)).toBe('table')
   })
 
   it('gives the saved mode back once a report is in', () => {
-    expect(heldResultsMode('both', { ...PHONE, pendingOnly: false })).toBe('both')
+    expect(heldResultsMode('both', { ...HELD, noLine: false })).toBe('both')
   })
 
   // A segment that ignores a press reads as broken.
   it('lets a press answer it', () => {
-    expect(heldResultsMode('chart', { ...PHONE, pressed: true })).toBe('chart')
-  })
-
-  // Docked beside the map, an empty chart covers nothing.
-  it('never holds a desktop', () => {
-    expect(heldResultsMode('both', { ...PHONE, isDesktop: true })).toBe('both')
+    expect(heldResultsMode('chart', { ...HELD, pressed: true })).toBe('chart')
   })
 })
 
@@ -299,29 +287,12 @@ describe('chart│table resize integration', () => {
   })
 })
 
-// A desk's press keeps the results' height (#850): the room each mode's
-// panes stand in, and Both's split of a room handed back to it.
+// The room each mode's panes stand in at a desk (#850; record 0465).
 describe('deskRoomPx', () => {
   it('counts the divider in Both and the legend in Chart', () => {
     const shown = { chart: 220, table: 200, legend: 39 }
     expect(deskRoomPx('both', shown, 8)).toBe(428)
     expect(deskRoomPx('chart', shown, 8)).toBe(259)
     expect(deskRoomPx('table', shown, 8)).toBe(200)
-  })
-})
-
-describe('splitBoth', () => {
-  it('gives the same room back in the split Both had', () => {
-    expect(splitBoth(428, { chart: 220, table: 200 }, 8)).toEqual({ chart: 220, table: 200 })
-  })
-
-  it('shares a room that moved in that ratio, the divider first', () => {
-    expect(splitBoth(608, { chart: 200, table: 400 }, 8)).toEqual({ chart: 200, table: 400 })
-    expect(splitBoth(308, { chart: 220, table: 220 }, 8)).toEqual({ chart: 150, table: 150 })
-    expect(splitBoth(309, { chart: 100, table: 200 }, 8)).toEqual({ chart: 100, table: 201 })
-  })
-
-  it('halves a room when no split has any height', () => {
-    expect(splitBoth(208, { chart: 0, table: 0 }, 8)).toEqual({ chart: 100, table: 100 })
   })
 })

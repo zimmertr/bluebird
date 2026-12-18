@@ -35,6 +35,7 @@ import {
   CHOICE_ROW,
   DAY,
   CHART_LEGEND,
+  CHART_LEGEND_MAX_PX,
   CHART_METRIC_W,
   CONTROL_W,
   FIELD,
@@ -5123,7 +5124,7 @@ describe('the panel frame', () => {
     const easing = (recipe: string) => recipe.match(/(?:^|\s)(ease-[a-z-]+)(?=\s|$)/)?.[1]
     expect(PANEL_MS).toBe(300)
     expect(duration(MOTION.menu)).toBe(150)
-    for (const recipe of [MOTION.slide, MOTION.pane]) {
+    for (const recipe of [MOTION.slide, MOTION.pane, MOTION.room]) {
       expect(duration(recipe)).toBe(PANEL_MS)
       expect(easing(recipe)).toBe('ease-in-out')
     }
@@ -5131,6 +5132,7 @@ describe('the panel frame', () => {
     // a pane's height never chases the finger.
     expect(MOTION.slide).toMatch(/(^|\s)transition-transform(\s|$)/)
     expect(MOTION.pane).toMatch(/(^|\s)transition-\[grid-template-rows\](\s|$)/)
+    expect(MOTION.room).toMatch(/(^|\s)transition-\[height\](\s|$)/)
     expect(MOTION.menu).toMatch(/(^|\s)transition-\[opacity,translate\](\s|$)/)
   })
 
@@ -5274,8 +5276,8 @@ describe('the panel frame', () => {
 
   // The chart-only legend's tallest strip (#795): two rows of 26px chips and
   // their 6px gap, its padding above and below, and its 1px edge. At a desk
-  // it stands inside the room a press hands Chart (#850), which a table at
-  // its floor hands over at the least, so it must fit there.
+  // it opens as the table's pane shuts, so on a column too short for more it
+  // fits where a table at its floor stood.
   it('fits the chart legend\'s tallest strip in the table\'s floor', () => {
     const strip = CHART_LEGEND.strip.split(' ')
     const chips = CHART_LEGEND.chips.split(' ')
@@ -5287,7 +5289,7 @@ describe('the panel frame', () => {
     const padPx = Number(strip.find((t) => /^py-/.test(t))!.slice(3)) * 4
     expect(strip).toContain('border-t')
     const tallestPx = maxPx + 2 * padPx + 1
-    expect(tallestPx).toBe(71)
+    expect(tallestPx).toBe(CHART_LEGEND_MAX_PX)
     expect(tallestPx).toBeLessThanOrEqual(PANEL_FLOOR_PX)
   })
 
