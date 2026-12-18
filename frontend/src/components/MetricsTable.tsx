@@ -3,15 +3,15 @@ import { SortBy } from '../types'
 import {
   ACCENT,
   BUTTON_SECONDARY,
-  CHOICE_INPUT,
+  CHOICE_RADIO,
   CHOICE_ROW,
   DISABLED,
   FIELD_NUMERIC,
   METRICS_GRID,
-  METRIC_HEAD_GAP,
   METRIC_BOX_INSET,
   METRIC_BOX_W,
   METRIC_LABEL_PITCH,
+  METRIC_RULE,
   MUTED,
   SEGMENT_FILL,
   SEGMENT_DIVIDER,
@@ -20,10 +20,11 @@ import {
   SELECT_W_AGGREGATE,
   TEXT,
 } from '../styles'
+import { IconCheck } from './icons'
 import { MenuSelect } from './Menu'
 import PanelSection, { type SectionFold } from './PanelSection'
 import { ScoreInfoButton } from './ScoreInfo'
-import { SCORE_COL } from '../utils/tableColumns'
+import { ELEVATION_COL, SCORE_COL, headerLines } from '../utils/tableColumns'
 import {
   AGGREGATE,
   FAMILY_KEYS,
@@ -37,7 +38,7 @@ import {
   windowAggregate,
 } from '../metrics'
 import { Constraints, hasConstraints } from '../utils/analysis/clientAnalyze'
-import { FAMILY_BOUNDS, invertedFamilies } from '../utils/constraints'
+import { type BoundRow, FAMILY_BOUNDS, invertedFamilies } from '../utils/constraints'
 import { TRIP_HOURS, type TripHours } from '../utils/score/windowScore'
 import { ALL_ANSWERED, type UnansweredMetrics } from '../utils/metricReach'
 import { DEFAULT_LIMIT, clampLimit } from '../utils/urlState'
@@ -191,7 +192,20 @@ const BOX_PLACEHOLDER: Record<MetricFamily, string> = {
 // there being no unit to show (record 0365).
 const SCORE_BOUNDS = {
   id: 'score',
+  step: 1,
+  min: 0,
+  max: 100,
   hint: ['The score must be at least this.', 'The score must be at most this.'],
+} as const
+
+// The elevation's row filters and never ranks (#1095), so it stands with Rank
+// by and Max results rather than among the metrics. Its name and unit are the
+// Elevation column's, whose number it compares.
+const ELEVATION = headerLines(ELEVATION_COL)
+const ELEVATION_BOUNDS = {
+  id: 'elevation',
+  step: 100,
+  hint: ['The elevation must be at least this.', 'The elevation must be at most this.'],
 } as const
 
 // Where the metric rows have their aggregate, the score's row has the length
@@ -214,6 +228,70 @@ const DIRECTIONS = [
   { desc: false, label: 'Lowest' },
   { desc: true, label: 'Highest' },
 ] as const
+
+/**
+ * The ring that says which metric ranks: a real radio, so the arrow keys and a
+ * screen reader meet one, drawn as a circle that fills and wears a check.
+ */
+function RankRadio(props: { checked: boolean; disabled?: boolean; onChange: () => void }) {
+  return (
+    <span className={CHOICE_RADIO.box}>
+      <input type="radio" name="sort_metric" className={CHOICE_RADIO.input} {...props} />
+      <IconCheck size="chip" className={CHOICE_RADIO.mark} />
+    </span>
+  )
+}
+
+/** The Min and Max headings, over each area's boxes. */
+function BoundHeads() {
+  return (
+    <>
+      <div className="col-span-2" />
+      {EDGES.map(([edge, aggregate]) => (
+        <span key={edge} className={`${TEXT.caption} text-center`} aria-hidden="true">
+          {aggregate}
+        </span>
+      ))}
+    </>
+  )
+}
+
+interface BoundBoxesProps {
+  row: BoundRow
+  /** What the row is called, which opens each box's accessible name. */
+  name: string
+  bounds: { id: string; step: number; hint: readonly [string, string]; min?: number; max?: number; note?: string }
+  placeholder: string
+  constraints: Constraints
+  setConstraints: (c: Constraints) => void
+  inverted: boolean
+  inert?: boolean
+}
+
+/** A row's floor and ceiling, the same two boxes on every row that bounds. */
+function BoundBoxes({ row, name, bounds, placeholder, constraints, setConstraints, inverted, inert = false }: BoundBoxesProps) {
+  return EDGES.map(([edge, aggregate], i) => {
+    const key = FAMILY_BOUNDS[row][i]
+    return (
+      <input
+        key={edge}
+        id={`${bounds.id}-${edge}`}
+        title={inert ? undefined : bounds.note}
+        type="number"
+        step={bounds.step}
+        min={bounds.min}
+        max={bounds.max}
+        placeholder={placeholder}
+        aria-label={`${name} ${aggregate}. ${bounds.hint[i]}`}
+        aria-invalid={!inert && inverted ? true : undefined}
+        disabled={inert}
+        value={constraints[key] ?? ''}
+        onChange={(e) => setConstraints({ ...constraints, [key]: e.target.value === '' ? null : Number(e.target.value) })}
+        className={`${METRIC_BOX} ${DISABLED}`}
+      />
+    )
+  })
+}
 
 interface Props {
   sortBy: SortBy
@@ -309,24 +387,17 @@ export default function MetricsTable({
   // the Analyze button's line is what says it on screen.
   const inverted = new Set(invertedFamilies(constraints))
 
-  // Metrics — the ranking and the bounds in one table (#341). One row
-  // per metric: its radio, its aggregate dropdown, and its floor and
-  // ceiling boxes, so the two questions the panel used to ask in two
-  // sections 50px apart in height — "order by what?" and "who
-  // qualifies?" — are answered on the same line. The Lowest/Highest
-  // choice is ONE segment above the rows rather than one per row: it is
-  // a property of the ranking, not of each metric, and four of the five
-  // per-row segments were disabled at any moment. The dropdowns hide
-  // for a single-hour window, where every aggregate is the same number,
-  // and each label spans the empty column so the row keeps one gap.
+  // Metrics — the ranking and the bounds in one grid (#341), in two areas
+  // with a line between them (#1095, record 0470). The first is what shapes
+  // the whole list: which way it is ordered, how far down it goes, and how
+  // high a destination stands. The second is one row per metric: its radio,
+  // its aggregate dropdown, and its floor and ceiling boxes, so "order by
+  // what?" and "who qualifies?" are answered on the same line.
   //
-  // The section reads in two blocks, and nothing is drawn between
-  // them. A rule there read as a break the size of the one between whole
-  // sections, which is the only thing that weight is allowed to say (TJ,
-  // 2026-09-14). Shape and space tell them apart instead: two wide
-  // controls saying how the list is ordered and how far down it goes,
-  // then METRIC_HEAD_GAP above the two box headings, then the table
-  // of the five bounds the ranking can use.
+  // The Lowest/Highest choice is ONE segment rather than one per row: it is a
+  // property of the ranking, not of each metric. The dropdowns hide for a
+  // single-hour window, where every aggregate is the same number, and each
+  // label spans the empty column so the row keeps one gap.
   return (
     <PanelSection
       data-tour="metrics"
@@ -364,10 +435,7 @@ export default function MetricsTable({
         </div>
         {/* How many of that order to show, directly under the direction
             that orders it: the two finish one sentence — "the 200 lowest by
-            total precipitation" — and neither is a bound, so they sit above
-            the table of bounds rather than in it (TJ, 2026-09-14). Being
-            the pair of wide controls over a table of narrow ones is what
-            separates them; nothing is drawn.
+            total precipitation".
 
             The ceiling is the live analysis cap from /api/capabilities. The
             default rides as a placeholder, like the boxes below, so
@@ -396,28 +464,23 @@ export default function MetricsTable({
           className={`${METRIC_BOX_WIDE} col-span-2`}
         />
         {/* The box columns' headings, the two aggregate names: for most
-            rows that is literally what a box bounds (see BOUNDS). The
-            unit moved from the label into each box's placeholder, because
-            `Freezing level (ft)` does not fit beside a dropdown and two
-            boxes; the heading is what says which box is which.
-
-            The row carries the section's one deliberate gap. Padding above
-            every cell of it, rather than a margin on one, keeps the four
-            columns of the grid in step; it is what tells the two wide
-            controls above from the table below now that no rule may (TJ,
-            2026-09-14). */}
-        {/* The cell over the names and the aggregate, which the box headings
-            leave empty. */}
-        <div className={`col-span-2 ${METRIC_HEAD_GAP}`} />
-        {EDGES.map(([edge, aggregate]) => (
-          <span
-            key={edge}
-            className={`${TEXT.caption} ${METRIC_HEAD_GAP} text-center`}
-            aria-hidden="true"
-          >
-            {aggregate}
-          </span>
-        ))}
+            rows that is literally what a box bounds (see BOUNDS). The unit is
+            each box's placeholder, because `Freezing level (ft)` does not fit
+            beside a dropdown and two boxes. Each area has its own pair, so no
+            box is read against a heading on the other side of the line. */}
+        <BoundHeads />
+        <span className={`${TEXT.control} ${METRIC_LABEL_PITCH} col-span-2`}>{ELEVATION.name}</span>
+        <BoundBoxes
+          row="elevation"
+          name={ELEVATION.name}
+          bounds={ELEVATION_BOUNDS}
+          placeholder={ELEVATION.unit ?? ''}
+          constraints={constraints}
+          setConstraints={setConstraints}
+          inverted={inverted.has('elevation')}
+        />
+        <div aria-hidden="true" className={METRIC_RULE} />
+        <BoundHeads />
         {/* The score's row (records 0359 and 0365), the first of the radios
             and the one a new visit opens on. It ranks best first, so neither
             direction above is lit while it is picked, and a press on either,
@@ -431,13 +494,7 @@ export default function MetricsTable({
               phone's stood over the row. Its sheet on a phone. */}
           <span className="flex min-w-0 flex-1 items-center">
             <label className={`${CHOICE_ROW} min-w-0`}>
-              <input
-                type="radio"
-                name="sort_metric"
-                checked={byScore}
-                onChange={onRankByScore}
-                className={CHOICE_INPUT}
-              />
+              <RankRadio checked={byScore} onChange={onRankByScore} />
               <span className={METRIC_NAME}>{SCORE_COL.label}</span>
             </label>
             <ScoreInfoButton inLine sheet={phone} />
@@ -455,32 +512,19 @@ export default function MetricsTable({
             />
           </div>
         )}
-        {EDGES.map(([edge, aggregate], i) => (
-          <input
-            key={edge}
-            id={`${SCORE_BOUNDS.id}-${edge}`}
-            type="number"
-            step={1}
-            min={0}
-            max={100}
-            placeholder="score"
-            aria-label={`${SCORE_COL.label} ${aggregate}. ${SCORE_BOUNDS.hint[i]}`}
-            aria-invalid={inverted.has('score') ? true : undefined}
-            value={constraints[FAMILY_BOUNDS.score[i]] ?? ''}
-            onChange={(e) =>
-              setConstraints({
-                ...constraints,
-                [FAMILY_BOUNDS.score[i]]: e.target.value === '' ? null : Number(e.target.value),
-              })
-            }
-            className={`${METRIC_BOX} ${DISABLED}`}
-          />
-        ))}
+        <BoundBoxes
+          row="score"
+          name={SCORE_COL.label}
+          bounds={SCORE_BOUNDS}
+          placeholder="score"
+          constraints={constraints}
+          setConstraints={setConstraints}
+          inverted={inverted.has('score')}
+        />
         {RANKED_FAMILIES.map((family) => {
           const rowKey = rowKeys[family]
           const isActive = !byScore && familyOf(sortBy) === family
           const bounds = BOUNDS[family]
-          const edgeKeys = FAMILY_BOUNDS[family]
           // The window or the models cannot answer this metric: its radio, its
           // aggregate and its boxes grey and take no input, the boxes keeping
           // what they hold. A ranking already on it stays checked, and the
@@ -498,14 +542,7 @@ export default function MetricsTable({
                   className={`${CHOICE_ROW} min-w-0 flex-1`}
                   title={inert ? undefined : bounds.note}
                 >
-                  <input
-                    type="radio"
-                    name="sort_metric"
-                    checked={isActive}
-                    disabled={inert}
-                    onChange={() => setSortBy(rowKey)}
-                    className={CHOICE_INPUT}
-                  />
+                  <RankRadio checked={isActive} disabled={inert} onChange={() => setSortBy(rowKey)} />
                   <span className={METRIC_NAME}>{NOUN[family]}</span>
                 </label>
               </div>
@@ -531,34 +568,22 @@ export default function MetricsTable({
                   />
                 </div>
               )}
-              {EDGES.map(([edge, aggregate], i) => (
-                <input
-                  key={edge}
-                  id={`${bounds.id}-${edge}`}
-                  title={inert ? undefined : bounds.note}
-                  type="number"
-                  step={bounds.step}
-                  placeholder={BOX_PLACEHOLDER[family]}
-                  aria-label={`${NOUN[family]} ${aggregate}. ${bounds.hint[i]}`}
-                  aria-invalid={!inert && inverted.has(family) ? true : undefined}
-                  disabled={inert}
-                  value={constraints[edgeKeys[i]] ?? ''}
-                  onChange={(e) =>
-                    setConstraints({
-                      ...constraints,
-                      [edgeKeys[i]]: e.target.value === '' ? null : Number(e.target.value),
-                    })
-                  }
-                  className={`${METRIC_BOX} ${DISABLED}`}
-                />
-              ))}
+              <BoundBoxes
+                row={family}
+                name={NOUN[family]}
+                bounds={bounds}
+                placeholder={BOX_PLACEHOLDER[family]}
+                constraints={constraints}
+                setConstraints={setConstraints}
+                inverted={inverted.has(family)}
+                inert={inert}
+              />
             </Fragment>
           )
         })}
         {/* Under the two box columns, on their outer edges, so the one
             control with no label sits where every bound it clears does.
-            The space over it is the one over the box headings
-            (`METRIC_HEAD_GAP`), so it stands apart from the last bound (TJ,
+            The space over it stands it apart from the last bound (TJ,
             2026-12-15). */}
         <button
           onClick={onClearFilters}

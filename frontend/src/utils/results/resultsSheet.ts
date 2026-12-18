@@ -584,12 +584,14 @@ export const CONTROLS_MAP_PX = 194
  * the tab's 16px either side, and 105px of grip, tabs and foot; 26px more since
  * a phone reads a step larger, its controls with it (record 0459), measured by
  * the browser suite at 390x844, where the tab needed 482px of the 458 it had
- * at 573px. A taller
+ * at 573px; and 75px more for the Elevation row, its headings and the line
+ * under them (record 0470), the tab's 557px measured on an emulated 390px
+ * touch phone, 2026-12-18. A taller
  * phone shows more map over it rather than empty room under the rows; the
  * browser suite fails a sheet this leaves Metrics scrolling in, or one with
  * more than a few pixels to spare.
  */
-export const CONTROLS_FIT_PX = 597
+export const CONTROLS_FIT_PX = 672
 
 /**
  * The Controls sheet's height on a phone whose map is `mapPx` tall and whose

@@ -7,8 +7,8 @@ import { NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import { DEFAULT_LIMIT } from '../utils/urlState'
 import { render } from '../testSupport/render'
 
-// The ranking and the bounds in one table: the direction, the results cap,
-// one row per metric with its radio, its aggregate dropdown and its two
+// The ranking and the bounds in one table: the direction, the results cap and
+// the elevation's bounds, a line, then one row per metric with its radio, its aggregate dropdown and its two
 // boxes, and Clear filters under them. Every control here reports to App and
 // nothing needs an Analyze.
 
@@ -335,6 +335,51 @@ describe('MetricsTable', () => {
 
     it('counts a score bound for Clear filters', () => {
       render(<MetricsTable {...props({ constraints: { ...NO_CONSTRAINTS, minScore: 60 } })} />)
+      expect(clear().disabled).toBe(false)
+    })
+  })
+  // The elevation filters and never ranks (#1095, record 0470), so its row
+  // stands with Rank by and Max results over the line, with no radio.
+  describe("the elevation's row", () => {
+    const box = (aggregate: string) =>
+      screen.getByRole('spinbutton', { name: new RegExp(`^Elevation ${aggregate}\\.`) }) as HTMLInputElement
+
+    it('sets and clears a floor and a ceiling', () => {
+      const setConstraints = vi.fn()
+      const { rerender } = render(<MetricsTable {...props({ setConstraints })} />)
+      expect(box(AGGREGATE.minimum).placeholder).toBe('ft')
+      fireEvent.change(box(AGGREGATE.minimum), { target: { value: '8000' } })
+      expect(setConstraints).toHaveBeenLastCalledWith({ ...NO_CONSTRAINTS, minElevationFt: 8000 })
+      fireEvent.change(box(AGGREGATE.maximum), { target: { value: '12000' } })
+      expect(setConstraints).toHaveBeenLastCalledWith({ ...NO_CONSTRAINTS, maxElevationFt: 12000 })
+      rerender(<MetricsTable {...props({ setConstraints, constraints: { ...NO_CONSTRAINTS, minElevationFt: 8000 } })} />)
+      expect(box(AGGREGATE.minimum).value).toBe('8000')
+      fireEvent.change(box(AGGREGATE.minimum), { target: { value: '' } })
+      expect(setConstraints).toHaveBeenLastCalledWith(NO_CONSTRAINTS)
+    })
+
+    it('says what each box does, and offers no radio', () => {
+      render(<MetricsTable {...props()} />)
+      expect(box(AGGREGATE.minimum).getAttribute('aria-label')).toBe('Elevation Min. The elevation must be at least this.')
+      expect(box(AGGREGATE.maximum).getAttribute('aria-label')).toBe('Elevation Max. The elevation must be at most this.')
+      expect(screen.queryByRole('radio', { name: 'Elevation' })).toBeNull()
+    })
+
+    it('stands over the first metric, under Max results', () => {
+      render(<MetricsTable {...props()} />)
+      const after = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+      expect(after(results(), box(AGGREGATE.minimum))).toBe(true)
+      expect(after(box(AGGREGATE.maximum), screen.getByRole('radio', { name: 'Bluebird score' }))).toBe(true)
+    })
+
+    it('marks a floor above its ceiling invalid', () => {
+      render(<MetricsTable {...props({ constraints: { ...NO_CONSTRAINTS, minElevationFt: 9000, maxElevationFt: 5000 } })} />)
+      expect(box(AGGREGATE.minimum).getAttribute('aria-invalid')).toBe('true')
+      expect(box(AGGREGATE.maximum).getAttribute('aria-invalid')).toBe('true')
+    })
+
+    it('counts for Clear filters', () => {
+      render(<MetricsTable {...props({ constraints: { ...NO_CONSTRAINTS, maxElevationFt: 9000 } })} />)
       expect(clear().disabled).toBe(false)
     })
   })

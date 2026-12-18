@@ -1,6 +1,6 @@
 # 0039. The app sends no elevation band
 
-- Status: Accepted
+- Status: Accepted; amended by [0470](0470-metrics-in-two-areas-with-an-elevation-bound.md) (the panel bounds elevation again, in the browser)
 - Date: 2026-09-14 (git: the merge of #358)
 - Decider: TJ (git: author and merger of #358)
 - Issues and PRs: #341, #358

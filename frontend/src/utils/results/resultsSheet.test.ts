@@ -599,10 +599,12 @@ describe('the Controls sheet', () => {
   // Never taller than its tallest tab needs (record 0454), the home
   // indicator's band on top, so a tall phone shows more map.
   it('stops at the height Metrics needs, and the home indicator\'s band', () => {
-    expect(CONTROLS_FIT_PX).toBe(597)
-    expect(controlsSheetPx(791)).toBe(597)
-    expect(controlsSheetPx(844)).toBe(597)
-    expect(controlsSheetPx(844, 34)).toBe(631)
+    expect(CONTROLS_FIT_PX).toBe(672)
+    expect(controlsSheetPx(866)).toBe(672)
+    expect(controlsSheetPx(915)).toBe(672)
+    expect(controlsSheetPx(932, 34)).toBe(706)
+    // Under 866px of map the share above it binds, and Metrics scrolls.
+    expect(controlsSheetPx(844)).toBe(844 - CONTROLS_MAP_PX)
     expect(controlsSheetPx(740, 34)).toBe(740 - CONTROLS_MAP_PX)
   })
 

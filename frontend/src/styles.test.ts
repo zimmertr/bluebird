@@ -32,6 +32,7 @@ import {
   BUTTON_SECONDARY,
   CHIP,
   CHOICE_INPUT,
+  CHOICE_RADIO,
   CHOICE_ROW,
   DAY,
   CHART_LEGEND,
@@ -46,7 +47,7 @@ import {
   METRICS_GRID,
   METRIC_BOX_INSET,
   METRIC_BOX_W,
-  METRIC_HEAD_GAP,
+  METRIC_RULE,
   ICON_ACTION,
   ICON_DISMISS,
   ICON_FRAMED,
@@ -750,11 +751,26 @@ describe('control panel sizing', () => {
     let total = 0
     for (const source of PANEL_SOURCES) {
       const rows = source.match(/CHOICE_ROW/g) ?? []
-      const boxes = source.match(/CHOICE_INPUT/g) ?? []
+      // The Metrics rows draw their radio themselves (record 0470), so each
+      // of their rows wears the one component that does.
+      const boxes = source.match(source === metricsTableSource ? /<RankRadio|\bCHOICE_RADIO,/g : /CHOICE_INPUT/g) ?? []
       expect(boxes.length).toBe(rows.length)
       total += rows.length
     }
     expect(total).toBeGreaterThan(2)
+  })
+
+  // The ring owes 3:1 on the panel as a control's boundary, and the filled
+  // one 3:1 beside it and for the check on it (1.4.11), in each theme.
+  it('draws the Metrics radio as a ring that fills and wears a check', () => {
+    for (const read of [dark, light]) {
+      expect(ratio(read('panel'), read(token(CHOICE_RADIO.input, 'border')))).toBeGreaterThanOrEqual(3)
+      expect(ratio(read('panel'), read('accent'))).toBeGreaterThanOrEqual(3)
+      expect(ratio(read('accent'), read('on-fill'))).toBeGreaterThanOrEqual(3)
+    }
+    expect(words(CHOICE_RADIO.input)).toEqual(expect.arrayContaining(['appearance-none', 'checked:bg-accent']))
+    expect(words(CHOICE_RADIO.box)).toContain('text-on-fill')
+    expect(words(CHOICE_RADIO.mark)).toEqual(expect.arrayContaining(['invisible', 'peer-checked:visible', 'pointer-events-none']))
   })
 })
 
@@ -1386,7 +1402,7 @@ describe('shared recipes', () => {
   })
 
   // The metric row is the panel's widest, and the label pays for everything
-  // else in it: radio (14px) + label gap (10px) + the grid's three gap-1.5
+  // else in it: radio (16px) + label gap (10px) + the grid's three gap-1.5
   // gaps (18px) + the dropdown + two boxes must leave `Freezing level` its measured width at text-xs, inside the
   // panel's measured 327px of content.
   // The old Ranking row budgeted for "Precipitation" (72px) and shipped
@@ -1410,8 +1426,9 @@ describe('shared recipes', () => {
     const SHARED_BAR_PX = 10
     expect(CONTROLS_SHEET.body).toContain('[scrollbar-gutter:stable]')
     // No chart button stands in the row since record 0461.
+    const radioPx = stepPx(CHOICE_RADIO.box, 'size')
     const labelAt = (contentPx: number, barPx: number, menuPx: number) =>
-      contentPx - barPx - 14 - 10 - 3 * gapPx - menuPx - 2 * boxPx
+      contentPx - barPx - radioPx - 10 - 3 * gapPx - menuPx - 2 * boxPx
 
     expect(labelAt(327, SHARED_BAR_PX, dropdownPx)).toBeGreaterThanOrEqual(FREEZING_LEVEL_PX)
     // A phone's Controls sheet (#586): at 360x780 with touch emulated and a
@@ -1467,17 +1484,16 @@ describe('shared recipes', () => {
     expect(insetPx).toBeLessThan(8)
   })
 
-  // The section's one deliberate break: space above the box headings, telling
-  // the two controls that order the list from the table of bounds below. It is
-  // padding on EVERY cell of that row, because the columns are grid tracks and
-  // a margin on one item would shift that item alone. Named in styles.ts
-  // because it is the only vertical space in the grid that `gap-y` does not
-  // set.
-  it('spaces the Metrics headings off the controls above them', () => {
-    expect(METRIC_HEAD_GAP).toMatch(/^pt-[\d.]+$/)
-    // The same space stands over Clear filters, which ends the table.
-    const step = METRIC_HEAD_GAP.match(/[\d.]+$/)![0]
-    expect(metricsTableSource).toContain(`col-span-2 col-start-3 mt-${step}\``)
+  // The line between the Metrics grid's two areas (#1095, record 0470). One
+  // item across every track, so no column shifts, and pulled out over the
+  // section's own insets so it crosses the panel. It stands 12px from the rows
+  // either side: its margin and the grid's 6px gap.
+  it('draws one line between the Metrics areas, across the panel', () => {
+    expect(words(METRIC_RULE)).toEqual(expect.arrayContaining(['col-span-4', 'border-t', SURFACE_DIVIDER]))
+    expect(stepPx(METRIC_RULE, '-mx')).toBe(stepPx(CARD_SECTION.bleed, '-mx'))
+    const gapY = Number(METRICS_GRID.match(/--metric-gap,([\d.]+)rem/)![1]) * 16
+    expect(stepPx(METRIC_RULE, 'my') + gapY).toBe(12)
+    expect(metricsTableSource.match(/METRIC_RULE\}/g)).toHaveLength(1)
   })
 
   // A numeric field is a field with the spinner arrows taken off, not a second
@@ -5298,7 +5314,7 @@ describe('the panel frame', () => {
   // grid's row gap, is a 32px pitch on a fine pointer. A phone's 24px label
   // reaches the same pitch by the grid's gap (`tap targets`, above).
   it('sets the metric rows 32px apart on a fine pointer', () => {
-    const LABEL_PX = 16 // text-xs line box; the 14px radio sits inside it
+    const LABEL_PX = 16 // text-xs line box; the 16px radio fills it
     const BOX_PX = 22 // FIELD_NUMERIC at py-0.5, measured 2026-10-13
     const margin = Number(METRIC_LABEL_PITCH.match(/(?:^|\s)my-\[(\d+)px\]/)![1])
     const gapY = Number(METRICS_GRID.match(/--metric-gap,([\d.]+)rem/)![1]) * 16
