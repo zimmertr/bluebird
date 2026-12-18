@@ -3314,8 +3314,8 @@ export const RESULTS_PANE = {
  * The chart-only legend: one chip per charted line, under the plot in Chart
  * alone. At a desk it is a results pane of its own between the chart's and
  * the table's, held to the foot like the table, so Chart to Both shuts it
- * while the table opens (#795), measured, so a press slides the results to
- * the chart's own height with this under it (record 0464). On a phone
+ * while the table opens (#795), measured, and comes out of the height
+ * Chart alone stands at, which opens with room for its tallest (record 0464). On a phone
  * it stands in the chart's box, where panes change at once.
  *
  * Two rows of 26px chips and the 6px gap between them, 58px, then it
@@ -3325,6 +3325,13 @@ export const CHART_LEGEND = {
   strip: 'flex-shrink-0 border-t border-frame bg-page/50 px-3 py-1.5',
   chips: `${SCROLL_BARS} flex max-h-[58px] flex-wrap gap-1.5 overflow-y-auto`,
 } as const
+
+/**
+ * The tallest that strip stands, in pixels, for script: a desk's Table and
+ * Chart alone open at a panel's height plus this (record 0464).
+ * `styles.test.ts` adds it up from the classes above.
+ */
+export const CHART_LEGEND_MAX_PX = 71
 
 /**
  * What holds one size while a desk's layout moves (#714; record 0202,

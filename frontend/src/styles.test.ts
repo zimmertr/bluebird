@@ -35,6 +35,7 @@ import {
   CHOICE_ROW,
   DAY,
   CHART_LEGEND,
+  CHART_LEGEND_MAX_PX,
   CHART_METRIC_W,
   CONTROL_W,
   FIELD,
@@ -5353,7 +5354,7 @@ describe('the panel frame', () => {
     const padPx = Number(strip.find((t) => /^py-/.test(t))!.slice(3)) * 4
     expect(strip).toContain('border-t')
     const tallestPx = maxPx + 2 * padPx + 1
-    expect(tallestPx).toBe(71)
+    expect(tallestPx).toBe(CHART_LEGEND_MAX_PX)
     expect(tallestPx).toBeLessThanOrEqual(PANEL_FLOOR_PX)
   })
 

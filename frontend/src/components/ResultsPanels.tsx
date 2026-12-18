@@ -232,8 +232,8 @@ export default function ResultsPanels({
   //
   // At a desk it is a pane of its own under the chart, held to the foot the
   // way the table is (#795): Chart to Both shuts it while the table opens, at
-  // the panes' speed, and Chart's height is the chart's own with this under it
-  // (record 0464). In the chart's box it would take its height from the plot, and
+  // the panes' speed, and it comes out of the height Chart stands at (record
+  // 0464). In the chart's box it would take its height from the plot, and
   // every press that brought it or took it away would redraw the chart once
   // the move had ended.
   const legendStrip =

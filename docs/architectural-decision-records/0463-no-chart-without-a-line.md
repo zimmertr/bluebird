@@ -23,7 +23,7 @@ The results are docked under the map at a desk, so the chart's height comes out 
 
 ## Evidence
 
-At the opening heights Both stands a 220px chart and its 8px grip over a 220px table (`DEFAULT_PANEL_HEIGHT`, `DOCKED_GRIP_PX`, read 2026-12-18), so the hold gives the map and the controls card 228px back on a window tall enough for both.
+At the opening heights Both stands a 220px chart and its 8px grip over a 220px table (`DEFAULT_PANEL_HEIGHT`, `DOCKED_GRIP_PX`, read 2026-12-18), 448px in all. The table alone opens at 291px (record [0464](0464-each-desk-view-has-its-own-height.md)), so the hold gives the map and the controls card 157px back on a window tall enough for both.
 
 The press was a ref before this change. Pressing the mode the hold was keeping back changed no state, so on a phone with Both saved and one chart the press drew nothing.
 

@@ -27,7 +27,7 @@ import {
   sheetTopRelease,
 } from '../utils/results/resultsSheet'
 import { type ResultsMode, writeViewPrefs } from '../utils/viewPrefs'
-import { PANEL_MS } from '../styles'
+import { CHART_LEGEND_MAX_PX, PANEL_MS } from '../styles'
 
 // Opening heights for the two docked panels, and where a double-click on a
 // resizer puts them back. A drag is easy to overshoot and there was no way
@@ -35,6 +35,10 @@ import { PANEL_MS } from '../styles'
 // measured in `utils/results/resultsSheet.ts` against the docked map floor.
 const DEFAULT_CHART_HEIGHT = DEFAULT_PANEL_HEIGHT
 const DEFAULT_TABLE_HEIGHT = DEFAULT_PANEL_HEIGHT
+// What a desk's Table and Chart alone each open at (record 0464): one height,
+// so a press between them moves nothing, and the chart's own with room for
+// its legend at its tallest, so it is never drawn shorter than in Both.
+export const ALONE_HEIGHT_PX = DEFAULT_PANEL_HEIGHT + CHART_LEGEND_MAX_PX
 // The least room a desk's results stand in from the tutorial's Results card
 // through Pinned hours (#850): two resting panels' height. The chart takes
 // it less its legend, so four panels in 1 over 3 stand well over their 72px
@@ -202,9 +206,10 @@ export function useResultsLayout({
   // At a desk the table and the chart alone each have a height of their own
   // (record 0464), and the two above are then their shares of Both: pressing
   // Both grows the results, and pressing Table or Chart puts them back where
-  // that view was left. A phone has one height for each panel.
-  const [tableAlonePx, setTableAlonePx] = useState(DEFAULT_TABLE_HEIGHT)
-  const [chartAlonePx, setChartAlonePx] = useState(DEFAULT_CHART_HEIGHT)
+  // that view was left. Chart's counts its legend, so the results hold still
+  // when the legend's lines change. A phone has one height for each panel.
+  const [tableAlonePx, setTableAlonePx] = useState(ALONE_HEIGHT_PX)
+  const [chartAlonePx, setChartAlonePx] = useState(ALONE_HEIGHT_PX)
   const [chartHeight, setChartHeight] = useState(DEFAULT_CHART_HEIGHT)
   // Which views the results area shows: chart-only, table-only, or both. A
   // press is always honored literally — a mode with nothing to draw yet shows
@@ -380,8 +385,8 @@ export function useResultsLayout({
   const legendRef = useRef<HTMLDivElement>(null)
   // Where a press's slide set off from at a desk (record 0464), held while its
   // panes move. The results' height is worked out from it on every render
-  // (`roomHoldPx`), so Chart's legend, measured a render after the press,
-  // moves where the slide ends rather than being left out of it. Null at
+  // (`roomHoldPx`), so anything that changes the room under it moves where
+  // the slide ends rather than being left out of it. Null at
   // rest, when the panes decide the height, and while the chevron moves them.
   const [slide, setSlide] = useState<{ px: number; room: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -521,10 +526,9 @@ export function useResultsLayout({
   const chartLifted = !isDesktop && resultsMode === 'chart' && !chartDragged
   // The tutorial's Chart step holds it there whatever the reader did before.
   const heldFull = !isDesktop && (fullOverride || chartLifted)
-  // At a desk Chart's legend is a pane of its own under the chart (#795),
-  // inside the room the chart was handed (#850): the panel budget leaves it
-  // out, so the map keeps its floor, and a press's room leaves it out of the
-  // chart, so the results keep their height.
+  // At a desk Chart's legend is a pane of its own under the chart (#795): the
+  // panel budget leaves it out, so the map keeps its floor, and Chart's own
+  // height counts it, so it comes out of the chart (record 0464).
   const deskChart = isDesktop && resultsMode === 'chart'
   const legendPx = deskChart && chartShowing ? legendMeasuredPx ?? 0 : 0
   // The floor the sheet rests on before any drag, which is the one a double
@@ -554,8 +558,8 @@ export function useResultsLayout({
   }
   // What each panel asks for: its own height alone at a desk, or its share of
   // Both, and what a grip writes it back to.
-  const chartWantPx = deskChart ? chartAlonePx : chartHeight
-  const setChartOwnHeight = deskChart ? setChartAlonePx : setChartHeight
+  const chartWantPx = deskChart ? chartAlonePx - legendPx : chartHeight
+  const setChartOwnHeight = (px: number) => (deskChart ? setChartAlonePx(px + legendPx) : setChartHeight(px))
   const deskTable = isDesktop && resultsMode === 'table'
   const tableWantPx = deskTable ? tableAlonePx : tableHeight
   const setTableOwnHeight = deskTable ? setTableAlonePx : setTableHeight
@@ -879,7 +883,8 @@ export function useResultsLayout({
         setFullScreen(false)
         return
       }
-      setChartOwnHeight(DEFAULT_CHART_HEIGHT)
+      if (deskChart) setChartAlonePx(ALONE_HEIGHT_PX)
+      else setChartHeight(DEFAULT_CHART_HEIGHT)
       // "Put it back" includes the resting height a phone
       // sheet opens at, which a drag had handed over, and a phone's Chart
       // rests at its full stop.
@@ -926,8 +931,9 @@ export function useResultsLayout({
     if (!shown || !shown.desk || shown.collapsed || byPx <= 0) return
     if (shown.mode === 'table' || shown.held) return
     setHeightsChosen(true)
-    const setHeight = shown.mode === 'chart' ? setChartAlonePx : setChartHeight
-    setHeight(Math.max(shown.chart, clampPanelHeight(shown.chart, byPx, shown.chartReserved, window.innerHeight)))
+    const px = Math.max(shown.chart, clampPanelHeight(shown.chart, byPx, shown.chartReserved, window.innerHeight))
+    if (shown.mode === 'chart') setChartAlonePx(px + shown.legend)
+    else setChartHeight(px)
   }, [])
   // In Both mode this grip is the chart│table divider and preserves the pair's
   // sum; alone, there is no chart to trade with, so it resizes the table
@@ -948,7 +954,7 @@ export function useResultsLayout({
         )
         return
       }
-      setTableOwnHeight(DEFAULT_TABLE_HEIGHT)
+      setTableOwnHeight(deskTable ? ALONE_HEIGHT_PX : DEFAULT_TABLE_HEIGHT)
       setHeightsChosen(false)
       setFullScreen(false)
     },

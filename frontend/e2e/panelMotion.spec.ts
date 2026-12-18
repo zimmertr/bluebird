@@ -240,8 +240,8 @@ test('a press on Both and back slides the results one way, with the map on them'
   const opening = await paneFramesAfter(page, 'Show both chart and table', 900)
   slides(opening, -1)
   expect(partOpen(opening, 'chartFrame')).toBeGreaterThan(0)
-  // The chart and its grip.
-  expect(before - (await mapBottom())).toBeCloseTo(228, 0)
+  // Both's two panels and divider, 448px, less Table's 291.
+  expect(before - (await mapBottom())).toBeCloseTo(157, 0)
 
   const closing = await paneFramesAfter(page, 'Show table only', 900)
   slides(closing, 1)
@@ -378,15 +378,16 @@ test('an opening pane\'s chart is mounted and drawn at its end size in every mov
   for (const f of opening) expect(f.table).toBe(true)
 })
 
-// Chart alone is the chart Both draws, at its own height, with its legend
-// under it, so a press between the two draws no line again: the legend opens
-// as the table's frame shuts, and shuts as it opens.
-test('Chart stands at its own height with its legend, and Both and Table come back to theirs', async ({ page }) => {
+// Chart alone stands at the height Table alone does, its legend counted, so a
+// press between those two moves nothing (TJ, 2026-12-18; record 0464). The
+// legend opens as the table's frame shuts, and shuts as it opens.
+test('Chart and Table stand at one height, and Both comes back to its own', async ({ page }) => {
   await analyzedAt(page, 'Show both chart and table')
   const top = await page.locator('[data-tour="results"]').evaluate((el) => el.getBoundingClientRect().top)
   const size = await page
     .locator('[data-tour="results"] .recharts-surface')
     .evaluate((el) => `${el.getAttribute('width')}x${el.getAttribute('height')}`)
+  const heightOf = (drawn: string | null) => Number(drawn!.split('x')[1])
   const end = <T,>(frames: T[]) => frames[frames.length - 1]
 
   const toChart = await paneFramesAfter(page, 'Show chart only', 900)
@@ -394,11 +395,11 @@ test('Chart stands at its own height with its legend, and Both and Table come ba
   expect(partOpen(toChart, 'legendFrame')).toBeGreaterThan(0)
   expect(partOpen(toChart, 'tableFrame')).toBeGreaterThan(0)
   expect(end(toChart).tableFrame).toBe(0)
-  for (const f of toChart) expect(f.chartSize).toBe(size)
-  // Shorter by the table and the divider, less the legend.
-  const legend = end(toChart).legendFrame
-  expect(legend).toBeGreaterThan(0)
-  expect(end(toChart).resultsTop - top).toBeCloseTo(228 - legend, 0)
+  expect(end(toChart).legendFrame).toBeGreaterThan(0)
+  expect(end(toChart).resultsTop - top).toBeCloseTo(157, 0)
+  // Never shorter than Both draws it: a one-line legend leaves it more.
+  const chartSize = end(toChart).chartSize
+  expect(heightOf(chartSize)).toBeGreaterThanOrEqual(heightOf(size))
 
   const toBoth = await paneFramesAfter(page, 'Show both chart and table', 900)
   slides(toBoth, -1)
@@ -413,6 +414,6 @@ test('Chart stands at its own height with its legend, and Both and Table come ba
   await expect(shutChart(page)).toHaveCount(1)
   const tableToChart = await paneFramesAfter(page, 'Show chart only', 900)
   expect(partOpen(tableToChart, 'legendFrame')).toBeGreaterThan(0)
-  expect(end(tableToChart).resultsTop).toBeCloseTo(end(toChart).resultsTop, 0)
-  expect(end(tableToChart).chartSize).toBe(size)
+  for (const f of tableToChart) expect(Math.abs(f.resultsTop - end(toTable).resultsTop)).toBeLessThan(1)
+  expect(end(tableToChart).chartSize).toBe(chartSize)
 })

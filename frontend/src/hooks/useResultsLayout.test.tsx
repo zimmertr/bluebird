@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
+import { ALONE_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
 import { readViewPrefs } from '../utils/viewPrefs'
 import {
   RESULTS_BAR_PX,
@@ -9,6 +9,7 @@ import {
   fullScreenMapFloorPx,
 } from '../utils/results/resultsSheet'
 import { SHEET_SNAP_PX } from '../utils/sheetDrag'
+import { CHART_LEGEND_MAX_PX } from '../styles'
 
 // jsdom has no media queries, so the one the Both widening asks is answered
 // here: a desktop width unless a test says otherwise.
@@ -563,9 +564,9 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
       rerender({ ...desk, restView: null, tallResults: true })
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
-      // Chart's own height, its legend under it (record 0464).
+      // Chart's own height, its legend counted (record 0464).
       rerender({ ...desk, restView: null, tallResults: false })
-      expect(result.current.chartPanelPx).toBe(220)
+      expect(result.current.chartPanelPx).toBe(ALONE_HEIGHT_PX - 40)
       expect(readViewPrefs().modeChosen).toBeNull()
     })
   })
@@ -618,11 +619,11 @@ describe('useResultsLayout', () => {
     rerender({ ...desk, restView: 'table' })
     expect(result.current.resultsMode).toBe('table')
     // The table at its own height, and then the chart.
-    expect(result.current.tablePanelPx).toBe(220)
+    expect(result.current.tablePanelPx).toBe(ALONE_HEIGHT_PX)
     expect(readViewPrefs().modeChosen).toBe('both')
     rerender({ ...desk, restView: 'chart' })
     expect(result.current.resultsMode).toBe('chart')
-    expect(result.current.chartPanelPx).toBe(220)
+    expect(result.current.chartPanelPx).toBe(ALONE_HEIGHT_PX)
     expect(readViewPrefs().modeChosen).toBe('both')
     rerender({ ...desk, restView: null })
     expect(result.current.resultsMode).toBe('chart')
@@ -761,7 +762,7 @@ describe('useResultsLayout', () => {
   // than the table, so the map column keeps the chart's height for the card.
   it('leaves a desk the chart height while the hold stands', () => {
     const { result } = renderHook(() => useResultsLayout({ ...DESKTOP, modeChosen: 'both' }))
-    expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([0, 220])
+    expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([0, ALONE_HEIGHT_PX])
   })
 
   // A press is the reader answering the hold, and a segment that ignores one
@@ -977,9 +978,9 @@ describe('useResultsLayout', () => {
       const { result } = renderHook(() => useResultsLayout(desk))
       expect(heights(result)).toEqual([220, 220])
       press(result, 'table')
-      expect(heights(result)).toEqual([0, 220])
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
       press(result, 'chart')
-      expect(heights(result)).toEqual([220, 0])
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX, 0])
       press(result, 'both')
       expect(heights(result)).toEqual([220, 220])
     })
@@ -990,29 +991,56 @@ describe('useResultsLayout', () => {
       drag(result, 'tableGrip', 40)
       expect(heights(result)).toEqual([180, 260])
       press(result, 'table')
-      expect(heights(result)).toEqual([0, 220])
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
       drag(result, 'tableGrip', 100)
       press(result, 'chart')
-      expect(heights(result)).toEqual([220, 0])
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX, 0])
       drag(result, 'chartGrip', 60)
       press(result, 'both')
       expect(heights(result)).toEqual([180, 260])
       press(result, 'table')
-      expect(heights(result)).toEqual([0, 320])
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX + 100])
       press(result, 'chart')
-      expect(heights(result)).toEqual([280, 0])
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX + 60, 0])
       // A double press puts back the view it is on.
       act(() => result.current.chartGrip.onReset())
-      expect(heights(result)).toEqual([220, 0])
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX, 0])
       press(result, 'both')
       expect(heights(result)).toEqual([180, 260])
+    })
+
+    // One height for the two, so a press between them moves nothing, and the
+    // chart is never drawn shorter than Both draws it, whatever its legend.
+    it.each([[0], [39], [CHART_LEGEND_MAX_PX]])('opens Table and Chart at one height with a legend of %ipx', (legendPx) => {
+      const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
+        initialProps: desk,
+      })
+      press(result, 'table')
+      const tablePx = result.current.tablePanelPx
+      press(result, 'chart')
+      const strip = document.createElement('div')
+      strip.getBoundingClientRect = () => ({ height: legendPx }) as DOMRect
+      act(() => {
+        result.current.legendRef.current = strip
+      })
+      rerender(desk)
+      expect(result.current.chartPanelPx + legendPx).toBe(tablePx)
+      expect(result.current.chartPanelPx).toBeGreaterThanOrEqual(220)
+      // A drag moves the chart by the drag, the legend still counted.
+      const before = result.current.chartPanelPx
+      drag(result, 'chartGrip', 50)
+      expect(result.current.chartPanelPx).toBe(before + 50)
+      act(() => result.current.raiseChart(10))
+      expect(result.current.chartPanelPx).toBe(before + 60)
+      act(() => result.current.chartGrip.onReset())
+      expect(result.current.chartPanelPx).toBe(before)
     })
 
     it("raises the chart of the view on screen alone", () => {
       const { result } = renderHook(() => useResultsLayout(desk))
       press(result, 'chart')
       act(() => result.current.raiseChart(60))
-      expect(heights(result)).toEqual([280, 0])
+      expect(heights(result)).toEqual([ALONE_HEIGHT_PX + 60, 0])
       press(result, 'both')
       expect(heights(result)).toEqual([220, 220])
     })
@@ -1023,11 +1051,11 @@ describe('useResultsLayout', () => {
       const { result } = renderHook(() =>
         useResultsLayout({ ...DESKTOP, response: {}, oneHour: true, analysisSeq: 1 }),
       )
-      expect(heights(result)).toEqual([0, 220])
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
       press(result, 'both')
       expect(heights(result)).toEqual([220, 220])
       press(result, 'table')
-      expect(heights(result)).toEqual([0, 220])
+      expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
     })
 
     it('moves the results to the height a press leaves them at, and only for a press', () => {
@@ -1048,19 +1076,19 @@ describe('useResultsLayout', () => {
         act(() => {
           result.current.sheetRef.current = sheet
         })
-        // Chart's own height is the table's 228px shorter, which the results
+        // Chart's own height is shorter than Both's 448, which the results
         // slide to from where they stood.
         act(() => result.current.chooseResultsMode('chart'))
         expect(sheet.style.height).toBe('492px')
-        expect(result.current.roomHoldPx).toBe(492 - 228)
-        // Its legend, measured after, moves where the slide ends.
+        expect(result.current.roomHoldPx).toBe(492 - 448 + ALONE_HEIGHT_PX)
+        // Its legend, measured after, comes out of the chart and moves nothing.
         const strip = document.createElement('div')
         strip.getBoundingClientRect = () => ({ height: 40 }) as DOMRect
         act(() => {
           result.current.legendRef.current = strip
         })
         rerender({ ...DESKTOP, response: {}, analysisSeq: 1 })
-        expect(result.current.roomHoldPx).toBe(492 - 228 + 40)
+        expect(result.current.roomHoldPx).toBe(492 - 448 + ALONE_HEIGHT_PX)
         act(() => vi.advanceTimersByTime(ROOM_HOLD_MS))
         expect(result.current.roomHoldPx).toBeNull()
         act(() => result.current.chooseResultsMode('both'))
@@ -1078,7 +1106,7 @@ describe('useResultsLayout', () => {
       act(() => result.current.toggleCollapsed())
       act(() => result.current.chooseResultsMode('table'))
       act(() => result.current.toggleCollapsed())
-      expect(result.current.tablePanelPx).toBe(220)
+      expect(result.current.tablePanelPx).toBe(ALONE_HEIGHT_PX)
     })
 
     it('leaves a phone to size its own panes', () => {
