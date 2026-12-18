@@ -194,7 +194,7 @@ export function levelForWindow(
  * because zones end at different ones and each card gives its own.
  */
 export const RATING_ENDS_MARK = '‡'
-export const RATING_ENDS_NOTE = `${RATING_ENDS_MARK} This avalanche rating ends before your forecast window does.`
+export const RATING_ENDS_NOTE = `${RATING_ENDS_MARK} Avalanche ratings are based on current data, not your forecast window.`
 
 /**
  * Whether a level wears the app's warning mark, in the table and on a card
