@@ -2,8 +2,8 @@
 
 Everything the web app does, it does through this API. There are no accounts and
 no authentication. Discovery, geocoding, the limits endpoint, the build
-endpoint, and the three cached map overlays are open to anyone. `/api/smoke`
-takes nothing but the request; `/api/wildfires` takes a bounding box, and
+endpoint, and the cached map overlays are open to anyone. `/api/smoke` and
+`/api/avalanche` take nothing but the request; `/api/wildfires` takes a bounding box, and
 `/api/closures` takes a bounding box and the kind of closure.
 
 Forecasts are the exception. On `bluebirdforecast.com` the two analyze routes
@@ -269,6 +269,7 @@ meant to prevent.
 | `GET /api/wildfires` | Active US wildfire perimeters in a bounding box, cached from NIFC. |
 | `GET /api/fire-activity` | Satellite fire detections from the last 48 hours in a bounding box, worldwide, cached from NASA FIRMS. |
 | `GET /api/smoke` | Smoke plumes over North America, cached from NOAA's Hazard Mapping System. |
+| `GET /api/avalanche` | Avalanche danger ratings by forecast zone, cached from avalanche.org. |
 | `GET /api/closures` | Forest Service closure orders in a bounding box: closed areas in Regions 3, 4 and 6, or closed trails, roads and sites in Region 6 (Oregon and Washington). |
 | `GET /api/landmarks` | Named trailheads and crags in a bounding box, from the deployment's own copy of OpenStreetMap. |
 | `POST /api/snow-depth` | Snow depth over a window at a list of coordinates, from the deployment's own year of NOHRSC analyses. |
@@ -547,6 +548,48 @@ deployment (per instance without its database), refreshed on a timer, served
 hours, and a `503` when no fetch has completed yet or the copy is older than
 that. Coverage is North America, so an empty result elsewhere means
 "not covered", not "clear air". See [DATA.md](DATA.md#smoke).
+
+### Avalanche danger
+
+`GET /api/avalanche` returns every avalanche forecast zone in the United States
+with its current danger rating. **It is not safety advice.** Anyone you show a
+rating to should be sent to the full forecast, which is why every zone carries
+its `url`. The endpoint takes no parameters:
+
+```bash
+curl -s https://bluebirdforecast.com/api/avalanche
+```
+
+```json
+{
+  "type": "FeatureCollection",
+  "fetched_at": 1797616800000,
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "zone": "Stevens Pass",
+        "center": "Northwest Avalanche Center",
+        "danger_level": 3,
+        "valid_from": 1797616800000,
+        "valid_until": 1797703200000,
+        "url": "https://nwac.us/avalanche-forecast/#/stevens-pass"
+      },
+      "geometry": { "type": "MultiPolygon", "coordinates": [[[[-121.3, 47.9], "..."]]] }
+    }
+  ]
+}
+```
+
+`danger_level` runs from `1` to `5`: Low, Moderate, Considerable, High and
+Extreme. It is `null` where the center gives no rating, where the zone is out of
+season, and where the rating carries no end. **Never show a `null` as Low.**
+
+`valid_from` and `valid_until` are epoch milliseconds. Take a rating down at its
+`valid_until`: this endpoint serves the copy it holds and does not edit it as
+time passes, so a rating can end between two refreshes. `fetched_at` is when
+Bluebird Forecast last asked avalanche.org. The caching contract is the one
+perimeters and plumes share, above. See [DATA.md](DATA.md#avalanche-danger).
 
 The rain-radar and snow-depth overlays have no endpoint here and never will:
 those images go from [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/ogc/)
@@ -1436,7 +1479,7 @@ the outcome, so a retry loop will spin forever.
 | `upstream_rate_limited` | `429` | `true` | Open-Meteo rate-limited the quota the analysis was spending mid-analysis: the deployment's, or your key's on a keyed request. |
 | `upstream_unavailable` | `502` | `true` | An upstream failed or could not be reached. |
 | `busy` | `503` | `true` | An in-flight upstream budget stayed saturated, so the request was shed. |
-| `snapshot_unavailable` | `503` | `true` | No fetch of the wildfire, fire activity, smoke or closure snapshot has completed yet, or every refresh has failed for more than 24 hours since the last good one, so there is nothing to serve; or, from `GET /api/landmarks`, the instance has no copy of OpenStreetMap: no database, or a first fill not finished. |
+| `snapshot_unavailable` | `503` | `true` | No fetch of the wildfire, fire activity, smoke, avalanche or closure snapshot has completed yet, or every refresh has failed for more than 24 hours since the last good one, so there is nothing to serve; or, from `GET /api/landmarks`, the instance has no copy of OpenStreetMap: no database, or a first fill not finished. |
 | `internal` | `500` | `true` | An unexpected failure in the server: an exception no route turned into one of the codes above, or one that ended an SSE analysis, where it arrives on the `error` event. |
 
 Pydantic's `422` is the one exception, and deliberately: its `detail` is a list

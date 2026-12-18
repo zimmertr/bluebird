@@ -14,6 +14,7 @@
 | [NIFC WFIGS](https://data-nifc.opendata.arcgis.com) | Active wildfire perimeters, United States only | Free (quota shared across all consumers) | None |
 | [NASA FIRMS](https://earthdata.nasa.gov/firms) | Satellite fire detections from VIIRS and MODIS, worldwide, the last 48 hours | Free (public files, no quota) | None |
 | [NOAA HMS](https://www.ospo.noaa.gov/Products/land/hms.html) | Analyst-traced smoke plumes, North America | Free (public-domain files, no quota) | None |
+| [avalanche.org](https://avalanche.org) | Avalanche danger ratings by forecast zone, from the avalanche centers of the United States | Free (keyless; documented by the National Avalanche Center) | None |
 | [US Forest Service](https://www.fs.usda.gov/) | Closure orders: closed areas in Regions 3, 4 and 6 (Arizona, New Mexico, Nevada, Utah, southern Idaho, western Wyoming, Oregon and Washington), and closed trails, roads and sites in Region 6 alone | Free (public domain; quota shared across all consumers) | None |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/ogc/) | NEXRAD radar mosaic tiles, continental United States | Free | None |
 | [NOAA NOHRSC](https://www.nohrsc.noaa.gov/nsa/) | Snow depth from the National Snow Analysis, coterminous United States | Free | None |
@@ -1101,7 +1102,7 @@ a ten-mile proximity question correctly, so withholding it would trade a good
 answer for no answer. **That tolerance ends at 24 hours.** A copy older than a
 day is a picture of a different day, so past it the server answers as it does
 before its first fetch: the overlay draws nothing and the fire check reports
-itself unavailable. The same limit applies to smoke and closures below
+itself unavailable. The same limit applies to smoke, avalanche danger and closures below
 ([record 0077](architectural-decision-records/0077-snapshot-max-stale-24h.md)). The overlay does not
 show the copy's age before that point.
 
@@ -1227,6 +1228,47 @@ covered" rather than "clear air", which is why the Smoke row in the Layers menu
 grays over a view wholly outside that domain (`SMOKE_EXTENT` in
 `frontend/src/utils/smoke.ts`, drawn wide on purpose: the edge of an
 analyst's product is where the analysts stop looking).
+
+## Avalanche danger
+
+The optional avalanche danger layer, and the column it adds to the results
+table, come from **avalanche.org**, which gathers the daily forecasts of the
+avalanche centers of the United States. **It is not safety advice, and Bluebird
+Forecast is not a tool for deciding whether a slope is safe.** Read the full
+forecast from your local avalanche center at
+[avalanche.org](https://avalanche.org) before every trip. The app makes you
+agree to that before it shows a single rating.
+
+**A rating is for a zone, not a slope.** A zone can be a whole range. The center
+rates it as a whole, and the aspects and elevations that make a slope dangerous
+are in the forecast's text, which this layer does not carry. Every rating links
+to it.
+
+**A rating is the highest the center gives the zone that day.** Most centers
+rate the alpine, the treeline and the ground below it apart. avalanche.org's map
+carries one number a zone, and so does this one.
+
+**A rating ends.** Most hold for about a day. Past the end the center gives, the
+map, the cards and the table all show the zone as unrated, until the server has
+the next forecast. A row in the table is rated only where the rating covers some
+of your forecast window, so a trip a week out reads `N/A`.
+
+**No rating is not Low.** Centers stop rating out of season, and some publish
+information with no rating at all. Those zones are grey on the map, say
+**No rating** on a card and `N/A` in the table. So does a zone whose center gave
+no end to its rating, since nothing would say when to take it down.
+
+Bluebird Forecast's server fetches every zone in one request and keeps the copy
+for every reader, so it can be up to half an hour behind a forecast that was
+just published. A copy is served through a failed refresh for up to 24 hours,
+like the perimeters, and a rating inside it still ends when its center said.
+
+Coverage is the United States, and only where a center forecasts: the mountain
+west, Alaska and parts of New England. The row in the Layers menu grays over a
+view wholly outside it (`AVALANCHE_EXTENTS` in
+`frontend/src/utils/avalanche.ts`). Canada's forecasts are Avalanche Canada's,
+and are not here. Record:
+[0468](architectural-decision-records/0468-avalanche-danger-behind-an-agreement.md)
 
 ## Closures
 

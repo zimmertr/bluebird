@@ -446,7 +446,7 @@ export function avalancheZone(over: Partial<AvalancheProps> = {}): AvalancheProp
     danger_level: 3,
     valid_from: Date.UTC(2026, 11, 18, 18),
     valid_until: Date.UTC(2026, 11, 19, 18),
-    url: 'https://nwac.us/avalanche-forecast/#/stevens-pass',
+    url: 'https://avalanche.org/avalanche-forecast/#/stevens-pass',
     ...over,
   }
 }

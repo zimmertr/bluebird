@@ -297,7 +297,7 @@ describe('the Avalanche danger cell', () => {
       name: '⚠️ Considerable. Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass. Opens in a new tab.',
     })
     expect(link.textContent).toBe('⚠️ Considerable')
-    expect(link.getAttribute('href')).toBe('https://nwac.us/avalanche-forecast/#/stevens-pass')
+    expect(link.getAttribute('href')).toBe('https://avalanche.org/avalanche-forecast/#/stevens-pass')
     expect(link.getAttribute('target')).toBe('_blank')
   })
 

@@ -200,7 +200,7 @@ The storm in the thirteenth row would lose 70 to cloud, 64 to wind, 15 to cold a
 The score reads the weather and the air. It knows nothing about the ground:
 
 - **Snow on the Ground** - a route under six feet of snow scores the same as a dry one. The Snow depth column and the map's snow layer are where that lives.
-- **Avalanche Danger** - not in it, and not in the app. Read your avalanche center's forecast.
+- **Avalanche Danger** - not in it. The map's Avalanche danger layer shows your avalanche center's rating, and no rating moves a score. Read the full forecast from your center at [avalanche.org](https://avalanche.org).
 - **Trail Conditions** - mud, blowdown, a washed-out bridge and a road that is not yet open are in no forecast.
 - **Closures and Fires** - a closed area or a fire nearby does not lower a score. The Closure and Wildfire columns and their map layers flag them.
 

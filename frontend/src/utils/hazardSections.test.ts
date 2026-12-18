@@ -390,7 +390,7 @@ describe('avalancheSectionAt', () => {
   it('links the level and the center to the zone\'s forecast, and the source to avalanche.org', () => {
     const section = avalancheSectionAt(zones(), HERE, FROM)!
     expect(section.link).toEqual({
-      href: 'https://nwac.us/avalanche-forecast/#/stevens-pass',
+      href: 'https://avalanche.org/avalanche-forecast/#/stevens-pass',
       label: 'Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass',
     })
     expect(section.source).toContain('href="https://avalanche.org"')

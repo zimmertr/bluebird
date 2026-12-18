@@ -371,6 +371,7 @@ export const STYLES = [
     ignores: [
       ...TESTS,
       'src/components/AnalysisOverlay.tsx',
+      'src/components/AvalancheNotice.tsx',
       'src/components/ContactBody.tsx',
       'src/components/DataSourceList.tsx',
       'src/components/ErrorBoundary.tsx',

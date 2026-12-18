@@ -62,7 +62,7 @@ Click anywhere else on the map for a card about that spot. Where a menu, the sea
 
 A result's card has a **Bluebird score** section over its forecast. Folded, its heading carries the score, `Bluebird score: 46`, the way a folded section of the controls card says what it is set to. Open, the score stands in the section, and under it is a line for each thing that can take points from it: **Visibility** (whether the destination stands clear of the cloud), **Wind**, **Temperature**, **Precipitation** and **AQI**, each with a bar and what it left of 100, such as `72` for a factor that cost 28 points. A full bar cost nothing, so the shortest bar is what cost the destination the most. The (i) beside the score says what the score does not read: avalanche danger, snow on the ground and trail conditions. `N/A` means the forecast had nothing to say about that one, and it cost nothing.
 
-Under its band, every card on the map is a stack of sections: a marker's, a neutral dot's, a label's and a spot's alike. There is one for each layer in the Layers menu that is on and has something at the card's point, in this order: **Fire activity**, **Trail closures**, **Active wildfires**, **Area closures**, **Smoke**, **Rain radar** and **Snow depth**. Each opens on a shaded heading with the layer's name, in the singular for a fire or a closure, and what it found there, such as **Active wildfire: Bolt Creek** or **Rain radar: Moderate precipitation**, then its rows, then where and when it was measured in small italics, such as **NEXRAD radar: 10 min ago**. A fire, a hotspot and a closure are warnings: their headings are amber, with the ⚠️ the table's **Wildfire (mi)** and **Closure** columns show. A fire's name has the glyph beside it that opens the fire on NIFC's map, and a closure's the one that opens the order's page where there is one. A fire or a hotspot gets a section within 10 miles of the point, a closed trail, road or site within a mile, an area closure only where the point stands inside it, and smoke only where a plume is over the point. A closed trail says nothing about the summit it leads to, which is why it reaches so much less far than a fire. A section about something the point is not on starts with how far it is and which way, **Distance: 3.2 mi NW**. A card fades in and out the way a menu does. Press anywhere on a section's heading to fold it down to its name, and again to open it, and the card grows or shrinks to fit, scrolling to what you opened where it is cut short: when an opened section needs more room than the card has below it, the map moves to make it, as it does when a card opens. Before an analysis every section is open. Once you have run one, every card opens folded to its headings but for a result's score and forecast, at a desk and on a phone alike; a warning folds with the rest and keeps its amber heading. A fold you make holds for that layer on every card until you reload the page. Switch a layer off and its section leaves every open card, and a fire, a closure or a star that arrives after you pan joins the open cards it reaches. A card's body opens at no more than three quarters of the map's height, so a card with every layer on scrolls under its header rather than covering the markers around it, and a card cut short keeps at least a quarter: where that much does not fit where the card stands, the map moves instead, as it does for any card that does not fit. A card that grows past the edge of the map after it opens scrolls where it stands, on the same terms. Once you zoom or pan with a card open, it stays on its point as you left it: nothing resizes it or moves the map to bring it back. A scroll or a pinch over a card zooms the map, as it does anywhere else, unless it starts on a card with more to scroll, which scrolls. A card is as wide as its longest line, up to the width a result's card takes, so a label with a few short lines opens narrow, and it keeps the width it opened at: the snow's numbers and anything else that arrives a moment later land in the room their grey bars kept, or wrap, rather than widening the card under you. Drag the grip in a card's bottom-right corner, with the mouse or a finger, to make it wider or narrower, taller or shorter: no narrower than it opened, and as short as a quarter of the map, with the rest scrolling under it, or as wide and as tall as the map has room for where the card stands, even past what the card holds, so a card never runs off the map, and it stops short of the scale, the credits and anything else that stands over the map, so the grip stays in reach. A card that holds less than a quarter of the map stops at its own height. The size is that card's alone: the next card you open opens at its own. Double-press the grip to put the card back at the size it opened at, and the cards you open after it open at their own size again.
+Under its band, every card on the map is a stack of sections: a marker's, a neutral dot's, a label's and a spot's alike. There is one for each layer in the Layers menu that is on and has something at the card's point, in this order: **Fire activity**, **Trail closures**, **Active wildfires**, **Area closures**, **Smoke**, **Avalanche danger**, **Rain radar** and **Snow depth**. Each opens on a shaded heading with the layer's name, in the singular for a fire or a closure, and what it found there, such as **Active wildfire: Bolt Creek** or **Rain radar: Moderate precipitation**, then its rows, then where and when it was measured in small italics, such as **NEXRAD radar: 10 min ago**. A fire, a hotspot, a closure and an avalanche rating are warnings: their headings are amber, with the ⚠️ the table's **Wildfire (mi)** and **Closure** columns show. A fire's name has the glyph beside it that opens the fire on NIFC's map, and a closure's the one that opens the order's page where there is one. A fire or a hotspot gets a section within 10 miles of the point, a closed trail, road or site within a mile, an area closure only where the point stands inside it, smoke only where a plume is over the point, and avalanche danger only inside a forecast zone. A closed trail says nothing about the summit it leads to, which is why it reaches so much less far than a fire. A section about something the point is not on starts with how far it is and which way, **Distance: 3.2 mi NW**. A card fades in and out the way a menu does. Press anywhere on a section's heading to fold it down to its name, and again to open it, and the card grows or shrinks to fit, scrolling to what you opened where it is cut short: when an opened section needs more room than the card has below it, the map moves to make it, as it does when a card opens. Before an analysis every section is open. Once you have run one, every card opens folded to its headings but for a result's score and forecast, at a desk and on a phone alike; a warning folds with the rest and keeps its amber heading. A fold you make holds for that layer on every card until you reload the page. Switch a layer off and its section leaves every open card, and a fire, a closure or a star that arrives after you pan joins the open cards it reaches. A card's body opens at no more than three quarters of the map's height, so a card with every layer on scrolls under its header rather than covering the markers around it, and a card cut short keeps at least a quarter: where that much does not fit where the card stands, the map moves instead, as it does for any card that does not fit. A card that grows past the edge of the map after it opens scrolls where it stands, on the same terms. Once you zoom or pan with a card open, it stays on its point as you left it: nothing resizes it or moves the map to bring it back. A scroll or a pinch over a card zooms the map, as it does anywhere else, unless it starts on a card with more to scroll, which scrolls. A card is as wide as its longest line, up to the width a result's card takes, so a label with a few short lines opens narrow, and it keeps the width it opened at: the snow's numbers and anything else that arrives a moment later land in the room their grey bars kept, or wrap, rather than widening the card under you. Drag the grip in a card's bottom-right corner, with the mouse or a finger, to make it wider or narrower, taller or shorter: no narrower than it opened, and as short as a quarter of the map, with the rest scrolling under it, or as wide and as tall as the map has room for where the card stands, even past what the card holds, so a card never runs off the map, and it stops short of the scale, the credits and anything else that stands over the map, so the grip stays in reach. A card that holds less than a quarter of the map stops at its own height. The size is that card's alone: the next card you open opens at its own. Double-press the grip to put the card back at the size it opened at, and the cards you open after it open at their own size again.
 
 ### c. Search by area
 
@@ -247,7 +247,7 @@ The default is 200, sized to sit above the 100-row lists people usually paste so
 
 ## Map layers
 
-Thirteen optional overlays, on the map's own **Layers** chip rather than in the
+Fourteen optional overlays, on the map's own **Layers** chip rather than in the
 controls panel: they are the only controls in the app that change what you are
 looking at rather than what you are asking for. All off by default, all live. Switching one on draws it
 immediately and changes nothing about the analysis: an overlay is a picture beside
@@ -265,6 +265,7 @@ again. Every layer drawn from someone else's data adds its provider to the map's
 | **Active wildfires** | Active fire perimeters, in red | United States, which the proximity check shares ([DATA.md](DATA.md#wildfires)) |
 | **Fire activity** | Hot spots satellites saw in the last 48 hours, as starbursts coloured by age | Worldwide, from zoom 5 in ([DATA.md](DATA.md#fire-activity)) |
 | **Smoke** | Smoke plumes at three densities, in grey | North America, Hawaii and the Caribbean |
+| **Avalanche danger** | Each forecast zone in its danger rating's colour, once you agree to the notice in front of it | The zones of the avalanche centers of the United States ([DATA.md](DATA.md#avalanche-danger)) |
 | **Area closures** | Ground closed by a Forest Service closure order, in fuchsia | Forest Service orders in Oregon, Washington, Arizona, New Mexico, Utah, most of Nevada, southern Idaho and western Wyoming. No national park, state, BLM or tribal closure is drawn ([DATA.md](DATA.md#closures)) |
 | **Trail closures** | Trails and roads closed by those orders as dashed fuchsia lines, and closed trailheads and sites as dots | Oregon and Washington |
 | *Forecast* | | |
@@ -273,12 +274,37 @@ again. Every layer drawn from someone else's data adds its provider to the map's
 | **Cloud deck** | The cloud your analysis found, drawn on the ground it covers: fog where the ground is inside the cloud, a paler grey where it is under it | Within 30 km of each destination in the report, once there is one ([DATA.md](DATA.md#cloud-deck-on-the-map)) |
 | **Forecast grid** | The ranked metric drawn across the area your analysis covered | Wherever the chosen model reaches |
 
-If **Active wildfires**, **Fire activity**, **Smoke** or either closure layer is
-on and can't load, the messages on **Analyze** say so, for example
+If **Active wildfires**, **Fire activity**, **Smoke**, **Avalanche danger** or
+either closure layer is on and can't load, the messages on **Analyze** say so, for example
 `Wildfire data unavailable. Try again later.`, and the list opens to show you.
 So an empty layer means there's nothing there, not a feed that's down. The line
 goes as soon as the layer loads again, or when you switch it off. The trailhead
 and crag markers do the same with `Map destinations unavailable. Try again later.`
+
+**Avalanche danger** shows the ratings of the avalanche centers of the United
+States, gathered by [avalanche.org](https://avalanche.org). It is not safety
+advice. Switching it on opens a notice that says so, and nothing is drawn until
+you press **I agree**. **Cancel**, Escape and a press outside the notice leave
+the layer off. Your browser remembers that you agreed for 30 days. A shared link
+can turn the layer on, but whoever opens it gets the notice first.
+
+While it is on you see a rating in three places, and each takes you to the full
+forecast:
+
+- **The map** paints each zone in the danger scale's colours: green for Low,
+  yellow for Moderate, orange for Considerable, red for High and black for
+  Extreme. Gray with a blue edge is a zone with no rating.
+- **A card** inside a zone has a section such as **Avalanche danger:
+  Considerable**, with the zone, when the rating ends and the center that wrote
+  it. The glyph beside the level and the center's name both open that zone's
+  forecast.
+- **The results table** has an **Avalanche danger** column at its end, and each
+  rating there opens the zone's forecast. It reads `N/A` where there is no
+  rating, or where the rating ends before your forecast window starts. The
+  column goes when you switch the layer off, and the CSV never carries it.
+
+A rating comes down the minute it ends. No rating changes the ranking or the
+Bluebird score.
 
 **Topographic** draws contour lines and **Shaded relief** shading, both from
 one elevation model, under the trails, the peaks and every name on the map.
@@ -341,7 +367,7 @@ smoke and an area closure before the trails it closes. The last row of
 timeline bar at the bottom of the map on and off. It is off until you turn it on,
 on a desk and on a phone alike, because the bar is a band across the map that every
 marker card has to make room for. It changes nothing about the ranking either. Once
-you have set it your browser remembers the choice, and unlike the thirteen above
+you have set it your browser remembers the choice, and unlike the fourteen above
 it does not ride a shared link, so a link made at a desk never puts the bar on
 someone's phone. It goes gray when
 nothing on the map spans time, which is a report of one hour with the rain radar
@@ -423,7 +449,7 @@ takes the click: a marker or a peak inside a fire or a closure opens its own
 card, which carries the fire or the closure as a section, and a star opens its
 card on the star before the label or the shape under it.
 A closed trail answers a click a few pixels either side of its line. While you
-draw a polygon, fires, closures, smoke, the stars, the radar, the snow and map labels are
+draw a polygon, fires, closures, smoke, avalanche zones, the stars, the radar, the snow and map labels are
 scenery, and a click on one places a point.
 
 Read them for what they are. Radar is a **measurement of the last hour** and
@@ -703,7 +729,8 @@ chip opens, and the map above it stays lit and usable while you read them.
 A section keyed on a single value (smoke, rain radar, active wildfires) is one
 line with its swatch on the right. Fire activity is one line too: three
 starbursts on the right, red, orange and yellow, reading `12`, `24` and
-`48`, the hour each age band ends at. A section keyed on a **scale** is a strip
+`48`, the hour each age band ends at. Avalanche danger is one line of five
+numbered chips, `1` for Low to `5` for Extreme. A section keyed on a **scale** is a strip
 across the box with its numbers **inside** it, along the bottom edge: the bottom
 of the scale, its middle and its top, each standing on the band boundary it
 names. That is the shape the marker colors, the snow depth layer and the slope
