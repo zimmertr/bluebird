@@ -242,7 +242,7 @@ describe('encodeState / decodeState round-trip', () => {
     params.set('maxel', '12000')
     const out = decodeState(params.toString())
     expect(out).not.toBeNull()
-    expect(out!.constraints).toEqual(NO_CONSTRAINTS)
+    expect(out!.constraints).toBeUndefined()
     expect(out!.destinationTypes).toEqual(base.destinationTypes)
   })
 
@@ -563,7 +563,7 @@ describe('encodeState', () => {
     // Read off the codec table, so a bound added there is covered on arrival:
     // two ends on each of the eight families and on the score.
     const bounds = URL_PARAMS.map((r) => r.key).filter((k) => /^(min|max)/.test(k))
-    expect(bounds).toHaveLength(18)
+    expect(bounds).toHaveLength(20)
     const params = new URLSearchParams(encodeState(base, DEFAULT_MODEL))
     for (const k of bounds) expect(params.has(k), k).toBe(false)
   })
