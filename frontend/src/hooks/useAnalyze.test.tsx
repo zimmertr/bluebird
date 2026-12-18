@@ -253,6 +253,7 @@ describe('a lookup that answers after the report', () => {
       universe: ROWS,
       aqiFailed: new Set<string>(),
       columns: new Map([[KEY, { weather: { hourly: { time: [] } } }]]),
+      ageMs: 0,
       late,
       lateSnow: null,
     }))
@@ -388,6 +389,7 @@ describe('a snow depth that answers after the report', () => {
       universe: ROWS,
       aqiFailed: new Set<string>(),
       columns: late ? new Map([[KEY, { weather: { hourly: { time: [] } } }]]) : new Map(),
+      ageMs: 0,
       late,
       lateSnow,
     }))

@@ -977,13 +977,13 @@ describe('fetchAqi', () => {
     )
     const out = await fetchAqi([{ latitude: 0, longitude: 0 }], WINDOW.startMs, WINDOW.endMs, { nowMs: NOW_MS })
     // Flagged, so a re-analysis knows to ask again (#580).
-    expect(out).toEqual({ results: [null], failed: [true] })
+    expect(out).toEqual({ results: [null], failed: [true], ageMs: 0 })
   })
 
   it('degrades a miscounted response to nulls', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => fakeResponse([{}, {}])))
     const out = await fetchAqi([{ latitude: 0, longitude: 0 }], WINDOW.startMs, WINDOW.endMs, { nowMs: NOW_MS })
-    expect(out).toEqual({ results: [null], failed: [true] })
+    expect(out).toEqual({ results: [null], failed: [true], ageMs: 0 })
   })
 
   it('flags a failed batch and leaves an answered null unflagged', async () => {
@@ -1016,7 +1016,7 @@ describe('fetchAqi', () => {
       { nowMs: now },
     )
     // Past the horizon is an answer, not a failure: nothing to ask again.
-    expect(out).toEqual({ results: [null], failed: [false] })
+    expect(out).toEqual({ results: [null], failed: [false], ageMs: 0 })
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
@@ -1795,7 +1795,7 @@ describe('the per-request deadline', () => {
     })
 
     await vi.advanceTimersByTimeAsync(REQUEST_DEADLINE_MS)
-    expect(await pending).toEqual({ results: [null], failed: [true] })
+    expect(await pending).toEqual({ results: [null], failed: [true], ageMs: 0 })
     // Air quality is best-effort and asks once: a retry would delay the
     // ranking for a column it can do without.
     expect(fetchSpy).toHaveBeenCalledTimes(1)
@@ -2223,7 +2223,7 @@ describe('one pool of open requests per host (#783)', () => {
     const pending = fetchAqi([{ latitude: 0, longitude: 0 }], WINDOW.startMs, WINDOW.endMs, { nowMs: NOW_MS })
 
     await vi.advanceTimersByTimeAsync(1_100)
-    expect(await pending).toEqual({ results: [null], failed: [false] })
+    expect(await pending).toEqual({ results: [null], failed: [false], ageMs: 0 })
     expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
 
