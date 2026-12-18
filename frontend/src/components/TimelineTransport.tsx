@@ -112,9 +112,9 @@ export default function TimelineTransport({
       className={`${SURFACE_FLOATING} ${LAYER.base} absolute left-1/2 -translate-x-1/2 flex w-[min(23rem,calc(100%-4rem))] items-center gap-2.5 px-3 py-2`}
       // The offset is a style rather than a class because it is derived, not
       // chosen: it is the room MapLibre's scale bar and attribution need on a
-      // phone, and the map's own inset at a desk, measured from whatever the bar is standing on — the map's own bottom
-      // edge where the results are docked, the top of the sheet where they
-      // cover it (#249). A drag on a phone's sheet moves it with the Analyze
+      // phone, and the map's own inset at a desk, measured from whatever the
+      // bar is standing on: the map's own bottom edge where the results are
+      // docked, the top of the sheet where they cover it (#249). A drag on a phone's sheet moves it with the Analyze
       // button it stands on, as a transform (`--sheet-shift`, #837).
       style={{ bottom: transportBottomPx(liftPx, desk), transform: 'translateY(var(--sheet-shift, 0px))' }}
     >

@@ -614,8 +614,8 @@ export const APP = [
     ban: [BOTTOM_OFFSET],
     require: [
       {
-        selector: 'CallExpression[callee.name="transportBottomPx"][arguments.length=1][arguments.0.name="liftPx"]',
-        message: 'Place the transport with transportBottomPx(liftPx).',
+        selector: 'CallExpression[callee.name="transportBottomPx"][arguments.length=2][arguments.0.name="liftPx"][arguments.1.name="desk"]',
+        message: 'Place the transport with transportBottomPx(liftPx, desk).',
       },
     ],
   },
