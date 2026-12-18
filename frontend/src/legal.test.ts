@@ -295,9 +295,10 @@ describe('the third-party software notices', () => {
     )
   })
 
-  // The paragraph changed what the terms say, so the date beneath them moves.
-  it('date the terms to the change that added them', () => {
-    expect(termsPage).toMatch(/Last updated 1 October 2026\./)
+  // A change to what the terms say moves the date beneath them: the avalanche
+  // notice was the last (#1062).
+  it('date the terms to the change that last corrected them', () => {
+    expect(termsPage).toMatch(/Last updated 18 December 2026\./)
   })
 })
 
@@ -360,7 +361,7 @@ describe('the privacy copy, held to the code', () => {
   )
 
   it('dates the policy to the change that last corrected it', () => {
-    expect(privacyPage).toMatch(/Last updated 25 November 2026\./)
+    expect(privacyPage).toMatch(/Last updated 18 December 2026\./)
   })
 
   // The page names each key by what it keeps, and says how many there are.

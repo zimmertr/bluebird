@@ -60,7 +60,7 @@ function props(over: Partial<Props> = {}): Props {
     fireUncovered: false,
     closureStatus: 'ready',
     closureUncovered: false,
-    avalancheStatus: 'idle',
+    avalancheStatus: 'ready',
     heightPending: false,
     charted: false,
     ...over,

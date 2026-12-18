@@ -82,6 +82,7 @@
     "showTrailClosures": true,
     "showRadar": true,
     "showSmoke": true,
+    "showAvalanche": true,
     "showCloud": true,
     "showSnow": true,
     "showContours": true,

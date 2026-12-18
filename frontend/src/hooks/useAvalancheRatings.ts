@@ -78,7 +78,9 @@ export function useAvalancheRatings(
         if (level !== null) ratings.set(key, { level, zone })
       }
     }
-    return { on, status, ratings }
+    // Off is answered rather than idle: the table's clock ticks for an idle
+    // check, which is one about to ask, and this one never will.
+    return { on, status: on ? status : 'ready', ratings }
     // `expiries` is read for its change alone: the clock moved past an end.
   }, [on, status, zones, startMs, endMs, expiries]) // eslint-disable-line react-hooks/exhaustive-deps
 }

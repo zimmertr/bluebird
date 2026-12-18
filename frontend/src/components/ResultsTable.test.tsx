@@ -60,7 +60,7 @@ function props(over: Partial<Props> = {}): Props {
     closureUncovered: NO_KEYS,
     closureStatus: 'ready',
     avalancheRatings: NO_RATINGS,
-    avalancheStatus: 'idle',
+    avalancheStatus: 'ready',
     pendingHeights: NO_KEYS,
     ...over,
   }

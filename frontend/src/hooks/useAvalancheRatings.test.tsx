@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { AvalancheProps } from '../utils/avalanche'
 import { avalancheZone, fakeResponse } from '../testSupport/fixtures'
+import { checkRunning } from '../utils/fireProximity'
 import { geoKey } from '../utils/points'
 import { useAvalancheRatings } from './useAvalancheRatings'
 
@@ -48,6 +49,8 @@ describe('useAvalancheRatings', () => {
     await settle()
     expect(fetchMock).not.toHaveBeenCalled()
     expect([result.current.on, result.current.ratings.size]).toEqual([false, 0])
+    // Not a check the table's clock waits for.
+    expect(checkRunning(result.current.status)).toBe(false)
   })
 
   it('rates each destination inside a zone, and drops them all when the layer goes off', async () => {

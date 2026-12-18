@@ -44,7 +44,7 @@ const FIRE: FireProximity = {
   uncovered: new Set(),
 }
 // The avalanche layer off, and on with a rating for two of the three rows.
-const AVALANCHE_OFF: AvalancheRatings = { on: false, status: 'idle', ratings: new Map() }
+const AVALANCHE_OFF: AvalancheRatings = { on: false, status: 'ready', ratings: new Map() }
 const AVALANCHE_ON: AvalancheRatings = {
   on: true,
   status: 'ready',
