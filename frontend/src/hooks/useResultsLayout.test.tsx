@@ -510,17 +510,17 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx).toBe(rest)
     })
 
-    // A chart a press handed a room taller than the hold keeps that room.
+    // A chart dragged taller than the hold keeps its height.
     it('leaves a chart already taller at its height', () => {
       setViewport(1200)
       const desk = { ...DESKTOP, modeChosen: 'both' as const, response: {} }
       const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
         initialProps: desk,
       })
-      act(() => result.current.tableGrip.onDragStart())
-      act(() => result.current.tableGrip.onDrag(-200))
-      act(() => result.current.tableGrip.onDragEnd())
       act(() => result.current.chooseResultsMode('chart'))
+      act(() => result.current.chartGrip.onDragStart())
+      act(() => result.current.chartGrip.onDrag(400))
+      act(() => result.current.chartGrip.onDragEnd())
       const room = result.current.chartPanelPx
       expect(room).toBeGreaterThan(TALL_RESULTS_PX)
       rerender({ ...desk, tallResults: true })
@@ -563,9 +563,9 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
       rerender({ ...desk, restView: null, tallResults: true })
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
-      // The reader's own room, the 296 their Both stood in, less the legend.
+      // Chart's own height, its legend under it (record 0464).
       rerender({ ...desk, restView: null, tallResults: false })
-      expect(result.current.chartPanelPx).toBe(296 - 40)
+      expect(result.current.chartPanelPx).toBe(220)
       expect(readViewPrefs().modeChosen).toBeNull()
     })
   })
@@ -615,15 +615,14 @@ describe('useResultsLayout', () => {
       initialProps: desk,
     })
     act(() => result.current.chooseResultsMode('both'))
-    const room = result.current.chartPanelPx + 8 + result.current.tablePanelPx
     rerender({ ...desk, restView: 'table' })
     expect(result.current.resultsMode).toBe('table')
-    // The table at its own height, then the chart in the room Both stood in.
+    // The table at its own height, and then the chart.
     expect(result.current.tablePanelPx).toBe(220)
     expect(readViewPrefs().modeChosen).toBe('both')
     rerender({ ...desk, restView: 'chart' })
     expect(result.current.resultsMode).toBe('chart')
-    expect(result.current.chartPanelPx).toBe(room)
+    expect(result.current.chartPanelPx).toBe(220)
     expect(readViewPrefs().modeChosen).toBe('both')
     rerender({ ...desk, restView: null })
     expect(result.current.resultsMode).toBe('chart')
@@ -960,103 +959,75 @@ describe('useResultsLayout', () => {
     expect(768 - BAR - 2 * 8 - panels()).toBe(dockedMapFloorPx(0) - RESULTS_BAR_PX)
   })
 
-  // A desk's press between Chart and Both keeps the results' height (#850;
-  // the maintainer, 2026-11-04: "Yes, area keeps its height"): the two share
-  // one room, Chart's legend coming out of the chart, and Both splits it back
-  // the way it last split it. Table has a height of its own (record 0464).
+  // Each view at a desk has a height of its own (record 0464): a press goes to
+  // the one its view was left at, the opening heights until then, and slides
+  // the results there.
   describe("a desk's press on the segment", () => {
     const desk = { ...DESKTOP, modeChosen: 'both' as const, response: {} }
-    const legendOf = (result: { current: ReturnType<typeof useResultsLayout> }, px: number) => {
-      const strip = document.createElement('div')
-      strip.getBoundingClientRect = () => ({ height: px }) as DOMRect
-      act(() => {
-        result.current.legendRef.current = strip
-      })
+    type Hook = { current: ReturnType<typeof useResultsLayout> }
+    const heights = (result: Hook) => [result.current.chartPanelPx, result.current.tablePanelPx]
+    const press = (result: Hook, mode: 'table' | 'chart' | 'both') => act(() => result.current.chooseResultsMode(mode))
+    const drag = (result: Hook, grip: 'chartGrip' | 'tableGrip', up: number) => {
+      act(() => result.current[grip].onDragStart())
+      act(() => result.current[grip].onDrag(up))
+      act(() => result.current[grip].onDragEnd())
     }
 
-    it('shares one room between Chart and Both, and gives Table its own height', () => {
-      const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
-        initialProps: desk,
-      })
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([220, 220])
-      const room = 220 + 8 + 220
-      act(() => result.current.chooseResultsMode('table'))
-      expect(result.current.tablePanelPx).toBe(220)
-      act(() => result.current.chooseResultsMode('chart'))
-      expect(result.current.chartPanelPx).toBe(room)
-      act(() => result.current.chooseResultsMode('both'))
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([220, 220])
-      // A divider drag moves the split, and Both comes back to it.
-      act(() => result.current.tableGrip.onDragStart())
-      act(() => result.current.tableGrip.onDrag(40))
-      act(() => result.current.tableGrip.onDragEnd())
-      const split = [result.current.chartPanelPx, result.current.tablePanelPx]
-      expect(split).toEqual([180, 260])
-      act(() => result.current.chooseResultsMode('chart'))
-      expect(result.current.chartPanelPx).toBe(room)
-      // Chart's legend, once laid out, comes out of the chart.
-      legendOf(result, 40)
-      rerender(desk)
-      expect(result.current.chartPanelPx).toBe(room - 40)
-      // The divider moved Both's table, never Table's own.
-      act(() => result.current.chooseResultsMode('table'))
-      expect(result.current.tablePanelPx).toBe(220)
-      act(() => result.current.chooseResultsMode('both'))
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual(split)
+    it('opens each view at its opening height', () => {
+      const { result } = renderHook(() => useResultsLayout(desk))
+      expect(heights(result)).toEqual([220, 220])
+      press(result, 'table')
+      expect(heights(result)).toEqual([0, 220])
+      press(result, 'chart')
+      expect(heights(result)).toEqual([220, 0])
+      press(result, 'both')
+      expect(heights(result)).toEqual([220, 220])
     })
 
-    it('shares a Chart dragged taller in the split Both last had', () => {
+    it('gives each view back the height it was left at, and no other view takes it', () => {
       const { result } = renderHook(() => useResultsLayout(desk))
-      act(() => result.current.chooseResultsMode('chart'))
-      act(() => result.current.chartGrip.onDragStart())
-      act(() => result.current.chartGrip.onDrag(100))
-      act(() => result.current.chartGrip.onDragEnd())
-      expect(result.current.chartPanelPx).toBe(548)
-      act(() => result.current.chooseResultsMode('both'))
-      // 548 less the divider, shared 220 to 220.
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([270, 270])
+      // The divider, then each view's own grip.
+      drag(result, 'tableGrip', 40)
+      expect(heights(result)).toEqual([180, 260])
+      press(result, 'table')
+      expect(heights(result)).toEqual([0, 220])
+      drag(result, 'tableGrip', 100)
+      press(result, 'chart')
+      expect(heights(result)).toEqual([220, 0])
+      drag(result, 'chartGrip', 60)
+      press(result, 'both')
+      expect(heights(result)).toEqual([180, 260])
+      press(result, 'table')
+      expect(heights(result)).toEqual([0, 320])
+      press(result, 'chart')
+      expect(heights(result)).toEqual([280, 0])
+      // A double press puts back the view it is on.
+      act(() => result.current.chartGrip.onReset())
+      expect(heights(result)).toEqual([220, 0])
+      press(result, 'both')
+      expect(heights(result)).toEqual([180, 260])
     })
 
-    it('grows a Chart dragged short to the heights Both last had', () => {
+    it("raises the chart of the view on screen alone", () => {
       const { result } = renderHook(() => useResultsLayout(desk))
-      act(() => result.current.tableGrip.onDragStart())
-      act(() => result.current.tableGrip.onDrag(40))
-      act(() => result.current.tableGrip.onDragEnd())
-      act(() => result.current.chooseResultsMode('chart'))
-      act(() => result.current.chartGrip.onDragStart())
-      act(() => result.current.chartGrip.onDrag(-200))
-      act(() => result.current.chartGrip.onDragEnd())
-      act(() => result.current.chooseResultsMode('both'))
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([180, 260])
-    })
-
-    it("keeps a dragged Table apart from Both, each at the height it was left at", () => {
-      const { result } = renderHook(() => useResultsLayout(desk))
-      act(() => result.current.chooseResultsMode('table'))
-      act(() => result.current.tableGrip.onDragStart())
-      act(() => result.current.tableGrip.onDrag(100))
-      act(() => result.current.tableGrip.onDragEnd())
-      expect(result.current.tablePanelPx).toBe(320)
-      act(() => result.current.chooseResultsMode('both'))
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([220, 220])
-      act(() => result.current.chooseResultsMode('table'))
-      expect(result.current.tablePanelPx).toBe(320)
-      // A double press puts Table's own back and leaves Both's alone.
-      act(() => result.current.tableGrip.onReset())
-      expect(result.current.tablePanelPx).toBe(220)
+      press(result, 'chart')
+      act(() => result.current.raiseChart(60))
+      expect(heights(result)).toEqual([280, 0])
+      press(result, 'both')
+      expect(heights(result)).toEqual([220, 220])
     })
 
     // A Current report opens on the table at its opening height (record
     // 0463), which a press on Both grows and a press on Table gives back.
-    it('opens Both at its opening heights from the table of a report of one hour, and shrinks back', () => {
+    it('grows the table of a report of one hour to Both, and shrinks back', () => {
       const { result } = renderHook(() =>
         useResultsLayout({ ...DESKTOP, response: {}, oneHour: true, analysisSeq: 1 }),
       )
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([0, 220])
-      act(() => result.current.chooseResultsMode('both'))
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([220, 220])
-      act(() => result.current.chooseResultsMode('table'))
-      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([0, 220])
+      expect(heights(result)).toEqual([0, 220])
+      press(result, 'both')
+      expect(heights(result)).toEqual([220, 220])
+      press(result, 'table')
+      expect(heights(result)).toEqual([0, 220])
     })
 
     it('moves the results to the height a press leaves them at, and only for a press', () => {
@@ -1077,15 +1048,23 @@ describe('useResultsLayout', () => {
         act(() => {
           result.current.sheetRef.current = sheet
         })
+        // Chart's own height is the table's 228px shorter, which the results
+        // slide to from where they stood.
         act(() => result.current.chooseResultsMode('chart'))
-        expect(result.current.roomHoldPx).toBe(492)
+        expect(sheet.style.height).toBe('492px')
+        expect(result.current.roomHoldPx).toBe(492 - 228)
+        // Its legend, measured after, moves where the slide ends.
+        const strip = document.createElement('div')
+        strip.getBoundingClientRect = () => ({ height: 40 }) as DOMRect
+        act(() => {
+          result.current.legendRef.current = strip
+        })
+        rerender({ ...DESKTOP, response: {}, analysisSeq: 1 })
+        expect(result.current.roomHoldPx).toBe(492 - 228 + 40)
         act(() => vi.advanceTimersByTime(ROOM_HOLD_MS))
         expect(result.current.roomHoldPx).toBeNull()
-        // Table's own height is the chart's 228px shorter, which the results
-        // slide to from where they stood.
-        act(() => result.current.chooseResultsMode('table'))
-        expect(result.current.roomHoldPx).toBe(492 - 228)
-        expect(sheet.style.height).toBe('492px')
+        act(() => result.current.chooseResultsMode('both'))
+        expect(result.current.roomHoldPx).not.toBeNull()
         // The chevron lets go at once.
         act(() => result.current.toggleCollapsed())
         expect(result.current.roomHoldPx).toBeNull()

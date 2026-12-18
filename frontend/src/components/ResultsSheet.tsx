@@ -217,9 +217,7 @@ export default function ResultsSheet({
             isDesktop
               ? 'flex flex-shrink-0 flex-col bg-panel' +
                 // A press's panes move inside the height the results will
-                // stand at, so the map holds still between Chart and Both
-                // (#850) and follows one slide to or from Table (record
-                // 0464). Worn for the move alone: a grip's drag must not
+                // stand at, so the map follows one slide (record 0464). Worn for the move alone: a grip's drag must not
                 // chase the pointer.
                 (layout.roomHoldPx !== null ? ` overflow-hidden ${MOTION.room}` : '')
               : // The sheet's surface runs under a phone's home indicator and

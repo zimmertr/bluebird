@@ -3134,7 +3134,7 @@ export const MOTION = {
   section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
   /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
-  /** A desk's results sliding to another height as their panes open or close, on a press to or from Table (record 0464): the panes' speed, so the two keep step. */
+  /** A desk's results sliding to another height as their panes open or close, on a Table, Chart or Both press (record 0464): the panes' speed, so the two keep step. */
   room: 'transition-[height] duration-300 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
   progress: 'transition-all duration-300 ease-out motion-reduce:transition-none',
@@ -3314,8 +3314,8 @@ export const RESULTS_PANE = {
  * The chart-only legend: one chip per charted line, under the plot in Chart
  * alone. At a desk it is a results pane of its own between the chart's and
  * the table's, held to the foot like the table, so Chart to Both shuts it
- * while the table opens (#795), and it stands inside the room a press hands
- * the chart, measured, so the results keep their height (#850). On a phone
+ * while the table opens (#795), measured, so a press slides the results to
+ * the chart's own height with this under it (record 0464). On a phone
  * it stands in the chart's box, where panes change at once.
  *
  * Two rows of 26px chips and the 6px gap between them, 58px, then it

@@ -232,14 +232,14 @@ export default function ResultsPanels({
   //
   // At a desk it is a pane of its own under the chart, held to the foot the
   // way the table is (#795): Chart to Both shuts it while the table opens, at
-  // the panes' speed, and it stands inside the room a press hands the chart
-  // (#850). In the chart's box it would take its height from the plot, and
+  // the panes' speed, and Chart's height is the chart's own with this under it
+  // (record 0464). In the chart's box it would take its height from the plot, and
   // every press that brought it or took it away would redraw the chart once
   // the move had ended.
   const legendStrip =
     legend.length > 0 ? (
-      // Measured at a desk (`legendRef`), whose Chart takes it out of the
-      // room a press hands the chart (#850).
+      // Measured at a desk (`legendRef`), where it counts toward the room the
+      // results slide to (record 0464).
       <div ref={legendRef} className={CHART_LEGEND.strip}>
         <div className={CHART_LEGEND.chips}>
           {legend.map(({ key, row, suffix }) => {
