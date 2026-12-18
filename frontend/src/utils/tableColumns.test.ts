@@ -8,7 +8,9 @@ import {
   stepGroup,
   stepTarget,
   subHeaderCol,
+  AVALANCHE_COL,
   CLOSURE_COL,
+  withAvalancheColumn,
   CLOSURE_KEY,
   COLUMNS,
   FLAG_COLS,
@@ -467,6 +469,19 @@ describe('heightDependentKey', () => {
     for (const key of ['name', 'type', 'precip_total_in', 'snowfall_total_in', 'aqi_max', 'freeze_min_ft', WILDFIRE_KEY, CLOSURE_KEY, MODEL_KEY]) {
       expect(heightDependentKey(key)).toBe(false)
     }
+  })
+})
+
+describe('withAvalancheColumn', () => {
+  it('stands ahead of Closure, last where Closure is hidden, and nowhere while the layer is off', () => {
+    expect(withAvalancheColumn([TYPE_COL, WILDFIRE_COL, CLOSURE_COL], true)).toEqual([
+      TYPE_COL,
+      WILDFIRE_COL,
+      AVALANCHE_COL,
+      CLOSURE_COL,
+    ])
+    expect(withAvalancheColumn([TYPE_COL, WILDFIRE_COL], true)).toEqual([TYPE_COL, WILDFIRE_COL, AVALANCHE_COL])
+    expect(withAvalancheColumn([TYPE_COL, CLOSURE_COL], false)).toEqual([TYPE_COL, CLOSURE_COL])
   })
 })
 

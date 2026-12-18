@@ -99,12 +99,18 @@ export const AVALANCHE_KEY = 'avalanche'
 export const AVALANCHE_COL: ColDef = { key: AVALANCHE_KEY, label: AVALANCHE_LABEL }
 
 /**
- * The columns with the avalanche danger last, while its layer is on. Appended
- * after the reader's order, as the score is inserted after it, so a stored
- * order never has to know a column that comes and goes with a layer.
+ * The columns with the avalanche danger ahead of Closure, while its layer is
+ * on, or last where Closure is hidden. Closure is as wide as the longest order
+ * in the report, so behind it the danger stood past a column of dashes, off
+ * the screen (the maintainer, 2026-12-18). Placed after the reader's order is
+ * applied, as the score is, so a stored order never has to know a column that
+ * comes and goes with a layer.
  */
 export function withAvalancheColumn(cols: readonly ColDef[], on: boolean): ColDef[] {
-  return on ? [...cols, AVALANCHE_COL] : [...cols]
+  if (!on) return [...cols]
+  const at = cols.findIndex((c) => c.key === CLOSURE_KEY)
+  const cut = at === -1 ? cols.length : at
+  return [...cols.slice(0, cut), AVALANCHE_COL, ...cols.slice(cut)]
 }
 
 /**

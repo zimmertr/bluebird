@@ -368,12 +368,13 @@ describe('useTableView', () => {
   })
 
   // The layer's switch is the column's (#1062): off, no rating reaches the
-  // table, and on, the column closes it whatever order the reader keeps.
-  it('stands the Avalanche danger column last while its layer is on, and never in the picker', () => {
+  // table, and on, the column stands ahead of Closure, whose long order titles
+  // would push it off the screen, or last where Closure is hidden.
+  it('stands the Avalanche danger column before Closure while its layer is on, and never in the picker', () => {
     const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), { initialProps: inputs() })
     expect(keys(result.current.tableColumns)).not.toContain(AVALANCHE_KEY)
     rerender(inputs({ avalanche: AVALANCHE_ON }))
-    expect(keys(result.current.tableColumns).slice(-2)).toEqual([CLOSURE_KEY, AVALANCHE_KEY])
+    expect(keys(result.current.tableColumns).slice(-3)).toEqual([WILDFIRE_KEY, AVALANCHE_KEY, CLOSURE_KEY])
     expect(keys(result.current.allColumns)).not.toContain(AVALANCHE_KEY)
     expect(result.current.pickerVisibleKeys.has(AVALANCHE_KEY)).toBe(false)
     expect(result.current.columnsAtDefault).toBe(true)

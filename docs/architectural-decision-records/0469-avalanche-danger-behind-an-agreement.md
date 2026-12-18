@@ -15,7 +15,7 @@ The avalanche centers of the United States publish a danger rating a day for eac
 
 ## Decision
 
-- **An Avalanche danger row under Hazards** draws every zone in the danger scale's own colours. Each card names the rating of the zone its point stands in, and an **Avalanche danger** column closes the results table. One switch shows or hides all three.
+- **An Avalanche danger row under Hazards** draws every zone in the danger scale's own colours. Each card names the rating of the zone its point stands in, and an **Avalanche danger** column stands in the results table ahead of Closure. One switch shows or hides all three.
 - **A notice stands in front of the layer, and nothing is shown until the reader agrees to it.** Cancel, Escape, Enter on the card and a press beside it all decline. The agreement is kept in the browser for 30 days with the version of the wording it was given to (`AVALANCHE_TERMS`), so new wording asks again.
 - **A link carries that the layer was asked for, never that the notice was agreed to.** `avalanche=1` opens the notice for whoever opens the link, after the welcome dialog on a first visit.
 - **The full forecast is one press away.** The rating on a card and in the table links to the center's forecast for that zone, and the card's fine print and the map's credits link to avalanche.org.
