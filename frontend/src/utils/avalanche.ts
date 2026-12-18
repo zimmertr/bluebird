@@ -187,8 +187,8 @@ export function levelForWindow(
 }
 
 /**
- * The mark on a rating that ends before the forecast window does, and on `No
- * rating` where one is in effect and the window misses it, with the one line
+ * The mark on a rating that ends before the forecast window does, and on the
+ * `N/A` of a window that misses the one in effect, with the one line
  * under the table both point at (the maintainer, 2026-12-18). The table's
  * own idiom for a number that covers less than the window, the Model cell's
  * `*`; a third sign because a row can carry all three. The line names no time,
@@ -207,11 +207,14 @@ export const RATING_WINDOW_NOTE = `${RATING_WINDOW_MARK} Avalanche ratings are b
 export const dangerWarns = (level: DangerLevel): boolean => level >= 3
 
 /**
- * The table's cell in words. `N/A` is a place no center forecasts and `No
- * rating` one whose center has none for the window, which the card says too.
+ * The table's cell in words. `No rating` is a zone whose center has none out,
+ * which the card says too. `N/A` is a place no center forecasts, and a window
+ * the rating in effect does not reach, which the cell marks to say so.
  */
-export function avalancheCellText(rating: { level: DangerLevel | null } | undefined): string {
-  if (!rating) return UNAVAILABLE
+export function avalancheCellText(
+  rating: { level: DangerLevel | null; outsideWindow?: true } | undefined,
+): string {
+  if (!rating || (rating.level === null && rating.outsideWindow)) return UNAVAILABLE
   if (rating.level === null) return NO_RATING
   return `${dangerWarns(rating.level) ? `${WARNING_MARK} ` : ''}${DANGER_NAMES[rating.level]}`
 }

@@ -321,9 +321,10 @@ describe('the Avalanche danger cell', () => {
     expect(screen.getByRole('link', { name: /^Moderate\./ }).textContent).toBe('2Moderate')
   })
 
-  it('marks no rating the same way where the window misses the one in effect', () => {
+  it('reads N/A, marked and linked, where the window misses the rating in effect', () => {
     only({ avalancheRating: { level: null, zone: avalancheZone(), outsideWindow: true } })
-    expect(cell().textContent).toBe('No rating‡')
+    expect(cell().textContent).toBe('N/A‡')
+    expect(screen.getByRole('link', { name: /^N\/A\. Open the avalanche forecast/ })).toBeTruthy()
   })
 
   it('reads N/A for a place in no zone, never a level', () => {

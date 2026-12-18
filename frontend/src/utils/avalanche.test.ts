@@ -109,6 +109,7 @@ describe('the words', () => {
       '⚠️ Extreme',
     ])
     expect(avalancheCellText({ level: null })).toBe('No rating')
+    expect(avalancheCellText({ level: null, outsideWindow: true })).toBe('N/A')
     expect(avalancheCellText(undefined)).toBe('N/A')
   })
 
