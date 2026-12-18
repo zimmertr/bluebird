@@ -1,4 +1,4 @@
-import { test, expect, openSection, startArea } from './fixtures'
+import { test, expect, openSection, playerOn, startArea } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // At a desk the legend is a card under its chip (#714; record 0174), as tall
@@ -114,12 +114,11 @@ test('a phone keeps its keys in the Legend sheet, and the gap between the rows i
   await expect(sheet).toHaveCount(0)
 })
 
-// Short enough that four keys outgrow the card even where it keeps the plain
-// gap over the player (record 0261): at 1280 wide the map is past the line, so
-// the player on for radar takes no height from the card.
+// Short enough that the keys outgrow the card with no player on, so the card
+// keeps the plain gap at the map's foot (record 0261).
 test('the desk legend card scrolls when its sections outgrow the map', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 220 })
-  await page.goto('/?wildfires=1&radar=1&smoke=1&snowdepth=1')
+  await page.goto('/?wildfires=1&fireactivity=1&closedareas=1&closedtrails=1&radar=1&smoke=1&snowdepth=1')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const label = page.getByText('Active wildfires').first()
   await expect(label).toBeVisible()
@@ -143,13 +142,14 @@ test('the desk legend card scrolls when its sections outgrow the map', async ({ 
 // bar reaches under it (record 0261). The controls card is open at both
 // widths with Metrics open in it (record 0363), too tall for the legend to
 // stand under, so the legend stands beside it, in the map's first row, and
-// the bar reaches under it on a map narrower than 1635px.
+// the bar reaches under it on a map narrower than 1735px.
 for (const [width, side] of [
-  [1720, 'wide'],
+  [1840, 'wide'],
   [1280, 'narrow'],
 ] as const) {
   test(`the desk legend card clears the player only where the bar reaches under it, ${side} map`, async ({ page }) => {
     await page.setViewportSize({ width, height: 720 })
+    await playerOn(page)
     await page.goto('/?wildfires=1&radar=1')
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Play the timeline' })).toBeVisible()
@@ -168,8 +168,8 @@ for (const [width, side] of [
         return { maxHeight: parseFloat(getComputedStyle(box).maxHeight), mapW: map.clientWidth, mapH: map.clientHeight }
       })
     // The chip row beside the card (44) and the gap under the chip (6), then
-    // the plain gap (the 24px (i) with 12px under it and over it) or the player's band (116).
-    const floor = side === 'wide' ? 48 : 116
+    // the plain gap (the 24px (i) with 12px under it and over it) or the same 12px over a desk's player (64).
+    const floor = side === 'wide' ? 48 : 64
     await expect
       .poll(async () => {
         const at = await read()
@@ -178,7 +178,7 @@ for (const [width, side] of [
       .toBeLessThanOrEqual(0.5)
     const at = await read()
     test.info().annotations.push({ type: `legend cap ${width} px`, description: JSON.stringify(at) })
-    if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1623)
-    else expect(at.mapW).toBeLessThan(1623)
+    if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1735)
+    else expect(at.mapW).toBeLessThan(1735)
   })
 }

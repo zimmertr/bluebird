@@ -338,9 +338,9 @@ map itself, **Hazards** draws a danger on it, and **Forecast** draws the weather
 it. Inside a group they go by kind rather than by name, so a fire comes before its
 smoke and an area closure before the trails it closes. The last row of
 **Forecast** draws nothing: **Forecast player** switches the
-timeline bar at the bottom of the map on and off. It is on by default in a
-desktop-sized window and off on a phone, where the bar is a band across a map the
-report already stands on. It changes nothing about the ranking either. Once
+timeline bar at the bottom of the map on and off. It is off until you turn it on,
+on a desk and on a phone alike, because the bar is a band across the map that every
+marker card has to make room for. It changes nothing about the ranking either. Once
 you have set it your browser remembers the choice, and unlike the thirteen above
 it does not ride a shared link, so a link made at a desk never puts the bar on
 someone's phone. It goes gray when
@@ -564,8 +564,8 @@ from drawing between summits.
 ### The timeline
 
 A bar appears at the bottom of the map whenever something on it spans time, as
-long as **Forecast player** is switched on in the map's Layers list: it is on by
-default in a desktop-sized window and off on a phone. Press play to run it, or
+long as **Forecast player** is switched on in the map's Layers list. It starts
+off, so switch it on there the first time. Press play to run it, or
 drag the scrubber to a moment. The spacebar plays and pauses it too, unless you
 are typing in a field or have a button focused. Until you play it, drag the
 scrubber or click the chart, the markers keep the window colors the table ranks
@@ -577,13 +577,17 @@ The button beside play sets how fast it runs. Each press steps from 1× to 2×,
 16-day window takes over three minutes, and 8× brings that under 30 seconds. The bar
 remembers the speed in this browser, never in a link.
 
-It has up to two axes, and a switch to pick between them when both exist:
+The hour it stands on is written at its right end, as `Wed 2 PM`. A window that
+reaches the same weekday twice shows the date instead, as `Dec 23, 2 PM`.
+
+It has up to two axes. When both exist, a button names the one playing, and a
+press swaps it for the other:
 
 - **Radar** plays the last 50 minutes of observed rain, in six frames ten
   minutes apart. The readout counts backwards from now rather than naming a clock
   time, because the frames are addressed as "ten minutes ago" and the capture
   moment is only known that closely.
-- **The forecast axis**, which the switch labels with the ranked metric (Wind, Precipitation, Temperature, Freezing level, Snowfall, Snow depth, or AQI) appears once an analysis covers
+- **The forecast axis**, which the button names for the ranked metric (Wind, Precipitation, Temperature, Freezing level, Snowfall, Snow depth, or AQI) appears once an analysis covers
   more than one hour, and scrubs the window you asked for. The markers recolor to the hour under the playhead, on the
   same bands the legend shows, and the legend follows: precipitation and snowfall
   switch to inches per hour, since an hour of rain or snow and a window's total
@@ -591,9 +595,7 @@ It has up to two axes, and a switch to pick between them when both exist:
   pointing the way the wind is blowing at that hour. With the forecast grid
   switched on, the field scrubs too, on the same colors and with an arrow of its
   own per sample, so an hour of playback shows the whole picture moving rather
-  than a handful of points. Under the scrubber, a mark stands where each day
-  the window crosses begins, at most three of them (the first, the middle and
-  the last), named by weekday, or by date once they are a week or more apart.
+  than a handful of points.
 
 Once you pick an hour, the chart below the map draws the same playhead as a vertical line, and clicking
 or tapping the chart moves it. The two are one grid seen twice, so finding the bad

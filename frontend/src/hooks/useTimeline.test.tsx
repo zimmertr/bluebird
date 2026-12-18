@@ -35,6 +35,22 @@ describe('useTimeline', () => {
     expect(offered({ ...REPORT, times: [0], showRadar: true })).toBe(true)
   })
 
+  // `Wed 2 PM` is two hours of a window over a week long (record 0463). Radar
+  // keeps its minutes, and the bar keeps the date's width under them.
+  it('reads the date where the window reaches a weekday twice', () => {
+    const noon = Date.parse('2026-12-23T12:00:00')
+    const days = (count: number) => Array.from({ length: count }, (_, i) => noon + i * 24 * HOUR)
+    const week = render({ ...REPORT, times: days(7) }).result.current
+    expect(week.readoutDated).toBe(false)
+    expect(week.timelineReadout).toMatch(/Wed/)
+    const { result } = render({ ...REPORT, times: days(8), showRadar: true })
+    expect(result.current.readoutDated).toBe(true)
+    expect(result.current.timelineReadout).toMatch(/Dec 23/)
+    act(() => result.current.setChosenAxis('radar'))
+    expect(result.current.timelineReadout).not.toMatch(/Dec/)
+    expect(result.current.readoutDated).toBe(true)
+  })
+
   // The markers wear the window, as the table does, until the reader picks an
   // hour (TJ, 2026-12-11): the playhead's first hour was often midnight.
   it('picks no hour for the markers until the reader does, and none again on a new report', () => {

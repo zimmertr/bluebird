@@ -337,6 +337,16 @@ export async function discoveryFromPlaces(page: Page) {
 // split (record 0377): the one copy that is in the page whether
 // or not the list is open. A message in the opened list has a second copy, so
 // a bare text locator would find two.
+/**
+ * Turns the Forecast player on before the page loads. It is off on every
+ * device until the reader turns it on (#1079), and the switch is this
+ * browser's habit rather than a link's (#864), so storage carries it, under
+ * `VIEW_KEY` in `src/utils/viewPrefs.ts`.
+ */
+export async function playerOn(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('bluebird_forecast_view', JSON.stringify({ showPlayer: true })))
+}
+
 export const message = (page: Page, text: string | RegExp) => page.locator('[role="status"]').getByText(text)
 
 // What the draw readout says once `placed` points stand (record 0355). A

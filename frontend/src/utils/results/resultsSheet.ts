@@ -118,13 +118,19 @@ export const TRANSPORT_GAP_PX = CORNER_CONTROL_PX + 2 * CORNER_MARGIN_PX
 export const LEGEND_GAP_PX = TRANSPORT_GAP_PX
 
 /**
- * The transport's own height, in its tallest state: the axis switch appears
- * once two axes exist, and on a coarse pointer its halves and the play button
- * are a finger's 32px (record 0223). Measured 2026-10-22 at 360, 390, 402 and
- * 430 wide with radar and a two-day report; the one-axis bar is 50.5px and is
- * left the same band.
+ * The transport's own height under a finger, its tallest: one line (record
+ * 0463) of 32px controls (record 0223), 3px over and under them and the bar's
+ * 1px edges. 36px under a mouse, whose controls are 28px.
  */
-export const TRANSPORT_HEIGHT_PX = 68
+export const TRANSPORT_HEIGHT_PX = 40
+
+/**
+ * What the resting layouts leave at the map's foot for the player, on screen
+ * or not: the 48px gap and the 68px two-line bar it was sized for. Kept when
+ * the bar became one line, so the room that gave back is the map's, for the
+ * cards over it, rather than the results' (#1079; record 0463).
+ */
+export const FOOT_RESERVE_PX = TRANSPORT_GAP_PX + 68
 
 /**
  * The band the timeline transport occupies, which the legend stack clears while
@@ -132,6 +138,14 @@ export const TRANSPORT_HEIGHT_PX = 68
  * move without the clearance above the bar moving with it.
  */
 export const TRANSPORT_BAND_PX = TRANSPORT_GAP_PX + TRANSPORT_HEIGHT_PX
+
+/**
+ * The same band at a desk, where the bar stands the map's own inset up
+ * (#1079; record 0462). The scale and the (i) stand in the bottom-left corner
+ * there (record 0445), and a desk's map is wide enough that the centred bar
+ * never reaches them, so the gap a phone keeps for the two held nothing.
+ */
+export const DESK_TRANSPORT_BAND_PX = CORNER_MARGIN_PX + TRANSPORT_HEIGHT_PX
 
 /**
  * The sheet's header bar, which is also the sheet's collapsed height.
@@ -173,7 +187,7 @@ const GRIP_PX = 24
  * change the height of the results — toggling radar would otherwise resize the
  * sheet under the reader's hand.
  */
-export const RESTING_MAP_PX = RESTING_TOP_PX + LEGEND_STACK_PX + TRANSPORT_BAND_PX
+export const RESTING_MAP_PX = RESTING_TOP_PX + LEGEND_STACK_PX + FOOT_RESERVE_PX
 
 /**
  * The gap between a phone's map buttons, and over the player they stand on:
@@ -239,7 +253,7 @@ export const DOCKED_GRIP_PX = 8
  * Same question as `restingMapFloorPx`, same three constants: the stack's
  * inset, the stack itself, and the band the timeline stands in — counted
  * whether or not a bar is on screen, because a map overlay must never decide
- * how tall the results may be.
+ * how tall the results may be (`FOOT_RESERVE_PX`).
  *
  * What differs is the chrome. A docked panel covers nothing, but its bar and
  * its grips come out of the same column as the map, and `resolvePanelHeights`
@@ -256,7 +270,7 @@ export const DOCKED_GRIP_PX = 8
 export function dockedMapFloorPx(gripCount: number, barPx: number = RESULTS_BAR_PX): number {
   // The legend card hangs from its chip, so its top is where the rows end, at
   // either pointer: the rows are the same height under a finger.
-  const reserve = MAP_ROWS_PX + LEGEND_STACK_PX + TRANSPORT_BAND_PX
+  const reserve = MAP_ROWS_PX + LEGEND_STACK_PX + FOOT_RESERVE_PX
   return reserve + barPx + gripCount * DOCKED_GRIP_PX
 }
 
@@ -424,13 +438,14 @@ export function restingLiftPx({
 }
 
 /**
- * How far above the map's bottom edge the legend stops. `liftPx` is the
- * sheet's height (0 where the results are docked), so the legend keeps
- * exactly the clearance it keeps on a full-height map: the transport's band
- * when the bar is on screen, and the plain gap otherwise.
+ * How far above the map's bottom edge a desk's legend card stops. `liftPx` is
+ * the sheet's height (0 where the results are docked), so the legend keeps
+ * exactly the clearance it keeps on a full-height map: the map's
+ * inset over a desk's transport when the bar is on screen, and the plain gap
+ * otherwise.
  */
 export function legendBottomPx(liftPx: number, timelineShown: boolean): number {
-  return liftPx + (timelineShown ? TRANSPORT_BAND_PX : LEGEND_GAP_PX)
+  return liftPx + (timelineShown ? DESK_TRANSPORT_BAND_PX + MAP_EDGE_INSET_PX : LEGEND_GAP_PX)
 }
 
 /**
@@ -449,18 +464,18 @@ export const DESK_CARD_REACH_PX = MAP_EDGE_INSET_PX + DESK_CARD_W_PX
 export const LEGEND_CARD_W_PX = 205.5
 
 /**
- * The player's width on any map wide enough to matter here: the 23rem of
- * `TimelineTransport`'s `w-[min(23rem,calc(100%-4rem))]`. The `100% - 4rem`
- * arm only wins under 432px of map, where the bar meets the card anyway.
+ * The player's width on any map wide enough to matter here: the 30rem of
+ * `TimelineTransport`'s `w-[min(30rem,calc(100%-1.5rem))]`. The `100% - 1.5rem`
+ * arm only wins under 504px of map, a phone's.
  */
-export const TRANSPORT_W_PX = 368
+export const TRANSPORT_W_PX = 480
 
 /**
  * The narrowest map on which the centred player cannot reach under a desk's
  * legend card, so the card need not stop above it. The bar's left edge is
  * half the map less half the bar; the card's right edge is the inset plus its
  * width, and the two keep one more inset between them so they never stand
- * closer than either stands to the map's edge. 827px.
+ * closer than either stands to the map's edge. 939px.
  */
 export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CARD_W_PX) + TRANSPORT_W_PX
 
@@ -468,7 +483,7 @@ export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CA
  * The same line while the chip row stands beside a desk's open controls card
  * (record 0363): the map's one gap past the card's right edge, so the legend
  * card's right edge is the controls card's width and that gap further in, and
- * the line is twice that wider. 1623px at the card's 392px.
+ * the line is twice that wider. 1735px at the card's 392px.
  */
 export const LEGEND_BESIDE_CARD_TRANSPORT_PX =
   LEGEND_BESIDE_TRANSPORT_PX + 2 * (DESK_CARD_W_PX + CHIP_MENU_GAP_PX)
@@ -626,9 +641,13 @@ export function mapButtonsFit(bottomPx: number, mapPx: number): boolean {
   return top <= mapPx - PHONE_ROWS_PX - MAP_BUTTON_GAP_PX
 }
 
-/** Where the timeline transport's bottom edge goes, on the same terms. */
-export function transportBottomPx(liftPx: number): number {
-  return liftPx + TRANSPORT_GAP_PX
+/**
+ * Where the timeline transport's bottom edge goes, on the same terms: over
+ * the band the scale and the (i) stand in on a phone, and on their line, the
+ * map's inset up, at a desk (`DESK_TRANSPORT_BAND_PX`).
+ */
+export function transportBottomPx(liftPx: number, desk: boolean): number {
+  return liftPx + (desk ? CORNER_MARGIN_PX : TRANSPORT_GAP_PX)
 }
 
 /**

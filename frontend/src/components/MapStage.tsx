@@ -104,7 +104,7 @@ export interface MapStageProps {
     | 'cycleSpeed'
     | 'playbackIndex'
     | 'timelineReadout'
-    | 'timelineScale'
+    | 'readoutDated'
   >
   /** The displayed rows and the named destinations not yet forecast. */
   report: Pick<PresentedReport, 'results' | 'pending'>
@@ -557,11 +557,12 @@ export default function MapStage({
           speed={timeline.speed}
           onSpeedChange={timeline.cycleSpeed}
           readout={timeline.timelineReadout}
-          scale={timeline.timelineScale}
+          readoutDated={timeline.readoutDated}
           // The score ranks with the last metric picked still in `sortBy`,
           // AQI by default, so the bar named AQI under it (TJ, 2026-12-11).
           forecastLabel={byScore ? SCORE_NOUN : NOUN[familyOf(sortBy)]}
           liftPx={isDesktop ? layout.sheetLiftPx : footPx}
+          desk={isDesktop}
         />
       )}
       <ScoreInfo open={scoreInfoOpen} onOpenChange={setScoreInfoOpen} triggerRef={scoreInfoTrigger} sheet={!isDesktop} />

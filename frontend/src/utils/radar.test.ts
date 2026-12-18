@@ -7,7 +7,6 @@ import {
   radarLayerId,
   radarOffsetLabel,
   radarOffsets,
-  radarScaleEnds,
   radarTileUrl,
   RADAR_SCHEME,
   radarHeldUrl,
@@ -63,10 +62,6 @@ describe('labels', () => {
 
   it('states every other frame as how far behind the present it is', () => {
     expect(radarOffsetLabel(25)).toBe('-25 min')
-  })
-
-  it('scales the track from the oldest frame to now', () => {
-    expect(radarScaleEnds()).toEqual(['-50 min', 'Now'])
   })
 })
 
