@@ -266,10 +266,10 @@ again. Every layer drawn from someone else's data adds its provider to the map's
 | **Shaded relief** | The ridges and valleys shaded, from the same model | Worldwide |
 | **Slope angle** | How steep the ground is, in seven bands from 27 degrees, from the same model | Worldwide |
 | *Hazards* | | |
+| **Avalanche danger** | Each forecast zone in its danger rating's colour, once you agree to the notice in front of it | The zones of the avalanche centers of the United States ([DATA.md](DATA.md#avalanche-danger)) |
 | **Active wildfires** | Active fire perimeters, in red | United States, which the proximity check shares ([DATA.md](DATA.md#wildfires)) |
 | **Fire activity** | Hot spots satellites saw in the last 48 hours, as starbursts coloured by age | Worldwide, from zoom 5 in ([DATA.md](DATA.md#fire-activity)) |
 | **Smoke** | Smoke plumes at three densities, in grey | North America, Hawaii and the Caribbean |
-| **Avalanche danger** | Each forecast zone in its danger rating's colour, once you agree to the notice in front of it | The zones of the avalanche centers of the United States ([DATA.md](DATA.md#avalanche-danger)) |
 | **Area closures** | Ground closed by a Forest Service closure order, in fuchsia | Forest Service orders in Oregon, Washington, Arizona, New Mexico, Utah, most of Nevada, southern Idaho and western Wyoming. No national park, state, BLM or tribal closure is drawn ([DATA.md](DATA.md#closures)) |
 | **Trail closures** | Trails and roads closed by those orders as dashed fuchsia lines, and closed trailheads and sites as dots | Oregon and Washington |
 | *Forecast* | | |

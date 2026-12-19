@@ -3740,10 +3740,10 @@ describe('the map layer rows', () => {
       'Topographic',
       'Shaded relief',
       'Slope angle',
+      'Avalanche danger',
       'Active wildfires',
       'Fire activity',
       'Smoke',
-      'Avalanche danger',
       'Area closures',
       'Trail closures',
       'Rain radar',
@@ -3869,10 +3869,10 @@ describe('the map legend sections', () => {
   ]
   // The same, in the order the card reads them after the slope bands.
   const LAYER_LABELS_IN_ORDER = [
+    'label: AVALANCHE_LABEL',
     'label: WILDFIRE_ROW_LABEL',
     'label: FIRE_ACTIVITY_ROW_LABEL',
     'label: SMOKE_ROW_LABEL',
-    'label: AVALANCHE_LABEL',
     'label: CLOSURE_ROW_LABELS.area',
     'label: CLOSURE_ROW_LABELS.trail',
     'label: RADAR_ROW_LABEL',
