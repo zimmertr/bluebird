@@ -45,8 +45,10 @@
  * is how this stays the one place, the way `styles.ts` is for the app's looks.
  */
 import { Popup } from 'maplibre-gl'
-import { enterPopup, leaveOnRemove, removeInstantly } from './popupMotion'
 import type * as maplibregl from 'maplibre-gl'
+import type { ReactElement } from 'react'
+import { createCardRoot, flushCards } from './cardRoot'
+import { enterPopup, leaveOnRemove, removeInstantly } from './popupMotion'
 import { mapCursor, pointTargetsToAsk, rankedTargets, type MapTarget } from '../utils/mapClick'
 import {
   POPUP_BODY_ATTR,
@@ -326,9 +328,10 @@ export interface MapPopups {
    * one kind of card being placed and the rest opening wherever they were
    * clicked. Never closeOnClick: that is fixed when a popup is made, so an
    * open popup could not be told to survive the shift-click that pins a
-   * second one. Dismissal is the board's.
+   * second one. Dismissal is the board's. `content` is the card already drawn
+   * (`map/cardRoot.ts`), since the fit measures it here.
    */
-  openCard(at: maplibregl.LngLatLike, html: string, options?: MapCardOptions): PlacedCard
+  openCard(at: maplibregl.LngLatLike, content: HTMLElement, options?: MapCardOptions): PlacedCard
   /**
    * Open a popup that is one bare button rather than a card, like the ring's
    * remove-point: no card frame, no close button, and no fit, since it is
@@ -336,7 +339,7 @@ export interface MapPopups {
    */
   openBare(
     at: maplibregl.LngLatLike,
-    html: string,
+    content: ReactElement,
     options: { owner?: MapTarget; offset?: maplibregl.Offset },
   ): Popup
   /** Close every popup, or every one this kind of thing owns. */
@@ -579,11 +582,11 @@ export function mountMapPopups(
   // Every popup, card or bare, is made here and put on the board.
   const make = (
     at: maplibregl.LngLatLike,
-    html: string,
+    content: HTMLElement,
     owner: MapTarget | readonly MapTarget[] | undefined,
     options: maplibregl.PopupOptions,
   ) => {
-    const popup = new Popup({ ...options, closeOnClick: false }).setLngLat(at).setHTML(html).addTo(map)
+    const popup = new Popup({ ...options, closeOnClick: false }).setLngLat(at).setDOMContent(content).addTo(map)
     // The app's card on the box the library built (record 0222).
     popup.getElement()?.querySelector('.maplibregl-popup-content')?.classList.add(...POPUP_FACE.split(' '))
     // Optional: a test's stub element takes no listeners.
@@ -789,7 +792,7 @@ export function mountMapPopups(
       }
       return { capped, dx: placed.dx, dy: placed.dy, size }
     },
-    openCard(at, html, { owner, result = false, markerAt, avoid = [], pan = true } = {}) {
+    openCard(at, content, { owner, result = false, markerAt, avoid = [], pan = true } = {}) {
       // Built hanging below its point, measured, and rebuilt above it only
       // when the fit says so, all before a frame is drawn, because MapLibre
       // fixes a popup's side at construction and this is the one moment its
@@ -801,7 +804,7 @@ export function mountMapPopups(
       // whatever a reader dragged another to, as a pinned chart card does
       // (TJ, 2026-11-04).
       const build = (anchor: PopupSide) => {
-        const made = make(at, html, owner, { ...popupOptions(map, { result }), anchor, className: POPUP_CARD_CLASS })
+        const made = make(at, content, owner, { ...popupOptions(map, { result }), anchor, className: POPUP_CARD_CLASS })
         opened.set(made, contentWidth(made))
         return made
       }
@@ -841,8 +844,12 @@ export function mountMapPopups(
       }
       return { popup, dx: placed.dx, dy: placed.dy, capped, size: card }
     },
-    openBare(at, html, { owner, offset }) {
-      return make(at, html, owner, { ...popupOptions(map), closeButton: false, ...(offset !== undefined && { offset }) })
+    openBare(at, content, { owner, offset }) {
+      const root = createCardRoot()
+      flushCards(() => root.render(content))
+      const popup = make(at, root.element, owner, { ...popupOptions(map), closeButton: false, ...(offset !== undefined && { offset }) })
+      popup.on('close', root.release)
+      return popup
     },
     closeAll(owner) {
       board.closeAll(owner)

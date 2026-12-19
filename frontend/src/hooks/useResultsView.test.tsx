@@ -187,11 +187,12 @@ describe('useResultsView', () => {
 
   // On a phone the sheet drops to its bar first, and the popup opens in the
   // render after, framed for the bar (record 0143).
-  it('lowers a phone sheet before it opens a row\'s popup', () => {
+  it('lowers a phone sheet before it opens a row\'s popup', async () => {
     const focusResult = vi.fn()
     const mapRef = { current: { focusResult } as unknown as MapViewHandle }
     const { result } = renderHook(() => useResultsView(inputs({ mapRef, isDesktop: false })))
-    act(() => result.current.onFocusResult(ROW))
+    // The card opens once React is done lowering the sheet, so this waits.
+    await act(async () => result.current.onFocusResult(ROW))
     expect(result.current.layout.resultsCollapsed).toBe(true)
     expect(focusResult).toHaveBeenCalledOnce()
     expect(focusResult).toHaveBeenCalledWith(ROW)

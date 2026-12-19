@@ -1,13 +1,14 @@
 import type { Popup } from 'maplibre-gl'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MENU_MS } from '../styles'
-import { LEAVING_ATTR, enterPopup, leaveOnRemove, removeInstantly } from './popupMotion'
+import { LEAVING_ATTR, afterLeaving, enterPopup, leaveOnRemove, removeInstantly } from './popupMotion'
 
 // A card comes and goes as a menu does (record 0415): 150ms, 4px toward or
 // away from its point, and a closed card's fade is a copy left in its place,
 // so the card itself goes at once.
 
 function fakeEl(anchor: 'top' | 'bottom') {
+  const folded = { replaceChildren: vi.fn() }
   const ghost = {
     inert: false,
     attrs: {} as Record<string, string>,
@@ -17,6 +18,7 @@ function fakeEl(anchor: 'top' | 'bottom') {
     },
     animate: vi.fn(() => ({ finished: Promise.resolve() })),
     remove: vi.fn(),
+    querySelectorAll: vi.fn((_selector: string) => [folded]),
   }
   const el = {
     className: `maplibregl-popup maplibregl-popup-anchor-${anchor}`,
@@ -25,7 +27,7 @@ function fakeEl(anchor: 'top' | 'bottom') {
     cloneNode: vi.fn(() => ghost),
     after: vi.fn(),
   }
-  return { el, ghost }
+  return { el, ghost, folded }
 }
 
 function fakePopup(el: unknown) {
@@ -68,6 +70,16 @@ describe('leaveOnRemove', () => {
     expect(ghost.remove).toHaveBeenCalledOnce()
   })
 
+  // Nobody sees what a folded section holds, and the browser lays it out all the same.
+  it('leaves what is folded out of the copy', () => {
+    const { el, ghost, folded } = fakeEl('top')
+    const { popup } = fakePopup(el)
+    leaveOnRemove(popup)
+    popup.remove()
+    expect(ghost.querySelectorAll).toHaveBeenCalledExactlyOnceWith('[data-section-body][aria-hidden="true"]')
+    expect(folded.replaceChildren).toHaveBeenCalledExactlyOnceWith()
+  })
+
   it('leaves no copy of a card taken off to be built again', () => {
     const { el } = fakeEl('top')
     const { popup, remove } = fakePopup(el)
@@ -85,5 +97,38 @@ describe('leaveOnRemove', () => {
     popup.remove()
     expect(remove).toHaveBeenCalledOnce()
     expect(el.cloneNode).not.toHaveBeenCalled()
+  })
+})
+
+describe('afterLeaving', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  // The fade starts at the next frame, however long the close takes to reach it.
+  it('waits out the fade of a card that fades, from the frame it starts on', () => {
+    vi.useFakeTimers()
+    let frame = () => {}
+    vi.stubGlobal('requestAnimationFrame', (draw: () => void) => {
+      frame = draw
+    })
+    const then = vi.fn()
+    afterLeaving(fakeEl('top').el as unknown as Element, then)
+    vi.advanceTimersByTime(MENU_MS * 10)
+    expect(then).not.toHaveBeenCalled()
+    frame()
+    vi.advanceTimersByTime(MENU_MS - 1)
+    expect(then).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(then).toHaveBeenCalledOnce()
+  })
+
+  it('runs in a moment where nothing fades, and never in the close itself', async () => {
+    const then = vi.fn()
+    afterLeaving({ className: '' } as unknown as Element, then)
+    expect(then).not.toHaveBeenCalled()
+    await Promise.resolve()
+    expect(then).toHaveBeenCalledOnce()
   })
 })

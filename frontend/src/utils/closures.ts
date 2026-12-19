@@ -18,7 +18,7 @@
 // order says, and nothing here decides whether a closure is still in force.
 import type { FeatureCollection, MultiPolygon } from 'geojson'
 import { apiFetch, overlayFeatures } from './apiFetch'
-import { dateOfMs } from './popup/popupChrome'
+import { dateOfMs } from './popup/cardDates'
 import type { BBox, FireDetail } from './wildfires'
 import { utcDayKey } from './calendar/calendarDates'
 import { creditLink } from './creditLink'
@@ -179,8 +179,8 @@ export function closureDate(ms: number | null | undefined): string | null {
 
 /**
  * The order's own page, when it has one worth linking. Only an http(s) URL
- * passes: the value is the service's free text, and `escapeHtml` keeps it
- * inside the attribute without stopping a `javascript:` link from running.
+ * passes: the value is the service's free text, and a
+ * `javascript:` link in it would run.
  * Exported for the results table's Closure column and a card's closure
  * section (hazardSections.ts), which link the same order.
  */

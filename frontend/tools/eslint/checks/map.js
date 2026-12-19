@@ -202,6 +202,10 @@ export const MAP = [
         message: 'Make a popup with openCard in map/mapPopups.ts, which every card shares.',
       },
       {
+        selector: 'CallExpression[callee.property.name="setHTML"], AssignmentExpression[left.property.name="innerHTML"]',
+        message: 'Draw a card with React (components/MapCard.tsx) and hand it to openCard; nothing on the map is built from text.',
+      },
+      {
         selector: 'NewExpression[callee.name="Marker"], NewExpression[callee.property.name="Marker"]',
         message: 'Draw a marker as a layer and register it in map/mapPopups.ts; a DOM marker takes clicks the rank never sees.',
       },

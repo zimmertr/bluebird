@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// MapLibre's Popup needs a DOM. This one records what it says and whether it is
-// open, keeps the one button a POI popup carries, and fires `close` when
-// removed, as MapLibre's does. Hoisted, because `vi.mock` runs before the
-// imports.
-const { popups, outlines } = vi.hoisted(() => ({
-  popups: [] as { html: string; removed: boolean; press: () => void }[],
+// MapLibre's Popup is a stand-in with real elements (`testSupport/domPopup.ts`).
+// Hoisted, because `vi.mock` runs before the imports.
+const { outlines } = vi.hoisted(() => ({
   // The state outlines as the loader holds them, and what its fetch resolves.
   outlines: {
     held: null as import('../utils/usStates').UsStates | null,
@@ -25,51 +22,7 @@ vi.mock('../utils/usStatesLoad', () => ({
     })
   },
 }))
-vi.mock('maplibre-gl', () => ({
-  Popup: class {
-    state = { html: '', removed: false, press: () => {} }
-    closers: (() => void)[] = []
-    constructor() {
-      popups.push(this.state)
-    }
-    setLngLat() {
-      return this
-    }
-    setHTML(html: string) {
-      this.state.html = html
-      return this
-    }
-    addTo() {
-      return this
-    }
-    on(_type: string, fn: () => void) {
-      this.closers.push(fn)
-      return this
-    }
-    isOpen() {
-      return !this.state.removed
-    }
-    remove() {
-      this.state.removed = true
-      for (const fn of this.closers) fn()
-    }
-    getElement() {
-      return {
-        // The library's content box, which takes the app's card (POPUP_FACE),
-        // and otherwise the one button a popup arms: its click alone, since
-        // the resize handle's pointer listeners land on the same object.
-        querySelector: (selector: string) =>
-          selector === '.maplibregl-popup-content'
-            ? { classList: { add: () => {} } }
-            : {
-                addEventListener: (type: string, fn: () => void) => {
-                  if (type === 'click') this.state.press = fn
-                },
-              },
-      }
-    }
-  },
-}))
+vi.mock('maplibre-gl', async () => ({ Popup: (await import('../testSupport/domPopup')).DomPopup }))
 
 import { mountPoiPopups } from './poiPopup'
 import type { GroundReadings } from './groundReadings'
@@ -77,9 +30,10 @@ import type { GroundState } from '../utils/popup/groundFact'
 import { createMapController } from './controller'
 import { mapInputs } from '../testSupport/fixtures'
 import { RESULT_MARKER_LAYER } from './resultsLayer'
+import { clearPopups, drawnCard, popups } from '../testSupport/domPopup'
 import { mountTestPopups } from '../testSupport/mapPopups'
 import { type BasemapPoi, POI_LAYERS, poiFromFeature, poiToPlace } from '../utils/basemapPoi'
-import { type CardView, destinationPopupHtml } from '../utils/destinationCard'
+import { type CardView, cardModel } from '../utils/destinationCard'
 import { mountDestinationCards } from './destinationCards'
 import { createGridHeads } from './gridHeads'
 import type { Place } from '../utils/geocode'
@@ -94,7 +48,7 @@ const PEAK = poiFromFeature(PEAK_LAYER, PEAK_PROPS, SUMMIT)!
 
 beforeEach(() => {
   vi.useFakeTimers()
-  popups.length = 0
+  clearPopups()
   outlines.held = null
   outlines.load = null
   outlines.calls = 0
@@ -132,8 +86,8 @@ function setup({
 const MAP_ZOOM = 13
 
 // A label's card as the map draws it (`destinationCards.ts`).
-const poiPopupHtml = (poi: BasemapPoi, added: boolean, view: CardView = {}) =>
-  destinationPopupHtml({ kind: 'label', poi }, { mapZoom: MAP_ZOOM, added, ...view })
+const poiCard = (poi: BasemapPoi, added: boolean, view: CardView = {}) =>
+  drawnCard(cardModel({ kind: 'label', poi }, { mapZoom: MAP_ZOOM, added, ...view }))
 
 describe('mountPoiPopups', () => {
   // The click and the cursor are the map's popup system's (`map/mapPopups.ts`).
@@ -150,23 +104,23 @@ describe('mountPoiPopups', () => {
     const { inputs, peakClick } = setup()
     peakClick()
     expect(popups).toHaveLength(1)
-    expect(popups[0].html).toBe(poiPopupHtml(PEAK, false))
+    expect(popups[0].html).toBe(poiCard(PEAK, false))
 
     vi.runAllTimers()
-    popups[0].press()
+    popups[0].action.click()
     expect(inputs.onAddPoi).toHaveBeenCalledWith(poiToPlace(PEAK))
-    expect(popups[0].html).toBe(poiPopupHtml(PEAK, true))
+    expect(popups[0].html).toBe(poiCard(PEAK, true))
 
     vi.runAllTimers()
-    popups[0].press()
+    popups[0].action.click()
     expect(inputs.onRemovePoi).toHaveBeenCalledWith(PEAK.lat, PEAK.lon)
-    expect(popups[0].html).toBe(poiPopupHtml(PEAK, false))
+    expect(popups[0].html).toBe(poiCard(PEAK, false))
   })
 
   it('knows a peak the session already holds', () => {
     const { peakClick } = setup({ searchedPlaces: [poiToPlace(PEAK)] })
     peakClick()
-    expect(popups[0].html).toBe(poiPopupHtml(PEAK, true))
+    expect(popups[0].html).toBe(poiCard(PEAK, true))
   })
 
   // While drawing a label is scenery.
@@ -199,7 +153,7 @@ describe('mountPoiPopups', () => {
       })
     placeClick('label_town', town)
     expect(popups).toHaveLength(1)
-    expect(popups[0].html).toBe(poiPopupHtml(poiFromFeature('label_town', town, NORTH_BEND)!, false))
+    expect(popups[0].html).toBe(poiCard(poiFromFeature('label_town', town, NORTH_BEND)!, false))
     placeClick('label_other', { name: 'Capitol Hill', class: 'suburb' })
     expect(popups).toHaveLength(1)
   })
@@ -215,10 +169,10 @@ describe('mountPoiPopups', () => {
     })
     const poi = poiFromFeature('landmark-trailheads', props, MAILBOX)!
     expect(popups).toHaveLength(1)
-    expect(popups[0].html).toBe(poiPopupHtml(poi, false))
+    expect(popups[0].html).toBe(poiCard(poi, false))
     expect(popups[0].html).toContain('openstreetmap.org/node/4578891234')
     vi.runAllTimers()
-    popups[0].press()
+    popups[0].action.click()
     expect(inputs.onAddPoi).toHaveBeenCalledWith(expect.objectContaining({ osmId: 'node/4578891234', lat: 47.4875 }))
   })
 
@@ -233,15 +187,15 @@ describe('mountPoiPopups', () => {
     click([{ layer: { id: 'landmark-crags' }, geometry: { type: 'Point', coordinates: DRAWN }, properties: props }], {
       lngLat: { lng: DRAWN[0], lat: DRAWN[1] },
     })
-    expect(popups[0].html).toBe(poiPopupHtml(poiFromFeature('landmark-crags', props, EXACT)!, false))
+    expect(popups[0].html).toBe(poiCard(poiFromFeature('landmark-crags', props, EXACT)!, false))
     vi.runAllTimers()
-    popups[0].press()
+    popups[0].action.click()
     expect(inputs.onAddPoi).toHaveBeenCalledWith(expect.objectContaining({ lon: EXACT[0], lat: EXACT[1] }))
     // A marker the layer no longer holds keeps the drawn point rather than opening nothing.
     click([{ layer: { id: 'landmark-crags' }, geometry: { type: 'Point', coordinates: DRAWN }, properties: { ...props, osm_id: 'way/9' } }], {
       lngLat: { lng: DRAWN[0], lat: DRAWN[1] },
     })
-    expect(popups[1].html).toBe(poiPopupHtml(poiFromFeature('landmark-crags', { ...props, osm_id: 'way/9' }, DRAWN)!, false))
+    expect(popups[1].html).toBe(poiCard(poiFromFeature('landmark-crags', { ...props, osm_id: 'way/9' }, DRAWN)!, false))
   })
 
   // A crag's search names its state from outlines the markers asked for when
@@ -261,8 +215,6 @@ describe('mountPoiPopups', () => {
     outlines.load!(decodeUsStates(stateOutlines as UsStateOutlines))
     await vi.runAllTimersAsync()
     expect(card.html).toContain('search?q=Family%20Wall%20Washington"')
-    // The redraw re-arms the button it replaced.
-    card.press()
   })
 
   it('replaces the open popup on a click and keeps it on a shift-click', () => {
@@ -281,10 +233,10 @@ describe('mountPoiPopups', () => {
     const ground: GroundReadings = { at: () => state, onRead: (r) => redraws.push(r) }
     const { peakClick } = setup({ ground })
     peakClick()
-    expect(popups[0].html).toBe(poiPopupHtml(PEAK, false, { ground: state }))
+    expect(popups[0].html).toBe(poiCard(PEAK, false, { ground: state }))
     state = { kind: 'read', reading: { elevationM: 2198, degrees: 33.1, aspect: 315 } }
     for (const redraw of redraws) redraw()
-    expect(popups[0].html).toBe(poiPopupHtml(PEAK, false, { ground: state }))
+    expect(popups[0].html).toBe(poiCard(PEAK, false, { ground: state }))
   })
 
   it('lights every glow while the panel points at them, and skips a missing one', () => {

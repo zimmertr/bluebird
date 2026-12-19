@@ -58,6 +58,7 @@ import {
   CARD_RESIZE,
   CARD,
   CARD_SECTION,
+  CARD_TEXT,
   CARD_TITLE_ROW,
   SCRUBBER,
   CONTROL_SIZE,
@@ -158,7 +159,6 @@ import {
   YIELD_EMPTY,
 } from './styles'
 import * as STYLES from './styles'
-import { CHEVRON_PX, DANGER_BADGE_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
 import { CHART_TICK_PX } from './utils/chart/chartColors'
 import { THEME_SWITCHING_CLASS } from './hooks/useTheme'
 import {
@@ -209,7 +209,6 @@ import {
   SECTION_BAND_COLOR,
   WARNING_BAND_COLOR,
   WARNING_COLOR,
-  popupButton,
 } from './utils/popup/popupChrome'
 // The map's chip is the chip shape of the one menu trigger (record 0201), and
 // that is the only name it is exported under.
@@ -1645,29 +1644,10 @@ describe('shared recipes', () => {
     }
   })
 
-  // The one glyph the ramp cannot reach (#435). A map popup is an HTML string
-  // handed to MapLibre's setHTML, and Tailwind generates CSS for class names it
-  // finds in source, so the popup's copy of the link-out arrow has to carry a
-  // number. This is what keeps that number the ramp's.
-  it('draws the popup glyph at the step its React twin takes', () => {
-    expect(EXTERNAL_LINK_PX).toBe(stepPx(ICON.inline, 'h'))
-  })
-
-  // The same for the fold's chevron on a card's sections (#832), at the step
-  // the results bar's collapse draws its React twin.
-  it('draws the card fold chevron at the step its React twin takes', () => {
-    expect(CHEVRON_PX).toBe(stepPx(ICON.control, 'h'))
-  })
-
-  // The grip on a card's resize handle (TJ, 2026-11-03), which no React
-  // element draws, at the step of a mark smaller than a control.
-  it('draws the resize grip at the chip step', () => {
-    expect(GRIP_PX).toBe(stepPx(ICON.chip, 'h'))
-  })
-
   // A card's heading and a table row draw one danger badge (#1062).
   it("draws a card's danger badge in the box the table's stands in", () => {
-    expect(DANGER_BADGE_PX).toEqual({ width: stepPx(SWATCH_LEVELS.badge, 'w'), height: stepPx(SWATCH_LEVELS.badge, 'h') })
+    const box = (recipe: string) => [stepPx(recipe, 'w'), stepPx(recipe, 'h')]
+    expect(box(SWATCH_LEVELS.badgeAlone)).toEqual(box(SWATCH_LEVELS.badge))
   })
 
   // Every floating box on the map is one surface: the search field and its
@@ -2842,9 +2822,9 @@ describe('the map rows', () => {
     const recipes = Object.values(STYLES).flatMap((v) =>
       typeof v === 'string' ? [v] : Object.values(v as Record<string, unknown>).filter((x): x is string => typeof x === 'string'),
     )
-    // The one exception is the chart card's title, which is the marker
-    // popup's title size, so the two cards share one title (#499).
-    expect(recipes.filter((r) => sizes(r).includes('text-[13px]'))).toEqual([CHART_CARD.head])
+    // The one exception is a card's title, the map card's and the chart
+    // card's alike, so the two share one size (#499).
+    expect(new Set(recipes.filter((r) => sizes(r).includes('text-[13px]')))).toEqual(new Set([CARD_TEXT.title, CHART_CARD.head]))
     expect(step(MAP_CHIP, 'px')).toBe(12)
     expect(tokens(MAP_CHIP)).not.toContain('font-semibold')
   })
@@ -4618,7 +4598,7 @@ describe('the popup card', () => {
     }
     expect(mapCss).toMatch(/\.maplibregl-popup tr:hover > :not\(\[data-tint\]\) \{\s*background: color-mix\(in srgb, var\(--ui-raised\) 30%, transparent\);/)
     // The grey falls under AA on the ranked cell in dark, which is why a
-    // ranked number with no scale colour keeps the ink (`metricGrid`).
+    // ranked number with no scale colour keeps the ink (`MapCardGrid`).
     expect(both(LABEL_COLOR, GRID_RANKED_COLOR)).toEqual([3.94, 6.66])
     // A safety warning in the table's own amber, which clears AA in both
     // themes where the popup's copy, amber-500, read 2.15:1 on white.
@@ -4680,12 +4660,10 @@ describe('the popup card', () => {
     ])
   })
 
-  // The button is the panel's own (#786, record 0215): its class list is
-  // `BUTTON_ACCENT` and nothing else sets its look, so its fill, label and
-  // hover are the ones the app's buttons measure; `popupParity.spec.ts`
-  // reads the rendered button against the panel's in a browser.
-  it('dresses its button as the panel\'s accent button and nothing else', () => {
-    expect(popupButton('data-x', 'Go')).toBe(`<button data-x class="${BUTTON_ACCENT}">Go</button>`)
+  // The button wears the app's own roles and no colour of the card's (#786,
+  // record 0215); `popupParity.spec.ts` reads the rendered button against the
+  // panel's in a browser.
+  it('gives its button no colour of its own', () => {
     expect(mapCss).not.toMatch(/data-popup-button|--popup-(?:primary|secondary|danger)/)
   })
 
@@ -5260,7 +5238,7 @@ describe('the panel frame', () => {
     expect(stepPx(DESK_CARD.body, 'py')).toBe(8)
     expect(3 * rowPx + 2 * 8 + 2 * stepPx(DESK_CARD.body, 'py')).toBe(140)
     expect(words(CARD_SECTION.name)).toEqual(['text-sm', 'font-bold', 'text-ink-strong'])
-    expect(panelSectionSource).toContain('<span className={CARD_SECTION.name}>')
+    expect(sources['./components/Card.tsx']).toContain('<span className={CARD_SECTION.name}>')
     // The band reaches over the body's 16px sides and keeps them inside it,
     // so the name and the fold stand where the controls under them do.
     expect(stepPx(DESK_CARD.body, 'px')).toBe(16)
@@ -5268,7 +5246,7 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.head)).toContain('px-4')
     // A map card's section heading wears the same row (record 0416).
     expect(words(CARD_SECTION.head)).toEqual(expect.arrayContaining(words(CARD_SECTION.row)))
-    expect(panelSectionSource).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
+    expect(sources['./components/Card.tsx']).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
     // The controls stand 12px under the band and 12px over the 8px to the
     // next band.
     expect(stepPx(CARD_SECTION.body, 'pt')).toBe(12)
@@ -5284,7 +5262,8 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.more)).toContain('flex-shrink-0')
     expect(words(CARD_SECTION.measure)).toEqual(expect.arrayContaining(['invisible', 'absolute']))
     expect(words(CARD_SECTION.summary)).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'truncate']))
-    expect(panelSectionSource).toContain('aria-expanded={fold.open}')
+    expect(panelSectionSource).toContain('open={fold.open}')
+    expect(sources['./components/Card.tsx']).toContain('aria-expanded={open}')
     // The card's body is the panel's with the 8px between bands over and under.
     expect(CONTROLS_SHEET.body).toBe(`flex min-h-0 flex-col ${DESK_CARD.body.replace(' py-2 ', ' py-4 ')}`)
     expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.stack}`')

@@ -1,4 +1,4 @@
-// What a reader reads off markup a test built for setHTML: every tag dropped
+// What a reader reads off markup the app hands MapLibre, a source's credit: every tag dropped
 // and each run of whitespace one space, for a node test that has no DOM to
 // mount it in. It splits on the angle bracket rather than replacing a tag
 // pattern, because a pattern replace is what CodeQL reads as an HTML

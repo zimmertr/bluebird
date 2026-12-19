@@ -27,21 +27,16 @@
  * standing beside it (TJ, 2026-11-03). A section for a thing the point is
  * not on carries a `Distance` row, how far and which way.
  *
- * Every value here is third-party text on its way to setHTML, so it is
- * escaped at the one place it enters a section; a link's url alone is handed
- * on as given, since the chrome escapes it into the attribute.
+ * Every value here is plain text, third-party names included: the card that
+ * draws it is React (`components/MapCard.tsx`), which escapes what it draws.
  */
 import type { Feature, FeatureCollection, Point } from 'geojson'
-import { dangerBadgeMarkup } from '../iconPaths'
-import { SWATCH_EDGE } from '../styles'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import {
   AVALANCHE_LABEL,
   type AvalancheZones,
   DANGER_NAMES,
-  type DangerLevel,
   NO_RATING,
-  dangerSwatch,
   dangerWarns,
   forecastLinkLabel,
   levelAt,
@@ -61,8 +56,8 @@ import {
 import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_SOURCE, hotspotRows } from './fireActivity'
 import { FIRE_WARN_MILES, featureCenter, nearestPoint, type NearestPoint } from './fireProximity'
 import { isFiniteNumber } from './numbers'
-import type { MapPoint, PointSection } from './pointReadout'
-import { escapeHtml, popupLink, row, updatedAt } from './popup/popupChrome'
+import type { MapPoint, PointSection, SectionRow } from './pointReadout'
+import { updatedAt } from './popup/cardDates'
 import { HMS_SOURCE, SMOKE_DENSITIES, SMOKE_ROW_LABEL, type SmokeProps, densityOf, observedSpan } from './smoke'
 import { compassPoint } from './slopeAngle'
 import {
@@ -96,8 +91,8 @@ function fireDistance(near: NearestPoint): string {
 }
 
 /** The `Distance` row, or null for a point on the thing. */
-function distanceRow(near: NearestPoint): string | null {
-  return near.miles < ON_IT_MILES ? null : row('Distance', escapeHtml(distanceText(near)))
+function distanceRow(near: NearestPoint): SectionRow | null {
+  return near.miles < ON_IT_MILES ? null : { label: 'Distance', value: distanceText(near) }
 }
 
 /** The nearest feature within `reach` miles of the point, with how far it is. */
@@ -139,18 +134,18 @@ export function wildfireSectionAt(fires: FeatureCollection, at: MapPoint): Point
   const revised = updatedAt(props.attr_ModifiedOnDateTime_dt)
   return {
     kind: 'fire',
-    layer: escapeHtml(WILDFIRE_SECTION_LABEL),
+    layer: WILDFIRE_SECTION_LABEL,
     warning: true,
     opens: true,
-    title: escapeHtml(fireDistance(hit.near)),
+    title: fireDistance(hit.near),
     link: { href, label: FIRE_LINK_LABEL },
-    source: escapeHtml(NIFC_SOURCE),
+    source: NIFC_SOURCE,
     rows: [
-      row('Name', escapeHtml(fireName(props))),
-      isFiniteNumber(props.poly_GISAcres) ? row('Size', escapeHtml(formatAcres(props.poly_GISAcres))) : null,
-      isFiniteNumber(props.attr_PercentContained) ? row('Containment', `${Math.round(props.attr_PercentContained)}%`) : null,
-    ].filter((r): r is string => r !== null),
-    ...(revised !== null && { when: escapeHtml(revised) }),
+      { label: 'Name', value: fireName(props) },
+      isFiniteNumber(props.poly_GISAcres) ? { label: 'Size', value: formatAcres(props.poly_GISAcres) } : null,
+      isFiniteNumber(props.attr_PercentContained) ? { label: 'Containment', value: `${Math.round(props.attr_PercentContained)}%` } : null,
+    ].filter((r) => r !== null),
+    ...(revised !== null && { when: revised }),
   }
 }
 
@@ -167,13 +162,13 @@ export function hotspotSectionAt(detections: FireActivityResponse, at: MapPoint,
   const fetched = updatedAt(detections.fetched_at)
   return {
     kind: 'fire-activity',
-    layer: escapeHtml(FIRE_ACTIVITY_ROW_LABEL),
+    layer: FIRE_ACTIVITY_ROW_LABEL,
     warning: true,
     opens: true,
-    title: escapeHtml(fireDistance(hit.near)),
-    source: escapeHtml(FIRMS_SOURCE),
-    rows: hotspotRows(hit.feature, nowMs).map(({ label, value }) => row(label, escapeHtml(value))),
-    ...(fetched !== null && { when: escapeHtml(fetched) }),
+    title: fireDistance(hit.near),
+    source: FIRMS_SOURCE,
+    rows: hotspotRows(hit.feature, nowMs),
+    ...(fetched !== null && { when: fetched }),
   }
 }
 
@@ -194,11 +189,11 @@ export function smokeSectionAt(plumes: FeatureCollection, at: MapPoint): PointSe
   const observed = observedSpan(props.observed_start, props.observed_end)
   return {
     kind: 'smoke',
-    layer: escapeHtml(SMOKE_ROW_LABEL),
-    title: escapeHtml(`${densityOf(props)} smoke`),
-    source: escapeHtml(HMS_SOURCE),
-    rows: satellite ? [row('Satellite', escapeHtml(satellite))] : [],
-    ...(observed !== null && { when: escapeHtml(observed) }),
+    layer: SMOKE_ROW_LABEL,
+    title: `${densityOf(props)} smoke`,
+    source: HMS_SOURCE,
+    rows: satellite ? [{ label: 'Satellite', value: satellite }] : [],
+    ...(observed !== null && { when: observed }),
   }
 }
 
@@ -223,10 +218,10 @@ export function closureSectionAt(closures: FeatureCollection, kind: ClosureKind,
   const figure =
     kind === 'area'
       ? isFiniteNumber(props.GIS_Acres)
-        ? row('Size', escapeHtml(formatAcres(props.GIS_Acres)))
+        ? { label: 'Size', value: formatAcres(props.GIS_Acres) }
         : null
       : route
-        ? row('Route', escapeHtml(route))
+        ? { label: 'Route', value: route }
         : null
   const from = closureDate(props.ClosureStartDate)
   const to = closureDate(props.ClosureEndDate)
@@ -234,26 +229,20 @@ export function closureSectionAt(closures: FeatureCollection, kind: ClosureKind,
   const reason = closureReason(props)
   return {
     kind: kind === 'area' ? 'closure-area' : 'closure-trail',
-    layer: escapeHtml(CLOSURE_SECTION_LABELS[kind]),
+    layer: CLOSURE_SECTION_LABELS[kind],
     warning: true,
-    title: escapeHtml(closureName(props)),
+    title: closureName(props),
     ...(order !== null && { link: { href: order, label: CLOSURE_LINK_LABEL } }),
-    ...(reason !== null && { warn: escapeHtml(reason) }),
-    source: escapeHtml(USFS_SOURCE),
-    rows: [kind === 'trail' ? distanceRow(hit.near) : null, forest ? row('Forest', escapeHtml(forest)) : null, figure].filter(
-      (r): r is string => r !== null,
+    ...(reason !== null && { warn: reason }),
+    source: USFS_SOURCE,
+    rows: [kind === 'trail' ? distanceRow(hit.near) : null, forest ? { label: 'Forest', value: forest } : null, figure].filter(
+      (r): r is SectionRow => r !== null,
     ),
     // Both or neither: one date alone would read as a span the order never
     // stated, an open end as "closed forever" or a missing start as "closed
     // since always".
-    ...(from !== null && to !== null && { when: escapeHtml(`${from} to ${to}`) }),
+    ...(from !== null && to !== null && { when: `${from} to ${to}` }),
   }
-}
-
-/** A level's badge as the card's heading draws it, in the colours the table's wears. */
-function dangerMark(level: DangerLevel): string {
-  const { backgroundColor, color } = dangerSwatch(level)
-  return dangerBadgeMarkup(level, dangerWarns(level), backgroundColor, color, SWATCH_EDGE)
 }
 
 /**
@@ -278,18 +267,19 @@ export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: n
   const warns = level !== null && dangerWarns(level)
   return {
     kind: 'avalanche',
-    layer: escapeHtml(AVALANCHE_LABEL),
+    layer: AVALANCHE_LABEL,
     ...(warns && { warning: true, opens: true }),
-    ...(level !== null && { mark: dangerMark(level) }),
-    title: escapeHtml(level === null ? NO_RATING : DANGER_NAMES[level]),
+    ...(level !== null && { danger: level }),
+    title: level === null ? NO_RATING : DANGER_NAMES[level],
     ...(props.url !== null && { link: { href: props.url, label: forecastLinkLabel(props) } }),
-    source: popupLink(AVALANCHE_ORG_HREF, escapeHtml(AVALANCHE_ORG)),
+    source: AVALANCHE_ORG,
+    sourceHref: AVALANCHE_ORG_HREF,
     rows: [
-      props.zone ? row('Zone', escapeHtml(props.zone)) : null,
-      until !== null ? row('Valid until', escapeHtml(until)) : null,
-      props.center ? row('Forecast', escapeHtml(props.center), props.url) : null,
-    ].filter((r): r is string => r !== null),
-    ...(issued !== null && { when: escapeHtml(issued) }),
+      props.zone ? { label: 'Zone', value: props.zone } : null,
+      until !== null ? { label: 'Valid until', value: until } : null,
+      props.center ? { label: 'Forecast', value: props.center, href: props.url } : null,
+    ].filter((r) => r !== null),
+    ...(issued !== null && { when: issued }),
   }
 }
 

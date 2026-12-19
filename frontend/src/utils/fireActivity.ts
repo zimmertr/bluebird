@@ -17,7 +17,7 @@ import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import { apiFetch, overlayFeatures } from './apiFetch'
 import { clamp, grouped, isFiniteNumber, roundTo } from './numbers'
-import { monthDayTime } from './popup/popupChrome'
+import { monthDayTime } from './popup/cardDates'
 import type { BBox } from './wildfires'
 import { creditLink } from './creditLink'
 

@@ -210,15 +210,15 @@ def test_the_app_policy_forbids_the_dangerous_sources():
     assert not [name for name, sources in app_csp.items() if "'unsafe-eval'" in sources]
 
 
-def test_the_app_policy_allows_style_attributes_and_no_inline_style_element():
-    # The popups need inline style attributes; nothing needs an inline <style>
-    # element, and one written into popup markup would restyle the whole page
-    # rather than the card (#621). The split directives say so to every engine
-    # that knows them, and style-src stays as the fallback for one that does not.
+def test_the_app_policy_allows_no_inline_style():
+    # Nothing in the app writes a style as markup since the map's cards became
+    # React (#1067), and one that arrived from a link or a feed could restyle
+    # the page (#621). One directive covers the element and the attribute, so
+    # an engine that does not know the split ones is held to the same.
     app_csp = _parse(security_headers.APP_CSP)
-    assert app_csp["style-src-elem"] == ["'self'"]
-    assert app_csp["style-src-attr"] == ["'unsafe-inline'"]
-    assert app_csp["style-src"] == ["'self'", "'unsafe-inline'"]
+    assert app_csp["style-src"] == ["'self'"]
+    assert "style-src-elem" not in app_csp
+    assert "style-src-attr" not in app_csp
 
 
 def test_the_docs_policy_differs_from_the_app_policy_only_where_stated():
@@ -234,16 +234,14 @@ def test_the_docs_policy_differs_from_the_app_policy_only_where_stated():
     assert "worker-src" not in docs
     assert "child-src" not in docs
 
-    # Looser in exactly one place: the inline init script, by hash.
+    # Looser in two places: the inline init script, by hash,
     hashes = {source for source in docs["script-src"] if source.startswith("'sha256-")}
     assert hashes, "Swagger UI's init script must be allowed by hash"
     assert set(docs["script-src"]) - hashes - assets == {"'self'"}
 
-    # Nor the app's narrowing of style-src, which answers markup the app writes
-    # from a link, where the docs page carries a third-party bundle and that
-    # bundle's styling is not this policy's to second-guess.
-    assert "style-src-elem" not in docs
-    assert "style-src-attr" not in docs
+    # and inline styles, since the page is a third-party bundle whose styling
+    # is not this policy's to second-guess.
+    assert set(docs["style-src"]) - assets == {"'self'", "'unsafe-inline'"}
 
     # Everything else is the app's policy, give or take where those assets sit.
     shared = set(app_csp) - {
@@ -252,8 +250,7 @@ def test_the_docs_policy_differs_from_the_app_policy_only_where_stated():
         "worker-src",
         "child-src",
         "script-src",
-        "style-src-elem",
-        "style-src-attr",
+        "style-src",
     }
     assert {name: set(app_csp[name]) for name in shared} == {
         name: set(docs[name]) - assets for name in shared

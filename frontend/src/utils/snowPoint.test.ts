@@ -27,8 +27,8 @@ import { SNOW_BANDS, SNOW_MAX_ZOOM, SNOW_SERVICE_URL, SNOW_TILE_SIZE } from './s
 import { heldTiles } from './heldTiles'
 import { storeHolding } from '../testSupport/heldTiles'
 import { fakeResponse, snowIdentify } from '../testSupport/fixtures'
-import { markupText } from '../testSupport/markupText'
-import { updatedAt } from './popup/popupChrome'
+import { rowText } from '../testSupport/shownText'
+import { updatedAt } from './popup/cardDates'
 import type { GlacierCheck } from './glacierCell'
 import type { PointReading } from './pointReadout'
 
@@ -180,9 +180,12 @@ describe('the snow sections', () => {
     const section = pendingSnowSection('Very deep snow', false)
     expect(section.title).toBe('Very deep snow')
     expect(section.source).toBe(SNOW_SOURCE)
-    expect(section.rows.map(markupText)).toEqual(['Depth: ', 'Snow water equivalent: '])
-    expect(section.rows.every((r) => r.includes('aria-hidden'))).toBe(true)
-    expect(section.when).toContain('aria-hidden')
+    expect(section.rows.map(rowText)).toEqual(['Depth: ', 'Snow water equivalent: '])
+    expect(section.rows).toEqual([
+      { label: 'Depth', value: { pendingCh: SNOW_INCHES_CH } },
+      { label: 'Snow water equivalent', value: { pendingCh: SNOW_INCHES_CH } },
+    ])
+    expect(section.when).toEqual({ pendingCh: SNOW_WHEN_CH })
     // Snow is weather rather than a reason to stay away: the plain band, and
     // folded on a ranked card (#832).
     expect(section.warning).toBeUndefined()
@@ -190,15 +193,15 @@ describe('the snow sections', () => {
 
   it('fills the values NOAA answered, the time with its date', () => {
     const section = snowSection('Very deep snow', READING)
-    expect(section.rows.map(markupText)).toEqual(['Depth: 151 in', 'Snow water equivalent: 83 in'])
+    expect(section.rows.map(rowText)).toEqual(['Depth: 151 in', 'Snow water equivalent: 83 in'])
     expect(section.when).toBe(String(updatedAt(VALID_MS)))
   })
 
   // Every snow section has the same lines (#748).
   it('marks a value NOAA did not give rather than leaving its row off', () => {
     const section = snowSection('Light snow', { depthIn: 2, sweIn: null, validMs: null })
-    expect(section.rows.map(markupText)).toEqual(['Depth: 2.0 in', 'Snow water equivalent: N/A'])
-    expect(markupText(section.when!)).toBe('N/A')
+    expect(section.rows.map(rowText)).toEqual(['Depth: 2.0 in', 'Snow water equivalent: N/A'])
+    expect(section.when).toBe('N/A')
   })
 
   // On a glacier the name says where the numbers stand, and the numbers
@@ -206,10 +209,10 @@ describe('the snow sections', () => {
   it('names a glacier and keeps NOAA\'s numbers there', () => {
     expect(pendingSnowSection('Very deep snow', true).title).toBe(GLACIER_TITLE)
     // Not known yet: a bar, never a depth word a glacier would replace.
-    expect(pendingSnowSection('Very deep snow', undefined).title).toContain('aria-hidden')
+    expect(pendingSnowSection('Very deep snow', undefined).title).toEqual({ pendingCh: null })
     const section = snowSection('Very deep snow', READING, true)
     expect(section.title).toBe(GLACIER_TITLE)
-    expect(section.rows.map(markupText)).toEqual(['Depth: 151 in', 'Snow water equivalent: 83 in'])
+    expect(section.rows.map(rowText)).toEqual(['Depth: 151 in', 'Snow water equivalent: 83 in'])
   })
 
   // A card keeps the width it opened at (TJ, 2026-11-04): every name the
@@ -238,9 +241,6 @@ describe('the snow sections', () => {
     for (const ms of [new Date(2026, 10, 30, 0, 0).getTime(), new Date(2026, 8, 30, 11, 59).getTime()]) {
       expect(updatedAt(ms)!.length).toBeLessThanOrEqual(SNOW_WHEN_CH)
     }
-    const pending = pendingSnowSection('Deep snow', false)
-    expect(pending.rows.every((r) => r.includes(`width:${SNOW_INCHES_CH}ch`))).toBe(true)
-    expect(pending.when).toContain(`width:${SNOW_WHEN_CH}ch`)
   })
 
   it('says NOAA failed in place of the values, keeping its name', () => {
@@ -343,8 +343,7 @@ describe('readSnowAt', () => {
   // name, and takes the right one with its numbers (TJ, 2026-10-16).
   it('names a cell with its numbers where it had to ask about glaciers', async () => {
     const onIce = await readSnowAt(held(bandColor(394)), AT, signal(), async () => READING, asksGlacier(true))
-    expect(onIce?.section.title).not.toContain('Extremely deep snow')
-    expect(onIce?.section.title).toContain('aria-hidden')
+    expect(onIce?.section.title).toEqual({ pendingCh: null })
     expect((await onIce?.later)?.title).toBe(GLACIER_TITLE)
     const offIce = await readSnowAt(held(bandColor(394)), AT, signal(), async () => READING, asksGlacier(false))
     expect((await offIce?.later)?.title).toBe('Extremely deep snow')

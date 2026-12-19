@@ -74,7 +74,7 @@ test('an open popup marks whichever number the panel ranks by', async ({ page })
     popup.evaluate((el) => {
       // In a grid cell: a section's key and a row's key are semibold too.
       const bold = [...el.querySelectorAll<HTMLElement>('[data-popup-body] td span')].filter(
-        (s) => s.style.fontWeight === '600',
+        (s) => getComputedStyle(s).fontWeight === '600',
       )
       return bold.map((s) => {
         const tr = s.closest('tr')!
