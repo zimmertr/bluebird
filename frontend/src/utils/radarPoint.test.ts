@@ -24,7 +24,7 @@ import {
   readRadarAt,
 } from './radarPoint'
 import { heldTiles } from './heldTiles'
-import type { PointReading } from './pointReadout'
+import type { CardText, PointReading } from './pointReadout'
 import { storeHolding } from '../testSupport/heldTiles'
 import { rowText } from '../testSupport/shownText'
 
@@ -155,7 +155,7 @@ describe('radarSection', () => {
   // list has to hold every name the radar can give, at every reflectivity
   // the palette paints.
   it('lists every name a radar section can take, on every section', () => {
-    const named = new Set<string>([NO_ECHO_TITLE])
+    const named = new Set<CardText>([NO_ECHO_TITLE])
     for (let dbz = N0Q_FLOOR_DBZ; dbz <= N0Q_CEILING_DBZ; dbz += 0.5) named.add(radarSection(dbz, 0).title)
     expect([...named].sort()).toEqual([...RADAR_TITLES].sort())
     expect(radarSection(38.5, 0).titles).toBe(RADAR_TITLES)
