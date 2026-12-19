@@ -119,9 +119,9 @@ function ResultsSummary({
   const nextRef = useRef<HTMLButtonElement>(null)
   // A set opened from the foot of a stacked one starts at its top, and an
   // arrow that greys at the end hands the keyboard to the other.
-  const turned = useRef<{ from: number; leaving: HTMLElement | null } | null>(null)
+  const turned = useRef<{ from: number; cards: number; leaving: HTMLElement | null } | null>(null)
   const turnTo = (row: number) => {
-    turned.current = { from: start, leaving: leavingPage(listRef.current) }
+    turned.current = { from: start, cards: count, leaving: leavingPage(listRef.current) }
     setAt(row)
   }
   useLayoutEffect(() => {
@@ -134,7 +134,7 @@ function ResultsSummary({
     if (list && box) {
       const was = box.scrollTop
       box.scrollTop += Math.min(0, list.getBoundingClientRect().top - box.getBoundingClientRect().top)
-      if (turn.leaving) slidePage(list, turn.leaving, (start - turn.from) / count, was - box.scrollTop)
+      if (turn.leaving) slidePage(list, turn.leaving, (start - turn.from) / turn.cards, was - box.scrollTop)
     }
     takeOrphanedFocus(previousRef.current)
     takeOrphanedFocus(nextRef.current)

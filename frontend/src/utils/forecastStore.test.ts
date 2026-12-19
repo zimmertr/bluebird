@@ -224,6 +224,18 @@ describe('the windows the cache holds', () => {
     expect(windowsHolding(0, 101)).toEqual([])
   })
 
+  it('takes one that stops short of the end after those, where it holds the hours that have to be there', () => {
+    put(0, 100)
+    put(0, 70)
+    put(0, 50)
+    put(0, 30)
+    expect(windowsHolding(10, 80, 40)).toEqual([
+      { startMs: 0, endMs: 100 },
+      { startMs: 0, endMs: 70 },
+      { startMs: 0, endMs: 50 },
+    ])
+  })
+
   it('finds the first window that still has an entry, and says how old it is', () => {
     const clock = vi.spyOn(performance, 'now').mockReturnValue(PERF)
     put(0, 100)

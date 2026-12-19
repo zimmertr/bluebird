@@ -526,7 +526,7 @@ describe('runClientAnalysis', () => {
         'fetch',
         vi.fn(async (url: string) => {
           const { hostname, searchParams } = new URL(url, 'https://pod.test')
-          if (!hostname.endsWith('open-meteo.com')) return fakeResponse({}, 503)
+          if (!hostname.endsWith('.open-meteo.com')) return fakeResponse({}, 503)
           asked.push({ host: hostname, start: searchParams.get('start_hour')!, end: searchParams.get('end_hour')! })
           const time = TIMES.map((t) => t / 1000)
           const by = (f: (i: number) => number) => TIMES.map((_, i) => f(i))
@@ -723,8 +723,7 @@ describe('runClientAnalysis', () => {
   // one it fetched, so Analyze asks Open-Meteo for none of them.
   describe('over a window inside the last one', () => {
     const startMs = Date.parse('2026-07-21T00:00:00Z')
-    // Past the twelve hours a report of one hour reaches (record 0480).
-    const endMs = Date.parse('2026-07-21T14:00:00Z')
+    const endMs = Date.parse('2026-07-21T02:00:00Z')
     const FIRST_HOUR = startMs + 59 * 60_000
     const isOpenMeteo = (url: unknown) => new URL(String(url), 'https://pod.test').hostname.endsWith('.open-meteo.com')
     const openMeteoCalls = () => vi.mocked(fetch).mock.calls.filter(([url]) => isOpenMeteo(url)).length
@@ -743,6 +742,8 @@ describe('runClientAnalysis', () => {
       // One hour of rain where the first window held two.
       expect(out.universe.map((r) => [r.name, r.precip_total_in])).toEqual([['Dry', 0.1], ['Mid', 0.2], ['Wet', 0.3]])
       expect(out.response.times).toEqual([startMs])
+      // With the hours after it that were in hand, fewer than twelve.
+      expect(out.universe[0].ahead?.times).toEqual([startMs, startMs + 3_600_000])
       // And the longer window is still in hand.
       await analyze(endMs)
       expect(openMeteoCalls()).toBe(before)

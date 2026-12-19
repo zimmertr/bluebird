@@ -1029,6 +1029,7 @@ export async function runClientAnalysis(
       coords.length === 0
         ? Promise.resolve()
         : fetchForecast(coords, startMs, lastMs, {
+            enoughEndMs: endMs,
             signal: internal.signal,
             run,
             onPace,
@@ -1100,6 +1101,7 @@ export async function runClientAnalysis(
     }
     const aqiPending: Promise<unknown> | null = wantsAqi
       ? fetchAqi(aqiCoords, startMs, lastMs, {
+          enoughEndMs: endMs,
           signal: internal.signal,
           run,
           // The same countdown the forecast hands over. A row waits for its

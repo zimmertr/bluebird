@@ -254,20 +254,25 @@ export interface CacheWindow {
  * already fetched asks for hours the browser has, so it is answered from them
  * rather than bought again.
  *
+ * Then the ones that stop short of it and hold `enoughEndMs`, the longest first.
+ *
  * Read off the keys once a fetch, not once a destination: one analysis leaves
  * thousands of entries and a window or two between them.
  */
-export function windowsHolding(startMs: number, endMs: number): CacheWindow[] {
+export function windowsHolding(startMs: number, endMs: number, enoughEndMs = endMs): CacheWindow[] {
   const found = new Map<string, CacheWindow>()
+  const short = new Map<string, CacheWindow>()
   for (const key of forecastCache.keys()) {
     const [, , , start, end] = key.split('|')
     const held = { startMs: Number(start), endMs: Number(end) }
-    if (held.startMs <= startMs && held.endMs >= endMs) found.set(`${start}|${end}`, held)
+    if (held.startMs > startMs) continue
+    if (held.endMs >= endMs) found.set(`${start}|${end}`, held)
+    else if (held.endMs >= enoughEndMs) short.set(`${start}|${end}`, held)
   }
   const same = `${startMs}|${endMs}`
   const exact = found.get(same)
   found.delete(same)
-  return [...(exact ? [exact] : []), ...[...found.values()].reverse()]
+  return [...(exact ? [exact] : []), ...[...found.values()].reverse(), ...[...short.values()].sort((a, b) => b.endMs - a.endMs)]
 }
 
 /** A cached answer, the window it covers, and how long ago it was fetched. */

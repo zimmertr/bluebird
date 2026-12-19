@@ -1,6 +1,6 @@
 # 0474. The results have a summary in plain words, in the table's place
 
-- Status: Accepted; amends [0223](0223-finger-controls-draw-32.md) (the results bar's buttons are 36px wide on a finger, where they were 44) and [0464](0464-no-chart-without-a-line.md) (a saved Summary is held to the table only while there is no report)
+- Status: Accepted; amends [0223](0223-finger-controls-draw-32.md) (the results bar's buttons are 36px wide on a finger, where they were 44) and [0464](0464-no-chart-without-a-line.md) (a saved Summary is held to the table only while there is no report); amended by [0480](0480-a-summary-card-leads-with-the-ranked-number.md) (what a card holds and how many there are)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), who picked the layout, the five picks and the sentences from the mockups for #956
 - Issues and PRs: #956, PR #1114
