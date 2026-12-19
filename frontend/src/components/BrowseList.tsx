@@ -72,7 +72,7 @@ const BROWSE_ITEMS = '[data-browse-item]'
  * continent opens to its countries and a country to its regions, each level
  * set in by `MENU_BROWSE.nest`, with its own rows after the groups it holds.
  * A top group's heading is a band that stays at the list's top while its rows
- * are on screen, and the type steps down under it (#1069, record 0472).
+ * are on screen, and the weight steps down under it (#1069, record 0472).
  * Any number of groups stand open at once, so a reader can hold North and
  * South America side by side: a heading's press opens or shuts it alone, and
  * shutting one shuts the groups inside it too, so it opens again one level

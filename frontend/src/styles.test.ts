@@ -5830,13 +5830,15 @@ describe('the browsing menu', () => {
     expect(ratio(dark(token(MENU_BROWSE.count, 'text')), dark('raised'))).toBeLessThan(4.5)
   })
 
-  // Four levels told apart by the type (#1069, record 0472): the controls
-  // card's section name, then the control type semibold, then plain, which is
-  // a list's own.
-  it('steps the type down from a continent to a list', () => {
+  // Four levels told apart by weight at one size (#1069, record 0472): the
+  // panel's heading inside a section, bold, then semibold, then plain, which
+  // is a list's own.
+  it('steps the weight down from a continent to a list, at one size', () => {
     const weight = (recipe: string) => recipe.match(/(?:^|\s)(font-(?:semibold|bold))(?:\s|$)/)?.[1]
-    expect(MENU_BROWSE.bandName).toBe(CARD_SECTION.name)
-    expect(sizes(MENU_BROWSE.bandName)).toEqual(['text-sm'])
+    expect(MENU_BROWSE.bandName).toBe(TEXT.part)
+    for (const level of [MENU_BROWSE.bandName, MENU_BROWSE.country, MENU_BROWSE.state]) {
+      expect(sizes(level)).toEqual(sizes(MENU_BROWSE.tick))
+    }
     expect([MENU_BROWSE.bandName, MENU_BROWSE.country, MENU_BROWSE.state, MENU_BROWSE.tick].map(weight)).toEqual([
       'font-bold',
       'font-semibold',

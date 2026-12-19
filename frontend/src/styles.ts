@@ -4043,14 +4043,14 @@ const BROWSE_REGION_IN_PLACE =
  * - `band`: a continent's heading, over the starred rows and a search's
  *   matches too: 28px of the raised fill across the whole card, stuck to the
  *   list's top while anything under it is on screen (#1069, record 0472).
- *   `bandName` is the controls card's own section name, 14px bold.
+ *   `bandName` is the panel's own heading inside a section, as Limit by's is.
  *   `bandCount` and `bandFold` stand a step brighter than `count` and `fold`,
  *   because the soft ink reads 3.94:1 on the dark raised fill. `bandPress` is
  *   the hover and the ring of a band that folds; Starred's and a search's do
  *   not.
  * - `country` and `state`: the headings under a band, rows at the control type,
- *   the first semibold and the rest at a list's own weight, so the type steps
- *   down with the depth. Full ink rather than `MENU.heading`'s soft one,
+ *   the first semibold and the rest at a list's own weight, so the weight steps
+ *   down with the depth and the size never changes. Full ink rather than `MENU.heading`'s soft one,
  *   because a soft heading reads as a label and these are buttons.
  * - `line`: the hairline from either one's name to its count, which a list's
  *   row has none of.
@@ -4099,7 +4099,7 @@ export const MENU_BROWSE = {
   list: `${MENU.list} pt-0 scroll-pt-8`,
   band: `${TAP.row} sticky top-0 -mx-1 min-h-7 w-[calc(100%+0.5rem)] gap-1.5 bg-raised px-2.5 text-left`,
   bandPress: `cursor-pointer hover:bg-raised-hover ${FOCUS_RING_INSET}`,
-  bandName: CARD_SECTION.name,
+  bandName: TEXT.part,
   bandCount: `${CAPTION_LIFTED} flex-shrink-0 tabular-nums`,
   bandFold: 'flex-shrink-0 text-ink-mid',
   country: `${BROWSE_REGION} font-semibold`,

@@ -258,7 +258,7 @@ describe('BrowseList', () => {
       expect(noPick('The Bulger List')).toBe(true)
     })
 
-    // The type steps down with the depth, and a country with no regions reads
+    // The weight steps down with the depth, and a country with no regions reads
     // as one that has them (#1069, record 0472).
     it('draws a continent as a band, a country semibold and a state plain, with a line to the last two counts', async () => {
       const { user } = render(<Tree />)
