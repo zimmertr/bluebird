@@ -17,6 +17,7 @@ import type { ColDef } from '../utils/tableColumns'
 import { dangerSections } from '../utils/results/pickDangers'
 import { stripDays, tableStrip } from '../utils/score/scoreStrip'
 import { MapCardSection } from './MapCard'
+import PickWarnings from './PickWarnings'
 import ScoreStrip from './ScoreStrip'
 import { IconClose, IconFold } from './icons'
 
@@ -30,7 +31,7 @@ interface ResultsSummaryProps {
   over: RankedOver
   /** Why there is no row to summarize, in the table's own words. */
   emptyReason: string | null
-  /** The table's checks, whose dangers each card opens on. */
+  /** The table's checks, whose warnings a card's sentence ends on. */
   fireWarnings: FireProximity['warnings']
   closureWarnings: ClosureProximity['warnings']
   avalancheRatings: AvalancheRatings['ratings']
@@ -42,13 +43,15 @@ interface ResultsSummaryProps {
   onRemove: (row: DestinationResult) => void
   /** Opens a destination's card, as its name in the table does. */
   onFocusResult: (row: DestinationResult) => void
+  /** A phone, where a warning opens a sheet. */
+  phone: boolean
 }
 
 /** The key the place's marker is known by (`useHoverLink`, record 0434). */
 const placeKey = (row: DestinationResult) => geoKey(row.latitude, row.longitude)
 
-/** The row a section stands in, which its neighbours' share: the dangers' is one, however many a card has. */
-const ROWS = ['layer', 'score', 'forecast'] as const satisfies readonly CardModelSection['kind'][]
+/** The sections under a card, each in a row its neighbours share. */
+const ROWS = ['score', 'forecast'] as const satisfies readonly CardModelSection['kind'][]
 
 /** Nothing folded by hand, hoisted so the first render's is one value. */
 const NO_FOLDS: ReadonlyMap<string, boolean> = new Map()
@@ -90,6 +93,7 @@ function ResultsSummary({
   modelFallbackLabel,
   onRemove,
   onFocusResult,
+  phone,
 }: ResultsSummaryProps) {
   // When the summary was opened, which only tells a window already over from
   // one ahead, so it need not tick.
@@ -165,7 +169,6 @@ function ResultsSummary({
     () =>
       (summary?.picks ?? []).map(({ row }) =>
         pickSections(row, {
-          sections: dangerSections(placeKey(row), { fireWarnings, closureWarnings, avalancheRatings }, nowMs),
           folds,
           columns,
           modelId,
@@ -177,7 +180,14 @@ function ResultsSummary({
           analyzedAtMs: nowMs,
         }),
       ),
-    [summary, fireWarnings, closureWarnings, avalancheRatings, nowMs, folds, columns, modelId, modelFallbackLabel, times, byScore, sortBy, over],
+    [summary, nowMs, folds, columns, modelId, modelFallbackLabel, times, byScore, sortBy, over],
+  )
+  const warnings = useMemo(
+    () =>
+      (summary?.picks ?? []).map(({ row }) =>
+        dangerSections(placeKey(row), { fireWarnings, closureWarnings, avalancheRatings }, nowMs).filter((s) => s.warning),
+      ),
+    [summary, fireWarnings, closureWarnings, avalancheRatings, nowMs],
   )
   if (summary === null) {
     return emptyReason === null ? null : <p className={SUMMARY.empty}>{emptyReason}</p>
@@ -246,7 +256,12 @@ function ResultsSummary({
                   </button>
                 </div>
                 {over === 'window' && <ScoreStrip wide days={tableStrip(stripDays(row, times))} />}
-                {weather !== '' && <p className={SUMMARY.weather}>{weather}</p>}
+                {(weather !== '' || warnings[i].length > 0) && (
+                  <p className={SUMMARY.weather}>
+                    {weather}{' '}
+                    {warnings[i].length > 0 && <PickWarnings name={row.name} warnings={warnings[i]} sheet={phone} />}
+                  </p>
+                )}
                 {ROWS.map((kind) => {
                   const held = sections[i].filter((section) => section.kind === kind)
                   return (

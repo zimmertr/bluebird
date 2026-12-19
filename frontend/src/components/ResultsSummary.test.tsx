@@ -43,6 +43,7 @@ function props(over: Partial<ComponentProps<typeof ResultsSummary>> = {}): Compo
     modelFallbackLabel: 'NOAA GFS',
     onRemove: () => {},
     onFocusResult: () => {},
+    phone: false,
     ...over,
   }
 }
@@ -88,7 +89,7 @@ describe('ResultsSummary', () => {
     expect(screen.getByText('No destinations found. Try a larger area.')).toBeTruthy()
   })
 
-  // Each card is its marker's (#956): the dangers, the score and the forecast.
+  // Each card has its marker's score and forecast (#956), and its warnings behind one label.
   describe('a card', () => {
     const fold = (name: string) => screen.getAllByRole('button', { name })
     const open = (name: string) => fold(name).map((b) => b.getAttribute('aria-expanded'))
@@ -107,15 +108,41 @@ describe('ResultsSummary', () => {
       expect(open('Forecast')).toEqual(['false', 'false'])
     })
 
-    it('opens on the danger the table warns of, on that destination alone', () => {
-      const section = (): PointSection => ({ kind: 'fire', layer: 'Active wildfire', title: '3.2 mi NW', warning: true, opens: true, rows: [], source: 'NIFC' })
+    describe('with a warning', () => {
       const church = geoKey(ROWS[1].latitude, ROWS[1].longitude)
-      const near = { miles: 3.2, name: 'Bear Creek', latitude: 47, longitude: -121, section }
-      render(<ResultsSummary {...props({ fireWarnings: new Map([[church, near]]) })} />)
-      const [goat, other] = screen.getAllByRole('listitem')
-      expect(goat.textContent).not.toContain('Active wildfire')
-      expect(other.textContent).toContain('Active wildfire: 3.2 mi NW')
-      expect(open('Active wildfire')).toEqual(['true'])
+      const at = { latitude: 47, longitude: -121 }
+      const fire = (): PointSection => ({ kind: 'fire', layer: 'Active wildfire', title: '3.2 mi NW', warning: true, rows: [{ label: 'Name', value: 'Bear Creek' }], source: 'NIFC' })
+      const closed = (): PointSection => ({ kind: 'closure-area', layer: 'Area closure', title: 'Order 12', warning: true, rows: [], source: 'US Forest Service' })
+      const fireWarnings = new Map([[church, { ...at, miles: 3.2, name: 'Bear Creek', section: fire }]])
+      const closureWarnings = new Map([[church, { ...at, name: 'Order 12', url: null, section: closed }]])
+      const label = (name: RegExp) => screen.getByRole('button', { name })
+
+      it('ends that sentence on a label, and adds nothing to the others', () => {
+        render(<ResultsSummary {...props({ fireWarnings })} />)
+        const [goat, other] = screen.getAllByRole('listitem')
+        expect(goat.querySelector('p')?.querySelector('button')).toBeNull()
+        expect(other.querySelector('p')?.contains(label(/^Wildfire 3\.2 mi NW$/))).toBe(true)
+      })
+
+      it('keeps one label for several, which opens them all and closes again', () => {
+        render(<ResultsSummary {...props({ fireWarnings, closureWarnings })} />)
+        const button = label(/^Wildfire 3\.2 mi NW \+1$/)
+        expect(document.body.textContent).not.toContain('Order 12')
+        fireEvent.click(button)
+        expect(button.getAttribute('aria-expanded')).toBe('true')
+        expect(document.body.textContent).toContain('Active wildfire: 3.2 mi NW')
+        expect(document.body.textContent).toContain('Bear Creek')
+        expect(document.body.textContent).toContain('Area closure: Order 12')
+        fireEvent.keyDown(document, { key: 'Escape' })
+        expect(button.getAttribute('aria-expanded')).toBe('false')
+      })
+
+      it("opens a phone's sheet, headed by the destination", () => {
+        render(<ResultsSummary {...props({ fireWarnings, phone: true })} />)
+        fireEvent.click(label(/^Wildfire/))
+        const sheet = screen.getByRole('dialog', { name: 'Church Mountain' })
+        expect(sheet.textContent).toContain('Active wildfire: 3.2 mi NW')
+      })
     })
 
     it('takes its destination out of the report', () => {

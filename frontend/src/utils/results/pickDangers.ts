@@ -2,7 +2,7 @@ import type { AvalancheRating } from '../../hooks/useAvalancheRatings'
 import type { ClosureWarning } from '../closureProximity'
 import type { FireWarning } from '../fireProximity'
 import { avalancheSection } from '../hazardSections'
-import { MAP_TARGETS } from '../mapClick'
+import { MAP_TARGETS, type MapTarget } from '../mapClick'
 import type { PointSection } from '../pointReadout'
 
 /** What the table's checks found, each by `geoKey`. */
@@ -14,7 +14,7 @@ export interface DangerChecks {
 }
 
 /**
- * The danger sections of a destination's card in the results' Summary (#956):
+ * What the results' Summary has to warn of at a destination (#956):
  * the wildfire, the closure and the avalanche danger the table's columns are
  * checked for, as the marker's card says them and in its order.
  *
@@ -32,4 +32,19 @@ export function dangerSections(key: string, checks: DangerChecks, nowMs: number)
   ]
     .filter((s): s is PointSection => s !== null)
     .sort((a, b) => MAP_TARGETS.indexOf(a.kind) - MAP_TARGETS.indexOf(b.kind))
+}
+
+/** A kind of danger in the fewest words that say it; a closure's name is too long for a label. */
+const SHORT: Partial<Record<MapTarget, string>> = { fire: 'Wildfire', 'closure-area': 'Area closure', avalanche: 'Avalanche' }
+
+/**
+ * The label a card's sentence ends on: the first warning, how far or how high
+ * it is, and how many more there are.
+ */
+export function warningWords([first, ...rest]: readonly PointSection[]): { word: string; detail: string | null; more: number } {
+  return {
+    word: SHORT[first.kind] ?? first.layer,
+    detail: first.kind !== 'closure-area' && typeof first.title === 'string' ? first.title : null,
+    more: rest.length,
+  }
 }

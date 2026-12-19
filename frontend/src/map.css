@@ -142,10 +142,9 @@
   }
 }
 
-/* A Summary card is as narrow as a fifth of the results, with no cap to widen
-   to, so its headings wrap where a marker's card cuts them with an ellipsis: a
-   warning at 1024px read `Active wi...` and lost its distance. A closure's
-   order can be named at length, so three lines is the most. The row is the
+/* A Summary card and the menu its warning opens keep one width, with no cap to
+   widen to, so a heading wraps where a marker's card cuts it with an ellipsis.
+   A closure's order can be named at length, so three lines is the most. The row is the
    36px `CARD_SECTION.row` until it wraps. Its band runs to the edges of the
    card's 16px, which a phone's marker card narrows and this one does not. */
 [data-card-sections] [data-section-head] {

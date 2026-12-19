@@ -66,7 +66,8 @@ interface CardSectionProps {
   /** What it is set to or what it found, after the name and a colon, or null for the name alone. */
   value?: ReactNode
   open: boolean
-  onToggle: () => void
+  /** None on a map card's section that cannot fold, which then draws no mark. */
+  onToggle?: () => void
   headingId?: string
   bodyId?: string
   /**
@@ -138,16 +139,18 @@ export function CardSection({
           </div>
           {beside.info}
           {beside.link}
-          <button
-            type="button"
-            {...{ [CARD_FOLD_ATTR]: beside.foldKey }}
-            className={CARD_SECTION.press}
-            aria-expanded={open}
-            aria-label={name}
-            onClick={onToggle}
-          >
-            <IconChevron up={open} />
-          </button>
+          {onToggle && (
+            <button
+              type="button"
+              {...{ [CARD_FOLD_ATTR]: beside.foldKey }}
+              className={CARD_SECTION.press}
+              aria-expanded={open}
+              aria-label={name}
+              onClick={onToggle}
+            >
+              <IconChevron up={open} />
+            </button>
+          )}
         </div>
       ) : (
         <h2 id={headingId} className={CARD_SECTION.bleed}>

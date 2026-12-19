@@ -3438,8 +3438,8 @@ export const SUMMARY = {
   well: 'flex flex-1 flex-wrap content-start border-t border-frame bg-page/50 @4xl:flex-nowrap @4xl:content-stretch',
   /** The cards' frame, which clips a set sliding out as the next slides in (`pageSlide.ts`). */
   frame: 'relative order-1 grid w-full min-w-0 overflow-clip @4xl:order-2 @4xl:w-auto @4xl:flex-1',
-  /** A row for each of a card's six parts, and one that takes what is left. */
-  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[repeat(6,auto)_1fr]',
+  /** A row for each of a card's five parts, and one that takes what is left. */
+  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[repeat(5,auto)_1fr]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
@@ -3449,12 +3449,11 @@ export const SUMMARY = {
   /**
    * A card's sections, each in a row of its own as the parts over them are.
    * The row is named rather than left to the order, because a card can lack
-   * any of them, and stands 12px under the sentence whichever comes first.
+   * any of them.
    */
   section: {
-    layer: 'mt-2 min-w-0 [&>*+*]:mt-2 @4xl:row-start-4',
-    score: 'mt-2 min-w-0 @4xl:row-start-5',
-    forecast: 'mt-2 min-w-0 @4xl:row-start-6',
+    score: 'mt-2 min-w-0 @4xl:row-start-4',
+    forecast: 'mt-2 min-w-0 @4xl:row-start-5',
   },
   /** An arrow's place, which holds at a desk while the cards scroll. */
   previous: 'order-2 m-3 @4xl:sticky @4xl:top-3.5 @4xl:order-1 @4xl:m-2 @4xl:self-start',
@@ -3471,6 +3470,9 @@ export const SUMMARY = {
   stripDay: 'flex min-w-0 basis-0 gap-px',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
   weather: 'mt-2 pb-1 text-pretty @4xl:row-start-3',
+  /** The sections a card's warning opens, on the one menu's card, and in a phone's sheet. */
+  warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink [&>*+*]:mt-2 ${SCROLL_BARS}`,
+  warningsSheet: 'w-full px-4 text-ink [&>*+*]:mt-2',
   /** The forecast's grid, which scrolls sideways where the column is narrower than its numbers. */
   grid: 'overflow-x-auto',
   notes: `grid gap-1 border-t border-rule px-4 py-3 ${TEXT.caption}`,
@@ -4051,6 +4053,16 @@ export const MENU_TRIGGER = {
    * inside it is the glyph.
    */
   square: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 ${TRIGGER_STATE}`,
+  /**
+   * A destination's warnings on the end of its sentence in the Summary
+   * (#956): amber enough to find, in the line's own 20px so it makes the
+   * sentence no taller, with a press area of 24px and 32 under a finger. The
+   * amber is half the light card's warning band, over which the one hover's
+   * accent would read 3.09:1. No chevron, as on the square.
+   */
+  warning:
+    `${TEXT.control} relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] touch:before:-inset-y-1.5 ` +
+    `inline-flex h-5 items-center gap-1 whitespace-nowrap ${RADIUS.control} bg-warn/15 px-1.5 align-middle ${TRIGGER_STATE}`,
 } as const
 
 /**
@@ -4075,6 +4087,7 @@ export const MENU_CHEVRON = {
   field: ICON_ADORNMENT,
   segment: ICON_ADORNMENT,
   square: '',
+  warning: '',
 } as const
 
 // A row's shape in any menu: 6px in from the list's 4px, so its words stand

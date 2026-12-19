@@ -3499,14 +3499,28 @@ describe('the sticky Name column', () => {
   // card moves nothing out of line with its neighbours (TJ, 2026-12-18).
   it('stands each part of a Summary card in a row every card shares', () => {
     const { picks, pick, head, strip, weather, section } = STYLES.SUMMARY
-    expect(words(picks)).toContain('@4xl:grid-rows-[repeat(6,auto)_1fr]')
+    expect(words(picks)).toContain('@4xl:grid-rows-[repeat(5,auto)_1fr]')
     expect(words(pick)).toEqual(expect.arrayContaining(['@4xl:row-span-full', '@4xl:grid-rows-subgrid']))
-    const parts = [head, strip, weather, section.layer, section.score, section.forecast]
-    expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4, 5, 6])
+    const parts = [head, strip, weather, section.score, section.forecast]
+    expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4, 5])
   })
 
-  // A fifth of a 1024px desk cut a warning to `Active wi...`, so a Summary
-  // card's heading wraps where a marker's card keeps one line.
+  // The label stands on the cards' recessed ground, in the ink and under a
+  // pointer in the accent. Measured 2026-12-18: 9.22 and 5.22 in dark, 12.5
+  // and 4.71 in light, where 20% of the amber would take the last to 4.32.
+  it("reads a Summary card's warning label above AA, at rest and under the pointer", () => {
+    const { warning } = MENU_TRIGGER
+    for (const token of [dark, light]) {
+      const ground = over(token('page'), alphaOf(STYLES.SUMMARY.well, 'bg'), token('panel'))
+      const fill = over(token('warn'), alphaOf(warning, 'bg'), ground)
+      for (const ink of ['ink', 'accent-ink']) expect(ratio(token(ink), fill), ink).toBeGreaterThanOrEqual(4.5)
+    }
+    // No taller than the sentence's own 20px line.
+    expect(words(warning)).toContain('h-5')
+  })
+
+  // The menu a Summary warning opens keeps its width, so a heading wraps
+  // where a marker's card keeps one line.
   it("wraps a Summary card's section heading, and no marker card's", () => {
     expect(mapCss).toMatch(/\n\[data-card-sections\] \[data-section-head\] \{[^}]*height: auto;\s*min-height: 2\.25rem;/)
     expect(mapCss).toMatch(/\n\[data-card-sections\] \[data-section-head\] > div \{[^}]*-webkit-line-clamp: 3;\s*white-space: normal;/)
@@ -4946,9 +4960,10 @@ describe('the one menu', () => {
   // results bar's group. Everything else is the one menu. The segment and the
   // square came with the chart's picker (#499), the tile with Search by list
   // (record 0355), and the lead with a desk's controls button in the search
-  // pill (PR 1048), each the look of what it stands beside.
+  // pill (PR 1048), each the look of what it stands beside. The warning is a
+  // Summary card's (#956), in the amber of the sections it opens.
   it('keeps the trigger shapes and no more', () => {
-    expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'lead', 'segment', 'square', 'tile'])
+    expect(Object.keys(MENU_TRIGGER).sort()).toEqual(['bar', 'chip', 'field', 'lead', 'segment', 'square', 'tile', 'warning'])
     expect(MENU_TRIGGER.tile).toBe(DESTINATION_ADD.tile)
     expect(sizes(MENU_TRIGGER.chip)).toEqual([CONTROL_SIZE, 'text-sm'])
     expect(MENU_TRIGGER.bar).toBe(ACTION_ITEM)

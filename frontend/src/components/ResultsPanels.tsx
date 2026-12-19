@@ -515,6 +515,7 @@ export default function ResultsPanels({
                           modelFallbackLabel={analysisModelLabel}
                           onRemove={removeResult}
                           onFocusResult={onFocusResult}
+                          phone={chartPhone}
                         />
                       </Suspense>
                     </Held>

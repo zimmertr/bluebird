@@ -194,13 +194,14 @@ export function MapCardSection({
   map,
 }: {
   section: CardModelSection
-  onFold: (key: string) => void
+  /** None for a section that stands open and cannot fold: a warning in the Summary's menu. */
+  onFold?: (key: string) => void
   map?: Omit<MapCardHandlers, 'onFold'>
 }) {
   const { key, open } = section
   const shared = {
     open,
-    onToggle: () => onFold(key),
+    onToggle: onFold && (() => onFold(key)),
     frame: {
       attrs: { [SECTION_BODY_ATTR]: key } as Record<`data-${string}`, string>,
       unread: !open,
@@ -261,6 +262,23 @@ export function MapCardSection({
   }
 }
 
+/** The mark before a layer's word: the danger level's badge, the ⚠️ of any other warning, or none. */
+export function SectionMark({ section }: { section: PointSection }) {
+  if (section.danger === undefined) return section.warning ? <span className={CARD_TEXT.warningMark}>{WARNING_MARK}</span> : null
+  const { backgroundColor, color } = dangerSwatch(section.danger)
+  return (
+    <span className={SWATCH_LEVELS.badgeAlone}>
+      <IconDangerLevel
+        level={section.danger}
+        warns={dangerWarns(section.danger)}
+        fill={backgroundColor}
+        ink={color}
+        edge={SWATCH_EDGE}
+      />
+    </span>
+  )
+}
+
 /**
  * What a layer says at the point (#737, #832), opening on the layer's name and
  * its reading, `Rain radar: Moderate precipitation`, so a reader knows which
@@ -280,21 +298,6 @@ function LayerSection({
   shared: Pick<Parameters<typeof CardSection>[0], 'open' | 'onToggle' | 'frame'>
   foldKey: string
 }) {
-  let lead: ReactNode = null
-  if (section.danger !== undefined) {
-    const { backgroundColor, color } = dangerSwatch(section.danger)
-    lead = (
-      <span className={SWATCH_LEVELS.badgeAlone}>
-        <IconDangerLevel
-          level={section.danger}
-          warns={dangerWarns(section.danger)}
-          fill={backgroundColor}
-          ink={color}
-          edge={SWATCH_EDGE}
-        />
-      </span>
-    )
-  } else if (section.warning) lead = <span className={CARD_TEXT.warningMark}>{WARNING_MARK}</span>
   return (
     <CardSection
       {...shared}
@@ -303,7 +306,7 @@ function LayerSection({
       beside={{
         foldKey,
         fill: section.warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR,
-        lead,
+        lead: <SectionMark section={section} />,
         link: section.link && <LinkOut link={section.link} className={CARD_SECTION.over} />,
       }}
     >
