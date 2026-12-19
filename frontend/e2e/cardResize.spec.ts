@@ -350,7 +350,7 @@ test('a short card dragged down stands taller than what it holds', async ({ page
     .toBe('pointer')
   await page.mouse.click(at.x, at.y)
   const card = page.locator('.maplibregl-popup:not([data-popup-leaving])')
-  await expect(card.getByText('Fire activity: Hotspot', { exact: true })).toBeVisible()
+  await expect(card.getByText('Fire activity: 0.0 mi', { exact: true })).toBeVisible()
   // Read once the open's pan has settled.
   await page.waitForTimeout(600)
   const before = await measure(card)

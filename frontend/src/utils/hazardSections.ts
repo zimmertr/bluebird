@@ -58,7 +58,7 @@ import {
   closureReason,
   closureUrl,
 } from './closures'
-import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_SOURCE, HOTSPOT_TITLE, hotspotRows } from './fireActivity'
+import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_SOURCE, hotspotRows } from './fireActivity'
 import { FIRE_WARN_MILES, featureCenter, nearestPoint, type NearestPoint } from './fireProximity'
 import { isFiniteNumber } from './numbers'
 import type { MapPoint, PointSection } from './pointReadout'
@@ -81,12 +81,18 @@ export const CLOSED_TRAIL_MILES = 1
 
 /** A distance is shown from a twentieth of a mile; under that, the point is on the thing. */
 const ON_IT_MILES = 0.05
-/** What a fire's heading says where the point is on it: a distance with no way to point. */
-const ON_IT = '0.0 mi'
 
 /** `3.2 mi NW`: how far the thing is and which way, to the tenth the table's cell prints. */
 export function distanceText(near: NearestPoint): string {
   return `${near.miles.toFixed(1)} mi ${compassPoint(near.bearing)}`
+}
+
+/**
+ * What a wildfire's and a hotspot's heading says (record 0473): how far it is
+ * and which way, or `0.0 mi` for a point on it, where there is no way to point.
+ */
+function fireDistance(near: NearestPoint): string {
+  return near.miles < ON_IT_MILES ? '0.0 mi' : distanceText(near)
 }
 
 /** The `Distance` row, or null for a point on the thing. */
@@ -136,7 +142,7 @@ export function wildfireSectionAt(fires: FeatureCollection, at: MapPoint): Point
     layer: escapeHtml(WILDFIRE_SECTION_LABEL),
     warning: true,
     opens: true,
-    title: escapeHtml(hit.near.miles < ON_IT_MILES ? ON_IT : distanceText(hit.near)),
+    title: escapeHtml(fireDistance(hit.near)),
     link: { href, label: FIRE_LINK_LABEL },
     source: escapeHtml(NIFC_SOURCE),
     rows: [
@@ -149,8 +155,9 @@ export function wildfireSectionAt(fires: FeatureCollection, at: MapPoint): Point
 }
 
 /**
- * The fire activity section: the nearest hotspot within ten miles, how far it
- * is, and the detection's four lines (`hotspotRows`), under when the app last
+ * The fire activity section: the nearest hotspot within ten miles, headed by
+ * how far it is as a wildfire is (the maintainer, 2026-12-18; record 0473),
+ * and the detection's four lines (`hotspotRows`), under when the app last
  * fetched the detections from FIRMS, since the detection's own time is the
  * `Detected` row's (TJ, 2026-11-03).
  */
@@ -163,11 +170,9 @@ export function hotspotSectionAt(detections: FireActivityResponse, at: MapPoint,
     layer: escapeHtml(FIRE_ACTIVITY_ROW_LABEL),
     warning: true,
     opens: true,
-    title: escapeHtml(HOTSPOT_TITLE),
+    title: escapeHtml(fireDistance(hit.near)),
     source: escapeHtml(FIRMS_SOURCE),
-    rows: [distanceRow(hit.near), ...hotspotRows(hit.feature, nowMs).map(({ label, value }) => row(label, escapeHtml(value)))].filter(
-      (r): r is string => r !== null,
-    ),
+    rows: hotspotRows(hit.feature, nowMs).map(({ label, value }) => row(label, escapeHtml(value))),
     ...(fetched !== null && { when: escapeHtml(fetched) }),
   }
 }

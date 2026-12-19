@@ -344,14 +344,9 @@ export function fireActivityLegendChips(): FireActivityLegendChip[] {
 }
 
 /**
- * What a detection's section is named (#799; the maintainer, 2026-10-29: a
- * click on a star opens a card like every other thing on the map, and since
- * #832 a section of the place's card). Its name and its four labels are the
- * approved copy, word for word; the values are the feed's.
+ * One line of a detection's section on a card (#799, #832): one of the four
+ * approved labels, word for word, and the detection's value for it.
  */
-export const HOTSPOT_TITLE = 'Hotspot'
-
-/** One line of the card: an approved label and the detection's value for it. */
 export interface HotspotRow {
   label: 'Detected' | 'Satellite' | 'Confidence' | 'Fire power'
   value: string

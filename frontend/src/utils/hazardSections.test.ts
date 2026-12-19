@@ -158,11 +158,11 @@ describe('hotspotSectionAt', () => {
   const south = (miles: number) => ({ lng: -121, lat: 47 - miles * MILE, zoom: 8 })
   const detectionRows = hotspotRows(HOTSPOT, NOW).map(({ label, value }) => row(label, escapeHtml(value)))
 
-  it('names the layer, the hotspot and FIRMS', () => {
+  it('names the layer, how far the hotspot is and FIRMS', () => {
     const section = hotspotSectionAt(detections(), south(3), NOW)!
     expect(section.kind).toBe('fire-activity')
     expect(section.layer).toBe('Fire activity')
-    expect(section.title).toBe('Hotspot')
+    expect(section.title).toBe('3.0 mi N')
     expect(section.source).toBe('NASA FIRMS')
   })
 
@@ -170,12 +170,12 @@ describe('hotspotSectionAt', () => {
     expect(hotspotSectionAt(detections(), south(3), NOW)).toMatchObject({ warning: true, opens: true })
   })
 
-  it("puts the distance first and the detection's own lines after it", () => {
-    expect(hotspotSectionAt(detections(), south(3), NOW)!.rows).toEqual([row('Distance', '3.0 mi N'), ...detectionRows])
+  it("carries the detection's own lines, the distance being the heading's", () => {
+    expect(hotspotSectionAt(detections(), south(3), NOW)!.rows).toEqual(detectionRows)
   })
 
-  it('carries no distance for a point on the hotspot', () => {
-    expect(hotspotSectionAt(detections(), { lng: -121, lat: 47, zoom: 8 }, NOW)!.rows).toEqual(detectionRows)
+  it('heads a point on the hotspot by no distance', () => {
+    expect(hotspotSectionAt(detections(), { lng: -121, lat: 47, zoom: 8 }, NOW)!.title).toBe('0.0 mi')
   })
 
   it('is null past ten miles, and with no detections', () => {

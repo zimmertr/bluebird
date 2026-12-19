@@ -1,6 +1,6 @@
 # 0473. A danger to life stands open on a card, over the score
 
-- Status: Accepted; amends [0393](0393-a-ranked-cards-forecast-starts-folded.md) (a fire, a hotspot and avalanche danger from Considerable up open beside the score) and [0266](0266-every-card-is-a-stack-of-foldable-layer-sections.md) (a wildfire's heading is its distance, its name a row)
+- Status: Accepted; amends [0393](0393-a-ranked-cards-forecast-starts-folded.md) (a fire, a hotspot and avalanche danger from Considerable up open beside the score) and [0266](0266-every-card-is-a-stack-of-foldable-layer-sections.md) (a wildfire's and a hotspot's heading is its distance)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on PR #1109, 2026-12-18
 - Issues and PRs: #1062, PR #1109
@@ -15,7 +15,7 @@ Once an analysis existed, every card opened on its score with each hazard folded
 
 - A section about something that could kill the reader opens on every card, after an analysis as before one (`PointSection.opens`): **Active wildfire**, **Fire activity**, and **Avalanche danger** from Considerable up.
 - The reach is the one each section already has. A fire or a hotspot within 10 miles is the distance that marks the results table's Wildfire column, so a card and its row warn together.
-- A wildfire's heading is its distance, `Active wildfire: 3.2 mi NW`, with the fire's name in the first row under it, `Name: Bolt Creek`. A destination inside the perimeter reads `0.0 mi`, where the card had left the distance out and said nothing of being inside. The maintainer chose it from three mockups.
+- A wildfire's heading is its distance, `Active wildfire: 3.2 mi NW`, with the fire's name in the first row under it, `Name: Bolt Creek`. A destination inside the perimeter reads `0.0 mi`, where the card had left the distance out and said nothing of being inside. The maintainer chose it from three mockups. A satellite detection's heading follows it, `Fire activity: 3.2 mi NW`, where it read `Fire activity: Hotspot` over a `Distance` row.
 - A closure still folds. It says where the reader may not go, and its heading names the order.
 - Smoke, the radar, the snow and the forecast still fold, being weather.
 - A fold the reader makes wins, and holds on every card until the page is reloaded.
