@@ -4056,7 +4056,8 @@ const BROWSE_REGION_IN_PLACE =
  *   row has none of.
  * - `fold`: the fold mark's ink, the soft step every bare glyph takes here.
  * - `count`: a region's list count and a list's peak count, in the caption's
- *   ink and tabular figures so a column of them lines up. 12px, never the
+ *   ink and tabular figures so a column of them lines up, and at the normal
+ *   weight whatever its heading's. 12px, never the
  *   micro step: each stands inside a row that is pressed (record 0131).
  * - `nest`: what stands under a heading, 8px in from it: the headings under
  *   it, then its rows. Each level steps in once more, so a list three
@@ -4105,7 +4106,7 @@ export const MENU_BROWSE = {
   state: BROWSE_REGION,
   line: `min-w-2 flex-1 border-t ${SURFACE_DIVIDER}`,
   fold: 'flex-shrink-0 text-ink-soft',
-  count: `${TEXT.caption} flex-shrink-0 tabular-nums`,
+  count: `${TEXT.caption} flex-shrink-0 font-normal tabular-nums`,
   nest: 'pl-2',
   row: `${TAP.row} ${RADIUS.control} ${MENU.hover}`,
   tick:

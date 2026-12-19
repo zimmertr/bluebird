@@ -5885,6 +5885,8 @@ describe('the browsing menu', () => {
       expect(sizes(recipe), recipe).toEqual(sizes(TEXT.control))
     }
     expect(MENU_BROWSE.count).toMatch(/\btabular-nums\b/)
+    // A country's semibold stops at its name.
+    expect(MENU_BROWSE.count).toMatch(/\bfont-normal\b/)
   })
 
   // The sentence under a row's name is one role in every menu (record 0283):
