@@ -31,7 +31,7 @@ Each card held its marker card's score breakdown and forecast under a sentence. 
 
 Measured 2026-12-18, at 240px a card, on the built branch in headless Chromium, over 18 destinations with made-up weather. The results show 3 cards at a window 1024px wide, 5 at 1380 and 10 at 2560. In a 448px view every card fits without scrolling, for Current, 3, 7 and 10 days, and ranked by the score, wind, precipitation, the cloud deck, the freezing level and snow depth, with the bars 74 to 122px tall. On a window 800px tall, which gives the view 377px, it scrolls by 6px. Nothing ran past a card's edge, on a 360px phone either.
 
-With the warnings' line, on real forecasts for 18 destinations the same day, the line is 20px and every card's parts stay level. Five cards at 1380px ran 1px past the 448 under a two-line paragraph and five lines of weather, so the bars' least height went from 80px to 72, and to 68 on 2026-12-19 for 2px more. Three warnings are 244px and fit one line on a card 252px wide or wider; on a narrower one they take two, and the cards then scroll by about 25px at their fullest.
+With the warnings' line, on real forecasts for 18 destinations the same day, the line is 20px and every card's parts stay level. Five cards at 1380px ran 1px past the 448 under a two-line paragraph and five lines of weather, so the bars' least height went from 80px to 72, and to 48 on 2026-12-19, when the note under the cards, where the air quality forecast ends, put a scrollbar on a week's report. Three warnings are 244px and fit one line on a card 252px wide or wider; on a narrower one they take two, and the cards then scroll by about 25px at their fullest.
 
 A report of one hour asked each host once, for twelve hours.
 

@@ -3432,8 +3432,11 @@ export const RESULTS_PANE = {
 export const SUMMARY = {
   /** At least as tall as the box it scrolls in, so the cards' ground runs to its foot. */
   pane: `${TYPE_READ} flex min-h-full flex-col`,
-  /** The paragraph: the size of the app's title and none of its weight, across the whole width. */
-  lead: 'p-4 text-lg leading-normal text-pretty text-ink-strong [&_button]:text-left',
+  /**
+   * The paragraph: the size of the app's title and none of its weight, across
+   * the whole width. A desk's is closer, for the room a note takes at the foot.
+   */
+  lead: 'p-4 text-lg leading-normal text-pretty @4xl:py-3 @4xl:leading-snug text-ink-strong [&_button]:text-left',
   /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).
@@ -3459,7 +3462,7 @@ export const SUMMARY = {
    * phone's one card has the same four rows of its own, its bars taking the
    * room there is up to twice their least.
    */
-  picks: 'grid min-w-0 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(4.25rem,1fr)_auto]',
+  picks: 'grid min-w-0 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3rem,1fr)_auto]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
@@ -3522,11 +3525,11 @@ export const SUMMARY = {
   stripDayName: 'justify-center',
   stripEnds: 'justify-between',
   /** As wide as the bars over it, so a card with the whole row to itself reads as one column. */
-  weather: 'row-start-4 mx-auto mt-4 w-full max-w-md pb-5 text-pretty @4xl:mt-3 @4xl:pb-4',
+  weather: 'row-start-4 mx-auto mt-4 w-full max-w-md pb-5 text-pretty @4xl:mt-3 @4xl:pb-3',
   /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
   warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
   warningsSheet: 'w-full px-4 text-ink',
-  notes: `grid gap-1 border-t border-rule px-4 py-3 ${TEXT.caption}`,
+  notes: `grid gap-1 border-t border-rule px-4 py-1.5 ${TEXT.caption}`,
   empty: `px-4 py-3 text-center ${TEXT.helper}`,
 } as const
 
