@@ -1,6 +1,6 @@
 # 0480. A Summary card leads with the number that ranks it, over its hours, and every view opens at one height
 
-- Status: Accepted; amends [0474](0474-the-results-have-a-summary-in-plain-words.md) (what a card holds, how many there are, and the metrics its sentence covers) and [0465](0465-each-desk-view-has-its-own-height.md) (Table and Chart open as tall as Split, where they were 157px shorter)
+- Status: Accepted; amends [0474](0474-the-results-have-a-summary-in-plain-words.md) (what a card holds, how many there are, where its warnings stand, and the metrics its sentence covers) and [0465](0465-each-desk-view-has-its-own-height.md) (Table and Chart open as tall as Split, where they were 157px shorter)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), over six rounds of a mockup on the real app with a switch for each choice
 - Issues and PRs: #956, PR #1114
@@ -13,9 +13,10 @@ Each card held its marker card's score breakdown and forecast under a sentence. 
 
 ## Decision
 
-- **A card is five things, top to bottom**: the name, the ranked number, the hours it is about, that number hour by hour as bars, and the weather in words. The score's breakdown and the forecast are gone from it, and stay on the marker's card and in the table. The number and the bars follow whatever ranks the report, and the rest is the same in every ranking.
+- **A card is five things, top to bottom**, its warnings aside: the name, the ranked number, the hours it is about, that number hour by hour as bars, and the weather in words. The score's breakdown and the forecast are gone from it, and stay on the marker's card and in the table. The number and the bars follow whatever ranks the report, and the rest is the same in every ranking.
 - **The number stands on its own line**, 36px, in the score's colour or the metric's tint: "moving the metric out of the title and making it larger and centered on it's own line". A number of more than eight characters steps every card's down to 30px, so `≥30,000 ft` fits the narrowest.
 - **`Best window` names the hours, small, over the day and the hours in bold.** Grey and unnamed, it was "a subtle grey when everything else on the cards is flashy", and bold and unnamed, "How is a user supposed to know this represents the best window?" Its hours are at full strength in the bars and underlined, and the rest are at 35%.
+- **Its warnings stand on a line under the name**, where they were on the end of the sentence: "with our available room now, we should consider relocating the warnings again. Perhaps they could reserve line 2?" On the sentence each stood wherever its card's words ran out, so no two lined up. The cards share the line, so the parts under it stay level, and it takes no room while no card on show has a warning.
 - **The bars fill what the other parts leave**, with the days named under them. The score's are daylight hours, as everywhere, and a metric's are every hour. They share one scale across the cards. Past a week a bar is a day.
 - **The sentence covers every metric.** It was built from the five things the score reads, so the freezing level, the snow on the ground and new snow were never in it: "Why is the sentence not building from all metrics???" They have a sentence of their own after it. `Rain` and `snow` are told apart by the snowfall, where the first cut went by the temperature alone.
 - **A report of one hour shows the twelve from it**, the hour lit, so its cards are like a window's: "I don't erally want summary to show different data based on current vs window." A list of every metric was tried in their place and turned down for that. The current hour is headed `Right now` and not `Best window`, because a better hour can be among the ones after it.

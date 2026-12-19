@@ -1,4 +1,4 @@
-import { Fragment, memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { AvalancheRatings } from '../hooks/useAvalancheRatings'
 import type { ClosureProximity } from '../hooks/useClosureProximity'
@@ -27,7 +27,7 @@ interface ResultsSummaryProps {
   over: RankedOver
   /** Why there is no row to summarize, in the table's own words. */
   emptyReason: string | null
-  /** The table's checks, whose warnings a card's sentence ends on. */
+  /** The table's checks, whose warnings stand under a card's name. */
   fireWarnings: FireProximity['warnings']
   closureWarnings: ClosureProximity['warnings']
   avalancheRatings: AvalancheRatings['ratings']
@@ -222,6 +222,13 @@ function ResultsSummary({
                     <IconClose size={ICON_DISMISS.glyph} />
                   </button>
                 </div>
+                {warnings[i].length > 0 && (
+                  <div data-pick-warnings="" className={SUMMARY.labels}>
+                    {warnings[i].map((warning) => (
+                      <PickWarning key={warning.kind} name={row.name} warning={warning} alone={warnings[i].length === 1} sheet={phone} />
+                    ))}
+                  </div>
+                )}
                 <div className={SUMMARY.ranked}>
                   {value !== '' && (
                     <span className={`${SUMMARY.number} ${numberSize}`} style={badgeStyle(row, sortBy, byScore, over !== 'window')}>
@@ -236,17 +243,7 @@ function ResultsSummary({
                   )}
                 </div>
                 {scale && <PickStrip bars={bars[i]} height={height} scale={scale} />}
-                {(weather !== '' || warnings[i].length > 0) && (
-                  <p className={SUMMARY.weather}>
-                    {weather}
-                    {warnings[i].map((warning) => (
-                      <Fragment key={warning.kind}>
-                        {' '}
-                        <PickWarning name={row.name} warning={warning} alone={warnings[i].length === 1} sheet={phone} />
-                      </Fragment>
-                    ))}
-                  </p>
-                )}
+                {weather !== '' && <p className={SUMMARY.weather}>{weather}</p>}
               </li>
             ))}
           </ol>

@@ -112,11 +112,12 @@ describe('ResultsSummary', () => {
       const closureWarnings = new Map([[church, { ...at, name: 'Order 12', url: null, section: closed }]])
       const label = (name: RegExp) => screen.getByRole('button', { name })
 
-      it('ends that sentence on a label, and adds nothing to the others', () => {
+      it('stands a label under the name, and adds nothing to the others', () => {
         render(<ResultsSummary {...props({ fireWarnings })} />)
         const [goat, other] = screen.getAllByRole('listitem')
-        expect(goat.querySelector('p')?.querySelector('button')).toBeNull()
-        expect(other.querySelector('p')?.contains(label(/^Wildfire 3\.2 mi NW$/))).toBe(true)
+        expect(goat.querySelector('[data-pick-warnings]')).toBeNull()
+        expect(other.children[1].contains(label(/^Wildfire 3\.2 mi NW$/))).toBe(true)
+        expect(other.querySelector('p')?.querySelector('button')).toBeNull()
       })
 
       it('gives each of several a label, which opens that one and closes again', () => {

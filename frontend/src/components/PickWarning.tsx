@@ -21,8 +21,8 @@ interface Props {
 const OPEN = { open: true, frame: {} } as const
 
 /**
- * One of a destination's warnings in the Summary (#956): a label on the end
- * of its sentence, which opens the warning as its marker's card says it. Each
+ * One of a destination's warnings in the Summary (#956): a label under its
+ * name, which opens the warning as its marker's card says it. Each
  * has its own, in the fewest words, so several fit on one line and none is
  * left to a count (the maintainer, 2026-12-18: "display everything at once
  * and not have the information be lossy").

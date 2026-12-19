@@ -3447,10 +3447,11 @@ export const SUMMARY = {
   /** The cards' frame, which clips a set sliding out as the next slides in (`pageSlide.ts`). */
   frame: 'relative order-1 grid w-full min-w-0 overflow-clip @4xl:order-2 @4xl:w-auto @4xl:flex-1',
   /**
-   * A row for each of a card's four parts, the bars' taking what the others
-   * leave, so the cards fill the results at any height (record 0480).
+   * A row for each of a card's five parts, the bars' taking what the others
+   * leave, so the cards fill the results at any height (record 0480). The
+   * warnings' is nothing tall where no card on show has one.
    */
-  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(5rem,1fr)_auto]',
+  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_auto_minmax(5rem,1fr)_auto]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
@@ -3469,8 +3470,10 @@ export const SUMMARY = {
   headName: 'col-start-2 text-center',
   /** Takes a destination out of the report, in the card's corner. */
   remove: 'self-start justify-self-end',
+  /** Its warnings, centred under the name (the maintainer, 2026-12-18). */
+  labels: 'mt-1.5 flex flex-wrap items-start justify-center gap-1 @4xl:row-start-2',
   /** What ranks the card, over the hours it is about. */
-  ranked: 'mt-2.5 flex flex-col items-center gap-2.5 text-center @4xl:row-start-2',
+  ranked: 'mt-2.5 flex flex-col items-center gap-2.5 text-center @4xl:row-start-3',
   /** The score in its colour, or the metric on its own tint: the card's largest thing. */
   number: `inline-flex items-center justify-center whitespace-nowrap px-4 py-1 ${RADIUS.surface} ${FIGURES} font-bold`,
   numberShort: 'text-4xl/10',
@@ -3480,7 +3483,7 @@ export const SUMMARY = {
   covers: 'text-xs/4 text-ink',
   when: 'mt-0.5 text-sm/4 font-semibold whitespace-nowrap text-ink-strong',
   /** The bars, a day as wide as its hours are many, filling their row at a desk. */
-  strip: 'mx-auto mt-2.5 flex h-20 w-full max-w-md min-w-0 gap-1 @4xl:row-start-3 @4xl:h-auto',
+  strip: 'mx-auto mt-2.5 flex h-20 w-full max-w-md min-w-0 gap-1 @4xl:row-start-4 @4xl:h-auto',
   stripDay: 'flex min-w-0 basis-0 flex-col',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
   /** An hour outside the ones the card is about. */
@@ -3489,7 +3492,7 @@ export const SUMMARY = {
   stripLabel: `mt-1 flex overflow-hidden whitespace-nowrap ${MICRO_SIZE} text-ink-mid`,
   stripDayName: 'justify-center',
   stripEnds: 'justify-between',
-  weather: 'mt-2 pb-3 text-pretty @4xl:row-start-4',
+  weather: 'mt-2 pb-3 text-pretty @4xl:row-start-5',
   /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
   warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
   warningsSheet: 'w-full px-4 text-ink',
@@ -4065,15 +4068,14 @@ export const MENU_TRIGGER = {
    */
   square: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 ${TRIGGER_STATE}`,
   /**
-   * One of a destination's warnings on the end of its sentence in the Summary
-   * (#956): amber enough to find, in the line's own 20px so it makes the
-   * sentence no taller, with a press area of 24px and 32 under a finger. The
-   * amber is half the light card's warning band, over which the one hover's
+   * One of a destination's warnings under its name in the Summary (#956):
+   * amber enough to find, and 20px tall so the line costs the bars little,
+   * with a press area of 24px and 32 under a finger. The amber is half the light card's warning band, over which the one hover's
    * accent would read 3.09:1. No chevron, as on the square.
    */
   warning:
     `${TEXT.control} relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] touch:before:-inset-y-1.5 ` +
-    `my-px inline-flex h-5 items-center gap-0.5 whitespace-nowrap ${RADIUS.control} bg-warn/15 px-1 align-middle ${TRIGGER_STATE}`,
+    `inline-flex h-5 items-center gap-0.5 whitespace-nowrap ${RADIUS.control} bg-warn/15 px-1 ${TRIGGER_STATE}`,
 } as const
 
 /**
