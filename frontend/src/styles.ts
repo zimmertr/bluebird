@@ -2721,24 +2721,24 @@ export const ACTION_ITEM =
  * bar's width was the viewport less the docked panel, and is a sheet's on a
  * phone.
  *
- * 669px of the bar's content, measured at text-xs: the labelled switch is
- * 261.3px with Summary in it (#956), the labelled group with `Removed (1)` showing 377.8px,
+ * 686px of the bar's content, measured 2026-12-18 at text-xs: the labelled
+ * switch is 267.2px, the labelled group with `Removed (1)` showing 387.4px,
  * and the groups stand at least 16px apart (`gap-x-4`) on the folded line,
- * 655.1px; then two more digits of a Removed count, 13.4px, so a reader with
+ * 670.6px; then two more digits of a Removed count, 15.1px, so a reader with
  * a hundred removals still gets one line. A phone has 336px at 360 wide and
  * 406px at 430, and shows the switch and the glyphs on one line, Removed or
  * not. It replaces the switch's `sm:` viewport rule, so the bar's words come
  * and go together.
  *
  * At a desk the three menu buttons carry chevrons, which a phone's never do
- * (record 0201), and the labelled group is 437.8px, measured 2026-10-20. A
+ * (record 0201), and the labelled group is 447.4px, measured 2026-12-18. A
  * desk's bar is the window's width since #825, the controls being a card
  * over the map (record 0363): 1000px of content at 1024 wide, where it had
  * 640 beside the docked panel, so it keeps its words and holds the line
- * with a three-digit Removed count (729px), which used to wrap the group
+ * with a three-digit Removed count (746px), which used to wrap the group
  * onto a line of its own there.
  */
-export const BAR_LABEL = 'hidden @min-[669px]:inline'
+export const BAR_LABEL = 'hidden @min-[686px]:inline'
 
 /**
  * A radio or checkbox and the words naming it, as one strip.

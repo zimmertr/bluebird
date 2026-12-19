@@ -4802,7 +4802,7 @@ describe('the results bar buttons', () => {
   // labelled switch, the labelled group with Removed, the folded line's 16px
   // gap and two more digits of a Removed count.
   it('shows the words only where the measured line fits', () => {
-    const MEASURED = { switch: 261.3, group: 377.8, gap: 16, digits: 13.4 }
+    const MEASURED = { switch: 267.2, group: 387.4, gap: 16, digits: 15.1 }
     const fits = Number(BAR_LABEL.match(/@min-\[(\d+)px\]:inline/)![1])
     expect(BAR_LABEL.startsWith('hidden ')).toBe(true)
     expect(fits).toBe(Math.ceil(MEASURED.switch + MEASURED.group + MEASURED.gap + MEASURED.digits))
@@ -4813,9 +4813,9 @@ describe('the results bar buttons', () => {
     expect(DESK_BAR).toBeGreaterThanOrEqual(fits)
     expect(406).toBeLessThan(fits)
     // At a desk the menu buttons carry chevrons (record 0201), measured
-    // 2026-10-20: the bar holds the line with a three-digit Removed count,
+    // 2026-12-18: the bar holds the line with a three-digit Removed count,
     // which wrapped the group in the 640px beside the docked panel.
-    const DESK_GROUP = 437.8
+    const DESK_GROUP = 447.4
     expect(MEASURED.switch + DESK_GROUP + MEASURED.gap + MEASURED.digits).toBeLessThanOrEqual(DESK_BAR)
   })
 })
