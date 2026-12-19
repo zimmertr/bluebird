@@ -38,15 +38,18 @@ export function dangerSections(key: string, checks: DangerChecks, nowMs: number)
 const SHORT: Partial<Record<MapTarget, string>> = { fire: 'Wildfire', 'closure-area': 'Closure', avalanche: 'Avalanche' }
 
 /**
- * What a warning's label says: the danger, and how far a fire is. The
- * avalanche level is the number on its triangle, so its name is for a screen
- * reader alone (`unseen`), and a closure's order is too long for a label.
+ * What a warning's label says: the danger, and how far a fire is where the
+ * fire is the card's only warning (`alone`), since beside another the distance
+ * costs the card a line (the maintainer, 2026-12-18). What a label leaves out
+ * of sight a screen reader still hears (`unseen`): that distance, and the name
+ * of the avalanche level, which is the number on its triangle. A closure's
+ * order is too long for either.
  */
-export function warningWords({ kind, layer, title }: PointSection): { word: string; detail: string | null; unseen: string | null } {
-  const name = typeof title === 'string' ? title : null
-  return {
-    word: SHORT[kind] ?? layer,
-    detail: kind === 'fire' ? name : null,
-    unseen: kind === 'avalanche' ? name : null,
-  }
+export function warningWords(
+  { kind, layer, title }: PointSection,
+  alone: boolean,
+): { word: string; detail: string | null; unseen: string | null } {
+  const name = kind !== 'closure-area' && typeof title === 'string' ? title : null
+  const shown = kind === 'fire' && alone
+  return { word: SHORT[kind] ?? layer, detail: shown ? name : null, unseen: shown ? null : name }
 }

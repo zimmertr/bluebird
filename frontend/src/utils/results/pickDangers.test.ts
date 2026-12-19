@@ -34,8 +34,10 @@ describe('dangerSections', () => {
 describe('warningWords', () => {
   const titled = (kind: PointSection['kind'], title: string): PointSection => ({ ...section(kind)(), title })
   it('says each in the fewest words, with nothing it leaves out of sight unheard', () => {
-    expect(warningWords(titled('fire', '3.2 mi NW'))).toEqual({ word: 'Wildfire', detail: '3.2 mi NW', unseen: null })
-    expect(warningWords(titled('closure-area', 'Three Queens Fire Road and Trail Closure'))).toEqual({ word: 'Closure', detail: null, unseen: null })
-    expect(warningWords(titled('avalanche', 'High'))).toEqual({ word: 'Avalanche', detail: null, unseen: 'High' })
+    expect(warningWords(titled('fire', '3.2 mi NW'), true)).toEqual({ word: 'Wildfire', detail: '3.2 mi NW', unseen: null })
+    // Beside another warning, the distance would cost the card a line.
+    expect(warningWords(titled('fire', '3.2 mi NW'), false)).toEqual({ word: 'Wildfire', detail: null, unseen: '3.2 mi NW' })
+    expect(warningWords(titled('closure-area', 'Three Queens Fire Road and Trail Closure'), true)).toEqual({ word: 'Closure', detail: null, unseen: null })
+    expect(warningWords(titled('avalanche', 'High'), true)).toEqual({ word: 'Avalanche', detail: null, unseen: 'High' })
   })
 })

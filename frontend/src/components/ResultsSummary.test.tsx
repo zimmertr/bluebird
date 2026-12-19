@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react'
 import ResultsSummary from './ResultsSummary'
 import { render } from '../testSupport/render'
 import { resultRow, series } from '../testSupport/fixtures'
+import { SR_ONLY } from '../styles'
 import { HOUR_MS } from '../utils/forecastWindow'
 import { geoKey } from '../utils/points'
 import { scoreRows } from '../utils/score/windowScore'
@@ -127,6 +128,8 @@ describe('ResultsSummary', () => {
       it('gives each of several a label, which opens that one and closes again', () => {
         render(<ResultsSummary {...props({ fireWarnings, closureWarnings })} />)
         const button = label(/^Wildfire 3\.2 mi NW$/)
+        // Heard and not seen, so two fit on a line.
+        expect(screen.getByText('3.2 mi NW').className).toBe(SR_ONLY)
         expect(button.nextElementSibling).toBe(label(/^Closure$/))
         expect(document.body.textContent).not.toContain('Bear Creek')
         fireEvent.click(button)

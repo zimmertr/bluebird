@@ -11,6 +11,8 @@ interface Props {
   name: string
   /** One thing it is warned of (`dangerSections`). */
   warning: PointSection
+  /** Whether it is the only one, and has the room to say how far. */
+  alone: boolean
   /** A phone, whose menus are sheets (record 0136). */
   sheet: boolean
 }
@@ -22,12 +24,12 @@ interface Props {
  * left to a count (the maintainer, 2026-12-18: "display everything at once
  * and not have the information be lossy").
  */
-export default function PickWarning({ name, warning, sheet }: Props) {
+export default function PickWarning({ name, warning, alone, sheet }: Props) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   // Closed to the hook on a phone, whose sheet places and dismisses itself.
   const { popoverRef, box, closing } = usePopover({ open: open && !sheet, onOpenChange: setOpen, triggerRef })
-  const { word, detail, unseen } = warningWords(warning)
+  const { word, detail, unseen } = warningWords(warning, alone)
   return (
     <>
       <MenuButton

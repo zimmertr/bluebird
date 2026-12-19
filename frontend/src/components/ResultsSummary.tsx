@@ -262,7 +262,7 @@ function ResultsSummary({
                     {warnings[i].map((warning) => (
                       <Fragment key={warning.kind}>
                         {' '}
-                        <PickWarning name={row.name} warning={warning} sheet={phone} />
+                        <PickWarning name={row.name} warning={warning} alone={warnings[i].length === 1} sheet={phone} />
                       </Fragment>
                     ))}
                   </p>

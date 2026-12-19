@@ -4068,7 +4068,7 @@ export const MENU_TRIGGER = {
    */
   warning:
     `${TEXT.control} relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] touch:before:-inset-y-1.5 ` +
-    `my-px inline-flex h-5 items-center gap-1 whitespace-nowrap ${RADIUS.control} bg-warn/15 px-1.5 align-middle ${TRIGGER_STATE}`,
+    `my-px inline-flex h-5 items-center gap-0.5 whitespace-nowrap ${RADIUS.control} bg-warn/15 px-1 align-middle ${TRIGGER_STATE}`,
 } as const
 
 /**
