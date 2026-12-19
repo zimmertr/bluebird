@@ -10,8 +10,10 @@ import { DISABLED, ICON_FRAMED, SUMMARY } from '../styles'
 import { geoKey } from '../utils/points'
 import { leavingPage, slidePage } from '../utils/results/pageSlide'
 import { barHeight, pickBars } from '../utils/results/pickBars'
-import { type SummaryInputs, type SummaryPick, pickCount, paragraphOf, picksOf } from '../utils/results/resultsSummary'
+import { type SummaryInputs, type SummaryPick, PICK_ARROWS_PX, PICK_MIN_PX, pickCount, paragraphOf, picksOf } from '../utils/results/resultsSummary'
 import PickSet from './PickSet'
+import LabLead from '../lab/LabLead'
+import { useLab } from '../lab/state'
 import { IconFold } from './icons'
 
 interface ResultsSummaryProps {
@@ -86,8 +88,16 @@ function ResultsSummary({
   // The width decides how many cards there are, read before the first paint
   // and as the window is sized.
   const [width, setWidth] = useState(0)
-  const count = pickCount(width, results.length)
-  const single = count === 1 && results.length > 1
+  const lab = useLab()
+  const desk = width >= 896
+  const column = desk && (lab.place === 'side' || lab.place === 'card')
+  const count = column
+    ? Math.max(1, Math.floor((width - lab.sideWidth - PICK_ARROWS_PX - lab.cardGap) / (PICK_MIN_PX + lab.cardGap)))
+    : desk ? Math.max(1, pickCount(width - lab.cardGap * 4, results.length)) : 1
+  // A phone's first card is the summary's own.
+  const [covered, setCovered] = useState(true)
+  const cover = covered && !desk && lab.place === 'card'
+  const single = !desk && results.length > 1
   const last = Math.max(0, results.length - count)
   const start = Math.min(at, last)
   // With one card, the ones either side of it too, which a swipe draws.
@@ -179,8 +189,8 @@ function ResultsSummary({
       ref={previousRef}
       type="button"
       aria-label={single ? 'Previous destination' : 'Previous destinations'}
-      disabled={start === 0}
-      onClick={() => turnTo(Math.max(0, start - count))}
+      disabled={start === 0 && (cover || desk || lab.place !== 'card')}
+      onClick={() => (start === 0 ? setCovered(true) : turnTo(Math.max(0, start - count)))}
       className={`${face} ${DISABLED}`}
     >
       <IconFold open={false} className="rotate-180" />
@@ -192,7 +202,7 @@ function ResultsSummary({
       type="button"
       aria-label={single ? 'Next destination' : 'Next destinations'}
       disabled={start === last}
-      onClick={() => turnTo(Math.min(last, start + count))}
+      onClick={() => (cover ? setCovered(false) : turnTo(Math.min(last, start + count)))}
       className={`${face} ${DISABLED}`}
     >
       <IconFold open={false} />
@@ -219,24 +229,21 @@ function ResultsSummary({
       className={`${SUMMARY.picks} ${paged ? SUMMARY.picksPaged : ''}`}
     />
   )
+  const leadEl = lead.length > 0 ? <LabLead knobs={lab} desk={desk} lead={lead} inputs={inputs} name={(row) => <span data-key={placeKey(row)} className={SUMMARY.place}>{name(row)}</span>} /> : null
+  const col = column ? <div className="lab-col" style={{ width: lab.sideWidth }}>{leadEl}</div> : null
   return (
-    <div ref={rootRef} data-results-summary="" className={SUMMARY.pane}>
-      {lead.length > 0 && (
-        <p className={SUMMARY.lead}>
-          <span className={SUMMARY.leadLabel}>Overall:</span>{' '}
-          {lead.map((part, i) =>
-            typeof part === 'string' ? (
-              part
-            ) : (
-              <span key={i} data-key={placeKey(part.row)} className={SUMMARY.place}>
-                {name(part.row)}
-              </span>
-            ),
-          )}
-        </p>
-      )}
-      <div className={SUMMARY.well}>
+    <div
+      ref={rootRef}
+      data-results-summary=""
+      className={`${SUMMARY.pane} ${lab.cardGap > 0 ? 'lab-tiles' : ''} ${lab.line === 0 || lab.place !== 'above' ? 'lab-no-line' : ''}`}
+      style={{ '--card-gap': `${lab.cardGap}px`, '--card-radius': `${lab.cardRadius}px` } as React.CSSProperties}
+    >
+      {!column && lab.place !== 'below' && (cover || lab.place !== 'card') && <div className={cover ? 'lab-cover' : ''}>{leadEl}</div>}
+      <div className="lab-row" hidden={cover}>
+      {lab.place === 'side' && col}
+      <div className={`${SUMMARY.well} lab-well`}>
         {paged && !single && <div className={SUMMARY.turn}>{previous(ICON_FRAMED.button)}</div>}
+        {lab.place === 'card' && col}
         <div className={SUMMARY.frame}>
           <div ref={trackRef} onPointerDown={onPointerDown} className={SUMMARY.track}>
             {swiping && sets.before.length > 0 && (
@@ -254,18 +261,20 @@ function ResultsSummary({
         </div>
         {paged && !single && <div className={SUMMARY.turn}>{next(ICON_FRAMED.button)}</div>}
       </div>
+      </div>
+      {lab.place === 'below' && leadEl}
       {notes.length > 0 && (
-        <div className={SUMMARY.notes}>
+        <div className={`${SUMMARY.notes} lab-notes`}>
           {notes.map((note) => (
             <p key={note}>{note}</p>
           ))}
         </div>
       )}
       {single && (
-        <div className={SUMMARY.pager}>
+        <div className={`${SUMMARY.pager} lab-pager`}>
           {previous(ICON_FRAMED.thumb)}
           <span>
-            {start + 1} of {results.length}
+            {cover ? 'All destinations' : `${start + 1} of ${results.length}`}
           </span>
           {next(ICON_FRAMED.thumb)}
         </div>

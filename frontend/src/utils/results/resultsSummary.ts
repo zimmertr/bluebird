@@ -602,3 +602,81 @@ export function paragraphOf(inputs: SummaryInputs): ResultsParagraph {
   const lead = scored.length === 1 ? soloLead(scored[0], readings[0], inputs) : scoreLead(scored, readings, inputs)
   return { lead: linked(lead), notes: scoreNotes(scored, readings, times, nowMs) }
 }
+
+/** Lab only: the paragraph's facts, apart, for the designs that are not sentences. */
+export interface LabFact {
+  key: 'day' | 'top' | 'weather' | 'problem' | 'middle' | 'last'
+  label: string
+  value: string
+  sub: string
+  row?: DestinationResult
+}
+export function labFacts(inputs: SummaryInputs): { facts: LabFact[]; headline: string; bestMs: number | null; score: string; row: DestinationResult | null; sky: number | null; wet: boolean } {
+  const { field, times, byScore, sortBy, sortDesc } = inputs
+  const top = field[0] ?? null
+  const value = top ? printed(inputs, rankedValue(inputs, top)) : ''
+  const scored = field.filter(isScored)
+  const reading = top && isScored(top) ? read(top, times) : null
+  const base = { score: value, row: top, sky: reading?.sky ?? null, wet: (reading?.precip ?? 0) >= DRY_IN_HR }
+  if (!byScore || !sortDesc) {
+    const last = field[field.length - 1]
+    const nums = field.flatMap((r) => Number(rankedValue(inputs, r) ?? NaN)).filter(Number.isFinite)
+    const noun = capital(rankedPhrase(sortBy, sortDesc, inputs.over))
+    return {
+      ...base, bestMs: null, headline: top ? `${top.name} has the ${rankedPhrase(sortBy, sortDesc, inputs.over)}` : '',
+      facts: top ? [
+        { key: 'top', label: noun, value: top.name, sub: value, row: top },
+        { key: 'middle', label: 'Average', value: printed(inputs, nums.reduce((a, b) => a + b, 0) / Math.max(1, nums.length)), sub: 'across the destinations' },
+        { key: 'last', label: sortDesc ? 'Lowest' : 'Highest', value: last.name, sub: printed(inputs, rankedValue(inputs, last)), row: last },
+      ] : [],
+    }
+  }
+  if (!reading || !top || !isScored(top)) return { ...base, bestMs: null, headline: '', facts: [] }
+  const readings = scored.map((r) => read(r, times))
+  const problems = sharedProblems(readings)
+  const { text } = weatherOf(reading, problems.map((p) => p.factor))
+  const day = commonest(scored.map((r) => localDay(r.best_start_ms)))
+  const onDay = scored.find((r) => localDay(r.best_start_ms) === day.value) ?? top
+  const { oneDay, hours } = timesOf(top, inputs)
+  const all = scored.every((r) => goodEveryDay(r, times))
+  const shared = day.count * 2 > scored.length
+  const weekday = dayName(onDay.best_start_ms)
+  const poor = top.score < POOR_SCORE
+  const [states, winds] = text.split(' with ')
+  const [problem, range] = problems.length === 1 ? problemPhrase(problems[0]).split(' from ') : [listed(problems.map(problemPhrase)), undefined]
+  return {
+    ...base,
+    bestMs: onDay.best_start_ms,
+    headline: all ? 'The forecast looks good every day' : poor ? 'The forecast looks poor' : shared ? `${weekday} is the best day` : 'The best day varies by destination',
+    facts: [
+      ...(oneDay ? [] : [{ key: 'day' as const, label: 'Best day', value: all ? 'Every day' : shared ? weekday : 'It varies', sub: all ? 'looks good' : shared ? `for ${shareOf(day.count, scored.length)}` : 'by destination' }]),
+      { key: 'top' as const, label: 'Highest score', value: top.name, sub: `${top.score}, ${hours}`, row: top },
+      ...(text === '' ? [] : [{ key: 'weather' as const, label: 'Weather there', value: capital(states), sub: winds ? `with ${winds}` : '' }]),
+      ...(problems.length === 0 ? [] : [{ key: 'problem' as const, label: 'Watch for', value: capital(problem), sub: range ?? '' }]),
+    ],
+  }
+}
+
+/** Lab only: each local day's score, the middle destination's average daylight hour. */
+export function labDays({ field, times }: SummaryInputs): { ms: number; score: number }[] {
+  const days = new Map<string, { ms: number; rows: number[] }>()
+  for (const row of field) {
+    const grid = row.series_times ?? times
+    const sums = new Map<string, { ms: number; sum: number; n: number }>()
+    row.score_hours?.forEach((score, i) => {
+      if (score == null || !row.score_lit?.[i]) return
+      const key = localDay(grid[i])
+      const held = sums.get(key) ?? { ms: grid[i], sum: 0, n: 0 }
+      sums.set(key, { ms: held.ms, sum: held.sum + score, n: held.n + 1 })
+    })
+    for (const [key, { ms, sum, n }] of sums) {
+      const held = days.get(key) ?? { ms, rows: [] }
+      held.rows.push(sum / n)
+      days.set(key, held)
+    }
+  }
+  return [...days.values()].sort((a, b) => a.ms - b.ms).map(({ ms, rows }) => ({ ms, score: Math.round(rows.sort((a, b) => a - b)[rows.length >> 1]) }))
+}
+/** Lab only: every destination's ranked number. */
+export const labValues = (inputs: SummaryInputs) =>
+  inputs.field.flatMap((row) => { const v = rankedValue(inputs, row); return v == null ? [] : [{ row, value: Number(v) }] })
