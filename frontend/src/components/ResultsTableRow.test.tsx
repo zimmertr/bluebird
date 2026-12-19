@@ -13,7 +13,7 @@ import {
 } from '../utils/closureProximity'
 import { FREEZE_UNAVAILABLE_NOTE } from '../utils/freezingLevel'
 import { pendingChartRow } from '../utils/results/resultsCells'
-import { CHOICE_INPUT, TABLE } from '../styles'
+import { CHOICE_INPUT, SWATCH_LEVELS, TABLE } from '../styles'
 import { formatPrecipTotal } from '../metrics'
 import { avalancheZone, closureWarning, fakeResponse, fireWarning, pendingDestination, resultRow } from '../testSupport/fixtures'
 import outlines from '../utils/usStateOutlines.json'
@@ -313,7 +313,7 @@ describe('the Avalanche danger cell', () => {
         String(level),
         DANGER_BADGE[shape].d,
       ])
-      expect(cell().textContent).not.toContain('⚠️')
+      expect(cell().querySelectorAll('path')).toHaveLength(1)
       unmount()
     }
   })
@@ -361,7 +361,12 @@ describe('the Closure cell', () => {
     const link = screen.getByRole('link', {
       name: 'Open Probe Fire Closure on the US Forest Service site. Opens in a new tab.',
     })
-    expect(link.textContent).toBe('⚠️ Probe Fire Closure')
+    expect(link.textContent).toBe('Probe Fire Closure')
+    // The avalanche badge's triangle, in its box (#1120).
+    const mark = link.querySelector('svg')!
+    expect([mark.getAttribute('aria-hidden'), mark.getAttribute('viewBox')]).toEqual(['true', DANGER_BADGE.viewBox])
+    expect(mark.querySelector('path')!.getAttribute('d')).toBe(DANGER_BADGE.triangle.d)
+    expect(mark.parentElement!.className).toContain(SWATCH_LEVELS.badge)
     expect(link.getAttribute('href')).toBe('https://www.fs.usda.gov/r06/alerts/probe')
     expect(link.getAttribute('target')).toBe('_blank')
   })

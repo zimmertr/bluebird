@@ -70,7 +70,8 @@ for (const [name, width, height] of [
     // A hotspot is a warning (TJ, 2026-11-03): the table's mark before the
     // layer's word, outside the heading's text so a cut name never moves it.
     const heading = card.getByRole('button', { name: 'Fire activity', exact: true }).locator('..')
-    await expect(heading).toContainText('⚠️Fire activity: 0.0 mi')
+    await expect(heading.locator('svg path')).toHaveCount(1)
+    await expect(heading).toHaveText('Fire activity: 0.0 mi')
     // Open before an analysis, on a phone as at a desk (TJ, 2026-11-04).
     const fold = card.getByRole('button', { name: 'Fire activity', exact: true })
     await expect(fold).toHaveAttribute('aria-expanded', 'true')

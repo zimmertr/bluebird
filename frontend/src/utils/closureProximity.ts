@@ -13,7 +13,7 @@
 // trust it.
 import type { Feature, FeatureCollection } from 'geojson'
 import { type ClosureProps, closureName, closureUrl } from './closures'
-import { type FireProximityStatus, WARNING_MARK, featureCenter, pointInRing, polygonsOf } from './fireProximity'
+import { type FireProximityStatus, featureCenter, pointInRing, polygonsOf } from './fireProximity'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 
 /** The closure a destination stands inside, as the table and the popup need it. */
@@ -56,16 +56,16 @@ export function closureWarningText(w: ClosureWarning): string {
 
 /**
  * The Closure column's on-screen cell once the check has answered: the fire
- * column's three visible states. The ⚠️ and the order's name where the row is
- * inside a closure, the dash where the check ran and found no order holding
- * it, and `N/A` where the row sits outside the area feeds' coverage and was
+ * column's three visible states. The order's name, behind the triangle the
+ * table row draws, where the row is inside a closure, the dash where the check
+ * ran and found no order holding it, and `N/A` where the row sits outside the area feeds' coverage and was
  * never checked. The dash is "no Forest Service order here", not "open": the
  * feeds carry no park, state, BLM or tribal closure (docs/DATA.md#closures).
  * The CSV writes its own cell (resultsCsv.ts), the bare name, as it writes the
  * fire column's bare number.
  */
 export function closureCellText(warning: ClosureWarning | undefined, uncovered: boolean): string {
-  if (warning) return `${WARNING_MARK} ${warning.name}`
+  if (warning) return warning.name
   return uncovered ? UNAVAILABLE : NO_VALUE_MARK
 }
 

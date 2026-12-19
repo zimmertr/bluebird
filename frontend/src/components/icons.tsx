@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react'
-import { CHEVRON, DANGER_BADGE, EXTERNAL_LINK, GRIP, INFO } from '../iconPaths'
+import { CHEVRON, DANGER_BADGE, EXTERNAL_LINK, GRIP, INFO, WARNING_BADGE } from '../iconPaths'
 import { ICON } from '../styles'
 import type { DangerLevel } from '../utils/avalanche'
 import { type AgeBandHours, STARBURST_INNER, starburst } from '../utils/fireActivity'
@@ -717,7 +717,7 @@ export function IconFireAge({
 /**
  * A row's avalanche danger (#1062): the level's number in the scale's colour,
  * on a square, or on a warning triangle where the level is one (the
- * maintainer, 2026-12-18, in place of a square and a ⚠️ side by side). Both
+ * maintainer, 2026-12-18, in place of a square with a triangle beside it). Both
  * stand in one box, so the names beside them line up down the column. The
  * shape says what the colour does for a reader who cannot tell the colours
  * apart (WCAG 1.4.1). Its colours are the scale's, handed in as the data they
@@ -738,6 +738,25 @@ export function IconDangerLevel({
       <text x="10" y={y} textAnchor="middle" fontSize="10" fontWeight="600" fill={ink}>
         {level}
       </text>
+    </svg>
+  )
+}
+
+/**
+ * A wildfire's or a closure's warning, before its words in the results table
+ * and on a card's heading (#1120): `IconDangerLevel`'s triangle in the same
+ * box, with an exclamation mark for its number. Hidden from a screen reader
+ * like every glyph here, the words beside it naming the fire or the closure.
+ */
+export function IconWarning({ edge, className }: IconProps & { edge: string }): ReactNode {
+  const { viewBox, d, fill, ink, strokeWidth, stem, dot } = WARNING_BADGE
+  return (
+    <svg viewBox={viewBox} className={join('h-full w-full', className)} aria-hidden="true">
+      <path d={d} fill={fill} stroke={edge} strokeLinejoin="round" />
+      <g stroke={ink} strokeWidth={strokeWidth} strokeLinecap="round">
+        <line {...stem} />
+        <line {...dot} />
+      </g>
     </svg>
   )
 }

@@ -72,7 +72,7 @@ describe('closureFor', () => {
 
 describe('closureCellText', () => {
   it('carries the flag beside the name for a warned row', () => {
-    expect(closureCellText(closureWarning(), false)).toBe('⚠️ Probe Fire Closure')
+    expect(closureCellText(closureWarning(), false)).toBe('Probe Fire Closure')
   })
 
   it('is the dash for a row the check cleared', () => {

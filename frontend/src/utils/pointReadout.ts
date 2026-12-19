@@ -84,7 +84,7 @@ export interface PointSection {
    * jump sideways when the name changes (#752).
    */
   titles?: readonly string[]
-  /** Where the name links out: NIFC's map at a fire, a closure order's page. */
+  /** The page the section's lines link out to: NIFC's map at a fire, a closure order's page. */
   link?: SectionLink
   /** A line in the warning amber under the name: a closure order's own type. */
   warn?: string
@@ -96,7 +96,7 @@ export interface PointSection {
    * away, so they are not.
    */
   warning?: boolean
-  /** The avalanche danger level whose badge stands before the layer's word, in place of a warning's ⚠️. */
+  /** The avalanche danger level whose badge stands before the layer's word, in place of a warning's triangle. */
   danger?: DangerLevel
   /**
    * Whether it stands open on a card even once an analysis exists, where
