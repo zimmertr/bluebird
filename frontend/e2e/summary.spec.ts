@@ -102,7 +102,12 @@ for (const { name, use } of [
         // The row they are turned from stands at the foot of the results, whatever the card's height.
         const foot = (el: Element) => Math.round(el.getBoundingClientRect().bottom)
         const pager = summary.getByRole('button', { name: 'Next destination' }).locator('..')
-        expect(await pager.evaluate(foot)).toBe(await page.locator('[data-tour="summary"]').evaluate(foot))
+        const pane = page.locator('[data-tour="summary"]')
+        expect(await pager.evaluate(foot)).toBe(await pane.evaluate(foot))
+        // On a larger phone the whole card is in view without scrolling.
+        await page.setViewportSize({ width: 488, height: 876 })
+        await expect.poll(() => pane.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+        await page.setViewportSize(use.viewport)
       }
 
       const first = summary.getByRole('listitem').first().getByRole('button').first()

@@ -3439,9 +3439,14 @@ export const SUMMARY = {
   pane: `${TYPE_READ} flex min-h-full flex-col`,
   /**
    * The paragraph: the size of the app's title and none of its weight, across
-   * the whole width. A desk's is closer, for the room a note takes at the foot.
+   * the whole width. A desk's is closer, for the room a note takes at the foot,
+   * and a phone's is smaller too, so more of the card under it is in view. It
+   * stands on the accent's tint, because on the panel's plain ground it read
+   * as part of the card under it (the maintainer, 2026-12-19).
    */
-  lead: 'p-4 text-lg leading-normal text-pretty @4xl:py-3 @4xl:leading-snug text-ink-strong [&_button]:text-left',
+  lead:
+    'bg-accent/15 px-4 py-3 text-base leading-snug text-pretty text-ink-strong [&_button]:text-left ' +
+    '@xl:py-4 @xl:text-lg @xl:leading-normal @4xl:py-3 @4xl:leading-snug',
   /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).
@@ -3470,7 +3475,7 @@ export const SUMMARY = {
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
-    'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(6rem,1fr)_auto] ' +
+    'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(5.75rem,1fr)_auto] ' +
     'border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
     '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
     '@4xl:row-span-full @4xl:grid-rows-subgrid',
@@ -3519,7 +3524,7 @@ export const SUMMARY = {
   covers: 'text-xs/4 text-ink',
   when: 'mt-0.5 text-sm/4 font-semibold whitespace-nowrap text-ink-strong',
   /** The bars, a day as wide as its hours are many, filling their row. */
-  strip: 'row-start-3 mx-auto mt-4 flex w-full max-w-md min-w-0 gap-1 @4xl:mt-3',
+  strip: 'row-start-3 mx-auto mt-3 flex w-full max-w-md min-w-0 gap-1',
   stripDay: 'flex min-w-0 basis-0 flex-col',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
   /** An hour outside the ones the card is about. */
@@ -3529,7 +3534,7 @@ export const SUMMARY = {
   stripDayName: 'justify-center',
   stripEnds: 'justify-between',
   /** As wide as the bars over it, so a card with the whole row to itself reads as one column. */
-  weather: 'row-start-4 mx-auto mt-4 w-full max-w-md pb-5 text-pretty @4xl:mt-3 @4xl:pb-3',
+  weather: 'row-start-4 mx-auto mt-3 w-full max-w-md pb-3 text-pretty',
   /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
   warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
   warningsSheet: 'w-full px-4 text-ink',

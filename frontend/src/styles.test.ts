@@ -3520,6 +3520,9 @@ describe('the sticky Name column', () => {
     // The bars' row takes what the others leave, so a card fills the results.
     expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_minmax(3.75rem,1fr)_auto]')
     expect(words(pick)).toEqual(expect.arrayContaining(['@4xl:row-span-full', '@4xl:grid-rows-subgrid']))
+    // A phone's bars keep 80px under their own margin, which is inside the row.
+    expect(words(pick)).toContain('grid-rows-[auto_auto_minmax(5.75rem,1fr)_auto]')
+    expect(words(strip)).toContain('mt-3')
     const parts = [head, ranked, strip, weather]
     expect(parts.map((part) => Number(part.match(/\brow-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4])
   })
@@ -3544,6 +3547,17 @@ describe('the sticky Name column', () => {
     }
     // One 20px line, which is what it takes from the bars under it.
     expect(words(warning)).toContain('h-5')
+  })
+
+  // The paragraph's tint tells it from the cards under it, and its words and the
+  // names in it still read on it. Measured 2026-12-19: a name is 5.77 on it in
+  // dark and 4.74 in light, where a tint of 20% leaves 4.44.
+  it("reads the Summary's paragraph above AA on its tint", () => {
+    const { lead } = STYLES.SUMMARY
+    for (const token of [dark, light]) {
+      const tint = over(token('accent'), alphaOf(lead, 'bg'), token('panel'))
+      for (const ink of ['ink-strong', 'accent-ink']) expect(ratio(token(ink), tint), ink).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   // The menu a Summary warning opens keeps its width, so a heading wraps
