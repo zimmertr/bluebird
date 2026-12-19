@@ -95,6 +95,19 @@ describe('ResultsBar', () => {
     expect(screen.queryByRole('button', { name: 'Collapse results' })).toBeNull()
   })
 
+  // Greyed until there is a report to put into words (#956).
+  it('offers Summary once a report is in', () => {
+    const chooseResultsMode = vi.fn()
+    const { rerender } = render(<ResultsBar {...props({ chooseResultsMode })} />)
+    const summary = () => screen.getByRole('button', { name: 'Show summary only' }) as HTMLButtonElement
+    expect(summary().disabled).toBe(true)
+    rerender(<ResultsBar {...props({ chooseResultsMode, rowCount: '5 of 5', bothHasRoom: false })} />)
+    fireEvent.click(summary())
+    expect(chooseResultsMode).toHaveBeenLastCalledWith('summary')
+    rerender(<ResultsBar {...props({ rowCount: '5 of 5', resultsMode: 'summary' })} />)
+    expect(screen.getAllByRole('button', { pressed: true })).toEqual([summary()])
+  })
+
   // Removed stands whenever Columns does (record 0209), greyed while nothing
   // is removed (record 0224), and Download CSV stands with it, greyed until
   // there is a row to download (record 0219).

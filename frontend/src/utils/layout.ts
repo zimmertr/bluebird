@@ -3,7 +3,17 @@ import { clamp } from './numbers'
 
 // One of the two panels on its own, which is what Both falls back to where it
 // does not fit.
-export type SinglePanel = Exclude<ResultsMode, 'both'>
+export type SinglePanel = Exclude<PanesMode, 'both'>
+
+/**
+ * The panes a mode draws. Summary stands in the table's pane (#956, record
+ * 0474), at its height and under its grip, so a press between the two changes
+ * what the pane holds and moves nothing.
+ */
+export type PanesMode = Exclude<ResultsMode, 'summary'>
+export function panesOf(mode: ResultsMode): PanesMode {
+  return mode === 'summary' ? 'table' : mode
+}
 
 /**
  * The shortest a results panel stands, chart or table: under it the plot or
@@ -122,7 +132,7 @@ export function bothOpensWithRoom(
   return table > floorPx
 }
 
-/** The single panel a mode names, or null for Both and for no answer at all. */
+/** The single panel a mode names, or null for Both, for Summary, which Both never falls back to, and for no answer at all. */
 export function panelOf(mode: ResultsMode | null): SinglePanel | null {
   return mode === 'chart' || mode === 'table' ? mode : null
 }
@@ -157,10 +167,15 @@ export function resolveResultsMode(
 // back with the first report of more than one hour. A press made while the hold stands is the reader
 // answering it, so it wins: a segment that does nothing when pressed reads as
 // broken (the #242 review's lesson).
+//
+// Summary needs a report rather than a line, so one hour has a summary and
+// only rows nobody has forecast hold it to the table (#956). No press can ask
+// for it there, its button being greyed until a report is in.
 export function heldResultsMode(
   mode: ResultsMode,
-  { noLine, pressed }: { noLine: boolean; pressed: boolean },
+  { noReport, noLine, pressed }: { noReport: boolean; noLine: boolean; pressed: boolean },
 ): ResultsMode {
+  if (mode === 'summary') return noReport ? 'table' : mode
   return noLine && !pressed ? 'table' : mode
 }
 
@@ -186,7 +201,7 @@ export function splitChartTable(
 // slides the results by the difference between two of these, and the
 // tutorial's held room starts from the one on screen.
 export function deskRoomPx(
-  mode: ResultsMode,
+  mode: PanesMode,
   { chart, table, legend }: { chart: number; table: number; legend: number },
   dividerPx: number,
 ): number {

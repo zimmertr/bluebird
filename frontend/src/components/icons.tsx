@@ -361,6 +361,22 @@ export function IconChartTable({ className }: IconProps): ReactNode {
   )
 }
 
+/** The report in words: the Summary half of the results bar's switch (#956). */
+export function IconSummary({ className }: IconProps): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      strokeWidth={1.5}
+      stroke="currentColor"
+      fill="none"
+      className={join(ICON.control, className)}
+      aria-hidden="true"
+    >
+      <path d="M2 3.5h12M2 8h12M2 12.5h7" />
+    </svg>
+  )
+}
+
 /**
  * The results bar's Columns button (#687): the table glyph turned on its side,
  * the columns being what it picks.

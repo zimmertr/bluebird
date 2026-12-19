@@ -70,7 +70,7 @@ export const AVALANCHE_AGREEMENT_MS = 30 * 24 * 60 * 60 * 1000
 export type Theme = 'dark' | 'light'
 
 /** Which views the results area shows: chart-only, table-only, or both. */
-export type ResultsMode = 'chart' | 'table' | 'both'
+export type ResultsMode = 'chart' | 'table' | 'both' | 'summary'
 
 /** The controls' sections a reader has pressed, and whether each was left open (record 0424). */
 export type SectionsOpen = Readonly<Partial<Record<PanelSectionId, boolean>>>
@@ -143,7 +143,7 @@ function readStored(): StoredView {
 }
 
 function isMode(value: unknown): value is ResultsMode {
-  return value === 'chart' || value === 'table' || value === 'both'
+  return value === 'chart' || value === 'table' || value === 'both' || value === 'summary'
 }
 
 /**

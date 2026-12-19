@@ -687,8 +687,8 @@ export const STYLES = [
       },
       {
         selector: 'JSXAttribute[name.name="className"] > JSXExpressionContainer > Identifier[name="BAR_LABEL"]',
-        count: 7,
-        message: 'Every word on the bar, the switch\'s three and the buttons\' four, wears BAR_LABEL.',
+        count: 8,
+        message: 'Every word on the bar, the switch\'s four and the buttons\' four, wears BAR_LABEL.',
       },
       { selector: titleCaption('CAPTION_LIFTED'), message: 'Set the window title in CAPTION_LIFTED.' },
     ],

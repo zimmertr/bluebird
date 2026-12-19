@@ -19,6 +19,7 @@ import {
   ACTION_GROUP,
   ACTION_ITEM,
   BAR_GROUP,
+  BAR_ITEM,
   BAR_LABEL,
   BAR_PRESS,
   DIALOG_FOOT,
@@ -1927,7 +1928,19 @@ describe('tap targets', () => {
     // less its 1px edge.
     expect(BAR_PRESS).toContain('first:rounded-l-[3px]')
     expect(BAR_PRESS).toContain('last:rounded-r-[3px]')
-    expect(resultsBarSource.match(/\$\{SEGMENT_ITEM\} \$\{BAR_PRESS\}/g)).toHaveLength(3)
+    expect(BAR_ITEM).toContain(BAR_PRESS)
+    expect(resultsBarSource.match(/\$\{BAR_ITEM\}/g)).toHaveLength(4)
+  })
+
+  // Eight glyphs on one line of a 360px phone, whose bar has 336px of content
+  // (#956, record 0474): four views and four buttons, each 36px wide, with a
+  // divider between each two of a group, an edge at its ends and 16px between
+  // the groups. At the 44px every other bare control takes they wrapped.
+  it('keeps the bar on one line of a phone by drawing its buttons 36 wide', () => {
+    const line = (w: number) => 2 * (4 * w + 3 + 2) + 16
+    expect(px(TAP.bar, 'w')).toBe(36)
+    expect(line(px(TAP.bar, 'w')!)).toBeLessThanOrEqual(336)
+    expect(line(px(TAP.action, 'w')!)).toBeGreaterThan(336)
   })
 
   // A round or square button draws its own box, so `TAP.action`'s 44px width
@@ -4769,8 +4782,8 @@ describe('the results bar buttons', () => {
     expect(token(ACTION_ITEM, 'text')).toBe(token(SEGMENT_IDLE, 'text'))
     expect(ACTION_ITEM).toContain(ACCENT.hoverText)
     expect(SEGMENT_IDLE).toContain(ACCENT.hoverText)
-    for (const part of [TAP.action, FOCUS_RING, 'py-0.5', 'text-xs', 'gap-1.5']) {
-      expect(SEGMENT_ITEM).toContain(part)
+    for (const part of [TAP.bar, FOCUS_RING, 'py-0.5', 'text-xs', 'gap-1.5']) {
+      expect(BAR_ITEM).toContain(part)
       expect(ACTION_ITEM).toContain(part)
     }
     expect(ACTION_ITEM).toContain('flex-none')
@@ -4779,7 +4792,7 @@ describe('the results bar buttons', () => {
   // A glyph alone is 16px plus the item's inset each side. 28px wide passes
   // WCAG 2.2's target spacing on a fine pointer, where the item is 22px tall:
   // a 24px circle on its centre stays inside its own width (record 0130's
-  // test). On a coarse pointer TAP.action makes it 44.
+  // test). On a coarse pointer TAP.bar makes it 36.
   it('leaves an icon-only item wide enough to pass by spacing', () => {
     const inset = stepPx(ACTION_ITEM, 'px')
     expect(16 + 2 * inset).toBe(28)
@@ -4790,7 +4803,7 @@ describe('the results bar buttons', () => {
   // labelled switch, the labelled group with Removed, the folded line's 16px
   // gap and two more digits of a Removed count.
   it('shows the words only where the measured line fits', () => {
-    const MEASURED = { switch: 176.7, group: 377.8, gap: 16, digits: 13.4 }
+    const MEASURED = { switch: 261.3, group: 377.8, gap: 16, digits: 13.4 }
     const fits = Number(BAR_LABEL.match(/@min-\[(\d+)px\]:inline/)![1])
     expect(BAR_LABEL.startsWith('hidden ')).toBe(true)
     expect(fits).toBe(Math.ceil(MEASURED.switch + MEASURED.group + MEASURED.gap + MEASURED.digits))

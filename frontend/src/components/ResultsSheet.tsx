@@ -284,6 +284,7 @@ export default function ResultsSheet({
               panesMove={isDesktop}
               collapsed={resultsCollapsed}
               pointSample={pointSample}
+              over={over}
               forecastTimes={forecastTimes}
               playbackIndex={playbackIndex}
               timelineAxes={timelineAxes}

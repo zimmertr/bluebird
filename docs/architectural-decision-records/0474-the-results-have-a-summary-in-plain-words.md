@@ -1,0 +1,39 @@
+# 0474. The results have a summary in plain words, in the table's place
+
+- Status: Accepted; amends [0223](0223-finger-controls-draw-32.md) (the results bar's buttons are 36px wide on a finger, where they were 44) and [0464](0464-no-chart-without-a-line.md) (a saved Summary is held to the table only while there is no report)
+- Date: 2026-12-18
+- Decider: the maintainer (TJ), who picked the layout, the five picks and the sentences from two rounds of mockups for #956
+- Issues and PRs: #956, PR #PRNUM
+- Cited in code as: #956, record 0474
+- Guide: [`utils/results/`](../../frontend/src/utils/results/CLAUDE.md) guide, `resultsSummary.ts`; [`components/`](../../frontend/src/components/CLAUDE.md) guide, `ResultsSummary.tsx`; [`STYLES.md`](../STYLES.md); [`USAGE.md`](../USAGE.md), Viewing the results
+
+## Context
+
+The table and the chart show every number and leave the reader to work out what they say. Someone picking a day and a summit wants an answer in a sentence: how the forecast looks, which day is best, where to go, and what is wrong with it.
+
+## Decision
+
+- **A fourth view, Summary, beside Table, Chart and Both.** A paragraph stands over the top five rows, side by side at a desk and stacked on a phone. Each pick has its badge, its name, its best window, its strip of hours and one sentence of weather.
+- **It is a reading of the rows on screen.** It takes the displayed rows in ranking order and each row's own best window, fetches nothing, and follows every sort, bound and removal.
+- **It reads as a person would say it.** The sentences name dates and not bare weekdays, say "most destinations" and not "11 of 12", and say outright when the forecast looks good or poor for every destination. Good is a best stretch of 85 or more on every day for every row, and poor is a top score under 40.
+- **A problem more than half the destinations share is named with its range**, the costliest two at most, and the sentence before it leaves that problem out. A problem is a factor that takes 21 points or more on average over the best window, the first mark on the wind and precipitation curves.
+- **The maintainer approved every sentence and word.** They live in `resultsSummary.ts` alone.
+- **A report ranked by a metric says what its first row is first in**, and so does one ranked by the lowest score. The other sentences are about the highest score, and would be about the wrong row.
+- **It stands in the table's pane**, at the table's height and under its grip (`panesOf`), so a press between the two moves nothing.
+- **The button is grey until there is a report.** One hour has a summary, though it has no line to chart.
+- **The results bar's buttons are 36px wide on a finger.**
+
+## Evidence
+
+Measured 2026-12-18 on the live app at 360px wide with touch, where the bar has 336px of content. A fourth button 44px wide put the switch at 181px beside a 181px group of buttons, and the row wrapped from 34px tall to 72. At 36px wide the two are 149px each and keep one line. Each button still presses 44px tall.
+
+## Alternatives rejected
+
+- **Factor scores in words**, "loses 12 points to wind". It explains the score, which the card already does, and not the weather.
+- **A line saying which day to skip.** The maintainer saw no need for one.
+- **A pane of its own with its own height.** It would move the map on every press between Table and Summary to show the same rows.
+- **A button that hides on a phone.** The phone is where a sentence is worth the most over a table.
+
+## Consequences
+
+`resultsSummary.test.ts` holds each sentence to the weather that earns it, through the real score. `styles.test.ts` does the bar's sum, and `summary.spec.ts` checks the line, the height and a press on a name in the browser at both widths. A fifth view would not fit the bar of a 360px phone.

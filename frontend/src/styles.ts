@@ -416,6 +416,12 @@ export const RADIUS = {
 export const TAP = {
   /** A button: grow the box, keep its own label centered inside it. */
   action: 'touch:min-h-(--tap) touch:min-w-11 flex items-center justify-center',
+  /**
+   * The same button in the results bar, 36px wide rather than 44 (#956, record
+   * 0474): with a fourth view in the mode switch, the bar's eight glyphs at 44
+   * wrapped onto a second line on a 360px phone, and at 36 they keep one.
+   */
+  bar: 'touch:min-h-(--tap) touch:min-w-9 flex items-center justify-center',
   /** A left-aligned strip — a label and its radio. Growing it is the point; centering it would move the label. */
   row: 'touch:min-h-(--tap) flex items-center',
   /** Height alone, for anything that already lays its own content out: a two-line list item. */
@@ -2642,8 +2648,8 @@ export const METRIC_BOX_INSET = 'px-2 max-lg:px-1'
  * be spaced from. It is the results bar's three halves that need it, where an
  * icon sits against its label (TJ, 2026-09-14).
  */
-const segmentHalf = (flex: string) =>
-  `${TAP.action} ${flex} gap-1.5 py-0.5 text-xs transition-colors ${FOCUS_RING}`
+const segmentHalf = (flex: string, tap: string = TAP.action) =>
+  `${tap} ${flex} gap-1.5 py-0.5 text-xs transition-colors ${FOCUS_RING}`
 const SEGMENT_ITEM_SHAPE = segmentHalf('flex-1')
 /**
  * One half of any segment in the panel.
@@ -2677,6 +2683,8 @@ export const BAR_GROUP = `inline-flex ${RADIUS.control} ${RECESSED_EDGE}`
 export const BAR_PRESS =
   'relative first:rounded-l-[3px] last:rounded-r-[3px] ' +
   "touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-1.5 touch:before:content-['']"
+/** One half of the results bar's mode switch: a segment's, at the bar's finger width, with its press. */
+export const BAR_ITEM = `${segmentHalf('flex-1', TAP.bar)} px-1 ${BAR_PRESS}`
 
 /**
  * The results bar's buttons, Columns, Models, Removed and Download CSV, as one
@@ -2692,7 +2700,7 @@ export const BAR_PRESS =
  * an icon-only item is short of the 24px of WCAG 2.2's target size, and it
  * passes by spacing instead, the way record 0130 settles the Metrics rows: a
  * 24px circle on its centre reaches 12px either side, inside its own 28px, so
- * it meets neither neighbour. On a coarse pointer `TAP.action` makes each 44px
+ * it meets neither neighbour. On a coarse pointer `TAP.bar` makes each 36px
  * wide and 32 tall, and `BAR_PRESS` presses 44 around it.
  * The label is the slate-400 idle half's, as on the switch beside it.
  *
@@ -2702,7 +2710,7 @@ export const BAR_PRESS =
  */
 export const ACTION_GROUP = BAR_GROUP
 export const ACTION_ITEM =
-  `${segmentHalf('flex-none')} ${BAR_PRESS} px-1.5 cursor-pointer whitespace-nowrap ${RECESSED_FILL} text-ink-soft ` +
+  `${segmentHalf('flex-none', TAP.bar)} ${BAR_PRESS} px-1.5 cursor-pointer whitespace-nowrap ${RECESSED_FILL} text-ink-soft ` +
   TRIGGER_STATE
 
 /**
@@ -2713,10 +2721,10 @@ export const ACTION_ITEM =
  * bar's width was the viewport less the docked panel, and is a sheet's on a
  * phone.
  *
- * 584px of the bar's content, measured 2026-10-13 at text-xs: the labelled
- * switch is 176.7px, the labelled group with `Removed (1)` showing 377.8px,
+ * 669px of the bar's content, measured at text-xs: the labelled switch is
+ * 261.3px with Summary in it (#956), the labelled group with `Removed (1)` showing 377.8px,
  * and the groups stand at least 16px apart (`gap-x-4`) on the folded line,
- * 570.5px; then two more digits of a Removed count, 13.4px, so a reader with
+ * 655.1px; then two more digits of a Removed count, 13.4px, so a reader with
  * a hundred removals still gets one line. A phone has 336px at 360 wide and
  * 406px at 430, and shows the switch and the glyphs on one line, Removed or
  * not. It replaces the switch's `sm:` viewport rule, so the bar's words come
@@ -2727,10 +2735,10 @@ export const ACTION_ITEM =
  * desk's bar is the window's width since #825, the controls being a card
  * over the map (record 0363): 1000px of content at 1024 wide, where it had
  * 640 beside the docked panel, so it keeps its words and holds the line
- * with a three-digit Removed count (644px), which used to wrap the group
+ * with a three-digit Removed count (729px), which used to wrap the group
  * onto a line of its own there.
  */
-export const BAR_LABEL = 'hidden @min-[584px]:inline'
+export const BAR_LABEL = 'hidden @min-[669px]:inline'
 
 /**
  * A radio or checkbox and the words naming it, as one strip.
@@ -3341,6 +3349,40 @@ export const RESULTS_PANE = {
   shut: 'grid-rows-[0fr]',
   top: 'flex min-h-0 flex-col overflow-hidden',
   foot: 'flex min-h-0 flex-col justify-end overflow-hidden',
+} as const
+
+/**
+ * The results' summary (#956, record 0474): a paragraph, the top rows under it
+ * and the notes on what their scores leave out. Text to read rather than a
+ * table to scan, so on a phone it takes the reading sizes back from the
+ * sheet's desk ones (`TYPE_READ`).
+ *
+ * The picks stand side by side where the results have the width of the bar's
+ * one line, each an equal share, and stack under it. By the box and not the
+ * window, as the bar folds, since a phone's sheet and a desk's results are one
+ * box.
+ */
+export const SUMMARY = {
+  pane: `${TYPE_READ} px-4 py-4 @4xl:px-5`,
+  /** The paragraph: the size of the app's title and none of its weight, across the whole width. */
+  lead: 'text-lg leading-normal text-pretty text-ink-strong',
+  /** A destination's name, which opens its card. */
+  name: `${LINK_ACTION} ${FOCUS_RING} cursor-pointer text-left font-semibold`,
+  picks: 'mt-4 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col',
+  pick:
+    'min-w-0 border-t border-rule py-3.5 text-sm text-ink last:pb-0 ' +
+    '@4xl:border-l @4xl:border-t-0 @4xl:px-3.5 @4xl:py-0 @4xl:first:border-l-0 @4xl:first:pl-0 @4xl:last:pr-0',
+  head: 'flex items-center gap-2.5',
+  /** What ranks the report: the score in its colour, or the metric on its own tint, laid inline. */
+  badge: `inline-flex h-6.5 min-w-9 flex-shrink-0 items-center justify-center whitespace-nowrap px-1.5 ${RADIUS.control} ${FIGURES} font-bold`,
+  when: TEXT.caption,
+  /** `TABLE.strip` over a pick's whole width: a day as wide as its hours are many. */
+  strip: 'mt-2.5 flex h-8 max-w-sm gap-1',
+  stripDay: 'flex min-w-0 basis-0 gap-px',
+  stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
+  weather: 'mt-2 text-pretty',
+  notes: `mt-4 grid gap-1 border-t border-rule pt-3 ${TEXT.caption}`,
+  empty: `px-4 py-3 text-center ${TEXT.helper}`,
 } as const
 
 /**

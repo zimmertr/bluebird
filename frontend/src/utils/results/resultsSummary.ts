@@ -1,0 +1,416 @@
+import type { DestinationResult, SortBy } from '../../types'
+import { type RankedOver, SCORE_NOUN, rankedPhrase } from '../../metrics'
+import { dayKey } from '../calendar/calendarDates'
+import { HOUR_MS } from '../forecastWindow'
+import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
+import { bestWindowLabel } from '../score/bestWindow'
+import { solarDay } from '../score/daylight'
+import { FACTORS, type Factor, LOSS_CURVES, ramp, visibilityLoss } from '../score/factors'
+import { COLUMNS } from '../tableColumns'
+import { cellText } from './resultsCells'
+
+/**
+ * The report in plain words (#956, record 0474): a paragraph saying how the
+ * forecast looks, which day is best, what scores highest and what most of the
+ * destinations share that is wrong, then the top rows with a sentence each.
+ *
+ * Every sentence and word here was approved by the maintainer on 2026-12-18,
+ * so a change to one is a change to ask about. It reads the rows the table
+ * shows, over each row's own best window, and fetches nothing.
+ */
+
+/** How many of the top rows stand under the paragraph. */
+export const PICK_COUNT = 5
+
+/** A piece of the paragraph: words, or a destination the reader can press. */
+export type SummaryPart = string | { row: DestinationResult }
+
+export interface SummaryPick {
+  row: DestinationResult
+  /** What ranks the report, as the pick's badge prints it. */
+  value: string
+  /** The best window, or null over the current hour, which is the only one. */
+  when: string | null
+  /** The weather over it, as one short sentence. */
+  weather: string
+}
+
+export interface ResultsSummary {
+  lead: SummaryPart[]
+  picks: SummaryPick[]
+  /** What the scores leave out, under the picks. */
+  notes: string[]
+}
+
+export interface SummaryInputs {
+  /** The displayed rows in ranking order. */
+  rows: readonly DestinationResult[]
+  times: readonly number[]
+  sortBy: SortBy
+  sortDesc: boolean
+  byScore: boolean
+  over: RankedOver
+  nowMs: number
+}
+
+// Where a forecast reads as good or poor for everyone: the score's green
+// starts at 85, and under 40 at least one problem is serious.
+const GOOD_SCORE = 85
+const POOR_SCORE = 40
+
+// What a factor costs before its word is worth saying, before it is a problem
+// the paragraph names, and before its strongest word. 21 and 49 are the marks
+// the wind and precipitation curves are drawn through (`LOSS_CURVES`).
+const NOTICED_LOSS = 5
+const PROBLEM_LOSS = 21
+const SEVERE_LOSS = 49
+// Rain is named sooner than the rest, since a reader packs for it.
+const NOTICED_PRECIP_LOSS = 2
+// Under what three decimals can print, an hour is dry.
+const DRY_IN_HR = 0.0005
+
+const SKY = ['clear', 'above the clouds', 'cloudy', 'under low cloud', 'in the clouds'] as const
+// How far over a destination a deck stands before it is cloud and not low cloud.
+const LOW_CLOUD_FT = 2500
+const COLD = ['cold', 'very cold', 'bitterly cold'] as const
+const HEAT = ['warm', 'hot', 'very hot'] as const
+// Between the two flat ends of the temperature curve, so it parts cold from heat.
+const MILD_F = 60
+const WIND = ['light wind', 'some wind', 'strong wind', 'very strong wind'] as const
+const RAIN = ['a little rain', 'light rain', 'moderate rain', 'heavy rain'] as const
+const SNOW = ['a little snow', 'light snow', 'moderate snow', 'heavy snow'] as const
+const AIR = ['moderate air quality', 'poor air quality', 'very poor air quality'] as const
+
+/** How many of the ascending marks `v` has reached. */
+const tier = (v: number, marks: readonly number[]) => marks.filter((m) => v >= m).length
+
+const windWord = (mph: number) => WIND[tier(mph, [12.5, 20, 30])]
+// The National Weather Service's own classes of intensity, in inches an hour.
+const precipWord = (inHr: number, tempF: number | null) =>
+  (tempF !== null && tempF <= 32 ? SNOW : RAIN)[tier(inHr, [0.01, 0.1, 0.3])]
+// The EPA's bands: moderate to 100, then unhealthy for some and for everyone.
+const airWord = (aqi: number) => AIR[aqi <= 100 ? 0 : aqi <= 150 ? 1 : 2]
+
+/** The verbs, which a window already over puts in the past. */
+const VERBS = {
+  ahead: { look: 'looks', be: 'should be', have: 'should have', is: 'is', vary: 'varies', scores: 'scores', score: 'score', are: 'should be', own: 'have' },
+  past: { look: 'looked', be: 'was', have: 'had', is: 'was', vary: 'varied', scores: 'scored', score: 'scored', are: 'were', own: 'had' },
+} as const
+
+/** `a`, `a and b`, `a, b and c`. */
+function listed(words: readonly string[]): string {
+  return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
+/** `Saturday, July 10`, in the reader's own zone and locale. */
+const dayName = (ms: number) => new Date(ms).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })
+// The space inside a time never breaks, so no line ends on a bare hour.
+const hourName = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric' }).replace(/\s/g, '\u00a0')
+const localDay = (ms: number) => dayKey(new Date(ms))
+
+type Scored = DestinationResult & { score: number; best_start_ms: number; best_end_ms: number }
+const isScored = (r: DestinationResult): r is Scored =>
+  r.score != null && r.best_start_ms != null && r.best_end_ms != null
+
+/** One destination over its best window: each factor's average, and what it costs. */
+interface Reading {
+  wind: number | null
+  temp: number | null
+  precip: number | null
+  aqi: number | null
+  /** An index into `SKY`, or null where the forecast carries no cloud. */
+  sky: number | null
+  cost: Record<Factor, number>
+}
+
+function read(row: Scored, times: readonly number[]): Reading {
+  const grid = row.series_times ?? times
+  const best = grid.flatMap((t, i) => (t >= row.best_start_ms && t < row.best_end_ms ? [i] : []))
+  const mean = (values: readonly (number | null | undefined)[] | null | undefined) => {
+    const held = best.flatMap((i) => values?.[i] ?? [])
+    return held.length > 0 ? held.reduce((sum, v) => sum + v, 0) / held.length : null
+  }
+  const s = row.series
+  const elevation = row.elevation_ft ?? row.terrain_ft ?? null
+  const wind = mean(s?.wind_mph)
+  const temp = mean(s?.temp_f)
+  const precip = mean(s?.precip_in)
+  const aqi = mean(s?.aqi)
+  const cost = (curve: keyof typeof LOSS_CURVES, v: number | null) => (v === null ? 0 : ramp(LOSS_CURVES[curve], v))
+  return {
+    wind,
+    temp,
+    precip,
+    aqi,
+    sky: commonSky(best, elevation, s?.cloud_deck_ft, s?.cloud_top_ft),
+    cost: {
+      visibility:
+        best.reduce((sum, i) => sum + (visibilityLoss(elevation, s?.cloud_deck_ft?.[i], s?.cloud_top_ft?.[i]) ?? 0), 0) /
+        Math.max(1, best.length),
+      wind: cost('wind', wind),
+      temperature: cost('temperature', temp),
+      precipitation: cost('precipitation', precip),
+      air: cost('air', aqi),
+    },
+  }
+}
+
+type Hourly = readonly (number | null)[] | null | undefined
+
+/** The sky most of the window's hours share, or null if any hour has no cloud reading. */
+function commonSky(best: readonly number[], elevation: number | null, decks: Hourly, tops: Hourly): number | null {
+  const counts: number[] = SKY.map(() => 0)
+  for (const i of best) {
+    const deck = decks?.[i]
+    if (deck == null) return null
+    counts[skyOf(elevation, deck, tops?.[i] ?? null)]++
+  }
+  return best.length > 0 ? counts.indexOf(Math.max(...counts)) : null
+}
+
+// The cases `visibilityLoss` costs an hour by, in words.
+function skyOf(elevation: number | null, deck: number, top: number | null): number {
+  if (deck >= CLOUD_DECK_CEILING_FT) return 0
+  if (elevation === null) return 3
+  if (top !== null && elevation > top) return 1
+  if (deck > elevation) return deck - elevation >= LOW_CLOUD_FT ? 2 : 3
+  return 4
+}
+
+interface Weather {
+  text: string
+  /** It opens on a state, `clear with light wind`, so it follows "be" and not "have". */
+  state: boolean
+}
+
+/**
+ * A reading in words: `clear, cold and dry with light wind`. `said` holds the
+ * problems another sentence names, which this one leaves out.
+ */
+function weatherOf(r: Reading, said: readonly Factor[] = []): Weather {
+  const says = (f: Factor) => !(said.includes(f) && r.cost[f] >= PROBLEM_LOSS)
+  const states: string[] = []
+  const nouns: string[] = []
+  if (r.sky !== null && says('visibility')) states.push(SKY[r.sky])
+  if (r.temp !== null && r.cost.temperature >= NOTICED_LOSS && says('temperature')) {
+    states.push((r.temp < MILD_F ? COLD : HEAT)[tier(r.cost.temperature, [PROBLEM_LOSS, SEVERE_LOSS])])
+  }
+  if (r.precip !== null && r.precip < DRY_IN_HR) states.push('dry')
+  if (r.wind !== null && says('wind')) nouns.push(windWord(r.wind))
+  if (r.precip !== null && r.precip >= DRY_IN_HR && r.cost.precipitation >= NOTICED_PRECIP_LOSS && says('precipitation')) {
+    nouns.push(precipWord(r.precip, r.temp))
+  }
+  if (r.aqi !== null && r.cost.air >= NOTICED_LOSS && says('air')) nouns.push(airWord(r.aqi))
+  const text = states.length > 0 && nouns.length > 0 ? `${listed(states)} with ${listed(nouns)}` : listed([...states, ...nouns])
+  return { text, state: states.length > 0 }
+}
+
+const sentence = (text: string) => (text === '' ? '' : `${text[0].toUpperCase()}${text.slice(1)}.`)
+
+interface Problem {
+  factor: Factor
+  hit: Reading[]
+}
+
+/** What more than half the destinations share that is wrong, the costliest two. */
+function sharedProblems(readings: readonly Reading[]): Problem[] {
+  const total = ({ factor, hit }: Problem) => hit.reduce((sum, r) => sum + r.cost[factor], 0)
+  return FACTORS.map((factor) => ({ factor, hit: readings.filter((r) => r.cost[factor] >= PROBLEM_LOSS) }))
+    .filter(({ hit }) => hit.length * 2 > readings.length)
+    .sort((a, b) => total(b) - total(a))
+    .slice(0, 2)
+}
+
+/** One shared problem and how far it runs: `strong wind from 22 to 31 mph`. */
+function problemPhrase({ factor, hit }: Problem): string {
+  if (factor === 'visibility') return 'low cloud'
+  const key = ({ wind: 'wind', temperature: 'temp', precipitation: 'precip', air: 'aqi' } as const)[factor]
+  const values = hit.flatMap((r) => r[key] ?? [])
+  const mean = values.reduce((sum, v) => sum + v, 0) / values.length
+  const print = (v: number) =>
+    factor === 'precipitation' ? v.toFixed(3) : String(Math.round(v)).replace('-', '\u2212')
+  const low = print(Math.min(...values))
+  const high = print(Math.max(...values))
+  const ranged = (word: string, unit: string, joined = 'from') =>
+    low === high ? word : `${word} ${joined} ${low} to ${high}${unit}`
+  if (factor === 'wind') return ranged(windWord(mean), ' mph')
+  if (factor === 'air') return ranged(airWord(mean), '', 'with an AQI from')
+  if (factor === 'temperature') return ranged(mean < MILD_F ? 'low temperatures' : 'high temperatures', ' °F')
+  return ranged(precipWord(mean, hit[0].temp), ' in/hr')
+}
+
+/**
+ * Whether the row has a stretch as long as its best one scoring well on every
+ * day that holds one. A day with fewer daylight hours left than that, the
+ * window's first or last, says nothing either way.
+ */
+function goodEveryDay(row: Scored, times: readonly number[]): boolean {
+  const grid = row.series_times ?? times
+  const size = Math.max(1, Math.round((row.best_end_ms - row.best_start_ms) / HOUR_MS))
+  const best = new Map<number, number>()
+  let run = 0
+  let sum = 0
+  for (let i = 0; i < grid.length; i++) {
+    const score = row.score_lit?.[i] ? row.score_hours?.[i] : null
+    if (score == null) {
+      run = 0
+      sum = 0
+      continue
+    }
+    const day = solarDay(grid[i], row.longitude)
+    if (run > 0 && (grid[i] - grid[i - 1] !== HOUR_MS || solarDay(grid[i - 1], row.longitude) !== day)) {
+      run = 0
+      sum = 0
+    }
+    sum += score
+    run++
+    if (run > size) sum -= row.score_hours?.[i - size] ?? 0
+    if (run >= size) best.set(day, Math.max(best.get(day) ?? 0, sum / size))
+  }
+  return best.size > 0 && [...best.values()].every((mean) => Math.round(mean) >= GOOD_SCORE)
+}
+
+/** The value most of `values` share, with its count. */
+function commonest(values: readonly string[]): { value: string; count: number } {
+  const counts = new Map<string, number>()
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
+  let best = { value: '', count: 0 }
+  for (const [value, count] of counts) if (count > best.count) best = { value, count }
+  return best
+}
+
+/** Sentences as one run of parts, a space between each two. */
+const joined = (sentences: readonly SummaryPart[][]) => sentences.flatMap((s, i) => (i > 0 ? [' ', ...s] : s))
+
+/** The ranked metric of one row as its badge prints it: `0.000 in`. */
+function metricValue(row: DestinationResult, sortBy: SortBy): string {
+  const col = COLUMNS.find((c) => c.key === sortBy)
+  if (!col) return ''
+  const text = cellText(col, row[sortBy])
+  return row[sortBy] == null || !col.unit ? text : `${text} ${col.unit}`
+}
+
+function scoreLead(rows: readonly Scored[], readings: readonly Reading[], times: readonly number[], now: boolean, past: boolean): SummaryPart[] {
+  const v = past ? VERBS.past : VERBS.ahead
+  const top = rows[0]
+  const { score } = top
+  const grid = top.series_times ?? times
+  // The days the top row could be scored on, as the reader's calendar has them.
+  const days = new Set(grid.filter((_, i) => top.score_lit?.[i]).map(localDay))
+  const oneDay = days.size <= 1
+  const when = now ? 'right now' : oneDay ? `on ${dayName(top.best_start_ms)}` : 'across your window'
+  const problems = sharedProblems(readings)
+  const topWeather = weatherOf(readings[0], problems.map((p) => p.factor))
+  const hours = `${hourName(top.best_start_ms)} to ${hourName(top.best_end_ms)}`
+  const out: SummaryPart[][] = []
+
+  if (rows.every((r) => goodEveryDay(r, times))) {
+    out.push([`The forecast ${v.look} good for all destinations ${when}.`])
+    const weathers = readings.map((r) => weatherOf(r))
+    const { value, count } = commonest(weathers.map((w) => w.text))
+    if (value !== '' && count * 2 > rows.length) {
+      const state = weathers.find((w) => w.text === value)?.state
+      out.push([`${count === rows.length ? 'All of them' : 'Most of them'} ${state ? v.are : v.have} ${value}.`])
+    }
+    return joined(out)
+  }
+
+  const problemSentence = () => {
+    const count = Math.min(...problems.map((p) => p.hit.length))
+    return `${count === rows.length ? 'all' : 'most'} destinations ${v.own} ${listed(problems.map(problemPhrase))}.`
+  }
+
+  if (score < POOR_SCORE) {
+    out.push([`The forecast ${v.look} poor for all destinations ${when}.`])
+    if (problems.length > 0) {
+      const text = problemSentence()
+      out.push([text[0].toUpperCase() + text.slice(1)])
+    }
+    const on = now ? '' : `, on ${dayName(top.best_start_ms)} from ${hours}`
+    out.push([{ row: top }, ` ${v.scores} highest at ${score}${on}.`])
+    return joined(out)
+  }
+
+  const bestDay = commonest(rows.map((r) => localDay(r.best_start_ms)))
+  const shared = bestDay.count * 2 > rows.length
+  if (!oneDay) {
+    const onDay = rows.find((r) => localDay(r.best_start_ms) === bestDay.value) ?? top
+    out.push([
+      shared
+        ? `${dayName(onDay.best_start_ms)} ${v.is} the best day for ${bestDay.count === rows.length ? 'all' : 'most'} destinations.`
+        : `The best day ${v.vary} by destination.`,
+    ])
+  }
+
+  const tied = rows.filter((r) => r.score === score)
+  if (tied.length > 1) {
+    const others: SummaryPart = tied.length === 2 ? { row: tied[1] } : `${tied.length - 1} others`
+    out.push([{ row: tied[0] }, ' and ', others, ` ${v.score} highest at ${score}.`])
+  } else if (now) {
+    out.push([{ row: top }, ` ${v.scores} highest at ${score}.`])
+    if (topWeather.text !== '') out.push([`It ${topWeather.state ? 'is currently' : 'currently has'} ${topWeather.text}.`])
+  } else {
+    // The day is named once: by the sentence before, or by the window itself.
+    const named = oneDay || (shared && localDay(top.best_start_ms) === bestDay.value)
+    const on = named ? '' : ` on ${dayName(top.best_start_ms)}`
+    const weather = topWeather.text === '' ? '' : `, when it ${topWeather.state ? v.be : v.have} ${topWeather.text}`
+    out.push([{ row: top }, ` ${v.scores} highest at ${score}${on} from ${hours}${weather}.`])
+  }
+  if (problems.length > 0) out.push([`However, ${problemSentence()}`])
+  return joined(out)
+}
+
+/** What the scores could not read, each a sentence. */
+function scoreNotes(rows: readonly Scored[], readings: readonly Reading[], times: readonly number[], nowMs: number): string[] {
+  const notes: string[] = []
+  if (readings.some((r, i) => r.sky === null && rows[i].best_end_ms <= nowMs)) {
+    notes.push('Past dates have no cloud data, so these scores leave out visibility.')
+  }
+  // The last hour air quality answers, where daylight hours follow it.
+  const top = rows[0]
+  const aqi = top.series?.aqi ?? []
+  const grid = top.series_times ?? times
+  let last = -1
+  aqi.forEach((value, i) => {
+    if (value != null) last = i
+  })
+  if (last >= 0 && grid.some((_, i) => i > last && top.score_lit?.[i])) {
+    notes.push(`The air quality forecast ends on ${dayName(grid[last])}, so later scores leave it out.`)
+  }
+  return notes
+}
+
+/** The report's summary, or null when no row is on screen. */
+export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs }: SummaryInputs): ResultsSummary | null {
+  if (rows.length === 0) return null
+  const scored = rows.filter(isScored)
+  const readings = scored.map((r) => read(r, times))
+  const now = over === 'current'
+  const value = (r: DestinationResult) =>
+    byScore ? (r.score == null ? '' : String(r.score)) : metricValue(r, sortBy)
+
+  const picks = rows.slice(0, PICK_COUNT).map((row) => {
+    const at = scored.indexOf(row as Scored)
+    return {
+      row,
+      value: value(row),
+      when: at === -1 || now ? null : bestWindowLabel(scored[at].best_start_ms, scored[at].best_end_ms),
+      weather: at === -1 ? '' : sentence(weatherOf(readings[at]).text),
+    }
+  })
+
+  // Ranked by a metric, or by the lowest score, the first row is not the one
+  // that scores highest, so the sentence says what it is first in.
+  if (!byScore || !sortDesc) {
+    const metric = byScore ? `${sortDesc ? 'highest' : 'lowest'} ${SCORE_NOUN}` : rankedPhrase(sortBy, sortDesc, over)
+    const answered = byScore ? rows[0].score != null : rows[0][sortBy] != null
+    return { lead: answered ? [{ row: rows[0] }, ` has the ${metric} at ${value(rows[0])}.`] : [], picks, notes: [] }
+  }
+  if (scored.length === 0) return { lead: [], picks, notes: [] }
+  const past = !now && times.length > 0 && times[times.length - 1] + HOUR_MS <= nowMs
+  return {
+    lead: scoreLead(scored, readings, times, now, past),
+    picks,
+    notes: scoreNotes(scored, readings, times, nowMs),
+  }
+}

@@ -6,6 +6,7 @@ import {
   deskRoomPx,
   heldResultsMode,
   panelOf,
+  panesOf,
   resolvePanelHeights,
   resolveResultsMode,
   splitChartTable,
@@ -187,7 +188,7 @@ describe('resolveResultsMode', () => {
 // A phone sheet holding only rows nobody has forecast yet shows the table
 // alone (#696), whatever the reader saved, until a report or a press.
 describe('heldResultsMode', () => {
-  const HELD = { noLine: true, pressed: false }
+  const HELD = { noReport: true, noLine: true, pressed: false }
 
   it('holds a pending-only phone sheet to the table', () => {
     expect(heldResultsMode('both', HELD)).toBe('table')
@@ -202,6 +203,19 @@ describe('heldResultsMode', () => {
   it('lets a press answer it', () => {
     expect(heldResultsMode('chart', { ...HELD, pressed: true })).toBe('chart')
   })
+
+  // One hour has no line to chart and does have a summary (#956).
+  it('holds Summary until a report is in, however short', () => {
+    expect(heldResultsMode('summary', HELD)).toBe('table')
+    expect(heldResultsMode('summary', { ...HELD, pressed: true })).toBe('table')
+    expect(heldResultsMode('summary', { ...HELD, noReport: false })).toBe('summary')
+  })
+})
+
+describe('panesOf', () => {
+  it('stands Summary in the table\'s pane and every other mode in its own', () => {
+    expect((['table', 'chart', 'both', 'summary'] as const).map(panesOf)).toEqual(['table', 'chart', 'both', 'table'])
+  })
 })
 
 describe('panelOf', () => {
@@ -212,6 +226,7 @@ describe('panelOf', () => {
 
   it('answers null for Both and for a reader who has not chosen', () => {
     expect(panelOf('both')).toBeNull()
+    expect(panelOf('summary')).toBeNull()
     expect(panelOf(null)).toBeNull()
   })
 })

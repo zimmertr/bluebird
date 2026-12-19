@@ -809,6 +809,32 @@ describe('useResultsLayout', () => {
     expect(result.current.chartShowing).toBe(true)
   })
 
+  // Summary is drawn in the table's pane (#956, record 0474), so a press
+  // between the two moves nothing at either width, and a height dragged in one
+  // is the other's. One hour has a summary; rows with no forecast have none.
+  it.each([
+    ['a desk', true],
+    ['a phone', false],
+  ])('stands Summary where Table stands on %s', (_, isDesktop) => {
+    setDesktopQuery(isDesktop)
+    const inputs: ResultsLayoutInputs = { ...DESKTOP, isDesktop, modeChosen: 'table', response: {}, oneHour: true, analysisSeq: 1 }
+    const { result, rerender } = renderHook((props: ResultsLayoutInputs) => useResultsLayout(props), { initialProps: inputs })
+    const stands = () => {
+      const { chartPanelPx, tablePanelPx, chartShowing, roomHoldPx } = result.current
+      return { chartPanelPx, tablePanelPx, chartShowing, roomHoldPx }
+    }
+    act(() => result.current.tableGrip.onDragStart())
+    act(() => result.current.tableGrip.onDrag(40))
+    act(() => result.current.tableGrip.onDragEnd())
+    const table = stands()
+    act(() => result.current.chooseResultsMode('summary'))
+    expect(result.current.resultsMode).toBe('summary')
+    expect(stands()).toEqual(table)
+    expect(readViewPrefs().modeChosen).toBe('summary')
+    rerender({ ...inputs, response: null, oneHour: false })
+    expect(result.current.resultsMode).toBe('table')
+  })
+
   // What the hold is for at a desk (record 0464): the results stand no taller
   // than the table, so the map column keeps the chart's height for the card.
   it('leaves a desk the chart height while the hold stands', () => {

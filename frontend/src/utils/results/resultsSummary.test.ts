@@ -1,0 +1,316 @@
+import { describe, expect, it } from 'vitest'
+import type { DestinationResult, HourlySeries } from '../../types'
+import { resultRow, series } from '../../testSupport/fixtures'
+import { HOUR_MS } from '../forecastWindow'
+import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
+import { byScore, scoreRows } from '../score/windowScore'
+import { type SummaryInputs, summarize } from './resultsSummary'
+
+// Friday, July 9, 2027, midnight in Vitest's zone, America/Los_Angeles.
+const FRIDAY = Date.UTC(2027, 6, 9, 7)
+const hoursFrom = (start: number, n: number) => Array.from({ length: n }, (_, i) => start + i * HOUR_MS)
+const ONE_DAY = hoursFrom(FRIDAY, 24)
+const TWO_DAYS = hoursFrom(FRIDAY, 48)
+const NOON = [FRIDAY + 12 * HOUR_MS]
+
+// A clear, dry, calm, mild hour with clean air, which loses nothing.
+interface Hour {
+  wind: number
+  temp: number
+  precip: number
+  aqi: number | null
+  deck: number | null
+  top: number | null
+}
+const FAIR: Hour = { wind: 5, temp: 62, precip: 0, aqi: 24, deck: CLOUD_DECK_CEILING_FT, top: null }
+
+/** A destination at 6,000 ft whose weather is `by(day)` in every hour of that day. */
+function place(name: string, times: number[], by: (day: number, hour: number) => Partial<Hour> = () => ({})): DestinationResult {
+  const hours = times.map((t) => {
+    const i = Math.round((t - FRIDAY) / HOUR_MS)
+    return { ...FAIR, ...by(Math.floor(i / 24), i % 24) }
+  })
+  const held: Partial<HourlySeries> = {
+    wind_mph: hours.map((h) => h.wind),
+    temp_f: hours.map((h) => h.temp),
+    precip_in: hours.map((h) => h.precip),
+    aqi: hours.map((h) => h.aqi),
+    cloud_deck_ft: hours.map((h) => h.deck),
+    cloud_top_ft: hours.map((h) => h.top),
+  }
+  return resultRow({ name, latitude: 48.8, longitude: -121.7, elevation_ft: 6000, series: series(held) })
+}
+
+/** The whole summary of these rows, scored and ranked, with every space a plain one. */
+function report(rows: DestinationResult[], times: number[], over: Partial<SummaryInputs> = {}) {
+  const ranked = scoreRows(rows, times).sort(byScore)
+  const summary = summarize({
+    rows: ranked,
+    times,
+    sortBy: 'precip_total_in',
+    sortDesc: true,
+    byScore: true,
+    over: 'window',
+    nowMs: FRIDAY - HOUR_MS,
+    ...over,
+  })
+  if (summary === null) throw new Error('no summary')
+  const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
+  return {
+    raw: summary,
+    lead: plain(summary.lead.map((p) => (typeof p === 'string' ? p : p.row.name)).join('')),
+    picks: summary.picks.map((p) => ({ name: p.row.name, value: p.value, when: p.when && plain(p.when), weather: p.weather })),
+    notes: summary.notes.map(plain),
+  }
+}
+
+describe('a forecast that is good everywhere', () => {
+  it('says so over the window, over one day and right now', () => {
+    const three = (times: number[]) => ['A', 'B', 'C'].map((n) => place(n, times))
+    const weather = 'All of them should be clear and dry with light wind.'
+    expect(report(three(TWO_DAYS), TWO_DAYS).lead).toBe(
+      `The forecast looks good for all destinations across your window. ${weather}`,
+    )
+    expect(report(three(ONE_DAY), ONE_DAY).lead).toBe(
+      `The forecast looks good for all destinations on Friday, July 9. ${weather}`,
+    )
+    expect(report(three(NOON), NOON, { over: 'current' }).lead).toBe(
+      `The forecast looks good for all destinations right now. ${weather}`,
+    )
+  })
+
+  it('names the weather most of them share, and none where no more than half do', () => {
+    const breezy = () => ({ wind: 14 })
+    const most = [place('A', ONE_DAY), place('B', ONE_DAY), place('C', ONE_DAY, breezy)]
+    expect(report(most, ONE_DAY).lead).toContain('Most of them should be clear and dry with light wind.')
+    const split = [place('A', ONE_DAY), place('B', ONE_DAY, breezy)]
+    expect(report(split, ONE_DAY).lead).toBe('The forecast looks good for all destinations on Friday, July 9.')
+  })
+
+  it('is not said when one day is bad, though every best window is good', () => {
+    const rows = ['A', 'B'].map((n) => place(n, TWO_DAYS, (day) => (day === 0 ? { wind: 30 } : {})))
+    expect(report(rows, TWO_DAYS).lead).not.toContain('looks good')
+  })
+})
+
+describe('a forecast that is poor everywhere', () => {
+  it('says so, then why, then the best of it', () => {
+    const rows = [place('A', TWO_DAYS, () => ({ wind: 44 })), place('B', TWO_DAYS, () => ({ wind: 46 }))]
+    expect(report(rows, TWO_DAYS).lead).toBe(
+      'The forecast looks poor for all destinations across your window. ' +
+        'All destinations have very strong wind from 44 to 46 mph. ' +
+        'A scores highest at 18, on Friday, July 9 from 5 AM to 1 PM.',
+    )
+  })
+
+  it('names no hours for the current one', () => {
+    const lead = report([place('A', NOON, () => ({ wind: 44 }))], NOON, { over: 'current' }).lead
+    expect(lead).toMatch(/^The forecast looks poor for all destinations right now\. .* A scores highest at 18\.$/)
+  })
+})
+
+describe('the best day', () => {
+  const day = (fri: Partial<Hour>, sat: Partial<Hour>) => (d: number) => (d === 0 ? fri : sat)
+  const windy = { wind: 25 }
+
+  it('is named once, when most destinations or all of them share it', () => {
+    const saturday = [
+      place('A', TWO_DAYS, day(windy, { wind: 12 })),
+      place('B', TWO_DAYS, day(windy, { wind: 16 })),
+    ]
+    const friday = place('C', TWO_DAYS, day({ wind: 14 }, windy))
+    expect(report([...saturday, friday], TWO_DAYS).lead).toBe(
+      'Saturday, July 10 is the best day for most destinations. ' +
+        'A scores highest at 96 from 5 AM to 1 PM, when it should be clear and dry with light wind.',
+    )
+    expect(report(saturday, TWO_DAYS).lead).toMatch(/^Saturday, July 10 is the best day for all destinations\./)
+  })
+
+  it('goes with the top row where the destinations are split over it', () => {
+    const rows = [
+      place('A', TWO_DAYS, day(windy, { wind: 12 })),
+      place('B', TWO_DAYS, day({ wind: 14 }, windy)),
+    ]
+    expect(report(rows, TWO_DAYS).lead).toBe(
+      'The best day varies by destination. ' +
+        'A scores highest at 96 on Saturday, July 10 from 5 AM to 1 PM, when it should be clear and dry with light wind.',
+    )
+  })
+
+  // One day has no best one, and the window's own day needs no naming.
+  it('is left out of a report of one day', () => {
+    const rows = [place('A', ONE_DAY), place('B', ONE_DAY, () => windy)]
+    expect(report(rows, ONE_DAY).lead).toBe(
+      'A scores highest at 100 from 5 AM to 1 PM, when it should be clear and dry with light wind.',
+    )
+  })
+
+  it('never breaks a line inside an hour', () => {
+    const rows = [place('A', ONE_DAY), place('B', ONE_DAY, () => windy)]
+    expect(report(rows, ONE_DAY).raw.lead.join('')).toContain('from 5\u00a0AM to 1\u00a0PM')
+  })
+})
+
+describe('destinations that share the highest score', () => {
+  it('names two and counts more', () => {
+    const rows = ['A', 'B', 'C'].map((n) => place(n, ONE_DAY, () => ({ wind: 18 })))
+    expect(report(rows.slice(0, 2), ONE_DAY).lead).toBe('A and B score highest at 83.')
+    expect(report(rows, ONE_DAY).lead).toBe('A and 2 others score highest at 83.')
+  })
+})
+
+describe('the current hour', () => {
+  it('says what the weather is', () => {
+    const rows = [place('A', NOON), place('B', NOON, () => ({ wind: 30 }))]
+    expect(report(rows, NOON, { over: 'current' }).lead).toBe(
+      'A scores highest at 100. It is currently clear and dry with light wind.',
+    )
+  })
+
+  it('has weather where no state of it can be named', () => {
+    const wet = () => ({ deck: null, precip: 0.005 })
+    const rows = [place('A', NOON, wet), place('B', NOON, () => ({ wind: 30 }))]
+    expect(report([rows[0]], NOON, { over: 'current', nowMs: FRIDAY }).picks[0].weather).toBe('Light wind and a little rain.')
+    expect(report([place('A', NOON, () => ({ ...wet(), precip: 0.009 }))], NOON, { over: 'current' }).lead).toBe(
+      'A scores highest at 81. It currently has light wind and a little rain.',
+    )
+  })
+})
+
+describe('a problem the destinations share', () => {
+  it('is named with its range, and the sentence before leaves it out', () => {
+    const rows = [
+      place('A', ONE_DAY, () => ({ wind: 22 })),
+      place('B', ONE_DAY, () => ({ wind: 26 })),
+      place('C', ONE_DAY, () => ({ aqi: 120 })),
+    ]
+    expect(report(rows, ONE_DAY).lead).toBe(
+      'A scores highest at 73 from 5 AM to 1 PM, when it should be clear and dry. ' +
+        'However, most destinations have strong wind from 22 to 26 mph.',
+    )
+  })
+
+  it('prints each kind in its own unit, and no range where they all agree', () => {
+    const problem = (one: Partial<Hour>, two: Partial<Hour> = one) =>
+      report([place('A', ONE_DAY, () => one), place('B', ONE_DAY, () => two)], ONE_DAY).lead.split('However, ')[1]
+    expect(problem({ aqi: 110 }, { aqi: 130 })).toBe('all destinations have poor air quality with an AQI from 110 to 130.')
+    expect(problem({ precip: 0.02 }, { precip: 0.03 })).toBe('all destinations have light rain from 0.020 to 0.030 in/hr.')
+    expect(problem({ precip: 0.02, temp: 33 }, { precip: 0.03, temp: 33 })).toContain('light rain')
+    expect(problem({ temp: 8 }, { temp: 12 })).toBe('all destinations have low temperatures from 8 to 12 °F.')
+    expect(problem({ temp: 4 }, { temp: -3 })).toBe('all destinations have low temperatures from \u22123 to 4 °F.')
+    expect(problem({ temp: 90 }, { temp: 92 })).toBe('all destinations have high temperatures from 90 to 92 °F.')
+    expect(problem({ deck: 6500, top: 9000 })).toBe('all destinations have low cloud.')
+    expect(problem({ wind: 24 })).toBe('all destinations have strong wind.')
+  })
+
+  it('names two at most, the costliest first', () => {
+    const rows = ['A', 'B'].map((n) => place(n, ONE_DAY, () => ({ wind: 20, aqi: 100, temp: 90 })))
+    expect(report(rows, ONE_DAY).lead).toContain('all destinations have high temperatures and moderate air quality.')
+  })
+})
+
+describe('the words for the weather', () => {
+  const words = (hour: Partial<Hour>) => report([place('A', ONE_DAY, () => hour)], ONE_DAY).picks[0].weather
+
+  it('reads the sky from where the destination stands', () => {
+    expect(words({ deck: 3000, top: 5000 })).toBe('Above the clouds and dry with light wind.')
+    expect(words({ deck: 9000, top: 11000 })).toBe('Cloudy and dry with light wind.')
+    expect(words({ deck: 7000, top: 11000 })).toBe('Under low cloud and dry with light wind.')
+    expect(words({ deck: 4000, top: 8000 })).toBe('In the clouds and dry with light wind.')
+    expect(words({ deck: null })).toBe('Dry with light wind.')
+  })
+
+  it('grades the cold, the heat, the wind, the rain, the snow and the air', () => {
+    expect(words({ temp: 28 })).toBe('Clear, cold and dry with light wind.')
+    expect(words({ temp: 12 })).toContain('very cold')
+    expect(words({ temp: -5 })).toContain('bitterly cold')
+    expect(words({ temp: 80 })).toContain('warm')
+    expect(words({ temp: 90 })).toContain('hot')
+    expect(words({ temp: 98 })).toContain('very hot')
+    expect(words({ wind: 16 })).toContain('some wind')
+    expect(words({ wind: 33 })).toContain('very strong wind')
+    expect(words({ precip: 0.2 })).toBe('Clear with light wind and moderate rain.')
+    expect(words({ precip: 0.4 })).toContain('heavy rain')
+    expect(words({ precip: 0.005, temp: 30 })).toContain('a little snow')
+    expect(words({ aqi: 80 })).toBe('Clear and dry with light wind and moderate air quality.')
+    expect(words({ aqi: 170 })).toContain('very poor air quality')
+  })
+})
+
+describe('a window already over', () => {
+  const nowMs = TWO_DAYS[47] + 9 * HOUR_MS
+  it('is told in the past', () => {
+    const good = ['A', 'B'].map((n) => place(n, TWO_DAYS))
+    expect(report(good, TWO_DAYS, { nowMs }).lead).toBe(
+      'The forecast looked good for all destinations across your window. All of them were clear and dry with light wind.',
+    )
+    const mixed = [place('A', TWO_DAYS, (d) => (d === 0 ? { wind: 25 } : {})), place('B', TWO_DAYS, () => ({ wind: 25 }))]
+    expect(report(mixed, TWO_DAYS, { nowMs }).lead).toBe(
+      'The best day varied by destination. ' +
+        'A scored highest at 100 on Saturday, July 10 from 5 AM to 1 PM, when it was clear and dry with light wind.',
+    )
+    const windy = [22, 26].map((wind, i) => place('AB'[i], ONE_DAY, () => ({ wind })))
+    expect(report(windy, ONE_DAY, { nowMs }).lead).toContain('However, all destinations had strong wind from 22 to 26 mph.')
+  })
+})
+
+describe('what the scores leave out', () => {
+  it('says past dates carry no cloud', () => {
+    const rows = [place('A', ONE_DAY, () => ({ deck: null }))]
+    expect(report(rows, ONE_DAY, { nowMs: ONE_DAY[23] + 2 * HOUR_MS }).notes).toEqual([
+      'Past dates have no cloud data, so these scores leave out visibility.',
+    ])
+    expect(report(rows, ONE_DAY).notes).toEqual([])
+  })
+
+  it('says where the air quality forecast ends, if daylight follows it', () => {
+    const friday = [place('A', TWO_DAYS, (d) => (d === 0 ? {} : { aqi: null }))]
+    expect(report(friday, TWO_DAYS).notes).toEqual([
+      'The air quality forecast ends on Friday, July 9, so later scores leave it out.',
+    ])
+    const lateNight = [place('A', ONE_DAY, (_, h) => (h >= 23 ? { aqi: null } : {}))]
+    expect(report(lateNight, ONE_DAY).notes).toEqual([])
+  })
+})
+
+describe('a report some other number ranks', () => {
+  it('says what the first row is first in', () => {
+    const rows = [place('A', ONE_DAY), place('B', ONE_DAY)]
+    const ranked = (over: Partial<SummaryInputs>) => report(rows, ONE_DAY, { byScore: false, ...over })
+    expect(ranked({ sortDesc: false }).lead).toBe('A has the lowest total precipitation at 0.000 in.')
+    expect(ranked({ sortBy: 'wind_avg_mph' }).lead).toBe('A has the highest average wind at 0.0 mph.')
+    expect(ranked({ sortDesc: false }).picks[0]).toMatchObject({ value: '0.000 in', when: 'Fri, Jul 9, 5 AM to 1 PM' })
+    expect(ranked({ byScore: true, sortDesc: false }).lead).toBe('A has the lowest Bluebird score at 100.')
+  })
+
+  it('says nothing over a metric the first row has no number for', () => {
+    expect(report([place('A', ONE_DAY)], ONE_DAY, { byScore: false, sortBy: 'aqi_max' }).lead).toBe('')
+  })
+})
+
+describe('the picks', () => {
+  it('are the first five rows, each with its best window', () => {
+    const rows = ['A', 'B', 'C', 'D', 'E', 'F'].map((n, i) => place(n, ONE_DAY, () => ({ wind: 11 + i })))
+    const { picks } = report(rows, ONE_DAY)
+    expect(picks.map((p) => p.name)).toEqual(['A', 'B', 'C', 'D', 'E'])
+    expect(picks[0]).toEqual({
+      name: 'A',
+      value: '98',
+      when: 'Fri, Jul 9, 5 AM to 1 PM',
+      weather: 'Clear and dry with light wind.',
+    })
+  })
+
+  it('name no window over the current hour, and stand without one for a row with no forecast', () => {
+    expect(report([place('A', NOON)], NOON, { over: 'current' }).picks[0].when).toBeNull()
+    const bare = report([resultRow({ name: 'Bare' })], ONE_DAY)
+    expect(bare.lead).toBe('')
+    expect(bare.picks).toEqual([{ name: 'Bare', value: '', when: null, weather: '' }])
+  })
+})
+
+it('has nothing to say over no rows', () => {
+  expect(
+    summarize({ rows: [], times: [], sortBy: 'aqi_avg', sortDesc: true, byScore: true, over: 'window', nowMs: 0 }),
+  ).toBeNull()
+})

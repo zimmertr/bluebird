@@ -365,6 +365,20 @@ export function rankedNoun(sortBy: SortBy, over: RankedOver): string {
 }
 
 /**
+ * The ranking inside a sentence of the results' summary (#956): "lowest total
+ * precipitation", "highest average wind". The aggregate is spelled whole here,
+ * because a sentence has the room a column header does not, and one hour has no
+ * aggregate to name.
+ */
+export function rankedPhrase(sortBy: SortBy, sortDesc: boolean, over: RankedOver): string {
+  const family = familyOf(sortBy)
+  const noun = family === 'aqi' ? NOUN.aqi : NOUN[family].toLowerCase()
+  const whole = { total: 'total', avg: 'average', min: 'minimum', max: 'maximum' } as const
+  const aggregate = over === 'window' ? `${whole[aggregateToken(sortBy)]} ` : ''
+  return `${sortDesc ? 'highest' : 'lowest'} ${aggregate}${noun}`
+}
+
+/**
  * What ranks the field, in the words the results bar's title opens with:
  * "Highest Bluebird score", "Lowest Total Precipitation". The score says
  * `Current` over the hour it is now, as a metric does (TJ, 2026-12-16), and

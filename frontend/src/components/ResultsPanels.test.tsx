@@ -23,6 +23,7 @@ vi.mock('./TimeSeriesChart', () => ({
     return <div data-testid="chart" />
   },
 }))
+vi.mock('./ResultsSummary', () => ({ default: () => <div data-testid="summary" /> }))
 vi.mock('./ResizeGrip', () => ({ default: () => <div data-testid="grip" /> }))
 vi.mock('./ModelCompare', () => ({ default: () => <div data-testid="compare" /> }))
 
@@ -51,7 +52,7 @@ const TABLE_VIEW = {
   handleColumnMove: NOOP,
   handleAggregateMove: NOOP,
 }
-const REPORT = { detailSort: { key: 'name', dir: 'asc' }, sortDetail: NOOP, emptyReason: null }
+const REPORT = { results: [ROW], detailSort: { key: 'name', dir: 'asc' }, sortDetail: NOOP, emptyReason: null }
 const FIRE = { status: 'ready', warnings: new Map(), uncovered: new Set() }
 const AVALANCHE = { on: true, status: 'loading', ratings: new Map() }
 const CLOSURE = { status: 'ready', warnings: new Map(), uncovered: new Set() }
@@ -61,7 +62,7 @@ const onFocusResult = () => {}
 const onFocusPending = () => {}
 const removeResult = () => {}
 
-function layout(resultsMode: 'table' | 'chart' | 'both') {
+function layout(resultsMode: 'table' | 'chart' | 'both' | 'summary') {
   return { resultsMode, chartGrip: GRIP, chartPanelPx: 200, chartPaneRef: { current: null }, legendRef: { current: null }, tableGrip: GRIP, tablePanelPx: 300, raiseChart: () => {} }
 }
 const BOTH = layout('both')
@@ -93,6 +94,7 @@ function props(
     sortDesc: over.sortDesc ?? false,
     chartPhone: false,
     pointSample: false,
+    over: 'window',
     forecastTimes: TIMES,
     playbackIndex: null,
     timelineAxes: [],
@@ -146,12 +148,27 @@ describe('ResultsPanels', () => {
   })
 
   it('draws no Open-Meteo credit in any mode', async () => {
-    for (const mode of ['table', 'chart', 'both'] as const) {
+    for (const mode of ['table', 'chart', 'both', 'summary'] as const) {
       const { unmount } = render(<ResultsPanels {...props({ layout: layout(mode) })} />)
-      if (mode !== 'table') await screen.findByTestId('chart')
+      if (mode === 'chart' || mode === 'both') await screen.findByTestId('chart')
       expect(screen.queryByRole('link', { name: 'Open-Meteo.com' }), mode).toBeNull()
       unmount()
     }
+  })
+
+  // Summary is the table's pane holding something else (#956, record 0474):
+  // one grip, the table's height and the table's scroll box, from its top.
+  it('stands the summary in the table\'s pane, scrolled from the top', () => {
+    const { rerender } = render(<ResultsPanels {...props({ layout: layout('table') })} />)
+    const scroller = screen.getByTestId('table').parentElement!
+    scroller.scrollTop = 300
+    rerender(<ResultsPanels {...props({ layout: layout('summary') })} />)
+    expect(screen.queryByTestId('table')).toBeNull()
+    expect(screen.queryByTestId('chart')).toBeNull()
+    expect(screen.getAllByTestId('grip')).toHaveLength(1)
+    expect(screen.getByTestId('summary').parentElement).toBe(scroller)
+    expect(scroller.parentElement!.style.height).toBe('300px')
+    expect(scroller.scrollTop).toBe(0)
   })
 
   // The rows' screen-reader notes are positioned absolutely, so the box that

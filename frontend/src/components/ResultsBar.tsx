@@ -12,6 +12,7 @@ import {
   IconDownload,
   IconModels,
   IconRestore,
+  IconSummary,
   IconTable,
 } from './icons'
 import {
@@ -19,8 +20,8 @@ import {
   ACTION_GROUP,
   ACTION_ITEM,
   BAR_GROUP,
+  BAR_ITEM,
   BAR_LABEL,
-  BAR_PRESS,
   CAPTION_LIFTED,
   CONTROL_SIZE,
   DISABLED,
@@ -28,7 +29,6 @@ import {
   PANEL_EDGE,
   SEGMENT_DIVIDER,
   SEGMENT_IDLE,
-  SEGMENT_ITEM,
   STATUS,
   TEXT,
 } from '../styles'
@@ -270,15 +270,15 @@ export default function ResultsBar({
             apart (gap-x-4): at 360px the two glyph groups leave the line 19px,
             which 24 would have wrapped. */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 @4xl:gap-x-6">
-          {/* Mode switch: table, chart, or both — fluid width, since
-              three icon-plus-label halves cannot fit the panel's
+          {/* Mode switch: table, chart, both, or summary — fluid width, since
+              four icon-plus-label halves cannot fit the panel's
               144px column, where this once shipped clipped. The bar's own well, which presses 44 on a finger
-              (BAR_GROUP, BAR_PRESS). */}
+              (BAR_GROUP, BAR_ITEM). */}
           {showResults && (
             <div className={BAR_GROUP}>
               <button
                 onClick={() => chooseResultsMode('table')}
-                className={`${SEGMENT_ITEM} ${BAR_PRESS} ${resultsMode === 'table' ? ACCENT.fill : SEGMENT_IDLE}`}
+                className={`${BAR_ITEM} ${resultsMode === 'table' ? ACCENT.fill : SEGMENT_IDLE}`}
                 aria-pressed={resultsMode === 'table'}
                 aria-label="Show table only"
               >
@@ -288,7 +288,7 @@ export default function ResultsBar({
               <div className={SEGMENT_DIVIDER} />
               <button
                 onClick={() => chooseResultsMode('chart')}
-                className={`${SEGMENT_ITEM} ${BAR_PRESS} ${DISABLED} ${resultsMode === 'chart' ? ACCENT.fill : SEGMENT_IDLE}`}
+                className={`${BAR_ITEM} ${DISABLED} ${resultsMode === 'chart' ? ACCENT.fill : SEGMENT_IDLE}`}
                 aria-pressed={resultsMode === 'chart'}
                 aria-label="Show chart only"
               >
@@ -303,7 +303,7 @@ export default function ResultsBar({
               <button
                 onClick={() => chooseResultsMode('both')}
                 disabled={!bothHasRoom}
-                className={`${SEGMENT_ITEM} ${BAR_PRESS} ${DISABLED} ${resultsMode === 'both' ? ACCENT.fill : SEGMENT_IDLE}`}
+                className={`${BAR_ITEM} ${DISABLED} ${resultsMode === 'both' ? ACCENT.fill : SEGMENT_IDLE}`}
                 aria-pressed={resultsMode === 'both'}
                 // Holds the word the button shows, for a reader using voice
                 // control (#576); the word itself is hidden on a phone, so the
@@ -312,6 +312,19 @@ export default function ResultsBar({
               >
                 <IconChartTable className="flex-shrink-0" />
                 <span className={BAR_LABEL}>Both</span>
+              </button>
+              <div className={SEGMENT_DIVIDER} />
+              {/* The report in words (#956), greyed until there is a report
+                  to put into them, as Removed is with nothing removed. */}
+              <button
+                onClick={() => chooseResultsMode('summary')}
+                disabled={rowCount === null}
+                className={`${BAR_ITEM} ${DISABLED} ${resultsMode === 'summary' ? ACCENT.fill : SEGMENT_IDLE}`}
+                aria-pressed={resultsMode === 'summary'}
+                aria-label="Show summary only"
+              >
+                <IconSummary className="flex-shrink-0" />
+                <span className={BAR_LABEL}>Summary</span>
               </button>
             </div>
           )}
