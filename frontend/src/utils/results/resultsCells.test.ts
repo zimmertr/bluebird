@@ -40,7 +40,7 @@ describe('closureCell', () => {
 
   it('names the order on a warned row once the check answered', () => {
     expect(closureCell('ready', CLOSED, false)).toEqual({
-      text: '⚠️ Probe Fire Closure',
+      text: 'Probe Fire Closure',
       note: closureWarningText(CLOSED),
     })
   })

@@ -82,3 +82,20 @@ export const DANGER_BADGE = {
   square: { d: 'M6.5 1.5h7a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4z', y: 12.6 },
   triangle: { d: 'M10 1 19 17H1Z', y: 15.3 },
 } as const
+
+/**
+ * The warning a wildfire or a closure carries (#1120): the danger badge's
+ * triangle with an exclamation mark where the level's number stands, so the
+ * two are one size on a card and in the results table. A `⚠️` was the size
+ * and the drawing of whatever font the device had. Yellow in both themes, as
+ * the danger scale's colours are, with the ink it sets on its light levels.
+ */
+export const WARNING_BADGE = {
+  viewBox: DANGER_BADGE.viewBox,
+  d: DANGER_BADGE.triangle.d,
+  fill: '#ffd02e',
+  ink: '#141b21',
+  strokeWidth: 1.8,
+  stem: { x1: 10, y1: 7, x2: 10, y2: 11 },
+  dot: { x1: 10, y1: 14, x2: 10, y2: 14 },
+} as const

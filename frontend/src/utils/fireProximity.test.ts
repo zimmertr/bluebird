@@ -411,8 +411,8 @@ describe('uncoveredKeys', () => {
 })
 
 describe('fireCellText', () => {
-  it('carries the flag beside the mileage for a warned row', () => {
-    expect(fireCellText(fireWarning({ miles: 4.23, name: 'Sourdough Fire' }), false)).toBe('⚠️ 4.2')
+  it('is the mileage to one decimal for a warned row', () => {
+    expect(fireCellText(fireWarning({ miles: 4.23, name: 'Sourdough Fire' }), false)).toBe('4.2')
   })
 
   it('is the dash for a row the check cleared, never blank', () => {
@@ -428,7 +428,7 @@ describe('fireCellText', () => {
   it('lets a real warning win over the uncovered mark', () => {
     // The hook never produces both, but the cell must not blank a warning
     // if it ever did.
-    expect(fireCellText(fireWarning({ miles: 0, name: 'x' }), true)).toBe('⚠️ 0.0')
+    expect(fireCellText(fireWarning({ miles: 0, name: 'x' }), true)).toBe('0.0')
   })
 })
 
