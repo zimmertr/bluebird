@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
+import type { TransitionEvent } from 'react'
 import { ALONE_HEIGHT_PX, SUMMARY_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
 import { readViewPrefs } from '../utils/viewPrefs'
 import {
@@ -1235,9 +1236,9 @@ describe('useResultsLayout', () => {
       }
     })
 
-    // The results come down over the panel's 300ms, and a table already at its
-    // own height left empty room over it meanwhile (#956).
-    it("keeps the taller table's body until the results have come down to the shorter", () => {
+    // The results stand taller than a shorter view until they have come down to
+    // it, which a table at its own height would leave empty (#956).
+    it('draws the table over the whole room a press is leaving until the results have come down', () => {
       vi.useFakeTimers()
       try {
         const { result } = renderHook(() => useResultsLayout(desk))
@@ -1247,27 +1248,70 @@ describe('useResultsLayout', () => {
           result.current.sheetRef.current = sheet
         })
         const settle = () => act(() => vi.advanceTimersByTime(ROOM_HOLD_MS))
-        act(() => result.current.chooseResultsMode('summary'))
-        expect(result.current.tableBodyPx).toBe(result.current.tablePanelPx)
-        settle()
-        const tall = result.current.tableBodyPx
-        for (const shorter of ['table', 'both'] as const) {
-          act(() => result.current.chooseResultsMode(shorter))
-          expect(result.current.tablePanelPx, shorter).toBeLessThan(tall)
-          expect(result.current.tableBodyPx, shorter).toBe(tall)
+        for (const taller of ['summary', 'both'] as const) {
+          act(() => result.current.chooseResultsMode(taller))
+          expect(result.current.tableBodyPx, taller).toBe(result.current.tablePanelPx)
           settle()
-          expect(result.current.tableBodyPx, shorter).toBe(result.current.tablePanelPx)
-          act(() => result.current.chooseResultsMode('summary'))
+          act(() => result.current.chooseResultsMode('table'))
+          expect(result.current.tablePanelPx, taller).toBe(ALONE_HEIGHT_PX)
+          expect(result.current.tableBodyPx, taller).toBe(SUMMARY_HEIGHT_PX)
           settle()
+          expect(result.current.tableBodyPx, taller).toBe(ALONE_HEIGHT_PX)
         }
-        // Chart shows no table, so one opening after it opens at its own height.
-        act(() => result.current.chooseResultsMode('chart'))
-        settle()
-        act(() => result.current.chooseResultsMode('table'))
-        expect(result.current.tableBodyPx).toBe(result.current.tablePanelPx)
       } finally {
         vi.useRealTimers()
       }
+    })
+
+    // Table and Chart stand at one height, as Summary and Split do, so a press
+    // between them has nowhere to slide and no end to wait for (record 0479).
+    it('slides nowhere between two views of one height', () => {
+      const { result } = renderHook(() => useResultsLayout({ ...desk, modeChosen: 'table' }))
+      const sheet = document.createElement('div')
+      sheet.getBoundingClientRect = () => ({ height: 335 }) as DOMRect
+      act(() => {
+        result.current.sheetRef.current = sheet
+      })
+      act(() => result.current.chooseResultsMode('chart'))
+      expect(result.current.roomHoldPx).toBeNull()
+      expect(sheet.style.height).toBe('')
+      act(() => result.current.chooseResultsMode('summary'))
+      expect(result.current.roomHoldPx).toBe(335 - ALONE_HEIGHT_PX + SUMMARY_HEIGHT_PX)
+    })
+
+    it("lets go of the height at the slide's own end", () => {
+      const { result } = renderHook(() => useResultsLayout({ ...desk, modeChosen: 'table' }))
+      const sheet = document.createElement('div')
+      sheet.getBoundingClientRect = () => ({ height: 335 }) as DOMRect
+      act(() => {
+        result.current.sheetRef.current = sheet
+      })
+      act(() => result.current.chooseResultsMode('both'))
+      const end = (target: Element, propertyName: string) =>
+        act(() => result.current.onSlid({ target, currentTarget: sheet, propertyName } as unknown as TransitionEvent<HTMLElement>))
+      end(sheet, 'opacity')
+      end(document.createElement('div'), 'height')
+      expect(result.current.roomHoldPx).not.toBeNull()
+      end(sheet, 'height')
+      expect(result.current.roomHoldPx).toBeNull()
+    })
+
+    // The panes slide for the chevron and for a report's own chart, and stand
+    // at once for a press (record 0479).
+    it('changes the panes at once for a press, and not for anything else', () => {
+      const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
+        initialProps: { ...DESKTOP, response: null as unknown },
+      })
+      rerender({ ...DESKTOP, response: {}, analysisSeq: 1 })
+      expect([result.current.resultsMode, result.current.panesStill]).toEqual(['both', false])
+      act(() => result.current.chooseResultsMode('chart'))
+      expect(result.current.panesStill).toBe(true)
+      act(() => result.current.toggleCollapsed())
+      expect(result.current.panesStill).toBe(false)
+      act(() => result.current.toggleCollapsed())
+      expect(result.current.panesStill).toBe(false)
+      act(() => result.current.chooseResultsMode('table'))
+      expect(result.current.panesStill).toBe(true)
     })
 
     it('keeps the heights through a press while the results are folded', () => {

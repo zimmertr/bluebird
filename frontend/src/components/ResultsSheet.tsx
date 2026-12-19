@@ -216,13 +216,14 @@ export default function ResultsSheet({
         <div
           ref={sheetRef}
           data-tour="results"
+          onTransitionEnd={layout.onSlid}
           style={isDesktop && layout.roomHoldPx !== null ? { height: `${layout.roomHoldPx}px` } : undefined}
           className={
             isDesktop
-              ? 'flex flex-shrink-0 flex-col bg-panel' +
-                // A press's panes move inside the height the results will
-                // stand at, so the map follows one slide (record 0465). Worn for the move alone: a grip's drag must not
-                // chase the pointer.
+              ? 'relative flex flex-shrink-0 flex-col bg-panel' +
+                // A press's view is whole from the first frame, and the
+                // results slide to its height (record 0465). Worn for the
+                // slide alone: a grip's drag must not chase the pointer.
                 (layout.roomHoldPx !== null ? ` overflow-hidden ${MOTION.room}` : '')
               : // The sheet's surface runs under a phone's home indicator and
                 // its grip and header stand above it (record 0145). Never

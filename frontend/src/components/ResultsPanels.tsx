@@ -101,7 +101,7 @@ export interface ResultsPanelsProps {
   /** The panels shown, their heights, and their grips (`useResultsLayout`). */
   layout: Pick<
     ResultsLayout,
-    'resultsMode' | 'chartGrip' | 'chartPanelPx' | 'chartPaneRef' | 'legendRef' | 'tableGrip' | 'tableBodyPx' | 'raiseChart'
+    'resultsMode' | 'chartGrip' | 'chartPanelPx' | 'chartPaneRef' | 'legendRef' | 'tableGrip' | 'tableBodyPx' | 'panesStill' | 'raiseChart'
   >
   /** The charted set and the comparison (`useChartCompare`). */
   charts: Pick<ChartCompare, 'chart' | 'chartMetrics' | 'compare' | 'rowChartColor' | 'shared'>
@@ -219,7 +219,7 @@ export default function ResultsPanels({
   onFocusPending,
   onHoverLine,
 }: ResultsPanelsProps) {
-  const { resultsMode, chartGrip, chartPanelPx, chartPaneRef, legendRef, tableGrip, tableBodyPx, raiseChart } = layout
+  const { resultsMode, chartGrip, chartPanelPx, chartPaneRef, legendRef, tableGrip, tableBodyPx, panesStill, raiseChart } = layout
   const tableScrollRef = useRef<HTMLDivElement>(null)
   const summaryScrollRef = useRef<HTMLDivElement>(null)
   // Each pane's frame and body: shown by the mode and the chevron, mounted at
@@ -235,7 +235,9 @@ export default function ResultsPanels({
   const tableShown = !collapsed && panes !== 'chart'
   const chartPane = usePaneMotion(chartShown, chartPanelPx, panesMove)
   const tablePane = usePaneMotion(tableShown, tableBodyPx, panesMove)
-  const paneMotion = panesMove ? MOTION.pane : ''
+  // A press changes the panes at once, under the view it fades out (record
+  // 0479): the frames slide for the chevron and for a report's own chart.
+  const paneMotion = panesMove && !panesStill ? MOTION.pane : ''
   useScrollShadows(tableScrollRef, tablePane.mounted)
   useScrollShadows(summaryScrollRef, `${tablePane.mounted} ${summaryShown}`)
   const { chart, chartMetrics, compare, rowChartColor, shared } = charts
@@ -408,14 +410,7 @@ export default function ResultsPanels({
           </div>
         </div>
       )}
-      {/* At a desk the table's frame stands at the results' foot, so while a
-          press holds their height and the chart's pane opens over it, the
-          room between them closes from above (#850). */}
-      <div
-        className={`${RESULTS_PANE.frame} ${tablePane.open ? RESULTS_PANE.open : RESULTS_PANE.shut} ${paneMotion} ${
-          panesMove ? 'mt-auto' : ''
-        }`}
-      >
+      <div className={`${RESULTS_PANE.frame} ${tablePane.open ? RESULTS_PANE.open : RESULTS_PANE.shut} ${paneMotion}`}>
         <div inert={!tableShown} className={RESULTS_PANE.foot}>
           {tablePane.mounted && (
             <>

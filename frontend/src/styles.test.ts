@@ -5245,10 +5245,14 @@ describe('the panel frame', () => {
     expect(PANEL_MS).toBe(300)
     expect(STYLES.PAGE_MS).toBe(200)
     expect(duration(MOTION.menu)).toBe(150)
-    for (const recipe of [MOTION.slide, MOTION.pane, MOTION.room]) {
+    for (const recipe of [MOTION.slide, MOTION.pane]) {
       expect(duration(recipe)).toBe(PANEL_MS)
       expect(easing(recipe)).toBe('ease-in-out')
     }
+    // The results' height keeps step with the view fading out over them, which
+    // script runs (`fadeView`, record 0479).
+    expect(duration(MOTION.room)).toBe(STYLES.PAGE_MS)
+    expect(easing(MOTION.room)).toBe('ease-out')
     // Each names the one property it moves, so a grip's drag on a sheet's or
     // a pane's height never chases the finger.
     expect(MOTION.slide).toMatch(/(^|\s)transition-transform(\s|$)/)

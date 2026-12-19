@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TransitionEvent } from 'react'
 import {
   type PanesMode,
   type SinglePanel,
@@ -28,7 +28,9 @@ import {
   sheetTopRelease,
 } from '../utils/results/resultsSheet'
 import { type ResultsMode, writeViewPrefs } from '../utils/viewPrefs'
-import { CHART_LEGEND_MAX_PX, PANEL_MS } from '../styles'
+import { fadeView, leavingView } from '../utils/results/viewFade'
+import { prefersReducedMotion } from '../utils/motion'
+import { CHART_LEGEND_MAX_PX, PAGE_MS } from '../styles'
 
 // Opening heights for the two docked panels, and where a double-click on a
 // resizer puts them back. A drag is easy to overshoot and there was no way
@@ -53,13 +55,11 @@ export const SUMMARY_HEIGHT_PX = DEFAULT_CHART_HEIGHT + DOCKED_GRIP_PX + DEFAULT
 // At 1280x720 the room is 440px and the chart 369px (720 less the legend
 // less the drag's 280px map), the most that window gives.
 export const TALL_RESULTS_PX = 2 * DEFAULT_PANEL_HEIGHT
-// How long a press holds a desk's results at their height (#850): twice the
-// panes' own `PANEL_MS`, because their move starts a frame or more after the
-// press, and a hold let go at 300ms let the results stand 1.6px off for the
-// move's last two frames in CI (run 41884346607, 2026-11-04). A hold longer
-// than the move costs nothing: once the panes stand still, the height they
-// make is the height held.
-export const ROOM_HOLD_MS = 2 * PANEL_MS
+// How long a press may hold a desk's results to a height (#850) without the
+// end of their slide letting go (`onSlid`), which never comes for a slide
+// another press cut short. Three times the slide, which starts a frame or more
+// after the press.
+export const ROOM_HOLD_MS = 3 * PAGE_MS
 
 // Live viewport height, so the chart/table panel heights can be re-clamped when
 // the window resizes or a phone rotates — otherwise a stale height could let the
@@ -259,26 +259,33 @@ export function useResultsLayout({
     chart: number
     table: number
     legend: number
-    /** The table's body as it is drawn, none in Chart (`tableBodyPx`). */
-    tableBody: number
     /** The room the panes are drawn in, the tutorial's held one included. */
     room: number
     /** What the map│chart grip may not drag the chart over, which a raise is held to too (#925). */
     chartReserved: number
     /** Whether the tutorial holds the room, which a raise leaves alone (#925). */
     held: boolean
+    /** The results' height less the room under way, while a press slides them. */
+    chromePx: number | null
   } | null>(null)
-  // Set by a desk's press, for the commit its mode lands in, which slides the
-  // results from the height they stood at when it came, read off the element
-  // at the press, before anything moves, and the room the panes had in it.
+  // Set by a desk's press, for the commit its mode lands in, which fades the
+  // view pressed in under the one it leaves (`leavingView`) and slides the
+  // results from the height they stood at when it came, both read off the
+  // element at the press, before anything moves.
   const slidRef = useRef(false)
-  const slideFromRef = useRef<{ px: number; room: number; tableBody: number } | null>(null)
+  const slideFromRef = useRef<{ px: number; chromePx: number; room: number; leaving: HTMLElement | null } | null>(null)
+  // The view the last press asked for, until the commit it lands in.
+  const [asked, setAsked] = useState<ResultsMode | null>(null)
   const slideFrom = useCallback((to: ResultsMode) => {
     const shown = shownRef.current
     if (!shown || !shown.desk || shown.collapsed || shown.view === to) return
     const px = laidOutHeight(sheetRef.current)
-    slideFromRef.current = px === null ? null : { px, room: shown.room, tableBody: shown.tableBody }
+    slideFromRef.current =
+      px === null
+        ? null
+        : { px, chromePx: shown.chromePx ?? px - shown.room, room: shown.room, leaving: leavingView(sheetRef.current) }
     slidRef.current = true
+    setAsked(to)
   }, [])
   // An intentional press on the segment: sticks for the session and persists.
   const chooseResultsMode = useCallback((mode: ResultsMode) => {
@@ -372,12 +379,17 @@ export function useResultsLayout({
   // holds while its pane's frame opens round it. `null` until it is laid out.
   const [legendMeasuredPx, setLegendMeasuredPx] = useState<number | null>(null)
   const legendRef = useRef<HTMLDivElement>(null)
-  // Where a press's slide set off from at a desk (record 0465), held while its
-  // panes move. The results' height is worked out from it on every render
+  // Where a press's slide set off from at a desk (record 0465), held while it
+  // runs. The results' height is worked out from it on every render
   // (`roomHoldPx`), so anything that changes the room under it moves where
-  // the slide ends rather than being left out of it. Null at
-  // rest, when the panes decide the height, and while the chevron moves them.
-  const [slide, setSlide] = useState<{ px: number; room: number; tableBody: number } | null>(null)
+  // the slide ends rather than being left out of it. Null at rest, when the
+  // panes decide the height, while the chevron moves them, and between two
+  // views of one height.
+  const [slide, setSlide] = useState<{ chromePx: number; room: number } | null>(null)
+  // The slide's own end, which bubbles up from nothing else in the results.
+  const onSlid = useCallback((e: TransitionEvent<HTMLElement>) => {
+    if (e.target === e.currentTarget && e.propertyName === 'height') setSlide(null)
+  }, [])
   const [isDragging, setIsDragging] = useState(false)
   // Whether the reader has set a panel height themselves. It only matters on a
   // phone, where the results are a sheet standing on the map (#249): until they
@@ -611,12 +623,25 @@ export function useResultsLayout({
       : { chart: chartPanelPx, table: tablePanelPx }
   // The room the panes are drawn in, the tutorial's held one included.
   const roomPx = deskRoomPx(panes, { chart: chartPanelPx, table: tablePanelPx, legend: legendPx }, DOCKED_GRIP_PX)
-  // The height the table's body is drawn at. A view that stands the table
-  // shorter than the one before it keeps the taller body until the slide is
-  // over, its foot cut off below the screen, because the shorter one held to
-  // the foot left empty room over it for as long as the results were still
-  // coming down: 157px from Summary to Table (measured 2026-12-18).
-  const tableBodyPx = panes === 'chart' ? tablePanelPx : Math.max(slide?.tableBody ?? 0, tablePanelPx)
+  // The height the table's body is drawn at. A view shorter than the one
+  // before it draws the body over the whole room it is leaving until the slide
+  // is over, its foot going below the screen, because the results stand taller
+  // than the view for as long as they are coming down: 157px from Summary to
+  // Table (measured 2026-12-18).
+  const tableBodyPx = panes === 'chart' ? tablePanelPx : tablePanelPx + Math.max((slide?.room ?? 0) - roomPx, 0)
+  // Whether the panes last changed on a press, which changes them at once
+  // (record 0479), rather than by the chevron or by themselves, which slides
+  // them. Worked out while rendering, so the commit that changes the panes is
+  // the one that says how.
+  const [laid, setLaid] = useState({ view: resultsMode, collapsed: resultsCollapsed, still: false })
+  if (laid.view !== resultsMode || laid.collapsed !== resultsCollapsed) {
+    setLaid({
+      view: resultsMode,
+      collapsed: resultsCollapsed,
+      still: asked === resultsMode && laid.collapsed === resultsCollapsed,
+    })
+    setAsked(null)
+  }
   // What the map│chart grip may not drag the chart over: the table while it
   // is rendered, which is the one thing that differs between Split and
   // chart-only mode, and at a desk in Chart the legend under it.
@@ -655,10 +680,10 @@ export function useResultsLayout({
       chart: own.chart,
       table: own.table,
       legend: legendPx,
-      tableBody: panes === 'chart' ? 0 : tableBodyPx,
       room: roomPx,
       chartReserved: chartReservedPx,
       held: heldRoom !== null,
+      chromePx: slide?.chromePx ?? null,
     }
     // A render that lands mid-drag has written the chart's starting height
     // back; the drag's own goes on before the paint, and the sheet's height
@@ -682,27 +707,37 @@ export function useResultsLayout({
     setLegendMeasuredPx((prev) => (prev === legend ? prev : legend))
   })
 
-  // A press slides the results to the height its view stands at, in step with
-  // the panes inside them (record 0465). The height they stood at goes on the
-  // element and is laid out first, because a height that was `auto` has
-  // nothing to slide from. It lets go once the panes have moved; a mode that
-  // changed by itself, or the chevron, slides nothing. The panes are drawn at
-  // their end size from the press, so without it the results would jump by
-  // the difference between a view's own height and its share of Split first.
+  // A press fades the view it leaves out over the one it brings (record
+  // 0479), and slides the results to that one's height where the two differ
+  // (record 0465). The height they stood at goes on the element and is laid
+  // out first, because a height that was `auto` has nothing to slide from.
+  // The slide's end lets go of it (`onSlid`). A mode that changed by itself,
+  // and the chevron, fade and slide nothing here.
   useLayoutEffect(() => {
     const slid = slidRef.current
     slidRef.current = false
     const from = slideFromRef.current
     const el = sheetRef.current
+    slideFromRef.current = null
     if (!slid || !isDesktop || resultsCollapsed || from === null || el === null) {
       setSlide(null)
       return
     }
+    const drop = from.leaving && fadeView(el, from.leaving)
+    // Two views of one height have nowhere to slide, and no end to wait for.
+    const to = from.chromePx + (shownRef.current?.room ?? from.room)
+    if (prefersReducedMotion() || Math.abs(to - from.px) < 0.5) {
+      setSlide(null)
+      return () => drop?.()
+    }
     el.style.setProperty('height', `${from.px}px`)
     el.getBoundingClientRect()
-    setSlide(from)
+    setSlide({ chromePx: from.chromePx, room: from.room })
     const release = window.setTimeout(() => setSlide(null), ROOM_HOLD_MS)
-    return () => window.clearTimeout(release)
+    return () => {
+      window.clearTimeout(release)
+      drop?.()
+    }
   }, [resultsMode, isDesktop, resultsCollapsed])
 
   // And the second path: a resize that no render caused. On a phone that is a
@@ -1004,7 +1039,9 @@ export function useResultsLayout({
     barRef,
     legendRef,
     tableBodyPx,
-    roomHoldPx: slide === null ? null : slide.px + roomPx - slide.room,
+    roomHoldPx: slide === null ? null : slide.chromePx + roomPx,
+    onSlid,
+    panesStill: laid.still,
     stageRef,
     chartPaneRef,
     isDragging,

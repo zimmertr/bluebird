@@ -63,7 +63,7 @@ const onFocusPending = () => {}
 const removeResult = () => {}
 
 function layout(resultsMode: 'table' | 'chart' | 'both' | 'summary') {
-  return { resultsMode, chartGrip: GRIP, chartPanelPx: 200, chartPaneRef: { current: null }, legendRef: { current: null }, tableGrip: GRIP, tableBodyPx: 300, raiseChart: () => {} }
+  return { resultsMode, chartGrip: GRIP, chartPanelPx: 200, chartPaneRef: { current: null }, legendRef: { current: null }, tableGrip: GRIP, tableBodyPx: 300, panesStill: false, raiseChart: () => {} }
 }
 const BOTH = layout('both')
 const NO_SHARED: ReadonlySet<string> = new Set()
@@ -324,6 +324,16 @@ describe('the panes at a desk', () => {
     unmount()
     render(<ResultsPanels {...props({ panesMove: false })} />)
     expect(frameOf(await screen.findByTestId('chart')).className).not.toContain(MOTION.pane)
+  })
+
+  // A press shows its view whole under the one fading out (record 0479).
+  it('stands the panes still for a press', async () => {
+    render(<ResultsPanels {...props({ panesMove: true, layout: { ...BOTH, panesStill: true } })} />)
+    for (const id of ['chart', 'table']) {
+      const frame = frameOf(await screen.findByTestId(id))
+      expect(frame.className).not.toContain(MOTION.pane)
+      expect(frame.className).toContain(RESULTS_PANE.open)
+    }
   })
 
   it('keeps a shut chart mounted, inert, at the height it had, after its frame has shut', async () => {

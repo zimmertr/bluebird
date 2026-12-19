@@ -3,8 +3,9 @@ import type { Page } from '@playwright/test'
 
 // A desk's controls are a card over the map (#825; record 0363), so opening
 // or closing them moves no edge: the map keeps the window's width and is
-// never resized. A press on Table, Chart or Split opens and closes the results
-// panes over the panel speed's 300ms (#714; record 0202).
+// never resized. The collapse chevron opens and closes the results' panes over
+// the panel speed's 300ms (#714; record 0202), and a press on a view fades it
+// in over 200 (record 0479).
 // Measured on the live layout, frame by frame, since jsdom lays nothing out.
 
 const CARD_PX = 392
@@ -229,9 +230,6 @@ const slides = (frames: { mapBottom: number; resultsTop: number; canvas: string 
 }
 
 test('a press on Split and back slides the results one way, with the map on them', async ({ page }) => {
-  // Read once the press to Table has finished moving: the chart's pane is
-  // inert from the press, so its shut body says nothing about where the map
-  // stands.
   await analyzedAt(page, 'Show table only')
   await expect(shutChart(page)).toHaveCount(1)
   const mapBottom = () => page.locator('main > div').first().evaluate((el) => el.getBoundingClientRect().bottom)
@@ -239,13 +237,11 @@ test('a press on Split and back slides the results one way, with the map on them
 
   const opening = await paneFramesAfter(page, 'Show split chart and table', 900)
   slides(opening, -1)
-  expect(partOpen(opening, 'chartFrame')).toBeGreaterThan(0)
   // Split's two panels and divider, 448px, less Table's 291.
   expect(before - (await mapBottom())).toBeCloseTo(157, 0)
 
   const closing = await paneFramesAfter(page, 'Show table only', 900)
   slides(closing, 1)
-  expect(partOpen(closing, 'chartFrame')).toBeGreaterThan(0)
   expect(await mapBottom()).toBeCloseTo(before, 0)
   // The chart kept, inert, behind its shut pane.
   await expect(shutChart(page)).toHaveCount(1)
@@ -364,23 +360,22 @@ test('the collapse chevron shuts and opens the results at the panel speed', asyn
   await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
 })
 
-// An opening pane brings its data with it (TJ, 2026-10-21: "I think the data
-// should be there as it extends up"): the chart is mounted at the press and
-// drawn at the size it will stand at, and its frame uncovers it.
-test('an opening pane\'s chart is mounted and drawn at its end size in every moving frame', async ({ page }) => {
+// The view pressed stands whole from the first frame (record 0479): the chart
+// at the size it keeps, with nothing in it moving.
+test('a press stands the chart at its end size from the first frame', async ({ page }) => {
   await analyzedAt(page, 'Show table only')
   const opening = await paneFramesAfter(page, 'Show split chart and table', 900)
   const end = opening[opening.length - 1]
-  const moving = opening.filter((f) => f.chartFrame > 0.5 && f.chartFrame < end.chartFrame - 1)
-  expect(moving.length).toBeGreaterThan(0)
-  for (const f of moving) expect(f.chartSize).toBe(end.chartSize)
-  // The table stays mounted throughout.
-  for (const f of opening) expect(f.table).toBe(true)
+  expect(end.chartFrame).toBeGreaterThan(0)
+  for (const f of opening) {
+    expect(f.chartFrame).toBeCloseTo(end.chartFrame, 0)
+    expect(f.chartSize).toBe(end.chartSize)
+    expect(f.table).toBe(true)
+  }
 })
 
 // Chart alone stands at the height Table alone does, its legend counted, so a
-// press between those two moves nothing (TJ, 2026-12-18; record 0465). The
-// legend opens as the table's frame shuts, and shuts as it opens.
+// press between those two moves nothing (TJ, 2026-12-18; record 0465).
 test('Chart and Table stand at one height, and Split comes back to its own', async ({ page }) => {
   await analyzedAt(page, 'Show split chart and table')
   const top = await page.locator('[data-tour="results"]').evaluate((el) => el.getBoundingClientRect().top)
@@ -392,8 +387,6 @@ test('Chart and Table stand at one height, and Split comes back to its own', asy
 
   const toChart = await paneFramesAfter(page, 'Show chart only', 900)
   slides(toChart, 1)
-  expect(partOpen(toChart, 'legendFrame')).toBeGreaterThan(0)
-  expect(partOpen(toChart, 'tableFrame')).toBeGreaterThan(0)
   expect(end(toChart).tableFrame).toBe(0)
   expect(end(toChart).legendFrame).toBeGreaterThan(0)
   expect(end(toChart).resultsTop - top).toBeCloseTo(157, 0)
@@ -403,7 +396,6 @@ test('Chart and Table stand at one height, and Split comes back to its own', asy
 
   const toBoth = await paneFramesAfter(page, 'Show split chart and table', 900)
   slides(toBoth, -1)
-  expect(partOpen(toBoth, 'legendFrame')).toBeGreaterThan(0)
   expect(end(toBoth).legendFrame).toBe(0)
   expect(end(toBoth).resultsTop).toBeCloseTo(top, 0)
   expect(end(toBoth).chartSize).toBe(size)
@@ -413,34 +405,59 @@ test('Chart and Table stand at one height, and Split comes back to its own', asy
   expect(blankFrames(toTable)).toBe(0)
   await expect(shutChart(page)).toHaveCount(1)
   const tableToChart = await paneFramesAfter(page, 'Show chart only', 900)
-  expect(partOpen(tableToChart, 'legendFrame')).toBeGreaterThan(0)
   for (const f of tableToChart) expect(Math.abs(f.resultsTop - end(toTable).resultsTop)).toBeLessThan(1)
   expect(end(tableToChart).chartSize).toBe(chartSize)
 })
 
-// A view shorter than the one before it keeps the taller table until the
-// results have come down to it, where a table already short stood under empty
-// room (TJ, 2026-12-18, on Summary to Table).
-test('no switch leaves empty room between the results bar and what stands under it', async ({ page }) => {
+// One animation for every switch (TJ, 2026-12-18: "one, single, animation that
+// plays for each transition that is the same every time"; record 0479): the
+// view left fades out over the one pressed, which fills the results from the
+// bar down in every frame, and the results slide only where the two heights
+// differ. The route goes both ways between every two views.
+test('every switch between two views is the same fade, over a view already in place', async ({ page }) => {
   await analyzedAt(page, 'Show table only')
-  for (const press of ['Show summary only', 'Show table only', 'Show split chart and table', 'Show summary only', 'Show split chart and table', 'Show table only']) {
-    const empty = await page.evaluate(
+  const names = { table: 'Show table only', chart: 'Show chart only', split: 'Show split chart and table', summary: 'Show summary only' }
+  const route = ['chart', 'table', 'summary', 'table', 'split', 'chart', 'summary', 'chart', 'split', 'summary', 'split', 'table'] as const
+  for (const to of route) {
+    const frames = await page.evaluate(
       (label) =>
-        new Promise<number>((resolve) => {
-          const [bar, ...panes] = document.querySelector('[data-tour="results"]')!.children
+        new Promise<{ gap: number; foot: number; fades: number; opacity: number; height: number }[]>((resolve) => {
+          const sheet = document.querySelector('[data-tour="results"]')!
+          const bar = sheet.firstElementChild!
           document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
           const t0 = performance.now()
-          let most = 0
+          const seen: { gap: number; foot: number; fades: number; opacity: number; height: number }[] = []
           const tick = () => {
-            const tops = panes.map((pane) => pane.getBoundingClientRect()).filter((r) => r.height > 0.5).map((r) => r.top)
-            most = Math.max(most, Math.min(...tops) - bar.getBoundingClientRect().bottom)
+            const fading = [...sheet.querySelectorAll(':scope > [data-leaving]')]
+            const panes = [...sheet.children].slice(1).filter((pane) => !fading.includes(pane))
+            const boxes = panes.map((pane) => pane.getBoundingClientRect()).filter((box) => box.height > 0.5)
+            const box = sheet.getBoundingClientRect()
+            seen.push({
+              gap: Math.min(...boxes.map((b) => b.top)) - bar.getBoundingClientRect().bottom,
+              foot: box.bottom - Math.max(...boxes.map((b) => b.bottom)),
+              fades: fading.length,
+              opacity: fading.length > 0 ? Number(getComputedStyle(fading[0]).opacity) : 0,
+              height: box.height,
+            })
             if (performance.now() - t0 < 900) requestAnimationFrame(tick)
-            else resolve(most)
+            else resolve(seen)
           }
           requestAnimationFrame(tick)
         }),
-      press,
+      names[to],
     )
-    expect(empty, press).toBeLessThan(1)
+    const end = frames[frames.length - 1]
+    expect(frames[0].fades, to).toBe(1)
+    expect(end.fades, to).toBe(0)
+    const dir = Math.sign(end.height - frames[0].height)
+    frames.forEach((f, i) => {
+      expect(Math.abs(f.gap), to).toBeLessThan(1)
+      // Chart is drawn once, at its own height, so the results coming down to
+      // it show their own surface under its legend until they arrive.
+      if (to !== 'chart') expect(f.foot, to).toBeLessThan(1)
+      if (i === 0) return
+      expect(f.opacity, to).toBeLessThanOrEqual(frames[i - 1].opacity)
+      expect((f.height - frames[i - 1].height) * dir, to).toBeGreaterThan(-1)
+    })
   }
 })
