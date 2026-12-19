@@ -3553,10 +3553,12 @@ describe('the sticky Name column', () => {
   // names in it still read on it. Measured 2026-12-19: a name is 5.77 on it in
   // dark and 4.74 in light, where a tint of 20% leaves 4.44.
   it("reads the Summary's paragraph above AA on its tint", () => {
-    const { lead } = STYLES.SUMMARY
+    const { lead, leadLabel } = STYLES.SUMMARY
+    expect(words(leadLabel)).toEqual(expect.arrayContaining(['bg-ink-strong', 'text-panel']))
     for (const token of [dark, light]) {
       const tint = over(token('accent'), alphaOf(lead, 'bg'), token('panel'))
       for (const ink of ['ink-strong', 'accent-ink']) expect(ratio(token(ink), tint), ink).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(token('panel'), token('ink-strong'))).toBeGreaterThanOrEqual(4.5)
     }
   })
 

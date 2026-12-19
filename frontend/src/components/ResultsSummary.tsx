@@ -223,6 +223,7 @@ function ResultsSummary({
     <div ref={rootRef} data-results-summary="" className={SUMMARY.pane}>
       {lead.length > 0 && (
         <p className={SUMMARY.lead}>
+          <span className={SUMMARY.leadLabel}>Overall:</span>{' '}
           {lead.map((part, i) =>
             typeof part === 'string' ? (
               part

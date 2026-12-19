@@ -23,10 +23,10 @@ Where the results are too narrow for cards side by side, five stood one under an
 
 - **A phone's paragraph is 16px**, where it was 18, with closer lines, and the card's bars and sentence stand closer together: "can we prevent having to scroll like this on mobile?" (the maintainer, 2026-12-19). On that phone, 488px wide and 876 tall, a week's report ran 36px past the results. Sizes tried on the preview the same day took 46 to 70px off a report at 360 to 430px wide, which still scrolls where the screen is short.
 - **The paragraph stands on the accent's tint**, at both widths: "the general summary does not differentiate itself enough from the destination cards". It shared the panel's ground with a plain card's header.
+- **It opens on `Overall:`**, the maintainer's word over `General summary:`, as a solid tag "for emphasis". Bold alone, the info blue and amber were tried beside it: blue reads as a destination's link, and amber as a warning.
 
 ## Alternatives rejected
 
-- **`General summary:` before the paragraph**: the pressed button over it already says Summary, and it takes about a third of a phone's line.
 - **The browser's own sideways scrolling**, snapping to each card: it needs every card drawn, up to the results limit, or cards added and dropped under a moving finger.
 - **A strip down either side of the card**, as a desk has: it takes about a quarter of a phone's width from the sentence and the bars.
 - **The row between the paragraph and the card**: it scrolls away, and a thumb reaches it less easily.

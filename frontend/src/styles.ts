@@ -3448,6 +3448,11 @@ export const SUMMARY = {
     'bg-accent/15 px-4 py-3 text-base leading-snug text-pretty text-ink-strong [&_button]:text-left ' +
     '@xl:py-4 @xl:text-lg @xl:leading-normal @4xl:py-3 @4xl:leading-snug',
   /**
+   * The word it opens on, the ink and the ground changed about, since every hue
+   * already says something here: blue is a link and amber a warning.
+   */
+  leadLabel: `bg-ink-strong text-panel px-1.5 py-px ${RADIUS.control} font-semibold`,
+  /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).
    */

@@ -57,7 +57,7 @@ describe('ResultsSummary', () => {
 
   it('opens on the paragraph, with a pick for each of the top rows under it', () => {
     const { container } = render(<ResultsSummary {...props()} />)
-    expect(container.querySelector('p')?.textContent).toMatch(/^Goat Mountain scores highest at 100 from /)
+    expect(container.querySelector('p')?.textContent).toMatch(/^Overall: Goat Mountain scores highest at 100 from /)
     const picks = screen.getAllByRole('listitem')
     expect(picks).toHaveLength(2)
     expect(picks[1].textContent).toMatch(/^Church Mountain51Best window.* to .*Clear and dry with very strong wind\./)
