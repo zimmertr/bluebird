@@ -3459,14 +3459,13 @@ export const SUMMARY = {
   /**
    * A row for each of a card's four parts, the bars' taking what the others
    * leave, so the cards fill the results at any height (record 0480). A
-   * phone's one card has the same four rows of its own, its bars taking the
-   * room there is up to twice their least.
+   * phone's one card has the same four rows of its own.
    */
   picks: 'grid min-w-0 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3rem,1fr)_auto]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
-    'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(5rem,10rem)_auto] content-start ' +
+    'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(5rem,1fr)_auto] ' +
     'border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
     '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
     '@4xl:row-span-full @4xl:grid-rows-subgrid',
@@ -3514,7 +3513,7 @@ export const SUMMARY = {
   /** What the hours are called, quieter than when they are, which is the news (the maintainer, 2026-12-18). */
   covers: 'text-xs/4 text-ink',
   when: 'mt-0.5 text-sm/4 font-semibold whitespace-nowrap text-ink-strong',
-  /** The bars, a day as wide as its hours are many, filling their row at a desk. */
+  /** The bars, a day as wide as its hours are many, filling their row. */
   strip: 'row-start-3 mx-auto mt-4 flex w-full max-w-md min-w-0 gap-1 @4xl:mt-3',
   stripDay: 'flex min-w-0 basis-0 flex-col',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
