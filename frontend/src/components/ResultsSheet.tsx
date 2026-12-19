@@ -102,6 +102,8 @@ interface ResultsSheetView {
   onFocusResult: ResultsPanelsProps['onFocusResult']
   /** Flies the map to a destination not yet forecast. */
   onFocusPending: ResultsPanelsProps['onFocusPending']
+  /** Rings the marker of the chart line under the pointer (record 0434). */
+  onHoverLine: ResultsPanelsProps['onHoverLine']
 }
 
 /**

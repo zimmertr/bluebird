@@ -98,6 +98,7 @@ const REMOVALS = { removed: new Map(), removeResult: NOOP, restoreRemoved: NOOP,
 const onRemovePending = () => {}
 const onFocusResult = () => {}
 const onFocusPending = () => {}
+const onHoverLine = () => {}
 
 function props(
   over: {
@@ -119,6 +120,7 @@ function props(
       onRemovePending,
       onFocusResult,
       onFocusPending,
+      onHoverLine,
     },
     showResults: true,
     isDesktop: over.isDesktop ?? true,
@@ -184,6 +186,7 @@ describe('ResultsSheet', () => {
     expect(got.onRemovePending).toBe(onRemovePending)
     expect(got.onFocusResult).toBe(onFocusResult)
     expect(got.onFocusPending).toBe(onFocusPending)
+    expect(got.onHoverLine).toBe(onHoverLine)
     expect(got.removeResult).toBe(REMOVALS.removeResult)
   })
 

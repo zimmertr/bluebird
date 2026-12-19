@@ -165,6 +165,7 @@ describe('useResultsView', () => {
     expect(result.current.onRemovePending).toBe(first.onRemovePending)
     expect(result.current.onFocusResult).toBe(first.onFocusResult)
     expect(result.current.onFocusPending).toBe(first.onFocusPending)
+    expect(result.current.onHoverLine).toBe(first.onHoverLine)
   })
 
   // Whatever named it, a pending row leaves as a removal, the ranked row's ×
