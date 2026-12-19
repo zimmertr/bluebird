@@ -3514,23 +3514,30 @@ describe('the sticky Name column', () => {
   // Side by side the cards share their rows, so a part that runs long on one
   // card moves nothing out of line with its neighbours (TJ, 2026-12-18).
   it('stands each part of a Summary card in a row every card shares', () => {
-    const { picks, pick, head, labels, ranked, strip, weather } = STYLES.SUMMARY
+    const { picks, pick, head, ranked, strip, weather } = STYLES.SUMMARY
     // The bars' row takes what the others leave, so a card fills the results.
-    expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_auto_minmax(4.5rem,1fr)_auto]')
+    expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_minmax(4.5rem,1fr)_auto]')
     expect(words(pick)).toEqual(expect.arrayContaining(['@4xl:row-span-full', '@4xl:grid-rows-subgrid']))
-    const parts = [head, labels, ranked, strip, weather]
-    expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4, 5])
+    const parts = [head, ranked, strip, weather]
+    expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4])
   })
 
-  // The label stands on the cards' recessed ground, in the ink and under a
-  // pointer in the accent. Measured 2026-12-18: 9.22 and 5.22 in dark, 12.5
-  // and 4.71 in light, where 20% of the amber would take the last to 4.32.
-  it("reads a Summary card's warning label above AA, at rest and under the pointer", () => {
+  // The name, a link, stands on the header's colour, amber or red, and each
+  // label on the cards' ground over it, in the ink and under a pointer in the
+  // accent. The name is what holds the colours back. Measured 2026-12-18 on
+  // the amber: 5.23 in dark and 4.70 in light, where 20% would read 4.33. On
+  // the red: 6.4 and 4.61.
+  it("reads a Summary card's name and warning labels above AA on its header's colour", () => {
     const { warning } = MENU_TRIGGER
     for (const token of [dark, light]) {
       const ground = over(token('page'), alphaOf(STYLES.SUMMARY.well, 'bg'), token('panel'))
-      const fill = over(token('warn'), alphaOf(warning, 'bg'), ground)
-      for (const ink of ['ink', 'accent-ink']) expect(ratio(token(ink), fill), ink).toBeGreaterThanOrEqual(4.5)
+      expect(words(STYLES.SUMMARY.grave)).toContain('bg-danger-band')
+      for (const band of [over(token('warn'), alphaOf(STYLES.SUMMARY.warning, 'bg'), ground), token('danger-band')]) {
+        expect(ratio(token('accent-ink'), band)).toBeGreaterThanOrEqual(4.5)
+        expect(ratio(token('ink-soft'), band)).toBeGreaterThanOrEqual(3)
+        const fill = over(token('page'), alphaOf(warning, 'bg'), band)
+        for (const ink of ['ink', 'accent-ink']) expect(ratio(token(ink), fill), ink).toBeGreaterThanOrEqual(4.5)
+      }
     }
     // One 20px line, which is what it takes from the bars under it.
     expect(words(warning)).toContain('h-5')

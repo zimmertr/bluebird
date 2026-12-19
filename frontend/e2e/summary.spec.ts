@@ -61,8 +61,7 @@ for (const { name, use } of [
             return {
               off: Math.max(middle(card.querySelector('button')!), middle(card.querySelector('[data-pick-when]')!)),
               out: Math.max(...parts.map((el) => el.getBoundingClientRect().right)) - box.right,
-              // Less the warnings, which a neighbour can lack.
-              tops: [...card.children].filter((part) => !part.matches('[data-pick-warnings]')).map((part) => Math.round(part.getBoundingClientRect().top)),
+              tops: [...card.children].map((part) => Math.round(part.getBoundingClientRect().top)),
               bars: card.querySelector('[data-pick-strip]')!.getBoundingClientRect().height,
             }
           }),

@@ -177,6 +177,8 @@ body {
   /* The fill of a button that takes something away, under `on-fill`. */
   --color-danger-fill: var(--ui-danger-fill);
   --color-danger-fill-hover: var(--ui-danger-fill-hover);
+  /* A Summary card's header over the gravest warnings. */
+  --color-danger-band: var(--ui-danger-band);
   --color-info: var(--ui-info);
   /* The tint a hovered row lifts by, a range thumb, and the dim under a
      modal. */
@@ -266,6 +268,7 @@ body {
   --ui-danger: var(--color-red-400);
   --ui-danger-fill: #b91c1c;
   --ui-danger-fill-hover: #991b1b;
+  --ui-danger-band: #471f2d;
   --ui-info: var(--color-sky-300);
   --ui-lift: var(--color-white);
   --ui-thumb: var(--color-white);
@@ -337,6 +340,7 @@ body {
   --ui-danger: #93000a;
   --ui-danger-fill: #b91c1c;
   --ui-danger-fill-hover: #93000a;
+  --ui-danger-band: #ead5da;
   --ui-info: #0b4a73;
   --ui-lift: #181c21;
   --ui-thumb: #181c21;

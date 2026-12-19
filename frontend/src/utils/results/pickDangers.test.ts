@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AvalancheProps } from '../avalanche'
 import type { PointSection } from '../pointReadout'
-import { dangerSections, warningWords } from './pickDangers'
+import { dangerSections, severityOf, warningWords } from './pickDangers'
 
 const KEY = '48.80000,-121.70000'
 const NOW = Date.UTC(2026, 11, 18, 20)
@@ -28,6 +28,16 @@ describe('dangerSections', () => {
     expect(dangerSections(KEY, NONE, NOW)).toEqual([])
     const elsewhere = new Map([['47.00000,-121.00000', { ...at, miles: 1, name: 'Bear Creek', section: section('fire') }]])
     expect(dangerSections(KEY, { ...NONE, fireWarnings: elsewhere }, NOW)).toEqual([])
+  })
+})
+
+describe('severityOf', () => {
+  const avalanche = (danger: PointSection['danger']): PointSection => ({ ...section('avalanche')(), danger })
+  it('is grave from High up, whatever stands beside it, and a warning for the rest', () => {
+    const fire = section('fire')()
+    expect(severityOf([])).toBeNull()
+    expect([[fire], [avalanche(3)], [fire, avalanche(3)]].map(severityOf)).toEqual(['warning', 'warning', 'warning'])
+    expect([[avalanche(4)], [avalanche(5)], [fire, avalanche(4)]].map(severityOf)).toEqual(['grave', 'grave', 'grave'])
   })
 })
 

@@ -34,6 +34,16 @@ export function dangerSections(key: string, checks: DangerChecks, nowMs: number)
     .sort((a, b) => MAP_TARGETS.indexOf(a.kind) - MAP_TARGETS.indexOf(b.kind))
 }
 
+/**
+ * How grave the worst of a card's warnings is, which its header is coloured
+ * by: High and Extreme avalanche danger, when travel in avalanche terrain is
+ * advised against, stand apart from everything else the app warns of.
+ */
+export function severityOf(warnings: readonly PointSection[]): 'grave' | 'warning' | null {
+  if (warnings.length === 0) return null
+  return warnings.some((s) => s.danger !== undefined && s.danger >= 4) ? 'grave' : 'warning'
+}
+
 /** A kind of danger in the fewest words that say it, so three fit a card. */
 const SHORT: Partial<Record<MapTarget, string>> = { fire: 'Wildfire', 'closure-area': 'Closure', avalanche: 'Avalanche' }
 

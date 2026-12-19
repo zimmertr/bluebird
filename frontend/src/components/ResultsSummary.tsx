@@ -12,7 +12,7 @@ import { geoKey } from '../utils/points'
 import { leavingPage, slidePage } from '../utils/results/pageSlide'
 import { barHeight, pickBars } from '../utils/results/pickBars'
 import { pickCount, summarize } from '../utils/results/resultsSummary'
-import { dangerSections } from '../utils/results/pickDangers'
+import { dangerSections, severityOf } from '../utils/results/pickDangers'
 import PickStrip from './PickStrip'
 import PickWarning from './PickWarning'
 import { IconClose, IconFold } from './icons'
@@ -170,6 +170,10 @@ function ResultsSummary({
   // One size across the cards, the step down where the longest would not fit.
   const numberSize = picks.some((p) => p.value.length > 8) ? SUMMARY.numberLong : SUMMARY.numberShort
   const keys = rowKeys(picks.map((p) => p.row))
+  const headTint = (of: (typeof warnings)[number]) => {
+    const severity = severityOf(of)
+    return severity === null ? '' : SUMMARY[severity]
+  }
   const name = (row: DestinationResult) => (
     <button type="button" onClick={() => onFocusResult(row)} className={SUMMARY.name}>
       {row.name}
@@ -207,28 +211,30 @@ function ResultsSummary({
           <ol ref={listRef} start={start + 1} className={`${SUMMARY.picks} ${paged ? SUMMARY.picksPaged : ''}`}>
             {picks.map(({ row, value, covers, when, weather }, i) => (
               <li key={keys[i]} data-key={placeKey(row)} className={SUMMARY.pick}>
-                <div className={SUMMARY.head}>
-                  <div className={SUMMARY.headName}>{name(row)}</div>
-                  <button
-                    type="button"
-                    data-remove-pick=""
-                    aria-label={`Remove ${row.name}`}
-                    onClick={() => {
-                      removedAt.current = i
-                      onRemove(row)
-                    }}
-                    className={`${ICON_DISMISS.button} ${SUMMARY.remove}`}
-                  >
-                    <IconClose size={ICON_DISMISS.glyph} />
-                  </button>
-                </div>
-                {warnings[i].length > 0 && (
-                  <div data-pick-warnings="" className={SUMMARY.labels}>
-                    {warnings[i].map((warning) => (
-                      <PickWarning key={warning.kind} name={row.name} warning={warning} alone={warnings[i].length === 1} sheet={phone} />
-                    ))}
+                <div className={`${SUMMARY.head} ${headTint(warnings[i])}`}>
+                  <div className={SUMMARY.title}>
+                    <div className={SUMMARY.titleName}>{name(row)}</div>
+                    <button
+                      type="button"
+                      data-remove-pick=""
+                      aria-label={`Remove ${row.name}`}
+                      onClick={() => {
+                        removedAt.current = i
+                        onRemove(row)
+                      }}
+                      className={`${ICON_DISMISS.button} ${SUMMARY.remove}`}
+                    >
+                      <IconClose size={ICON_DISMISS.glyph} />
+                    </button>
                   </div>
-                )}
+                  {warnings[i].length > 0 && (
+                    <div data-pick-warnings="" className={SUMMARY.labels}>
+                      {warnings[i].map((warning) => (
+                        <PickWarning key={warning.kind} name={row.name} warning={warning} alone={warnings[i].length === 1} sheet={phone} />
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <div className={SUMMARY.ranked}>
                   {value !== '' && (
                     <span className={`${SUMMARY.number} ${numberSize}`} style={badgeStyle(row, sortBy, byScore, over !== 'window')}>

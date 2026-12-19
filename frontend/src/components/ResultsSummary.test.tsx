@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 import ResultsSummary from './ResultsSummary'
 import { render } from '../testSupport/render'
 import { resultRow, series } from '../testSupport/fixtures'
-import { SR_ONLY } from '../styles'
+import { SR_ONLY, SUMMARY } from '../styles'
 import { HOUR_MS } from '../utils/forecastWindow'
 import { geoKey } from '../utils/points'
 import { scoreRows } from '../utils/score/windowScore'
@@ -116,7 +116,10 @@ describe('ResultsSummary', () => {
         render(<ResultsSummary {...props({ fireWarnings })} />)
         const [goat, other] = screen.getAllByRole('listitem')
         expect(goat.querySelector('[data-pick-warnings]')).toBeNull()
-        expect(other.children[1].contains(label(/^Wildfire 3\.2 mi NW$/))).toBe(true)
+        expect(other.children[0].contains(label(/^Wildfire 3\.2 mi NW$/))).toBe(true)
+        // Its header takes the warning's colour, and its neighbour's none.
+        expect(other.children[0].className).toContain(SUMMARY.warning)
+        expect(goat.children[0].className.trim()).toBe(SUMMARY.head)
         expect(other.querySelector('p')?.querySelector('button')).toBeNull()
       })
 
