@@ -282,10 +282,12 @@ export const STYLES = [
     // An icon button is one of two roles, framed or dismiss (PR 1048, task 9;
     // record 0369), where the × alone had been drawn in eleven looks. A button
     // around a close, plus or chevron glyph names one of them in its class
-    // list. The table row's ×, shown on hover only, is the named exception.
+    // list. The table row's ×, shown on hover only, is one named exception, and
+    // a map card's fold the other: its button is the whole heading row, and
+    // `CARD_SECTION.press` draws the framed mark at the row's end.
     name: 'icon-button-role',
     files: [...SOURCES, 'src/tour/*.tsx'],
-    ignores: [...TESTS, 'src/components/ResultsTableRow.tsx'],
+    ignores: [...TESTS, 'src/components/ResultsTableRow.tsx', 'src/components/Card.tsx'],
     ban: [
       {
         selector:
@@ -453,13 +455,14 @@ export const STYLES = [
     // chip that raises the Controls sheet is a MenuButton chip too. The one
     // exception is the count half of the Analyze split (record 0377): half of
     // one control under one outline rather than a shape of its own, wearing
-    // the trigger's states inside the split's clip. A section's heading in a desk's controls card (record
-    // 0305) is no trigger at all: it opens its own section in place, where a
-    // trigger opens a card or a sheet over the page, and `aria-expanded` is
-    // how a disclosure says which state it is in.
+    // the trigger's states inside the split's clip. A section's heading in a
+    // card, the controls' or a map card's (`CardSection`), is no trigger at
+    // all: it opens its own section in place, where a trigger opens a card or
+    // a sheet over the page, and `aria-expanded` is how a disclosure says
+    // which state it is in.
     name: 'style-menu-trigger',
     files: SOURCES,
-    ignores: [...TESTS, 'src/components/Menu.tsx', 'src/components/BrowseList.tsx', MESSAGES.split, 'src/components/PanelSection.tsx'],
+    ignores: [...TESTS, 'src/components/Menu.tsx', 'src/components/BrowseList.tsx', MESSAGES.split, 'src/components/Card.tsx'],
     probe: 'src/components/ResultsBar.tsx',
     ban: [
       {
@@ -1088,9 +1091,9 @@ export const STYLES = [
     ],
   },
   {
-    // The design system stops at the Tailwind class, and four channels put
-    // pixels on the screen without one: MapLibre paint, canvas drawing, popup
-    // HTML and Recharts props. The hue ban in eslint.config.js cannot see a
+    // The design system stops at the Tailwind class, and three channels put
+    // pixels on the screen without one: MapLibre paint, canvas drawing and
+    // Recharts props. The hue ban in eslint.config.js cannot see a
     // hex literal, which is how `#3b82f6` (blue-500, which would fail that ban
     // as `bg-blue-500`) sat in the map's paint for a year (#365). A colour is
     // written in one of the owners above and composed everywhere else.

@@ -90,25 +90,23 @@ _SHARED_CSP: tuple[tuple[str, str], ...] = (
     # The one page that does carry one is /docs, which earns its own policy
     # below.
     ("script-src", "'self'"),
-    # style-src is the one loosened directive, and only for the ATTRIBUTE case:
-    # map popups are built as HTML strings with inline style attributes and
-    # handed to MapLibre's setHTML (frontend/src/utils/popup/popupChrome.ts and the
-    # popup builders beside it), because a string passed to setHTML is not a
-    # class list Tailwind's scanner ever sees. Inline style attributes are
-    # exactly what style-src blocks without this, so a strict value renders
-    # every map popup unstyled. The app's policy narrows it with the split
-    # directives below; this stays as the fallback for an engine that does not
-    # know them, which would otherwise break the popups on exactly the older
-    # browsers a CSP protects most. The script side stays strict, which is
+    # style-src is the one loosened directive, and only for the ATTRIBUTE case.
+    # It was set for the map's popups while they were HTML strings carrying
+    # style attributes. They are React since #1067, which sets a style through
+    # script, where this directive does not reach, so they no longer need it.
+    # Whether MapLibre or another library still writes a style attribute has
+    # not been measured, so the allowance stays until it is. The app's policy
+    # narrows it with the split directives below; this is the fallback for an
+    # engine that does not know them. The script side stays strict, which is
     # where the XSS boundary sits.
     ("style-src", "'self' 'unsafe-inline'"),
 )
 
 # What the app's pages narrow style-src to, on every engine that knows the
-# split: inline style ATTRIBUTES, which the popups need, and no inline <style>
+# split: inline style ATTRIBUTES, as above, and no inline <style>
 # ELEMENT, which nothing in the app or its bundle writes. The difference is
 # reach. MapLibre positions a popup with a transform, which makes the card the
-# containing block for anything inside it, so an attribute in popup markup is
+# containing block for anything inside it, so an attribute in a popup is
 # confined to the card, where an element written there would restyle the whole
 # page (#621). Stylesheets still load from this origin. Not shared with /docs:
 # Swagger UI is a third-party bundle, and that page writes no markup from a

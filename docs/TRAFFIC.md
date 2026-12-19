@@ -476,13 +476,13 @@ Five points in it are measurements rather than habits.
   `data:` URL, so a strict `connect-src` blanks the layer. `blob:` in the
   worker directives is MapLibre's own worker, which it builds from a Blob.
 - **`'unsafe-inline'` in `style-src` covers inline style attributes, not a
-  `<style>` block.** Map popups are built as HTML strings and handed to
-  MapLibre's `setHTML`, because a string passed to `setHTML` is not a class
-  list Tailwind's scanner ever sees. Those inline attributes are exactly what
-  `style-src` blocks otherwise, and a strict value renders every popup
-  unstyled. `style-src-attr` would carry it alone, but an engine that does not
-  know that directive falls back to `style-src`, which would break the popups
-  on the older browsers a CSP protects most. The script side stays strict,
+  `<style>` block.** It was set for the map's popups while they were HTML
+  strings carrying `style` attributes. They are React since #1067, and React
+  sets a style through script, which this directive does not govern, so the
+  popups no longer need it. Whether MapLibre or another library still writes a
+  `style` attribute has not been measured, so the allowance stays until it is.
+  `style-src-attr` would carry it alone, but an engine that does not know that
+  directive falls back to `style-src`. The script side stays strict,
   which is where the XSS boundary sits: the built pages carry no inline
   `<script>` at all, checked on the build output.
 - **`style-src-elem` and `style-src-attr` narrow that on every engine that
@@ -491,8 +491,8 @@ Five points in it are measurements rather than habits.
   the app or its bundle writes a `<style>` element, which the browser suite
   confirms: every test there fails on anything the served policy refused. The
   difference is reach. MapLibre positions a popup with a CSS transform, which
-  makes the card the containing block for anything inside it, so an attribute
-  in popup markup stays inside the card, where an element would restyle the
+  makes the card the containing block for anything inside it, so a style
+  attribute in a popup stays inside the card, where an element would restyle the
   whole page. `style-src` stays as it was, as the fallback for an engine that
   does not know the split.
 - **`/docs` is the one path with its own policy**, and it is narrower
