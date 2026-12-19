@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on 2026-12-18, after a **Current** report opened without five of its metrics and **Reset all** brought them back
-- Issues and PRs: PR_LINK
+- Issues and PRs: PR [#1122](https://github.com/zimmertr/bluebird/pull/1122)
 - Cited in code as: record 0478
 - Guide: [`frontend/src/hooks/CLAUDE.md`](../../frontend/src/hooks/CLAUDE.md), `useTableView.ts`; [`frontend/src/utils/CLAUDE.md`](../../frontend/src/utils/CLAUDE.md), `tableColumns.ts`; [`docs/USAGE.md`](../USAGE.md)
 
