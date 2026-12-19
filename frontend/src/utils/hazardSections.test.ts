@@ -77,9 +77,10 @@ describe('wildfireSectionAt', () => {
   })
 
   // A fire within reach is a reason to stay away, inside it or beside it.
-  it('is a warning, inside the perimeter and beside it', () => {
-    expect(wildfireSectionAt(fires(), INSIDE)!.warning).toBe(true)
-    expect(wildfireSectionAt(fires(), south(3))!.warning).toBe(true)
+  it('is a warning that stands open, inside the perimeter and beside it', () => {
+    for (const point of [INSIDE, south(3)]) {
+      expect(wildfireSectionAt(fires(), point)).toMatchObject({ warning: true, opens: true })
+    }
   })
 
   // Inside the perimeter the point is on the fire, so no Distance row.
@@ -172,8 +173,8 @@ describe('hotspotSectionAt', () => {
     expect(section.source).toBe('NASA FIRMS')
   })
 
-  it('is a warning', () => {
-    expect(hotspotSectionAt(detections(), south(3), NOW)!.warning).toBe(true)
+  it('is a warning that stands open', () => {
+    expect(hotspotSectionAt(detections(), south(3), NOW)).toMatchObject({ warning: true, opens: true })
   })
 
   it("puts the distance first and the detection's own lines after it", () => {
@@ -281,9 +282,11 @@ describe('closureSectionAt', () => {
     expect(trail.layer).toBe('Trail closure')
   })
 
-  it('is a warning, an area the point is in and a trail beside it', () => {
-    expect(closureSectionAt(areas(), 'area', ON)!.warning).toBe(true)
-    expect(closureSectionAt(trails(), 'trail', south(0.5))!.warning).toBe(true)
+  it('is a warning that folds, an area the point is in and a trail beside it', () => {
+    for (const section of [closureSectionAt(areas(), 'area', ON)!, closureSectionAt(trails(), 'trail', south(0.5))!]) {
+      expect(section.warning).toBe(true)
+      expect(section.opens).toBeUndefined()
+    }
   })
 
   // An area reaches only the point standing inside it.

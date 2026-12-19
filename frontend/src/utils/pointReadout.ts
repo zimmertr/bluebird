@@ -74,15 +74,19 @@ export interface PointSection {
   /**
    * Whether the section is a warning: a wildfire or a hotspot within reach,
    * or a closure the point is in or beside (`hazardSections.ts`). Its heading
-   * stands on the amber band with the warning mark, and it opens on a ranked
-   * card, where every other layer folds (TJ, 2026-11-03). Smoke, the radar
-   * and the snow describe the weather rather than a reason to stay away, so
-   * they are not.
+   * stands on the amber band with the warning mark (TJ, 2026-11-03). Smoke,
+   * the radar and the snow describe the weather rather than a reason to stay
+   * away, so they are not.
    */
   warning?: boolean
   /** A mark of the section's own before the layer's word, in place of a warning's ⚠️: the avalanche danger's badge. */
   mark?: string
-  /** Whether it stands open on a card even once an analysis exists, where every other layer folds: avalanche danger from Considerable up. */
+  /**
+   * Whether it stands open on a card even once an analysis exists, where
+   * every other layer folds: a danger to life, which matters more than the
+   * score under it (record 0473). A wildfire, a hotspot, and avalanche danger
+   * from Considerable up; a closure says where not to go, and folds.
+   */
   opens?: boolean
   /** Where it comes from: `NEXRAD radar`. */
   source: string
