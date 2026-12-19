@@ -21,7 +21,22 @@ Each pane opened and closed on its own edge: the chart came down from the bar, t
 
 ## Evidence
 
-EVIDENCE
+Measured 2026-12-18 on the preview of PR #1114 in headless Chromium at 1440x950, which draws the map in software, so the times are longer than a Mac's and only their difference counts.
+
+Read in every frame over 18 destinations, commit be9a5cee: in all twelve switches the view pressed stood against the bar from the first frame. The four between views of one height moved nothing and left the map's canvas alone. The other eight slid 157px, one way. The results coming down to Chart showed up to 157px of their own surface under its legend, and no other switch showed any.
+
+From the press to the first frame drawn, with 154 rows, one to three presses of each, before (commit 22cd7819) and after:
+
+| Switch | Before | After |
+|---|---|---|
+| Table and Chart, either way | 176 to 187 ms | 91 to 98 ms |
+| Split to Summary | 133 and 136 ms | 35 and 36 ms |
+| Summary to Split | 187 ms | 104 ms |
+| Table and Split, either way | 143 to 157 ms | 141 to 149 ms |
+| Table to Summary | 119 and 129 ms | 123 and 136 ms |
+| Summary to Table | 186 to 206 ms | 177 to 200 ms |
+
+The first three rows are the switches between views of one height, which no longer hold and resize the map. The others still do, where the slide starts and ends.
 
 ## Alternatives rejected
 
