@@ -4,7 +4,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import ResultsTable from './ResultsTable'
 import { displayedColumns, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, AVALANCHE_COL, CLOSURE_COL, withModelColumn } from '../utils/tableColumns'
 import { fireLoadingFrame } from '../utils/fireProximity'
-import { RATING_WINDOW_NOTE } from '../utils/avalanche'
+import { RATING_MISSED_NOTE, RATING_WINDOW_NOTE } from '../utils/avalanche'
 import { avalancheZone, resultRow, series } from '../testSupport/fixtures'
 import { geoKey } from '../utils/points'
 import { render } from '../testSupport/render'
@@ -385,6 +385,22 @@ describe('a place with no recorded elevation', () => {
     expect(screen.queryByText(RATING_WINDOW_NOTE)).toBeNull()
     rerender(table(true, COLUMNS))
     expect(screen.queryByText(RATING_WINDOW_NOTE)).toBeNull()
+  })
+
+  // Zones end at different times, so one window can outlast one and miss another.
+  it('tells a rating the window outlasts from one it misses, each with its own line', () => {
+    const at = (i: number) => geoKey(ROWS[i].latitude, ROWS[i].longitude)
+    const missed = { level: null, zone: avalancheZone(), outsideWindow: true } as const
+    const outlasted = { level: 3, zone: avalancheZone(), outsideWindow: true } as const
+    const table = (avalancheRatings: Props['avalancheRatings']) => (
+      <ResultsTable {...props({ columns: [...COLUMNS, AVALANCHE_COL], avalancheRatings })} />
+    )
+    const notes = () => [...document.querySelectorAll('tfoot div')].map((d) => d.textContent)
+    const { rerender } = render(table(new Map([[at(0), missed]])))
+    expect(notes()).toEqual([RATING_MISSED_NOTE])
+    expect(screen.getByRole('link', { name: '§' }).getAttribute('href')).toBe(`#${screen.getByText(RATING_MISSED_NOTE).id}`)
+    rerender(table(new Map<string, typeof missed | typeof outlasted>([[at(0), missed], [at(1), outlasted]])))
+    expect(notes()).toEqual([RATING_WINDOW_NOTE, RATING_MISSED_NOTE])
   })
 
   it('prints both notes, each on its own line, beside a model that ends early', () => {

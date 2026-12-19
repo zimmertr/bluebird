@@ -323,7 +323,7 @@ describe('the Avalanche danger cell', () => {
 
   it('reads N/A, marked and linked, where the window misses the rating in effect', () => {
     only({ avalancheRating: { level: null, zone: avalancheZone(), outsideWindow: true } })
-    expect(cell().textContent).toBe('N/A‡')
+    expect(cell().textContent).toBe('N/A§')
     expect(screen.getByRole('link', { name: /^N\/A\. Open the avalanche forecast/ })).toBeTruthy()
   })
 

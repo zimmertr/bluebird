@@ -25,7 +25,7 @@ import {
   type FireWarning,
 } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
-import { avalancheCellText, dangerSwatch, forecastLinkLabel, RATING_WINDOW_MARK } from '../utils/avalanche'
+import { avalancheCellText, dangerSwatch, forecastLinkLabel, RATING_MISSED_MARK, RATING_WINDOW_MARK } from '../utils/avalanche'
 import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import type { ChartBox } from '../hooks/useChartBox'
 import { destinationUrl } from '../utils/destinationUrl'
@@ -133,14 +133,15 @@ function ChartToggle({
 const FireFrame = createContext<string | null>(null)
 
 /**
- * The ids of the table's three footnotes, so a mark on a cell can be a link to
+ * The ids of the table's four footnotes, so a mark on a cell can be a link to
  * the line that explains it. The table provides them; a row drawn with no
  * table around it (the tests) has none, and its marks are plain text.
  */
 export interface NoteTargets {
   model: string
   terrain: string
-  avalanche: string
+  ratingWindow: string
+  ratingMissed: string
 }
 export const NoteTargetsContext = createContext<NoteTargets | null>(null)
 
@@ -424,7 +425,11 @@ function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
         marked ? (
           <>
             {body}
-            <FootnoteMark glyph={RATING_WINDOW_MARK} target="avalanche" />
+            {level === null ? (
+              <FootnoteMark glyph={RATING_MISSED_MARK} target="ratingMissed" />
+            ) : (
+              <FootnoteMark glyph={RATING_WINDOW_MARK} target="ratingWindow" />
+            )}
           </>
         ) : (
           body

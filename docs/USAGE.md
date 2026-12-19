@@ -305,8 +305,8 @@ forecast:
   scale's colour and its name. `No rating` means the center has no rating out,
   and `No coverage` means no center covers the place. A rating lasts about a day, so one
   that ends before your window does carries a `‡`, and a window that misses it
-  altogether reads `N/A‡`. A line under the table explains the mark, and the card
-  gives the time a rating ends. The column
+  altogether reads `N/A§`. A line under the table explains each mark, and the
+  card gives the time a rating ends. The column
   goes when you switch the layer off, and the CSV never carries it.
 
 The ⚠️ stands beside a rating from Considerable up, in the table and on a card.

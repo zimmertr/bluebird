@@ -1251,9 +1251,8 @@ carries one number a zone, and so does this one.
 **A rating ends.** Most hold for about a day. Past the end the center gives, the
 map, the cards and the table all show the zone as unrated, until the server has
 the next forecast. A row in the table is rated only where the rating covers some
-of your forecast window, so a trip a week out reads `N/A‡`, and a rating that
-ends inside the window carries the same mark, which a line under the table
-explains.
+of your forecast window, so a trip a week out reads `N/A§`, and a rating that
+ends inside the window carries a `‡`. A line under the table explains each.
 
 **No rating is not Low.** Centers stop rating out of season, and some publish
 information with no rating at all. Those zones are grey on the map and say
