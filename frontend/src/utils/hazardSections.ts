@@ -37,6 +37,7 @@ import { SWATCH_EDGE } from '../styles'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import {
   AVALANCHE_LABEL,
+  type AvalancheProps,
   type AvalancheZones,
   DANGER_NAMES,
   type DangerLevel,
@@ -271,7 +272,11 @@ function dangerMark(level: DangerLevel): string {
  */
 export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: number): PointSection | null {
   const props = zoneAt(zones, at.lat, at.lng)?.properties
-  if (!props) return null
+  return props ? avalancheSection(props, nowMs) : null
+}
+
+/** That section for a zone already found, as the table's check holds one for each row. */
+export function avalancheSection(props: AvalancheProps, nowMs: number): PointSection {
   const level = levelAt(props, nowMs)
   const until = level === null ? null : updatedAt(props.valid_until)
   const issued = updatedAt(props.valid_from)

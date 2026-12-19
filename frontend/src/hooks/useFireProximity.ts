@@ -5,6 +5,7 @@ import {
   nearestFire,
   uncoveredKeys,
 } from '../utils/fireProximity'
+import { wildfireSectionAt } from '../utils/hazardSections'
 import { geoKey } from '../utils/points'
 import { type ProximityCheck, type ProximityLookup, useProximityCheck } from './useProximityCheck'
 
@@ -50,7 +51,8 @@ const FIRE_LOOKUP: ProximityLookup<FireWarning> = {
       if (uncovered.has(geoKey(r.latitude, r.longitude))) continue
       const near = nearestFire(r.latitude, r.longitude, fires)
       if (near && near.miles <= FIRE_WARN_MILES) {
-        warnings.set(geoKey(r.latitude, r.longitude), near)
+        const at = { lat: r.latitude, lng: r.longitude, zoom: 0 }
+        warnings.set(geoKey(r.latitude, r.longitude), { ...near, section: () => wildfireSectionAt(fires, at) })
       }
     }
     return { warnings, uncovered }

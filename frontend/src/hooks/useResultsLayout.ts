@@ -40,6 +40,8 @@ const DEFAULT_TABLE_HEIGHT = DEFAULT_PANEL_HEIGHT
 // so a press between them moves nothing, and the chart's own with room for
 // its legend at its tallest, so it is never drawn shorter than in Both.
 export const ALONE_HEIGHT_PX = DEFAULT_PANEL_HEIGHT + CHART_LEGEND_MAX_PX
+/** What a desk's Summary opens at: the room Both's pair and divider open in, which five cards need (record 0474). */
+export const SUMMARY_HEIGHT_PX = DEFAULT_CHART_HEIGHT + DOCKED_GRIP_PX + DEFAULT_TABLE_HEIGHT
 // The least room a desk's results stand in from the tutorial's Results card
 // through Pinned hours (#850): two resting panels' height. The chart takes
 // it less its legend, so four panels in 1 over 3 stand well over their 72px
@@ -561,7 +563,9 @@ export function useResultsLayout({
   const setChartOwnHeight = (px: number) => (chartAlone ? setChartAlonePx(px + legendPx) : setChartHeight(px))
   const tableAlone = panes === 'table'
   const tableWantPx = tableAlone
-    ? (summaryAlone ? summaryAlonePx : tableAlonePx) ?? (isDesktop ? ALONE_HEIGHT_PX : DEFAULT_TABLE_HEIGHT)
+    ? summaryAlone
+      ? summaryAlonePx ?? SUMMARY_HEIGHT_PX
+      : tableAlonePx ?? (isDesktop ? ALONE_HEIGHT_PX : DEFAULT_TABLE_HEIGHT)
     : tableHeight ?? openPx.table
   const setTableOwnHeight = summaryAlone ? setSummaryAlonePx : tableAlone ? setTableAlonePx : setTableHeight
   // The pair's heights at first load: what a double press on either grip in

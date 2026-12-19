@@ -36,7 +36,7 @@ for (const { name, use } of [
       await expect(summary.getByRole('listitem')).toHaveCount(5)
       // A phone's sheet rises for it, as it does for Chart.
       const summaryPx = await standing()
-      if (use.isMobile) expect(summaryPx).toBeGreaterThan(table + 100)
+      expect(summaryPx).toBeGreaterThan(use.isMobile ? table + 100 : table)
       // Nothing in it is wider than the box it scrolls in.
       expect(await summary.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 
@@ -44,7 +44,7 @@ for (const { name, use } of [
       const top = async (button: string) => Math.round((await page.getByRole('button', { name: button }).boundingBox())!.y)
       expect(await top('Show summary only')).toBe(await top('Download CSV'))
 
-      const first = summary.getByRole('listitem').first().getByRole('button')
+      const first = summary.getByRole('listitem').first().getByRole('button').first()
       const peak = (await first.textContent())!
       await first.click()
       await expect(page.locator('.maplibregl-popup:not([data-popup-leaving])')).toContainText(peak)

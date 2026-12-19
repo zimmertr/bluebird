@@ -7,6 +7,7 @@ import type { FeatureCollection, Feature, Geometry, MultiPolygon, Position } fro
 import { geoKey, setKey } from './points'
 import type { BBox, WildfireProps } from './wildfires'
 import { clamp } from './numbers'
+import type { PointSection } from './pointReadout'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 
 export const FIRE_WARN_MILES = 10
@@ -20,6 +21,8 @@ export interface FireWarning {
   // comes, and a link is asking to be shown the fire.
   latitude: number
   longitude: number
+  /** The fire as a card's section says it, read from the perimeters the check fetched, for a card drawn with no map (#956). */
+  section?: () => PointSection | null
 }
 
 /**

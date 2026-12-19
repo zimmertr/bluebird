@@ -41,6 +41,7 @@ import type { DestinationResult, SortBy } from '../types'
 import { NOUN, SCORE_NOUN } from '../metrics'
 import { SCORE_LOSS_COLOR, SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
 import { BEST_WINDOW, bestWindowLabel } from './score/bestWindow'
+import { SUMMARY } from '../styles'
 import { stripDays } from './score/scoreStrip'
 import { SCORE_PARTS } from './score/windowScore'
 import { type BasemapPoi, FEET_PER_METER, placeToPoi, poiToPlace } from './basemapPoi'
@@ -146,6 +147,13 @@ export interface CardView {
   compact?: boolean
   /** Each grid column's width a reader dragged (TJ 2026-10-30). */
   widths?: Readonly<Record<string, number>>
+  /**
+   * Set for a card in the results' Summary (#956), which says the score, the
+   * best window, the hours and the weather over its sections: the score's
+   * section is the bar and what each factor cost, with no info button, and the
+   * grid takes no drag.
+   */
+  pick?: boolean
 }
 
 // Five decimals, about a metre, the precision a spot's title shows. A spot is
@@ -378,15 +386,18 @@ function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardVie
   const end = s.row.best_end_ms
   const when = start != null && end != null ? escapeHtml(bestWindowLabel(start, end)) : null
   const badge = scoreBadge(score, colorOnScale(score, SCORE_SCALE), scoreBadgeInk(score))
+  const head = view.pick
+    ? ''
+    : scoreHead(badge, BEST_WINDOW, when) +
+      hourStrip(stripDays(s.row, times).map((day) => day.map((h) => ({ ...h, color: colorOnScale(h.score, SCORE_SCALE) }))))
   return cardSection({
     key: SCORE_SECTION,
     layer: SCORE_NOUN,
     summary: String(score),
-    info: { attr: SCORE_INFO_ATTR, label: SCORE_INFO_LABEL },
+    info: view.pick ? null : { attr: SCORE_INFO_ATTR, label: SCORE_INFO_LABEL },
     open: sectionOpen(SCORE_SECTION, view.folds, view.analyzedAtMs != null),
     body:
-      scoreHead(badge, BEST_WINDOW, when) +
-      hourStrip(stripDays(s.row, times).map((day) => day.map((h) => ({ ...h, color: colorOnScale(h.score, SCORE_SCALE) })))) +
+      head +
       scoreBreakdown(
         score,
         colorOnScale(score, SCORE_SCALE),
@@ -412,7 +423,10 @@ function rankedGrid(row: DestinationResult, view: CardView): string {
       pointSample: view.pointSample,
     }),
   )
-  return grid.rows.length ? metricGrid(grid, { compact: view.compact, widths: view.widths }) : ''
+  if (!grid.rows.length) return ''
+  // A pick's column can be narrower than the grid, which then scrolls in it.
+  if (view.pick) return `<div class="${SUMMARY.grid}">${metricGrid(grid, { compact: true, fixed: true })}</div>`
+  return metricGrid(grid, { compact: view.compact, widths: view.widths })
 }
 
 /**
@@ -505,6 +519,24 @@ function layerSection(section: PointSection, view: CardView): string {
   })
 }
 
+/** A card's sections, top to bottom: the layers' in the map's rank, the score's, the forecast's. */
+function stack(view: CardView, score: string | null, forecast: string | null): string[] {
+  return [...(view.sections ?? []).map((section) => layerSection(section, view)), score, forecast].filter(
+    (part): part is string => part !== null,
+  )
+}
+
+/**
+ * The sections of a card in the results' Summary (#956): the ones a marker's
+ * card stacks, from the same builders, so the two cannot come to say a place
+ * differently. `CardView.pick` says what it leaves out.
+ */
+export function pickSectionsHtml(row: DestinationResult, shown: CardView): string {
+  const s = { kind: 'ranked', row, rank: '' } as const
+  const view = { ...shown, pick: true }
+  return cardSections(stack(view, scoreSection(s, view), forecastSection(s, view)))
+}
+
 /**
  * The card for a subject as the map sees it now. A spot's title is the pair,
  * and its link-out glyph opens CalTopo there (`Open in CalTopo`, TJ
@@ -529,9 +561,7 @@ export function destinationPopupHtml(s: CardSubject, view: CardView = {}): strin
   // The score stands over the forecast it was made from (record 0359), under
   // whatever the layers say about the point.
   const score = s.kind === 'ranked' ? scoreSection(s, view) : null
-  const sections = [...(view.sections ?? []).map((section) => layerSection(section, view)), score, forecast].filter(
-    (part): part is string => part !== null,
-  )
+  const sections = stack(view, score, forecast)
   // When the report was analyzed closes a ranked card, under both its
   // sections, so a folded one does not take it along (record 0366).
   const analyzed = s.kind === 'ranked' && sections.length > 0 ? updatedAt(view.analyzedAtMs) : null

@@ -14,6 +14,7 @@
 import type { Feature, FeatureCollection } from 'geojson'
 import { type ClosureProps, closureName, closureUrl } from './closures'
 import { type FireProximityStatus, WARNING_MARK, featureCenter, pointInRing, polygonsOf } from './fireProximity'
+import type { PointSection } from './pointReadout'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 
 /** The closure a destination stands inside, as the table and the popup need it. */
@@ -26,6 +27,8 @@ export interface ClosureWarning {
   // for the same reason: a place to show the closure, not a distance to it.
   latitude: number
   longitude: number
+  /** The order as a card's section says it (`FireWarning.section`). */
+  section?: () => PointSection | null
 }
 
 /**

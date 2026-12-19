@@ -51,6 +51,8 @@ export interface SummaryInputs {
   byScore: boolean
   over: RankedOver
   nowMs: number
+  /** The first row picked, as the reader pages through them. The sentences are about every row whichever are shown. */
+  start?: number
 }
 
 // Where a forecast reads as good or poor for everyone: the score's green
@@ -381,7 +383,7 @@ function scoreNotes(rows: readonly Scored[], readings: readonly Reading[], times
 }
 
 /** The report's summary, or null when no row is on screen. */
-export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs }: SummaryInputs): ResultsSummary | null {
+export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs, start = 0 }: SummaryInputs): ResultsSummary | null {
   if (rows.length === 0) return null
   const scored = rows.filter(isScored)
   const readings = scored.map((r) => read(r, times))
@@ -389,7 +391,7 @@ export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs 
   const value = (r: DestinationResult) =>
     byScore ? (r.score == null ? '' : String(r.score)) : metricValue(r, sortBy)
 
-  const picks = rows.slice(0, PICK_COUNT).map((row) => {
+  const picks = rows.slice(start, start + PICK_COUNT).map((row) => {
     const at = scored.indexOf(row as Scored)
     return {
       row,

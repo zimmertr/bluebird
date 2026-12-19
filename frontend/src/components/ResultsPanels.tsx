@@ -454,6 +454,13 @@ export default function ResultsPanels({
                           byScore={byScore}
                           over={over}
                           emptyReason={emptyReason}
+                          fireWarnings={fire.warnings}
+                          closureWarnings={closure.warnings}
+                          avalancheRatings={avalanche.ratings}
+                          columns={tableColumns}
+                          modelId={modelId}
+                          modelFallbackLabel={analysisModelLabel}
+                          onRemove={removeResult}
                           onFocusResult={onFocusResult}
                         />
                       </Suspense>

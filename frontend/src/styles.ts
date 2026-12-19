@@ -3363,9 +3363,10 @@ export const RESULTS_PANE = {
  * box.
  */
 export const SUMMARY = {
-  pane: `${TYPE_READ} px-4 py-4 @4xl:px-5`,
+  /** At least as tall as the box it scrolls in, so the cards' ground runs to its foot. */
+  pane: `${TYPE_READ} flex min-h-full flex-col`,
   /** The paragraph: the size of the app's title and none of its weight, across the whole width. */
-  lead: 'text-lg leading-normal text-pretty text-ink-strong',
+  lead: 'p-4 text-lg leading-normal text-pretty text-ink-strong',
   /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).
@@ -3373,11 +3374,24 @@ export const SUMMARY = {
   name: `${LINK_ACTION} ${FOCUS_RING} cursor-pointer text-left font-semibold group-data-hot:underline`,
   /** A name in the paragraph, for the mark above. */
   place: 'group',
-  picks: 'mt-4 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col',
+  /**
+   * The cards' ground, ruled off and recessed under the paragraph as the
+   * chart's legend is under the chart. The arrows stand either side of the
+   * cards, and under them where the cards stack.
+   */
+  well: 'flex flex-1 flex-wrap content-start border-t border-frame bg-page/50 @4xl:flex-nowrap @4xl:content-stretch',
+  picks: 'order-1 w-full min-w-0 @4xl:order-2 @4xl:grid @4xl:w-auto @4xl:flex-1 @4xl:auto-cols-fr @4xl:grid-flow-col',
+  /** With arrows beside them, the first and last cards are ruled off from those too. */
+  picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
-    'group min-w-0 border-t border-rule py-3.5 text-sm text-ink last:pb-0 ' +
-    '@4xl:border-l @4xl:border-t-0 @4xl:px-3.5 @4xl:py-0 @4xl:first:border-l-0 @4xl:first:pl-0 @4xl:last:pr-0',
+    'group min-w-0 border-t border-rule px-4 pt-3.5 text-sm text-ink first:border-t-0 ' +
+    '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0',
+  /** An arrow's place, which holds at a desk while the cards scroll. */
+  previous: 'order-2 m-3 @4xl:sticky @4xl:top-3.5 @4xl:order-1 @4xl:m-2 @4xl:self-start',
+  next: 'order-3 m-3 ml-auto @4xl:sticky @4xl:top-3.5 @4xl:m-2 @4xl:self-start',
   head: 'flex items-center gap-2.5',
+  /** Takes a destination out of the report, in the card's corner. */
+  remove: 'ml-auto self-start',
   /** What ranks the report: the score in its colour, or the metric on its own tint, laid inline. */
   badge: `inline-flex h-6.5 min-w-9 flex-shrink-0 items-center justify-center whitespace-nowrap px-1.5 ${RADIUS.control} ${FIGURES} font-bold`,
   when: TEXT.caption,
@@ -3386,7 +3400,11 @@ export const SUMMARY = {
   stripDay: 'flex min-w-0 basis-0 gap-px',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
   weather: 'mt-2 text-pretty',
-  notes: `mt-4 grid gap-1 border-t border-rule pt-3 ${TEXT.caption}`,
+  /** The marker card's sections under that (`pickSectionsHtml`). */
+  card: 'mt-3',
+  /** The forecast's grid, which scrolls sideways where the column is narrower than its numbers. */
+  grid: 'overflow-x-auto',
+  notes: `grid gap-1 border-t border-rule px-4 py-3 ${TEXT.caption}`,
   empty: `px-4 py-3 text-center ${TEXT.helper}`,
 } as const
 

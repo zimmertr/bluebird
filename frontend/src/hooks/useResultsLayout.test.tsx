@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { ALONE_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
+import { ALONE_HEIGHT_PX, SUMMARY_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
 import { readViewPrefs } from '../utils/viewPrefs'
 import {
   RESULTS_BAR_PX,
@@ -853,7 +853,7 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsMode).toBe('summary')
     expect(result.current.chartShowing).toBe(false)
     const summary = result.current.tablePanelPx
-    expect(summary).toBe(table - 40)
+    expect(summary).toBe(SUMMARY_HEIGHT_PX)
     drag(-30)
     act(() => result.current.chooseResultsMode('table'))
     expect(result.current.tablePanelPx).toBe(table)

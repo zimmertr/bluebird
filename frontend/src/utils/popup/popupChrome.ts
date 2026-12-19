@@ -868,7 +868,16 @@ export function widestName(shown: string, every: readonly string[]): string {
  */
 export function metricGrid(
   grid: PopupGrid,
-  { compact = false, widths = {} }: { compact?: boolean; widths?: Readonly<Record<string, number>> } = {},
+  {
+    compact = false,
+    widths = {},
+    fixed = false,
+  }: {
+    compact?: boolean
+    widths?: Readonly<Record<string, number>>
+    /** Whether its heads take no drag, where no map arms them (`gridHeads.ts`). */
+    fixed?: boolean
+  } = {},
 ): string {
   const band = gridBand(compact ? GRID_COMPACT_INSET_PX : GRID_INSET_PX)
   const labelLoose = gridLabel(compact ? GRID_COMPACT_LABEL_GAP_PX : GRID_LABEL_GAP_PX)
@@ -897,7 +906,7 @@ export function metricGrid(
   const hasTotal = grid.columns[grid.columns.length - 1] === AGGREGATE.total
   const lead = Math.max(1, grid.columns.length - (hasTotal ? 1 : 0))
   const head = grid.columns.length
-    ? `<tr><td style="${GRID_HEAD_RULE}"></td>${grid.columns.map((c) => gridHead(c, headStyle, widths[c])).join('')}</tr>`
+    ? `<tr><td style="${GRID_HEAD_RULE}"></td>${grid.columns.map((c) => gridHead(c, headStyle, widths[c], fixed)).join('')}</tr>`
     : ''
   // A hairline under every line but the last, which the card's edge closes.
   const rows = grid.rows.map((r, i) => {
@@ -1032,7 +1041,8 @@ const GRID_HEAD_RULE = `border-bottom:1px solid ${RULE_COLOR}`
  */
 export const GRID_AGG_ATTR = 'data-agg'
 export const GRID_EDGE_ATTR = 'data-agg-edge'
-const gridHead = (c: string, style: string, width: number | undefined) => {
+const gridHead = (c: string, style: string, width: number | undefined, fixed: boolean) => {
+  if (fixed) return `<th scope="col" style="${style}">${c}</th>`
   const carried = c !== AGGREGATE.total ? ';cursor:grab' : ''
   const sized = width ? `;width:${width}px;min-width:${width}px` : ''
   // The divider is drawn, a 1px line in the card's rule that takes the accent

@@ -89,13 +89,17 @@
   --popup-warn-band: color-mix(in srgb, var(--ui-warn) 30%, var(--popup-band));
 }
 
+/* A card's sections stand on a marker's card and in a pick of the results'
+   Summary (`data-card-sections`, #956), so the rules for what is inside them
+   name both. */
+
 /* A ranked family's grid cell carries the table's ink for both themes
    (`PopupTint` in utils/popup/popupRows.ts) and takes the one the root is in, so
    the card's markup names no theme and an open card follows a switch. */
-.maplibregl-popup [data-tint] {
+:is(.maplibregl-popup, [data-card-sections]) [data-tint] {
   --popup-tint: var(--tint-dark);
 }
-:root[data-theme="light"] .maplibregl-popup [data-tint] {
+:root[data-theme="light"] :is(.maplibregl-popup, [data-card-sections]) [data-tint] {
   --popup-tint: var(--tint-light);
 }
 
@@ -107,32 +111,32 @@
    in the same grey and takes the accent on hover and focus, by setting the
    value its own inline colour reads. Rules here because an inline style
    cannot answer a hover. */
-.maplibregl-popup [data-popup-link] {
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-link] {
   text-decoration: none;
   text-underline-offset: 2px;
 }
-.maplibregl-popup [data-popup-link]:focus-visible {
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-link]:focus-visible {
   text-decoration: underline;
 }
-.maplibregl-popup [data-popup-glyph]:focus-visible {
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-glyph]:focus-visible {
   --popup-glyph: var(--popup-glyph-hover);
 }
 @media (hover: hover) {
-  .maplibregl-popup [data-popup-link]:hover {
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-link]:hover {
     text-decoration: underline;
   }
-  .maplibregl-popup [data-popup-glyph]:hover {
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-glyph]:hover {
     --popup-glyph: var(--popup-glyph-hover);
   }
   /* The tint a section's heading takes under a pointer would take the name
      after its colon to 3.2:1 in dark, so it steps to the ink, as the controls
      card's summary does (record 0420). */
-  .maplibregl-popup [data-section-head]:has([data-card-fold]:hover) {
+  :is(.maplibregl-popup, [data-card-sections]) [data-section-head]:has([data-card-fold]:hover) {
     --ui-ink-soft: var(--ui-ink);
   }
 }
 @media (hover: none) {
-  .maplibregl-popup [data-popup-link] {
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-link] {
     text-decoration: underline;
     text-decoration-color: var(--popup-label);
   }
@@ -486,7 +490,7 @@
 /* A grid row lights under the pointer as a results row does (`TABLE.row`'s
    raised step at 30%), behind every cell but a ranked one, whose tint is its
    colour (TJ 2026-10-30). */
-.maplibregl-popup tr:hover > :not([data-tint]) {
+:is(.maplibregl-popup, [data-card-sections]) tr:hover > :not([data-tint]) {
   background: color-mix(in srgb, var(--ui-raised) 30%, transparent);
 }
 

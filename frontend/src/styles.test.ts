@@ -2536,12 +2536,12 @@ describe('the results table rank cell', () => {
   // cannot answer a hover, and its link-out glyph rests in the same grey and
   // takes the accent on hover and focus.
   it('gives the popup\'s links and glyph the table\'s hover, focus and touch rules', () => {
-    expect(mapCss).toMatch(/\.maplibregl-popup \[data-popup-link\] \{\s*text-decoration: none;/)
-    expect(mapCss).toMatch(/\.maplibregl-popup \[data-popup-link\]:focus-visible \{\s*text-decoration: underline;/)
-    expect(mapCss).toMatch(/@media \(hover: hover\) \{\s*\.maplibregl-popup \[data-popup-link\]:hover \{\s*text-decoration: underline;/)
-    expect(mapCss).toMatch(/@media \(hover: none\) \{\s*\.maplibregl-popup \[data-popup-link\] \{\s*text-decoration: underline;\s*text-decoration-color: var\(--popup-label\);/)
-    expect(mapCss).toMatch(/\.maplibregl-popup \[data-popup-glyph\]:focus-visible \{\s*--popup-glyph: var\(--popup-glyph-hover\);/)
-    expect(mapCss).toMatch(/\.maplibregl-popup \[data-popup-glyph\]:hover \{\s*--popup-glyph: var\(--popup-glyph-hover\);/)
+    expect(mapCss).toMatch(/:is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-popup-link\] \{\s*text-decoration: none;/)
+    expect(mapCss).toMatch(/:is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-popup-link\]:focus-visible \{\s*text-decoration: underline;/)
+    expect(mapCss).toMatch(/@media \(hover: hover\) \{\s*:is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-popup-link\]:hover \{\s*text-decoration: underline;/)
+    expect(mapCss).toMatch(/@media \(hover: none\) \{\s*:is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-popup-link\] \{\s*text-decoration: underline;\s*text-decoration-color: var\(--popup-label\);/)
+    expect(mapCss).toMatch(/:is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-popup-glyph\]:focus-visible \{\s*--popup-glyph: var\(--popup-glyph-hover\);/)
+    expect(mapCss).toMatch(/:is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-popup-glyph\]:hover \{\s*--popup-glyph: var\(--popup-glyph-hover\);/)
   })
 
   // The tutorial's spotlight lit a section with a scroll shade lying across
@@ -3013,7 +3013,7 @@ describe('the phone chrome\'s hit areas', () => {
   // no control: it takes the results table's row tint under the pointer so a
   // row reads straight across (TJ 2026-10-30, record 0257).
   it('lights no edge or fill under the pointer in map.css, and lights every map glyph in the accent', () => {
-    const SOLID = ['.map-terrain[aria-pressed="true"]:hover', '.maplibregl-popup tr:hover > :not([data-tint])']
+    const SOLID = ['.map-terrain[aria-pressed="true"]:hover', ':is(.maplibregl-popup, [data-card-sections]) tr:hover > :not([data-tint])']
     const rules = [...mapCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [
       selector.slice(selector.lastIndexOf('*/') + 1).replace(/^\/?\s*/, '').trim(),
       body,
@@ -4624,7 +4624,7 @@ describe('the popup card', () => {
         theme === 'dark' ? [5.56, 4.71, 5.05] : [8.34, 7.05, 8.05],
       )
     }
-    expect(mapCss).toMatch(/\.maplibregl-popup tr:hover > :not\(\[data-tint\]\) \{\s*background: color-mix\(in srgb, var\(--ui-raised\) 30%, transparent\);/)
+    expect(mapCss).toMatch(/:is\(\.maplibregl-popup, \[data-card-sections\]\) tr:hover > :not\(\[data-tint\]\) \{\s*background: color-mix\(in srgb, var\(--ui-raised\) 30%, transparent\);/)
     // The grey falls under AA on the ranked cell in dark, which is why a
     // ranked number with no scale colour keeps the ink (`metricGrid`).
     expect(both(LABEL_COLOR, GRID_RANKED_COLOR)).toEqual([3.94, 6.66])
@@ -4746,8 +4746,8 @@ describe('the popup card', () => {
     const band = paint(GRID_BAND_COLOR, 'light')
     const inks = Object.values(METRIC_SCALE).flatMap((scale) => scale.colors.map((tint, i) => contrast(scale.ink[i], mixOver(tint, band, 0.2))))
     expect(round2(Math.min(...inks))).toBe(4.61)
-    expect(mapCss).toMatch(/\.maplibregl-popup \[data-tint\] \{\s*--popup-tint: var\(--tint-dark\);/)
-    expect(mapCss).toMatch(/:root\[data-theme="light"\] \.maplibregl-popup \[data-tint\] \{\s*--popup-tint: var\(--tint-light\);/)
+    expect(mapCss).toMatch(/:is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-tint\] \{\s*--popup-tint: var\(--tint-dark\);/)
+    expect(mapCss).toMatch(/:root\[data-theme="light"\] :is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-tint\] \{\s*--popup-tint: var\(--tint-light\);/)
   })
 
   // The quiet lines, the header's edge and the grid's hairline, and the

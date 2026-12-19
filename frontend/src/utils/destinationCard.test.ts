@@ -17,6 +17,7 @@ import {
   destinationPopupHtml,
   sectionOpen,
   spotPlace,
+  pickSectionsHtml,
   placeSubject,
   subjectPlace,
   subjectPoint,
@@ -1382,3 +1383,23 @@ function factsText(html: string): string {
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
+
+// A card in the results' Summary (#956) is the marker card's sections, less
+// what the Summary says over them and what only a map can answer.
+describe('pickSectionsHtml', () => {
+  const scored = { ...row, score: 70, score_lost: { visibility: 0, wind: 30, temperature: 0, precipitation: 0, air: 0 } } as DestinationResult
+  const view: CardView = { analyzedAtMs: 0, columns: displayedColumns([], { pointSample: false }), modelFallbackLabel: 'NOAA GFS' }
+
+  it('stacks the score open over the folded forecast, with no header, no info button and no drag', () => {
+    const html = pickSectionsHtml(scored, view)
+    const text = markupText(html)
+    expect(text).toContain('Bluebird score')
+    expect(text).toContain('-30')
+    expect(text).toContain('Forecast: NOAA GFS')
+    expect(shownMarkup(html)).not.toContain('<table')
+    expect(html).not.toContain(escapeHtml(scored.name))
+    expect(html).not.toContain(SCORE_INFO_ATTR)
+    expect(html).not.toContain('data-agg-edge')
+    expect(destinationPopupHtml({ kind: 'ranked', row: scored, rank: 1 }, view)).toContain(SCORE_INFO_ATTR)
+  })
+})
