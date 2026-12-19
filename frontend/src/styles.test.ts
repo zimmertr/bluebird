@@ -695,11 +695,6 @@ describe('every component', () => {
     for (const use of uses) expect(use).toMatch(/\bborder-[trbl]\b/)
     // The menu's foot draws its own inside the design system now.
     expect(MENU.foot).toMatch(/\bborder-[trbl]\b/)
-    // So does the rule between two runs of a menu's options (#838), pulled
-    // out to the card's sides as far as the list stands in from them.
-    expect(MENU.divider).toMatch(/\bborder-t\b/)
-    expect(MENU.divider).toContain(SURFACE_DIVIDER)
-    expect(stepPx(MENU.divider, '-mx')).toBe(stepPx(MENU.list, 'px'))
   })
 
   // A sheet's body is its one scroller, so a menu's rows in a sheet stand at
@@ -1003,7 +998,7 @@ describe('the destinations field', () => {
     expect(words(STYLES.BROWSE_IN_PLACE.input)).toContain('focus:outline-none')
     expect(STYLES.BROWSE_IN_PLACE.input).not.toMatch(/outline-2/)
     // The rows are as tall as the rows of what is added over them.
-    for (const row of [STYLES.BROWSE_IN_PLACE.input, STYLES.BROWSE_IN_PLACE.region, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_PHONE_CHIP.chip]) {
+    for (const row of [STYLES.BROWSE_IN_PLACE.input, STYLES.BROWSE_IN_PLACE.band, STYLES.BROWSE_IN_PLACE.country, STYLES.BROWSE_IN_PLACE.state, STYLES.BROWSE_IN_PLACE.row, STYLES.DESTINATION_PHONE_CHIP.chip]) {
       expect(words(row)).toContain('min-h-9')
     }
   })
@@ -2199,7 +2194,7 @@ describe('every role', () => {
     // `MAP_EDGE.publish` because Tailwind cannot compile an interpolated class
     // and MapLibre's credit line has no call site. Components take `TEXT.micro`.
     MICRO_SIZE: 'binds the ramp step to the custom property map.css reads',
-    // The phone's reading sizes handed back, which `MENU_BROWSE.region`
+    // The phone's reading sizes handed back, which `BOTTOM_SHEET.done`
     // composes; this file holds it to `index.css`'s phone block.
     TYPE_READ: 'holds the reading sizes to the stylesheet that sets them',
     // The three depths a surface may stand at (#687). Every surface composes
@@ -4107,7 +4102,7 @@ describe('the phone reading step', () => {
     expect(BOTTOM_SHEET.done).toContain(TYPE_READ)
     expect(CONTROLS_SHEET.head).toBe(BOTTOM_SHEET.head)
     // Pressed things in the Controls tabs grow with the words beside them.
-    for (const role of [KIND_PILL.pill, DESTINATION_PHONE_CHIP.chip, SLIDER.well, MENU_BROWSE.region]) {
+    for (const role of [KIND_PILL.pill, DESTINATION_PHONE_CHIP.chip, SLIDER.well, MENU_BROWSE.country]) {
       expect(role).not.toContain(TYPE_DESK)
       expect(role).not.toContain(TYPE_READ)
     }
@@ -5823,16 +5818,16 @@ describe('the light theme', () => {
   })
 })
 
-// The menu a reader searches and browses (#848, record 0281): the Coordinate
-// list field's. Every ink is measured on the card it stands on, in both
-// themes, and the sizes are read off the roles.
+// The menu a reader searches and browses (#848, record 0281): the ready-made
+// lists'. Every ink is measured on the ground it stands on, in both themes,
+// and the sizes are read off the roles.
 describe('the browsing menu', () => {
   const onCard = (ink: string) => [ratio(dark(ink), dark('menu')), ratio(light(ink), light('menu'))]
 
   it('reads every word on the card past AA, in both themes', () => {
     const read = [
-      MENU_BROWSE.heading,
-      MENU_BROWSE.region,
+      MENU_BROWSE.country,
+      MENU_BROWSE.state,
       MENU_BROWSE.tick,
       MENU_BROWSE.count,
       MENU_BROWSE.description,
@@ -5841,6 +5836,57 @@ describe('the browsing menu', () => {
     for (const recipe of read) {
       for (const measured of onCard(token(recipe, 'text'))) expect(measured, recipe).toBeGreaterThanOrEqual(4.5)
     }
+  })
+
+  // The raised band under the name, the count and the fold mark, at rest and
+  // under the pointer. The soft ink of the rows' counts would read 3.94:1.
+  it('reads a band past AA at rest and lit, where the rows\' soft ink would not', () => {
+    expect(token(MENU_BROWSE.band, 'bg')).toBe('raised')
+    expect(token(STYLES.BROWSE_IN_PLACE.band, 'bg')).toBe('raised')
+    expect(token(MENU_BROWSE.bandPress, 'hover:bg')).toBe('raised-hover')
+    for (const recipe of [MENU_BROWSE.bandName, MENU_BROWSE.bandCount, MENU_BROWSE.bandFold]) {
+      const ink = token(recipe, 'text')
+      for (const ground of ['raised', 'raised-hover']) {
+        expect(ratio(dark(ink), dark(ground)), `${recipe} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+        expect(ratio(light(ink), light(ground)), `${recipe} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+    const count = token(MENU_BROWSE.bandCount, 'text')
+    expect([ratio(dark(count), dark('raised')), ratio(light(count), light('raised'))]).toEqual([6.97, 10.31])
+    expect(ratio(dark(token(MENU_BROWSE.count, 'text')), dark('raised'))).toBeLessThan(4.5)
+  })
+
+  // Four levels told apart by weight at one size (#1069, record 0472): the
+  // panel's heading inside a section, bold, then semibold, then plain, which
+  // is a list's own.
+  it('steps the weight down from a continent to a list, at one size', () => {
+    const weight = (recipe: string) => recipe.match(/(?:^|\s)(font-(?:semibold|bold))(?:\s|$)/)?.[1]
+    expect(MENU_BROWSE.bandName).toBe(TEXT.part)
+    for (const level of [MENU_BROWSE.bandName, MENU_BROWSE.country, MENU_BROWSE.state]) {
+      expect(sizes(level)).toEqual(sizes(MENU_BROWSE.tick))
+    }
+    expect([MENU_BROWSE.bandName, MENU_BROWSE.country, MENU_BROWSE.state, MENU_BROWSE.tick].map(weight)).toEqual([
+      'font-bold',
+      'font-semibold',
+      undefined,
+      undefined,
+    ])
+    for (const level of ['country', 'state'] as const) {
+      expect(weight(STYLES.BROWSE_IN_PLACE[level])).toBe(weight(MENU_BROWSE[level]))
+    }
+  })
+
+  // The band runs to the card's sides, as far out as the list stands in, and
+  // sticks flush to its top. A row the keyboard reaches stops clear of it: 32px
+  // on touch. On a phone it sticks under the search row, as tall as that row.
+  it('sticks a band across the list\'s top and scrolls rows clear of it', () => {
+    expect(stepPx(MENU_BROWSE.band, '-mx')).toBe(stepPx(MENU.list, 'px'))
+    expect(MENU_BROWSE.band).toMatch(/\bsticky top-0\b/)
+    expect(MENU_BROWSE.band).toContain(`w-[calc(100%+${(2 * stepPx(MENU.list, 'px')) / 16}rem)]`)
+    expect(MENU_BROWSE.list).toBe(`${MENU.list} pt-0 scroll-pt-8`)
+    const inPlace = STYLES.BROWSE_IN_PLACE
+    expect(stepPx(inPlace.band, 'top')).toBe(stepPx(inPlace.input, 'min-h'))
+    expect(stepPx(inPlace.band, 'scroll-mt')).toBe(stepPx(inPlace.input, 'min-h'))
   })
 
   // A glyph owes 3:1 (1.4.11), at rest and lit.
@@ -5863,10 +5909,12 @@ describe('the browsing menu', () => {
   // A count stands inside a row that is pressed, so it keeps the 12px floor
   // (record 0131).
   it('sets nothing a press lands on under the control size', () => {
-    for (const recipe of [MENU_BROWSE.region, MENU_BROWSE.tick, MENU_BROWSE.count]) {
+    for (const recipe of [MENU_BROWSE.country, MENU_BROWSE.state, MENU_BROWSE.tick, MENU_BROWSE.count, MENU_BROWSE.bandCount]) {
       expect(sizes(recipe), recipe).toEqual(sizes(TEXT.control))
     }
     expect(MENU_BROWSE.count).toMatch(/\btabular-nums\b/)
+    // A country's semibold stops at its name.
+    expect(MENU_BROWSE.count).toMatch(/\bfont-normal\b/)
   })
 
   // The sentence under a row's name is one role in every menu (record 0283):
@@ -5916,11 +5964,6 @@ describe('the browsing menu', () => {
     expect(MENU_BROWSE.mark).toMatch(/(^|\s)touch:min-w-8(\s|$)/)
     expect(MENU_BROWSE.mark).toMatch(/(^|\s)self-stretch(\s|$)/)
     expect(MENU_BROWSE.row.startsWith(`${TAP.row} `)).toBe(true)
-  })
-
-  it('heads the starred rows and a search\'s matches with the menu\'s own heading', () => {
-    expect(MENU_BROWSE.heading.startsWith(`${MENU.heading} `)).toBe(true)
-    expect(MENU_BROWSE.region).toMatch(/\bfont-semibold\b/)
   })
 })
 

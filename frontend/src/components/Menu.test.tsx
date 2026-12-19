@@ -4,7 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import Menu, { MenuBrowse, MenuButton, MenuSelect } from './Menu'
 import { usePopover } from '../hooks/usePopover'
 import { placeAt, render, type Box } from '../testSupport/render'
-import { ACCENT, MENU, MENU_CHEVRON, MENU_TRIGGER, SURFACE_CHIP_CARD } from '../styles'
+import { ACCENT, MENU, MENU_BROWSE, MENU_CHEVRON, MENU_TRIGGER, SURFACE_CHIP_CARD } from '../styles'
 import { CHIP_MENU_GAP_PX } from '../utils/results/resultsSheet'
 
 // The one menu every desk control opens (#714; record 0201): `usePopover`
@@ -599,7 +599,7 @@ describe('MenuBrowse', () => {
     expect(button().className).toBe(MENU_TRIGGER.tile)
     await user.click(button())
     expect(document.activeElement).toBe(search())
-    expect(screen.getByRole('group', { name: 'Search by list' }).className).toBe(MENU.list)
+    expect(screen.getByRole('group', { name: 'Search by list' }).className).toBe(MENU_BROWSE.list)
   })
 
   // A tick adds a list and leaves the card open for the next, as the phone's
