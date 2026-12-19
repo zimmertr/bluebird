@@ -48,4 +48,4 @@ Fifty destinations, each card pinned beside the rest, from `frontend/e2e/perf/ma
 - A redraw keeps the elements that did not change, so the reader keeps their place in a scrolled card and the button they are on. After **Add** is pressed, the keyboard stays on that button, which now reads **Remove**.
 - A name from OpenStreetMap or a federal feed is text and nothing else, since React escapes it.
 - The rules that held the strings to the design are gone: `value-inline-style`, `style-popup-card`, `style-popup-glyph` and `markup-glyph-hidden`.
-- The content policy's allowance for inline `style` attributes was made for the strings. The cards no longer need it. It stays until someone measures whether a library still does (`docs/TRAFFIC.md`).
+- The app's pages refuse a style written as markup (`style-src 'self'`), which the strings had needed. The maintainer approved it on 2026-12-18. `/docs` keeps the allowance, being Swagger's own bundle (`docs/TRAFFIC.md`).
