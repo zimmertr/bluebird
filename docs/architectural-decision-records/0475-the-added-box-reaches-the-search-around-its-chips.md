@@ -3,7 +3,7 @@
 - Status: Accepted; amends [0451](0451-area-draws-and-a-phones-list-opens-a-page.md) (the press that reached the search went with the empty box)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), 2026-12-18: "should we preserve the search box activation since we basically teach the user they can get there this way?", choosing a desk only
-- Issues and PRs: PR_LINK
+- Issues and PRs: PR #1116
 - Cited in code as: record 0475
 - Guide: [`components/`](../../frontend/src/components/CLAUDE.md) guide: `DestinationsSection.tsx`; [`docs/STYLES.md`](../STYLES.md), Roles; [`docs/USAGE.md`](../USAGE.md), Destinations
 
