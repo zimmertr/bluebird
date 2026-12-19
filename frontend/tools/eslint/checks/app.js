@@ -1018,14 +1018,15 @@ export const APP = [
     // just read back; the ref and the effect are one mechanism, so they are
     // checked together. The ranking is `rankedBy`, null while the Bluebird
     // score ranks, since `sortBy` then still holds the last metric picked
-    // (TJ, 2026-12-11).
+    // (TJ, 2026-12-11). The fourth fetches the file's writer with the first
+    // row there is to download (#1117).
     name: 'table-view-hook',
     files: ['src/hooks/useTableView.ts'],
     ban: [
       { selector: 'CallExpression[callee.name="buildResultsCsv"]', message: 'Build the file through reportCsv, not buildResultsCsv.' },
     ],
     require: [
-      { selector: EFFECT, count: 3, message: 'useTableView.ts runs its three effects through useEffect.' },
+      { selector: EFFECT, count: 4, message: 'useTableView.ts runs its four effects through useEffect.' },
       {
         selector:
           `${EFFECT}:has(> ArrayExpression[elements.length=1][elements.0.name="rankedBy"])` +
