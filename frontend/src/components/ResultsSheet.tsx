@@ -222,7 +222,7 @@ export default function ResultsSheet({
           style={isDesktop && layout.roomHoldPx !== null ? { height: `${layout.roomHoldPx}px` } : undefined}
           className={
             isDesktop
-              ? 'relative flex flex-shrink-0 flex-col bg-panel' +
+              ? 'flex flex-shrink-0 flex-col bg-panel' +
                 // A press's view is whole from the first frame, and the
                 // results slide to its height (record 0465). Worn for the
                 // slide alone: a grip's drag must not chase the pointer.

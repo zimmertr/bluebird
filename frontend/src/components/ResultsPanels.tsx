@@ -235,8 +235,8 @@ export default function ResultsPanels({
   const tableShown = !collapsed && panes !== 'chart'
   const chartPane = usePaneMotion(chartShown, chartPanelPx, panesMove)
   const tablePane = usePaneMotion(tableShown, tableBodyPx, panesMove)
-  // A press changes the panes at once, under the view it fades out (record
-  // 0479): the frames slide for the chevron and for a report's own chart.
+  // A press changes the panes at once (record 0479): the frames slide for the
+  // chevron and for a report's own chart.
   const paneMotion = panesMove && !panesStill ? MOTION.pane : ''
   useScrollShadows(tableScrollRef, tablePane.mounted)
   useScrollShadows(summaryScrollRef, `${tablePane.mounted} ${summaryShown}`)

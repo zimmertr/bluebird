@@ -28,9 +28,8 @@ import {
   sheetTopRelease,
 } from '../utils/results/resultsSheet'
 import { type ResultsMode, writeViewPrefs } from '../utils/viewPrefs'
-import { fadeView, leavingView } from '../utils/results/viewFade'
 import { prefersReducedMotion } from '../utils/motion'
-import { CHART_LEGEND_MAX_PX, PAGE_MS } from '../styles'
+import { CHART_LEGEND_MAX_PX, ROOM_MS } from '../styles'
 
 // Opening heights for the two docked panels, and where a double-click on a
 // resizer puts them back. A drag is easy to overshoot and there was no way
@@ -59,7 +58,7 @@ export const TALL_RESULTS_PX = 2 * DEFAULT_PANEL_HEIGHT
 // end of their slide letting go (`onSlid`), which never comes for a slide
 // another press cut short. Three times the slide, which starts a frame or more
 // after the press.
-export const ROOM_HOLD_MS = 3 * PAGE_MS
+export const ROOM_HOLD_MS = 3 * ROOM_MS
 
 // Live viewport height, so the chart/table panel heights can be re-clamped when
 // the window resizes or a phone rotates — otherwise a stale height could let the
@@ -268,12 +267,11 @@ export function useResultsLayout({
     /** The results' height less the room under way, while a press slides them. */
     chromePx: number | null
   } | null>(null)
-  // Set by a desk's press, for the commit its mode lands in, which fades the
-  // view pressed in under the one it leaves (`leavingView`) and slides the
-  // results from the height they stood at when it came, both read off the
-  // element at the press, before anything moves.
+  // Set by a desk's press, for the commit its mode lands in, which slides the
+  // results from the height they stood at when it came, read off the element
+  // at the press, before anything moves, and the room the panes had in it.
   const slidRef = useRef(false)
-  const slideFromRef = useRef<{ px: number; chromePx: number; room: number; leaving: HTMLElement | null } | null>(null)
+  const slideFromRef = useRef<{ px: number; chromePx: number; room: number } | null>(null)
   // The view the last press asked for, until the commit it lands in.
   const [asked, setAsked] = useState<ResultsMode | null>(null)
   const slideFrom = useCallback((to: ResultsMode) => {
@@ -283,7 +281,7 @@ export function useResultsLayout({
     slideFromRef.current =
       px === null
         ? null
-        : { px, chromePx: shown.chromePx ?? px - shown.room, room: shown.room, leaving: leavingView(sheetRef.current) }
+        : { px, chromePx: shown.chromePx ?? px - shown.room, room: shown.room }
     slidRef.current = true
     setAsked(to)
   }, [])
@@ -707,12 +705,11 @@ export function useResultsLayout({
     setLegendMeasuredPx((prev) => (prev === legend ? prev : legend))
   })
 
-  // A press fades the view it leaves out over the one it brings (record
-  // 0479), and slides the results to that one's height where the two differ
-  // (record 0465). The height they stood at goes on the element and is laid
-  // out first, because a height that was `auto` has nothing to slide from.
-  // The slide's end lets go of it (`onSlid`). A mode that changed by itself,
-  // and the chevron, fade and slide nothing here.
+  // A press has its view in place at once (record 0479), and slides the
+  // results to that one's height where the two differ (record 0465). The
+  // height they stood at goes on the element and is laid out first, because a
+  // height that was `auto` has nothing to slide from. The slide's end lets go of it (`onSlid`). A mode that changed by itself,
+  // and the chevron, slide nothing here.
   useLayoutEffect(() => {
     const slid = slidRef.current
     slidRef.current = false
@@ -723,21 +720,17 @@ export function useResultsLayout({
       setSlide(null)
       return
     }
-    const drop = from.leaving && fadeView(el, from.leaving)
     // Two views of one height have nowhere to slide, and no end to wait for.
     const to = from.chromePx + (shownRef.current?.room ?? from.room)
     if (prefersReducedMotion() || Math.abs(to - from.px) < 0.5) {
       setSlide(null)
-      return () => drop?.()
+      return
     }
     el.style.setProperty('height', `${from.px}px`)
     el.getBoundingClientRect()
     setSlide({ chromePx: from.chromePx, room: from.room })
     const release = window.setTimeout(() => setSlide(null), ROOM_HOLD_MS)
-    return () => {
-      window.clearTimeout(release)
-      drop?.()
-    }
+    return () => window.clearTimeout(release)
   }, [resultsMode, isDesktop, resultsCollapsed])
 
   // And the second path: a resize that no render caused. On a phone that is a

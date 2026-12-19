@@ -3194,7 +3194,9 @@ export const PANEL_HEADER = {
  *
  * A menu or a card is small and near the hand that opened it, so it fades and
  * slides in 150ms. A panel, a sheet or a results pane moves an edge the whole
- * screen is laid out against, so it takes 300ms, the same in and out. Each
+ * screen is laid out against, so it takes 300ms, the same in and out. A
+ * results view pressed is there at once, so the slide to its height is shorter
+ * (`room`, record 0479). Each
  * recipe names the one property it moves, because a sheet or a pane whose
  * height a grip drags must not chase the finger.
  *
@@ -3220,8 +3222,8 @@ export const MOTION = {
   section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
   /** A results pane opening or closing on the collapse chevron, or when a report brings its chart (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
-  /** A desk's results sliding to the height of the view pressed (record 0465), in step with the one before fading out over it (record 0479). */
-  room: 'transition-[height] duration-200 ease-out motion-reduce:transition-none',
+  /** A desk's results sliding to the height of the view pressed (record 0465), which is in place at once (record 0479). */
+  room: 'transition-[height] duration-160 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
   progress: 'transition-all duration-300 ease-out motion-reduce:transition-none',
 } as const
@@ -3229,11 +3231,10 @@ export const MOTION = {
 /** The duration `MOTION.slide` and `MOTION.pane` share, in milliseconds. */
 export const PANEL_MS = 300
 
-/**
- * How long the results take to show something else: one view fading out over
- * the next with `MOTION.room` beside it (record 0479), and the Summary's cards
- * turning to the next five. Between a menu's 150ms and a pane's 300.
- */
+/** How long `MOTION.room` takes, in milliseconds. */
+export const ROOM_MS = 160
+
+/** How long the Summary's cards take to turn to the next five, over the whole row's width: between a menu's 150ms and a pane's 300. */
 export const PAGE_MS = 200
 
 /**
@@ -3381,8 +3382,7 @@ export const CARD_SECTION = {
 /**
  * A results pane at a desk, the chart or the table with its grip, as a frame
  * the collapse chevron slides shut and open (#714; record 0202), and a Table,
- * Chart, Split or Summary press opens or shuts at once under the view that is
- * fading out (`leaving`, record 0479). The frame is one grid row, `1fr`
+ * Chart, Split or Summary press opens or shuts at once (record 0479). The frame is one grid row, `1fr`
  * open and `0fr` shut, so it opens to whatever height its body has without
  * being told it, and a drag on a grip changes the body
  * under a row that stays `1fr`. The body is mounted at the press at the
@@ -3407,8 +3407,6 @@ export const RESULTS_PANE = {
   behind: '[content-visibility:hidden]',
   /** Summary, over the table and at its pane's size. */
   over: 'absolute inset-0 bg-panel',
-  /** A copy of the view just left, fading out over the one pressed (`utils/results/viewFade.ts`). */
-  leaving: `absolute inset-x-0 ${LAYER.base} flex flex-col overflow-hidden bg-panel`,
 } as const
 
 /**

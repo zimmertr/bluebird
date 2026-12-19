@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test'
 // A desk's controls are a card over the map (#825; record 0363), so opening
 // or closing them moves no edge: the map keeps the window's width and is
 // never resized. The collapse chevron opens and closes the results' panes over
-// the panel speed's 300ms (#714; record 0202), and a press on a view fades it
-// in over 200 (record 0479).
+// the panel speed's 300ms (#714; record 0202), and a press on a view shows
+// it at once and slides the results to its height (record 0479).
 // Measured on the live layout, frame by frame, since jsdom lays nothing out.
 
 const CARD_PX = 392
@@ -411,53 +411,55 @@ test('Chart and Table stand at one height, and Split comes back to its own', asy
 
 // One animation for every switch (TJ, 2026-12-18: "one, single, animation that
 // plays for each transition that is the same every time"; record 0479): the
-// view left fades out over the one pressed, which fills the results from the
-// bar down in every frame, and the results slide only where the two heights
-// differ. The route goes both ways between every two views.
-test('every switch between two views is the same fade, over a view already in place', async ({ page }) => {
+// view pressed fills the results from the bar down in every frame, and the
+// results slide, one way, only where the two heights differ. The route goes
+// both ways between every two views.
+test('every switch has its view in place at once and slides only to another height', async ({ page }) => {
   await analyzedAt(page, 'Show table only')
   const names = { table: 'Show table only', chart: 'Show chart only', split: 'Show split chart and table', summary: 'Show summary only' }
+  const tall = { table: false, chart: false, split: true, summary: true }
   const route = ['chart', 'table', 'summary', 'table', 'split', 'chart', 'summary', 'chart', 'split', 'summary', 'split', 'table'] as const
+  let from: keyof typeof names = 'table'
   for (const to of route) {
+    const press = `${from} to ${to}`
     const frames = await page.evaluate(
       (label) =>
-        new Promise<{ gap: number; foot: number; fades: number; opacity: number; height: number }[]>((resolve) => {
+        new Promise<{ gap: number; foot: number; height: number }[]>((resolve) => {
           const sheet = document.querySelector('[data-tour="results"]')!
-          const bar = sheet.firstElementChild!
-          document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
-          const t0 = performance.now()
-          const seen: { gap: number; foot: number; fades: number; opacity: number; height: number }[] = []
-          const tick = () => {
-            const fading = [...sheet.querySelectorAll(':scope > [data-leaving]')]
-            const panes = [...sheet.children].slice(1).filter((pane) => !fading.includes(pane))
+          const [bar, ...panes] = sheet.children
+          const seen: { gap: number; foot: number; height: number }[] = []
+          const read = () => {
             const boxes = panes.map((pane) => pane.getBoundingClientRect()).filter((box) => box.height > 0.5)
             const box = sheet.getBoundingClientRect()
             seen.push({
               gap: Math.min(...boxes.map((b) => b.top)) - bar.getBoundingClientRect().bottom,
               foot: box.bottom - Math.max(...boxes.map((b) => b.bottom)),
-              fades: fading.length,
-              opacity: fading.length > 0 ? Number(getComputedStyle(fading[0]).opacity) : 0,
               height: box.height,
             })
-            if (performance.now() - t0 < 900) requestAnimationFrame(tick)
+          }
+          read()
+          document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
+          const t0 = performance.now()
+          const tick = () => {
+            read()
+            if (performance.now() - t0 < 700) requestAnimationFrame(tick)
             else resolve(seen)
           }
           requestAnimationFrame(tick)
         }),
       names[to],
     )
-    const end = frames[frames.length - 1]
-    expect(frames[0].fades, to).toBe(1)
-    expect(end.fades, to).toBe(0)
-    const dir = Math.sign(end.height - frames[0].height)
+    const [start, end] = [frames[0].height, frames[frames.length - 1].height]
+    const dir = Number(tall[to]) - Number(tall[from])
+    if (dir === 0) for (const f of frames) expect(Math.abs(f.height - start), press).toBeLessThan(1)
+    else expect((end - start) * dir, press).toBeGreaterThan(100)
     frames.forEach((f, i) => {
-      expect(Math.abs(f.gap), to).toBeLessThan(1)
+      expect(Math.abs(f.gap), press).toBeLessThan(1)
       // Chart is drawn once, at its own height, so the results coming down to
       // it show their own surface under its legend until they arrive.
-      if (to !== 'chart') expect(f.foot, to).toBeLessThan(1)
-      if (i === 0) return
-      expect(f.opacity, to).toBeLessThanOrEqual(frames[i - 1].opacity)
-      expect((f.height - frames[i - 1].height) * dir, to).toBeGreaterThan(-1)
+      if (to !== 'chart') expect(f.foot, press).toBeLessThan(1)
+      if (i > 0 && dir !== 0) expect((f.height - frames[i - 1].height) * dir, press).toBeGreaterThan(-1)
     })
+    from = to
   }
 })

@@ -326,7 +326,7 @@ describe('the panes at a desk', () => {
     expect(frameOf(await screen.findByTestId('chart')).className).not.toContain(MOTION.pane)
   })
 
-  // A press shows its view whole under the one fading out (record 0479).
+  // A press shows its view whole, at once (record 0479).
   it('stands the panes still for a press', async () => {
     render(<ResultsPanels {...props({ panesMove: true, layout: { ...BOTH, panesStill: true } })} />)
     for (const id of ['chart', 'table']) {
