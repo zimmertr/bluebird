@@ -1,106 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// MapLibre's Popup needs a DOM. This one records where it opened, what it says
-// and its options, and fires `close` when removed, as MapLibre's does.
+// MapLibre's Popup is a stand-in with real elements (`testSupport/domPopup.ts`).
 // Hoisted, because `vi.mock` runs before the imports.
-type FakeBody = {
-  offsetHeight: number
-  scrollTop?: number
-  style: { maxHeight?: string }
-  classes: string[]
-  classList: { add: (c: string) => void }
-  // The card's remove button's click, the one listener a test here presses;
-  // the resize handle's pointer listeners, which this stub answers with the
-  // same object, are left unkept.
-  addEventListener: (type: string, fn: () => void) => void
-  press?: () => void
-}
-const { popups } = vi.hoisted(() => ({
-  popups: [] as {
-    at: unknown
-    html: string
-    options: unknown
-    removed: boolean
-    attrs: Record<string, string>
-    body: FakeBody
-    // The classes the library's content box was handed (POPUP_FACE).
-    face: string[]
-    // Each setHTML, with whether MapLibre would have moved focus for it.
-    sets: { html: string; focus: unknown }[]
-    // How many times the grid's heads were looked for, which is each arming.
-    gridArms: number
-  }[],
-}))
-vi.mock('maplibre-gl', () => ({
-  Popup: class {
-    state: (typeof popups)[number]
-    closers: (() => void)[] = []
-    options: Record<string, unknown>
-    constructor(options: Record<string, unknown>) {
-      const classes: string[] = []
-      const body: FakeBody = {
-        offsetHeight: BODY_H,
-        style: {},
-        classes,
-        classList: { add: (c) => classes.push(c) },
-        addEventListener: (type, fn) => {
-          if (type === 'click') body.press = fn
-        },
-      }
-      this.options = { ...options }
-      this.state = { at: null, html: '', options, removed: false, attrs: {}, body, face: [], sets: [], gridArms: 0 }
-      popups.push(this.state)
-    }
-    setLngLat(at: unknown) {
-      this.state.at = at
-      return this
-    }
-    // MapLibre's default is to move focus into the popup when content is set.
-    // New markup arrives uncapped and scrolled to the top, as a real body would.
-    setHTML(html: string) {
-      this.state.html = html
-      this.state.sets.push({ html, focus: this.options.focusAfterOpen ?? true })
-      const body = this.state.body
-      body.style = {}
-      body.classes.length = 0
-      body.scrollTop = 0
-      return this
-    }
-    addTo() {
-      return this
-    }
-    // The element MapLibre would own, at the size a full card measures; the
-    // fit reads it and the tutorial marks it (#536). Its body is what a cap
-    // shortens, and the card shrinks by what the body loses.
-    getElement() {
-      const body = this.state.body
-      const shown = body.style.maxHeight ? Math.min(BODY_H, parseFloat(body.style.maxHeight)) : BODY_H
-      return {
-        offsetWidth: CARD_W,
-        offsetHeight: CARD_H - BODY_H + shown,
-        setAttribute: (k: string, v: string) => (this.state.attrs[k] = v),
-        querySelector: (selector: string) =>
-          selector === '.maplibregl-popup-content'
-            ? { classList: { add: (...cs: string[]) => this.state.face.push(...cs) } }
-            : body,
-        // The grid's heads (`th[...]`, which `gridHeads.ts` arms), or the
-        // sections' chevrons, which a test here never presses.
-        querySelectorAll: (selector: string) => {
-          if (!selector.includes('data-card-fold')) this.state.gridArms++
-          return []
-        },
-      }
-    }
-    on(_type: string, fn: () => void) {
-      this.closers.push(fn)
-      return this
-    }
-    remove() {
-      this.state.removed = true
-      for (const fn of this.closers) fn()
-    }
-  },
-}))
+const { draws } = vi.hoisted(() => ({ draws: { count: 0 } }))
+vi.mock('maplibre-gl', async () => ({ Popup: (await import('../testSupport/domPopup')).DomPopup }))
+vi.mock('./cardRoot', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./cardRoot')>()
+  return {
+    ...real,
+    flushCards: (renders: () => void) => {
+      draws.count++
+      real.flushCards(renders)
+    },
+  }
+})
 
 import { makeArrowImage, mountResultsLayer, PENDING_MARKER_LAYER, RESULT_MARKER_LAYER } from './resultsLayer'
 import type { GroundReadings } from './groundReadings'
@@ -108,17 +21,19 @@ import type { PendingDestination } from '../utils/customList'
 import type { GroundState } from '../utils/popup/groundFact'
 import { POPUP_PAN_MS } from '../utils/popup/popupFit'
 import { createMapController, type MapInputs } from './controller'
+import { clearPopups, drawnCard, look, popups } from '../testSupport/domPopup'
 import { mountTestPopups } from '../testSupport/mapPopups'
 import { featureRow, pendingFC } from '../utils/mapFeatures'
-import { CARD_ACTION_ATTR, type CardView, destinationPopupHtml } from '../utils/destinationCard'
+import { type CardView, cardModel } from '../utils/destinationCard'
 import { pendingAsResult } from '../utils/customList'
 import { mountDestinationCards } from './destinationCards'
 import { createGridHeads } from './gridHeads'
-import { POPUP_TINT_ATTR } from '../utils/popup/popupChrome'
+import { POPUP_BODY_ATTR, POPUP_TINT_ATTR } from '../utils/popup/popupChrome'
 import { displayedColumns } from '../utils/tableColumns'
 import { resultsFeatureCollection } from '../utils/resultFeatures'
 import { geoKey } from '../utils/points'
 import { mapInputs, resultRow } from '../testSupport/fixtures'
+import { render } from '../testSupport/render'
 import { stubMap } from '../testSupport/stubMap'
 import { HOT_RING, LINKED_HALO_PAINT, MARKER_HALO, MARKER_HALO_PAINT, MARKER_LABEL_PAINT, MARKER_PAINT, PENDING_COLOR } from './mapStyles'
 import { POPUP_FACE } from '../styles'
@@ -135,15 +50,17 @@ const ADAMS = resultRow({ name: 'Mount Adams', latitude: 46.2, longitude: -121.5
 const RAINIER = resultRow({ name: 'Mount Rainier', latitude: 46.85, longitude: -121.76 })
 
 beforeEach(() => {
-  popups.length = 0
-  // The node project has no DOM. A canvas with no 2D context is what a browser
-  // without one hands back, and the arrow builder has to survive it.
-  vi.stubGlobal('document', {
-    createElement: () => ({ width: 0, height: 0, getContext: () => null }),
-  })
+  clearPopups()
+  draws.count = 0
+  look.width = () => CARD_W
+  look.body = (body) => (body.style.maxHeight ? Math.min(BODY_H, parseFloat(body.style.maxHeight)) : BODY_H)
+  look.height = (popup) => CARD_H - BODY_H + (popup.querySelector<HTMLElement>(`[${POPUP_BODY_ATTR}]`)?.offsetHeight ?? BODY_H)
+  // jsdom draws no canvas, and a canvas with no 2D context is what a browser
+  // without one hands back, which the arrow builder has to survive.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 })
 afterEach(() => {
-  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 function setup(
@@ -188,14 +105,18 @@ function setup(
   return { stub, layer, controller, board, clickMarker, clickPending }
 }
 
+// A new ranking reaches the cards from a React effect, so they draw a
+// microtask later (`afterReact`).
+const drawn = () => Promise.resolve()
+
 // The map's zoom when a card is drawn, which its CalTopo link carries (#712).
 const MAP_ZOOM = 13
 
 // A ranked card and a pending card as the map draws them (`destinationCards.ts`).
-const resultPopupHtml = ({ rank, row, ...view }: { rank: number | string; row: typeof ADAMS } & CardView) =>
-  destinationPopupHtml({ kind: 'ranked', row, rank }, view)
-const pendingPopupHtml = ({ pending, ...view }: { pending: PendingDestination } & CardView) =>
-  destinationPopupHtml({ kind: 'pending', pending }, view)
+const resultCard = ({ rank, row, ...view }: { rank: number | string; row: typeof ADAMS } & CardView) =>
+  drawnCard(cardModel({ kind: 'ranked', row, rank }, view))
+const pendingCard = ({ pending, ...view }: { pending: PendingDestination } & CardView) =>
+  drawnCard(cardModel({ kind: 'pending', pending }, view))
 
 describe('mountResultsLayer', () => {
   // The pending dots go on after the markers and land under them, so a
@@ -316,7 +237,7 @@ describe('mountResultsLayer', () => {
     expect(popups[0].options).toMatchObject({ closeOnClick: false })
     const live = controller.inputs
     expect(popups[0].html).toBe(
-      resultPopupHtml({
+      resultCard({
         rank: 2,
         row: RAINIER,
         columns: live.popupColumns,
@@ -345,7 +266,7 @@ describe('mountResultsLayer', () => {
     const props = { rank: 5, name: ghost.name, lat: ghost.latitude, lon: ghost.longitude }
     expect(popups).toHaveLength(1)
     expect(popups[0].html).toBe(
-      resultPopupHtml({
+      resultCard({
         rank: 5,
         row: featureRow(props, ghost.latitude, ghost.longitude),
         columns: live.popupColumns,
@@ -371,7 +292,7 @@ describe('mountResultsLayer', () => {
     clickMarker(RAINIER, 2)
     const live = controller.inputs
     expect(popups[0].html).toBe(
-      resultPopupHtml({
+      resultCard({
         rank: 2,
         row: RAINIER,
         columns: live.popupColumns,
@@ -395,19 +316,22 @@ describe('mountResultsLayer', () => {
   it('removes the row from its card, and closes the card', () => {
     const { controller, clickMarker } = setup()
     clickMarker(RAINIER, 2)
-    expect(popups[0].html).toContain(`${CARD_ACTION_ATTR}="remove"`)
-    popups[0].body.press!()
+    expect(popups[0].action.dataset.cardAction).toBe('remove')
+    popups[0].action.click()
     expect(controller.inputs.onRemoveResult).toHaveBeenCalledWith(RAINIER)
     expect(popups[0].removed).toBe(true)
   })
 
-  it('re-arms the remove when a redraw replaces the button', () => {
+  it('answers the same remove after a redraw', async () => {
     const { controller, clickMarker, layer } = setup()
     clickMarker(RAINIER, 2)
     controller.update({ ...controller.inputs, results: [RAINIER, ADAMS] })
+    const button = popups[0].action
     layer.refreshPopups()
-    expect(popups[0].sets).toHaveLength(2)
-    popups[0].body.press!()
+    await drawn()
+    expect(popups[0].text).toContain('#1 Mount Rainier')
+    expect(popups[0].action).toBe(button)
+    popups[0].action.click()
     expect(controller.inputs.onRemoveResult).toHaveBeenCalledWith(RAINIER)
   })
 
@@ -427,7 +351,7 @@ describe('mountResultsLayer', () => {
     expect(popups[0].at).toEqual([RAINIER.longitude, RAINIER.latitude])
     const live = controller.inputs
     expect(popups[0].html).toBe(
-      resultPopupHtml({
+      resultCard({
         rank: 2,
         row: RAINIER,
         columns: live.popupColumns,
@@ -485,7 +409,7 @@ describe('mountResultsLayer', () => {
   it('dresses the card in the app\'s face', () => {
     const { layer } = setup()
     layer.openPopup(RAINIER)
-    expect(popups[0].face).toEqual(POPUP_FACE.split(' '))
+    expect([...popups[0].content.classList]).toEqual(expect.arrayContaining(POPUP_FACE.split(' ')))
   })
 
   // A card too tall for the free map area keeps its title and scrolls its body
@@ -498,7 +422,7 @@ describe('mountResultsLayer', () => {
     const shown = popups.filter((p) => !p.removed)
     expect(shown).toHaveLength(1)
     const body = shown[0].body
-    expect(body.classes).toEqual(['popup-scroll'])
+    expect(body.classList.contains('popup-scroll')).toBe(true)
     // The tallest card that stands whole: the map less the margin the fit
     // keeps at its top edge, the tip, and the marker's square.
     const cap = 330 - 8 - 10 - 8
@@ -508,8 +432,8 @@ describe('mountResultsLayer', () => {
   it('leaves a card that fits alone', () => {
     const { layer } = setup()
     layer.openPopup(RAINIER)
-    expect(popups[0].body.classes).toEqual([])
-    expect(popups[0].body.style.maxHeight).toBeUndefined()
+    expect(popups[0].body.classList.contains('popup-scroll')).toBe(false)
+    expect(popups[0].body.style.maxHeight).toBe('')
   })
 
   it('rebuilds the card above a marker near the bottom, before a frame is drawn', () => {
@@ -554,7 +478,7 @@ describe('mountResultsLayer', () => {
   it('marks the popup a table row opens as the tutorial\'s marker target', () => {
     const { layer } = setup()
     layer.openPopup(RAINIER)
-    expect(popups[popups.length - 1].attrs).toEqual({ 'data-tour': 'marker' })
+    expect(popups[popups.length - 1].element.getAttribute('data-tour')).toBe('marker')
   })
 
   // A table row's popup is on the board, so a second table click replaces it
@@ -582,8 +506,8 @@ describe('pending cards', () => {
     layer.setPending([MUIR])
     clickPending(MUIR)
     expect(popups).toHaveLength(1)
-    expect(popups[0].html).toBe(pendingPopupHtml({ pending: MUIR, mapZoom: MAP_ZOOM, usStates: null, added: false }))
-    popups[0].body.press!()
+    expect(popups[0].html).toBe(pendingCard({ pending: MUIR, mapZoom: MAP_ZOOM, usStates: null, added: false }))
+    popups[0].action.click()
     expect(controller.inputs.onRemoveResult).toHaveBeenCalledWith(pendingAsResult(MUIR))
     expect(controller.inputs.onRemovePoi).not.toHaveBeenCalled()
     expect(popups[0].removed).toBe(true)
@@ -624,16 +548,12 @@ describe('the ground on a card', () => {
   }
   const READ: GroundState = { kind: 'read', reading: { elevationM: 4391, degrees: 12.3, aspect: 90 } }
 
-  it('draws the slope when it lands, arming the grid again', () => {
+  it('draws the slope when it lands', () => {
     const { ground, land } = fakeGround()
     const { clickMarker } = setup(undefined, undefined, undefined, ground)
     clickMarker(RAINIER, 2)
-    const armed = popups[0].gridArms
     land(READ)
-    expect(popups[0].html).toContain('12°')
-    const sets = popups[0].sets
-    expect(sets[sets.length - 1].focus).toBe(false)
-    expect(popups[0].gridArms).toBe(armed + 1)
+    expect(popups[0].text).toContain('12°')
   })
 
   it("draws it on a pending dot's card too", () => {
@@ -650,7 +570,7 @@ describe('the ground on a card', () => {
 describe('refreshPopups', () => {
   const COLS = displayedColumns(false, 'aqi_avg')
   const cardFor = (live: MapInputs, row: typeof ADAMS, rank: number | string, sortBy = live.sortBy) =>
-    resultPopupHtml({
+    resultCard({
       rank,
       row,
       columns: live.popupColumns,
@@ -664,7 +584,7 @@ describe('refreshPopups', () => {
       removable: true,
     })
 
-  it('moves the ranked mark and the rank when the ranking changes', () => {
+  it('moves the ranked mark and the rank when the ranking changes', async () => {
     const { layer, controller } = setup()
     controller.update({ ...controller.inputs, popupColumns: COLS })
     layer.openPopup(RAINIER)
@@ -672,63 +592,72 @@ describe('refreshPopups', () => {
     // A wind ranking that puts Rainier first.
     controller.update({ ...controller.inputs, sortBy: 'wind_max_mph', results: [RAINIER, ADAMS] })
     layer.refreshPopups()
+    await drawn()
     expect(popups).toHaveLength(1)
     expect(popups[0].html).toBe(cardFor(controller.inputs, RAINIER, 1, 'wind_max_mph'))
     expect(popups[0].html).not.toBe(cardFor(controller.inputs, RAINIER, 1, 'aqi_avg'))
   })
 
-  it('drops a column the reader hides', () => {
+  it('drops a column the reader hides', async () => {
     const { layer, controller } = setup()
     controller.update({ ...controller.inputs, popupColumns: COLS })
     layer.openPopup(RAINIER)
     const fewer = COLS.filter((c) => !(c.key as string).startsWith('temp_'))
     controller.update({ ...controller.inputs, popupColumns: fewer })
     layer.refreshPopups()
+    await drawn()
     expect(popups[0].html).toBe(cardFor(controller.inputs, RAINIER, 2))
     expect(popups[0].html).not.toContain('Temperature')
   })
 
-  // The change was made in the panel, so focus stays there: MapLibre moves it
-  // into a popup whenever its content is set, unless told not to.
-  it('redraws without moving focus, and leaves the option as it found it', () => {
+  // The change was made in the panel, so focus stays there.
+  it('redraws without moving focus', async () => {
     const { layer, controller } = setup()
     layer.openPopup(RAINIER)
+    const { container } = render(<button type="button">Wind</button>)
+    const control = container.querySelector('button')!
+    control.focus()
     controller.update({ ...controller.inputs, results: [RAINIER, ADAMS] })
     layer.refreshPopups()
-    expect(popups[0].sets.map((x) => x.focus)).toEqual([true, false])
-    layer.openPopup(ADAMS)
-    expect(popups[1].sets.map((x) => x.focus)).toEqual([true])
+    await drawn()
+    expect(popups[0].text).toContain('#1 Mount Rainier')
+    expect(document.activeElement).toBe(control)
   })
 
-  it('leaves a card alone when nothing it shows changed', () => {
+  it('leaves a card alone when nothing it shows changed', async () => {
     const { layer } = setup()
     layer.openPopup(RAINIER)
+    draws.count = 0
     layer.refreshPopups()
-    expect(popups[0].sets).toHaveLength(1)
+    await drawn()
+    expect(draws.count).toBe(0)
   })
 
-  it('keeps a row the presentation stopped displaying, without a rank', () => {
+  it('keeps a row the presentation stopped displaying, without a rank', async () => {
     const { layer, controller } = setup()
     controller.update({ ...controller.inputs, popupColumns: COLS })
     layer.openPopup(RAINIER)
     controller.update({ ...controller.inputs, results: [ADAMS], sortBy: 'temp_max_f' })
     layer.refreshPopups()
+    await drawn()
     expect(popups[0].removed).toBe(false)
     expect(popups[0].html).toBe(cardFor(controller.inputs, RAINIER, ''))
   })
 
-  it('stops redrawing a card once it is closed', () => {
+  it('stops redrawing a card once it is closed', async () => {
     const { layer, controller, board } = setup()
     layer.openPopup(RAINIER)
     board.closeAll()
+    draws.count = 0
     controller.update({ ...controller.inputs, results: [RAINIER, ADAMS] })
     layer.refreshPopups()
-    expect(popups[0].sets).toHaveLength(1)
+    await drawn()
+    expect(draws.count).toBe(0)
   })
 
   // A comparison stands one row per model on a destination, so the card keeps
   // the model it was opened on rather than the first row at its coordinates.
-  it('keeps the model a comparison card was opened on', () => {
+  it('keeps the model a comparison card was opened on', async () => {
     const a = { ...RAINIER, modelId: 'gfs_seamless', modelLabel: 'GFS' }
     const b = { ...RAINIER, modelId: 'ecmwf_ifs025', modelLabel: 'ECMWF', temp_max_f: 12.5 }
     const { layer, controller } = setup([a, b])
@@ -739,11 +668,12 @@ describe('refreshPopups', () => {
     const b2 = { ...b }
     controller.update({ ...controller.inputs, results: [b2, a2], sortBy: 'temp_max_f' })
     layer.refreshPopups()
+    await drawn()
     expect(popups[0].html).toContain('12.5')
     expect(popups[0].html).toContain('#1 ')
   })
 
-  it('keeps a capped card capped, and where the reader had scrolled it', () => {
+  it('keeps a capped card capped, and where the reader had scrolled it', async () => {
     const { layer, controller } = setup()
     controller.update({ ...controller.inputs, cameraPadBottomPx: MAP_H - 330 })
     layer.openPopup(RAINIER, { markerAt: { x: 640, y: 100 } })
@@ -752,8 +682,9 @@ describe('refreshPopups', () => {
     card.body.scrollTop = 40
     controller.update({ ...controller.inputs, results: [RAINIER, ADAMS] })
     layer.refreshPopups()
+    await drawn()
     expect(card.body.style.maxHeight).toBe(capped)
-    expect(card.body.classes).toEqual(['popup-scroll'])
+    expect(card.body.classList.contains('popup-scroll')).toBe(true)
     expect(card.body.scrollTop).toBe(40)
   })
 })

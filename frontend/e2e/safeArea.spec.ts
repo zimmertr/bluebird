@@ -43,10 +43,10 @@ async function foot(page: Page) {
   const sheet = page.getByRole('dialog', { name: 'Controls' })
   await expect(sheet).toBeVisible()
   // The sheet's foot stands under its tabs' scroll (record 0427), so the band
-  // is the foot's to keep.
+  // is the foot's to keep, the card's part the links' row stands in.
   const controlsPad = await sheet
     .getByRole('link', { name: 'Terms' })
-    .evaluate((el) => parseFloat(getComputedStyle(el.closest('div')!).paddingBottom))
+    .evaluate((el) => parseFloat(getComputedStyle(el.closest('div')!.parentElement!).paddingBottom))
   // Left open: the next reading starts from a fresh load.
   return { footGap, chipTop, resultsPad, controlsPad }
 }

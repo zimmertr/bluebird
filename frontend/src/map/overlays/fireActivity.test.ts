@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// MapLibre's Popup needs a DOM. This one records where it is, what it says and
-// whether it is still open, and fires `close` when removed, as MapLibre's
-// does. Hoisted, because `vi.mock` runs before the imports.
+// MapLibre's Popup needs a DOM. This one records where it is and whether it
+// is still open, and fires `close` when removed, as MapLibre's does. Hoisted, because `vi.mock` runs before the imports.
 const { FakePopup, popups } = vi.hoisted(() => {
   const popups: InstanceType<typeof FakePopup>[] = []
   class FakePopup {
-    html = ''
     at: unknown = null
     removed = false
     closers: (() => void)[] = []
@@ -17,8 +15,7 @@ const { FakePopup, popups } = vi.hoisted(() => {
       this.at = at
       return this
     }
-    setHTML(html: string) {
-      this.html = html
+    setDOMContent() {
       return this
     }
     // `openCard` measures the card; a fake one has no size.
@@ -109,7 +106,7 @@ function setup(zoom = 8) {
   const spots: { lng: number; lat: number }[] = []
   mapPopups.registerSpot((at) => {
     spots.push(at)
-    mapPopups.openCard(at, 'Spot', {})
+    mapPopups.openCard(at, {} as HTMLElement, {})
   })
   const layer = mountFireActivity(stub.map, { popups: mapPopups, online: null, now: () => clock })
   return { stub, layer, click, spots }

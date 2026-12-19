@@ -1,55 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// MapLibre's Popup needs a DOM. This one records what it says, whether it is
-// open, and the one button a remove-point popup carries, and fires `close`
-// when removed, as MapLibre's does. Hoisted, because `vi.mock` runs before the
-// imports.
-const { popups } = vi.hoisted(() => ({
-  popups: [] as { html: string; removed: boolean; click: () => void }[],
-}))
-vi.mock('maplibre-gl', () => ({
-  Popup: class {
-    state = { html: '', removed: false, click: () => {} }
-    closers: (() => void)[] = []
-    constructor() {
-      popups.push(this.state)
-    }
-    setLngLat() {
-      return this
-    }
-    setHTML(html: string) {
-      this.state.html = html
-      return this
-    }
-    addTo() {
-      return this
-    }
-    on(_type: string, fn: () => void) {
-      this.closers.push(fn)
-      return this
-    }
-    remove() {
-      this.state.removed = true
-      for (const fn of this.closers) fn()
-    }
-    getElement() {
-      return {
-        // The library's content box, which takes the app's card (POPUP_FACE),
-        // and otherwise the one button a popup arms.
-        querySelector: (selector: string) =>
-          selector === '.maplibregl-popup-content'
-            ? { classList: { add: () => {} } }
-            : {
-                addEventListener: (_type: string, fn: () => void) => {
-                  this.state.click = fn
-                },
-              },
-      }
-    }
-  },
-}))
+// MapLibre's Popup is a stand-in with real elements (`testSupport/domPopup.ts`).
+vi.mock('maplibre-gl', async () => ({ Popup: (await import('../testSupport/domPopup')).DomPopup }))
 
 import { mountDrawRing } from './drawRing'
+import { clearPopups, popups } from '../testSupport/domPopup'
 import { mountTestPopups } from '../testSupport/mapPopups'
 import { createMapController } from './controller'
 import { mapInputs } from '../testSupport/fixtures'
@@ -63,20 +18,22 @@ const TRI: Pts = [
   [5, 10],
 ]
 
-// The node project has no document, and a drag listens on it: this one keeps
-// the listeners so a test can move the pointer and let go.
+// A drag listens on the document: its listeners are kept here so a test can
+// move the pointer and let go.
 const listeners = new Map<string, (e: unknown) => void>()
 beforeEach(() => {
   vi.useFakeTimers()
-  popups.length = 0
+  clearPopups()
   listeners.clear()
-  vi.stubGlobal('document', {
-    addEventListener: (type: string, fn: (e: unknown) => void) => listeners.set(type, fn),
-    removeEventListener: (type: string) => listeners.delete(type),
+  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, fn: unknown) => {
+    listeners.set(type, fn as (e: unknown) => void)
+  })
+  vi.spyOn(document, 'removeEventListener').mockImplementation((type: string) => {
+    listeners.delete(type)
   })
 })
 afterEach(() => {
-  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -216,9 +173,9 @@ describe('mountDrawRing', () => {
   it('removes a vertex from the popup a click on it opens', () => {
     const { ring, deps, clickHandle } = setup([...TRI, [0, 5]])
     clickHandle('draw-vertices', 3)
-    expect(popups[0].html).toContain('Remove point')
+    expect(popups[0].text).toBe('Remove point')
     vi.runAllTimers()
-    popups[0].click()
+    popups[0].content.querySelector('button')!.click()
     expect(ring.current).toEqual(TRI)
     expect(deps.onDrawUpdate).toHaveBeenLastCalledWith(3)
     expect(popups[0].removed).toBe(true)

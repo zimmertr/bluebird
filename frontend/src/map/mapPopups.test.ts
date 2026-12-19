@@ -7,17 +7,17 @@ import { BODY_CEILING_SHARE, BODY_FLOOR_SHARE, FIT_MARGIN_PX, POPUP_PAN_MS, figu
 // Its element and its point are whatever `dom` holds, so a test can stand a
 // card of a given size at a given place for `bodyCap`.
 const { made, dom } = vi.hoisted(() => ({
-  made: [] as { options: Record<string, unknown>; html: string; removed: boolean; maxWidth?: string }[],
+  made: [] as { options: Record<string, unknown>; removed: boolean; maxWidth?: string }[],
   dom: { element: undefined as unknown, lngLat: { lng: -121.5, lat: 47.5 } as { lng: number; lat: number } | undefined },
 }))
 vi.mock('maplibre-gl', () => ({
   Popup: class {
-    state: { options: Record<string, unknown>; html: string; removed: boolean; maxWidth?: string }
+    state: { options: Record<string, unknown>; removed: boolean; maxWidth?: string }
     options: Record<string, unknown>
     closers: (() => void)[] = []
     constructor(options: Record<string, unknown>) {
       this.options = options
-      this.state = { options, html: '', removed: false }
+      this.state = { options, removed: false }
       made.push(this.state)
     }
     setLngLat() {
@@ -26,8 +26,7 @@ vi.mock('maplibre-gl', () => ({
     getLngLat() {
       return dom.lngLat
     }
-    setHTML(html: string) {
-      this.state.html = html
+    setDOMContent() {
       return this
     }
     setMaxWidth(maxWidth: string) {
@@ -50,7 +49,14 @@ vi.mock('maplibre-gl', () => ({
     }
   },
 }))
+// What React draws into a popup needs a page, and is `drawRing.test.tsx`'s and
+// `destinationCards.test.tsx`'s to test.
+vi.mock('./cardRoot', () => ({
+  createCardRoot: () => ({ element: {}, render: () => {}, release: () => {} }),
+  flushCards: (renders: () => void) => renders(),
+}))
 
+import { createElement } from 'react'
 import { Popup } from 'maplibre-gl'
 import { createMapController } from './controller'
 import { mapInputs } from '../testSupport/fixtures'
@@ -66,6 +72,9 @@ beforeEach(() => {
   dom.lngLat = { lng: -121.5, lat: 47.5 }
 })
 
+// What a card is drawn in, which the popup system only hands on.
+const CARD = {} as HTMLElement
+
 const LAYERS = ['fire-fill', 'marker', 'heavy', 'light', 'trail', 'vertices']
 
 function setup({ drawing = false, layers = LAYERS } = {}) {
@@ -80,7 +89,7 @@ function setup({ drawing = false, layers = LAYERS } = {}) {
   const spots: { lng: number; lat: number }[] = []
   popups.registerSpot((at) => {
     spots.push(at)
-    popups.openCard(at, 'Spot', {})
+    popups.openCard(at, CARD, {})
   })
   const opened: { target: MapTarget; layer: string }[] = []
   const register = (target: MapTarget, targetLayers: string[], extra: Partial<MapPopupTarget> = {}) =>
@@ -89,7 +98,7 @@ function setup({ drawing = false, layers = LAYERS } = {}) {
       layers: targetLayers,
       open: ({ feature }) => {
         opened.push({ target, layer: feature.layer.id })
-        popups.openCard([0, 0], target, { owner: target })
+        popups.openCard([0, 0], CARD, { owner: target })
       },
       ...extra,
     })
@@ -498,9 +507,9 @@ describe('mountMapPopups openCard and openBare', () => {
   // the board under its owner.
   it('makes every popup with the shared options, on the board under its owner', () => {
     const { stub, popups } = setup()
-    popups.openCard([0, 0], '<p>fire</p>', { owner: 'fire' })
-    popups.openCard([0, 0], '<p>card</p>', { owner: 'result', result: true })
-    popups.openBare([0, 0], '<p>rm</p>', { offset: [0, -8] })
+    popups.openCard([0, 0], CARD, { owner: 'fire' })
+    popups.openCard([0, 0], CARD, { owner: 'result', result: true })
+    popups.openBare([0, 0], createElement('button'), { offset: [0, -8] })
     expect(made.map((p) => p.options)).toEqual([
       { ...popupOptions(stub.map), closeOnClick: false, anchor: 'top', className: POPUP_CARD_CLASS },
       { ...popupOptions(stub.map, { result: true }), closeOnClick: false, anchor: 'top', className: POPUP_CARD_CLASS },
@@ -522,7 +531,7 @@ describe('mountMapPopups openCard and openBare', () => {
     const stub = stubMap({ canvasWidth: 800, canvasHeight: 900, markerAt: { x: 400, y: 880 } })
     const controller = createMapController(mapInputs({ cameraPadBottomPx: 500 }))
     const popups = mountMapPopups(stub.map, { controller, board: createPopupBoard(), addPoint: vi.fn() })
-    const placed = popups.openCard([0, 0], '<p>card</p>', { owner: 'fire' })
+    const placed = popups.openCard([0, 0], CARD, { owner: 'fire' })
     expect(placed.dy).toBeLessThan(0)
     expect(stub.calls.filter((c) => c[0] === 'panBy')).toEqual([
       ['panBy', [0, -placed.dy], { duration: POPUP_PAN_MS }],
@@ -533,7 +542,7 @@ describe('mountMapPopups openCard and openBare', () => {
     const stub = stubMap({ canvasWidth: 800, canvasHeight: 900, markerAt: { x: 400, y: 880 } })
     const controller = createMapController(mapInputs({ cameraPadBottomPx: 500 }))
     const popups = mountMapPopups(stub.map, { controller, board: createPopupBoard(), addPoint: vi.fn() })
-    expect(popups.openCard([0, 0], '<p>card</p>', { owner: 'result', pan: false }).dy).toBeLessThan(0)
+    expect(popups.openCard([0, 0], CARD, { owner: 'result', pan: false }).dy).toBeLessThan(0)
     expect(stub.calls.filter((c) => c[0] === 'panBy')).toEqual([])
   })
 })
@@ -554,7 +563,7 @@ describe('mountMapPopups openCard around a phone map\'s chrome', () => {
     const controller = createMapController(mapInputs({ cameraPadBottomPx: 0 }))
     const popups = mountMapPopups(stub.map, { controller, board: createPopupBoard(), addPoint: vi.fn() })
     dom.element = { offsetWidth: 280, offsetHeight: 240, querySelector: () => null }
-    const placed = popups.openCard([0, 0], '<p>card</p>', { owner: 'result', result: true })
+    const placed = popups.openCard([0, 0], CARD, { owner: 'result', result: true })
     return { anchor: made[made.length - 1].options.anchor, dx: placed.dx, dy: placed.dy }
   }
 
@@ -615,7 +624,7 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
   it('caps a body at three quarters of the map even where the map has room', () => {
     const { stub, popups } = mount(1280, 1000, { x: 640, y: 50 })
     const { body } = standCard(40, 760)
-    const placed = popups.openCard([0, 0], '<p>card</p>', { owner: 'result', result: true })
+    const placed = popups.openCard([0, 0], CARD, { owner: 'result', result: true })
     expect(placed.capped).toBe(750)
     expect(body.style.maxHeight).toBe('750px')
     expect(stub.calls.filter((c) => c[0] === 'panBy')).toEqual([])
@@ -627,7 +636,7 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
   it('keeps a quarter of the map and pans the card where the fit cannot give it', () => {
     const { stub, popups } = mount(1000, 300, { x: 500, y: 150 })
     const { body } = standCard(200, 400)
-    const placed = popups.openCard([0, 0], '<p>card</p>', { owner: 'result', result: true })
+    const placed = popups.openCard([0, 0], CARD, { owner: 'result', result: true })
     expect(placed.capped).toBe(75)
     expect(body.style.maxHeight).toBe('75px')
     expect(placed.dy).toBeLessThan(0)
@@ -679,13 +688,13 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
   it('caps a card at the ranked width and leaves its width to its lines', () => {
     const { popups } = mount(1280, 1000, { x: 640, y: 500 })
     const { content } = standCard(40, 200)
-    popups.openCard([0, 0], '<p>card</p>', { owner: 'poi', result: true })
+    popups.openCard([0, 0], CARD, { owner: 'poi', result: true })
     expect(made[0].options.maxWidth).toBe(`${RESULT_POPUP_MAX_WIDTH_PX}px`)
     expect(made[0].maxWidth).toBeUndefined()
     expect(content.style.width).toBeUndefined()
     const narrow = mount(360, 740, { x: 180, y: 370 })
     standCard(40, 200)
-    narrow.popups.openCard([0, 0], '<p>card</p>', { owner: 'poi', result: true })
+    narrow.popups.openCard([0, 0], CARD, { owner: 'poi', result: true })
     expect(made[0].options.maxWidth).toBe(resultPopupWidth(360))
     expect(resultPopupWidth(360)).toBe('340px')
   })
@@ -701,7 +710,7 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
   it('says the bounds a drag sizes a card between, and sizes one to them', () => {
     const { popups } = mount(1280, 1000, { x: 640, y: 50 })
     const { content } = standCard(40, 760)
-    const popup = popups.openCard([0, 0], '<p>card</p>', { result: true }).popup
+    const popup = popups.openCard([0, 0], CARD, { result: true }).popup
     expect(popups.cardBounds(popup)).toMatchObject({ width: { min: 280, max: 1260 }, body: { min: 250, max: 902 } })
     expect(popups.sizeCard(popup, 90)).toBe(280)
     expect(content.style.width).toBe('280px')
@@ -775,7 +784,7 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
   it('stops a short body at its own height', () => {
     const { popups } = mount(1280, 1000, { x: 640, y: 50 })
     standCard(40, 120)
-    const popup = popups.openCard([0, 0], '<p>card</p>', { result: true }).popup
+    const popup = popups.openCard([0, 0], CARD, { result: true }).popup
     expect(popups.cardBounds(popup).body).toEqual({ min: 120, max: 902 })
   })
 
@@ -785,7 +794,7 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
   it('holds a card at the width it stands at, through its content box alone', () => {
     const { popups } = mount(1280, 1000, { x: 640, y: 500 })
     const { content } = standCard(40, 200)
-    const popup = popups.openCard([0, 0], '<p>card</p>', { owner: 'poi', result: true }).popup
+    const popup = popups.openCard([0, 0], CARD, { owner: 'poi', result: true }).popup
     popups.holdCard(popup)
     expect(content.style.width).toBe('280px')
     expect(made[0].maxWidth).toBeUndefined()

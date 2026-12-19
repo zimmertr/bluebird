@@ -155,7 +155,7 @@ export default function MapCardGrid({ grid, compact, widths, onHeadDown, onEdgeD
 
 function GridNumber({ cell }: { cell: PopupGridCell }) {
   const shown = (
-    <span className={CARD_TEXT.value} style={cell.ranked ? { fontWeight: 600 } : undefined}>
+    <span className={cell.ranked ? `${CARD_TEXT.value} ${CARD_TEXT.bold}` : CARD_TEXT.value}>
       {cell.text}
     </span>
   )
