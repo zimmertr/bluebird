@@ -257,7 +257,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
           )}
         </div>
         {isDescribed && (
-          <p id={descriptionId} className={role.description}>
+          <p id={descriptionId} className={inPlace ? BROWSE_IN_PLACE.description : MENU_BROWSE.description}>
             {item.description}
           </p>
         )}
