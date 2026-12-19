@@ -231,61 +231,61 @@ export default function ControlPanel({
         className: card ? `${DESK_CARD.body} ${CARD_SECTION.stack}` : CONTROLS_SHEET.panels,
         children: (
           <>
-              {/* Destinations: every way of naming them, as chips in one
-                  field, unioned into a single ranked report */}
-              <DestinationsSection
-                {...destinations}
-                areaTooLarge={areaTooLarge}
-                parsedCount={customCount}
-                phone={phone}
-                fold={fold('destinations')}
-                shown={shown('destinations')}
-              />
+            {/* Destinations: every way of naming them, as chips in one
+                field, unioned into a single ranked report */}
+            <DestinationsSection
+              {...destinations}
+              areaTooLarge={areaTooLarge}
+              parsedCount={customCount}
+              phone={phone}
+              fold={fold('destinations')}
+              shown={shown('destinations')}
+            />
 
-              {/* which model answers, and over which hours. One calendar,
-                  replacing the three mutually exclusive modes and their four
-                  date/time pairs (#166); the model above it bounds how far the
-                  calendar reaches. */}
-              <ForecastSection
-                forecastModel={forecastModel}
-                setForecastModel={setForecastModel}
-                forecastModels={forecastModels}
-                comparedModels={comparedModels}
-                setComparedModels={setComparedModels}
-                defaultForecastModel={defaultForecastModel}
-                modelDisabled={modelDisabled}
-                selection={selection}
-                setSelection={setSelection}
-                archiveDays={archiveDays}
-                aqiForecastDays={aqiForecastDays}
-                phone={phone}
-                fold={fold('forecast')}
-                shown={shown('forecast')}
-                sheetUp={sheetUp}
-              />
+            {/* which model answers, and over which hours. One calendar,
+                replacing the three mutually exclusive modes and their four
+                date/time pairs (#166); the model above it bounds how far the
+                calendar reaches. */}
+            <ForecastSection
+              forecastModel={forecastModel}
+              setForecastModel={setForecastModel}
+              forecastModels={forecastModels}
+              comparedModels={comparedModels}
+              setComparedModels={setComparedModels}
+              defaultForecastModel={defaultForecastModel}
+              modelDisabled={modelDisabled}
+              selection={selection}
+              setSelection={setSelection}
+              archiveDays={archiveDays}
+              aqiForecastDays={aqiForecastDays}
+              phone={phone}
+              fold={fold('forecast')}
+              shown={shown('forecast')}
+              sheetUp={sheetUp}
+            />
 
-              <MetricsTable
-                sortBy={sortBy}
-                setSortBy={setSortBy}
-                sortDesc={sortDesc}
-                setSortDesc={setSortDesc}
-                byScore={byScore}
-                onRankByScore={onRankByScore}
-                tripHours={tripHours}
-                setTripHours={setTripHours}
-                rowKeys={rowKeys}
-                over={rankedOver(selection.kind, pointSample)}
-                constraints={constraints}
-                setConstraints={setConstraints}
-                onClearFilters={onClearFilters}
-                limit={limit}
-                setLimit={setLimit}
-                maxLimit={maxLimit}
-                unanswered={unanswered}
-                phone={phone}
-                fold={fold('metrics')}
-                shown={shown('metrics')}
-              />
+            <MetricsTable
+              sortBy={sortBy}
+              setSortBy={setSortBy}
+              sortDesc={sortDesc}
+              setSortDesc={setSortDesc}
+              byScore={byScore}
+              onRankByScore={onRankByScore}
+              tripHours={tripHours}
+              setTripHours={setTripHours}
+              rowKeys={rowKeys}
+              over={rankedOver(selection.kind, pointSample)}
+              constraints={constraints}
+              setConstraints={setConstraints}
+              onClearFilters={onClearFilters}
+              limit={limit}
+              setLimit={setLimit}
+              maxLimit={maxLimit}
+              unanswered={unanswered}
+              phone={phone}
+              fold={fold('metrics')}
+              shown={shown('metrics')}
+            />
           </>
         ),
       }}

@@ -48,7 +48,7 @@ export interface SectionLink {
  * value the bar stands for, in characters, or null for a bar whose room
  * something else keeps, a name in its widest name's cell.
  */
-export interface PendingText {
+interface PendingText {
   pendingCh: number | null
 }
 
