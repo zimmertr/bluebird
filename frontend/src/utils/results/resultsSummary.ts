@@ -20,9 +20,6 @@ import { cellText } from './resultsCells'
  * shows, over each row's own best window, and fetches nothing.
  */
 
-/** How many of the top rows stand under the paragraph where they stack. */
-export const PICK_COUNT = 5
-
 /** The narrowest a card beside others gets, and what the two arrows and their edges take of the row. */
 export const PICK_MIN_PX = 240
 export const PICK_ARROWS_PX = 78
@@ -31,10 +28,12 @@ export const PICKS_ACROSS_PX = 896
 
 /**
  * How many cards the results have room for (record 0480): as many as fit at
- * their narrowest, where there are rows to turn to with the arrows beside them.
+ * their narrowest, where there are rows to turn to with the arrows beside them,
+ * and one at a time where there is no room for two with their arrows (record
+ * 0482).
  */
 export function pickCount(widthPx: number, rows: number): number {
-  if (widthPx < PICKS_ACROSS_PX) return PICK_COUNT
+  if (widthPx < PICKS_ACROSS_PX) return 1
   const all = Math.floor(widthPx / PICK_MIN_PX)
   return rows <= all ? all : Math.floor((widthPx - PICK_ARROWS_PX) / PICK_MIN_PX)
 }
@@ -440,7 +439,7 @@ function scoreNotes(rows: readonly Scored[], readings: readonly Reading[], times
 }
 
 /** The report's summary, or null when no row is on screen. */
-export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs, start = 0, count = PICK_COUNT }: SummaryInputs): ResultsSummary | null {
+export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs, start = 0, count = rows.length }: SummaryInputs): ResultsSummary | null {
   if (rows.length === 0) return null
   const scored = rows.filter(isScored)
   const readings = scored.map((r) => read(r, times))

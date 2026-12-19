@@ -3416,7 +3416,7 @@ export const RESULTS_PANE = {
  * sheet's desk ones (`TYPE_READ`).
  *
  * The picks stand side by side where the results have the width of the bar's
- * one line, each an equal share, and stack under it. By the box and not the
+ * one line, each an equal share, and one at a time under it (record 0482). By the box and not the
  * window, as the bar folds, since a phone's sheet and a desk's results are one
  * box.
  *
@@ -3441,11 +3441,15 @@ export const SUMMARY = {
   /**
    * The cards' ground, ruled off and recessed under the paragraph as the
    * chart's legend is under the chart. The arrows stand either side of the
-   * cards, and under them where the cards stack.
+   * cards, or over the one card either side of its number, where it has room.
    */
-  well: 'flex flex-1 flex-wrap content-start border-t border-frame bg-page/50 @4xl:flex-nowrap @4xl:content-stretch',
+  well: 'relative flex flex-1 border-t border-frame bg-page/50',
   /** The cards' frame, which clips a set sliding out as the next slides in (`pageSlide.ts`). */
-  frame: 'relative order-1 grid w-full min-w-0 overflow-clip @4xl:order-2 @4xl:w-auto @4xl:flex-1',
+  frame: 'grid min-w-0 flex-1 overflow-clip',
+  /** What a swipe moves: the set on show, and for its length the one either side. */
+  track: 'relative grid min-w-0 touch-pan-y',
+  before: 'absolute top-0 right-full w-full',
+  after: 'absolute top-0 left-full w-full',
   /**
    * A row for each of a card's four parts, the bars' taking what the others
    * leave, so the cards fill the results at any height (record 0480).
@@ -3458,36 +3462,38 @@ export const SUMMARY = {
     '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
     '@4xl:row-span-full @4xl:grid @4xl:grid-cols-[minmax(0,1fr)] @4xl:grid-rows-subgrid',
   /** An arrow's place, which holds at a desk while the cards scroll. */
-  previous: 'order-2 m-3 @4xl:sticky @4xl:top-3.5 @4xl:order-1 @4xl:m-2 @4xl:self-start',
-  next: 'order-3 m-3 ml-auto @4xl:sticky @4xl:top-3.5 @4xl:m-2 @4xl:self-start',
+  previous: `absolute top-22.5 left-3 ${LAYER.base} @4xl:sticky @4xl:top-3.5 @4xl:left-auto @4xl:m-2 @4xl:self-start`,
+  next: `absolute top-22.5 right-3 ${LAYER.base} @4xl:sticky @4xl:top-3.5 @4xl:right-auto @4xl:m-2 @4xl:self-start`,
   /**
-   * The name over its warnings, as wide as the card. Each part's row is named
-   * rather than left to the order, because a card can lack any of them. The
-   * two stand in the middle of the header's colour: 6px over a line whose
-   * capitals start 6px down it, and 12px under the labels.
+   * A card's header, as wide as the card and ruled off from it: the name, and
+   * its warnings under it, in the middle of it both ways. Each part's row is
+   * named rather than left to the order, because a card can lack any of them.
    */
-  head: '-mx-4 px-4 pt-1.5 @4xl:row-start-1',
-  /** The header of a card with a warning, by how grave its worst is (`severityOf`). */
-  warning: 'bg-warn-band pb-3',
-  grave: 'bg-danger-band pb-3',
-  /** The name in the middle, with the same room either side for the × in the corner. */
-  title: '@container grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem]',
+  head: 'relative -mx-4 flex flex-col justify-center border-b border-rule px-2.5 py-2.5 @4xl:row-start-1',
+  /** Its fill with no warning, with one, and with the gravest (`severityOf`). */
+  plain: 'bg-raised/60',
+  warning: 'bg-warn-band',
+  grave: 'bg-danger-band',
+  title: '@container',
   /**
    * What the card is about, and so its largest words after the number (the
    * maintainer, 2026-12-18): the paragraph's 18px, and 16 on a card under
-   * 352px wide, where most names keep one line.
+   * 340px wide, where most names keep one line. Its margins are the ×'s room.
    */
-  titleName: 'col-start-2 text-center text-base/6 @xs:text-lg/6',
-  /** Takes a destination out of the report, in the card's corner. */
-  remove: 'self-start justify-self-end',
+  titleName: 'mx-7 text-center text-base/6 touch:mx-9 @xs:text-lg/6',
+  /** Where a card shown alone stands among the rest: `3 of 18`. */
+  position: 'text-center text-xs/4 text-ink-mid',
+  /** Takes a destination out of the report: the framed ×, in the corner whatever the header holds. */
+  remove: 'absolute top-[11px] right-2.5 touch:top-1.5',
   /**
    * Its warnings, centred under the name (the maintainer, 2026-12-18). They
-   * reach past the card's padding so all three, 244px, fit one line of a card
-   * 252px wide or wider.
+   * reach past the header's padding so all three, 244px, fit one line of a
+   * card 252px wide or wider. The room under them evens out the header: a
+   * name's capitals start 6px down its line.
    */
-  labels: '-mx-3 mt-1 flex flex-wrap items-start justify-center gap-x-0.5 gap-y-1',
+  labels: '-mx-1.5 mt-1 mb-1 flex flex-wrap items-start justify-center gap-x-0.5 gap-y-1',
   /** What ranks the card, over the hours it is about. */
-  ranked: 'mt-2.5 flex flex-col items-center gap-2.5 text-center @4xl:row-start-2',
+  ranked: 'mt-2 flex flex-col items-center gap-2 text-center @4xl:row-start-2',
   /** The score in its colour, or the metric on its own tint: the card's largest thing. */
   number: `inline-flex items-center justify-center whitespace-nowrap px-4 py-1 ${RADIUS.surface} ${FIGURES} font-bold`,
   numberShort: 'text-4xl/10',
@@ -3497,7 +3503,7 @@ export const SUMMARY = {
   covers: 'text-xs/4 text-ink',
   when: 'mt-0.5 text-sm/4 font-semibold whitespace-nowrap text-ink-strong',
   /** The bars, a day as wide as its hours are many, filling their row at a desk. */
-  strip: 'mx-auto mt-2.5 flex h-20 w-full max-w-md min-w-0 gap-1 @4xl:row-start-3 @4xl:h-auto',
+  strip: 'mx-auto mt-2 flex h-20 w-full max-w-md min-w-0 gap-1 @4xl:row-start-3 @4xl:h-auto',
   stripDay: 'flex min-w-0 basis-0 flex-col',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
   /** An hour outside the ones the card is about. */

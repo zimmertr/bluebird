@@ -490,6 +490,7 @@ export default function ResultsPanels({
                 {summaryShown && (
                   <div
                     ref={summaryScrollRef}
+                    data-tour="summary"
                     className={`@container overflow-auto ${SCROLL_BARS} ${SCROLL_SHADOW.end} ${RESULTS_PANE.over}`}
                   >
                     <Held holding={!tableShown}>

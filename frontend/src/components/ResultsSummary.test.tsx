@@ -44,7 +44,16 @@ function props(over: Partial<ComponentProps<typeof ResultsSummary>> = {}): Compo
   }
 }
 
+/** The room the results have, which jsdom never measures. */
+const wide = (px: number) => vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(px)
+
 describe('ResultsSummary', () => {
+  beforeEach(() => {
+    // A desk with room for five.
+    wide(1300)
+  })
+  afterEach(() => vi.restoreAllMocks())
+
   it('opens on the paragraph, with a pick for each of the top rows under it', () => {
     const { container } = render(<ResultsSummary {...props()} />)
     expect(container.querySelector('p')?.textContent).toMatch(/^Goat Mountain scores highest at 100 from /)
@@ -117,9 +126,9 @@ describe('ResultsSummary', () => {
         const [goat, other] = screen.getAllByRole('listitem')
         expect(goat.querySelector('[data-pick-warnings]')).toBeNull()
         expect(other.children[0].contains(label(/^Wildfire 3\.2 mi NW$/))).toBe(true)
-        // Its header takes the warning's colour, and its neighbour's none.
+        // Its header takes the warning's colour, and its neighbour's the plain one.
         expect(other.children[0].className).toContain(SUMMARY.warning)
-        expect(goat.children[0].className.trim()).toBe(SUMMARY.head)
+        expect(goat.children[0].className).toContain(SUMMARY.plain)
         expect(other.querySelector('p')?.querySelector('button')).toBeNull()
       })
 
@@ -194,9 +203,8 @@ describe('ResultsSummary', () => {
   // As many cards as there is room for (the maintainer, 2026-12-18: "an ultrawide monitor should show many").
   describe('on a wide screen', () => {
     beforeEach(() => {
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2000)
+      wide(2000)
     })
-    afterEach(() => vi.restoreAllMocks())
 
     it('fills the width, and turns by as many as it shows', () => {
       const many = scoreRows(Array.from({ length: 12 }, (_, i) => row(`Peak ${i + 1}`, 5 + 2 * i, -121 - i / 10)), TIMES)
@@ -205,6 +213,62 @@ describe('ResultsSummary', () => {
       expect(names()).toHaveLength(8)
       fireEvent.click(screen.getByRole('button', { name: 'Next destinations' }))
       expect(names()).toEqual([5, 6, 7, 8, 9, 10, 11, 12].map((n) => `Peak ${n}`))
+    })
+  })
+
+  // One at a time, turned by a finger or an arrow (record 0482).
+  describe('on a phone', () => {
+    const THREE = scoreRows([1, 2, 3].map((n) => row(`Peak ${n}`, 5 + 2 * n, -121 - n / 10)), TIMES)
+    const shown = () => screen.getAllByRole('listitem').map((li) => li.querySelector('button')!.textContent)
+    const swipe = (toX: number, toY = 300, type = 'pointerup') => {
+      const at = (x: number, y: number) => ({ pointerType: 'touch', isPrimary: true, clientX: x, clientY: y })
+      fireEvent.pointerDown(screen.getAllByRole('listitem')[0], at(200, 300))
+      fireEvent.pointerMove(document, at((200 + toX) / 2, (300 + toY) / 2))
+      fireEvent.pointerMove(document, at(toX, toY))
+      const drawn = document.querySelectorAll('li').length
+      fireEvent(document, new PointerEvent(type, { ...at(toX, toY), bubbles: true }))
+      return drawn
+    }
+    beforeEach(() => {
+      wide(390)
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(390)
+    })
+
+    it('shows one card, says which it is, and turns it by the arrows', () => {
+      render(<ResultsSummary {...props({ results: THREE, phone: true })} />)
+      expect(shown()).toEqual(['Peak 1'])
+      expect(screen.getByRole('listitem').textContent).toContain('1 of 3')
+      fireEvent.click(screen.getByRole('button', { name: 'Next destinations' }))
+      expect(shown()).toEqual(['Peak 2'])
+      expect(screen.getByRole('listitem').textContent).toContain('2 of 3')
+    })
+
+    it('turns by a swipe, with the next card drawn beside it on the way, and stops at each end', () => {
+      render(<ResultsSummary {...props({ results: THREE, phone: true })} />)
+      expect(swipe(380)).toBe(2)
+      expect(shown()).toEqual(['Peak 1'])
+      swipe(40)
+      expect(shown()).toEqual(['Peak 2'])
+      expect(swipe(40)).toBe(3)
+      expect(shown()).toEqual(['Peak 3'])
+      swipe(360)
+      expect(shown()).toEqual(['Peak 2'])
+      // The cards beside it go with the finger.
+      expect(document.querySelectorAll('li')).toHaveLength(1)
+    })
+
+    it('leaves a scroll alone, and a swipe the browser takes away', () => {
+      render(<ResultsSummary {...props({ results: THREE, phone: true })} />)
+      expect(swipe(150, 100)).toBe(1)
+      expect(shown()).toEqual(['Peak 1'])
+      swipe(40, 300, 'pointercancel')
+      expect(shown()).toEqual(['Peak 1'])
+    })
+
+    it('says no place for the only destination', () => {
+      render(<ResultsSummary {...props({ results: THREE.slice(0, 1), phone: true })} />)
+      expect(screen.getByRole('listitem').textContent).not.toContain('1 of 1')
+      expect(screen.queryByRole('button', { name: 'Next destinations' })).toBeNull()
     })
   })
 

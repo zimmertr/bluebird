@@ -122,7 +122,7 @@ export interface ResultsLayoutInputs {
    * it from Split too, as a phone does, the way a press does, keeping the
    * results' height (#850); a phone also comes back to its resting height.
    */
-  restView?: SinglePanel | null
+  restView?: SinglePanel | 'summary' | null
   /**
    * Hold a phone's sheet at its full stop, as high as a drag takes it, for as
    * long as this is true, and give it back to the height it had after (#696).
@@ -316,13 +316,14 @@ export function useResultsLayout({
   useLayoutEffect(() => {
     if (restView === null) return
     setResultsCollapsed(false)
-    lastPanelRef.current = restView
+    lastPanelRef.current = panelOf(restView) ?? lastPanelRef.current
     if (isDesktop) slideFrom(restView)
     setModePref(restView)
     if (isDesktop) return
     setHeightsChosen(false)
     setFullScreen(false)
     setTableAlonePx(null)
+    setSummaryAlonePx(null)
     setChartAlonePx(null)
     setTableHeight(null)
     setChartHeight(null)

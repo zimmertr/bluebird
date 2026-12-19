@@ -16,8 +16,8 @@ export interface ResultsViewInputs {
   safeBottomPx?: number
   /** Collapse the sheet to its bar for the tutorial's marker step on a phone (#536). */
   collapsedOverride?: boolean | null
-  /** Open the sheet at rest in this view for the tutorial's Results and Chart steps (`useResultsLayout`'s `restView`). */
-  restView?: SinglePanel | null
+  /** Open the sheet at rest in this view for the tutorial's Results, Summary and Chart steps (`useResultsLayout`'s `restView`). */
+  restView?: SinglePanel | 'summary' | null
   /** Hold a phone's sheet at its full stop (`useResultsLayout`'s `fullOverride`). */
   fullOverride?: boolean
   /** Hold a desk's results at one taller room (`useResultsLayout`'s `tallResults`). */

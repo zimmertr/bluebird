@@ -34,8 +34,8 @@ for (const { name, use } of [
       await expect(summary.locator('p').first()).toContainText(/\.$/)
       // The table waits behind it, drawn and unseen.
       await expect(resultRows(page).first()).toBeHidden()
-      // As many as fit side by side, and five stacked (record 0480).
-      await expect(summary.getByRole('listitem')).toHaveCount(5)
+      // As many as fit side by side, and one at a time on a phone (record 0482).
+      await expect(summary.getByRole('listitem')).toHaveCount(use.isMobile ? 1 : 5)
       // A phone's sheet rises for it, as it does for Chart, and a desk's stands still.
       const summaryPx = await standing()
       if (use.isMobile) expect(summaryPx).toBeGreaterThan(table + 100)
@@ -74,6 +74,28 @@ for (const { name, use } of [
       }
       // Side by side, every part of a card stands level with its neighbours'.
       if (!use.isMobile) expect(new Set(drawn.map((c) => c.tops.join())).size).toBe(1)
+
+      if (use.isMobile) {
+        const card = summary.getByRole('listitem')
+        await expect(card).toContainText('1 of 5')
+        const box = (await card.boundingBox())!
+        // A real finger, which the page's own scrolling competes for.
+        const cdp = await page.context().newCDPSession(page)
+        const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+          cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: box.y + 120 }] })
+        const swipe = async (from: number, to: number) => {
+          await touch('touchStart', from)
+          for (let i = 1; i <= 8; i += 1) await touch('touchMove', from + ((to - from) * i) / 8)
+          await touch('touchEnd')
+        }
+        await swipe(300, 60)
+        await expect(card).toContainText('2 of 5')
+        await swipe(60, 300)
+        await expect(card).toContainText('1 of 5')
+        await summary.getByRole('button', { name: 'Next destinations' }).tap()
+        await expect(card).toContainText('2 of 5')
+        await expect(card).toHaveCount(1)
+      }
 
       const first = summary.getByRole('listitem').first().getByRole('button').first()
       const peak = (await first.textContent())!

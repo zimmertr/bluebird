@@ -3522,15 +3522,18 @@ describe('the sticky Name column', () => {
     expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4])
   })
 
-  // The name, a link, stands on the header's colour, amber or red, and each
+  // The name, a link, stands on the header's colour, plain, amber or red, and each
   // label on the cards' ground over it, in the ink and under a pointer in the
   // accent. The name is the closest. Measured 2026-12-18: 5.00 on the amber and
-  // 5.80 on the red in dark, 5.34 and 4.82 in light.
+  // 5.80 on the red in dark, 5.34 and 4.82 in light, and
+  // 5.76 and 5.44 on the plain one.
   it("reads a Summary card's name and warning labels above AA on its header's colour", () => {
     const { warning } = MENU_TRIGGER
     for (const token of [dark, light]) {
-      for (const head of [STYLES.SUMMARY.warning, STYLES.SUMMARY.grave]) {
-        const band = token(head.match(/\bbg-([\w-]+)/)![1])
+      const { plain, well, warning: amber, grave } = STYLES.SUMMARY
+      const ground = over(token('page'), alphaOf(well, 'bg'), token('panel'))
+      const fillOf = (head: string) => token(head.match(/\bbg-([\w-]+)/)![1])
+      for (const band of [over(token('raised'), alphaOf(plain, 'bg'), ground), fillOf(amber), fillOf(grave)]) {
         expect(ratio(token('accent-ink'), band)).toBeGreaterThanOrEqual(4.5)
         expect(ratio(token('ink-soft'), band)).toBeGreaterThanOrEqual(3)
         const fill = over(token('page'), alphaOf(warning, 'bg'), band)

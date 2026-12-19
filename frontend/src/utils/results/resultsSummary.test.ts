@@ -4,7 +4,7 @@ import { resultRow, series } from '../../testSupport/fixtures'
 import { HOUR_MS } from '../forecastWindow'
 import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
 import { byScore, scoreRows } from '../score/windowScore'
-import { PICK_ARROWS_PX, PICK_COUNT, PICK_MIN_PX, type SummaryInputs, pickCount, summarize } from './resultsSummary'
+import { PICK_ARROWS_PX, PICK_MIN_PX, type SummaryInputs, pickCount, summarize } from './resultsSummary'
 
 // Friday, July 9, 2027, midnight in Vitest's zone, America/Los_Angeles.
 const FRIDAY = Date.UTC(2027, 6, 9, 7)
@@ -334,8 +334,8 @@ describe('the picks', () => {
   })
 
   it('are as many as the results have room for, with rows to turn to or without', () => {
-    expect(pickCount(0, 20)).toBe(PICK_COUNT)
-    expect(pickCount(895, 20)).toBe(PICK_COUNT)
+    expect(pickCount(0, 20)).toBe(1)
+    expect(pickCount(895, 20)).toBe(1)
     expect([1024, 1440, 1860, 2560, 3440].map((px) => pickCount(px, 20))).toEqual([3, 5, 7, 10, 14])
     // Six fit where six are all there are, and the arrows' room goes to them.
     expect(pickCount(6 * PICK_MIN_PX, 6)).toBe(6)

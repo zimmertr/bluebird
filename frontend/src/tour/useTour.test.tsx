@@ -92,7 +92,7 @@ describe('the Messages card', () => {
 // before their spotlight reads it (#696); the marker step after them
 // collapses it.
 describe('the tour opens the results for their steps', () => {
-  it('asks for the table on the results step and the chart on the chart step', () => {
+  it('asks for the table, the summary and the chart on the steps about them', () => {
     const { result } = setup()
     act(() => result.current.start())
     const seen: [string, string | null, boolean | null][] = []
@@ -100,13 +100,14 @@ describe('the tour opens the results for their steps', () => {
       const i = result.current.index
       if (i === null) break
       seen.push([result.current.steps[i].anchor, result.current.sheetView, result.current.sheetCollapsed])
-      // Only the Chart and Panels steps hold the sheet at its full stop.
-      expect(result.current.sheetFull).toBe(['chart', 'chart-panels'].includes(result.current.steps[i].anchor))
+      // Only the Summary, Chart and Panels steps hold the sheet at its full stop.
+      expect(result.current.sheetFull).toBe(['summary', 'chart', 'chart-panels'].includes(result.current.steps[i].anchor))
       act(() => result.current.next())
     }
     expect(seen.filter(([, view]) => view !== null).map(([a, view]) => [a, view])).toEqual([
       ['results', 'table'],
       ['score', 'table'],
+      ['summary', 'summary'],
       ['chart', 'chart'],
       ['chart-panels', 'chart'],
       ['chart-layout', 'chart'],
@@ -187,7 +188,7 @@ describe('the chart cards under the tour', () => {
   // each across the cards that draw it, so the memoized chart keeps one.
   it('draws temperature, then temperature, freezing level, snowfall and precipitation on the three cards', async () => {
     const { seen } = await walk()
-    for (const a of ['results', 'score', 'chart', 'marker']) expect(seen.get(a)!.chartTour.metrics, a).toBe(TOUR_ONE_PANEL)
+    for (const a of ['results', 'score', 'summary', 'chart', 'marker']) expect(seen.get(a)!.chartTour.metrics, a).toBe(TOUR_ONE_PANEL)
     for (const a of ['chart-panels', 'chart-layout', 'chart-pins']) expect(seen.get(a)!.chartTour.metrics, a).toBe(TOUR_FOUR_PANELS)
     expect(TOUR_ONE_PANEL).toEqual(['score'])
     expect(TOUR_FOUR_PANELS).toEqual(['score', 'freeze', 'snowfall', 'precip'])
@@ -198,7 +199,7 @@ describe('the chart cards under the tour', () => {
   it('holds the results tall from the Results card through Pinned hours', async () => {
     const { seen } = await walk()
     const tall = [...seen].filter(([, s]) => s.resultsTall).map(([a]) => a)
-    expect(tall).toEqual(['results', 'score', 'chart', 'chart-panels', 'chart-layout', 'chart-pins'])
+    expect(tall).toEqual(['results', 'score', 'summary', 'chart', 'chart-panels', 'chart-layout', 'chart-pins'])
   })
 
   it('holds the layout menu open for its card alone', async () => {
