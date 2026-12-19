@@ -295,6 +295,7 @@ function flag(
     | 'showTrailClosures'
     | 'showRadar'
     | 'showSmoke'
+    | 'showAvalanche'
     | 'showSnow'
     | 'showCloud'
     | 'showContours'
@@ -760,6 +761,9 @@ export const URL_PARAMS: readonly ParamCodec[] = [
   flag('closedtrails', 'showTrailClosures'),
   flag('radar', 'showRadar'),
   flag('smoke', 'showSmoke'),
+  // That the layer was asked for, and never that its notice was agreed to: the
+  // reader who opens the link is asked for themselves (`useMapOverlays`).
+  flag('avalanche', 'showAvalanche'),
   flag('snowdepth', 'showSnow'),
   flag('cloudlayer', 'showCloud'),
   flag('topo', 'showContours'),
@@ -893,6 +897,7 @@ export const FIELD_PARAMS = {
   showTrailClosures: ['closedtrails'],
   showRadar: ['radar'],
   showSmoke: ['smoke'],
+  showAvalanche: ['avalanche'],
   showSnow: ['snowdepth'],
   showCloud: ['cloudlayer'],
   showContours: ['topo'],

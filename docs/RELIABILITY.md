@@ -89,7 +89,7 @@ One more thing makes forecasting fragile: **one failed batch fails the whole ana
 
 ### The Overlays
 
-The wildfire, closure, smoke and fire-activity layers, and the wildfire and closure columns, come from snapshots the pod keeps in the database. So each one rides out its provider for 24 hours, then answers `503` everywhere. Radar, snow depth, relief and imagery come straight from their providers. None of these can fail an analysis, but when one fails the layer just draws nothing, so you cannot tell "no fires" from "the fire feed is down". Since mitigation 10 each layer that fails says so in the message list.
+The wildfire, closure, smoke, avalanche and fire-activity layers, and the wildfire, closure and avalanche columns, come from snapshots the pod keeps in the database. So each one rides out its provider for 24 hours, then answers `503` everywhere. Radar, snow depth, relief and imagery come straight from their providers. None of these can fail an analysis, but when one fails the layer just draws nothing, so you cannot tell "no fires" from "the fire feed is down". Since mitigation 10 each layer that fails says so in the message list.
 
 ### The Platform
 

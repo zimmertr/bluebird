@@ -24,6 +24,9 @@ import { rankedOver } from './metrics'
 // need `start` before any chunk is asked for; its demonstration report is
 // loaded the same way, when its step opens.
 const Tour = lazy(() => import('./tour/Tour'))
+// The same for the notice in front of the Avalanche danger layer (#1062). The
+// layer draws nothing until it is agreed to, so nothing waits on the fetch.
+const AvalancheNotice = lazy(() => import('./components/AvalancheNotice'))
 import type { DestinationResult } from './types'
 
 // Hoisted, so the fire and closure checks read one empty list while the
@@ -60,6 +63,7 @@ import { useUrlSync } from './hooks/useUrlSync'
 import { useChartMetrics } from './hooks/useChartMetrics'
 import { rankedChartMetric } from './utils/chart/chartData'
 import { useFireProximity } from './hooks/useFireProximity'
+import { useAvalancheRatings } from './hooks/useAvalancheRatings'
 import { useClosureProximity } from './hooks/useClosureProximity'
 import { useGridLayer } from './hooks/useGridLayer'
 import { useCloudDeck } from './hooks/useCloudDeck'
@@ -234,6 +238,7 @@ export default function App() {
     showTrailClosures,
     showRadar,
     showSmoke,
+    showAvalanche,
     showSnow,
     showCloud,
     showGrid,
@@ -499,6 +504,9 @@ export default function App() {
     showTrailClosures,
     showRadar,
     showSmoke,
+    // As asked for rather than as drawn, so a reload with the notice still up
+    // brings it back.
+    showAvalanche: overlays.avalancheWanted,
     showSnow,
     showCloud,
     showGrid,
@@ -536,6 +544,9 @@ export default function App() {
   // the Closure column's check, on the fire check's field and sequence,
   // because both are one lookup per analysis over the same candidates.
   const closure = useClosureProximity(checkField, fireSeq, showAreaClosures)
+  // The danger rating of the forecast zone each destination stands in (#1062),
+  // asked for only while the Avalanche danger layer is on.
+  const avalanche = useAvalancheRatings(checkField, fireSeq, showAvalanche, analyzed?.window ?? null)
 
   // Every knob that has stopped being live, and why. Empty while everything
   // applies instantly, which is the normal case: the cues exist so the
@@ -768,6 +779,7 @@ export default function App() {
     windowLimits: caps.windowLimits,
     fire,
     closure,
+    avalanche,
     mapRef,
     removeResult: removals.removeResult,
   })
@@ -875,6 +887,13 @@ export default function App() {
       {showWelcome && (
         <WelcomeModal onDismiss={dismissWelcome} onTutorial={startTourFromWelcome} tutorialWaits={tourWaits} />
       )}
+      {/* After the welcome dialog and the tutorial, never over either: a first
+          visit through a link that asks for the layer meets one at a time. */}
+      {overlays.avalancheAsking && !showWelcome && tour.index === null && (
+        <Suspense fallback={null}>
+          <AvalancheNotice onAgree={overlays.agreeToAvalanche} onDecline={overlays.declineAvalanche} />
+        </Suspense>
+      )}
       {tour.index !== null && (
         <Suspense fallback={null}>
           <Tour
@@ -969,6 +988,7 @@ export default function App() {
           movePlayheadTo={movePlayheadTo}
           fire={fire}
           closure={closure}
+          avalanche={avalanche}
           pendingHeights={waitingHeights}
           modelId={analyzed?.forecastModel ?? forecastModel}
         />

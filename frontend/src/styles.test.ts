@@ -148,6 +148,7 @@ import {
   SWATCH_CHIP,
   SWATCH_STAR,
   SWATCH_EDGE,
+  SWATCH_LEVELS,
   SWATCH_LINE,
   SWATCH_RAMP,
   SWATCH_RAMP_SCRIM,
@@ -157,7 +158,7 @@ import {
   YIELD_EMPTY,
 } from './styles'
 import * as STYLES from './styles'
-import { CHEVRON_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
+import { CHEVRON_PX, DANGER_BADGE_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
 import { CHART_TICK_PX } from './utils/chart/chartColors'
 import { THEME_SWITCHING_CLASS } from './hooks/useTheme'
 import {
@@ -169,6 +170,7 @@ import {
   MAP_BUTTON_GAP_PX,
   MAP_EDGE_INSET_PX,
   PHONE_ROWS_PX,
+  LEGEND_CARD_W_PX,
 } from './utils/results/resultsSheet'
 import { PANEL_FLOOR_PX } from './utils/layout'
 import { SCALE_MAX_WIDTH_PX } from './map/controls'
@@ -190,6 +192,7 @@ import { SNOW_RAMP, SNOW_ROW_LABEL } from './utils/snowDepth'
 import { CLOUD_ROW_LABEL } from './utils/cloudSea'
 import { WILDFIRE_ROW_LABEL } from './utils/wildfires'
 import { SMOKE_ROW_LABEL } from './utils/smoke'
+import { AVALANCHE_LABEL, DANGER_FILL, DANGER_LEVELS, dangerSwatch } from './utils/avalanche'
 import { CLOSURE_ROW_LABELS } from './utils/closures'
 import { contrast, mixOver, relativeLuminance, round2 } from './testSupport/contrast'
 import {
@@ -1652,6 +1655,11 @@ describe('shared recipes', () => {
   // element draws, at the step of a mark smaller than a control.
   it('draws the resize grip at the chip step', () => {
     expect(GRIP_PX).toBe(stepPx(ICON.chip, 'h'))
+  })
+
+  // A card's heading and a table row draw one danger badge (#1062).
+  it("draws a card's danger badge in the box the table's stands in", () => {
+    expect(DANGER_BADGE_PX).toEqual({ width: stepPx(SWATCH_LEVELS.badge, 'w'), height: stepPx(SWATCH_LEVELS.badge, 'h') })
   })
 
   // Every floating box on the map is one surface: the search field and its
@@ -3641,7 +3649,7 @@ describe('the chart picker row', () => {
 
 })
 
-// The map's Layers popover: thirteen rows in three groups (record 0249).
+// The map's Layers popover: fifteen rows in three groups (record 0249).
 describe('the map layer rows', () => {
   // Read out of the source rather than out of a render, for the reason every
   // other check here is: Vitest has no DOM, and the order is a property of the
@@ -3649,7 +3657,7 @@ describe('the map layer rows', () => {
   const block = layersPopoverSource.match(/const MAP_LAYERS(?:: [^=]+)? = \[[\s\S]*?\n {2}\]/)?.[0] ?? ''
   // The radar's and the snow's rows read their name off the layer's module,
   // because the spot card's section heading says the same name (#832).
-  // So do the five hazards', because each card's section opens on it (#832),
+  // So do the six hazards', because each card's section opens on it (#832),
   // a fire's and a closure's in the singular spelled beside the row's.
   const NAMED: Record<string, string> = {
     RADAR_ROW_LABEL,
@@ -3658,6 +3666,7 @@ describe('the map layer rows', () => {
     WILDFIRE_ROW_LABEL,
     FIRE_ACTIVITY_ROW_LABEL,
     SMOKE_ROW_LABEL,
+    AVALANCHE_LABEL,
     'CLOSURE_ROW_LABELS.area': CLOSURE_ROW_LABELS.area,
     'CLOSURE_ROW_LABELS.trail': CLOSURE_ROW_LABELS.trail,
   }
@@ -3665,7 +3674,7 @@ describe('the map layer rows', () => {
   const headings = [...block.matchAll(/heading: '([^']+)'/g)].map((m) => m[1])
 
   it('found every row', () => {
-    expect(labels).toHaveLength(14)
+    expect(labels).toHaveLength(15)
   })
 
   // By what a layer changes: the map itself, a hazard on it, the weather on
@@ -3681,6 +3690,7 @@ describe('the map layer rows', () => {
       'Active wildfires',
       'Fire activity',
       'Smoke',
+      'Avalanche danger',
       'Area closures',
       'Trail closures',
       'Rain radar',
@@ -3800,6 +3810,7 @@ describe('the map legend sections', () => {
     'label: gridLegend.label',
     'label: RADAR_ROW_LABEL',
     'label: SMOKE_ROW_LABEL',
+    'label: AVALANCHE_LABEL',
     'label: SNOW_LABEL',
     'label: FIRE_ACTIVITY_ROW_LABEL',
   ]
@@ -3808,12 +3819,29 @@ describe('the map legend sections', () => {
     'label: WILDFIRE_ROW_LABEL',
     'label: FIRE_ACTIVITY_ROW_LABEL',
     'label: SMOKE_ROW_LABEL',
+    'label: AVALANCHE_LABEL',
     'label: CLOSURE_ROW_LABELS.area',
     'label: CLOSURE_ROW_LABELS.trail',
     'label: RADAR_ROW_LABEL',
     'label: SNOW_LABEL',
     'label: gridLegend.label',
   ]
+
+  // The level strip against what its row leaves (#1062): the name's 102px,
+  // measured, and the gap, inside the card's padding and its edge.
+  it('fits the danger scale beside its name in a desk legend card', () => {
+    const strip = Number(SWATCH_LEVELS.strip.match(/\bw-([\d.]+)\b/)![1]) * 4
+    expect(strip).toBe(70)
+    expect(102 + 8 + strip).toBeLessThanOrEqual(LEGEND_CARD_W_PX - 2 * 10 - 2)
+  })
+
+  // The danger cells' numbers (#1062), on fills the scale fixes: white on the
+  // two dark ones, near black on the rest, each AA as text. Measured
+  // 2026-12-18, one value for both themes because the map's colours are.
+  it('keeps each danger level readable on its own colour', () => {
+    const floor = DANGER_LEVELS.map((level) => ratio(dangerSwatch(level).color, DANGER_FILL[level]))
+    for (const each of floor) expect(each).toBeGreaterThanOrEqual(4.5)
+  })
 
   it('found every section', () => {
     expect(box).not.toBe('')
@@ -4099,17 +4127,20 @@ describe('the type floor', () => {
   })
 
   // Under 11px only the glyphs in boxes of fixed size, at 10px, named as the
-  // exception: the strip's numerals in their 11px scrim band and the smoke
-  // key's letters in their chips. The fire key's hours are drawn in its
+  // exception: the strip's numerals in their 11px scrim band, the smoke
+  // key's letters in their chips and the danger scale's numbers in their
+  // cells. The fire key's hours are drawn in its
   // icons, so its box sets no type (#799). Nothing is 9px any more.
   it('keeps 10px for the glyphs in fixed boxes, and nothing smaller', () => {
     const under = recipes.flatMap((r) => sizes(r).filter((c) => px(c) < 11))
     expect(new Set(under)).toEqual(new Set(['text-[10px]']))
     expect(sizes(SWATCH_RAMP_TICK)).toEqual(['text-[10px]'])
     expect(sizes(SWATCH_CHIP)).toEqual(['text-[10px]'])
+    expect(sizes(SWATCH_LEVELS.cell)).toEqual(['text-[10px]'])
+    expect(sizes(SWATCH_LEVELS.badge)).toEqual([])
     expect(sizes(SWATCH_STAR)).toEqual([])
     expect(recipes.filter((r) => sizes(r).includes('text-[10px]')).sort()).toEqual(
-      [SWATCH_CHIP, SWATCH_RAMP_TICK].sort(),
+      [SWATCH_CHIP, SWATCH_LEVELS.cell, SWATCH_RAMP_TICK].sort(),
     )
   })
 

@@ -555,6 +555,38 @@
         "title": "ApiErrorInfo",
         "type": "object"
       },
+      "AvalancheCollection": {
+        "description": "A GeoJSON FeatureCollection of avalanche forecast zones.\n\nDeclared for the schema only: the handler returns pre-serialized text, since\nevery caller gets the same whole-country answer.",
+        "properties": {
+          "features": {
+            "description": "Forecast zones as `Polygon` or `MultiPolygon` features. `danger_level` is 1 (Low), 2 (Moderate), 3 (Considerable), 4 (High) or 5 (Extreme), the highest rating anywhere in the zone, and null where the center gives no rating. Null is never Low. `valid_from` and `valid_until` bound the rating in epoch milliseconds: stop showing it past `valid_until`. `zone` and `center` name the zone and the center that forecasts it, and `url` is that center's own forecast, which is the one to read.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "fetched_at": {
+            "description": "When Bluebird Forecast last fetched from avalanche.org, in epoch milliseconds. It does not say whether a rating still holds: read each zone's `valid_until` for that.",
+            "title": "Fetched At",
+            "type": "integer"
+          },
+          "type": {
+            "const": "FeatureCollection",
+            "description": "Always `FeatureCollection`, so the body drops straight into a map library.",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "fetched_at",
+          "features"
+        ],
+        "title": "AvalancheCollection",
+        "type": "object"
+      },
       "CapabilitiesResponse": {
         "description": "What this deployment can do, and the bounds it enforces.",
         "properties": {
@@ -2073,6 +2105,16 @@
             "title": "Analyze Per Minute",
             "type": "integer"
           },
+          "avalanche_burst": {
+            "description": "How many avalanche danger requests an idle client can send back-to-back before the per-minute pace applies.",
+            "title": "Avalanche Burst",
+            "type": "integer"
+          },
+          "avalanche_per_minute": {
+            "description": "Sustained `GET /api/avalanche` requests per client address per minute. It answers from a snapshot this instance already holds and reaches no upstream. 0 means the limit is disabled.",
+            "title": "Avalanche Per Minute",
+            "type": "integer"
+          },
           "closures_burst": {
             "description": "How many closure requests an idle client can send back-to-back before the per-minute pace applies. Sized for a map pan with both closure layers on.",
             "title": "Closures Burst",
@@ -2175,6 +2217,8 @@
           "wildfires_burst",
           "smoke_per_minute",
           "smoke_burst",
+          "avalanche_per_minute",
+          "avalanche_burst",
           "closures_per_minute",
           "closures_burst",
           "landmarks_per_minute",
@@ -2851,6 +2895,48 @@
         "summary": "Rank destinations, streaming progress as it goes",
         "tags": [
           "analysis"
+        ]
+      }
+    },
+    "/api/avalanche": {
+      "get": {
+        "description": "**Not for safety decisions.** These are copies of the danger ratings US avalanche centers publish through avalanche.org. They can be late, inaccurate or missing, and each one covers an entire zone, not a specific slope. Read the full forecast at each zone's `url` or at avalanche.org.\n\nThe whole country comes back in one response and there is no bounding box to send.\n\nBluebird Forecast fetches the file on a timer and serves it past its refresh deadline when avalanche.org is unreachable, so a rating can arrive after it has expired. It answers 503 when no fetch has completed yet, or when every refresh has failed for more than 24 hours since the last good one.\n\nCoverage is the parts of the United States an avalanche center forecasts for. Outside every zone means \"not covered\", never \"no danger\".",
+        "operationId": "avalanche_api_avalanche_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvalancheCollection"
+                }
+              }
+            },
+            "description": "Every forecast zone, with its rating and when it expires."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This client is requesting faster than the per-address limit. `Retry-After` says how many seconds to wait. `GET /api/capabilities` publishes the limit."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No fetch from avalanche.org has completed yet, or every refresh has failed for more than 24 hours since the last good one, so there is nothing to serve. Transient; `Retry-After` says when to retry."
+          }
+        },
+        "summary": "Avalanche danger ratings from avalanche.org",
+        "tags": [
+          "avalanche"
         ]
       }
     },
@@ -3627,6 +3713,10 @@
     {
       "description": "Smoke plumes traced by NOAA analysts from satellite imagery, cached from their file server. Roughly two analyses land per day, so this is a picture of the smoke rather than a forecast of it.",
       "name": "smoke"
+    },
+    {
+      "description": "Avalanche danger ratings by forecast zone, cached from avalanche.org. Not for safety decisions: read the full forecast from the avalanche center each zone names.",
+      "name": "avalanche"
     },
     {
       "description": "Closure orders cached from three US Forest Service regions: closed areas from Regions 3, 4 and 6, and closed trails, roads and sites from Region 6 (Oregon and Washington). Served from this instance's snapshot rather than proxied per request, because the upstream quota belongs to an ArcGIS organization and is shared with every other consumer.",

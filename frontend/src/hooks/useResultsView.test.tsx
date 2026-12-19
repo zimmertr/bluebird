@@ -55,6 +55,7 @@ const MODELS = [forecastModel()]
 const NO_MODELS: string[] = []
 const TIMES = [0, 3_600_000]
 const FIRE: ResultsViewInputs['fire'] = { status: 'ready', warnings: new Map([['k', fireWarning()]]), uncovered: new Set() }
+const AVALANCHE: ResultsViewInputs['avalanche'] = { on: false, status: 'ready', ratings: new Map() }
 const CLOSURE: ResultsViewInputs['closure'] = {
   status: 'ready',
   warnings: new Map([['k', closureWarning()]]),
@@ -88,6 +89,7 @@ function inputs(over: Partial<ResultsViewInputs> = {}): ResultsViewInputs {
     windowLimits: FALLBACK_WINDOW_LIMITS,
     fire: FIRE,
     closure: CLOSURE,
+    avalanche: AVALANCHE,
     mapRef: createRef<MapViewHandle>(),
     removeResult: () => {},
     ...over,
@@ -148,6 +150,7 @@ describe('useResultsView', () => {
       pointSample: true,
       fire: FIRE,
       closure: CLOSURE,
+      avalanche: AVALANCHE,
     })
   })
 

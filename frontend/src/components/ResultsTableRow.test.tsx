@@ -2,8 +2,9 @@ import type { ComponentProps, ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import ResultsTableRow, { FireClock, PendingRow } from './ResultsTableRow'
+import { DANGER_BADGE } from '../iconPaths'
 import type { ChartBox } from '../hooks/useChartBox'
-import { CLOSURE_COL, displayedColumns, MODEL_COL, TYPE_COL, WILDFIRE_COL, type ColDef } from '../utils/tableColumns'
+import { AVALANCHE_COL, CLOSURE_COL, displayedColumns, MODEL_COL, TYPE_COL, WILDFIRE_COL, type ColDef } from '../utils/tableColumns'
 import { FIRE_UNCOVERED_NOTE, fireLoadingFrame } from '../utils/fireProximity'
 import {
   CLOSURE_UNAVAILABLE_NOTE,
@@ -14,7 +15,7 @@ import { FREEZE_UNAVAILABLE_NOTE } from '../utils/freezingLevel'
 import { pendingChartRow } from '../utils/results/resultsCells'
 import { CHOICE_INPUT, TABLE } from '../styles'
 import { formatPrecipTotal } from '../metrics'
-import { closureWarning, fakeResponse, fireWarning, pendingDestination, resultRow } from '../testSupport/fixtures'
+import { avalancheZone, closureWarning, fakeResponse, fireWarning, pendingDestination, resultRow } from '../testSupport/fixtures'
 import outlines from '../utils/usStateOutlines.json'
 import { render } from '../testSupport/render'
 
@@ -60,6 +61,7 @@ function props(over: Partial<Props> = {}): Props {
     fireUncovered: false,
     closureStatus: 'ready',
     closureUncovered: false,
+    avalancheStatus: 'ready',
     heightPending: false,
     charted: false,
     ...over,
@@ -280,6 +282,72 @@ describe('a row still waiting on its elevation', () => {
     )
     expect(screen.queryByText(fireLoadingFrame(0))).toBeNull()
     expect(screen.getByText('12,281')).toBeTruthy()
+  })
+})
+
+describe('the Avalanche danger cell', () => {
+  const only = (over: Partial<Props> = {}) =>
+    inTable(<ResultsTableRow {...props({ columns: [AVALANCHE_COL], avalancheStatus: 'ready', ...over })} />)
+  const cell = () => within(screen.getByRole('row')).getAllByRole('cell')[1]
+
+  // The hop to the full forecast (#1062): the rating is a link to the zone's
+  // own page at its center, and says so to a screen reader.
+  it('links the level to the zone\'s forecast at its center', () => {
+    only({ avalancheRating: { level: 3, zone: avalancheZone() } })
+    const link = screen.getByRole('link', {
+      name: 'Considerable. Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass. Opens in a new tab.',
+    })
+    // The number is the badge's, for the eye alone.
+    expect(link.textContent).toBe('3Considerable')
+    expect(within(link).getByText('3').closest('svg')?.getAttribute('aria-hidden')).toBe('true')
+    expect(link.getAttribute('href')).toBe('https://avalanche.org/avalanche-forecast/#/stevens-pass')
+    expect(link.getAttribute('target')).toBe('_blank')
+  })
+
+  // One badge a rating: the shape is the warning, with no second sign beside it.
+  it('draws a square up to Moderate and a triangle from Considerable', () => {
+    for (const [level, shape] of [[1, 'square'], [2, 'square'], [3, 'triangle'], [4, 'triangle'], [5, 'triangle']] as const) {
+      const { container, unmount } = only({ avalancheRating: { level, zone: avalancheZone() } })
+      const badge = container.querySelector('svg:has(text)')!
+      expect([badge.querySelector('text')!.textContent, badge.querySelector('path')!.getAttribute('d')]).toEqual([
+        String(level),
+        DANGER_BADGE[shape].d,
+      ])
+      expect(cell().textContent).not.toContain('⚠️')
+      unmount()
+    }
+  })
+
+  it('prints a rating with no page as text', () => {
+    only({ avalancheRating: { level: 1, zone: avalancheZone({ url: null }) } })
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(cell().textContent).toBe('1Low')
+  })
+
+  it('says a zone has no rating, and still links its center', () => {
+    only({ avalancheRating: { level: null, zone: avalancheZone() } })
+    expect(screen.getByRole('link', { name: /^No rating\. Open the avalanche forecast/ }).textContent).toBe('No rating')
+  })
+
+  // Outside the rating's link, because the mark is a link of its own in a table.
+  it('marks a rating that ends inside the window, beside its link', () => {
+    only({ avalancheRating: { level: 2, zone: avalancheZone(), outsideWindow: true } })
+    expect(cell().textContent).toBe('2Moderate‡')
+    expect(screen.getByRole('link', { name: /^Moderate\./ }).textContent).toBe('2Moderate')
+  })
+
+  it('reads N/A, marked and linked, where the window misses the rating in effect', () => {
+    only({ avalancheRating: { level: null, zone: avalancheZone(), outsideWindow: true } })
+    expect(cell().textContent).toBe('N/A§')
+    expect(screen.getByRole('link', { name: /^N\/A\. Open the avalanche forecast/ })).toBeTruthy()
+  })
+
+  it('says a place in no zone has no coverage, and N/A where the check failed', () => {
+    const { unmount } = only()
+    expect(cell().textContent).toBe('No coverage')
+    unmount()
+    only({ avalancheStatus: 'unavailable' })
+    expect(cell().textContent).toBe('N/A')
   })
 })
 

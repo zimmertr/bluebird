@@ -53,6 +53,7 @@ export const SLOTS = [
   'grid',
   'snow',
   'radar',
+  'avalanche',
   'smoke',
   'closure-areas',
   'wildfires',
@@ -99,6 +100,7 @@ const APP_LAYERS: Readonly<Record<AppSlot, readonly string[]>> = {
   radar: radarOffsets().map(radarLayerId),
   // Each credit's empty layer draws nothing and stands with the layer it
   // credits (`map/credit.ts`, record 0453).
+  avalanche: ['avalanche-fill', 'avalanche-outline', 'avalanche-credit'],
   smoke: [...SMOKE_DENSITIES.map(smokeLayerId), 'smoke-outline', 'smoke-credit'],
   'closure-areas': ['closure-area-fill', 'closure-area-outline', 'closure-area-credit'],
   wildfires: ['wildfire-fill', 'wildfire-outline', 'wildfire-credit'],

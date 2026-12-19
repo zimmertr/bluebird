@@ -120,6 +120,7 @@ const FIRE: PointSection = {
   kind: 'fire',
   layer: 'Active wildfire',
   warning: true,
+  opens: true,
   title: 'Bolt Creek',
   link: { href: 'https://data-nifc.opendata.arcgis.com/explore?location=47.80000,-121.30000,10', label: 'View on NIFC map' },
   source: 'NIFC',
@@ -941,17 +942,18 @@ describe("a card's sections", () => {
     }
   })
 
-  // Once an analysis exists a card opens on its score alone, and folds the
-  // forecast and every layer to its heading, a warning's too (TJ, 2026-11-04
-  // and 2026-12-11; record 0393): the heading still names the fire, on its
-  // amber band.
-  it('opens only the score once an analysis exists, and folds the forecast and every layer', () => {
+  // Once an analysis exists a card opens on its score, and folds the forecast
+  // and every layer to its heading (TJ, 2026-11-04 and 2026-12-11; record
+  // 0393), a closure's too, which still names the order on its amber band. A
+  // danger to life stays open over the score (record 0473).
+  it('opens the score and a fire once an analysis exists, and folds the forecast and every other layer', () => {
     const html = rankedHtml({ ...base, sections: [FIRE, CLOSURE, RADAR], analyzedAtMs: Date.UTC(2026, 10, 3, 21, 36) })
-    expect([FIRE, CLOSURE, RADAR].map((s) => foldOf(html, s.kind))).toEqual(['false', 'false', 'false'])
+    expect([FIRE, CLOSURE, RADAR].map((s) => foldOf(html, s.kind))).toEqual(['true', 'false', 'false'])
     expect(foldOf(html, FORECAST_SECTION)).toBe('false')
-    expect(html).toContain(heading('Active wildfire', 'Bolt Creek'))
+    expect(html).toContain(heading('Area closure', 'Probe Fire Closure'))
     const shown = shownMarkup(html)
-    expect(shown).not.toContain('3.2 mi NW')
+    expect(shown).toContain('3.2 mi NW')
+    expect(shown).not.toContain('Columbia River Gorge NSA')
     expect(shown).not.toContain('~0.02 in/h')
     expect(shown).not.toContain('<table')
     // Each folded body stays in the markup, unseen at no height, so the card
@@ -1241,11 +1243,17 @@ describe('sectionOpen', () => {
   })
 
   // After one, the score alone (record 0393), whatever the card and whatever
-  // the layer, the forecast and a warning folded with the rest.
+  // the layer, unless its section asks to stand open.
   it('opens only the score once an analysis exists', () => {
     expect(sectionOpen(FORECAST_SECTION, undefined, true)).toBe(false)
     expect(sectionOpen(SCORE_SECTION, undefined, true)).toBe(true)
     for (const key of LAYERS) expect(sectionOpen(key, undefined, true)).toBe(false)
+  })
+
+  // A danger to life (record 0473), until the reader folds it.
+  it('keeps a section that asks to stand open after an analysis, until the reader folds it', () => {
+    expect(sectionOpen('avalanche', undefined, true, true)).toBe(true)
+    expect(sectionOpen('avalanche', new Map([['avalanche', false]]), true, true)).toBe(false)
   })
 
   it("lets the reader's choice win either way, and only for the section it names", () => {
@@ -1262,22 +1270,22 @@ describe('sectionOpen', () => {
   })
 
   // The card draws what `sectionOpen` says, read off the analysis's time: a
-  // label card stands its fire open before an analysis and folded after one,
+  // label card stands its closure open before an analysis and folded after one,
   // and a ranked card its forecast folded.
   it('draws a card whole before an analysis and on its score after one', () => {
     const analyzedAtMs = Date.UTC(2026, 10, 3, 21, 36)
-    expect(destinationPopupHtml({ kind: 'label', poi: RAINIER }, { sections: [FIRE] })).toMatch(
-      new RegExp(`${CARD_FOLD_ATTR}="fire"[^>]*aria-expanded="true"`),
+    expect(destinationPopupHtml({ kind: 'label', poi: RAINIER }, { sections: [CLOSURE] })).toMatch(
+      new RegExp(`${CARD_FOLD_ATTR}="closure-area"[^>]*aria-expanded="true"`),
     )
-    expect(destinationPopupHtml({ kind: 'label', poi: RAINIER }, { sections: [FIRE], analyzedAtMs })).toMatch(
-      new RegExp(`${CARD_FOLD_ATTR}="fire"[^>]*aria-expanded="false"`),
+    expect(destinationPopupHtml({ kind: 'label', poi: RAINIER }, { sections: [CLOSURE], analyzedAtMs })).toMatch(
+      new RegExp(`${CARD_FOLD_ATTR}="closure-area"[^>]*aria-expanded="false"`),
     )
     const html = destinationPopupHtml(
       { kind: 'ranked', row, rank: 1 },
-      { columns: displayedColumns(false, 'aqi_avg'), sections: [FIRE], analyzedAtMs },
+      { columns: displayedColumns(false, 'aqi_avg'), sections: [CLOSURE], analyzedAtMs },
     )
     expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="${FORECAST_SECTION}"[^>]*aria-expanded="false"`))
-    expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="fire"[^>]*aria-expanded="false"`))
+    expect(html).toMatch(new RegExp(`${CARD_FOLD_ATTR}="closure-area"[^>]*aria-expanded="false"`))
     expect(shownMarkup(html)).not.toContain('</table>')
   })
 })

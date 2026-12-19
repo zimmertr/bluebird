@@ -69,6 +69,8 @@ export interface ResultsViewInputs {
   fire: TableViewInputs['fire']
   /** Which destinations stand inside an active Forest Service area closure. */
   closure: TableViewInputs['closure']
+  /** The danger ratings of the zones destinations stand in, while the layer is on. */
+  avalanche: TableViewInputs['avalanche']
   /** The map, which the table's focus callbacks fly to a row. */
   mapRef: RefObject<MapViewHandle | null>
   /** A ranked row's ×, which a pending row's makes too (#832). */
@@ -116,6 +118,7 @@ export function useResultsView({
   windowLimits,
   fire,
   closure,
+  avalanche,
   mapRef,
   removeResult,
 }: ResultsViewInputs) {
@@ -183,6 +186,7 @@ export function useResultsView({
     shared,
     fire,
     closure,
+    avalanche,
   })
 
   // Stable identities for the table's callbacks, for the reason `NO_TIMES`

@@ -3,9 +3,11 @@ import { act, renderHook } from '@testing-library/react'
 import { type TableViewInputs, useTableView } from './useTableView'
 import { NAME_DEFAULT_PX } from '../utils/columnResize'
 import type { FireProximity } from './useFireProximity'
+import type { AvalancheRatings } from './useAvalancheRatings'
 import type { ClosureProximity } from './useClosureProximity'
 import {
   analyzedSnapshot,
+  avalancheZone,
   closureWarning,
   fireWarning,
   forecastModel,
@@ -16,7 +18,7 @@ import { chartKey } from '../utils/chart/chartData'
 import { type ModelRow, pairKey } from '../utils/model/modelCompare'
 import { geoKey } from '../utils/points'
 import { rankText } from '../utils/results/resultsCells'
-import { CLOSURE_KEY, MODEL_KEY, RANK_KEY, WILDFIRE_KEY } from '../utils/tableColumns'
+import { AVALANCHE_KEY, CLOSURE_KEY, MODEL_KEY, RANK_KEY, WILDFIRE_KEY } from '../utils/tableColumns'
 import { type ViewPrefs, readViewPrefs } from '../utils/viewPrefs'
 
 // The file a download would save, kept rather than handed to the browser, so a
@@ -40,6 +42,16 @@ const FIRE: FireProximity = {
     [geoKey(FAR.latitude, FAR.longitude), fireWarning({ miles: 8 })],
   ]),
   uncovered: new Set(),
+}
+// The avalanche layer off, and on with a rating for two of the three rows.
+const AVALANCHE_OFF: AvalancheRatings = { on: false, status: 'ready', ratings: new Map() }
+const AVALANCHE_ON: AvalancheRatings = {
+  on: true,
+  status: 'ready',
+  ratings: new Map([
+    [geoKey(NEAR.latitude, NEAR.longitude), { level: 2, zone: avalancheZone() }],
+    [geoKey(FAR.latitude, FAR.longitude), { level: 3, zone: avalancheZone() }],
+  ]),
 }
 // Two rows inside two different closures, named so their alphabetical order
 // is the reverse of the rows' own, and one cleared row.
@@ -86,6 +98,7 @@ function inputs(over: Partial<TableViewInputs> = {}): TableViewInputs {
     shared: NO_SHARED,
     fire: FIRE,
     closure: CLOSURE,
+    avalanche: AVALANCHE_OFF,
     ...over,
   }
 }
@@ -352,6 +365,30 @@ describe('useTableView', () => {
     expect(keys(result.current.tableColumns)).not.toContain(CLOSURE_KEY)
     expect(keys(result.current.tableColumns)).toContain(WILDFIRE_KEY)
     expect(readViewPrefs().columns?.has(CLOSURE_KEY)).toBe(false)
+  })
+
+  // The layer's switch is the column's (#1062): off, no rating reaches the
+  // table, and on, the column stands ahead of Closure, whose long order titles
+  // would push it off the screen, or last where Closure is hidden.
+  it('stands the Avalanche danger column before Closure while its layer is on, and never in the picker', () => {
+    const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), { initialProps: inputs() })
+    expect(keys(result.current.tableColumns)).not.toContain(AVALANCHE_KEY)
+    rerender(inputs({ avalanche: AVALANCHE_ON }))
+    expect(keys(result.current.tableColumns).slice(-3)).toEqual([WILDFIRE_KEY, AVALANCHE_KEY, CLOSURE_KEY])
+    expect(keys(result.current.allColumns)).not.toContain(AVALANCHE_KEY)
+    expect(result.current.pickerVisibleKeys.has(AVALANCHE_KEY)).toBe(false)
+    expect(result.current.columnsAtDefault).toBe(true)
+  })
+
+  // By the level's number, so Considerable stands over Moderate where the
+  // words' own order would not put it.
+  it('sorts the Avalanche danger column by level with unrated rows last', () => {
+    const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), {
+      initialProps: inputs({ avalanche: AVALANCHE_ON, detailSort: { key: AVALANCHE_KEY, dir: 'desc' } }),
+    })
+    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Far', 'Near', 'Clear'])
+    rerender(inputs({ avalanche: AVALANCHE_ON, detailSort: { key: AVALANCHE_KEY, dir: 'asc' } }))
+    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Near', 'Far', 'Clear'])
   })
 
   it('labels the analyzed model rather than the panel one', () => {

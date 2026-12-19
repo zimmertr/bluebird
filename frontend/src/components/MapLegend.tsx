@@ -17,6 +17,7 @@ import {
   SWATCH_CHIP,
   SWATCH_STAR,
   SWATCH_EDGE,
+  SWATCH_LEVELS,
   SWATCH_LINE,
   SWATCH_TWO_TONE,
   SWATCH_RAMP,
@@ -29,6 +30,7 @@ import { IconFireAge } from './icons'
 import { MenuButton } from './Menu'
 import { SCORE_COL } from '../utils/tableColumns'
 import { writeViewPrefs } from '../utils/viewPrefs'
+import { AVALANCHE_LABEL, DANGER_LEVELS, DANGER_NAMES, dangerSwatch } from '../utils/avalanche'
 import { CLOSURE_ROW_LABELS, closureAreaSwatch, closureTrailSwatch } from '../utils/closures'
 import { FIRE_ACTIVITY_ROW_LABEL, fireActivityLegendChips } from '../utils/fireActivity'
 import { GRID_STYLE_NAMES } from '../utils/forecastGrid/forecastGridLegend'
@@ -179,6 +181,7 @@ export interface LegendInputs {
     | 'showTrailClosures'
     | 'showRadar'
     | 'showSmoke'
+    | 'showAvalanche'
     | 'showSnow'
     | 'showFireActivity'
     | 'showSlope'
@@ -210,6 +213,7 @@ export function legendSections(
     showTrailClosures,
     showRadar,
     showSmoke,
+    showAvalanche,
     showSnow,
     showFireActivity,
     showSlope,
@@ -382,6 +386,34 @@ export function legendSections(
                     {density[0]}
                     <span id={`${smokeId}-${density}`} className={SR_ONLY}>
                       {density}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    // The danger scale (#1062): one numbered cell a level, the number because
+    // that is how the scale is read aloud and printed, with its word as hidden
+    // text. A zone with no rating is grey on the map and has no cell, since it
+    // is no level and its card says so.
+    ...(showAvalanche
+      ? [
+          {
+            label: AVALANCHE_LABEL,
+            swatch: (
+              <span className={SWATCH_LEVELS.strip} style={{ borderColor: SWATCH_EDGE }}>
+                {DANGER_LEVELS.map((level) => (
+                  <span
+                    key={level}
+                    className={SWATCH_LEVELS.cell}
+                    style={dangerSwatch(level)}
+                    aria-describedby={`${smokeId}-danger-${level}`}
+                  >
+                    {level}
+                    <span id={`${smokeId}-danger-${level}`} className={SR_ONLY}>
+                      {DANGER_NAMES[level]}
                     </span>
                   </span>
                 ))}

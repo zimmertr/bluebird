@@ -112,6 +112,7 @@ The app has two themes since #706, and since #843 it opens in the device's own s
 | `LAYOUT_HOLD` | What keeps one size while a desk's results panes move (#714): the map's box at the window's height, centred on its column, which clips it (`clip`). `rest` is the map's box the rest of the time. The controls move no edge since #825, so the holds for the panel's slide are gone |
 | `BADGE_STEP` | The step-number badge in the welcome modal, derived from `ACCENT.fill` |
 | `SWATCH_CHIP` | A legend swatch that carries a letter: the smoke section's three density chips, side by side so the opacity ramp reads against itself. 16px square around a 10px letter, the one size under the type floor (`GLYPH_SIZE`, private to `styles.ts`), which the strip's numerals in `SWATCH_RAMP_TICK` share |
+| `SWATCH_LEVELS` | The avalanche danger scale's swatch: five numbered cells joined into one 70px strip, as wide as a desk's legend card leaves beside the layer's name, and `badge`, the box `IconDangerLevel` fills with one level before its name in the results table, a square up to Moderate and a warning triangle from Considerable. Each one's ink comes with its fill, because two of the scale's colours are too dark for `SWATCH_CHIP`'s (`dangerSwatch` in `utils/avalanche.ts`) |
 | `SWATCH_TWO_TONE` | The Cloud deck layer's swatch, the ground inside the cloud beside the ground under it: two 14px squares' width, in the two solid colours the layer paints (record [0435](architectural-decision-records/0435-a-cloud-deck-layer-drawn-from-the-report.md)) |
 | `SWATCH_STAR` | The box of a legend swatch that is an icon: the fire activity section's three age icons, the hours `12`, `24` and `48` drawn on them, on one line like the smoke chips (#799). 16px, `SWATCH_CHIP`'s box, and no type, because the digits are paths in `IconFireAge`: the band's fill on the layer's ink at 5.66, 7.73 and 13.27:1, the icon's edge its rim on the dark card (4.73, 6.46 and 11.09:1) and its ink body on the light card (16.64:1). Its colours come from `utils/fireActivity.ts` |
 | `SWATCH_RAMP` / `SWATCH_RAMP_SCRIM` / `SWATCH_RAMP_TICK` / `SWATCH_EDGE` | A legend key that is a SCALE rather than one colour, drawn as a strip across the box: every metric's scale and the snow depth layer (#454). ONE line whatever the band count, where a row per band was seven lines and eleven. The numbers stand INSIDE the strip on the band boundaries they name, which is a grid over the strip rather than a row under it, so a five-band key costs a label and 20px. `SWATCH_RAMP_SCRIM` is the slate-900/70 band they stand on and `SWATCH_RAMP_TICK` the slate-200 they are drawn in; see the contrast rule below for why the scrim is not optional. `SWATCH_EDGE` is the slate-600 every swatch is edged with, a VALUE rather than a class because the fill beside it is inline and two colour utilities resolve by stylesheet order |
@@ -404,7 +405,7 @@ the light card's band sits halfway between `raised` and `raised-hover`,
 which reads the dark band's 1.18:1, and its ranked cell is `raised-hover`, a
 step past it as in dark. The third is the warning band, below. A section's
 heading stands on the band, edge to edge: the layer's word and its colon
-semibold, the name regular, both in the ink, `Active wildfire: Bolt Creek`.
+semibold, the name regular, both in the ink, `Area closure: Probe Fire Closure`.
 Its rows set the key semibold in the ink and the value regular in the label
 grey, in tabular figures, and a gap of the card's surface parts one section from the next
 (record [0266](architectural-decision-records/0266-every-card-is-a-stack-of-foldable-layer-sections.md)). The forecast
@@ -502,7 +503,7 @@ values (#365):
 
 | Channel | Owner | What it holds |
 |---|---|---|
-| MapLibre `paint` and `layout` | `map/mapStyles.ts` for the app's own objects (markers, labels, the ring and its handles, the camera's durations and padding); `map/basemap.ts` for the terrain-matched label and trail colours; `map/terrain.ts` for the shaded relief's shadow and light and the contours' ink and labels (#799), one value for both themes because the map stays light in both; each overlay's pure module (`utils/wildfires.ts`, `utils/smoke.ts`, `utils/closures.ts`, `utils/snowDepth.ts`) for its fill, edge and legend swatch; `utils/slopeAngle.ts` for the slope angle's six bands and the half strength they paint at by default, read by the raster and the legend alike (#799); the row's opacity level moves the raster's opacity from there (record 0250) | Hex values named for the Tailwind step they match, because the GL renderer takes a string and not a class |
+| MapLibre `paint` and `layout` | `map/mapStyles.ts` for the app's own objects (markers, labels, the ring and its handles, the camera's durations and padding); `map/basemap.ts` for the terrain-matched label and trail colours; `map/terrain.ts` for the shaded relief's shadow and light and the contours' ink and labels (#799), one value for both themes because the map stays light in both; each overlay's pure module (`utils/wildfires.ts`, `utils/smoke.ts`, `utils/avalanche.ts`, `utils/closures.ts`, `utils/snowDepth.ts`) for its fill, edge and legend swatch; `utils/slopeAngle.ts` for the slope angle's six bands and the half strength they paint at by default, read by the raster and the legend alike (#799); the row's opacity level moves the raster's opacity from there (record 0250) | Hex values named for the Tailwind step they match, because the GL renderer takes a string and not a class |
 | Canvas 2D | `map/mapStyles.ts` (the wind arrow's two inks); `map/basemap.ts` (the POI glow); `utils/chart/chartColors.ts` for the chart's series lines, which `utils/chart/chartCanvas.ts` draws in the theme's half of each line's pair (record 0256) | The same |
 | Popup HTML handed to `setHTML` | `utils/popup/popupChrome.ts` | The three type sizes, the face, the names of the card's colours (each a `--popup-*` value, an app token in `map.css`, record 0215), the one button (`BUTTON_ACCENT` as its class list), the card every popup wears (`popupCard`: its header band, its sections and its action), each section's heading on the band, or a warning's on the amber band behind the table's warning mark (`cardSection`), and the marker popup's grid cells (bands, gutter, hairlines, the ranked cell's darker slate, and the compact insets a narrow map takes); its scroll cap's bar is `.popup-scroll` and a card's frame and close-button lane `.popup-card`, both in `map.css`. The `style-popup-card` check fails a popup builder that does not return the card (#738) |
 | Recharts props | `utils/chart/chartColors.ts` | The axis, grid and playhead colours beside the line palette |
@@ -658,9 +659,9 @@ map, which carries the Open-Meteo credit since #687.
 
 One size stays under the floor, `GLYPH_SIZE` at 10px, private to `styles.ts`: a
 glyph inside a box whose size something else decides, the legend strip's
-numerals in their scrim band and the smoke key's letters in their chips, which
-grew to 16px squares to take them. Neither is prose, and each is measured
-against its box. The map's scale bar is at the floor: its label sits in a
+numerals in their scrim band, the smoke key's letters in their chips, which
+grew to 16px squares to take them, and the danger scale's numbers in their
+14px cells. None is prose, and each is measured against its box. The map's scale bar is at the floor: its label sits in a
 bar whose width the distance decides, so the bar draws up to 120px rather
 than the library's 100 (110 until Inter, record 0304), and `1000 km` at 11px fits its narrowest bar (record
 [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)).
@@ -1356,17 +1357,18 @@ new role: add it to `ICON` with its rationale and pin its pixels in
 states the number that chose it (#436), so a fifth arrives with a measurement
 or not at all: the key set is pinned as well as the values.
 
-**The two glyphs drawn twice.** A map popup is an HTML string handed to
+**The glyphs drawn twice.** A map popup is an HTML string handed to
 MapLibre's `setHTML`, so Tailwind never sees its class names and the icon
 module cannot draw it. The link-out arrow in a popup's title row is therefore
 the same shape as the results table's, read from `frontend/src/iconPaths.ts`
 by both `icons.tsx` and `utils/popup/popupChrome.ts` (#435), and so is the
 chevron that folds a card's section, the same shape `IconChevron` draws on the
-results bar and every menu trigger (`CHEVRON`, #832). That module carries the
+results bar and every menu trigger (`CHEVRON`, #832), and the badge that heads
+an avalanche section, the table's own (`DANGER_BADGE`, #1062). That module carries the
 geometry, the stroke, and the one size a string has to spell; the linter's
 `style-popup-glyph` check bans a literal SVG tag in `popupChrome.ts`, and
-`styles.test.ts` pins the arrow's size to the `inline` step and the chevron's
-to `control`. It sits at `src/` rather than in `components/`, beside `styles.ts` and
+`styles.test.ts` pins the arrow's size to the `inline` step, the chevron's
+to `control` and the badge's to `SWATCH_LEVELS.badge`. It sits at `src/` rather than in `components/`, beside `styles.ts` and
 `metrics.ts`, because `popupChrome.ts` is a util and no util in the app imports
 a component.
 

@@ -86,8 +86,9 @@ const MICRO = `${MICRO_SIZE} text-ink-mid`
 /**
  * The one size under the floor, for a glyph inside a box whose size is fixed
  * by something else: the legend strip's numerals in their 11px scrim band
- * (`SWATCH_RAMP_TICK`) and the smoke key's letters in their chips
- * (`SWATCH_CHIP`). The fire key's hours are drawn into its icons rather than
+ * (`SWATCH_RAMP_TICK`), the smoke key's letters in their chips
+ * (`SWATCH_CHIP`) and the danger scale's numbers in their cells
+ * (`SWATCH_LEVELS`). The fire key's hours are drawn into its icons rather than
  * set in type (`SWATCH_STAR`). Named so it reads as the exception it is rather than as a
  * step of the ramp (#687): nothing here is prose, and each is measured against
  * its box. Spelled for `MICRO_SIZE`'s reason.
@@ -1083,6 +1084,28 @@ export const BANNER_PREVIEW =
  */
 const SWATCH_GLYPH = `${GLYPH_SIZE} font-semibold text-slate-900`
 export const SWATCH_CHIP = `inline-flex h-4 w-4 items-center justify-center ${RADIUS.control} border ${SWATCH_GLYPH}`
+
+/**
+ * A legend swatch for a scale of numbered levels: the avalanche danger scale's
+ * five (#1062), joined into one strip inside one edge, so it reads as a scale
+ * and the darkest level still has an edge on the dark card. Joined and 70px
+ * wide because the row leaves no more: a desk's legend card is 205.5px
+ * (`CHIP_CARD_W.key`), 183.5 inside its padding and its edge, and the layer's
+ * name takes 102 of that and the row's gap 8 (measured on the preview,
+ * 2026-12-18), where five of `SWATCH_CHIP`'s squares were 88 and the last was
+ * cut off. `cell` carries no ink: each level's comes with its fill
+ * (`dangerSwatch`). `badge` is the box one level alone stands in before its
+ * name in the results table, which `IconDangerLevel` fills with a square or a
+ * triangle. It sets no type, its number being drawn in the icon, and 18px
+ * leaves the triangle room for the number under its point without making a
+ * rated row taller than its neighbours. The pixel down centres it on the
+ * name's lowercase (measured on the preview, 2026-12-18).
+ */
+export const SWATCH_LEVELS = {
+  strip: `inline-flex h-4 w-17.5 flex-shrink-0 overflow-hidden ${RADIUS.control} border`,
+  cell: `flex flex-1 items-center justify-center ${GLYPH_SIZE} font-semibold`,
+  badge: 'relative top-px inline-flex h-4.5 w-5 align-text-bottom',
+} as const
 
 /**
  * A legend swatch that is a starburst with its hour drawn on it: the fire

@@ -815,6 +815,15 @@ describe('cardSection', () => {
     expect(slot.hasAttribute('aria-hidden')).toBe(false)
   })
 
+  // The avalanche danger's badge, on a warning and on a level that is none.
+  it("stands a section's own mark in place of the warning's, on either band", () => {
+    for (const warning of [true, false]) {
+      const head = band(section({ warning, mark: '<b data-testid="mark">3</b>' }))
+      expect(head.firstElementChild!.getAttribute('data-testid')).toBe('mark')
+      expect(head.textContent).not.toContain(WARNING_MARK)
+    }
+  })
+
   it('carries no mark and the plain band where it is no warning', () => {
     const popup = section()
     expect(popup.textContent).not.toContain(WARNING_MARK)

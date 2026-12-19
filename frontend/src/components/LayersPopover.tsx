@@ -27,6 +27,7 @@ import { useLayerReach } from '../hooks/useLayerReach'
 import { type OpacityLayer, OPACITY_DEFAULT } from '../utils/layerOpacity'
 import type { LayerCoverage } from '../utils/layerCoverage'
 import type { MapViewHandle } from './MapView'
+import { AVALANCHE_LABEL } from '../utils/avalanche'
 import { CLOSURE_ROW_LABELS } from '../utils/closures'
 import { FIRE_ACTIVITY_ROW_LABEL } from '../utils/fireActivity'
 import { RADAR_ROW_LABEL } from '../utils/radar'
@@ -37,7 +38,7 @@ import { WILDFIRE_ROW_LABEL } from '../utils/wildfires'
 
 // One row's switch in the Layers menu: the menu's own checkbox and the
 // layer's name (record 0250 tried an eye here; the maintainer chose the box
-// back the same day). The twelve overlays
+// back the same day). The thirteen overlays
 // and the forecast player share it, because they are the same kind of choice:
 // about what the map shows, never about what the analysis asks for. The label
 // takes the row's free space, so the press that switches a layer lands
@@ -163,6 +164,8 @@ export default function LayersPopover({
     setShowRadar,
     showSmoke,
     setShowSmoke,
+    showAvalanche,
+    setShowAvalanche,
     showSnow,
     setShowSnow,
     showCloud,
@@ -264,13 +267,13 @@ export default function LayersPopover({
   // weather before the forecast. The grid's own style and coverage stand on
   // its row, because they are that row's controls rather than list members.
   //
-  // The player is a list member like the other thirteen even though it switches
+  // The player is a list member like the other fourteen even though it switches
   // something OFF the map rather than a picture onto it: it answers the same
   // question — what is on the map — and nothing about the report follows it,
   // so it is no more a knob than the overlays beside it. It ends the Forecast
   // group, since what it plays is the forecast.
   //
-  // The six layers whose data has an edge grey over a view wholly outside
+  // The seven layers whose data has an edge grey over a view wholly outside
   // it, the way the player greys when nothing spans time: outside the Forest
   // Service feeds an empty layer means "not covered" rather than "open"
   // (#551), and a grey row says so where a label could not. No `note`, for
@@ -308,6 +311,15 @@ export default function LayersPopover({
         // global files, so no view is outside them.
         { key: 'fireactivity', label: FIRE_ACTIVITY_ROW_LABEL, checked: showFireActivity, onChange: setShowFireActivity },
         { key: 'smoke', label: SMOKE_ROW_LABEL, checked: showSmoke, onChange: setShowSmoke, disabled: outOfView.has('smoke') },
+        // Ticking it opens its notice first (`AvalancheNotice`), and the box
+        // stays empty until the reader agrees.
+        {
+          key: 'avalanche',
+          label: AVALANCHE_LABEL,
+          checked: showAvalanche,
+          onChange: setShowAvalanche,
+          disabled: outOfView.has('avalanche'),
+        },
         {
           key: 'closedareas',
           label: CLOSURE_ROW_LABELS.area,

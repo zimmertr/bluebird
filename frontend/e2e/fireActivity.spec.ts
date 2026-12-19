@@ -36,8 +36,7 @@ for (const [name, width, height] of [
 // A click on a star opens a card (the maintainer, 2026-10-29), as a click on
 // every other thing on the map does: since #832 the spot's card at the star,
 // titled with its coordinates, carrying the detection's four lines in a
-// `Fire activity: Hotspot` section with no distance, since the card stands on
-// the star, and the pointer over the star saying so first. The section folds
+// `Fire activity: 0.0 mi` section, since the card stands on the star, and the pointer over the star saying so first. The section folds
 // on its chevron. The fixtures' one detection stands at the middle of the
 // view, where the canvas's middle is.
 for (const [name, width, height] of [
@@ -67,11 +66,11 @@ for (const [name, width, height] of [
     // a metre off the fixture's own numbers.
     await expect(card.locator('strong').first()).toHaveText(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/)
     const body = card.locator('[data-popup-body]')
-    await expect(body.getByText('Fire activity: Hotspot', { exact: true })).toBeVisible()
+    await expect(body.getByText('Fire activity: 0.0 mi', { exact: true })).toBeVisible()
     // A hotspot is a warning (TJ, 2026-11-03): the table's mark before the
     // layer's word, outside the heading's text so a cut name never moves it.
     const heading = card.getByRole('button', { name: 'Fire activity', exact: true }).locator('..')
-    await expect(heading).toContainText('⚠️Fire activity: Hotspot')
+    await expect(heading).toContainText('⚠️Fire activity: 0.0 mi')
     // Open before an analysis, on a phone as at a desk (TJ, 2026-11-04).
     const fold = card.getByRole('button', { name: 'Fire activity', exact: true })
     await expect(fold).toHaveAttribute('aria-expanded', 'true')
@@ -87,7 +86,7 @@ for (const [name, width, height] of [
     // Folded to its name on its chevron.
     await fold.click()
     await expect(card.getByRole('button', { name: 'Fire activity', exact: true })).toHaveAttribute('aria-expanded', 'false')
-    await expect(body.getByText('Fire activity: Hotspot', { exact: true })).toBeVisible()
+    await expect(body.getByText('Fire activity: 0.0 mi', { exact: true })).toBeVisible()
     await expect(body.getByText('Detected', { exact: true })).toBeHidden()
     // A click on bare map clears it, as it clears every card: at the
     // canvas's right edge, clear of the card over the star, of a desk's

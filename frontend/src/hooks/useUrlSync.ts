@@ -42,6 +42,8 @@ export interface UrlSyncInputs {
   showTrailClosures: boolean
   showRadar: boolean
   showSmoke: boolean
+  /** The Avalanche danger layer as asked for, agreed to or not (`useMapOverlays`). */
+  showAvalanche: boolean
   showSnow: boolean
   showCloud: boolean
   showGrid: boolean
@@ -117,6 +119,7 @@ export function useUrlSync({
   showTrailClosures,
   showRadar,
   showSmoke,
+  showAvalanche,
   showSnow,
   showCloud,
   showGrid,
@@ -229,6 +232,7 @@ export function useUrlSync({
         showTrailClosures,
         showRadar,
         showSmoke,
+        showAvalanche,
         showSnow,
         showCloud,
         showGrid,
@@ -274,6 +278,7 @@ export function useUrlSync({
     showTrailClosures,
     showRadar,
     showSmoke,
+    showAvalanche,
     showSnow,
     showCloud,
     showGrid,

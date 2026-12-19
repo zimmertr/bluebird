@@ -53,6 +53,7 @@ const TABLE_VIEW = {
 }
 const REPORT = { detailSort: { key: 'name', dir: 'asc' }, sortDetail: NOOP, emptyReason: null }
 const FIRE = { status: 'ready', warnings: new Map(), uncovered: new Set() }
+const AVALANCHE = { on: true, status: 'loading', ratings: new Map() }
 const CLOSURE = { status: 'ready', warnings: new Map(), uncovered: new Set() }
 const TIMES = [0, 3_600_000]
 const onRemovePending = () => {}
@@ -98,6 +99,7 @@ function props(
     movePlayheadTo: NOOP,
     fire: FIRE,
     closure: CLOSURE,
+    avalanche: AVALANCHE,
     modelId: 'gfs_seamless',
     onRemovePending,
     onFocusResult,
@@ -190,6 +192,8 @@ describe('ResultsPanels', () => {
     expect(got.closureWarnings).toBe(CLOSURE.warnings)
     expect(got.closureUncovered).toBe(CLOSURE.uncovered)
     expect(got.closureStatus).toBe('ready')
+    expect(got.avalancheRatings).toBe(AVALANCHE.ratings)
+    expect(got.avalancheStatus).toBe('loading')
     expect(got.onRemove).toBe(removeResult)
     expect(got.onRemovePending).toBe(onRemovePending)
     expect(got.onFocusResult).toBe(onFocusResult)

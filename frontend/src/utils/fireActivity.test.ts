@@ -222,8 +222,8 @@ describe('starburstSdf', () => {
   })
 })
 
-// The card a click on a star opens (the maintainer, 2026-10-29): `Hotspot`
-// over four lines whose labels are the approved copy and whose values are the
+// The card a click on a star opens (the maintainer, 2026-10-29):
+// four lines whose labels are the approved copy and whose values are the
 // feed's, a line left off where the feed has nothing to say.
 describe('hotspotRows', () => {
   const seen = NOW - 3 * HOUR - 20 * 60 * 1000

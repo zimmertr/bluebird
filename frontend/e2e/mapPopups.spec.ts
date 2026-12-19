@@ -128,15 +128,17 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   await expect(popups).toHaveCount(0)
 
   // The marker inside the fire takes the click. Its card carries the fire as
-  // a section over the forecast, both folded to their headings since an
-  // analysis exists (TJ, 2026-11-04; record 0393), the fire on the amber band
-  // behind the table's mark, a fire at a destination being a warning.
+  // a section over the forecast, open though an analysis exists, being a
+  // danger to life (record 0473), where the forecast is folded (record 0393).
+  // It stands on the amber band behind the table's mark, a fire at a
+  // destination being a warning.
   await page.mouse.click(marker.x, marker.y)
   await expect(card).toHaveCount(1)
   await expect(card).toContainText(DESTINATION_NAMES[0])
   await expect(popups).toHaveCount(1)
-  await expect(card.getByText('Active wildfire: Probe Fire', { exact: true })).toBeVisible()
-  await expect(card.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'false')
+  await expect(card.getByText('Active wildfire: 0.0 mi', { exact: true })).toBeVisible()
+  await expect(card.locator('[data-popup-body]')).toContainText('Name: Probe Fire')
+  await expect(card.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'true')
   await expect(card.getByRole('button', { name: 'Forecast', exact: true })).toHaveAttribute('aria-expanded', 'false')
   const heading = card.getByRole('button', { name: 'Active wildfire', exact: true }).locator('..')
   await expect(heading).toContainText('⚠️')
@@ -148,8 +150,8 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
 
   // A click on the fire around it closes the marker's card and opens nothing,
   // as a click on bare map does (TJ, 2026-11-04). The next opens the spot's
-  // card, titled with the clicked coordinates, its fire section folded as on
-  // every card after an analysis and linked to NIFC from its heading, and no
+  // card, titled with the clicked coordinates, its fire section open as on
+  // every card and linked to NIFC from its heading, and no
   // tab opens.
   await page.mouse.click(bare.x, bare.y)
   await expect(card).toHaveCount(0)
@@ -158,14 +160,17 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   await page.mouse.click(bare.x, bare.y)
   await expect(popups).toHaveCount(1)
   await expect(popups.locator('strong').first()).toHaveText(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/)
-  await expect(popups.getByText('Active wildfire: Probe Fire', { exact: true })).toBeVisible()
-  await expect(popups.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'false')
+  await expect(popups.getByText('Active wildfire: 0.0 mi', { exact: true })).toBeVisible()
+  await expect(popups.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'true')
   await expect(popups.getByRole('link', { name: /NIFC/ })).toBeVisible()
   expect(tabs).toEqual([])
 
-  // A press on the name, well clear of the arrow, opens the section, and its
-  // rows stand inside the card's view once it has slid open (record 0420).
+  // A press on the name, well clear of the arrow, folds the section, and the
+  // next opens it again, its rows inside the card's view once it has slid
+  // open (record 0420).
   const fire = popups.getByRole('button', { name: 'Active wildfire', exact: true })
+  await fire.locator('..').click({ position: { x: 90, y: 18 } })
+  await expect(fire).toHaveAttribute('aria-expanded', 'false')
   await fire.locator('..').click({ position: { x: 90, y: 18 } })
   await expect(fire).toHaveAttribute('aria-expanded', 'true')
   const under = () =>

@@ -2,6 +2,7 @@ import { createContext, memo, useContext, useEffect, useId, useState } from 'rea
 import type { MouseEvent, ReactNode } from 'react'
 import type { DestinationResult } from '../types'
 import {
+  AVALANCHE_KEY,
   CLOSURE_KEY,
   ELEVATION_COL,
   MODEL_KEY,
@@ -24,6 +25,8 @@ import {
   type FireWarning,
 } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
+import { avalancheCellText, dangerSwatch, dangerWarns, forecastLinkLabel, RATING_MISSED_MARK, RATING_WINDOW_MARK } from '../utils/avalanche'
+import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import type { ChartBox } from '../hooks/useChartBox'
 import { destinationUrl } from '../utils/destinationUrl'
 import { useUsStates } from '../hooks/useUsStates'
@@ -42,8 +45,8 @@ import {
   unavailableCell,
   windyCellUrl,
 } from '../utils/results/resultsCells'
-import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, TABLE, TEXT } from '../styles'
-import { IconClose, IconExternalLink } from './icons'
+import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, SWATCH_EDGE, SWATCH_LEVELS, TABLE, TEXT } from '../styles'
+import { IconClose, IconDangerLevel, IconExternalLink } from './icons'
 import { sized } from './sizedCell'
 import { rowTapOpens } from '../utils/rowTap'
 import { NO_VALUE_MARK } from '../utils/unavailableCell'
@@ -130,13 +133,15 @@ function ChartToggle({
 const FireFrame = createContext<string | null>(null)
 
 /**
- * The ids of the table's two footnotes, so a mark on a cell can be a link to
+ * The ids of the table's four footnotes, so a mark on a cell can be a link to
  * the line that explains it. The table provides them; a row drawn with no
  * table around it (the tests) has none, and its marks are plain text.
  */
 export interface NoteTargets {
   model: string
   terrain: string
+  ratingWindow: string
+  ratingMissed: string
 }
 export const NoteTargetsContext = createContext<NoteTargets | null>(null)
 
@@ -250,6 +255,8 @@ interface CellContext {
   closureStatus: ClosureProximityStatus
   closureWarning?: ClosureWarning
   closureUncovered: boolean
+  avalancheStatus: FireProximityStatus
+  avalancheRating?: AvalancheRating
   // The row's elevation lookup is still out (#673).
   heightPending: boolean
   // Centres the map on the row: the name button's fly-to.
@@ -365,6 +372,77 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
   return <td className={`${TABLE.cell} whitespace-nowrap ${FIGURES}`}>{sized(ctx.widths, colKey, body)}</td>
 }
 
+// The Avalanche danger column (#1062): the level of the zone the place stands
+// in, linked to that zone's own forecast, because the rating alone is not what
+// a trip is planned on. One badge stands first, the level's number in the
+// legend's colour on a square, or on a warning triangle from Considerable up,
+// so a column of them reads at a glance against the map; it is hidden from a
+// screen reader, which hears the level's name. `No rating` is a zone
+// whose center has none out, still linked, and `No coverage` a place in no
+// zone. `N/A` is a failed fetch, which the Analyze button's messages name, or,
+// marked and linked, a window the rating in effect does not reach.
+function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
+  const frame = useContext(FireFrame)
+  const rating = ctx.avalancheRating
+  const text = avalancheCellText(rating, ctx.avalancheStatus === 'unavailable')
+  const level = rating?.level ?? null
+  let body: ReactNode = text
+  if (level !== null) {
+    const swatch = dangerSwatch(level)
+    body = (
+      <>
+        <span className={`${SWATCH_LEVELS.badge} mr-1`}>
+          <IconDangerLevel
+            level={level}
+            warns={dangerWarns(level)}
+            fill={swatch.backgroundColor}
+            ink={swatch.color}
+            edge={SWATCH_EDGE}
+          />
+        </span>
+        {text}
+      </>
+    )
+  }
+  if (frame !== null && checkRunning(ctx.avalancheStatus)) {
+    body = <span className={TEXT.caption}>{frame}</span>
+  } else if (rating?.zone.url) {
+    body = (
+      <a
+        href={rating.zone.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${text}. ${forecastLinkLabel(rating.zone)}. Opens in a new tab.`}
+        className={LINK_QUIET}
+      >
+        {body}
+      </a>
+    )
+  }
+  // The mark stands after the link rather than in it, being a link of its own.
+  const marked = rating?.outsideWindow && !checkRunning(ctx.avalancheStatus)
+  return (
+    <td className={`${TABLE.cell} whitespace-nowrap`}>
+      {sized(
+        ctx.widths,
+        colKey,
+        marked ? (
+          <>
+            {body}
+            {level === null ? (
+              <FootnoteMark glyph={RATING_MISSED_MARK} target="ratingMissed" />
+            ) : (
+              <FootnoteMark glyph={RATING_WINDOW_MARK} target="ratingWindow" />
+            )}
+          </>
+        ) : (
+          body
+        ),
+      )}
+    </td>
+  )
+}
+
 // One body cell of a ranked row: every column after the rank, the name, Model
 // Wildfire and Closure columns included.
 function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: CellContext }) {
@@ -379,6 +457,7 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}`
   if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
   if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
+  if (col.key === AVALANCHE_KEY) return <AvalancheTd colKey={key} ctx={ctx} />
   // A row whose elevation is still being looked up has a forecast, but its
   // elevation and the numbers read at that elevation are not yet what the
   // lookup will make them (#673), so those cells tick the flag columns' dots
@@ -536,6 +615,8 @@ interface RowProps {
   closureStatus: ClosureProximityStatus
   closureWarning?: ClosureWarning
   closureUncovered: boolean
+  avalancheStatus: FireProximityStatus
+  avalancheRating?: AvalancheRating
   heightPending: boolean
   // Absent when the table has no chart column.
   chartBox?: ChartBox
@@ -562,6 +643,8 @@ function ResultsTableRow({
   closureStatus,
   closureWarning,
   closureUncovered,
+  avalancheStatus,
+  avalancheRating,
   heightPending,
   chartBox,
   charted,
@@ -584,6 +667,8 @@ function ResultsTableRow({
     closureStatus,
     closureWarning,
     closureUncovered,
+    avalancheStatus,
+    avalancheRating,
     heightPending,
     onCenter: () => onFocusResult?.(row),
     rowId,

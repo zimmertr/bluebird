@@ -21,7 +21,15 @@ describe('LAYER_FAILURES', () => {
   it('names every layer once, under keys of its own', () => {
     const layers = LAYER_FAILURES.flatMap((f) => f.layers)
     expect(new Set(layers).size).toBe(layers.length)
-    expect([...layers].sort()).toEqual(['area-closures', 'fire-activity', 'landmarks', 'smoke', 'trail-closures', 'wildfires'])
+    expect([...layers].sort()).toEqual([
+      'area-closures',
+      'avalanche',
+      'fire-activity',
+      'landmarks',
+      'smoke',
+      'trail-closures',
+      'wildfires',
+    ])
     expect(new Set(LAYER_FAILURES.map((f) => f.key)).size).toBe(LAYER_FAILURES.length)
   })
 })

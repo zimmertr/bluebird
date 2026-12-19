@@ -450,6 +450,7 @@ export default function MapStage({
           showTrailClosures={overlays.showTrailClosures}
           showRadar={overlays.showRadar}
           showSmoke={overlays.showSmoke}
+          showAvalanche={overlays.showAvalanche}
           showSnow={overlays.showSnow}
           cloudDeck={cloudDeck}
           showContours={overlays.showContours}

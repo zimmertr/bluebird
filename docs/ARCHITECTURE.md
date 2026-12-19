@@ -9,7 +9,7 @@ When a full server-side analysis runs (an API caller on the keyed path, developm
 3. Batches the matched destinations into Open-Meteo weather requests, fetched concurrently under the weighted budget (the whole deployment's while the database holds it, the pod's otherwise), with the cloud deck's request beside them for every destination. Air quality rides alongside only when the ranking key or a bound needs it before the cut; otherwise it is attached to the returned rows after the cut, because the quota on this path is the pod's and shared.
 4. Applies the request's metric bounds, ranks by `sort_by` and `sort_desc`, and returns the top `limit` rows, with `total_matched` beside `total_queried`.
 
-Because the browser talks to Open-Meteo itself, that service sees each visitor's IP address and the coordinates being analyzed: the same information the server would otherwise send on the visitor's behalf. Wildfire perimeters are the exception among the browser-side data sources: they are fetched by the server into a shared snapshot (`app/services/nifc.py`) and served from `GET /api/wildfires`, because NIFC's quota belongs to NIFC's ArcGIS organization and is shared with every other consumer of the public dataset, so per-visitor requests competed for a resource none of them could see. Forest Service closure orders are the same call for the same reason: an ArcGIS feature service whose quota belongs to its organization (`app/services/usfs_closures.py`, `GET /api/closures`). Smoke plumes are the same call for a different reason: NOAA publishes one dated file a day, so a per-visitor fetch would be thousands of requests for one document (`app/services/hms.py`, `GET /api/smoke`). Rain-radar tiles and the snow-depth images are the counter-examples and stay in the browser: a viewport is a different set of images per visitor, so there is nothing shared for a snapshot to hold. Radar is cached at Iowa Environmental Mesonet's own edge; NOAA renders each snow image on request and refuses caching, so the browser is where that cost belongs rather than in a pod holding tiles for a layer most visitors never switch on. See [DATA.md](DATA.md#wildfires).
+Because the browser talks to Open-Meteo itself, that service sees each visitor's IP address and the coordinates being analyzed: the same information the server would otherwise send on the visitor's behalf. Wildfire perimeters are the exception among the browser-side data sources: they are fetched by the server into a shared snapshot (`app/services/nifc.py`) and served from `GET /api/wildfires`, because NIFC's quota belongs to NIFC's ArcGIS organization and is shared with every other consumer of the public dataset, so per-visitor requests competed for a resource none of them could see. Forest Service closure orders are the same call for the same reason: an ArcGIS feature service whose quota belongs to its organization (`app/services/usfs_closures.py`, `GET /api/closures`). Smoke plumes are the same call for a different reason: NOAA publishes one dated file a day, so a per-visitor fetch would be thousands of requests for one document (`app/services/hms.py`, `GET /api/smoke`). Avalanche danger follows smoke: one answer holds every zone in the country, so one copy serves every reader (`app/services/avalanche.py`, `GET /api/avalanche`). Rain-radar tiles and the snow-depth images are the counter-examples and stay in the browser: a viewport is a different set of images per visitor, so there is nothing shared for a snapshot to hold. Radar is cached at Iowa Environmental Mesonet's own edge; NOAA renders each snow image on request and refuses caching, so the browser is where that cost belongs rather than in a pod holding tiles for a layer most visitors never switch on. See [DATA.md](DATA.md#wildfires).
 
 The whole thing builds as a single multi-stage Docker image:
 
@@ -55,7 +55,7 @@ None of the external APIs need a key. The three on the analysis path:
 - **Open-Meteo** provides the hourly forecast and air-quality data, batched up to 50 locations per request, and the archive that answers a window older than the forecast endpoint's reach.
 - **OpenFreeMap** serves the vector map tiles.
 
-Nominatim (place search), NIFC (wildfire perimeters), NASA FIRMS (fire detections), the US Forest Service (closure orders from Regions 3, 4 and 6), NOAA HMS (smoke), NOAA NOHRSC (snow depth), the Iowa Environmental Mesonet (radar), Mapterhorn (elevation), USGS and EOX (imagery) and OpenStreetMap's own servers (the planet file and its daily change files, which keep the places table) are keyless too; [DATA.md](DATA.md) covers every provider.
+Nominatim (place search), NIFC (wildfire perimeters), NASA FIRMS (fire detections), the US Forest Service (closure orders from Regions 3, 4 and 6), NOAA HMS (smoke), avalanche.org (avalanche danger), NOAA NOHRSC (snow depth), the Iowa Environmental Mesonet (radar), Mapterhorn (elevation), USGS and EOX (imagery) and OpenStreetMap's own servers (the planet file and its daily change files, which keep the places table) are keyless too; [DATA.md](DATA.md) covers every provider.
 
 The snapshot overlays decode on a worker thread rather than on the event loop
 (`asyncio.to_thread` in `app/services/arcgis.py`, which pages both ArcGIS
@@ -116,15 +116,15 @@ and the refreshes rebuild. Record:
   daily update can replace any row by its id. Record:
   [0176](architectural-decision-records/0176-places-from-the-planet-and-daily-changes.md),
   [0177](architectural-decision-records/0177-one-place-per-kind-and-name-within-300-m.md)
-- **Snapshots.** The wildfire, fire detection, closure and smoke overlays, one row each. One
+- **Snapshots.** The wildfire, fire detection, closure, smoke and avalanche overlays, one row each. One
   pod at a time fetches each upstream on that overlay's interval and writes the
   row, and every pod serves from it, so no reader calls an upstream while the
   database answers. A row's age is measured on the database's clock, and
   [record 0077](architectural-decision-records/0077-snapshot-max-stale-24h.md)'s 24 hours still end
   it. On a first deploy each overlay answers `503` until its first refresh
-  lands, but for the fire detections, whose pods fetch FIRMS for themselves
-  while no row exists, so a PR preview shows them before production has
-  written one. Record: [0182](architectural-decision-records/0182-shared-snapshots.md),
+  lands, but for the fire detections and avalanche danger, whose pods fetch for
+  themselves while no row exists, so a PR preview shows them before production
+  has written one. Record: [0182](architectural-decision-records/0182-shared-snapshots.md),
   [0246](architectural-decision-records/0246-fire-activity-from-firms-files.md)
 - **Counters.** The per-address buckets, the Nominatim gate, the Open-Meteo
   weighted budgets and the place-search cache, each exact across pods. They sit

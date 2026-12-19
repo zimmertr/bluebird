@@ -120,6 +120,19 @@ class RateLimits(BaseModel):
             "before the per-minute pace applies."
         )
     )
+    avalanche_per_minute: int = Field(
+        description=(
+            "Sustained `GET /api/avalanche` requests per client address per "
+            "minute. It answers from a snapshot this instance already holds "
+            "and reaches no upstream. 0 means the limit is disabled."
+        )
+    )
+    avalanche_burst: int = Field(
+        description=(
+            "How many avalanche danger requests an idle client can send "
+            "back-to-back before the per-minute pace applies."
+        )
+    )
     closures_per_minute: int = Field(
         description=(
             "Sustained `GET /api/closures` requests per client address per "
@@ -556,6 +569,8 @@ async def capabilities(response: Response) -> CapabilitiesResponse:
                 wildfires_burst=ratelimit.client.WILDFIRES_LIMITER.burst,
                 smoke_per_minute=ratelimit.client.SMOKE_LIMITER.per_minute,
                 smoke_burst=ratelimit.client.SMOKE_LIMITER.burst,
+                avalanche_per_minute=ratelimit.client.AVALANCHE_LIMITER.per_minute,
+                avalanche_burst=ratelimit.client.AVALANCHE_LIMITER.burst,
                 closures_per_minute=ratelimit.client.CLOSURES_LIMITER.per_minute,
                 closures_burst=ratelimit.client.CLOSURES_LIMITER.burst,
                 landmarks_per_minute=ratelimit.client.LANDMARKS_LIMITER.per_minute,
@@ -623,6 +638,11 @@ async def capabilities(response: Response) -> CapabilitiesResponse:
                 name="NOAA HMS",
                 url="https://www.ospo.noaa.gov/Products/land/hms.html",
                 provides="Analyst-traced smoke plumes behind GET /api/smoke",
+            ),
+            DataSource(
+                name="avalanche.org",
+                url="https://avalanche.org/",
+                provides="US avalanche danger ratings behind GET /api/avalanche",
             ),
             DataSource(
                 name="NASA FIRMS",

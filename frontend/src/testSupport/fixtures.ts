@@ -10,6 +10,7 @@ import type { Coordinate, WeatherResult } from '../utils/openMeteo'
 import type { WeatherSeries } from '../utils/openMeteoAggregate'
 import type { CellBox, GridCell, GridSpec } from '../utils/forecastGrid/forecastGridLattice'
 import type { FireWarning } from '../utils/fireProximity'
+import type { AvalancheProps } from '../utils/avalanche'
 import type { ClosureWarning } from '../utils/closureProximity'
 import type { PendingDestination } from '../utils/customList'
 import type { Feature, Geometry } from 'geojson'
@@ -429,6 +430,23 @@ export function closureWarning(over: Partial<ClosureWarning> = {}): ClosureWarni
     url: 'https://www.fs.usda.gov/r06/alerts/probe',
     latitude: 45.6,
     longitude: -121.9,
+    ...over,
+  }
+}
+
+/**
+ * One avalanche zone's properties as `GET /api/avalanche` sends them: rated
+ * Considerable, with a center and a forecast page of its own, good from 6 PM
+ * on 18 December 2026 for a day, UTC.
+ */
+export function avalancheZone(over: Partial<AvalancheProps> = {}): AvalancheProps {
+  return {
+    zone: 'Stevens Pass',
+    center: 'Northwest Avalanche Center',
+    danger_level: 3,
+    valid_from: Date.UTC(2026, 11, 18, 18),
+    valid_until: Date.UTC(2026, 11, 19, 18),
+    url: 'https://avalanche.org/avalanche-forecast/#/stevens-pass',
     ...over,
   }
 }

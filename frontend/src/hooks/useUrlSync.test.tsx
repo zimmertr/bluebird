@@ -41,6 +41,7 @@ function inputs(over: Partial<UrlSyncInputs> = {}): UrlSyncInputs {
     showTrailClosures: false,
     showRadar: false,
     showSmoke: false,
+    showAvalanche: false,
     showSnow: false,
     showCloud: false,
     showGrid: false,

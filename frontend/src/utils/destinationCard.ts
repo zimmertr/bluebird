@@ -319,17 +319,25 @@ const FORECAST_HEADING = 'Forecast'
  * where they made one, and otherwise every section open until an analysis
  * has been run, and once one has, the Bluebird score alone, on every card, a
  * ranked, pending, label or spot card alike, at a desk and on a phone, the
- * forecast and a warning folded with the rest (TJ, 2026-11-04 and PR 1048,
+ * forecast and a closure folded with the rest (TJ, 2026-11-04 and PR 1048,
  * 2026-12-11; record 0393). Before an analysis a card is what the reader asks
  * the map about the point, so it opens whole; after one, the score is what a
  * card is opened for, and the forecast's grid, the card's tallest section,
  * is a press away, which leaves a phone its map. A folded heading still names
- * what is at the point, a warning on its amber band with its mark.
+ * what is at the point, a warning on its amber band with its mark. A section
+ * may ask to stand open all the same (`PointSection.opens`), which a danger
+ * to life does: a fire, and avalanche danger from Considerable up (record
+ * 0473).
  */
-export function sectionOpen(key: string, folds: ReadonlyMap<string, boolean> | undefined, analyzed: boolean): boolean {
+export function sectionOpen(
+  key: string,
+  folds: ReadonlyMap<string, boolean> | undefined,
+  analyzed: boolean,
+  opens = false,
+): boolean {
   const chosen = folds?.get(key)
   if (chosen !== undefined) return chosen
-  return !analyzed || key === SCORE_SECTION
+  return !analyzed || opens || key === SCORE_SECTION
 }
 
 /** The key the score section's fold is kept under. */
@@ -359,7 +367,7 @@ export const SCORE_INFO_LABEL = 'About the Bluebird score'
  * then the bar a hundred wide that the score and each factor's lost points
  * share, with a row under it for each factor that took any (record 0398), so
  * a reader who asks why this place ranks where it does sees where the points
- * went. The one section open after an analysis (record 0393). Nothing on a
+ * went. It opens after an analysis, where the forecast folds (record 0393). Nothing on a
  * row with no score.
  */
 function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
@@ -486,8 +494,9 @@ function layerSection(section: PointSection, view: CardView): string {
     layer: section.layer,
     name,
     warning: section.warning,
+    mark: section.mark,
     link: section.link,
-    open: sectionOpen(section.kind, view.folds, view.analyzedAtMs != null),
+    open: sectionOpen(section.kind, view.folds, view.analyzedAtMs != null, section.opens),
     body: bodyLines([
       section.warn === undefined ? null : warningLine(section.warn, null),
       ...section.rows,

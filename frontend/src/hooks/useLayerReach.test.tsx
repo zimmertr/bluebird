@@ -46,7 +46,7 @@ describe('useLayerReach', () => {
     const { result } = renderHook(() => useLayerReach(map.ref, NO_COVERAGE, true))
     act(() => map.move(bounds(6, 45, 12, 48)))
     const alps = result.current
-    expect([...alps].sort()).toEqual(['radar', 'smoke', 'snow'])
+    expect([...alps].sort()).toEqual(['avalanche', 'radar', 'smoke', 'snow'])
     act(() => map.move(bounds(7, 45, 13, 48)))
     expect(result.current).toBe(alps)
     act(() => map.move(bounds(-122.5, 46.5, -121, 47.5)))

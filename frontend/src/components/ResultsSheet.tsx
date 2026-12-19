@@ -135,6 +135,7 @@ export default function ResultsSheet({
   movePlayheadTo,
   fire,
   closure,
+  avalanche,
   pendingHeights,
   modelId,
 }: ResultsSheetProps) {
@@ -289,6 +290,7 @@ export default function ResultsSheet({
               movePlayheadTo={movePlayheadTo}
               fire={fire}
               closure={closure}
+              avalanche={avalanche}
               pendingHeights={pendingHeights}
               modelId={modelId}
               onRemovePending={onRemovePending}

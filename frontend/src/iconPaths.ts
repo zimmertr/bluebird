@@ -168,3 +168,30 @@ export function infoMarkup(): string {
     `</svg>`
   )
 }
+
+/**
+ * An avalanche danger level's badge (#1062): its number on a rounded square,
+ * or on a warning triangle where the level is one. Drawn before the level's
+ * name in the results table (`IconDangerLevel`) and on a card's heading, so
+ * the two say a level with one mark. Each shape carries the baseline that
+ * centres the number in it. The colours are the scale's, handed in.
+ */
+export const DANGER_BADGE = {
+  viewBox: '0 0 20 18',
+  square: { d: 'M6.5 1.5h7a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4z', y: 12.6 },
+  triangle: { d: 'M10 1 19 17H1Z', y: 15.3 },
+} as const
+
+/** The badge as markup, in the box `SWATCH_LEVELS.badge` gives it in the table, which `styles.test.ts` pins it to. */
+export const DANGER_BADGE_PX = { width: 20, height: 18 } as const
+
+export function dangerBadgeMarkup(level: number, warns: boolean, fill: string, ink: string, edge: string): string {
+  const { d, y } = warns ? DANGER_BADGE.triangle : DANGER_BADGE.square
+  const { width, height } = DANGER_BADGE_PX
+  return (
+    `<svg viewBox="${DANGER_BADGE.viewBox}" width="${width}" height="${height}" style="flex:none" aria-hidden="true">` +
+    `<path d="${d}" fill="${fill}" stroke="${edge}" stroke-linejoin="round" />` +
+    `<text x="10" y="${y}" text-anchor="middle" font-size="10" font-weight="600" fill="${ink}">${level}</text>` +
+    `</svg>`
+  )
+}

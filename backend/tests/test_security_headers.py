@@ -342,6 +342,9 @@ _FRONTEND_SRC = Path(__file__).parents[2] / "frontend" / "src"
 # decision this list exists to force on the next host that appears.
 LINK_ONLY_HOSTS = {
     "atmosphere.copernicus.eu",
+    # Where the avalanche danger layer sends a reader for the full forecast
+    # (#1062); the pod fetches the ratings from api.avalanche.org.
+    "avalanche.org",
     # The map a popup's coordinate pair opens (#712); nothing is fetched from it.
     "caltopo.com",
     "climate.copernicus.eu",

@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from 'react'
-import { CHEVRON, EXTERNAL_LINK, INFO } from '../iconPaths'
+import { CHEVRON, DANGER_BADGE, EXTERNAL_LINK, INFO } from '../iconPaths'
 import { ICON } from '../styles'
+import type { DangerLevel } from '../utils/avalanche'
 import { type AgeBandHours, STARBURST_INNER, starburst } from '../utils/fireActivity'
 
 /**
@@ -691,6 +692,35 @@ export function IconFireAge({
     <svg viewBox="0 0 16 16" className={join('h-full w-full', className)} aria-hidden="true">
       <polygon points={FIRE_AGE_STAR} fill={ink} stroke={fill} strokeWidth={0.8} strokeLinejoin="round" />
       <path d={FIRE_AGE_NUMERALS[hours]} fill="none" stroke={fill} strokeWidth={1} />
+    </svg>
+  )
+}
+
+/**
+ * A row's avalanche danger (#1062): the level's number in the scale's colour,
+ * on a square, or on a warning triangle where the level is one (the
+ * maintainer, 2026-12-18, in place of a square and a ⚠️ side by side). Both
+ * stand in one box, so the names beside them line up down the column. The
+ * shape says what the colour does for a reader who cannot tell the colours
+ * apart (WCAG 1.4.1). Its colours are the scale's, handed in as the data they
+ * are, the way `IconFireAge`'s are. A card's heading draws the same badge as
+ * markup, so the shapes are `iconPaths.ts`'s.
+ */
+export function IconDangerLevel({
+  level,
+  warns,
+  fill,
+  ink,
+  edge,
+  className,
+}: IconProps & { level: DangerLevel; warns: boolean; fill: string; ink: string; edge: string }): ReactNode {
+  const { d, y } = warns ? DANGER_BADGE.triangle : DANGER_BADGE.square
+  return (
+    <svg viewBox={DANGER_BADGE.viewBox} className={join('h-full w-full', className)} aria-hidden="true">
+      <path d={d} fill={fill} stroke={edge} strokeLinejoin="round" />
+      <text x="10" y={y} textAnchor="middle" fontSize="10" fontWeight="600" fill={ink}>
+        {level}
+      </text>
     </svg>
   )
 }

@@ -19,6 +19,12 @@ const OVERLAYS = {
   setShowRadar: () => {},
   showSmoke: false,
   setShowSmoke: () => {},
+  showAvalanche: false,
+  setShowAvalanche: () => {},
+  avalancheWanted: false,
+  avalancheAsking: false,
+  agreeToAvalanche: () => {},
+  declineAvalanche: () => {},
   showSnow: false,
   setShowSnow: () => {},
   showCloud: false,
@@ -122,7 +128,7 @@ describe('LayersPopover', () => {
     render(<LayersPopover mapRef={MAP} coverage={COVERAGE} overlays={OVERLAYS} grid={GRID} playerOffered />)
     expect(screen.queryByRole('checkbox')).toBeNull()
     open()
-    expect(rows()).toHaveLength(14)
+    expect(rows()).toHaveLength(15)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('checkbox')).toBeNull()
     open()
@@ -155,7 +161,7 @@ describe('LayersPopover', () => {
     render(<LayersPopover mapRef={MAP} coverage={COVERAGE} overlays={OVERLAYS} grid={GRID} playerOffered />)
     open()
     fireEvent.pointerDown(screen.getByRole('checkbox', { name: 'Smoke' }))
-    expect(rows()).toHaveLength(14)
+    expect(rows()).toHaveLength(15)
   })
 
   // A press with Shift held reaches every row from the last pressed to this
@@ -200,7 +206,7 @@ describe('LayersPopover', () => {
   it('keeps every row and greys the ones out of play', () => {
     render(<LayersPopover mapRef={MAP} coverage={COVERAGE} overlays={OVERLAYS} grid={ARCHIVE} playerOffered={false} />)
     open()
-    expect(rows()).toHaveLength(14)
+    expect(rows()).toHaveLength(15)
     // The reason is what a reader hears with the row, since its title does
     // not exist on touch.
     const grid = screen.getByRole('checkbox', {
@@ -245,7 +251,7 @@ describe('LayersPopover', () => {
     expect(groups).toEqual(['Base map', 'Hazards', 'Forecast'].map((name) => screen.getByRole('group', { name })))
     expect(groups.map(rowsOf)).toEqual([
       ['Satellite', 'Topographic', 'Shaded relief', 'Slope angle'],
-      ['Active wildfires', 'Fire activity', 'Smoke', 'Area closures', 'Trail closures'],
+      ['Active wildfires', 'Fire activity', 'Smoke', 'Avalanche danger', 'Area closures', 'Trail closures'],
       ['Rain radar', 'Snow depth', 'Cloud deck', 'Forecast grid', 'Forecast player'],
     ])
     // The heading is the first thing in its group, with no box of its own.
@@ -267,12 +273,12 @@ describe('LayersPopover', () => {
     const grid = screen.getByRole('checkbox', { name: 'Forecast grid' }).closest('label')!.parentElement!.parentElement!
     expect(grid.className).toBe(MENU_GROUP.sheetRow)
     expect(grid.querySelector('input[type="range"]')).not.toBeNull()
-    expect(rows()).toHaveLength(14)
+    expect(rows()).toHaveLength(15)
   })
 
   // A layer with nothing to draw over the view greys, with no note, the way
   // the player does: over Colorado the two Forest Service rows grey and the
-  // four national ones stay live; over the Alps every bounded row greys, a
+  // five national ones stay live; over the Alps every bounded row greys, a
   // checked one included, and the two Open-Meteo rows, the four ground
   // layers and the fire detections (#799), which cover the world, stay live.
   it('greys the rows whose layer cannot draw over the view', () => {
@@ -301,7 +307,15 @@ describe('LayersPopover', () => {
       />,
     )
     open()
-    expect(disabled()).toEqual(['Active wildfires', 'Smoke', 'Area closures', 'Trail closures', 'Rain radar', 'Snow depth'])
+    expect(disabled()).toEqual([
+      'Active wildfires',
+      'Smoke',
+      'Avalanche danger',
+      'Area closures',
+      'Trail closures',
+      'Rain radar',
+      'Snow depth',
+    ])
     const fires = screen.getByRole('checkbox', { name: 'Active wildfires' }) as HTMLInputElement
     expect([fires.checked, fires.getAttribute('aria-describedby')]).toEqual([true, null])
   })
@@ -538,7 +552,7 @@ describe('LayersPopover', () => {
     open()
     expect(chip.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('dialog', { name: 'Layers' })).toBeTruthy()
-    expect(rows()).toHaveLength(14)
+    expect(rows()).toHaveLength(15)
     // A press in the sheet, which is in a portal outside the chip's column,
     // is not a press outside the menu.
     fireEvent.pointerDown(screen.getAllByRole('checkbox')[0])
@@ -574,7 +588,7 @@ describe('LayersPopover', () => {
     )
     open()
     const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[]
-    expect(boxes).toHaveLength(14)
+    expect(boxes).toHaveLength(15)
     for (const box of boxes) {
       expect(box.className).toBe(CHOICE_INPUT)
       expect(box.closest('label')!.querySelector('svg')).toBeNull()

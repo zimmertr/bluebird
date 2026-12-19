@@ -15,6 +15,7 @@
 import { DestinationResult } from '../../types'
 import {
   BEST_WINDOW_KEY,
+  AVALANCHE_KEY,
   CLOSURE_COL,
   CLOSURE_KEY,
   ColDef,
@@ -141,7 +142,7 @@ function escapeCell(value: string): string {
 function cell(row: DestinationResult, col: ColDef, modelFallback?: string | null, terrainMarks = false): string {
   // The two flag columns never reach here (this module appends each with its
   // own cell), but their keys are virtual and must not index a row.
-  if (col.key === WILDFIRE_KEY || col.key === CLOSURE_KEY) return ''
+  if (col.key === WILDFIRE_KEY || col.key === CLOSURE_KEY || col.key === AVALANCHE_KEY) return ''
   // The model column's key is virtual too, and its value rides beside the row
   // rather than on it. A file carries it whenever the screen does, because a
   // file of eight rows per destination that did not say which was which would

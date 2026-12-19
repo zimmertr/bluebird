@@ -278,8 +278,8 @@ async function installRoutes(page: Page, appHost: string): Promise<Traffic> {
   await page.route('https://api.open-meteo.com/**', weather)
   await page.route('https://archive-api.open-meteo.com/**', weather)
   await page.route('https://air-quality-api.open-meteo.com/**', answer(answerAirQuality))
-  // The pod answers these six from its database, or from Overpass, NIFC,
-  // NOAA, the Forest Service and FIRMS on a deployment without one, and the
+  // The pod answers these seven from its database, or from Overpass, NIFC,
+  // NOAA, avalanche.org, the Forest Service and FIRMS on a deployment without one, and the
   // image under test has none, so they are stubbed too. /api/capabilities and
   // /api/config reach no upstream and are left to the image, so the limits the
   // page reads are the real ones.
@@ -287,6 +287,7 @@ async function installRoutes(page: Page, appHost: string): Promise<Traffic> {
   await page.route('**/api/wildfires**', (r) => r.fulfill(emptyCollection()))
   await page.route('**/api/landmarks**', (r) => r.fulfill(emptyCollection()))
   await page.route('**/api/smoke**', (r) => r.fulfill(emptyCollection()))
+  await page.route('**/api/avalanche**', (r) => r.fulfill(emptyCollection()))
   await page.route('**/api/closures**', (r) => r.fulfill(emptyCollection()))
   await page.route('**/api/fire-activity**', (r) => r.fulfill(fireActivity()))
   return traffic

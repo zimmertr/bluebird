@@ -37,6 +37,7 @@ const COLOR_OWNERS = [
   'src/map/terrain.ts',
   'src/utils/wildfires.ts',
   'src/utils/smoke.ts',
+  'src/utils/avalanche.ts',
   'src/utils/closures.ts',
   'src/utils/snowDepth.ts',
   'src/utils/radar.ts',
@@ -366,6 +367,7 @@ export const STYLES = [
     ignores: [
       ...TESTS,
       'src/components/AnalysisOverlay.tsx',
+      'src/components/AvalancheNotice.tsx',
       'src/components/ContactBody.tsx',
       'src/components/DataSourceList.tsx',
       'src/components/ErrorBoundary.tsx',

@@ -2,7 +2,8 @@
  * What each hazard layer says at a point, as a section of the place's card
  * (#832, TJ 2026-11-03): the active wildfire within ten miles, the satellite
  * hotspot within ten, the smoke plume over the point, the area closure it
- * stands in, and the closed trail within a mile.
+ * stands in, the closed trail within a mile, and the avalanche danger of the
+ * forecast zone around it (#1062).
  *
  * Each layer used to open a card of its own when its shape was clicked, so a
  * click on a hotspot said nothing about the rain under it, and a destination
@@ -14,7 +15,7 @@
  * no fetch, and a layer switched off is never asked.
  *
  * Every section opens on the layer's word for one of its things and the
- * thing's own name, `Active wildfire: Bolt Creek`, so a reader knows which
+ * thing's own name, `Area closure: Probe Fire Closure`, so a reader knows which
  * layer said it: the Layers menu's row in the singular for a fire and a
  * closure, whose menu rows are plural (TJ, 2026-11-03). The fire, the
  * hotspot and the two closures are warnings (`PointSection.warning`): each is
@@ -31,7 +32,22 @@
  * on as given, since the chrome escapes it into the attribute.
  */
 import type { Feature, FeatureCollection, Point } from 'geojson'
+import { dangerBadgeMarkup } from '../iconPaths'
+import { SWATCH_EDGE } from '../styles'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
+import {
+  AVALANCHE_LABEL,
+  type AvalancheZones,
+  DANGER_NAMES,
+  type DangerLevel,
+  NO_RATING,
+  dangerSwatch,
+  dangerWarns,
+  forecastLinkLabel,
+  levelAt,
+  zoneAt,
+} from './avalanche'
+import { AVALANCHE_ORG, AVALANCHE_ORG_HREF } from './avalancheOrg'
 import {
   CLOSURE_LINK_LABEL,
   CLOSURE_SECTION_LABELS,
@@ -42,11 +58,11 @@ import {
   closureReason,
   closureUrl,
 } from './closures'
-import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_SOURCE, HOTSPOT_TITLE, hotspotRows } from './fireActivity'
+import { FIRE_ACTIVITY_ROW_LABEL, FIRMS_SOURCE, hotspotRows } from './fireActivity'
 import { FIRE_WARN_MILES, featureCenter, nearestPoint, type NearestPoint } from './fireProximity'
 import { isFiniteNumber } from './numbers'
 import type { MapPoint, PointSection } from './pointReadout'
-import { escapeHtml, row, updatedAt } from './popup/popupChrome'
+import { escapeHtml, popupLink, row, updatedAt } from './popup/popupChrome'
 import { HMS_SOURCE, SMOKE_DENSITIES, SMOKE_ROW_LABEL, type SmokeProps, densityOf, observedSpan } from './smoke'
 import { compassPoint } from './slopeAngle'
 import {
@@ -69,6 +85,14 @@ const ON_IT_MILES = 0.05
 /** `3.2 mi NW`: how far the thing is and which way, to the tenth the table's cell prints. */
 export function distanceText(near: NearestPoint): string {
   return `${near.miles.toFixed(1)} mi ${compassPoint(near.bearing)}`
+}
+
+/**
+ * What a wildfire's and a hotspot's heading says (record 0473): how far it is
+ * and which way, or `0.0 mi` for a point on it, where there is no way to point.
+ */
+function fireDistance(near: NearestPoint): string {
+  return near.miles < ON_IT_MILES ? '0.0 mi' : distanceText(near)
 }
 
 /** The `Distance` row, or null for a point on the thing. */
@@ -94,9 +118,11 @@ function nearestWithin<F extends Feature>(
 }
 
 /**
- * The active wildfire's section: the nearest perimeter within ten miles, its
- * name linked to NIFC's map, and how far, how big and how contained it is,
- * under NIFC's own date for the survey. The link opens on the clicked point
+ * The active wildfire's section: the nearest perimeter within ten miles,
+ * headed by how far it is rather than by its name (the maintainer,
+ * 2026-12-18; record 0473), since the distance decides the trip and a long
+ * name is cut. `0.0 mi` is a point inside the perimeter. Then which fire, how
+ * big and how contained, under NIFC's own date for the survey. The link opens on the clicked point
  * for a point inside the perimeter, as the fire's own card did, and on the
  * fire's centre for a point beside it, since a distance asks how close the
  * fire comes and a link asks to be shown the fire.
@@ -115,11 +141,12 @@ export function wildfireSectionAt(fires: FeatureCollection, at: MapPoint): Point
     kind: 'fire',
     layer: escapeHtml(WILDFIRE_SECTION_LABEL),
     warning: true,
-    title: escapeHtml(fireName(props)),
+    opens: true,
+    title: escapeHtml(fireDistance(hit.near)),
     link: { href, label: FIRE_LINK_LABEL },
     source: escapeHtml(NIFC_SOURCE),
     rows: [
-      distanceRow(hit.near),
+      row('Name', escapeHtml(fireName(props))),
       isFiniteNumber(props.poly_GISAcres) ? row('Size', escapeHtml(formatAcres(props.poly_GISAcres))) : null,
       isFiniteNumber(props.attr_PercentContained) ? row('Containment', `${Math.round(props.attr_PercentContained)}%`) : null,
     ].filter((r): r is string => r !== null),
@@ -128,8 +155,9 @@ export function wildfireSectionAt(fires: FeatureCollection, at: MapPoint): Point
 }
 
 /**
- * The fire activity section: the nearest hotspot within ten miles, how far it
- * is, and the detection's four lines (`hotspotRows`), under when the app last
+ * The fire activity section: the nearest hotspot within ten miles, headed by
+ * how far it is as a wildfire is (the maintainer, 2026-12-18; record 0473),
+ * and the detection's four lines (`hotspotRows`), under when the app last
  * fetched the detections from FIRMS, since the detection's own time is the
  * `Detected` row's (TJ, 2026-11-03).
  */
@@ -141,11 +169,10 @@ export function hotspotSectionAt(detections: FireActivityResponse, at: MapPoint,
     kind: 'fire-activity',
     layer: escapeHtml(FIRE_ACTIVITY_ROW_LABEL),
     warning: true,
-    title: escapeHtml(HOTSPOT_TITLE),
+    opens: true,
+    title: escapeHtml(fireDistance(hit.near)),
     source: escapeHtml(FIRMS_SOURCE),
-    rows: [distanceRow(hit.near), ...hotspotRows(hit.feature, nowMs).map(({ label, value }) => row(label, escapeHtml(value)))].filter(
-      (r): r is string => r !== null,
-    ),
+    rows: hotspotRows(hit.feature, nowMs).map(({ label, value }) => row(label, escapeHtml(value))),
     ...(fetched !== null && { when: escapeHtml(fetched) }),
   }
 }
@@ -220,6 +247,49 @@ export function closureSectionAt(closures: FeatureCollection, kind: ClosureKind,
     // stated, an open end as "closed forever" or a missing start as "closed
     // since always".
     ...(from !== null && to !== null && { when: escapeHtml(`${from} to ${to}`) }),
+  }
+}
+
+/** A level's badge as the card's heading draws it, in the colours the table's wears. */
+function dangerMark(level: DangerLevel): string {
+  const { backgroundColor, color } = dangerSwatch(level)
+  return dangerBadgeMarkup(level, dangerWarns(level), backgroundColor, color, SWATCH_EDGE)
+}
+
+/**
+ * The avalanche section (#1062): the level of the zone the point stands in,
+ * which zone that is, how long the rating holds, and whose forecast it came
+ * from. A rating says nothing a reader can act on alone, so the center's own
+ * forecast is two presses away in the same card: the glyph beside the level
+ * and the center's name both open it, and the source in the fine print opens
+ * avalanche.org. A zone with no rating now, one that has ended included, says
+ * so rather than leaving the section off, because "no rating" and "not a
+ * forecast zone" are different answers. Its heading wears the table's badge
+ * for the level. Which levels are a warning is `dangerWarns`, the table's own
+ * rule, and a warning stands open on every card (the maintainer, 2026-12-18),
+ * so when the rating ends and the link to the forecast are in view.
+ */
+export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: number): PointSection | null {
+  const props = zoneAt(zones, at.lat, at.lng)?.properties
+  if (!props) return null
+  const level = levelAt(props, nowMs)
+  const until = level === null ? null : updatedAt(props.valid_until)
+  const issued = updatedAt(props.valid_from)
+  const warns = level !== null && dangerWarns(level)
+  return {
+    kind: 'avalanche',
+    layer: escapeHtml(AVALANCHE_LABEL),
+    ...(warns && { warning: true, opens: true }),
+    ...(level !== null && { mark: dangerMark(level) }),
+    title: escapeHtml(level === null ? NO_RATING : DANGER_NAMES[level]),
+    ...(props.url !== null && { link: { href: props.url, label: forecastLinkLabel(props) } }),
+    source: popupLink(AVALANCHE_ORG_HREF, escapeHtml(AVALANCHE_ORG)),
+    rows: [
+      props.zone ? row('Zone', escapeHtml(props.zone)) : null,
+      until !== null ? row('Valid until', escapeHtml(until)) : null,
+      props.center ? row('Forecast', escapeHtml(props.center), props.url) : null,
+    ].filter((r): r is string => r !== null),
+    ...(issued !== null && { when: escapeHtml(issued) }),
   }
 }
 

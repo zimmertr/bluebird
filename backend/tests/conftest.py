@@ -31,7 +31,7 @@ from app import db, ratelimit
 # run like `pytest tests/test_osm.py` used to fail on the missing attribute.
 from app import main as _main  # noqa: F401
 from app.routes import geocode
-from app.services import aggregation, cache, fire_activity, hms, http, nifc, osm, snodas, usfs_closures
+from app.services import aggregation, avalanche, cache, fire_activity, hms, http, nifc, osm, snodas, usfs_closures
 
 # The loop's own sleep, held before any test patches `asyncio.sleep`: the stub
 # below yields through it, so a test that records sleeps records the code's
@@ -280,6 +280,7 @@ def _rate_limiting_off(monkeypatch):
     monkeypatch.setattr(ratelimit.client, "GEOCODE_LIMITER", ratelimit.RateLimiter(0, 1))
     monkeypatch.setattr(ratelimit.client, "WILDFIRES_LIMITER", ratelimit.RateLimiter(0, 1))
     monkeypatch.setattr(ratelimit.client, "SMOKE_LIMITER", ratelimit.RateLimiter(0, 1))
+    monkeypatch.setattr(ratelimit.client, "AVALANCHE_LIMITER", ratelimit.RateLimiter(0, 1))
     monkeypatch.setattr(ratelimit.client, "CLOSURES_LIMITER", ratelimit.RateLimiter(0, 1))
     monkeypatch.setattr(ratelimit.client, "LANDMARKS_LIMITER", ratelimit.RateLimiter(0, 1))
     monkeypatch.setattr(ratelimit.client, "FIRE_ACTIVITY_LIMITER", ratelimit.RateLimiter(0, 1))
@@ -341,6 +342,18 @@ def _no_live_smoke(monkeypatch):
         raise AssertionError("test reached NOAA HMS; install a stub smoke cache")
 
     monkeypatch.setattr(hms, "PLUMES", hms.smoke_cache(fetch=refuse))
+
+
+@pytest.fixture(autouse=True)
+def _no_live_avalanche(monkeypatch):
+    """The avalanche cache reaches avalanche.org on its first miss, for the same
+    reason and with the same consequence as the wildfire one above. Tests that
+    mean to exercise it install their own cache (test_avalanche.py)."""
+
+    async def refuse():
+        raise AssertionError("test reached avalanche.org; install a stub avalanche cache")
+
+    monkeypatch.setattr(avalanche, "ZONES", avalanche.avalanche_cache(fetch=refuse))
 
 
 @pytest.fixture(autouse=True)

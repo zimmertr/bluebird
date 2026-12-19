@@ -15,8 +15,9 @@ export const SCORE_RULE_TEXT =
  * page lists each one in full; the card says it in one line, because a score
  * that reads 95 on the first clear day after a storm is the day avalanche
  * danger is often highest, and a reader who never opens the page must still
- * hear it. `avalanche danger` leaves the line once the score reads it
- * (#1062), and `snow coverage` once an activity's score does (#1055).
+ * hear it. `avalanche danger` stays in the line though the app draws the
+ * ratings (#1062), because no point is taken for one (record 0469);
+ * `snow coverage` leaves it once an activity's score reads it (#1055).
  */
 export const SCORE_LIMITS_TEXT =
   'The Bluebird score is based solely on weather. Before entering the backcountry, evaluate avalanche danger, trail conditions and snow coverage.'

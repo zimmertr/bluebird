@@ -28,7 +28,7 @@ from app import db
 from app.db import refresh
 from app.error_codes import ApiError
 from app.main import app
-from app.services import fire_activity, hms, nifc, usfs_closures
+from app.services import avalanche, fire_activity, hms, nifc, usfs_closures
 from app.services.errors import UpstreamRateLimited
 from app.services.snapshot import SHARED_POLL_S, Shared, snapshot_or_503
 
@@ -81,6 +81,10 @@ def _smoke() -> hms.Snapshot:
     )
 
 
+def _avalanche() -> avalanche.Snapshot:
+    return avalanche.Snapshot(fetched_at_ms=1_797_600_000_000, zones=1, body='{"type":"FeatureCollection"}')
+
+
 # ── The writer ────────────────────────────────────────────────────────────────
 
 
@@ -91,8 +95,9 @@ def _smoke() -> hms.Snapshot:
         (usfs_closures, usfs_closures.closure_cache, _mixed),
         (hms, hms.smoke_cache, _smoke),
         (fire_activity, fire_activity.detection_cache, _detections),
+        (avalanche, avalanche.avalanche_cache, _avalanche),
     ],
-    ids=["wildfires", "closures", "smoke", "fire_activity"],
+    ids=["wildfires", "closures", "smoke", "fire_activity", "avalanche"],
 )
 async def test_a_refresh_writes_the_row_every_pod_reads(database, module, factory, build):
     snapshot = build()

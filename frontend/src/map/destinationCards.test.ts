@@ -751,27 +751,42 @@ describe('sections', () => {
   })
 
   // Once an analysis exists, every card opens with its sections folded but
-  // the score, a pending, label or spot card as a ranked one, a warning
+  // the score, a pending, label or spot card as a ranked one, a closure
   // folded with the rest (record 0393). The first press opens what the
   // default folded, and that fold holds on every card.
   it('folds every section but the score on every card once an analysis exists, and opens one at the first press', async () => {
     const { cards, board, controller } = setup()
     const analyzedAtMs = Date.UTC(2026, 10, 3, 21, 36)
     controller.update({ ...controller.inputs, popupColumns: displayedColumns(false, 'aqi_avg'), analyzedAtMs })
-    layer(board, 'fire', async () => ({ section: { ...section('fire', 'Active wildfire', 'Bolt Creek'), warning: true } }))
+    layer(board, 'closure-area', async () => ({ section: { ...section('closure-area', 'Area closure', 'Probe Fire Closure'), warning: true } }))
     layer(board, 'radar', async () => ({ section: RAIN }))
     cards.open({ kind: 'ranked', row: RAINIER, rank: 2 }, [0, 0])
     cards.open({ kind: 'label', poi: PEAK }, [PEAK.lon, PEAK.lat], { pan: false })
     cards.open(SPOT, [SPOT.lon, SPOT.lat], { pan: false })
     await settle()
-    expect(['fire', 'radar', 'forecast'].map((key) => expanded(popups[0].html, key))).toEqual(['false', 'false', 'false'])
+    expect(['closure-area', 'radar', 'forecast'].map((key) => expanded(popups[0].html, key))).toEqual(['false', 'false', 'false'])
     for (const card of [popups[1], popups[2]]) {
-      expect(['fire', 'radar'].map((key) => expanded(card.html, key))).toEqual(['false', 'false'])
+      expect(['closure-area', 'radar'].map((key) => expanded(card.html, key))).toEqual(['false', 'false'])
     }
     // Folded, a warning still stands on its amber band with its mark.
     expect(popups[1].html).toContain('var(--popup-warn-band)')
-    popups[1].folds.find((b) => b.key === 'fire')!.press()
-    expect(popups.map((p) => expanded(p.html, 'fire'))).toEqual(['true', 'true', 'true'])
+    popups[1].folds.find((b) => b.key === 'closure-area')!.press()
+    expect(popups.map((p) => expanded(p.html, 'closure-area'))).toEqual(['true', 'true', 'true'])
+  })
+
+  // A danger to life (record 0473): open on an analyzed
+  // report, so its first press folds it, on every card.
+  it('folds a section that stands open after an analysis at the first press', async () => {
+    const { cards, board, controller } = setup()
+    const analyzedAtMs = Date.UTC(2026, 10, 3, 21, 36)
+    controller.update({ ...controller.inputs, popupColumns: displayedColumns(false, 'aqi_avg'), analyzedAtMs })
+    layer(board, 'avalanche', async () => ({ section: { ...section('avalanche', 'Avalanche danger', 'High'), warning: true, opens: true } }))
+    cards.open({ kind: 'ranked', row: RAINIER, rank: 2 }, [0, 0])
+    cards.open(SPOT, [SPOT.lon, SPOT.lat], { pan: false })
+    await settle()
+    expect(popups.map((p) => expanded(p.html, 'avalanche'))).toEqual(['true', 'true'])
+    popups[0].folds.find((b) => b.key === 'avalanche')!.press()
+    expect(popups.map((p) => expanded(p.html, 'avalanche'))).toEqual(['false', 'false'])
   })
 
   // The button stands in the title row now (TJ, 2026-11-04), and the press

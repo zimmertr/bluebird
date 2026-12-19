@@ -175,6 +175,8 @@ interface Props {
   // rather than analysis inputs, so neither ever touches `commitNeeded`.
   showRadar: boolean
   showSmoke: boolean
+  /** The avalanche danger layer (#1062), true only once its notice is agreed to. */
+  showAvalanche: boolean
   // The NOHRSC snow analysis (#446), rendered per tile by NOAA and fetched
   // straight from the browser like the radar. An observation layer like the
   // three above it, and no more a knob than they are.
@@ -333,6 +335,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
       showTrailClosures,
       showRadar,
       showSmoke,
+      showAvalanche,
       showSnow,
       cloudDeck,
       showSatellite,
@@ -841,6 +844,7 @@ const MapView = forwardRef<MapViewHandle, Props>(
         featuresRef.current?.trailClosures.dispose()
         featuresRef.current?.fireActivity.dispose()
         featuresRef.current?.smoke.dispose()
+        featuresRef.current?.avalanche.dispose()
         featuresRef.current?.radar.dispose()
         featuresRef.current = null
         map.remove()
@@ -964,6 +968,10 @@ const MapView = forwardRef<MapViewHandle, Props>(
     useEffect(() => {
       if (mapReady) featuresRef.current?.smoke.update({ show: showSmoke })
     }, [showSmoke, mapReady])
+
+    useEffect(() => {
+      if (mapReady) featuresRef.current?.avalanche.update({ show: showAvalanche })
+    }, [showAvalanche, mapReady])
 
     const snowOpacity = opacityOf(layerOpacity.snow)
     useEffect(() => {

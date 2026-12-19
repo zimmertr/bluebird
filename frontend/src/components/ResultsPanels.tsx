@@ -2,6 +2,7 @@ import { Suspense, lazy, memo, useMemo, useRef, type ReactNode } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { ChartCompare } from '../hooks/useChartCompare'
 import type { FireProximity } from '../hooks/useFireProximity'
+import type { AvalancheRatings } from '../hooks/useAvalancheRatings'
 import type { ClosureProximity } from '../hooks/useClosureProximity'
 import type { PresentedReport } from '../hooks/usePresentedReport'
 import type { ResultsLayout } from '../hooks/useResultsLayout'
@@ -143,6 +144,8 @@ export interface ResultsPanelsProps {
   fire: FireProximity
   /** The closure check (`useClosureProximity`). */
   closure: ClosureProximity
+  /** The zones' danger ratings (`useAvalancheRatings`). */
+  avalanche: AvalancheRatings
   /** The committed rows whose elevation lookup is still out (`useAnalyze`, #673). */
   pendingHeights: ReadonlySet<string>
   /** The model the report was analyzed under. */
@@ -184,6 +187,7 @@ export default function ResultsPanels({
   movePlayheadTo,
   fire,
   closure,
+  avalanche,
   pendingHeights,
   modelId,
   onRemovePending,
@@ -430,6 +434,8 @@ export default function ResultsPanels({
                       closureWarnings={closure.warnings}
                       closureUncovered={closure.uncovered}
                       closureStatus={closure.status}
+                      avalancheRatings={avalanche.ratings}
+                      avalancheStatus={avalanche.status}
                       pendingHeights={pendingHeights}
                       pending={pending}
                       onRemove={removeResult}

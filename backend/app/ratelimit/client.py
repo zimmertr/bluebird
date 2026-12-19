@@ -70,6 +70,10 @@ RATE_LIMIT_WILDFIRES_BURST = env_int("RATE_LIMIT_WILDFIRES_BURST", 30)
 # (issue #121).
 RATE_LIMIT_SMOKE_PER_MINUTE = env_int("RATE_LIMIT_SMOKE_PER_MINUTE", 90)
 RATE_LIMIT_SMOKE_BURST = env_int("RATE_LIMIT_SMOKE_BURST", 30)
+# Avalanche danger is the same kind of request as smoke: one national snapshot
+# this pod already holds, asked for when the layer goes on (#1062).
+RATE_LIMIT_AVALANCHE_PER_MINUTE = env_int("RATE_LIMIT_AVALANCHE_PER_MINUTE", 90)
+RATE_LIMIT_AVALANCHE_BURST = env_int("RATE_LIMIT_AVALANCHE_BURST", 30)
 # Closures are the same kind of request again, a filter over a snapshot this pod
 # already holds, and the overlay refetches on every pan like the wildfire one.
 # Its own bucket because it is two layers that toggle apart from the other
@@ -426,6 +430,9 @@ WILDFIRES_LIMITER = RateLimiter(
     RATE_LIMIT_WILDFIRES_PER_MINUTE, RATE_LIMIT_WILDFIRES_BURST, name="wildfires"
 )
 SMOKE_LIMITER = RateLimiter(RATE_LIMIT_SMOKE_PER_MINUTE, RATE_LIMIT_SMOKE_BURST, name="smoke")
+AVALANCHE_LIMITER = RateLimiter(
+    RATE_LIMIT_AVALANCHE_PER_MINUTE, RATE_LIMIT_AVALANCHE_BURST, name="avalanche"
+)
 CLOSURES_LIMITER = RateLimiter(
     RATE_LIMIT_CLOSURES_PER_MINUTE, RATE_LIMIT_CLOSURES_BURST, name="closures"
 )
@@ -529,6 +536,11 @@ async def wildfires_rate_limit(request: Request) -> None:
 async def smoke_rate_limit(request: Request) -> None:
     """Route dependency: the smoke-overlay bucket, independent of wildfires."""
     await _throttle(SMOKE_LIMITER, request)
+
+
+async def avalanche_rate_limit(request: Request) -> None:
+    """Route dependency: the avalanche danger bucket, independent of the other overlays."""
+    await _throttle(AVALANCHE_LIMITER, request)
 
 
 async def closures_rate_limit(request: Request) -> None:

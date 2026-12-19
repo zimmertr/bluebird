@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Feature, FeatureCollection, Geometry, Point } from 'geojson'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
-import { closureFeature } from '../testSupport/fixtures'
+import { avalancheZone, closureFeature } from '../testSupport/fixtures'
+import { DANGER_BADGE } from '../iconPaths'
+import { DANGER_FILL, type AvalancheProps, type AvalancheZones, type DangerLevel } from './avalanche'
 import {
   CLOSED_TRAIL_MILES,
   USFS_SOURCE,
+  avalancheSectionAt,
   closureSectionAt,
   distanceText,
   hotspotSectionAt,
@@ -63,29 +66,31 @@ describe('wildfireSectionAt', () => {
   const south = (miles: number) => ({ lng: -121.05, lat: 47.0 - miles * MILE, zoom: 8 })
 
   // One fire, so the menu's plural row in the singular (TJ, 2026-11-03).
-  it('names the layer, the fire and NIFC', () => {
+  it('names the layer, the fire in its first row, and NIFC', () => {
     const section = wildfireSectionAt(fires(), INSIDE)!
     expect(section.kind).toBe('fire')
     expect(section.layer).toBe('Active wildfire')
     expect(section.layer).toBe(WILDFIRE_SECTION_LABEL)
     expect(WILDFIRE_ROW_LABEL).toBe('Active wildfires')
-    expect(section.title).toBe('Bolt Creek')
+    expect(section.rows[0]).toBe(row('Name', 'Bolt Creek'))
     expect(section.source).toBe('NIFC')
   })
 
   // A fire within reach is a reason to stay away, inside it or beside it.
-  it('is a warning, inside the perimeter and beside it', () => {
-    expect(wildfireSectionAt(fires(), INSIDE)!.warning).toBe(true)
-    expect(wildfireSectionAt(fires(), south(3))!.warning).toBe(true)
+  it('is a warning that stands open, inside the perimeter and beside it', () => {
+    for (const point of [INSIDE, south(3)]) {
+      expect(wildfireSectionAt(fires(), point)).toMatchObject({ warning: true, opens: true })
+    }
   })
 
-  // Inside the perimeter the point is on the fire, so no Distance row.
-  it('carries no distance for a point inside the perimeter', () => {
-    expect(markupRows(wildfireSectionAt(fires(), INSIDE)!)).not.toContain('Distance')
+  // The distance decides the trip and a long name is cut (record 0473).
+  it('heads a fire within ten miles by how far and which way', () => {
+    expect(wildfireSectionAt(fires(), south(3))!.title).toBe('3.0 mi N')
   })
 
-  it('says how far and which way for a fire within ten miles', () => {
-    expect(wildfireSectionAt(fires(), south(3))!.rows[0]).toBe(row('Distance', '3.0 mi N'))
+  it('heads a point inside the perimeter by no distance, and points no way', () => {
+    expect(wildfireSectionAt(fires(), INSIDE)!.title).toBe('0.0 mi')
+    expect(wildfireSectionAt(fires(), south(0.04))!.title).toBe('0.0 mi')
   })
 
   it('is null past ten miles, and with no fires at all', () => {
@@ -96,23 +101,15 @@ describe('wildfireSectionAt', () => {
   it('takes the nearest of the fires in reach', () => {
     const near = feature(square(-121.1, 46.9, -121.0, 46.95), { attr_IncidentName: 'Near' })
     const far = feature(PERIMETER, { attr_IncidentName: 'Far' })
-    expect(wildfireSectionAt(collection(far, near), { lng: -121.05, lat: 46.88, zoom: 8 })!.title).toBe('Near')
+    expect(wildfireSectionAt(collection(far, near), { lng: -121.05, lat: 46.88, zoom: 8 })!.rows[0]).toBe(row('Name', 'Near'))
   })
 
   it('reads the size and the containment, each only where NIFC reports it', () => {
     const reported = wildfireSectionAt(fires({ poly_GISAcres: 5649, attr_PercentContained: 55.4 }), INSIDE)!
-    expect(reported.rows).toEqual([row('Size', '5,649 acres'), row('Containment', '55%')])
-    expect(wildfireSectionAt(fires({ attr_PercentContained: 0 }), INSIDE)!.rows).toEqual([row('Containment', '0%')])
-    expect(wildfireSectionAt(fires({}), INSIDE)!.rows).toEqual([])
-  })
-
-  it('puts the distance before the size', () => {
-    const section = wildfireSectionAt(fires({ poly_GISAcres: 10 }), south(3))!
-    expect(section.rows).toEqual([row('Distance', '3.0 mi N'), row('Size', '10 acres')])
-  })
-
-  it('falls back to Unnamed fire', () => {
-    expect(wildfireSectionAt(fires({}), INSIDE)!.title).toBe('Unnamed fire')
+    const unnamed = row('Name', 'Unnamed fire')
+    expect(reported.rows).toEqual([unnamed, row('Size', '5,649 acres'), row('Containment', '55%')])
+    expect(wildfireSectionAt(fires({ attr_PercentContained: 0 }), INSIDE)!.rows).toEqual([unnamed, row('Containment', '0%')])
+    expect(wildfireSectionAt(fires({}), INSIDE)!.rows).toEqual([unnamed])
   })
 
   // Inside, the link opens where the reader clicked, a step closer than the
@@ -136,7 +133,7 @@ describe('wildfireSectionAt', () => {
 
   it('escapes the name', () => {
     const section = wildfireSectionAt(fires({ attr_IncidentName: '<img src=x>' }), INSIDE)!
-    expect(section.title).toBe('&lt;img src=x&gt;')
+    expect(section.rows[0]).toBe(row('Name', '&lt;img src=x&gt;'))
   })
 })
 
@@ -161,24 +158,24 @@ describe('hotspotSectionAt', () => {
   const south = (miles: number) => ({ lng: -121, lat: 47 - miles * MILE, zoom: 8 })
   const detectionRows = hotspotRows(HOTSPOT, NOW).map(({ label, value }) => row(label, escapeHtml(value)))
 
-  it('names the layer, the hotspot and FIRMS', () => {
+  it('names the layer, how far the hotspot is and FIRMS', () => {
     const section = hotspotSectionAt(detections(), south(3), NOW)!
     expect(section.kind).toBe('fire-activity')
     expect(section.layer).toBe('Fire activity')
-    expect(section.title).toBe('Hotspot')
+    expect(section.title).toBe('3.0 mi N')
     expect(section.source).toBe('NASA FIRMS')
   })
 
-  it('is a warning', () => {
-    expect(hotspotSectionAt(detections(), south(3), NOW)!.warning).toBe(true)
+  it('is a warning that stands open', () => {
+    expect(hotspotSectionAt(detections(), south(3), NOW)).toMatchObject({ warning: true, opens: true })
   })
 
-  it("puts the distance first and the detection's own lines after it", () => {
-    expect(hotspotSectionAt(detections(), south(3), NOW)!.rows).toEqual([row('Distance', '3.0 mi N'), ...detectionRows])
+  it("carries the detection's own lines, the distance being the heading's", () => {
+    expect(hotspotSectionAt(detections(), south(3), NOW)!.rows).toEqual(detectionRows)
   })
 
-  it('carries no distance for a point on the hotspot', () => {
-    expect(hotspotSectionAt(detections(), { lng: -121, lat: 47, zoom: 8 }, NOW)!.rows).toEqual(detectionRows)
+  it('heads a point on the hotspot by no distance', () => {
+    expect(hotspotSectionAt(detections(), { lng: -121, lat: 47, zoom: 8 }, NOW)!.title).toBe('0.0 mi')
   })
 
   it('is null past ten miles, and with no detections', () => {
@@ -278,9 +275,11 @@ describe('closureSectionAt', () => {
     expect(trail.layer).toBe('Trail closure')
   })
 
-  it('is a warning, an area the point is in and a trail beside it', () => {
-    expect(closureSectionAt(areas(), 'area', ON)!.warning).toBe(true)
-    expect(closureSectionAt(trails(), 'trail', south(0.5))!.warning).toBe(true)
+  it('is a warning that folds, an area the point is in and a trail beside it', () => {
+    for (const section of [closureSectionAt(areas(), 'area', ON)!, closureSectionAt(trails(), 'trail', south(0.5))!]) {
+      expect(section.warning).toBe(true)
+      expect(section.opens).toBeUndefined()
+    }
   })
 
   // An area reaches only the point standing inside it.
@@ -359,3 +358,75 @@ describe('closureSectionAt', () => {
 function markupRows(section: { rows: readonly string[] }): string {
   return section.rows.join('')
 }
+
+// The danger of the forecast zone a point stands in (#1062), and the ways from
+// it to the full forecast.
+describe('avalancheSectionAt', () => {
+  const FROM = avalancheZone().valid_from!
+  const UNTIL = avalancheZone().valid_until!
+  const HERE = { lng: -121.5, lat: 47.5, zoom: 8 }
+  const zones = (over: Partial<AvalancheProps> = {}) =>
+    collection(feature(square(-122, 47, -121, 48), { ...avalancheZone(over) })) as AvalancheZones
+
+  it('names the level, the zone and how long it holds, as a warning', () => {
+    const section = avalancheSectionAt(zones(), HERE, FROM)!
+    expect(section).toMatchObject({ kind: 'avalanche', layer: 'Avalanche danger', title: 'Considerable', warning: true })
+    expect(section.rows).toEqual([
+      row('Zone', 'Stevens Pass'),
+      row('Valid until', escapeHtml(updatedAt(UNTIL)!)),
+      row('Forecast', 'Northwest Avalanche Center', avalancheZone().url),
+    ])
+    expect(section.when).toBe(escapeHtml(updatedAt(FROM)!))
+  })
+
+  // The table's own rule, so a card and its row never disagree.
+  it('names Low and Moderate without the warning, which starts at Considerable', () => {
+    const warns = [1, 2, 3, 4, 5].map((danger_level) => avalancheSectionAt(zones({ danger_level }), HERE, FROM)!)
+    expect(warns.map((section) => section.title)).toEqual(['Low', 'Moderate', 'Considerable', 'High', 'Extreme'])
+    expect(warns.map((section) => section.warning ?? false)).toEqual([false, false, true, true, true])
+    expect(warns.map((section) => section.opens ?? false)).toEqual([false, false, true, true, true])
+  })
+
+  // The table's badge, so a level wears one mark wherever it is said.
+  it("heads every level with the table's badge, a triangle from Considerable", () => {
+    const marks = [1, 2, 3, 4, 5].map((danger_level) => avalancheSectionAt(zones({ danger_level }), HERE, FROM)!.mark!)
+    marks.forEach((mark, i) => {
+      expect(mark).toContain(`>${i + 1}</text>`)
+      expect(mark).toContain(`d="${(i < 2 ? DANGER_BADGE.square : DANGER_BADGE.triangle).d}"`)
+      expect(mark).toContain(`fill="${DANGER_FILL[(i + 1) as DangerLevel]}"`)
+      expect(mark).toContain('aria-hidden="true"')
+    })
+  })
+
+  it('links the level and the center to the zone\'s forecast, and the source to avalanche.org', () => {
+    const section = avalancheSectionAt(zones(), HERE, FROM)!
+    expect(section.link).toEqual({
+      href: 'https://avalanche.org/avalanche-forecast/#/stevens-pass',
+      label: 'Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass',
+    })
+    expect(section.source).toContain('href="https://avalanche.org"')
+  })
+
+  it('says there is no rating for a zone without one, or whose rating has ended', () => {
+    for (const section of [
+      avalancheSectionAt(zones({ danger_level: null }), HERE, FROM)!,
+      avalancheSectionAt(zones(), HERE, UNTIL)!,
+    ]) {
+      expect(section.title).toBe('No rating')
+      expect(section.warning).toBeUndefined()
+      expect(section.mark).toBeUndefined()
+      expect(section.opens).toBeUndefined()
+      expect(section.rows.join()).not.toContain('Valid until')
+      expect(section.link).toBeDefined()
+    }
+  })
+
+  it('leaves off what the zone does not carry, escapes what it does, and says nothing outside one', () => {
+    const bare = avalancheSectionAt(zones({ center: null, url: null, zone: '<b>Pass</b>', valid_from: null }), HERE, FROM)!
+    expect(bare.link).toBeUndefined()
+    expect(bare.when).toBeUndefined()
+    expect(bare.rows[0]).toBe(row('Zone', '&lt;b&gt;Pass&lt;/b&gt;'))
+    expect(bare.rows).toHaveLength(2)
+    expect(avalancheSectionAt(zones(), { lng: -100, lat: 40, zoom: 8 }, FROM)).toBeNull()
+  })
+})

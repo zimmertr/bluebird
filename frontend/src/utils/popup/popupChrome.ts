@@ -164,7 +164,7 @@ function rowKey(label: string): string {
  * whatever follows it becomes markup, so the link cannot leave it to every
  * caller to remember (#621). `inner` is markup the caller has already built.
  */
-function popupLink(href: string, inner: string, extra = ''): string {
+export function popupLink(href: string, inner: string, extra = ''): string {
   return `<a data-popup-link href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:inherit;${extra}">${inner}</a>`
 }
 
@@ -678,6 +678,8 @@ export interface CardSection {
   summary?: string
   /** Whether it is a warning (`PointSection.warning`): the amber band and the warning mark. */
   warning?: boolean
+  /** A mark of its own before the layer's word, in place of the warning mark (`PointSection.mark`). */
+  mark?: string
   /** Where the name links out, and what a screen reader hears for the glyph. */
   link?: { href: string; label: string } | null
   /**
@@ -726,7 +728,8 @@ export function sectionHeading(layer: string, name?: string): string {
  * (`WARNING_BAND_COLOR`) and stands the warning mark the results table's
  * Wildfire and Closure columns open on before the layer's word, in a slot of
  * its own width, so a name cut short never moves it. The mark is text, as
- * the table's is, which a screen reader names itself.
+ * the table's is, which a screen reader names itself. The avalanche danger
+ * stands its level's badge there instead (`mark`), the table's own for it.
  *
  * The button is named for the layer and says whether it is open through
  * `aria-expanded`, so a screen reader hears "Active wildfire, expanded"
@@ -740,9 +743,9 @@ export function sectionHeading(layer: string, name?: string): string {
  * `FOLDED_START` and `FOLDED_END`, which a node test drops to read what is
  * shown.
  */
-export function cardSection({ key, layer, name, summary, warning = false, link = null, info = null, open, body }: CardSection): string {
+export function cardSection({ key, layer, name, summary, warning = false, mark, link = null, info = null, open, body }: CardSection): string {
   const fill = warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR
-  const mark = warning ? `<span style="${WARNING_SLOT}">${WARNING_MARK}</span>` : ''
+  const lead = mark ?? (warning ? `<span style="${WARNING_SLOT}">${WARNING_MARK}</span>` : '')
   // With an info button the name keeps its own width and the button stands
   // right after it, the fold still at the band's far edge. The button's box
   // pulls back over the row's gap, so its glyph stands a space's width after
@@ -760,7 +763,7 @@ export function cardSection({ key, layer, name, summary, warning = false, link =
   // edges, the name in its type.
   const heading =
     `<div ${SECTION_HEAD_ATTR} class="${CARD_SECTION.held} ${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}" style="background:${fill}">` +
-    `${mark}${text}${about}${link ? linkIcon(link, CARD_SECTION.over) : ''}${fold}</div>`
+    `${lead}${text}${about}${link ? linkIcon(link, CARD_SECTION.over) : ''}${fold}</div>`
   // One box in both states, so a fold has a height to slide from and to.
   const box = `<div ${SECTION_BODY_ATTR}="${key}"`
   return open

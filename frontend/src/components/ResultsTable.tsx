@@ -2,9 +2,11 @@ import { memo, useId, useMemo, useRef } from 'react'
 import { DestinationResult, SortBy } from '../types'
 import { FAMILY_KEYS, familyOf } from '../metrics'
 import { selectionState } from '../utils/chart/chartData'
-import { MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, groupEdges, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
+import { AVALANCHE_KEY, MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, groupEdges, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
 import { checkRunning, type FireProximityStatus, type FireWarning } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
+import type { AvalancheRating } from '../hooks/useAvalancheRatings'
+import { RATING_MISSED_NOTE, RATING_WINDOW_NOTE } from '../utils/avalanche'
 import type { PendingDestination } from '../utils/customList'
 import { geoKey } from '../utils/points'
 import { pendingChartRow, rankText, rowKeys } from '../utils/results/resultsCells'
@@ -82,6 +84,10 @@ interface Props {
   closureWarnings: Map<string, ClosureWarning>
   closureUncovered: Set<string>
   closureStatus: ClosureProximityStatus
+  // The avalanche ratings (#1062), by `geoKey`, for the column that stands
+  // only while their layer is on. One map per answer, like the two above.
+  avalancheRatings: ReadonlyMap<string, AvalancheRating>
+  avalancheStatus: FireProximityStatus
   // Rows, by `geoKey`, whose elevation lookup is still out (#673): their
   // elevation and every cell read at the destination's height tick the
   // flag columns' dots until it answers. One set per report, like the maps.
@@ -141,6 +147,8 @@ function ResultsTable({
   closureWarnings,
   closureUncovered,
   closureStatus,
+  avalancheRatings,
+  avalancheStatus,
   pendingHeights,
   pending,
   onRemovePending,
@@ -173,10 +181,10 @@ function ResultsTable({
   // draws down (record 0388). Memoized because every row is memoized on it.
   const edges = useMemo(() => groupEdges(orderedColumns), [orderedColumns])
 
-  // One clock for both flag columns and the height-read cells, running while
+  // One clock for the flag columns, the avalanche column and the height-read cells, running while
   // ANY of them waits; each cell decides from its own state whether to show
   // the frame.
-  const checksLoading = checkRunning(fireStatus) || checkRunning(closureStatus) || pendingHeights.size > 0
+  const checksLoading = checkRunning(fireStatus) || checkRunning(closureStatus) || checkRunning(avalancheStatus) || pendingHeights.size > 0
 
   // The leading checkbox column only appears once an analysis has returned
   // series to chart; rows without series (e.g. pinned search forecasts) render
@@ -195,19 +203,31 @@ function ResultsTable({
   const headState = selectionState(chartableRows, (r) => isCharted?.(r) ?? false)
 
   // The lines under the table, each explaining a mark on a column it is drawn
-  // with: the model coverage note while the Model column is (#508), and the
+  // with: the model coverage note while the Model column is (#508), the
   // terrain height note while the Elevation column is and a row on display
-  // shows one (#673, decision 0116).
+  // shows one (#673, decision 0116), and the two avalanche notes while the
+  // rating in effect misses some of the window and while it misses all (#1062).
   // A row still ticking for its lookup shows no mark yet, so it raises no note.
   const terrainShown = useMemo(
     () => results.some((r) => readAtTerrainHeight(r) && !pendingHeights.has(geoKey(r.latitude, r.longitude))),
     [results, pendingHeights],
   )
+  const outside = useMemo(() => {
+    const marked = checkRunning(avalancheStatus)
+      ? []
+      : results.flatMap((r) => avalancheRatings.get(geoKey(r.latitude, r.longitude)) ?? []).filter((z) => z.outsideWindow)
+    return { partly: marked.some((z) => z.level !== null), wholly: marked.some((z) => z.level === null) }
+  }, [results, avalancheRatings, avalancheStatus])
   // Each note has an id the marks on its column link to, built from one
   // `useId` so two tables on a page cannot share a target.
   const noteBase = useId()
   const noteTargets = useMemo<NoteTargets>(
-    () => ({ model: `${noteBase}-model-note`, terrain: `${noteBase}-terrain-note` }),
+    () => ({
+      model: `${noteBase}-model-note`,
+      terrain: `${noteBase}-terrain-note`,
+      ratingWindow: `${noteBase}-rating-window-note`,
+      ratingMissed: `${noteBase}-rating-missed-note`,
+    }),
     [noteBase],
   )
   const footnotes = useMemo(() => {
@@ -216,8 +236,12 @@ function ResultsTable({
     if (terrainShown && orderedColumns.some((c) => c.key === 'elevation_ft')) {
       notes.push({ id: noteTargets.terrain, text: TERRAIN_HEIGHT_NOTE })
     }
+    if (orderedColumns.some((c) => c.key === AVALANCHE_KEY)) {
+      if (outside.partly) notes.push({ id: noteTargets.ratingWindow, text: RATING_WINDOW_NOTE })
+      if (outside.wholly) notes.push({ id: noteTargets.ratingMissed, text: RATING_MISSED_NOTE })
+    }
     return notes
-  }, [orderedColumns, partialNote, terrainShown, noteTargets])
+  }, [orderedColumns, partialNote, terrainShown, outside, noteTargets])
 
   // Every data cell is sized by the same widths the header resizes.
   const widths = columnWidths ?? NO_WIDTHS
@@ -294,6 +318,8 @@ function ResultsTable({
                   closureStatus={closureStatus}
                   closureWarning={closureWarnings.get(at)}
                   closureUncovered={closureUncovered.has(at)}
+                  avalancheStatus={avalancheStatus}
+                  avalancheRating={avalancheRatings.get(at)}
                   heightPending={pendingHeights.has(at)}
                   chartBox={showChartCol ? chartBox : undefined}
                   charted={charted}
