@@ -380,7 +380,7 @@ describe('DestinationsSection', () => {
       const clear = screen.getByRole('button', { name: 'Clear all' })
       expect(clear.className).toBe(DESTINATION_PART.clear)
       expect(clear.parentElement).toBe(screen.getByRole('heading', { name: 'Added' }).parentElement)
-      expect(screen.getByText(list.name).closest(`[class="${DESTINATION_FIELD.chips}"]`)).toBeTruthy()
+      expect(screen.getByText(list.name).closest(`[class="${DESTINATION_FIELD.chips} ${DESTINATION_FIELD.blank}"]`)).toBeTruthy()
       await user.click(clear)
       expect(remove).toHaveBeenCalledExactlyOnceWith(list.id)
       expect(onRemoveArea.mock.calls).toEqual([[1], [0]])
