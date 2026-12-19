@@ -3394,7 +3394,8 @@ export const SUMMARY = {
   remove: 'ml-auto self-start',
   /** What ranks the report: the score in its colour, or the metric on its own tint, laid inline. */
   badge: `inline-flex h-6.5 min-w-9 flex-shrink-0 items-center justify-center whitespace-nowrap px-1.5 ${RADIUS.control} ${FIGURES} font-bold`,
-  when: TEXT.caption,
+  /** Balanced, so a narrow card breaks it between the day and its hours. */
+  when: `${TEXT.caption} text-balance`,
   /** `TABLE.strip` over a pick's whole width: a day as wide as its hours are many. */
   strip: 'mt-2.5 flex h-8 max-w-sm gap-1',
   stripDay: 'flex min-w-0 basis-0 gap-px',

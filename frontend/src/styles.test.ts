@@ -3515,6 +3515,14 @@ describe('the sticky Name column', () => {
     expect(STYLES.TABLE.rowOpens).toBe('cursor-pointer')
   })
 
+  // A fifth of a 1024px desk cut a warning to `Active wi...`, so a Summary
+  // card's heading wraps where a marker's card keeps one line.
+  it("wraps a Summary card's section heading, and no marker card's", () => {
+    expect(mapCss).toMatch(/\n\[data-card-sections\] \[data-section-head\] \{\s*height: auto;\s*min-height: 2\.25rem;/)
+    expect(mapCss).toMatch(/\n\[data-card-sections\] \[data-section-head\] > div \{[^}]*-webkit-line-clamp: 3;\s*white-space: normal !important;/)
+    expect(words(STYLES.CARD_SECTION.row)).toContain('h-9')
+  })
+
   it('sticks the box and the rank at a desk alone, on the name cell\'s fill', () => {
     const desk = STYLES.TABLE.stickyDesk
     expect(words(desk.cell)).toContain('lg:sticky')
