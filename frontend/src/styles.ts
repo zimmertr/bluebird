@@ -1098,12 +1098,13 @@ export const SWATCH_CHIP = `inline-flex h-4 w-4 items-center justify-center ${RA
  * name in the results table, which `IconDangerLevel` fills with a square or a
  * triangle. It sets no type, its number being drawn in the icon, and 18px
  * leaves the triangle room for the number under its point without making a
- * rated row taller than its neighbours.
+ * rated row taller than its neighbours. The pixel down centres it on the
+ * name's lowercase (measured on the preview, 2026-12-18).
  */
 export const SWATCH_LEVELS = {
   strip: `inline-flex h-4 w-17.5 flex-shrink-0 overflow-hidden ${RADIUS.control} border`,
   cell: `flex flex-1 items-center justify-center ${GLYPH_SIZE} font-semibold`,
-  badge: 'inline-flex h-4.5 w-5 align-text-bottom',
+  badge: 'relative top-px inline-flex h-4.5 w-5 align-text-bottom',
 } as const
 
 /**
