@@ -91,12 +91,21 @@ describe('leaveOnRemove', () => {
 describe('afterLeaving', () => {
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
-  it('waits out the fade of a card that fades', () => {
+  // The fade starts at the next frame, however long the close takes to reach it.
+  it('waits out the fade of a card that fades, from the frame it starts on', () => {
     vi.useFakeTimers()
+    let frame = () => {}
+    vi.stubGlobal('requestAnimationFrame', (draw: () => void) => {
+      frame = draw
+    })
     const then = vi.fn()
     afterLeaving(fakeEl('top').el as unknown as Element, then)
+    vi.advanceTimersByTime(MENU_MS * 10)
+    expect(then).not.toHaveBeenCalled()
+    frame()
     vi.advanceTimersByTime(MENU_MS - 1)
     expect(then).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)

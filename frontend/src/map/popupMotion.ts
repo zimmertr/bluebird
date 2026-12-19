@@ -72,10 +72,12 @@ export function leaveOnRemove(popup: Popup) {
 /**
  * `then` once a card that has closed has finished fading, or at once where
  * nothing fades: for what only tidies up after the card, so that closing many
- * holds up neither the press that closed them nor the fade.
+ * holds up neither the press that closed them nor the fade. Counted from the
+ * next frame, which is when the fade starts: on a slow phone, closing fifty
+ * cards runs past the fade's own length before a frame is drawn.
  */
 export function afterLeaving(card: Element, then: () => void): void {
-  if (moves(card)) setTimeout(then, MENU_MS)
+  if (moves(card)) requestAnimationFrame(() => setTimeout(then, MENU_MS))
   else queueMicrotask(then)
 }
 
