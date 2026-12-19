@@ -236,7 +236,7 @@ const CARD_HEAD_BAND = 'bg-heading-band border-b border-rule shadow-[0_1px_3px_v
  * The line over the results table naming the best window most rows share
  * (record 0367), `Best windows mostly: Sat, 8 AM to 4 PM`, at the table's
  * 12px. It follows the rule every "key: value" line follows, the marker
- * card's rows first (`row` in `utils/popup/popupChrome.ts`, TJ 2026-11-03):
+ * card's rows first (`SectionLine` in `components/MapCardText.tsx`, TJ 2026-11-03):
  * the key semibold in the ink, then the colon, then the value regular in the
  * caption's quieter ink. It stood the other way round for a day, a quiet key
  * over a strong value, which read as inverted beside the results bar's title
@@ -626,10 +626,9 @@ export const POPUP_FACE = `ring-1 ring-edge ${RADIUS.surface} ${ELEVATION.overla
  * One card's anatomy, worn by the controls card at a desk and by every card
  * on the map alike (record 0416), so the two cannot drift apart again: the
  * maintainer found them close but not the same, on 2026-12-11, and asked
- * for one interface. The controls card composes these classes in React and
- * a map card writes the same ones into its markup (`popupCard`,
- * `cardSection` in `utils/popup/popupChrome.ts`); neither spells a value of
- * its own for any part named here. Only their content differs: the controls
+ * for one interface. One component wears them, `Card` in
+ * `components/Card.tsx` (#1067), which draws the controls card and every map
+ * card. Only their content differs: the controls
  * card's title is the app's name and its foot the document links, a map
  * card's title a place and its foot the italic line that says when it was
  * analyzed.
@@ -663,6 +662,42 @@ export const CARD = {
   narrow: '@max-[412px]:px-2.5',
   narrowBleed: '@max-[412px]:-mx-2.5 @max-[412px]:px-2.5',
   foot: 'border-t border-rule px-4 py-2',
+} as const
+
+/**
+ * A map card's type (`components/MapCard.tsx`). Three sizes and no more: the
+ * title at 13px, the body a step down at 12px so the details do not compete
+ * with the thing they describe (and so the widest row, the coordinates, fits a
+ * narrower card), and 11px for the one line that qualifies the rest, a
+ * reading's source and date. In pixels rather than the ramp's steps because a
+ * card's grid is measured to the pixel at these (`WIDEST_GRID_PX` in
+ * `utils/popup/popupChrome.ts`), and one leading for all three, set once on the
+ * card.
+ *
+ * `value` is every number's face: the card's own, with every digit one width
+ * (record 0360), so a column of them lines up. `bold` is the card's one bold,
+ * the app's 600 (record 0222): the title, the grid's heads, a line's key and
+ * the ranked value. The colours are not here: they are the `--popup-*` values
+ * `map.css` declares, which its hover rules swap.
+ */
+export const CARD_TEXT = {
+  card: 'leading-[1.5]',
+  title: 'text-[13px]',
+  body: 'text-[12px]',
+  small: 'text-[11px]',
+  fine: 'text-[11px] italic',
+  bold: 'font-semibold',
+  value: 'tabular-nums',
+  /** The score, a step over the title, so it is the first thing its section says (record 0366). */
+  badge:
+    'inline-flex h-[1.75em] min-w-[2.25em] flex-none items-center justify-center rounded-[6px] px-1.5 text-[16px] font-semibold tabular-nums',
+  /** One factor's share of the score's bar, with the score's own number in the first. */
+  segment: 'flex min-w-0.5 items-center justify-center text-[11px] font-semibold tabular-nums',
+  /** A square of a layer's colour before the number it keys, edged as a legend's swatch is. */
+  swatch:
+    'mr-1 inline-block size-[0.8em] rounded-[2px] align-[-0.05em] shadow-[inset_0_0_0_1px_var(--popup-swatch-edge)]',
+  /** The ⚠️'s slot: one and a half of its ems and centred, so the layer's word stands at one place on every warning. */
+  warningMark: 'w-[1.5em] flex-none text-center leading-none',
 } as const
 
 /**
@@ -1105,6 +1140,8 @@ export const SWATCH_LEVELS = {
   strip: `inline-flex h-4 w-17.5 flex-shrink-0 overflow-hidden ${RADIUS.control} border`,
   cell: `flex flex-1 items-center justify-center ${GLYPH_SIZE} font-semibold`,
   badge: 'relative top-px inline-flex h-4.5 w-5 align-text-bottom',
+  /** The same box on a card's section heading, a flex row that centres it. */
+  badgeAlone: 'flex h-4.5 w-5 flex-none',
 } as const
 
 /**
@@ -1298,8 +1335,7 @@ export const ICON_DISMISS = {
  * The (i) beside a name: a 24px box, 32 under a finger, with the control
  * radius for its focus ring. It names no colour. In the app the call site
  * adds one (`ICON_ACTION`). On a card on the map the ink is the card's glyph
- * ink, set in the markup (`cardSection` in `utils/popup/popupChrome.ts`),
- * because a card is a string handed to MapLibre and its glyphs light under a
+ * ink, set by `components/MapCard.tsx`, because its glyphs light under a
  * pointer through `map.css`'s `data-popup-glyph`, the way the band's link-out
  * does. The `touch:` utilities are allowed here and nowhere a component
  * spells one. It was `CARD_FOLD`, the box a section's chevron stood in too,
@@ -1314,8 +1350,8 @@ export const INFO_BUTTON = `flex h-6 w-6 shrink-0 items-center justify-center ${
  * and to the left so it never reaches past the card: over the body's last
  * corner by 16px each way, since the body ends on the grip's 16px alone
  * (`CARD_BODY_END`, TJ 2026-11-04). It names no colour, for
- * `INFO_BUTTON`'s reason: its ink is the card's glyph grey, set in the markup
- * (`popupCard` in `utils/popup/popupChrome.ts`), lit under a pointer through
+ * `INFO_BUTTON`'s reason: its ink is the card's glyph grey
+ * (`components/MapCard.tsx`), lit under a pointer through
  * `map.css`'s `data-popup-glyph`. No focus ring, because it is pointer-only
  * and never focused. `touch-none` keeps a finger's drag from scrolling or
  * zooming the page under it.
@@ -3250,8 +3286,8 @@ const SECTION_MARK = `ml-auto size-5.5 ${FRAMED_FACE}`
  * hand under a pointer (`SECTION_HOVER`). And the body slides over the 150ms
  * the card itself moves in (`slide`).
  *
- * The marker card draws its sections' headings the same way (`cardSection`
- * in `utils/popup/popupChrome.ts`; records 0411 and 0416): the same heading
+ * The marker card draws its sections' headings the same way (`CardSection`
+ * in `components/Card.tsx`; records 0411 and 0416): the same heading
  * band (`heading-band`, which stands a step darker in light, where the plain
  * band vanished) run from the card's edge to its edge (`bleed` pulls the
  * heading over the body's 16px sides), the name and the mark 16px inside the
@@ -4352,7 +4388,7 @@ export const LEGEND_GRID_STYLE = `${SWAP_BUTTON} gap-0.5 px-1.5 py-px`
  * 2026-10-30, #832) or `Radar` and the ranked metric (record 0463): every name stands in one grid cell (`stack`, each
  * `word` on the cell's one area), the one not shown `hidden` from sight and,
  * by `aria-hidden` at the call site, from a screen reader. The way
- * `widestName` holds a popup's changing name at one width. Centred, so the
+ * `WidestName` holds a popup's changing name at one width. Centred, so the
  * narrower word sits in the middle of the room the wider one keeps.
  */
 export const SWAP_WORDS = {

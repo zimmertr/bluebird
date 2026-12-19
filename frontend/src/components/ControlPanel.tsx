@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { SortBy } from '../types'
+import Card from './Card'
 import DestinationsSection, { type DestinationsInputs } from './DestinationsSection'
 import ForecastSection from './ForecastSection'
 import MetricsTable from './MetricsTable'
@@ -8,7 +9,7 @@ import type { SectionFold } from './PanelSection'
 import type { PanelSectionId } from '../utils/controlsSummary'
 import { parseCustomCsv } from '../utils/customDestinations'
 import { distinctRows } from '../utils/customList'
-import { CARD, CARD_SECTION, CONTROLS_SHEET, DESK_CARD, PANEL_HEADER, TEXT } from '../styles'
+import { CARD_SECTION, CONTROLS_SHEET, DESK_CARD, PANEL_HEADER, TEXT } from '../styles'
 import { useScrollShadows } from '../hooks/useScrollShadows'
 import type { PanelMessages } from '../hooks/usePanelMessages'
 import { MetricFamily, rankedOver } from '../metrics'
@@ -185,10 +186,6 @@ export default function ControlPanel({
   const bodyRef = useRef<HTMLDivElement>(null)
   useScrollShadows(bodyRef)
 
-  // Fixed under what scrolls at either width (record 0427), with the theme
-  // button at its end (record 0423).
-  const footer = <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} phone={phone} theme={theme} />
-
   // A shut card draws nothing; its parts stay mounted. Each hidden part is
   // inert too, which is how the focus hand-off knows a control inside can no
   // longer hold the keyboard (`useFocusHandoff`): the browser
@@ -203,95 +200,103 @@ export default function ControlPanel({
     // the model list lines up with its field's right edge rather than
     // spilling over the map. `min-h-0` so a card shorter than its sections
     // scrolls its body rather than running past the map's foot.
-    <div data-menu-bound="" className="flex flex-col h-full min-h-0">
-      {/* Header, at a desk: a phone's sheet carries its own (`AppDrawer`). */}
-      {!phone && (
-        // The map card's head band, its corners the card's (`CARD.head`,
-        // record 0416), with the app's name and nothing else.
-        <div inert={shut} className={shut ? 'hidden' : `${CARD.head} flex flex-shrink-0`}>
-          <img
-            src={logoUrl}
-            alt=""
-            width={256}
-            height={256}
-            className={PANEL_HEADER.logo}
-          />
-          <div className={PANEL_HEADER.title}>
-            <h1 className={TEXT.appTitle}>Bluebird Forecast</h1>
-            <p className={TEXT.caption}>Weather Window Finder</p>
-          </div>
-        </div>
-      )}
-
-      <div
+    <Card
+      attrs={{ 'data-menu-bound': '' }}
+      className="flex flex-col h-full min-h-0"
+      // At a desk: a phone's sheet carries its own head (`AppDrawer`).
+      head={
+        phone
+          ? undefined
+          : {
+              shut,
+              className: 'flex flex-shrink-0',
+              children: (
+                <>
+                  <img src={logoUrl} alt="" width={256} height={256} className={PANEL_HEADER.logo} />
+                  <div className={PANEL_HEADER.title}>
+                    <h1 className={TEXT.appTitle}>Bluebird Forecast</h1>
+                    <p className={TEXT.caption}>Weather Window Finder</p>
+                  </div>
+                </>
+              ),
+            }
+      }
+      body={{
         // At a desk the one scroller, with the room between sections set by
         // the stack rather than by each section (record 0360), so a section
         // added later cannot forget its gap or add a second one. On a phone
         // the box the three tabs' panels share, each its own scroller.
-        ref={bodyRef}
-        inert={shut}
-        className={shut ? 'hidden' : card ? `${DESK_CARD.body} ${CARD_SECTION.stack}` : CONTROLS_SHEET.panels}
-      >
-        {/* Destinations: every way of naming them, as chips in one
-            field, unioned into a single ranked report */}
-        <DestinationsSection
-          {...destinations}
-          areaTooLarge={areaTooLarge}
-          parsedCount={customCount}
-          phone={phone}
-          fold={fold('destinations')}
-          shown={shown('destinations')}
-        />
+        ref: bodyRef,
+        shut,
+        className: card ? `${DESK_CARD.body} ${CARD_SECTION.stack}` : CONTROLS_SHEET.panels,
+        children: (
+          <>
+              {/* Destinations: every way of naming them, as chips in one
+                  field, unioned into a single ranked report */}
+              <DestinationsSection
+                {...destinations}
+                areaTooLarge={areaTooLarge}
+                parsedCount={customCount}
+                phone={phone}
+                fold={fold('destinations')}
+                shown={shown('destinations')}
+              />
 
-        {/* which model answers, and over which hours. One calendar,
-            replacing the three mutually exclusive modes and their four
-            date/time pairs (#166); the model above it bounds how far the
-            calendar reaches. */}
-        <ForecastSection
-          forecastModel={forecastModel}
-          setForecastModel={setForecastModel}
-          forecastModels={forecastModels}
-          comparedModels={comparedModels}
-          setComparedModels={setComparedModels}
-          defaultForecastModel={defaultForecastModel}
-          modelDisabled={modelDisabled}
-          selection={selection}
-          setSelection={setSelection}
-          archiveDays={archiveDays}
-          aqiForecastDays={aqiForecastDays}
-          phone={phone}
-          fold={fold('forecast')}
-          shown={shown('forecast')}
-          sheetUp={sheetUp}
-        />
+              {/* which model answers, and over which hours. One calendar,
+                  replacing the three mutually exclusive modes and their four
+                  date/time pairs (#166); the model above it bounds how far the
+                  calendar reaches. */}
+              <ForecastSection
+                forecastModel={forecastModel}
+                setForecastModel={setForecastModel}
+                forecastModels={forecastModels}
+                comparedModels={comparedModels}
+                setComparedModels={setComparedModels}
+                defaultForecastModel={defaultForecastModel}
+                modelDisabled={modelDisabled}
+                selection={selection}
+                setSelection={setSelection}
+                archiveDays={archiveDays}
+                aqiForecastDays={aqiForecastDays}
+                phone={phone}
+                fold={fold('forecast')}
+                shown={shown('forecast')}
+                sheetUp={sheetUp}
+              />
 
-        <MetricsTable
-          sortBy={sortBy}
-          setSortBy={setSortBy}
-          sortDesc={sortDesc}
-          setSortDesc={setSortDesc}
-          byScore={byScore}
-          onRankByScore={onRankByScore}
-          tripHours={tripHours}
-          setTripHours={setTripHours}
-          rowKeys={rowKeys}
-          over={rankedOver(selection.kind, pointSample)}
-          constraints={constraints}
-          setConstraints={setConstraints}
-          onClearFilters={onClearFilters}
-          limit={limit}
-          setLimit={setLimit}
-          maxLimit={maxLimit}
-          unanswered={unanswered}
-          phone={phone}
-          fold={fold('metrics')}
-          shown={shown('metrics')}
-        />
-      </div>
-
-      <div inert={shut} className={shut ? 'hidden' : 'flex-shrink-0'}>
-        {footer}
-      </div>
-    </div>
+              <MetricsTable
+                sortBy={sortBy}
+                setSortBy={setSortBy}
+                sortDesc={sortDesc}
+                setSortDesc={setSortDesc}
+                byScore={byScore}
+                onRankByScore={onRankByScore}
+                tripHours={tripHours}
+                setTripHours={setTripHours}
+                rowKeys={rowKeys}
+                over={rankedOver(selection.kind, pointSample)}
+                constraints={constraints}
+                setConstraints={setConstraints}
+                onClearFilters={onClearFilters}
+                limit={limit}
+                setLimit={setLimit}
+                maxLimit={maxLimit}
+                unanswered={unanswered}
+                phone={phone}
+                fold={fold('metrics')}
+                shown={shown('metrics')}
+              />
+          </>
+        ),
+      }}
+      // Fixed under what scrolls at either width (record 0427), with the
+      // theme button at its end (record 0423).
+      foot={{
+        shut,
+        role: phone ? CONTROLS_SHEET.foot : undefined,
+        className: 'flex-shrink-0',
+        children: <PanelFooter onTutorial={onTutorial} tutorialWaits={tutorialWaits} theme={theme} />,
+      }}
+    />
   )
 }

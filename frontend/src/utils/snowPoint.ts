@@ -40,7 +40,7 @@
  */
 import { heldPixel, type HeldTiles, type Rgba } from './heldTiles'
 import { inBounds, layerFetch, whenReady, type PointAnswer, type PointSection } from './pointReadout'
-import { escapeHtml, pendingValue, row, updatedAt } from './popup/popupChrome'
+import { updatedAt } from './popup/cardDates'
 import { SNOW_BANDS, SNOW_BOUNDS, SNOW_MAX_ZOOM, SNOW_ROW_LABEL, SNOW_SERVICE_URL } from './snowDepth'
 import { GLACIERS, type GlacierCheck } from './glacierCell'
 import { clamp, grouped } from './numbers'
@@ -210,7 +210,7 @@ const NO_VALUE = UNAVAILABLE
  * rule, the radar's): a card that opened on a bar for its name, or on one
  * word, keeps its width when NOAA's answer names it (TJ, 2026-11-04).
  */
-export const SNOW_TITLES: readonly string[] = [...SNOW_WORDS.map((w) => w.word), GLACIER_TITLE].map(escapeHtml)
+export const SNOW_TITLES: readonly string[] = [...SNOW_WORDS.map((w) => w.word), GLACIER_TITLE]
 
 /**
  * The widest depth a row's bar stands for: four digits grouped, `9,999 in`.
@@ -240,13 +240,13 @@ export const SNOW_WHEN_CH = 22
  */
 export function pendingSnowSection(word: string, glacier: boolean | undefined): PointSection {
   return {
-    title: glacier === undefined ? pendingValue() : escapeHtml(glacier ? GLACIER_TITLE : word),
+    title: glacier === undefined ? { pendingCh: null } : glacier ? GLACIER_TITLE : word,
     titles: SNOW_TITLES,
-    source: escapeHtml(SNOW_SOURCE),
+    source: SNOW_SOURCE,
     kind: 'snow',
-    layer: escapeHtml(SNOW_ROW_LABEL),
-    rows: [row('Depth', pendingValue(SNOW_INCHES_CH)), row('Snow water equivalent', pendingValue(SNOW_INCHES_CH))],
-    when: pendingValue(SNOW_WHEN_CH),
+    layer: SNOW_ROW_LABEL,
+    rows: [{ label: 'Depth', value: { pendingCh: SNOW_INCHES_CH } }, { label: 'Snow water equivalent', value: { pendingCh: SNOW_INCHES_CH } }],
+    when: { pendingCh: SNOW_WHEN_CH },
   }
 }
 
@@ -256,19 +256,19 @@ export function pendingSnowSection(word: string, glacier: boolean | undefined): 
  * lines (#748).
  */
 export function snowSection(word: string, reading: SnowReading, glacier = false): PointSection {
-  const inches = (v: number | null) => (v === null ? NO_VALUE : escapeHtml(formatInches(v)))
+  const inches = (v: number | null) => (v === null ? NO_VALUE : formatInches(v))
   const valid = updatedAt(reading.validMs)
   return {
-    title: escapeHtml(glacier ? GLACIER_TITLE : word),
+    title: glacier ? GLACIER_TITLE : word,
     titles: SNOW_TITLES,
-    source: escapeHtml(SNOW_SOURCE),
+    source: SNOW_SOURCE,
     kind: 'snow',
-    layer: escapeHtml(SNOW_ROW_LABEL),
+    layer: SNOW_ROW_LABEL,
     rows: [
-      row('Depth', inches(reading.depthIn)),
-      row('Snow water equivalent', inches(reading.sweIn)),
+      { label: 'Depth', value: inches(reading.depthIn) },
+      { label: 'Snow water equivalent', value: inches(reading.sweIn) },
     ],
-    when: valid === null ? NO_VALUE : escapeHtml(valid),
+    when: valid === null ? NO_VALUE : valid,
   }
 }
 
@@ -276,11 +276,11 @@ export function snowSection(word: string, reading: SnowReading, glacier = false)
 export function failedSnowSection(word: string): PointSection {
   return {
     kind: 'snow',
-    layer: escapeHtml(SNOW_ROW_LABEL),
-    title: escapeHtml(word),
+    layer: SNOW_ROW_LABEL,
+    title: word,
     titles: SNOW_TITLES,
-    source: escapeHtml(SNOW_SOURCE),
-    rows: [escapeHtml(SNOW_FAILED)],
+    source: SNOW_SOURCE,
+    rows: [SNOW_FAILED],
   }
 }
 

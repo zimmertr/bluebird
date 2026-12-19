@@ -20,7 +20,7 @@
 // answer means "not covered", not "clear".
 import type { FeatureCollection } from 'geojson'
 import { apiFetch, overlayFeatures } from './apiFetch'
-import { dateOfMs, monthDayTime } from './popup/popupChrome'
+import { dateOfMs, monthDayTime } from './popup/cardDates'
 import { hexToRgb } from './colors'
 import { creditLink } from './creditLink'
 
@@ -194,7 +194,7 @@ export function densityOf(props: SmokeProps): SmokeDensity {
  * `NOAA HMS: 10:00 AM to 1:00 PM`.
  *
  * Kept locale-tolerant (falls back to omitting the line) so it never throws
- * inside markup handed to setHTML.
+ * while a card is drawn.
  */
 export function observedSpan(
   startMs: number | null | undefined,

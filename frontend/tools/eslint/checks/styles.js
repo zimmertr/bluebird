@@ -1040,44 +1040,27 @@ export const STYLES = [
     ],
   },
   {
-    // A map popup is markup for setHTML, and the one glyph it draws comes from
-    // iconPaths.ts rather than being typed out again.
-    name: 'style-popup-glyph',
-    files: ['src/utils/popup/popupChrome.ts'],
-    ban: [{ selector: text('<svg[\\s>]'), message: 'Draw the popup glyph from iconPaths.ts.' }],
-    require: [
+    // One component draws the controls card and every card on the map (#1067):
+    // `Card` in components/Card.tsx owns the order of the parts and the roles
+    // they wear, and the two that have a card hand it what stands in them.
+    // Built twice, once in React and once as text, the two drifted apart until
+    // record 0416 gave them one set of roles; a part that reaches for a role
+    // of its own is how a second layout starts again.
+    name: 'style-one-card',
+    files: SHIPPED,
+    ignores: [...TESTS, 'src/styles.ts', 'src/components/Card.tsx'],
+    probe: 'src/components/MapCard.tsx',
+    ban: [
       {
-        selector: 'CallExpression[callee.name="externalLinkMarkup"][arguments.length=0]',
-        message: 'The popup draws its link-out arrow with externalLinkMarkup().',
+        selector: `${role('CARD')}[property.name=/^(head|headAlone|foot)$/], ${role('CARD_SECTION')}[property.name=/^(head|press|held|mark|row)$/]`,
+        message: 'Hand the head, the foot or the section to Card in components/Card.tsx, which draws it for every card.',
       },
     ],
   },
   {
-    // Every popup that describes a thing is one card (#738): the header band
-    // with the title and facts line, then the notices, the body and the
-    // action, all drawn by popupCard in popupChrome.ts. The fire, closure and
-    // smoke popups kept a ruled shell of their own for a release after the
-    // destination card moved on, because nothing said a popup had to be the
-    // card. A builder (`*PopupHtml`) that never calls popupCard is a card of
-    // its own, and a <strong>, <br> or <hr> outside the chrome is a title, a
-    // line break or a rule written by hand.
-    name: 'style-popup-card',
-    files: SHIPPED,
-    ignores: [...TESTS, 'src/utils/popup/popupChrome.ts'],
-    probe: 'src/utils/wildfires.ts',
-    ban: [
-      {
-        selector: [
-          'FunctionDeclaration[id.name=/PopupHtml$/]:not(:has(CallExpression[callee.name="popupCard"]))',
-          'VariableDeclarator[id.name=/PopupHtml$/]:not(:has(CallExpression[callee.name="popupCard"]))',
-        ].join(', '),
-        message: 'Build a popup with popupCard from popupChrome.ts, which every card shares.',
-      },
-      {
-        selector: text('<(strong|br|hr)[\\s/>]'),
-        message: 'A title, a line and a rule are the card\'s: compose factsLine, bodyLines and popupCard.',
-      },
-    ],
+    name: 'style-one-card-worn',
+    files: ['src/components/ControlPanel.tsx', 'src/components/MapCard.tsx'],
+    require: [{ selector: 'JSXOpeningElement[name.name="Card"]', count: 1, message: 'Draw the card with Card from components/Card.tsx.' }],
   },
   {
     // The rank cell trades its number for the remove cross by visibility, in
@@ -1160,22 +1143,6 @@ export const STYLES = [
       {
         selector: text(String.raw`(^|[\s:])(group-|peer-)?hover:(?:[\w-]+:)*(border|outline|ring)-`),
         message: 'Light the label or glyph in the accent under the pointer, never the edge (record 0251).',
-      },
-    ],
-  },
-  {
-    // Popup markup is handed to MapLibre's setHTML, so its type ramp cannot be
-    // a TEXT role. popupChrome.ts owns the three sizes, the button and the
-    // rule; a `font-size:` spelled anywhere else is how the popups came to
-    // carry one size in five files.
-    name: 'value-inline-style',
-    files: SHIPPED,
-    ignores: [...TESTS, 'src/utils/popup/popupChrome.ts'],
-    probe: 'src/utils/destinationCard.ts',
-    ban: [
-      {
-        selector: text(String.raw`\b(font-size|padding|border-radius|background)\s*:`),
-        message: 'Compose popup type, padding, radius and background from popupChrome.ts, never inline.',
       },
     ],
   },

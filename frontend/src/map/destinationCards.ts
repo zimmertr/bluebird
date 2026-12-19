@@ -1,8 +1,10 @@
 /**
  * Every card that describes a place on the map, opened, kept current and
  * answered in one place (#832, TJ 2026-11-03): a ranked marker's, a pending
- * dot's, a clicked label's and a clicked spot's. The markup is one builder's
- * (`utils/destinationCard.ts`); this is what a card needs a map for.
+ * dot's, a clicked label's and a clicked spot's. What it says is one
+ * function's (`cardModel` in `utils/destinationCard.ts`) and what it looks
+ * like one component's (`components/MapCard.tsx`); this is what a card needs
+ * a map for.
  *
  * Each card used to live in the module that found its click, so the ranked
  * card re-armed its grid after a redraw and the label's did not need to, the
@@ -26,9 +28,9 @@
  *   what it was still waiting for;
  * - **redrawn** where it stands whenever any of that changes: a ground read
  *   landing, the outlines arriving, a section landing, a grid column a
- *   reader sized, or a new ranking. A redraw keeps the card's cap, its
- *   scroll and the reader's focus, since it answers something the reader did
- *   elsewhere, and a card that grew past the free map is capped where it
+ *   reader sized, or a new ranking. React changes only what differs, so a
+ *   redraw keeps the card's cap, its scroll, its folds and the reader's
+ *   focus, and a card that grew past the free map is capped where it
  *   stands (`bodyCap`), or where the map's move leaves it when it grew in
  *   the air, as under the pan a card opens with; a table row's card is
  *   placed again and its flight steered instead (`steer`, `place`);
@@ -62,15 +64,16 @@
  */
 import type { Popup } from 'maplibre-gl'
 import type * as maplibregl from 'maplibre-gl'
+import { createElement, type PointerEvent as ReactPointerEvent } from 'react'
+import MapCard, { type MapCardHandlers } from '../components/MapCard'
 import type { DestinationResult } from '../types'
 import { samePoi } from '../utils/basemapPoi'
 import { pendingAsResult } from '../utils/customList'
 import {
-  CARD_ACTION_ATTR,
-  SCORE_INFO_ATTR,
+  type CardModel,
   type CardSubject,
   type CardView,
-  destinationPopupHtml,
+  cardModel,
   sectionOpen,
   subjectPlace,
   subjectPoint,
@@ -82,8 +85,6 @@ import { MAP_TARGETS, type MapTarget } from '../utils/mapClick'
 import type { ModelRow } from '../utils/model/modelCompare'
 import type { PointAnswer, PointReading, PointSection } from '../utils/pointReadout'
 import {
-  CARD_FOLD_ATTR,
-  CARD_RESIZE_ATTR,
   POPUP_BODY_ATTR,
   capPopupBody,
   compactGrid,
@@ -92,6 +93,7 @@ import {
 import { clamp } from '../utils/numbers'
 import type { Point as ScreenPoint, Rect } from '../utils/popup/popupFit'
 import { loadUsStates, usStatesNow } from '../utils/usStatesLoad'
+import { afterReact, type CardRoot, createCardRoot, flushCards } from './cardRoot'
 import type { MapController } from './controller'
 import type { GridHeads } from './gridHeads'
 import type { GroundReadings } from './groundReadings'
@@ -165,9 +167,13 @@ export interface DestinationCards {
 interface Card {
   popup: Popup
   subject: CardSubject
-  /** The markup it shows, so a redraw that changes nothing writes nothing. */
-  html: string
-  /** The height its body was capped to, which new markup arrives without. */
+  /** What React draws it into. */
+  root: CardRoot
+  /** What each press on it does, the same functions for as long as it stands. */
+  handlers: MapCardHandlers
+  /** What it says, as text, so a redraw that changes nothing draws nothing. */
+  drawn: string
+  /** The height its body was capped to, or null. */
   capped: number | null
   /**
    * The destination a label or a spot is registered as, or null. Held on the
@@ -224,8 +230,7 @@ interface Card {
   /** Counts its flights, so a landing heard from one the next replaced is not its own. */
   flights: number
   /**
-   * Its handle's last press, held on the card rather than the handle: every
-   * write draws the handle anew, and a double press is one gesture on it.
+   * Its handle's last press, since a double press is one gesture on it.
    */
   presses: PressClock
 }
@@ -254,6 +259,7 @@ export function mountDestinationCards(
 ): DestinationCards {
   const { controller, popups, gridHeads, ground, spots } = deps
   let cards: Card[] = []
+  let refreshing = false
   // Every open spot card the reader has not added stands on a marker (record
   // 0358). One they added stands on its pending dot, or its ranked marker.
   const markSpots = () =>
@@ -298,27 +304,33 @@ export function mountDestinationCards(
     }
   }
 
-  const htmlOf = (card: Card) => destinationPopupHtml(card.subject, viewOf(card))
+  // Draws each of these cards that now says something else, all in one pass,
+  // and says which those were.
+  function draw(which: readonly Card[]): Card[] {
+    const changed: { card: Card; model: CardModel }[] = []
+    for (const card of which) {
+      const model = cardModel(card.subject, viewOf(card))
+      const drawn = JSON.stringify(model)
+      if (drawn === card.drawn) continue
+      card.drawn = drawn
+      changed.push({ card, model })
+    }
+    if (changed.length > 0)
+      flushCards(() => {
+        for (const { card, model } of changed) card.root.render(createElement(MapCard, { model, handlers: card.handlers }))
+      })
+    return changed.map(({ card }) => card)
+  }
   const bodyOf = (card: Card) => card.popup.getElement()?.querySelector?.<HTMLElement>(`[${POPUP_BODY_ATTR}]`) ?? null
 
-  // setHTML replaces the card's children, so its button, its folds and its
-  // grid's heads are new nodes after every write and are wired again each
-  // time.
-  function arm(card: Card) {
-    const el = card.popup.getElement()
-    // Optional: a test's stub popup has no DOM.
-    el?.querySelector?.<HTMLButtonElement>(`[${CARD_ACTION_ATTR}]`)?.addEventListener('click', () => act(card))
-    // The score's info button opens a popup the app draws (record 0366). Only
-    // a scored card's markup carries one.
-    const info = card.html.includes(SCORE_INFO_ATTR) ? el?.querySelector?.<HTMLButtonElement>(`[${SCORE_INFO_ATTR}]`) : null
-    info?.addEventListener('click', () => controller.inputs.onScoreInfo(info))
-    el?.querySelectorAll?.<HTMLButtonElement>(`[${CARD_FOLD_ATTR}]`).forEach((button) => {
-      button.addEventListener('click', () => fold(card, button.getAttribute(CARD_FOLD_ATTR)!))
-    })
-    if (card.subject.kind === 'ranked') gridHeads.arm(card.popup)
-    const handle = el?.querySelector?.<HTMLElement>(`[${CARD_RESIZE_ATTR}]`)
-    handle?.addEventListener('pointerdown', (e) => resize(card, handle, e))
-  }
+  const handlersOf = (card: () => Card): MapCardHandlers => ({
+    onAction: () => act(card()),
+    onFold: (key) => fold(card(), key),
+    onScoreInfo: (button) => controller.inputs.onScoreInfo(button),
+    onResizeDown: (e) => resize(card(), e),
+    onHeadDown: gridHeads.headDown,
+    onEdgeDown: gridHeads.edgeDown,
+  })
 
   // A drag on the handle (TJ, 2026-11-03). MapLibre stands a card centred on
   // its point, so the card grows on both sides and its width takes twice the
@@ -329,8 +341,10 @@ export function mountDestinationCards(
   // move of a drag that leaves the card, or of a finger that leaves the
   // handle, comes to it until the button or the finger lifts. The second
   // press of a double press starts no drag: it puts the card back (`restore`).
-  function resize(card: Card, handle: HTMLElement, e: PointerEvent) {
+  function resize(card: Card, e: ReactPointerEvent<HTMLElement>) {
     if (e.button !== 0) return
+    const handle = e.currentTarget
+    const { pointerId } = e
     e.preventDefault()
     e.stopPropagation()
     if (secondPress(card.presses, e)) {
@@ -340,7 +354,7 @@ export function mountDestinationCards(
       restore(card)
       return
     }
-    handle.setPointerCapture(e.pointerId)
+    handle.setPointerCapture(pointerId)
     // The reader sizes the card now, so no re-fit undoes it.
     card.landing = null
     const el = card.popup.getElement()
@@ -352,7 +366,7 @@ export function mountDestinationCards(
     const x0 = e.clientX
     const y0 = e.clientY
     const move = (ev: PointerEvent) => {
-      if (ev.pointerId !== e.pointerId) return
+      if (ev.pointerId !== pointerId) return
       const width = clamp(width0 + 2 * (ev.clientX - x0), bounds.width.min, bounds.width.max)
       const body = bodyOf(card)
       const tall = body ? clamp(body0 + ev.clientY - y0, bounds.body.min, bounds.body.max) : 0
@@ -372,7 +386,7 @@ export function mountDestinationCards(
       }
     }
     const up = (ev: PointerEvent) => {
-      if (ev.pointerId !== e.pointerId) return
+      if (ev.pointerId !== pointerId) return
       handle.removeEventListener('pointermove', move)
       handle.removeEventListener('pointerup', up)
       handle.removeEventListener('pointercancel', up)
@@ -392,8 +406,7 @@ export function mountDestinationCards(
     refit(card)
   }
 
-  // A chevron's press: the section folds or opens on every card, and the
-  // chevron pressed keeps the reader's focus, in its new markup. The flip is
+  // A chevron's press: the section folds or opens on every card. The flip is
   // of what the card showed, the default included. Each card that changed is
   // fitted again as it opened (record 0409): it grows to show an opened
   // section and shrinks with a folded one, where its old cap kept the height
@@ -405,15 +418,10 @@ export function mountDestinationCards(
   function fold(card: Card, key: string) {
     const opens = card.sections.get(key as MapTarget)?.opens
     folds.set(key, !sectionOpen(key, folds, controller.inputs.analyzedAtMs != null, opens))
-    for (const c of cards) {
-      const before = c.html
-      const from = beforeSlide(c.popup.getElement(), key, bodyOf(c))
-      write(c)
-      if (c.html === before) continue
-      refit(c, c === card)
-      slideSection(c.popup.getElement(), key, from, bodyOf(c), c === card)
-    }
-    card.popup.getElement()?.querySelector?.<HTMLButtonElement>(`[${CARD_FOLD_ATTR}="${key}"]`)?.focus?.()
+    const before = new Map(cards.map((c) => [c, beforeSlide(c.popup.getElement(), key, bodyOf(c))]))
+    const changed = draw(cards)
+    for (const c of changed) refit(c, c === card)
+    for (const c of changed) slideSection(c.popup.getElement(), key, before.get(c)!, bodyOf(c), c === card)
   }
 
   // The button. Reads the card's subject at the press, so a ranked card a new
@@ -443,29 +451,22 @@ export function mountDestinationCards(
           card.registered = place
         }
         markSpots()
-        // A press, so focus goes where MapLibre puts it in new markup.
-        write(card, false)
+        write([card])
     }
   }
 
-  // The card's markup as it stands, where it changed. A redraw that answers
-  // something other than a press on the card leaves focus where it is:
-  // MapLibre moves focus into a popup whenever its content is set. `grown`
-  // says what the map reads at the point landed, a layer's section or the
-  // ground, which is what a table row's card re-fits for; a press is the
-  // reader's and moves nothing, and a fold fits its cards itself (`fold`).
-  function write(card: Card, keepFocus = true, grown = false) {
-    if (!cards.includes(card)) return
-    const html = htmlOf(card)
-    if (html === card.html) return
-    const scrolled = bodyOf(card)?.scrollTop ?? 0
-    const options = card.popup.options
-    const focus = options?.focusAfterOpen
-    if (keepFocus && options) options.focusAfterOpen = false
-    card.popup.setHTML(html)
-    if (keepFocus && options) options.focusAfterOpen = focus
-    card.html = html
-    arm(card)
+  // Each card as it now stands, drawn where it changed and then held to its
+  // size. `grown` says what the map reads at the point landed, a layer's
+  // section or the ground, which is what a table row's card re-fits for; a
+  // press is the reader's and moves nothing, and a fold fits its cards itself
+  // (`fold`).
+  function write(which: readonly Card[], grown = false) {
+    const standing = which.filter((card) => cards.includes(card))
+    const scrolled = new Map(standing.map((card) => [card, bodyOf(card)?.scrollTop ?? 0]))
+    for (const card of draw(standing)) settle(card, grown, scrolled.get(card)!)
+  }
+
+  function settle(card: Card, grown: boolean, scrolled: number) {
     const body = bodyOf(card)
     // A card that grew past the free map, a value having landed in it, is
     // capped where it stands; one capped already keeps its cap. While the
@@ -489,7 +490,8 @@ export function mountDestinationCards(
       else card.capped = popups.bodyCap(card.popup)
     }
     if (body && card.capped !== null) (card.fixed ? fixPopupBody : capPopupBody)(body, card.capped)
-    if (body) body.scrollTop = scrolled
+    // A re-fit measures the body uncapped, which runs its scroll to the top.
+    if (body && body.scrollTop !== scrolled) body.scrollTop = scrolled
   }
 
   // Whether the card's box is not the one its fit measured.
@@ -565,7 +567,7 @@ export function mountDestinationCards(
   // where the layer has nothing there or is off. A layer's answer that
   // arrives after the card asked it again is dropped, and one that fails is
   // warned about and leaves the card as it was. Landing writes the card,
-  // which a card not yet drawn skips: its first markup is drawn with
+  // which a card not yet drawn skips: its first paint is drawn with
   // whatever landed (`open`).
   function read(card: Card, kind: MapTarget, again: boolean) {
     const seq = (card.seq.get(kind) ?? 0) + 1
@@ -578,12 +580,12 @@ export function mountDestinationCards(
       if (stale()) return
       if (reading === null) card.sections.delete(kind)
       else card.sections.set(kind, reading.section)
-      write(card, true, true)
+      write([card], true)
       reading?.later
         ?.then((section) => {
           if (stale()) return
           card.sections.set(kind, section)
-          write(card, true, true)
+          write([card], true)
         })
         .catch(() => {})
     }
@@ -617,10 +619,8 @@ export function mountDestinationCards(
   }
 
   function refresh(grown = false) {
-    for (const card of cards) {
-      if (card.subject.kind === 'ranked') card.subject = rerank(card.subject.row)
-      write(card, true, grown)
-    }
+    for (const card of cards) if (card.subject.kind === 'ranked') card.subject = rerank(card.subject.row)
+    write(cards, grown)
   }
 
   // Which destination a label or a spot already is, among those the reader
@@ -652,16 +652,24 @@ export function mountDestinationCards(
   // while the radar comes on over a dry point says what one opened after it
   // does: nothing, rather than the no-echo line a frame change keeps on a
   // card that had an echo.
-  popups.onPointChange((kind) => {
-    for (const card of cards) read(card, kind, card.sections.has(kind))
-  })
+  //
+  // A layer switched on or off says so from a React effect, so the cards wait
+  // for React to finish before they draw (`afterReact`).
+  popups.onPointChange((kind) =>
+    afterReact(() => {
+      for (const card of cards) read(card, kind, card.sections.has(kind))
+    }),
+  )
 
   return {
     open(subject, at, { markerAt, avoid, pan = true, steer } = {}) {
+      const root = createCardRoot()
       const card: Card = {
         popup: null as unknown as Popup,
         subject,
-        html: '',
+        root,
+        handlers: handlersOf(() => card),
+        drawn: '',
         capped: null,
         registered: registeredAs(subject),
         sections: new Map(),
@@ -679,12 +687,12 @@ export function mountDestinationCards(
         presses: { current: null },
       }
       // Every layer that is on, asked for what it has here before the card
-      // is drawn, so each that answers at once is in the markup the fit
+      // is drawn, so each that answers at once is in the card the fit
       // measures and places, and on a table row's card, in the move the
       // flight folds in. One still decoding its tile lands a moment later.
       for (const kind of popups.pointKinds()) read(card, kind, false)
-      card.html = htmlOf(card)
-      const placed = popups.openCard(at, card.html, {
+      draw([card])
+      const placed = popups.openCard(at, root.element, {
         owner: subject.kind === 'spot' ? undefined : OWNER[subject.kind],
         result: true,
         markerAt,
@@ -705,9 +713,9 @@ export function mountDestinationCards(
       if (subject.kind === 'ranked') placed.popup.getElement()?.setAttribute('data-tour', 'marker')
       cards.push(card)
       markSpots()
-      arm(card)
       placed.popup.on('close', () => {
         card.reading.abort()
+        root.release()
         cards = cards.filter((c) => c !== card)
         markSpots()
       })
@@ -715,12 +723,21 @@ export function mountDestinationCards(
       // this waits only on a card opened before they landed.
       if (subjectType(subject) === 'crag' && usStatesNow() === null) {
         void loadUsStates().then((states) => {
-          if (states) write(card)
+          if (states) write([card])
         })
       }
       return { popup: placed.popup, dx: placed.dx, dy: placed.dy }
     },
-    refresh: () => refresh(),
+    // Asked for from the map's effects, so once React has finished them, and
+    // once for however many ask in one commit.
+    refresh() {
+      if (refreshing) return
+      refreshing = true
+      afterReact(() => {
+        refreshing = false
+        refresh()
+      })
+    },
     hasOpenRanked({ latitude, longitude }) {
       return cards.some(
         (c) => c.subject.kind === 'ranked' && c.subject.row.latitude === latitude && c.subject.row.longitude === longitude,
@@ -734,7 +751,7 @@ export function mountDestinationCards(
       if (!card) return undefined
       // Drawn first for the map as it stands, as a card opening now would
       // be: a resize can change how the grid is laid out.
-      write(card)
+      write([card])
       if (avoid) card.avoid = avoid
       const fit = popups.refit(card.popup, {
         body: card.fixed ? card.capped : null,

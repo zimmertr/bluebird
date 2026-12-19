@@ -2,15 +2,15 @@
  * The heads of a ranked card's forecast grid, which a reader drags (TJ
  * 2026-10-30): a head carried onto another moves the table's aggregate
  * columns, which every card's columns follow, and a head's edge sizes its
- * column on every card. Its own module since every card on the map is built
- * and armed in one place (`destinationCards.ts`, #832).
+ * column on every card. Its own module since every card on the map is opened
+ * and answered in one place (`destinationCards.ts`, #832).
  */
-import type { Popup } from 'maplibre-gl'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import { AGGREGATE } from '../metrics'
 import { DRAG } from '../styles'
 import { DRAG_THRESHOLD_PX, ghostLeft, travel } from '../utils/columnDrag'
 import { clamp } from '../utils/numbers'
-import { GRID_AGG_ATTR, GRID_EDGE_ATTR } from '../utils/popup/popupChrome'
+import { GRID_AGG_ATTR } from '../utils/popup/popupChrome'
 import type { MapController } from './controller'
 
 // The narrowest and widest a reader may drag a card's grid column: a
@@ -21,11 +21,10 @@ const GRID_COL_MAX_PX = 160
 export interface GridHeads {
   /** The column widths a reader dragged, kept for the session. */
   widths(): Readonly<Record<string, number>>
-  /**
-   * Wires a card's heads to the drag and the resize. A write of the card's
-   * markup replaces the heads, which then need wiring again.
-   */
-  arm(popup: Popup): void
+  /** A press on a head, which carries its column onto another's. */
+  headDown(aggregate: string, e: ReactPointerEvent<HTMLElement>): void
+  /** A press on a head's right edge, which sizes its column. */
+  edgeDown(aggregate: string, e: ReactPointerEvent<HTMLElement>): void
   /** Called when a resize ends, so every card redraws at the new width. */
   onResize(redraw: () => void): void
 }
@@ -39,64 +38,55 @@ export function createGridHeads(controller: MapController): GridHeads {
     onResize(redraw) {
       redraws.push(redraw)
     },
-    arm(popup) {
-      const el = popup.getElement()
-      // Optional, as a remove's lookup is: a test's stub popup has no DOM.
-      el?.querySelectorAll?.<HTMLElement>(`th[${GRID_AGG_ATTR}]`).forEach((th) => {
-        const agg = th.getAttribute(GRID_AGG_ATTR)!
-        th.querySelector<HTMLElement>(`[${GRID_EDGE_ATTR}]`)?.addEventListener('pointerdown', (e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          const w0 = th.getBoundingClientRect().width
-          const x0 = e.clientX
-          const move = (ev: PointerEvent) => {
-            const w = Math.round(clamp(w0 + ev.clientX - x0, GRID_COL_MIN_PX, GRID_COL_MAX_PX))
-            widths = { ...widths, [agg]: w }
-            th.style.width = `${w}px`
-            th.style.minWidth = `${w}px`
-          }
-          const up = () => {
-            window.removeEventListener('pointermove', move)
-            window.removeEventListener('pointerup', up)
-            for (const redraw of redraws) redraw()
-          }
-          window.addEventListener('pointermove', move)
-          window.addEventListener('pointerup', up)
-        })
-        if (agg === AGGREGATE.total) return
-        th.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0) return
-          const x0 = e.clientX
-          const y0 = e.clientY
-          let ghost: HTMLElement | null = null
-          const over = (ev: PointerEvent) =>
-            document
-              .elementFromPoint(ev.clientX, ev.clientY)
-              ?.closest<HTMLElement>(`th[${GRID_AGG_ATTR}]`)
-              ?.getAttribute(GRID_AGG_ATTR)
-          const move = (ev: PointerEvent) => {
-            if (!ghost && travel(ev.clientX - x0, ev.clientY - y0) < DRAG_THRESHOLD_PX) return
-            if (!ghost) {
-              ghost = document.createElement('div')
-              ghost.className = DRAG.ghost
-              ghost.textContent = agg
-              document.body.appendChild(ghost)
-            }
-            ghost.style.left = `${ghostLeft(ev.clientX, window.innerWidth)}px`
-            ghost.style.top = `${ev.clientY - 10}px`
-          }
-          const up = (ev: PointerEvent) => {
-            window.removeEventListener('pointermove', move)
-            window.removeEventListener('pointerup', up)
-            if (!ghost) return
-            ghost.remove()
-            const to = over(ev)
-            if (to && to !== agg && to !== AGGREGATE.total) controller.inputs.onMoveAggregate(agg, to)
-          }
-          window.addEventListener('pointermove', move)
-          window.addEventListener('pointerup', up)
-        })
-      })
+    edgeDown(agg, e) {
+      e.preventDefault()
+      // The head it stands in hears the same press as a carry.
+      e.stopPropagation()
+      const th = e.currentTarget.closest('th')!
+      const w0 = th.getBoundingClientRect().width
+      const x0 = e.clientX
+      const move = (ev: PointerEvent) => {
+        const w = Math.round(clamp(w0 + ev.clientX - x0, GRID_COL_MIN_PX, GRID_COL_MAX_PX))
+        widths = { ...widths, [agg]: w }
+        th.style.width = `${w}px`
+        th.style.minWidth = `${w}px`
+      }
+      const up = () => {
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', up)
+        for (const redraw of redraws) redraw()
+      }
+      window.addEventListener('pointermove', move)
+      window.addEventListener('pointerup', up)
+    },
+    headDown(agg, e) {
+      if (e.button !== 0) return
+      const x0 = e.clientX
+      const y0 = e.clientY
+      let ghost: HTMLElement | null = null
+      const over = (ev: PointerEvent) =>
+        document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>(`th[${GRID_AGG_ATTR}]`)?.getAttribute(GRID_AGG_ATTR)
+      const move = (ev: PointerEvent) => {
+        if (!ghost && travel(ev.clientX - x0, ev.clientY - y0) < DRAG_THRESHOLD_PX) return
+        if (!ghost) {
+          ghost = document.createElement('div')
+          ghost.className = DRAG.ghost
+          ghost.textContent = agg
+          document.body.appendChild(ghost)
+        }
+        ghost.style.left = `${ghostLeft(ev.clientX, window.innerWidth)}px`
+        ghost.style.top = `${ev.clientY - 10}px`
+      }
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', up)
+        if (!ghost) return
+        ghost.remove()
+        const to = over(ev)
+        if (to && to !== agg && to !== AGGREGATE.total) controller.inputs.onMoveAggregate(agg, to)
+      }
+      window.addEventListener('pointermove', move)
+      window.addEventListener('pointerup', up)
     },
   }
 }

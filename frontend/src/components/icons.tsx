@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react'
-import { CHEVRON, DANGER_BADGE, EXTERNAL_LINK, INFO } from '../iconPaths'
+import { CHEVRON, DANGER_BADGE, EXTERNAL_LINK, GRIP, INFO } from '../iconPaths'
 import { ICON } from '../styles'
 import type { DangerLevel } from '../utils/avalanche'
 import { type AgeBandHours, STARBURST_INNER, starburst } from '../utils/fireActivity'
@@ -140,8 +140,8 @@ export function IconStar({ filled, className }: IconProps & { filled: boolean })
   )
 }
 
-/** The mark on a button that says what its row is (#848): an i in a ring. */
-export function IconInfo({ className }: IconProps): ReactNode {
+/** The mark on a button that says what its row is (#848): an i in a ring, at the chevron's 16px beside one on a map card's heading. */
+export function IconInfo({ size = 'inline', className }: IconProps & { size?: keyof typeof ICON }): ReactNode {
   return (
     <svg
       viewBox={INFO.viewBox}
@@ -149,7 +149,7 @@ export function IconInfo({ className }: IconProps): ReactNode {
       stroke="currentColor"
       strokeWidth={INFO.strokeWidth}
       strokeLinecap={INFO.linecap}
-      className={join(ICON.inline, className)}
+      className={join(ICON[size], className)}
       aria-hidden="true"
     >
       <circle {...INFO.ring} />
@@ -458,9 +458,8 @@ export function IconSearch({ className }: IconProps): ReactNode {
  * the linter's `new-tab-anchors-named` check holds every new-tab anchor in that
  * table to a label ending "Opens in a new tab."
  *
- * The one glyph whose shape is not spelled here. The map popup draws it too,
- * out of a string this module cannot reach, so both sides read it from
- * `iconPaths.ts` (#435).
+ * A map card's title and sections draw it too. Its shape is `iconPaths.ts`'s
+ * (#435).
  */
 export function IconExternalLink({ className }: IconProps): ReactNode {
   return (
@@ -626,7 +625,25 @@ export function IconPlus({ size = 'control', className }: IconProps & { size?: k
   )
 }
 
-/** Two columns of dots: the standing picture for "drag this". */
+/** The grip on a map card's resize handle (`GRIP` in `iconPaths.ts`), a mark inside a corner smaller than a control. */
+export function IconCardGrip({ className }: IconProps): ReactNode {
+  return (
+    <svg
+      viewBox={GRIP.viewBox}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={GRIP.strokeWidth}
+      strokeLinecap={GRIP.linecap}
+      className={join(ICON.chip, className)}
+      aria-hidden="true"
+    >
+      {GRIP.lines.map((line) => (
+        <line key={line.y1} {...line} />
+      ))}
+    </svg>
+  )
+}
+
 /** A pinned chart card's corner grip: two strokes that size the card. */
 export function IconResizeCorner({ className }: IconProps): ReactNode {
   return (
@@ -636,6 +653,7 @@ export function IconResizeCorner({ className }: IconProps): ReactNode {
   )
 }
 
+/** Two columns of dots: the standing picture for "drag this". */
 export function IconGrip({ className }: IconProps): ReactNode {
   return (
     <svg
@@ -703,8 +721,7 @@ export function IconFireAge({
  * stand in one box, so the names beside them line up down the column. The
  * shape says what the colour does for a reader who cannot tell the colours
  * apart (WCAG 1.4.1). Its colours are the scale's, handed in as the data they
- * are, the way `IconFireAge`'s are. A card's heading draws the same badge as
- * markup, so the shapes are `iconPaths.ts`'s.
+ * are, the way `IconFireAge`'s are. A card's heading draws the same badge.
  */
 export function IconDangerLevel({
   level,

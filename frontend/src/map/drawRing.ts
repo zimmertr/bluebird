@@ -12,6 +12,7 @@
 import type { Popup } from 'maplibre-gl'
 import type * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
+import { createElement } from 'react'
 import type { GeoPolygon } from '../types'
 import { emptyFC, setSource } from './basemap'
 import { addLayerAt } from './layerOrder'
@@ -26,7 +27,7 @@ import {
   ringPolygon,
 } from '../utils/drawGeometry'
 import { addVertex } from '../utils/polygonEdit'
-import { popupButton } from '../utils/popup/popupChrome'
+import RingRemoveButton from '../components/RingRemoveButton'
 import {
   DRAW_COLOR,
   DRAW_FILL_OPACITY,
@@ -203,21 +204,16 @@ export function mountDrawRing(
       if (feature.layer.id !== 'draw-vertices') return
       const idx = Number(feature.properties?.index)
       popup?.remove()
-      const opened = deps.popups.openBare(lngLat, popupButton('data-rm', '✕ Remove point'), {
+      const onRemove = () => {
+        edit(removeVertex(ring.current, idx))
+        opened.remove()
+        popup = null
+      }
+      const opened = deps.popups.openBare(lngLat, createElement(RingRemoveButton, { onRemove }), {
         owner: 'vertex',
         offset: [0, -8],
       })
       popup = opened
-      setTimeout(() => {
-        opened
-          .getElement()
-          ?.querySelector<HTMLButtonElement>('[data-rm]')
-          ?.addEventListener('click', () => {
-            edit(removeVertex(ring.current, idx))
-            opened.remove()
-            popup = null
-          })
-      }, 0)
     },
   })
 
