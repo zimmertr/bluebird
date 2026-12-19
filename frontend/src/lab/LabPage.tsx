@@ -6,8 +6,8 @@ import '@fontsource-variable/inter'
 import './page.css'
 import { COLOURS, type ColourKey, DESIGNS, type Knobs, type Setup, type Theme, setupOf } from './state'
 
-const BASE = 'ea7f0465'
-const KEY = 'bluebird-summary-lab-1'
+const BASE = '0d074727'
+const KEY = 'bluebird-summary-lab-2'
 const opts = (...o: [string, string][]) => o
 type Row =
   | { key: keyof Knobs; label: string; kind: 'pick'; of: [string, string][] }
@@ -17,46 +17,38 @@ const pick = (key: keyof Knobs, label: string, ...of: [string, string][]): Row =
 const range = (key: keyof Knobs, label: string, min: number, max: number, step = 1, unit = 'px'): Row => ({ key, label, kind: 'range', min, max, step, unit })
 const flag = (key: keyof Knobs, label: string): Row => ({ key, label, kind: 'flag' })
 
+const AXIS = opts(['temp', 'Temperature'], ['wind', 'Wind'], ['elevation', 'Elevation'], ['freeze', 'Freezing level'], ['depth', 'Snow on the ground'], ['score', 'Bluebird score'])
 const GROUPS: [string, Row[]][] = [
-  ['Layout', [
-    pick('layout', 'Made of', ...opts(['sentence', 'A paragraph'], ['headline', 'Headline and paragraph'], ['lines', 'A line each, with icons'], ['facts', 'Facts'], ['chips', 'Chips in a row'])),
-    pick('place', 'Where', ...opts(['above', 'Above the cards'], ['below', 'Below the cards'], ['side', 'A column beside them'], ['card', 'The first card'])),
-    range('sideWidth', 'Column width', 220, 520, 10),
-    pick('align', 'Align', ...opts(['left', 'Left'], ['center', 'Centred'])),
-    range('width', 'Text width at a desk', 40, 100, 5, '%'),
-    range('phoneLines', 'Phone shows, then More', 0, 5, 1, ' lines'),
+  ['This layout', [
+    range('count', 'Destinations, desk', 1, 18, 1, ''), range('countPhone', 'Destinations, phone', 1, 18, 1, ''), range('perDay', 'Destinations a day', 1, 8, 1, ''),
+    range('split', 'Left half', 30, 75, 1, '%'), pick('xAxis', 'Across', ...AXIS), pick('yAxis', 'Up', ...AXIS),
+    range('goodAt', 'Good from', 50, 95, 1, ''), range('fairAt', 'Fair from', 10, 80, 1, ''),
   ]],
-  ['Words', [
-    pick('wording', 'Wording', ...opts(['full', 'Full sentences'], ['short', 'Short'])),
-    flag('showDay', 'Best day'), flag('showTop', 'Top destination'), flag('showOther', 'Weather, averages'), flag('showProblem', 'Shared problem'),
-    flag('ownLines', 'A line per sentence'), flag('boldFacts', 'Bold the numbers'), flag('underline', 'Underline names'),
-    pick('problemMark', 'Mark the problem', ...opts(['none', 'No'], ['icon', 'Warning icon'], ['colour', 'In its colour'])),
+  ['Overall summary', [
+    pick('overall', 'Says', ...opts(['sentences', 'Full sentences'], ['short', 'Short'], ['headline', 'Headline and the rest'], ['none', 'Nothing'])),
+    pick('overallPlace', 'Where', ...opts(['top', 'Above'], ['bottom', 'Below'])),
+    flag('word', 'Opening word'), { key: 'wordText', label: 'It says', kind: 'text' }, pick('wordStyle', 'Its style', ...opts(['tag', 'Solid tag'], ['bold', 'Bold'])),
   ]],
-  ['Opening word', [
-    flag('word', 'Show it'), { key: 'wordText', label: 'It says', kind: 'text' },
-    pick('wordStyle', 'Style', ...opts(['tag', 'Solid tag'], ['outline', 'Outlined tag'], ['bold', 'Bold'], ['above', 'Bold, on its own line'])),
+  ['What it shows', [
+    flag('score', 'Score'), flag('window', 'Best window'), flag('bars', 'Hours'), flag('weather', 'Weather'), flag('ground', 'Freezing level and snow'), flag('metrics', 'Numbers with icons'),
+    flag('warnings', 'Warnings'), flag('elevation', 'Elevation'), flag('remove', 'Remove button'), flag('notes', 'Air quality note'),
   ]],
-  ['Text', [
-    range('sizeDesk', 'Size, desk', 12, 34), range('sizePhone', 'Size, phone', 12, 28),
-    range('headScale', 'Headline, times that', 1, 2.6, 0.05, '×'), range('weight', 'Weight', 300, 700, 50, ''), range('leading', 'Line height', 1.1, 1.8, 0.02, ''),
+  ['How it is drawn', [
+    pick('scoreStyle', 'Score as', ...opts(['badge', 'A coloured badge'], ['ring', 'A ring'], ['plain', 'A plain number'], ['dot', 'A dot and a number'])),
+    pick('barStyle', 'Hours as', ...opts(['bars', 'Bars'], ['blocks', 'Solid blocks'], ['line', 'A line'])),
+    pick('bestMark', 'Mark the best', ...opts(['outline', 'Outline'], ['fill', 'Fill'], ['none', 'No mark'])),
+    pick('boxes', 'Boxes', ...opts(['filled', 'Filled'], ['outlined', 'Outlined'], ['none', 'None'])), flag('shadow', 'Shadow'),
   ]],
-  ['Box', [
-    range('padY', 'Room above and below', 0, 40), range('padX', 'Room at the sides', 0, 48), range('inset', 'Set in from the edges', 0, 32), range('radius', 'Rounded corners', 0, 28),
-    range('line', 'Line', 0, 6), flag('box', 'Line all round'), flag('shadow', 'Shadow'), flag('fade', 'Fade the background'),
+  ['Sizes', [
+    range('textDesk', 'Text, desk', 11, 22), range('textPhone', 'Text, phone', 11, 22), range('headScale', 'Headings, times that', 1, 3.2, 0.05, '×'), range('overallScale', 'Summary, times that', 0.9, 2, 0.05, '×'), range('scoreSize', 'Main score', 14, 120),
+    range('leading', 'Line height', 1.1, 1.8, 0.02, ''), range('pad', 'Room inside', 0, 32), range('gap', 'Room between', 0, 32), range('radius', 'Rounded corners', 0, 28), range('line', 'Lines', 0, 5),
   ]],
-  ['Extras', [
-    pick('visual', 'Beside the words', ...opts(['none', 'Nothing'], ['score', 'The best score'], ['date', 'A calendar page'], ['weather', 'A weather icon'])),
-    pick('graphic', 'Graphic', ...opts(['none', 'None'], ['week', 'A tile a day'], ['bars', 'A bar a day'], ['spread', 'Every destination on a scale'])),
-    pick('graphicPlace', 'Graphic goes', ...opts(['beside', 'Beside, at a desk'], ['under', 'Under'])),
-    flag('hills', 'Mountains behind'), flag('factBoxes', 'Boxes round the facts'),
-  ]],
-  ['Cards', [range('cardGap', 'Gap between cards', 0, 24), range('cardRadius', 'Card corners', 0, 24)]],
 ]
 const HEX = /^#[0-9a-f]{6}$/i
 
 interface View { design: string; theme: Theme | 'both'; desk: number; phone: string; scenario: string; show: 'both' | 'desk' | 'phone'; days: number; map: boolean }
 interface Saved { view: View; setups: Record<string, Setup>; stars: string[] }
-const START: Saved = { view: { design: 'now', theme: 'both', desk: 1380, phone: '488x844', scenario: 'mixed', show: 'both', days: 7, map: false }, setups: {}, stars: [] }
+const START: Saved = { view: { design: 'pick', theme: 'both', desk: 1380, phone: '488x844', scenario: 'mixed', show: 'both', days: 7, map: false }, setups: {}, stars: [] }
 function load(): Saved {
   try {
     const held = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null
@@ -75,7 +67,7 @@ function Frame({ w, h, scale, crop = 0, theme, setup, scenario, days, label }: {
     const text = theme + JSON.stringify(setup)
     if (win.setLab && win.labSent !== text) { win.setLab(setup, theme); win.labSent = text }
     const pane = win.document.querySelector('[data-tour="summary"]')
-    setOver(pane && pane.querySelector('[data-results-summary] li, [data-lab-lead]') ? pane.scrollHeight - pane.clientHeight : null)
+    setOver(pane && pane.querySelector('[data-results-summary] li, [data-lab-lead] .s-body') ? pane.scrollHeight - pane.clientHeight : null)
   }, [setup, theme])
   useEffect(() => { send(); const t = setInterval(send, 300); return () => clearInterval(t) }, [send])
   return (
@@ -121,6 +113,9 @@ function Lab() {
   const design = DESIGNS.find((d) => d.id === view.design) ?? DESIGNS[0]
   const preset = setupOf(design.id)
   const setup: Setup = setups[design.id] ?? preset
+  // A setting shows only while it does something.
+  const live = (key: keyof Knobs) =>
+    !(/^(overallPlace|overallScale|word|wordText|wordStyle)$/.test(key) && setup.knobs.overall === 'none') && !(/^word(Text|Style)$/.test(key) && !setup.knobs.word)
   const look = (v: Partial<View>) => setSaved((s) => ({ ...s, view: { ...s.view, ...v } }))
   const change = (next: Setup | null) => {
     setPast((p) => [...p.slice(-60), setups])
@@ -129,7 +124,7 @@ function Lab() {
   const knob = (key: keyof Knobs, value: unknown) => change({ ...setup, knobs: { ...setup.knobs, [key]: value } as Knobs })
   const colour = (theme: Theme, key: ColourKey, hex: string) => change({ ...setup, [theme]: { ...setup[theme], [key]: hex } })
   const undo = () => { const last = past[past.length - 1]; if (last) { setPast(past.slice(0, -1)); setSaved((s) => ({ ...s, setups: last })) } }
-  const exported = () => JSON.stringify({ base: BASE, design: design.id, name: design.name, starred: stars, ...setup }, null, 1)
+  const exported = () => JSON.stringify({ lab: 2, base: BASE, design: design.id, name: design.name, starred: stars, ...setup }, null, 1)
   const copy = () => {
     const text = exported()
     setJson(text)
@@ -138,7 +133,7 @@ function Lab() {
   const bring = () => {
     try {
       const got = JSON.parse(json) as Partial<Setup> & { design?: string }
-      const id = DESIGNS.some((d) => d.id === got.design) ? got.design! : design.id
+      const id = DESIGNS.some((d) => d.id === got.design && (got as { lab?: number }).lab === 2) ? got.design! : design.id
       const base = setupOf(id)
       setPast((p) => [...p, setups])
       setSaved((s) => ({ ...s, view: { ...s.view, design: id }, setups: { ...s.setups, [id]: { knobs: { ...base.knobs, ...got.knobs }, dark: { ...base.dark, ...got.dark }, light: { ...base.light, ...got.light } } } }))
@@ -162,8 +157,8 @@ function Lab() {
   return (
     <div className="L">
       <aside className="knobs">
-        <h1>Summary lab</h1>
-        <p>Based on ea7f046. The weather is made up.</p>
+        <h1>Summary lab 2</h1>
+        <p>Whole layouts, cards included. The weather is made up.</p>
         <div className="row">
           <button type="button" id="export" onClick={copy}>Export JSON</button>
           <button type="button" id="undo" disabled={past.length === 0} onClick={undo}>Undo</button>
@@ -171,7 +166,7 @@ function Lab() {
         </div>
         <textarea id="json" aria-label="Settings as JSON" placeholder="Export puts the settings here. Paste some in to load them." value={json} onChange={(e) => setJson(e.target.value)} />
         <div className="row"><button type="button" id="import" disabled={json === ''} onClick={bring}>Load this JSON</button><span role="status">{said}</span></div>
-        {GROUPS.map(([title, rows], g) => (
+        {GROUPS.map(([title, every]) => [title, every.filter((r) => design.uses.includes(r.key) && live(r.key))] as const).filter(([, rows]) => rows.length > 0).map(([title, rows], g) => (
           <details key={title} open={g < 3}>
             <summary>{title}</summary>
             {rows.map((r) => {
@@ -194,7 +189,7 @@ function Lab() {
             })}
           </details>
         ))}
-        <details open>
+        {design.id !== 'now' && <details open>
           <summary>Colours</summary>
           <div className="c head"><span>Click a square for the wheel, or type a hex code</span><span>Dark</span><span>Light</span></div>
           {[...new Set(COLOURS.map((c) => c[0]))].map((g) => (
@@ -208,7 +203,7 @@ function Lab() {
               ))}
             </div>
           ))}
-        </details>
+        </details>}
       </aside>
       <main className="main">
         <div className="rail">

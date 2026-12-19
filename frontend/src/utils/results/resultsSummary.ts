@@ -680,3 +680,50 @@ export function labDays({ field, times }: SummaryInputs): { ms: number; score: n
 /** Lab only: every destination's ranked number. */
 export const labValues = (inputs: SummaryInputs) =>
   inputs.field.flatMap((row) => { const v = rankedValue(inputs, row); return v == null ? [] : [{ row, value: Number(v) }] })
+
+/** Lab only: everything a layout can draw of one destination. */
+export interface LabHour { ms: number; score: number | null; lit: boolean; best: boolean; temp: number | null; wind: number | null; precip: number | null; snow: boolean; sky: number | null }
+export interface LabRow {
+  row: DestinationResult
+  value: string
+  when: string | null
+  weather: string
+  ground: string
+  elevation: number | null
+  wind: number | null
+  temp: number | null
+  precip: number | null
+  aqi: number | null
+  freeze: number | null
+  depth: number | null
+  newSnow: number | null
+  sky: number | null
+  cost: Record<Factor, number> | null
+  hours: LabHour[]
+}
+export function labRows(inputs: SummaryInputs): LabRow[] {
+  const { rows, times } = inputs
+  return rows.map((row) => {
+    const r = isScored(row) ? read(row, times) : null
+    const elevation = row.elevation_ft ?? row.terrain_ft ?? null
+    const grid = row.series_times ?? times
+    const s = row.series
+    return {
+      row, value: printed(inputs, rankedValue(inputs, row)), elevation,
+      when: isScored(row) ? bestWindowLabel(row.best_start_ms, row.best_end_ms) : null,
+      weather: r ? sentence(weatherOf(r).text) : '', ground: r ? groundOf(r, inputs.over !== 'window', false) : '',
+      wind: r?.wind ?? null, temp: r?.temp ?? null, precip: r?.precip ?? null, aqi: r?.aqi ?? null, freeze: r?.freeze ?? null,
+      depth: r?.snowDepth ?? null, newSnow: r?.newSnow ?? null, sky: r?.sky ?? null, cost: r?.cost ?? null,
+      hours: grid.map((ms, i) => {
+        const deck = s?.cloud_deck_ft?.[i], precip = s?.precip_in?.[i] ?? null
+        return {
+          ms, score: row.score_hours?.[i] ?? null, lit: row.score_lit?.[i] ?? false,
+          best: row.best_start_ms != null && row.best_end_ms != null && ms >= row.best_start_ms && ms < row.best_end_ms,
+          temp: s?.temp_f?.[i] ?? null, wind: s?.wind_mph?.[i] ?? null, precip, snow: (s?.snowfall_in?.[i] ?? 0) > 0,
+          sky: deck == null ? null : skyOf(elevation, deck, s?.cloud_top_ft?.[i] ?? null),
+        }
+      }),
+    }
+  })
+}
+export const labSky = (sky: number | null) => (sky === null ? '' : capital(SKY[sky]))

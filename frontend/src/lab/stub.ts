@@ -1,7 +1,7 @@
 // Runs before the app inside a lab frame: made-up weather in place of
 // Open-Meteo, and a press on Analyze and Summary so the report is there.
 import { setLab, setupOf } from './state'
-import './lab.css'
+import './layouts.css'
 
 // `lab|<scenario>`, the name the lab page gives its frames.
 const [tag, scenario = 'mixed'] = window.name.split('|')
@@ -33,13 +33,15 @@ if (tag === 'lab') {
     return lats.map((lat, i) => {
       // The same place reads the same on every load.
       const seed = Math.abs(Math.sin(Number(lat) * 12.9898 + Number(lons[i]) * 78.233) * 43758.5453) % 1
-      const at = (t: number): Day => week[Math.max(0, Math.floor((t - first.getTime()) / 86_400_000)) % week.length]
+      // One place in five runs a day behind the rest, so their best days differ.
+      const late = seed > 0.8 ? 1 : 0
+      const at = (t: number): Day => week[Math.max(0, Math.floor((t - first.getTime()) / 86_400_000) - late) % week.length]
       const read = (name: string, t: number) => {
         const [wind, temp, rain, humid, aqi] = at(t)
         const wave = Math.sin(((new Date(t).getHours() - 9) / 24) * 2 * Math.PI)
-        if (name.startsWith('temperature')) return temp + wave * 4 + (seed - 0.5) * 12
+        if (name.startsWith('temperature')) return temp + wave * 4 + (seed - 0.5) * 18
         if (name === 'wind_direction_10m') return Math.round(200 + seed * 90)
-        if (name.startsWith('wind_speed')) return Math.max(0, wind + wave * 3 + (seed - 0.5) * 8)
+        if (name.startsWith('wind_speed')) return Math.max(0, wind + wave * 3 + (((seed * 7.3) % 1) - 0.3) * 18)
         if (name === 'precipitation') return Math.round(rain * (0.6 + seed * 0.8) * 1000) / 1000
         if (name === 'snowfall') return temp < 34 ? rain * 7 * (0.6 + seed * 0.8) : 0
         if (name === 'freezing_level_height') return Math.max(400, (temp - 20) * 260 + seed * 1500)
