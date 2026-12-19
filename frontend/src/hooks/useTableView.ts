@@ -31,6 +31,7 @@ import {
   type SortKey,
   WILDFIRE_KEY,
   applyColumnOrder,
+  choiceFromPoint,
   displayedColumns,
   moveColumn,
   moveGroup,
@@ -40,6 +41,7 @@ import {
   withScoreColumn,
   SCORE_KEY,
   shownElevationFt,
+  shownKeys,
 } from '../utils/tableColumns'
 import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
 
@@ -205,13 +207,20 @@ export function useTableView({
   // The metric whose columns lead and stay shown, or null while the score ranks.
   const rankedBy = byScore ? null : sortBy
   const csvColumns = useMemo(() => displayedColumns(pointSample, rankedBy), [pointSample, rankedBy])
+  // Every column of a window, whatever this report covers: what the reader's
+  // choice and order are kept in, and what the file carries. A point sample's
+  // file keeps every aggregate too, the same hour's number repeated, so a
+  // file's header never depends on the window.
+  const fileColumns = useMemo(() => displayedColumns(false, rankedBy), [rankedBy])
   // Every column is on by default: the table scrolls sideways rather than
   // opening narrowed (TJ's call in the #242 review). A stored choice from the
-  // Columns picker still wins; null means "all of them".
-  const effectiveVisibleKeys = useMemo(() => {
-    if (columnVisibility !== null) return columnVisibility
-    return new Set([...csvColumns.map((c) => c.key as string), WILDFIRE_KEY, CLOSURE_KEY])
-  }, [columnVisibility, csvColumns])
+  // Columns picker still wins; null means "all of them". The choice is always
+  // a window's columns, and `shownKeys` reads it for a single hour.
+  const chosenKeys = useMemo(
+    () => columnVisibility ?? new Set([...fileColumns.map((c) => c.key as string), WILDFIRE_KEY, CLOSURE_KEY]),
+    [columnVisibility, fileColumns],
+  )
+  const effectiveVisibleKeys = useMemo(() => shownKeys(chosenKeys, pointSample), [chosenKeys, pointSample])
 
   // Whether the Model column is drawn: the reader's answer if they gave one,
   // and otherwise the model count. See `modelColumn` above for why the switch
@@ -232,11 +241,12 @@ export function useTableView({
   // while the picker already shows that, which is read off the boxes rather
   // than off the two answers: a reader who ticked every box back by hand is
   // at the default too, and a Reset all that still offered would do nothing.
-  const columnsAtDefault = useMemo(() => {
-    const wanted = new Set([...csvColumns.map((c) => c.key as string), WILDFIRE_KEY, CLOSURE_KEY])
-    if (comparingRows) wanted.add(MODEL_KEY)
-    return wanted.size === pickerVisibleKeys.size && [...wanted].every((key) => pickerVisibleKeys.has(key))
-  }, [csvColumns, comparingRows, pickerVisibleKeys])
+  const columnsAtDefault = useMemo(
+    () =>
+      [...csvColumns.map((c) => c.key as string), WILDFIRE_KEY, CLOSURE_KEY].every((key) => pickerVisibleKeys.has(key)) &&
+      pickerVisibleKeys.has(MODEL_KEY) === comparingRows,
+    [csvColumns, comparingRows, pickerVisibleKeys],
+  )
   const resetColumns = useCallback(() => {
     setColumnVisibility(null)
     setModelColumn(null)
@@ -409,16 +419,28 @@ export function useTableView({
     [csvColumns, columnOrder, rankedFirst, pointSample, rankedBy],
   )
 
+  // The list a first move is made within: `allColumns` before any move, but a
+  // window's columns even over a single hour. Moved within the hour's one
+  // column a metric, the stored order named the averages alone, and the next
+  // window report stood them apart from their own Min and Max.
+  const orderBase = useMemo(
+    () =>
+      [
+        ...withModelColumn(displayedColumns(false, rankedBy, rankedFirst), true, rankedFirst ? rankedBy : null),
+        ...FLAG_COLS,
+      ].map((c) => c.key as string),
+    [rankedBy, rankedFirst],
+  )
+
   // Both surfaces move a column by naming the column and the one it lands on,
   // and a metric's columns move as one (`moveGroup`, PR 1048 task 8).
   // The key list is what is stored, so the move is made on that rather than on
   // a pair of indices each surface would have to derive the same way.
   const handleColumnMove = useCallback(
     (fromKey: string, toKey: string) => {
-      const base = allColumns.map((c) => c.key as string)
-      setColumnOrder((prev) => moveGroup(prev ?? base, fromKey, toKey))
+      setColumnOrder((prev) => moveGroup(prev ?? orderBase, fromKey, toKey))
     },
-    [allColumns],
+    [orderBase],
   )
 
   // A result card's aggregate head carried onto another (TJ 2026-10-30): the
@@ -427,7 +449,6 @@ export function useTableView({
   // card, which lays its columns out in the table's order, follows.
   const handleAggregateMove = useCallback(
     (from: string, to: string) => {
-      const base = allColumns.map((c) => c.key as string)
       // A key's family and aggregate, or null for a column that has none
       // (the name, the type, the elevation, a flag).
       const parts = (key: string): [string, string] | null => {
@@ -438,7 +459,7 @@ export function useTableView({
         }
       }
       setColumnOrder((prev) => {
-        let order = prev ?? base
+        let order = prev ?? orderBase
         const families = new Set(order.map((k) => parts(k)?.[0]).filter((f) => f !== undefined))
         for (const f of families) {
           const a = order.find((k) => parts(k)?.join() === `${f},${from}`)
@@ -448,7 +469,7 @@ export function useTableView({
         return order
       })
     },
-    [allColumns],
+    [orderBase],
   )
 
   // The picker hands back one set for every column. The Model column's answer
@@ -459,9 +480,9 @@ export function useTableView({
       if (wanted !== modelColumnOn) setModelColumn(wanted)
       const rest = new Set(keys)
       rest.delete(MODEL_KEY)
-      setColumnVisibility(rest)
+      setColumnVisibility(pointSample ? choiceFromPoint(chosenKeys, rest) : rest)
     },
-    [modelColumnOn],
+    [modelColumnOn, pointSample, chosenKeys],
   )
 
   // Download the displayed report (#125): the table's rows and shown columns,
@@ -470,9 +491,6 @@ export function useTableView({
   const fireUncovered = fire.uncovered
   const closureStatus = closure.status
   const closureUncovered = closure.uncovered
-  // A point sample's file keeps every aggregate too, the same hour's number
-  // repeated, so a file's header never depends on the window.
-  const fileColumns = useMemo(() => displayedColumns(false, rankedBy), [rankedBy])
   // Fetched with the first row there is to download, so a press waits on
   // nothing and a tab left open past a release still has it.
   const hasRows = tableRows.length > 0 || pending.length > 0

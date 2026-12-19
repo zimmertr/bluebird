@@ -71,7 +71,7 @@ interface CardSectionProps {
   headingId?: string
   bodyId?: string
   /**
-   * A heading that holds a link or a button of its own, as a map card's does,
+   * A heading that can hold a button of its own, as a map card's does,
    * so it cannot be one button: the fold is the mark, whose press covers the
    * row, and what presses on its own stands over it (`CARD_SECTION.held`).
    */
@@ -84,8 +84,6 @@ interface CardSectionProps {
     lead?: ReactNode
     /** The (i) right after the name, which then keeps its own width. */
     info?: ReactNode
-    /** The link out, before the fold. */
-    link?: ReactNode
   }
   /** The box the body slides in, whose height the caller runs (`useSlide`, `map/sectionSlide.ts`). */
   frame: {
@@ -138,7 +136,6 @@ export function CardSection({
             {value !== null && <> <span className={TEXT.caption}>{value}</span></>}
           </div>
           {beside.info}
-          {beside.link}
           {onToggle && (
             <button
               type="button"

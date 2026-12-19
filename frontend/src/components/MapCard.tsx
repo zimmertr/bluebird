@@ -1,6 +1,6 @@
 import type { PointerEvent, ReactNode } from 'react'
 import Card, { CardSection } from './Card'
-import { IconCardGrip, IconDangerLevel, IconExternalLink, IconInfo } from './icons'
+import { IconCardGrip, IconDangerLevel, IconExternalLink, IconInfo, IconWarning } from './icons'
 import MapCardGrid from './MapCardGrid'
 import MapCardScore, { ScoreBreakdown } from './MapCardScore'
 import { CardWords, FactsLine, FinePrint, MapCardLink, SectionLine, WidestName } from './MapCardText'
@@ -13,9 +13,10 @@ import {
   CARD_SECTION,
   CARD_TEXT,
   CARD_TITLE_ROW,
+  ICON_FRAMED,
   INFO_BUTTON,
-  SWATCH_EDGE,
   SUMMARY,
+  SWATCH_EDGE,
   SWATCH_LEVELS,
   TYPE_DESK,
 } from '../styles'
@@ -28,7 +29,6 @@ import {
   FORECAST_HEADING,
   SCORE_INFO_LABEL,
 } from '../utils/destinationCard'
-import { WARNING_MARK } from '../utils/fireProximity'
 import type { PointSection, SectionLink } from '../utils/pointReadout'
 import { coordinateLabel } from '../utils/points'
 import {
@@ -66,8 +66,8 @@ const ACTION_LABEL: Record<CardAction, string> = { add: 'Add to analysis', remov
 /** What a ranked card's foot calls the report's time. */
 const ANALYZED = 'Analyzed'
 
-/** The glyph a name links out by, in the label grey at rest and the accent under a pointer (`map.css`). */
-function LinkOut({ link, className = '' }: { link: SectionLink; className?: string }) {
+/** The glyph the place's name links out by, in the label grey at rest and the accent under a pointer (`map.css`). */
+function LinkOut({ link }: { link: SectionLink }) {
   return (
     <a
       data-popup-glyph=""
@@ -75,11 +75,27 @@ function LinkOut({ link, className = '' }: { link: SectionLink; className?: stri
       aria-label={link.label}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex shrink-0 ${className}`}
+      className="inline-flex shrink-0"
       style={{ color: HEADER_ICON_COLOR }}
     >
       <IconExternalLink />
     </a>
+  )
+}
+
+/**
+ * A layer's lines with its link out at their right, centred on them (#1120,
+ * TJ 2026-12-18). It stood on the heading beside the fold, where a press that
+ * missed the glyph folded the section instead. Here a miss does nothing.
+ */
+function LinkedLines({ link, children }: { link: SectionLink; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="min-w-0 flex-auto">{children}</div>
+      <a href={link.href} aria-label={link.label} target="_blank" rel="noopener noreferrer" className={ICON_FRAMED.link}>
+        <IconExternalLink />
+      </a>
+    </div>
   )
 }
 
@@ -262,9 +278,16 @@ export function MapCardSection({
   }
 }
 
-/** The mark before a layer's word: the danger level's badge, the ⚠️ of any other warning, or none. */
+/** The mark before a layer's word: the danger level's badge, any other warning's triangle, or none. */
 export function SectionMark({ section }: { section: PointSection }) {
-  if (section.danger === undefined) return section.warning ? <span className={CARD_TEXT.warningMark}>{WARNING_MARK}</span> : null
+  if (section.danger === undefined) {
+    if (!section.warning) return null
+    return (
+      <span className={SWATCH_LEVELS.badgeAlone}>
+        <IconWarning edge={SWATCH_EDGE} />
+      </span>
+    )
+  }
   const { backgroundColor, color } = dangerSwatch(section.danger)
   return (
     <span className={SWATCH_LEVELS.badgeAlone}>
@@ -284,10 +307,11 @@ export function SectionMark({ section }: { section: PointSection }) {
  * its reading, `Rain radar: Moderate precipitation`, so a reader knows which
  * layer said it (TJ, 2026-11-03), the order's type in the warning amber under
  * a closure's name, its values under that, and where and when it was measured
- * in the fine print at its foot. A warning lays the amber over the band and
- * opens on the mark the results table's columns do, in a slot of its own
- * width, so a name cut short never moves it; the avalanche danger stands its
- * level's badge there instead, the table's own for it.
+ * in the fine print at its foot, with the page the thing has linked at the
+ * right of them all. A warning lays the amber over the band and opens on the
+ * mark the results table's columns do, in a box of its own width, so a name
+ * cut short never moves it; the avalanche danger stands its level's badge
+ * there instead, the table's own for it.
  */
 function LayerSection({
   section,
@@ -298,18 +322,8 @@ function LayerSection({
   shared: Pick<Parameters<typeof CardSection>[0], 'open' | 'onToggle' | 'frame'>
   foldKey: string
 }) {
-  return (
-    <CardSection
-      {...shared}
-      name={section.layer}
-      value={section.titles ? <WidestName shown={section.title} every={section.titles} /> : <CardWords text={section.title} />}
-      beside={{
-        foldKey,
-        fill: section.warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR,
-        lead: <SectionMark section={section} />,
-        link: section.link && <LinkOut link={section.link} className={CARD_SECTION.over} />,
-      }}
-    >
+  const lines = (
+    <>
       {section.warn !== undefined && (
         // One line, cut with an ellipsis (TJ, 2026-10-08): a closure order's
         // name wrapped most cards onto a second line.
@@ -327,6 +341,20 @@ function LayerSection({
           <FinePrint source={section.source} href={section.sourceHref} when={section.when} />
         </div>
       )}
+    </>
+  )
+  return (
+    <CardSection
+      {...shared}
+      name={section.layer}
+      value={section.titles ? <WidestName shown={section.title} every={section.titles} /> : <CardWords text={section.title} />}
+      beside={{
+        foldKey,
+        fill: section.warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR,
+        lead: <SectionMark section={section} />,
+      }}
+    >
+      {section.link ? <LinkedLines link={section.link}>{lines}</LinkedLines> : lines}
     </CardSection>
   )
 }

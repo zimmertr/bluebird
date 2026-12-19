@@ -192,6 +192,7 @@ import { SNOW_RAMP, SNOW_ROW_LABEL } from './utils/snowDepth'
 import { CLOUD_ROW_LABEL } from './utils/cloudSea'
 import { WILDFIRE_ROW_LABEL } from './utils/wildfires'
 import { SMOKE_ROW_LABEL } from './utils/smoke'
+import { DANGER_BADGE, WARNING_BADGE } from './iconPaths'
 import { AVALANCHE_LABEL, DANGER_FILL, DANGER_LEVELS, dangerSwatch } from './utils/avalanche'
 import { CLOSURE_ROW_LABELS } from './utils/closures'
 import { contrast, mixOver, relativeLuminance, round2 } from './testSupport/contrast'
@@ -1648,6 +1649,22 @@ describe('shared recipes', () => {
   it("draws a card's danger badge in the box the table's stands in", () => {
     const box = (recipe: string) => [stepPx(recipe, 'w'), stepPx(recipe, 'h')]
     expect(box(SWATCH_LEVELS.badgeAlone)).toEqual(box(SWATCH_LEVELS.badge))
+  })
+
+  // A wildfire's and a closure's mark is the danger badge's triangle (#1120),
+  // its exclamation mark on a yellow that is one value in both themes.
+  it('draws every warning as one triangle, its mark readable on the yellow', () => {
+    expect([WARNING_BADGE.viewBox, WARNING_BADGE.d]).toEqual([DANGER_BADGE.viewBox, DANGER_BADGE.triangle.d])
+    expect(ratio(WARNING_BADGE.ink, WARNING_BADGE.fill)).toBe(11.84)
+  })
+
+  // A map card's link out stands beside lines it must not wrap (#1120): 24px
+  // at both widths, with a press past its edge and inside the card's sides.
+  it("gives a map card's link a 24px box and a 40px press", () => {
+    const w = words(ICON_FRAMED.link)
+    expect(w).toEqual(expect.arrayContaining(['size-6', 'relative', 'before:absolute', 'before:size-10', 'border-frame', 'bg-raised']))
+    expect(ICON_FRAMED.link).not.toContain('touch:')
+    expect(ICON_FRAMED.link).toContain(FOCUS_RING)
   })
 
   // Every floating box on the map is one surface: the search field and its

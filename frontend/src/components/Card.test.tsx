@@ -71,17 +71,17 @@ describe('CardSection', () => {
     expect(onToggle).toHaveBeenCalledOnce()
   })
 
-  // A link in a button is no markup at all, so a map card's fold is a button
+  // A button in a button is no markup at all, so a map card's fold is a button
   // of its own, whose press covers the row (record 0420).
-  it('folds by a button of its own where a link or a button stands beside the name', async () => {
+  it('folds by a button of its own where an (i) stands beside the name', async () => {
     const onToggle = vi.fn()
-    const { user, container } = render(section({ onToggle, beside: { ...beside, link: <a href="https://example.com">Out</a> } }))
+    const { user, container } = render(section({ onToggle, beside: { ...beside, info: <button type="button">i</button> } }))
     const fold = screen.getByRole('button', { name: 'Forecast', expanded: true })
     expect(fold.className).toBe(CARD_SECTION.press)
     expect(fold.getAttribute(CARD_FOLD_ATTR)).toBe('forecast')
     expect(fold.getAttribute('type')).toBe('button')
-    expect(fold.closest('a')).toBeNull()
-    expect(container.querySelector('a')!.closest('button')).toBeNull()
+    expect(fold.querySelector('button')).toBeNull()
+    expect(container.querySelectorAll('button')).toHaveLength(2)
     await user.click(fold)
     expect(onToggle).toHaveBeenCalledOnce()
   })
@@ -103,12 +103,12 @@ describe('CardSection', () => {
   // The band runs through the body's sides to the card's edges (record 0416).
   it("draws a map card's heading on its band, edge to edge, in the order its parts are read", () => {
     const { container } = render(
-      section({ beside: { ...beside, lead: <i>!</i>, info: <b>i</b>, link: <a href="https://example.com">Out</a> } }),
+      section({ beside: { ...beside, lead: <i>!</i>, info: <b>i</b> } }),
     )
     const head = container.firstElementChild as HTMLElement
     expect(head.className).toBe(`${CARD_SECTION.held} ${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}`)
     expect(head.style.background).toBe('var(--popup-band)')
-    expect([...head.children].map((el) => el.tagName)).toEqual(['I', 'DIV', 'B', 'A', 'BUTTON'])
+    expect([...head.children].map((el) => el.tagName)).toEqual(['I', 'DIV', 'B', 'BUTTON'])
   })
 
   // Up says open and down says shut, as every dropdown's chevron does.

@@ -38,9 +38,7 @@ export default function PickWarnings({ name, warnings, sheet }: Props) {
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
       >
-        <span aria-hidden="true" className="contents">
-          <SectionMark section={warnings[0]} />
-        </span>
+        <SectionMark section={warnings[0]} />
         <span className={CARD_TEXT.bold}>{word}</span>
         {detail !== null && <span>{detail}</span>}
         {more > 0 && <span>+{more}</span>}

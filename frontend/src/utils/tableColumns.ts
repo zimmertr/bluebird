@@ -549,6 +549,46 @@ export function visibleColumns(
 }
 
 /**
+ * The columns a reader chose, as a report of this shape shows them.
+ *
+ * The choice is kept in a window's columns, and a single hour shows one column
+ * a metric, under its average's key. So over an hour a metric is shown when
+ * any of its columns was chosen: read by the average's key alone, a reader who
+ * kept only `Max` lost the metric whole.
+ */
+export function shownKeys(chosen: ReadonlySet<string>, pointSample: boolean): Set<string> {
+  const shown = new Set(chosen)
+  if (!pointSample) return shown
+  for (const key of Object.keys(POINT_LABELS)) {
+    if (familyKeysOf(key).some((k) => chosen.has(k))) shown.add(key)
+  }
+  return shown
+}
+
+/**
+ * The Columns picker's answer over a single hour, put back into a window's
+ * columns: a metric whose box changed takes or loses all of its columns, and
+ * one whose box did not keeps the columns it had. Storing the picker's set as
+ * it stands would leave the next window report with averages alone.
+ */
+export function choiceFromPoint(chosen: ReadonlySet<string>, picked: ReadonlySet<string>): Set<string> {
+  const before = shownKeys(chosen, true)
+  const next = new Set([...picked].filter((key) => columnFamily(key) === null))
+  for (const key of Object.keys(POINT_LABELS)) {
+    const changed = before.has(key) !== picked.has(key)
+    for (const k of familyKeysOf(key)) {
+      if (changed ? picked.has(key) : chosen.has(k)) next.add(k)
+    }
+  }
+  return next
+}
+
+/** Every column of the metric this column belongs to. */
+function familyKeysOf(key: string): readonly string[] {
+  return FAMILY_KEYS[familyOf(key as SortBy)]
+}
+
+/**
  * The reader's own column order, applied to whatever columns a surface is
  * showing.
  *

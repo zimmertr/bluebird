@@ -204,9 +204,8 @@ function fireCell(
 
 /**
  * The closed order's bare name, an empty cell, or N/A: `fireCell`'s three
- * states for the Closure column. The name without the table's ⚠️, as the fire
- * cell writes its number without it: a file's cell is the value, and the
- * glyph is how a screen draws the eye to it.
+ * states for the Closure column. Bare, as the fire cell's number is: a file's
+ * cell is the value, and the triangle is how a screen draws the eye to it.
  */
 function closureCell(
   row: DestinationResult,
