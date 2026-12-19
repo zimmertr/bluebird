@@ -151,13 +151,13 @@ export function zoneAt(zones: AvalancheZones, lat: number, lon: number): Avalanc
 }
 
 /** How long the server holds one copy, so asking sooner for a newer rating gets the same one. */
-const SERVER_HOLDS_MS = 30 * 60 * 1000
+const SERVER_HOLDS_MS = 5 * 60 * 1000
 /** The longest wait: a timer set past 24.8 days fires at once, and no rating runs near it. */
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * How long until these zones should be asked for again: when the next rating
- * ends, or in half an hour while one already has, since its center may have
+ * ends, or in five minutes while one already has, since its center may have
  * published since. Null where no zone carries an end. This is what takes an
  * expired rating off a page that was left open.
  */

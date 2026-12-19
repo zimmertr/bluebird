@@ -112,8 +112,8 @@ SHARED_READ_DEADLINE_S = 30.0
 # inside the edge's 100 s does not bind here. 120 s is NIFC's own
 # REQUEST_TIMEOUT_S, the longest single request any of the three feeds allows
 # itself, so a slow but live full-resolution page can finish; it is about
-# eighteen times the slowest cold fetch measured (6.7 s), and a fifth of the
-# shortest interval (600 s), so a hung attempt is over long before the next
+# eighteen times the slowest cold fetch measured (6.7 s), and under half the
+# shortest interval (300 s), so a hung attempt is over long before the next
 # one is due and the lock it holds is free again.
 SHARED_REFRESH_DEADLINE_S = 120.0
 
