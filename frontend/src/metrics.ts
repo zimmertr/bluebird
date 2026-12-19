@@ -371,11 +371,16 @@ export function rankedNoun(sortBy: SortBy, over: RankedOver): string {
  * aggregate to name.
  */
 export function rankedPhrase(sortBy: SortBy, sortDesc: boolean, over: RankedOver): string {
+  return `${sortDesc ? 'highest' : 'lowest'} ${sentenceNoun(sortBy, over)}`
+}
+
+/** The ranked number alone inside a sentence: "average temperature". */
+export function sentenceNoun(sortBy: SortBy, over: RankedOver): string {
   const family = familyOf(sortBy)
   const noun = family === 'aqi' ? NOUN.aqi : NOUN[family].toLowerCase()
   const whole = { total: 'total', avg: 'average', min: 'minimum', max: 'maximum' } as const
   const aggregate = over === 'window' ? `${whole[aggregateToken(sortBy)]} ` : ''
-  return `${sortDesc ? 'highest' : 'lowest'} ${aggregate}${noun}`
+  return `${aggregate}${noun}`
 }
 
 /**

@@ -114,7 +114,7 @@ export default function PickSet({
             )}
             {when !== null && (
               <div data-pick-when="">
-                <div className={SUMMARY.covers}>{covers}</div>
+                {covers !== '' && <div className={SUMMARY.covers}>{covers}</div>}
                 <div className={SUMMARY.when}>{when}</div>
               </div>
             )}

@@ -3451,19 +3451,22 @@ export const SUMMARY = {
   frame: 'grid min-w-0 flex-1 overflow-clip',
   /** What a swipe moves: the set on show, and for its length the one either side. */
   track: 'relative grid min-w-0 touch-pan-y',
-  before: 'absolute top-0 right-full w-full',
-  after: 'absolute top-0 left-full w-full',
+  before: 'absolute inset-y-0 right-full grid w-full',
+  after: 'absolute inset-y-0 left-full grid w-full',
   /**
    * A row for each of a card's four parts, the bars' taking what the others
-   * leave, so the cards fill the results at any height (record 0480).
+   * leave, so the cards fill the results at any height (record 0480). A
+   * phone's one card has the same four rows of its own, its bars taking the
+   * room there is up to twice their least.
    */
-  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(4.25rem,1fr)_auto]',
+  picks: 'grid min-w-0 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(4.25rem,1fr)_auto]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
-    'group min-w-0 border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
+    'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(5rem,10rem)_auto] content-start ' +
+    'border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
     '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
-    '@4xl:row-span-full @4xl:grid @4xl:grid-cols-[minmax(0,1fr)] @4xl:grid-rows-subgrid',
+    '@4xl:row-span-full @4xl:grid-rows-subgrid',
   /** An arrow's place at a desk: halfway down its side of the cards, and in view while they scroll. */
   turn: 'sticky inset-y-2 mx-2 self-center',
   /**
@@ -3477,7 +3480,7 @@ export const SUMMARY = {
    * its warnings under it, in the middle of it both ways. Each part's row is
    * named rather than left to the order, because a card can lack any of them.
    */
-  head: 'relative -mx-4 flex flex-col justify-center border-b border-rule px-2.5 py-2.5 @4xl:row-start-1',
+  head: 'relative -mx-4 flex flex-col justify-center border-b border-rule px-2.5 py-2.5 row-start-1',
   /** Its fill with no warning, with one, and with the gravest (`severityOf`). */
   plain: 'bg-raised/60',
   warning: 'bg-warn-band',
@@ -3499,7 +3502,7 @@ export const SUMMARY = {
    */
   labels: '-mx-1.5 mt-1 mb-1 flex flex-wrap items-start justify-center gap-x-0.5 gap-y-1',
   /** What ranks the card, over the hours it is about. */
-  ranked: 'mt-2 flex flex-col items-center gap-2 text-center @4xl:row-start-2',
+  ranked: 'row-start-2 mt-5 flex flex-col items-center gap-2 text-center @4xl:mt-4',
   /** The score in its colour, or the metric on its own tint: the card's largest thing. */
   number: `inline-flex items-center justify-center whitespace-nowrap px-4 py-1 ${RADIUS.surface} ${FIGURES} font-bold`,
   numberShort: 'text-4xl/10',
@@ -3509,7 +3512,7 @@ export const SUMMARY = {
   covers: 'text-xs/4 text-ink',
   when: 'mt-0.5 text-sm/4 font-semibold whitespace-nowrap text-ink-strong',
   /** The bars, a day as wide as its hours are many, filling their row at a desk. */
-  strip: 'mx-auto mt-2 flex h-20 w-full max-w-md min-w-0 gap-1 @4xl:row-start-3 @4xl:h-auto',
+  strip: 'row-start-3 mx-auto mt-4 flex w-full max-w-md min-w-0 gap-1 @4xl:mt-3',
   stripDay: 'flex min-w-0 basis-0 flex-col',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
   /** An hour outside the ones the card is about. */
@@ -3518,7 +3521,8 @@ export const SUMMARY = {
   stripLabel: `mt-1 flex overflow-hidden whitespace-nowrap ${MICRO_SIZE} text-ink-mid`,
   stripDayName: 'justify-center',
   stripEnds: 'justify-between',
-  weather: 'mt-2 pb-3 text-pretty @4xl:row-start-4',
+  /** As wide as the bars over it, so a card with the whole row to itself reads as one column. */
+  weather: 'row-start-4 mx-auto mt-4 w-full max-w-md pb-5 text-pretty @4xl:mt-3 @4xl:pb-4',
   /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
   warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
   warningsSheet: 'w-full px-4 text-ink',

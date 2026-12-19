@@ -18,6 +18,7 @@ Where the results are too narrow for cards side by side, five stood one under an
 - **The arrows have a row of their own at the foot of the results**, 40px each, where they stay put whatever the card's height, so a thumb can press one again. Either side of the number they sat against the header's colour: "it feels a little weird to have the left/right buttons sitting so close to the header background color. Should they have a separate section like desk?"
 - **Between them the row says where the card stands**, `3 of 18`, since one card gives no other sign of how many there are.
 - **A desk's arrows stand halfway down either side of the cards**, where level with each card's × they read as part of its header.
+- **The card takes the room there is**: 20px over its number and its bars up to twice their least height, 80px to 160, since the parts stood together at the top of a tall screen over nothing.
 - **The bars share one scale across the whole report**, where a set side by side shares its own, so a taller bar is still a higher number from card to card.
 
 ## Alternatives rejected

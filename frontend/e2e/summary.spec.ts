@@ -35,7 +35,7 @@ for (const { name, use } of [
       // The table waits behind it, drawn and unseen.
       await expect(resultRows(page).first()).toBeHidden()
       // As many as fit side by side, and one at a time on a phone (record 0482).
-      await expect(summary.getByRole('listitem')).toHaveCount(use.isMobile ? 1 : 5)
+      await expect(summary.getByRole('listitem')).toHaveCount(use.isMobile ? 1 : 4)
       // A phone's sheet rises for it, as it does for Chart, and a desk's stands still.
       const summaryPx = await standing()
       if (use.isMobile) expect(summaryPx).toBeGreaterThan(table + 100)
@@ -96,12 +96,12 @@ for (const { name, use } of [
         await expect(summary.getByText('2 of 5')).toBeVisible()
         await swipe(60, 300)
         await expect(summary.getByText('1 of 5')).toBeVisible()
-        await summary.getByRole('button', { name: 'Next destinations' }).tap()
+        await summary.getByRole('button', { name: 'Next destination' }).tap()
         await expect(summary.getByText('2 of 5')).toBeVisible()
         await expect(card).toHaveCount(1)
         // The row they are turned from stands at the foot of the results, whatever the card's height.
         const foot = (el: Element) => Math.round(el.getBoundingClientRect().bottom)
-        const pager = summary.getByRole('button', { name: 'Next destinations' }).locator('..')
+        const pager = summary.getByRole('button', { name: 'Next destination' }).locator('..')
         expect(await pager.evaluate(foot)).toBe(await page.locator('[data-tour="summary"]').evaluate(foot))
       }
 

@@ -51,7 +51,7 @@ const wide = (px: number) => vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get
 describe('ResultsSummary', () => {
   beforeEach(() => {
     // A desk with room for five.
-    wide(1300)
+    wide(1500)
   })
   afterEach(() => vi.restoreAllMocks())
 
@@ -211,9 +211,9 @@ describe('ResultsSummary', () => {
       const many = scoreRows(Array.from({ length: 12 }, (_, i) => row(`Peak ${i + 1}`, 5 + 2 * i, -121 - i / 10)), TIMES)
       render(<ResultsSummary {...props({ results: many })} />)
       const names = () => screen.getAllByRole('listitem').map((li) => li.querySelector('button')!.textContent)
-      expect(names()).toHaveLength(8)
+      expect(names()).toHaveLength(6)
       fireEvent.click(screen.getByRole('button', { name: 'Next destinations' }))
-      expect(names()).toEqual([5, 6, 7, 8, 9, 10, 11, 12].map((n) => `Peak ${n}`))
+      expect(names()).toEqual([7, 8, 9, 10, 11, 12].map((n) => `Peak ${n}`))
     })
   })
 
@@ -239,7 +239,7 @@ describe('ResultsSummary', () => {
       render(<ResultsSummary {...props({ results: THREE, phone: true })} />)
       expect(shown()).toEqual(['Peak 1'])
       expect(screen.getByText('1 of 3')).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: 'Next destinations' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Next destination' }))
       expect(shown()).toEqual(['Peak 2'])
       expect(screen.getByText('2 of 3')).toBeTruthy()
     })
@@ -269,7 +269,7 @@ describe('ResultsSummary', () => {
     it('says no place for the only destination', () => {
       render(<ResultsSummary {...props({ results: THREE.slice(0, 1), phone: true })} />)
       expect(screen.queryByText('1 of 1')).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Next destinations' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Next destination' })).toBeNull()
     })
   })
 

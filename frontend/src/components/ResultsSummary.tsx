@@ -10,7 +10,7 @@ import { DISABLED, ICON_FRAMED, SUMMARY } from '../styles'
 import { geoKey } from '../utils/points'
 import { leavingPage, slidePage } from '../utils/results/pageSlide'
 import { barHeight, pickBars } from '../utils/results/pickBars'
-import { type SummaryPick, pickCount, summarize } from '../utils/results/resultsSummary'
+import { type SummaryInputs, type SummaryPick, pickCount, paragraphOf, picksOf } from '../utils/results/resultsSummary'
 import PickSet from './PickSet'
 import { IconFold } from './icons'
 
@@ -93,13 +93,15 @@ function ResultsSummary({
   // With one card, the ones either side of it too, which a swipe draws.
   const from = single ? Math.max(0, start - 1) : start
   const taken = single ? start - from + 2 : count
-  const summary = useMemo(
-    () => summarize({ rows: results, field, times, sortBy, sortDesc, byScore, over, nowMs, start: from, count: taken }),
-    [results, field, times, sortBy, sortDesc, byScore, over, nowMs, from, taken],
+  const inputs = useMemo<SummaryInputs>(
+    () => ({ rows: results, field, times, sortBy, sortDesc, byScore, over, nowMs }),
+    [results, field, times, sortBy, sortDesc, byScore, over, nowMs],
   )
+  const { lead, notes } = useMemo(() => paragraphOf(inputs), [inputs])
+  const picks = useMemo(() => picksOf({ ...inputs, start: from, count: taken }), [inputs, from, taken])
   const listRef = useRef<HTMLOListElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const empty = summary === null
+  const empty = results.length === 0
   useLayoutEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -150,10 +152,9 @@ function ResultsSummary({
     takeOrphanedFocus(all[Math.min(i, all.length - 1)] ?? null)
   }, [results])
   const sets = useMemo(() => {
-    const picks = summary?.picks ?? []
     const first = start - from
     return { before: picks.slice(0, first), shown: picks.slice(first, first + count), after: picks.slice(first + count) }
-  }, [summary, start, from, count])
+  }, [picks, start, from, count])
   // One scale across the cards on show, and across the whole report where
   // there is one at a time, so the bars still read from card to card.
   const height = useMemo(() => {
@@ -164,10 +165,9 @@ function ResultsSummary({
     () => ({ fireWarnings, closureWarnings, avalancheRatings }),
     [fireWarnings, closureWarnings, avalancheRatings],
   )
-  if (summary === null) {
+  if (empty) {
     return emptyReason === null ? null : <p className={SUMMARY.empty}>{emptyReason}</p>
   }
-  const { lead, notes } = summary
   const paged = results.length > count
   const name = (row: DestinationResult) => (
     <button type="button" onClick={() => onFocusResult(row)} className={SUMMARY.name}>
@@ -178,7 +178,7 @@ function ResultsSummary({
     <button
       ref={previousRef}
       type="button"
-      aria-label="Previous destinations"
+      aria-label={single ? 'Previous destination' : 'Previous destinations'}
       disabled={start === 0}
       onClick={() => turnTo(Math.max(0, start - count))}
       className={`${face} ${DISABLED}`}
@@ -190,7 +190,7 @@ function ResultsSummary({
     <button
       ref={nextRef}
       type="button"
-      aria-label="Next destinations"
+      aria-label={single ? 'Next destination' : 'Next destinations'}
       disabled={start === last}
       onClick={() => turnTo(Math.min(last, start + count))}
       className={`${face} ${DISABLED}`}

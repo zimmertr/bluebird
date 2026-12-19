@@ -3519,7 +3519,7 @@ describe('the sticky Name column', () => {
     expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_minmax(4.25rem,1fr)_auto]')
     expect(words(pick)).toEqual(expect.arrayContaining(['@4xl:row-span-full', '@4xl:grid-rows-subgrid']))
     const parts = [head, ranked, strip, weather]
-    expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4])
+    expect(parts.map((part) => Number(part.match(/\brow-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4])
   })
 
   // The name, a link, stands on the header's colour, plain, amber or red, and each
