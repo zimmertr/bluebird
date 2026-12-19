@@ -405,7 +405,7 @@ the light card's band sits halfway between `raised` and `raised-hover`,
 which reads the dark band's 1.18:1, and its ranked cell is `raised-hover`, a
 step past it as in dark. The third is the warning band, below. A section's
 heading stands on the band, edge to edge: the layer's word and its colon
-semibold, the name regular, both in the ink, `Active wildfire: Bolt Creek`.
+semibold, the name regular, both in the ink, `Area closure: Probe Fire Closure`.
 Its rows set the key semibold in the ink and the value regular in the label
 grey, in tabular figures, and a gap of the card's surface parts one section from the next
 (record [0266](architectural-decision-records/0266-every-card-is-a-stack-of-foldable-layer-sections.md)). The forecast

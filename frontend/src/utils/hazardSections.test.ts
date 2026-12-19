@@ -66,13 +66,13 @@ describe('wildfireSectionAt', () => {
   const south = (miles: number) => ({ lng: -121.05, lat: 47.0 - miles * MILE, zoom: 8 })
 
   // One fire, so the menu's plural row in the singular (TJ, 2026-11-03).
-  it('names the layer, the fire and NIFC', () => {
+  it('names the layer, the fire in its first row, and NIFC', () => {
     const section = wildfireSectionAt(fires(), INSIDE)!
     expect(section.kind).toBe('fire')
     expect(section.layer).toBe('Active wildfire')
     expect(section.layer).toBe(WILDFIRE_SECTION_LABEL)
     expect(WILDFIRE_ROW_LABEL).toBe('Active wildfires')
-    expect(section.title).toBe('Bolt Creek')
+    expect(section.rows[0]).toBe(row('Fire', 'Bolt Creek'))
     expect(section.source).toBe('NIFC')
   })
 
@@ -83,13 +83,14 @@ describe('wildfireSectionAt', () => {
     }
   })
 
-  // Inside the perimeter the point is on the fire, so no Distance row.
-  it('carries no distance for a point inside the perimeter', () => {
-    expect(markupRows(wildfireSectionAt(fires(), INSIDE)!)).not.toContain('Distance')
+  // The distance decides the trip and a long name is cut (record 0473).
+  it('heads a fire within ten miles by how far and which way', () => {
+    expect(wildfireSectionAt(fires(), south(3))!.title).toBe('3.0 mi N')
   })
 
-  it('says how far and which way for a fire within ten miles', () => {
-    expect(wildfireSectionAt(fires(), south(3))!.rows[0]).toBe(row('Distance', '3.0 mi N'))
+  it('heads a point inside the perimeter by no distance, and points no way', () => {
+    expect(wildfireSectionAt(fires(), INSIDE)!.title).toBe('0.0 mi')
+    expect(wildfireSectionAt(fires(), south(0.04))!.title).toBe('0.0 mi')
   })
 
   it('is null past ten miles, and with no fires at all', () => {
@@ -100,23 +101,15 @@ describe('wildfireSectionAt', () => {
   it('takes the nearest of the fires in reach', () => {
     const near = feature(square(-121.1, 46.9, -121.0, 46.95), { attr_IncidentName: 'Near' })
     const far = feature(PERIMETER, { attr_IncidentName: 'Far' })
-    expect(wildfireSectionAt(collection(far, near), { lng: -121.05, lat: 46.88, zoom: 8 })!.title).toBe('Near')
+    expect(wildfireSectionAt(collection(far, near), { lng: -121.05, lat: 46.88, zoom: 8 })!.rows[0]).toBe(row('Fire', 'Near'))
   })
 
   it('reads the size and the containment, each only where NIFC reports it', () => {
     const reported = wildfireSectionAt(fires({ poly_GISAcres: 5649, attr_PercentContained: 55.4 }), INSIDE)!
-    expect(reported.rows).toEqual([row('Size', '5,649 acres'), row('Containment', '55%')])
-    expect(wildfireSectionAt(fires({ attr_PercentContained: 0 }), INSIDE)!.rows).toEqual([row('Containment', '0%')])
-    expect(wildfireSectionAt(fires({}), INSIDE)!.rows).toEqual([])
-  })
-
-  it('puts the distance before the size', () => {
-    const section = wildfireSectionAt(fires({ poly_GISAcres: 10 }), south(3))!
-    expect(section.rows).toEqual([row('Distance', '3.0 mi N'), row('Size', '10 acres')])
-  })
-
-  it('falls back to Unnamed fire', () => {
-    expect(wildfireSectionAt(fires({}), INSIDE)!.title).toBe('Unnamed fire')
+    const unnamed = row('Fire', 'Unnamed fire')
+    expect(reported.rows).toEqual([unnamed, row('Size', '5,649 acres'), row('Containment', '55%')])
+    expect(wildfireSectionAt(fires({ attr_PercentContained: 0 }), INSIDE)!.rows).toEqual([unnamed, row('Containment', '0%')])
+    expect(wildfireSectionAt(fires({}), INSIDE)!.rows).toEqual([unnamed])
   })
 
   // Inside, the link opens where the reader clicked, a step closer than the
@@ -140,7 +133,7 @@ describe('wildfireSectionAt', () => {
 
   it('escapes the name', () => {
     const section = wildfireSectionAt(fires({ attr_IncidentName: '<img src=x>' }), INSIDE)!
-    expect(section.title).toBe('&lt;img src=x&gt;')
+    expect(section.rows[0]).toBe(row('Fire', '&lt;img src=x&gt;'))
   })
 })
 

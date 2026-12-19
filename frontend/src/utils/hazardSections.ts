@@ -15,7 +15,7 @@
  * no fetch, and a layer switched off is never asked.
  *
  * Every section opens on the layer's word for one of its things and the
- * thing's own name, `Active wildfire: Bolt Creek`, so a reader knows which
+ * thing's own name, `Area closure: Probe Fire Closure`, so a reader knows which
  * layer said it: the Layers menu's row in the singular for a fire and a
  * closure, whose menu rows are plural (TJ, 2026-11-03). The fire, the
  * hotspot and the two closures are warnings (`PointSection.warning`): each is
@@ -81,6 +81,8 @@ export const CLOSED_TRAIL_MILES = 1
 
 /** A distance is shown from a twentieth of a mile; under that, the point is on the thing. */
 const ON_IT_MILES = 0.05
+/** What a fire's heading says where the point is on it: a distance with no way to point. */
+const ON_IT = '0.0 mi'
 
 /** `3.2 mi NW`: how far the thing is and which way, to the tenth the table's cell prints. */
 export function distanceText(near: NearestPoint): string {
@@ -110,9 +112,11 @@ function nearestWithin<F extends Feature>(
 }
 
 /**
- * The active wildfire's section: the nearest perimeter within ten miles, its
- * name linked to NIFC's map, and how far, how big and how contained it is,
- * under NIFC's own date for the survey. The link opens on the clicked point
+ * The active wildfire's section: the nearest perimeter within ten miles,
+ * headed by how far it is rather than by its name (the maintainer,
+ * 2026-12-18; record 0473), since the distance decides the trip and a long
+ * name is cut. `0.0 mi` is a point inside the perimeter. Then which fire, how
+ * big and how contained, under NIFC's own date for the survey. The link opens on the clicked point
  * for a point inside the perimeter, as the fire's own card did, and on the
  * fire's centre for a point beside it, since a distance asks how close the
  * fire comes and a link asks to be shown the fire.
@@ -132,11 +136,11 @@ export function wildfireSectionAt(fires: FeatureCollection, at: MapPoint): Point
     layer: escapeHtml(WILDFIRE_SECTION_LABEL),
     warning: true,
     opens: true,
-    title: escapeHtml(fireName(props)),
+    title: escapeHtml(hit.near.miles < ON_IT_MILES ? ON_IT : distanceText(hit.near)),
     link: { href, label: FIRE_LINK_LABEL },
     source: escapeHtml(NIFC_SOURCE),
     rows: [
-      distanceRow(hit.near),
+      row('Fire', escapeHtml(fireName(props))),
       isFiniteNumber(props.poly_GISAcres) ? row('Size', escapeHtml(formatAcres(props.poly_GISAcres))) : null,
       isFiniteNumber(props.attr_PercentContained) ? row('Containment', `${Math.round(props.attr_PercentContained)}%`) : null,
     ].filter((r): r is string => r !== null),

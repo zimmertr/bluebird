@@ -190,7 +190,7 @@ export function formatAcres(acres: number | null | undefined): string {
 export const WILDFIRE_ROW_LABEL = 'Active wildfires'
 
 /**
- * What a card's section opens on for one fire, `Active wildfire: Bolt Creek`:
+ * What a card's section opens on for one fire, `Active wildfire: 3.2 mi NW`:
  * the row's word in the singular, since a section names the one fire at the
  * point where the menu and the legend name the layer (TJ, 2026-11-03).
  */
