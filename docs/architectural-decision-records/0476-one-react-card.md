@@ -23,9 +23,19 @@ Record 0416 gave the controls card and the map's cards one set of roles, and lef
 
 ## Evidence
 
-Fifty destinations, each card pinned beside the rest, medians in milliseconds from `frontend/e2e/perf/mapCards.spec.ts` on one machine, 2026-12-18. The phone runs at a quarter of the processor's speed.
+Fifty destinations, each card pinned beside the rest, from `frontend/e2e/perf/mapCards.spec.ts` on one machine, 2026-12-18, `main` at `10048956` against the branch at `62cb8b69`. Two runs each, alternating, every number a run's median in milliseconds except the last row, which is a total. The phone runs at a quarter of the processor's speed.
 
-Measurements to come.
+| | `main`, desk | Branch, desk | `main`, phone | Branch, phone |
+|---|---|---|---|---|
+| Folding a section, on all fifty | 270, 247 | 182, 175 | 809, 705 | 424, 405 |
+| Turning the ranking over | 285, 248 | 203, 210 | 512, 483 | 196, 192 |
+| Closing all fifty | 134, 101 | 93, 117 | 270, 241 | 228, 211 |
+| Opening one card | 42, 41 | 45, 43 | 53, 48 | 58, 48 |
+| Opening all fifty | 2238, 2162 | 2339, 2295 | 3066, 2693 | 3058, 2655 |
+
+- Folding and re-ranking touch every open card, and cost a third less at a desk and half or less on a phone, since only what changed is drawn.
+- Opening a card at a desk costs about 2 ms more, 4 to 5% over the fifty. On a phone the two are level.
+- Closing came out slower at first, by about a fifth on a phone. A profile put most of a close in one layout, of the copies left to fade, on `main` as well. A copy now leaves out what its folded sections hold, which nobody sees (`leaveOnRemove` in `map/popupMotion.ts`).
 
 ## Alternatives rejected
 
