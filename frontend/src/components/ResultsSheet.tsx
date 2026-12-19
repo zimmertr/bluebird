@@ -67,6 +67,8 @@ interface ResultsSheetView {
     | 'barRef'
     | 'legendRef'
     | 'roomHoldPx'
+    | 'onSlid'
+    | 'panesStill'
     | 'resultsCollapsed'
     | 'toggleCollapsed'
     | 'resultsMode'
