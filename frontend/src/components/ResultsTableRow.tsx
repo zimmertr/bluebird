@@ -46,7 +46,7 @@ import {
   windyCellUrl,
 } from '../utils/results/resultsCells'
 import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, SWATCH_EDGE, SWATCH_LEVELS, TABLE, TEXT } from '../styles'
-import { IconClose, IconDangerLevel, IconExternalLink } from './icons'
+import { IconClose, IconDangerLevel, IconExternalLink, IconWarning } from './icons'
 import { sized } from './sizedCell'
 import { rowTapOpens } from '../utils/rowTap'
 import { NO_VALUE_MARK } from '../utils/unavailableCell'
@@ -276,6 +276,21 @@ interface CellContext {
 // approved-tooltip count in `styles.test.ts` keeps seeing every one.
 const noteId = (rowId: string, colKey: string) => `${rowId}-${colKey}-note`
 
+// A flag column's text, behind the warning triangle where the row is warned, in
+// the box the Avalanche danger badge stands in, so the three columns' marks are
+// one size (#1120).
+function FlagText({ warned, text }: { warned: boolean; text: string }) {
+  if (!warned) return text
+  return (
+    <>
+      <span className={`${SWATCH_LEVELS.badge} mr-1`}>
+        <IconWarning edge={SWATCH_EDGE} />
+      </span>
+      {text}
+    </>
+  )
+}
+
 // The wildfire column's key is virtual, its value living in the fire lookup
 // rather than on the row. While the check is in flight every cell ticks the
 // shared dots, muted to caption type so a whole column of them reads as
@@ -285,15 +300,16 @@ function FireTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
   const frame = useContext(FireFrame)
   const warning = ctx.fireWarning
   const { text, note } = fireCell(ctx.fireStatus, warning, ctx.fireUncovered)
-  let body: ReactNode = text
+  const shown = <FlagText warned={warning !== undefined && ctx.fireStatus !== 'unavailable'} text={text} />
+  let body: ReactNode = shown
   if (frame !== null && checkRunning(ctx.fireStatus)) {
     body = <span className={TEXT.caption}>{frame}</span>
   } else if (warning) {
     // A warned cell links to the fire it is warning about, the same NIFC map a
     // clicked fire on the map opens (TJ, 2026-09-14). The link is the better
     // answer to "what is this", and a tooltip does not exist on touch anyway.
-    // The cell reads "⚠️ 3.2", which unlabelled announces as "link, warning
-    // three point two", so the label names the fire and where it goes.
+    // The cell reads "3.2", which unlabelled announces as "link, three point
+    // two", so the label names the fire and where it goes.
     body = (
       <a
         href={nifcFireUrl(warning.longitude, warning.latitude, FIRE_LINK_ZOOM)}
@@ -302,7 +318,7 @@ function FireTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
         aria-label={`Open ${warning.name} on the NIFC map. Opens in a new tab.`}
         className={LINK_QUIET}
       >
-        {text}
+        {shown}
       </a>
     )
   } else if (note) {
@@ -312,7 +328,7 @@ function FireTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
     body = (
       <>
         <span title={note} aria-describedby={noteId(ctx.rowId, colKey)} className="cursor-help">
-          {text}
+          {shown}
         </span>
         <span id={noteId(ctx.rowId, colKey)} className={SR_ONLY}>
           {note}
@@ -332,7 +348,8 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
   const frame = useContext(FireFrame)
   const warning = ctx.closureWarning
   const { text, note } = closureCell(ctx.closureStatus, warning, ctx.closureUncovered)
-  let body: ReactNode = text
+  const shown = <FlagText warned={warning !== undefined && ctx.closureStatus !== 'unavailable'} text={text} />
+  let body: ReactNode = shown
   if (frame !== null && checkRunning(ctx.closureStatus)) {
     body = <span className={TEXT.caption}>{frame}</span>
   } else if (warning?.url) {
@@ -347,7 +364,7 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
         title={warning.name}
         className={LINK_QUIET}
       >
-        {text}
+        {shown}
       </a>
     )
   } else if (note) {
@@ -356,7 +373,7 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
     body = (
       <>
         <span title={note} aria-describedby={noteId(ctx.rowId, colKey)} className="cursor-help">
-          {text}
+          {shown}
         </span>
         <span id={noteId(ctx.rowId, colKey)} className={SR_ONLY}>
           {note}

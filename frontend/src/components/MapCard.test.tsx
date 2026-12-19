@@ -5,7 +5,7 @@ import { cardHandlers, pointer } from '../testSupport/domPopup'
 import { resultRow } from '../testSupport/fixtures'
 import { render } from '../testSupport/render'
 import { cardText, shownText } from '../testSupport/shownText'
-import { GRIP } from '../iconPaths'
+import { GRIP, WARNING_BADGE } from '../iconPaths'
 import {
   CARD,
   CARD_ACTION,
@@ -14,11 +14,11 @@ import {
   CARD_SECTION,
   CARD_TEXT,
   CARD_TITLE_ROW,
+  ICON_FRAMED,
   SWATCH_LEVELS,
   TYPE_DESK,
 } from '../styles'
 import { type CardSubject, type CardView, FORECAST_SECTION, SCORE_SECTION, cardModel } from '../utils/destinationCard'
-import { WARNING_MARK } from '../utils/fireProximity'
 import type { PointSection } from '../utils/pointReadout'
 import {
   CARD_FOLD_ATTR,
@@ -278,10 +278,11 @@ describe("a map card's sections", () => {
     const { head } = stand(PEAK, { sections: [FIRE, RADAR] })
     expect(head('fire').style.background).toBe(WARNING_BAND_COLOR)
     const mark = head('fire').firstElementChild!
-    expect([mark.textContent, mark.className]).toEqual([WARNING_MARK, CARD_TEXT.warningMark])
-    expect(mark.hasAttribute('aria-hidden')).toBe(false)
+    expect(mark.className).toBe(SWATCH_LEVELS.badgeAlone)
+    expect(mark.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+    expect(mark.querySelector('path')!.getAttribute('fill')).toBe(WARNING_BADGE.fill)
     expect(head('radar').style.background).toBe(SECTION_BAND_COLOR)
-    expect(head('radar').textContent).not.toContain(WARNING_MARK)
+    expect(head('radar').querySelector('path')).toBeNull()
   })
 
   // The table's badge, so a level wears one mark wherever it is said (#1062).
@@ -302,7 +303,9 @@ describe("a map card's sections", () => {
       const badge = head('avalanche').firstElementChild!
       expect(badge.className).toBe(SWATCH_LEVELS.badgeAlone)
       expect(badge.querySelector('text')!.textContent).toBe(String(level))
-      expect(head('avalanche').textContent).not.toContain(WARNING_MARK)
+      expect(head('avalanche').querySelectorAll('path')).toHaveLength(1)
+      // One triangle, in one box, whichever layer warns (#1120).
+      if (level === 4) expect(badge.querySelector('path')!.getAttribute('d')).toBe(WARNING_BADGE.d)
       expect(within(section('avalanche')).getByRole('link', { name: 'avalanche.org' }).getAttribute('href')).toBe('https://avalanche.org')
     }
   })
@@ -314,12 +317,16 @@ describe("a map card's sections", () => {
     expect(cardText(warn.parentElement!.nextElementSibling!)).toBe('Forest: Columbia River Gorge NSA')
   })
 
-  it('links a heading out where the thing has a page, over the fold', () => {
-    const { head } = stand(PEAK, { sections: [FIRE, RADAR] })
-    const link = within(head('fire')).getByRole('link', { name: 'View on NIFC map' })
+  // On the heading, a press that missed the link folded the section (#1120).
+  it('links out at the right of its lines where the thing has a page, and never on the heading', () => {
+    const { head, section } = stand(PEAK, { sections: [FIRE, RADAR] })
+    expect(within(head('fire')).queryByRole('link')).toBeNull()
+    const link = within(section('fire')).getByRole('link', { name: 'View on NIFC map' })
     expect(link.getAttribute('href')).toBe('https://nifc.example/?a=1&b=2')
-    expect(link.className).toContain(CARD_SECTION.over)
-    expect(within(head('radar')).queryByRole('link')).toBeNull()
+    expect([link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer'])
+    expect(link.className).toBe(ICON_FRAMED.link)
+    expect(link.previousElementSibling!.textContent).toContain('Name')
+    expect(within(section('radar')).queryByRole('link')).toBeNull()
   })
 
   // A section the forecast player renames keeps its card one width (#752),

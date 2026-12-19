@@ -530,7 +530,7 @@ export default function App() {
 
   // Flags destinations within 10 mi of an active US wildfire; independent of the
   // map overlay toggle, which it reads only to ask a failed check again when
-  // the layer comes on. Empty (no ⚠️) when best-effort NIFC data is unavailable.
+  // the layer comes on. Empty (no warning) when best-effort NIFC data is unavailable.
   // Fed the candidate field useAnalyze publishes at discovery, so the NIFC
   // lookup overlaps the weather fetch instead of following it; the committed
   // universe answers when no candidate field exists (a failed run, the server

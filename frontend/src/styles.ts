@@ -700,8 +700,6 @@ export const CARD_TEXT = {
   hour: 'rounded-[1px]',
   mark: 'rounded-[2px]',
   bar: 'rounded-[4px]',
-  /** The ⚠️'s slot: one and a half of its ems and centred, so the layer's word stands at one place on every warning. */
-  warningMark: 'w-[1.5em] flex-none text-center leading-none',
 } as const
 
 /**
@@ -1135,7 +1133,8 @@ export const SWATCH_CHIP = `inline-flex h-4 w-4 items-center justify-center ${RA
  * cut off. `cell` carries no ink: each level's comes with its fill
  * (`dangerSwatch`). `badge` is the box one level alone stands in before its
  * name in the results table, which `IconDangerLevel` fills with a square or a
- * triangle. It sets no type, its number being drawn in the icon, and 18px
+ * triangle, and a wildfire's or a closure's warning in the same box, so every
+ * triangle is one size (#1120). It sets no type, its number being drawn in the icon, and 18px
  * leaves the triangle room for the number under its point without making a
  * rated row taller than its neighbours. The pixel down centres it on the
  * name's lowercase (measured on the preview, 2026-12-18).
@@ -1277,9 +1276,9 @@ const FRAMED_FACE =
  * pseudo-element rather than a bigger box, so a 22px square still lines up
  * with the 22px field beside it and a chip's × keeps the chip's width.
  */
-const PRESS_24 =
-  "relative before:absolute before:left-1/2 before:top-1/2 before:size-6 before:-translate-x-1/2 " +
-  "before:-translate-y-1/2 before:content-[''] touch:before:size-8"
+const PRESS_AREA =
+  "relative before:absolute before:left-1/2 before:top-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
+const PRESS_24 = `${PRESS_AREA} before:size-6 touch:before:size-8`
 
 /**
  * The two icon-button roles (PR 1048, task 9; record 0369). Where the × alone
@@ -1312,6 +1311,13 @@ export const ICON_FRAMED = {
   // square less 3px each way, the 32px touch square less 8. The results'
   // collapse chevron and the pinned chart card's × (`CHART_CARD.unpin`).
   inLine: '-my-[3px] touch:-my-2',
+  // A map card's link out of a layer's section, at the right of its lines
+  // (#1120), its edge on the fold's over it. 24px at both widths, because
+  // what it and its 6px gap take is what is left to the lines: at 36px, three
+  // of the names the layers carry wrapped on a desk's card that fit without
+  // it, and at 24 none do (440 names measured 2026-12-18). The press reaches
+  // 40px, over the body's own padding, which holds nothing else to press.
+  link: `${FRAMED_FACE} ${PRESS_AREA} before:size-10 size-6 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
   /**
    * The results' collapse chevron on a phone (record 0443), on a band of the
    * face's own `raised` fill, where a framed button showed only its faint
@@ -3327,7 +3333,7 @@ export const CARD_SECTION = {
   measure: 'invisible absolute left-0 top-0 whitespace-nowrap',
   mark: SECTION_MARK,
   /**
-   * A map card's heading, which holds an (i) or a link beside the fold, so it
+   * A map card's heading, which can hold an (i) beside the fold, so it
    * cannot be one button. Its fold is the mark, and the mark's tint layer
    * covers the row and takes every press on it (`press`), with the ring drawn
    * round the row too. What presses on its own stands over that layer

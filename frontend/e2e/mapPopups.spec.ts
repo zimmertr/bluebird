@@ -141,7 +141,7 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   await expect(card.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'true')
   await expect(card.getByRole('button', { name: 'Forecast', exact: true })).toHaveAttribute('aria-expanded', 'false')
   const heading = card.getByRole('button', { name: 'Active wildfire', exact: true }).locator('..')
-  await expect(heading).toContainText('⚠️')
+  await expect(heading.locator('svg path')).toHaveCount(1)
   // The warning band is the amber laid over the plain band the forecast's
   // heading wears, so the two differ.
   const fill = (button: string) =>
@@ -151,7 +151,7 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   // A click on the fire around it closes the marker's card and opens nothing,
   // as a click on bare map does (TJ, 2026-11-04). The next opens the spot's
   // card, titled with the clicked coordinates, its fire section open as on
-  // every card and linked to NIFC from its heading, and no
+  // every card and linked to NIFC beside its lines, and no
   // tab opens.
   await page.mouse.click(bare.x, bare.y)
   await expect(card).toHaveCount(0)
