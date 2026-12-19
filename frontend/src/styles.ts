@@ -3451,7 +3451,7 @@ export const SUMMARY = {
    * leave, so the cards fill the results at any height (record 0480). The
    * warnings' is nothing tall where no card on show has one.
    */
-  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_auto_minmax(5rem,1fr)_auto]',
+  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_auto_minmax(4.5rem,1fr)_auto]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:

@@ -3516,7 +3516,7 @@ describe('the sticky Name column', () => {
   it('stands each part of a Summary card in a row every card shares', () => {
     const { picks, pick, head, labels, ranked, strip, weather } = STYLES.SUMMARY
     // The bars' row takes what the others leave, so a card fills the results.
-    expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_auto_minmax(5rem,1fr)_auto]')
+    expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_auto_minmax(4.5rem,1fr)_auto]')
     expect(words(pick)).toEqual(expect.arrayContaining(['@4xl:row-span-full', '@4xl:grid-rows-subgrid']))
     const parts = [head, labels, ranked, strip, weather]
     expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4, 5])
