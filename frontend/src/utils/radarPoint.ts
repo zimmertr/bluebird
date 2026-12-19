@@ -26,7 +26,7 @@
  */
 import { heldPixel, type HeldTiles, type Rgba } from './heldTiles'
 import { inBounds, whenReady, type PointAnswer, type PointSection } from './pointReadout'
-import { ageAgo, escapeHtml, row } from './popup/popupChrome'
+import { ageAgo } from './popup/cardDates'
 import { RADAR_EXTENTS, RADAR_ROW_LABEL } from './radar'
 import { clamp } from './numbers'
 import { UNAVAILABLE } from './unavailableCell'
@@ -190,12 +190,12 @@ const NO_VALUE = UNAVAILABLE
 export function radarSection(dbz: number, offsetMin: number): PointSection {
   const rate = dbz >= WEAK_ECHO_DBZ ? formatRainRate(rainRateInPerHour(dbz), dbz >= HAIL_CAP_DBZ) : NO_VALUE
   return {
-    title: escapeHtml(radarTitle(dbz)),
+    title: radarTitle(dbz),
     titles: RADAR_TITLES,
-    source: escapeHtml(RADAR_SOURCE),
+    source: RADAR_SOURCE,
     kind: 'radar',
-    layer: escapeHtml(RADAR_ROW_LABEL),
-    rows: [row('Rate', escapeHtml(rate)), row('Reflectivity', formatReflectivity(dbz))],
+    layer: RADAR_ROW_LABEL,
+    rows: [{ label: 'Rate', value: rate }, { label: 'Reflectivity', value: formatReflectivity(dbz) }],
     when: radarUpdated(offsetMin),
   }
 }
@@ -212,7 +212,7 @@ export const RADAR_TITLES: readonly string[] = [
   ...INTENSITY.map((b) => `${b.word} precipitation`),
   WEAK_ECHO_TITLE,
   NO_ECHO_TITLE,
-].map(escapeHtml)
+]
 
 /**
  * The radar's section for a frame with no echo at the point: a card already
@@ -222,12 +222,12 @@ export const RADAR_TITLES: readonly string[] = [
  */
 export function noEchoSection(offsetMin: number): PointSection {
   return {
-    title: escapeHtml(NO_ECHO_TITLE),
+    title: NO_ECHO_TITLE,
     titles: RADAR_TITLES,
-    source: escapeHtml(RADAR_SOURCE),
+    source: RADAR_SOURCE,
     kind: 'radar',
-    layer: escapeHtml(RADAR_ROW_LABEL),
-    rows: [row('Rate', '0 in/h'), row('Reflectivity', NO_VALUE)],
+    layer: RADAR_ROW_LABEL,
+    rows: [{ label: 'Rate', value: '0 in/h' }, { label: 'Reflectivity', value: NO_VALUE }],
     when: radarUpdated(offsetMin),
   }
 }

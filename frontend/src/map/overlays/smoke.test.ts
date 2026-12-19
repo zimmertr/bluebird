@@ -4,14 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // whether it is still open, and fires `close` when removed, as MapLibre's
 // does. Hoisted, because `vi.mock` runs before the imports.
 const { opened, fetchSmoke } = vi.hoisted(() => ({
-  opened: [] as { html: string; options: unknown; removed: boolean }[],
+  opened: [] as { options: unknown; removed: boolean }[],
   fetchSmoke: vi.fn(),
 }))
 vi.mock('maplibre-gl', () => ({
   Popup: class {
     options: unknown
-    html = ''
-    state = { html: '', options: null as unknown, removed: false }
+    state = { options: null as unknown, removed: false }
     closers: (() => void)[] = []
     constructor(options: unknown) {
       this.options = options
@@ -27,8 +26,7 @@ vi.mock('maplibre-gl', () => ({
     setLngLat() {
       return this
     }
-    setHTML(html: string) {
-      this.html = html
+    setDOMContent() {
       return this
     }
     // `openCard` measures the card; a fake one has no size.
@@ -36,7 +34,6 @@ vi.mock('maplibre-gl', () => ({
       return undefined
     }
     addTo() {
-      this.state.html = this.html
       this.state.options = this.options
       opened.push(this.state)
       return this

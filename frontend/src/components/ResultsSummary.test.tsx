@@ -98,9 +98,10 @@ describe('ResultsSummary', () => {
       expect(open('Bluebird score')).toEqual(['true', 'true'])
       expect(open('Forecast')).toEqual(['false', 'false'])
       expect(container.textContent).toContain('NOAA GFS')
+      fold('Forecast')[1].focus()
       fireEvent.click(fold('Forecast')[1])
       expect(open('Forecast')).toEqual(['true', 'true'])
-      // The chevron pressed keeps the keyboard through the rewrite.
+      // The chevron pressed keeps the keyboard.
       expect(document.activeElement).toBe(fold('Forecast')[1])
       fireEvent.click(fold('Forecast')[0])
       expect(open('Forecast')).toEqual(['false', 'false'])

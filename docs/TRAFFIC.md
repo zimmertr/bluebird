@@ -443,8 +443,7 @@ The policy for the app:
 
 ```
 default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none';
-form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
-style-src-elem 'self'; style-src-attr 'unsafe-inline';
+form-action 'self'; script-src 'self'; style-src 'self';
 img-src 'self' data: blob: https://tiles.openfreemap.org https://mesonet.agron.iastate.edu
   https://mapservices.weather.noaa.gov https://tiles.mapterhorn.com https://basemap.nationalmap.gov
   https://tiles.maps.eox.at;
@@ -455,7 +454,7 @@ connect-src 'self' data: https://api.open-meteo.com https://air-quality-api.open
 worker-src 'self' blob:; child-src 'self' blob:
 ```
 
-Five points in it are measurements rather than habits.
+Four points in it are measurements rather than habits.
 
 - **`connect-src` is the browser's third-party surface, and nothing else.**
   The nine origins are the ones in the "Outbound" table marked **browser**:
@@ -475,32 +474,21 @@ Five points in it are measurements rather than habits.
   source by *fetching* its URL, and that overlay's raster is a canvas
   `data:` URL, so a strict `connect-src` blanks the layer. `blob:` in the
   worker directives is MapLibre's own worker, which it builds from a Blob.
-- **`'unsafe-inline'` in `style-src` covers inline style attributes, not a
-  `<style>` block.** Map popups are built as HTML strings and handed to
-  MapLibre's `setHTML`, because a string passed to `setHTML` is not a class
-  list Tailwind's scanner ever sees. Those inline attributes are exactly what
-  `style-src` blocks otherwise, and a strict value renders every popup
-  unstyled. `style-src-attr` would carry it alone, but an engine that does not
-  know that directive falls back to `style-src`, which would break the popups
-  on the older browsers a CSP protects most. The script side stays strict,
-  which is where the XSS boundary sits: the built pages carry no inline
-  `<script>` at all, checked on the build output.
-- **`style-src-elem` and `style-src-attr` narrow that on every engine that
-  knows them** (#621): style attributes stay allowed, and an inline `<style>`
-  element does not, while stylesheets still load from this origin. Nothing in
-  the app or its bundle writes a `<style>` element, which the browser suite
-  confirms: every test there fails on anything the served policy refused. The
-  difference is reach. MapLibre positions a popup with a CSS transform, which
-  makes the card the containing block for anything inside it, so an attribute
-  in popup markup stays inside the card, where an element would restyle the
-  whole page. `style-src` stays as it was, as the fallback for an engine that
-  does not know the split.
+- **`style-src` allows no inline style** (#1067). Not a `<style>` element, and
+  not a `style` attribute written as HTML, so a value from a link or a feed that
+  ever reached the page as markup could not restyle it. React and MapLibre set
+  a style through script, which this directive does not govern, and a copy made
+  with `cloneNode` keeps its styles, which is how a closing card fades: checked
+  in Chromium, Firefox and WebKit on 2026-12-18. The browser suite fails on
+  anything the served policy refused. The script side is as strict, and is where
+  the XSS boundary sits: the built pages carry no inline `<script>` at all,
+  checked on the build output.
 - **`/docs` is the one path with its own policy**, and it is narrower
   everywhere except two directives: no third-party origin reaches `img-src` or
   `connect-src`, the page starts no worker, Swagger UI's inline init
-  script is allowed by its SHA-256 hash, and the split style directives above
-  are not sent, since that page is a third-party bundle that writes no markup
-  from a link. The hash is taken from the rendered
+  script is allowed by its SHA-256 hash, and inline styles are
+  allowed, since that page is a third-party bundle that writes no markup from a
+  link. The hash is taken from the rendered
   page rather than pinned, so a FastAPI upgrade that rewrites that script
   cannot silently blank the page. A source checkout has no vendored assets and
   falls back to a CDN for them, and the policy follows that fallback rather

@@ -17,6 +17,9 @@ function start(initialProps: Props) {
   return { ...hook, focusResult, focusPoint, collapse, expand }
 }
 
+// The card opens once the effect that lowered the sheet has finished.
+const afterEffects = () => Promise.resolve()
+
 // A row's press opens its marker's popup; a phone lowers its sheet first
 // (#696; record 0143).
 describe('useRowFocus', () => {
@@ -28,36 +31,41 @@ describe('useRowFocus', () => {
     expect(collapse).not.toHaveBeenCalled()
   })
 
-  it('lowers a phone\'s sheet first and opens the popup once it is down', () => {
+  it('lowers a phone\'s sheet first and opens the popup once it is down', async () => {
     const { result, rerender, focusResult, collapse } = start({ isDesktop: false, resultsCollapsed: false })
     const row = resultRow()
     act(() => result.current.onFocusResult(row))
     expect(collapse).toHaveBeenCalled()
     expect(focusResult).not.toHaveBeenCalled()
     rerender({ isDesktop: false, resultsCollapsed: true })
+    await afterEffects()
     expect(focusResult).toHaveBeenCalledWith(row)
   })
 
   // A pending row's press opens its dot's card, which wants the same room.
-  it('lowers a phone\'s sheet before a pending row opens its dot\'s card', () => {
+  it('lowers a phone\'s sheet before a pending row opens its dot\'s card', async () => {
     const { result, rerender, focusPoint, collapse } = start({ isDesktop: false, resultsCollapsed: false })
     act(() => result.current.onFocusPending({ latitude: 1, longitude: 2 }))
     expect(collapse).toHaveBeenCalled()
     expect(focusPoint).not.toHaveBeenCalled()
     rerender({ isDesktop: false, resultsCollapsed: true })
+    await afterEffects()
     expect(focusPoint).toHaveBeenCalledWith({ latitude: 1, longitude: 2 })
   })
 
   // A tap on the map that opens a card, a marker's, a dot's, a label's or
   // the spot's, lowers a phone's sheet as a row's press does, so the card
   // has room (TJ, 2026-11-04), and opens it once the sheet is down.
-  it('lowers a phone\'s sheet before a tap on the map opens its card', () => {
+  it('lowers a phone\'s sheet before a tap on the map opens its card', async () => {
     const { result, rerender, collapse } = start({ isDesktop: false, resultsCollapsed: false })
     const open = vi.fn()
     act(() => result.current.lowerSheetFirst(open))
     expect(collapse).toHaveBeenCalledTimes(1)
     expect(open).not.toHaveBeenCalled()
     rerender({ isDesktop: false, resultsCollapsed: true })
+    // Not inside the effect, where React refuses to draw the card.
+    expect(open).not.toHaveBeenCalled()
+    await afterEffects()
     expect(open).toHaveBeenCalledTimes(1)
     // With the sheet already down, the next tap's card opens at once.
     const next = vi.fn()

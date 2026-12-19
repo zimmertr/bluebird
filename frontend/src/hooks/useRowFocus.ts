@@ -71,7 +71,10 @@ export function useRowFocus({ isDesktop, resultsCollapsed, collapse, expand, map
       const then = waiting.current
       if (then === null) return
       waiting.current = null
-      then()
+      // After this effect rather than in it: the card draws in a React root of
+      // its own and is measured as it is drawn, and React cannot draw one root
+      // while it runs another's effects (`map/cardRoot.ts`).
+      queueMicrotask(then)
       return
     }
     const then = raising.current

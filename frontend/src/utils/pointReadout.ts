@@ -26,6 +26,7 @@
  * abort of a stale answer and the failure posture are all there or in the
  * card already.
  */
+import type { DangerLevel } from './avalanche'
 import type { MapTarget } from './mapClick'
 
 /** Where a layer is asked about: the clicked coordinate, its longitude wrapped, and the map's zoom. */
@@ -35,17 +36,33 @@ export interface MapPoint {
   zoom: number
 }
 
-/**
- * Where a section's name links out, and what a screen reader hears for the
- * glyph. The url as given, not escaped: the chrome escapes it into the
- * attribute (`linkIcon` in `popup/popupChrome.ts`), as it does the band's.
- */
+/** Where a name links out, and what a screen reader hears for the glyph. */
 export interface SectionLink {
   href: string
   label: string
 }
 
-/** What one layer says at the clicked point. Every string is markup the reader has escaped. */
+/**
+ * A value still on its way, which a card draws as a bar where the number will
+ * stand (`PendingBar` in `components/MapCard.tsx`). `pendingCh` is the widest
+ * value the bar stands for, in characters, or null for a bar whose room
+ * something else keeps, a name in its widest name's cell.
+ */
+interface PendingText {
+  pendingCh: number | null
+}
+
+/** What a card says somewhere: the words, or the room they will take. */
+export type CardText = string | PendingText
+
+/** One `key: value` line of a section, its value a link where it has somewhere to go. */
+export interface SectionRow {
+  label: string
+  value: CardText
+  href?: string | null
+}
+
+/** What one layer says at the clicked point, as plain text and numbers: the card draws it (`components/MapCard.tsx`). */
 export interface PointSection {
   /**
    * The target it is a reading of: the key its fold is kept under across
@@ -60,7 +77,7 @@ export interface PointSection {
    */
   layer: string
   /** What is there, as a name: `Moderate precipitation`, `Deep snow`, a fire's name. */
-  title: string
+  title: CardText
   /**
    * Every name this section can take, for one a card shows changing while it
    * is open: the card stays as wide as the widest of them, so it does not
@@ -79,8 +96,8 @@ export interface PointSection {
    * away, so they are not.
    */
   warning?: boolean
-  /** A mark of the section's own before the layer's word, in place of a warning's ⚠️: the avalanche danger's badge. */
-  mark?: string
+  /** The avalanche danger level whose badge stands before the layer's word, in place of a warning's ⚠️. */
+  danger?: DangerLevel
   /**
    * Whether it stands open on a card even once an analysis exists, where
    * every other layer folds: a danger to life, which matters more than the
@@ -90,13 +107,15 @@ export interface PointSection {
   opens?: boolean
   /** Where it comes from: `NEXRAD radar`. */
   source: string
-  /** The values, each a `row`. */
-  rows: readonly string[]
+  /** The source's own page, where the card links to it. */
+  sourceHref?: string
+  /** The values, a line each; a bare string is a line with no key, a failure's. */
+  rows: readonly (SectionRow | string)[]
   /**
-   * When the source measured, as markup, which the section's fine print says
-   * beside the source; none for a section that holds a failure instead.
+   * When the source measured, which the section's fine print says beside the
+   * source; none for a section that holds a failure instead.
    */
-  when?: string
+  when?: CardText
 }
 
 /** A layer's reading: the section as it stands at the click, and the finished one where part of it is still coming. */

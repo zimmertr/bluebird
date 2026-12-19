@@ -1,5 +1,5 @@
 import { SLOPE_BANDS, bandOf, compassPoint, type GroundReading } from '../slopeAngle'
-import { colorSwatch, factValue, pendingValue } from './popupChrome'
+import type { CardFact } from '../destinationCard'
 
 /**
  * What a card knows of the ground under its point (#832): still reading, read,
@@ -27,13 +27,16 @@ export const SLOPE_FACT_CH = 8
  * no direction (TJ, 2026-10-31). Bars while the tile is read, and nothing
  * where there is nothing to say.
  */
-export function slopeFact(ground: GroundState | undefined): string {
-  if (!ground || ground.kind === 'none') return ''
-  if (ground.kind === 'pending') return pendingValue(SLOPE_FACT_CH)
+export function slopeFact(ground: GroundState | undefined): CardFact | null {
+  if (!ground || ground.kind === 'none') return null
+  if (ground.kind === 'pending') return { kind: 'pending', ch: SLOPE_FACT_CH }
   const { degrees, aspect } = ground.reading
   const angle = Math.floor(degrees)
   const band = bandOf(angle)
-  return `${band < 0 ? '' : colorSwatch(SLOPE_BANDS[band].color)}${factValue(`${angle}°`)}${
-    aspect === null ? '' : ` ${compassPoint(aspect)}`
-  }`
+  return {
+    kind: 'slope',
+    swatch: band < 0 ? null : SLOPE_BANDS[band].color,
+    angle: `${angle}°`,
+    toward: aspect === null ? null : compassPoint(aspect),
+  }
 }

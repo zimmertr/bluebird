@@ -1,4 +1,4 @@
-import { type MouseEvent, memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { AvalancheRatings } from '../hooks/useAvalancheRatings'
 import type { ClosureProximity } from '../hooks/useClosureProximity'
@@ -6,10 +6,9 @@ import type { FireProximity } from '../hooks/useFireProximity'
 import { type Before, beforeSlide, slideSection } from '../map/sectionSlide'
 import type { RankedOver } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { DISABLED, ICON_DISMISS, ICON_FRAMED, SUMMARY } from '../styles'
+import { CARD_TEXT, DISABLED, ICON_DISMISS, ICON_FRAMED, SUMMARY } from '../styles'
 import { SCORE_SCALE, cellStyle, colorOnScale, scaleFor, scoreBadgeInk } from '../utils/colors'
-import { pickSectionsHtml } from '../utils/destinationCard'
-import { CARD_FOLD_ATTR } from '../utils/popup/popupChrome'
+import { type CardModelSection, pickSections } from '../utils/destinationCard'
 import { rowKeys } from '../utils/results/resultsCells'
 import { geoKey } from '../utils/points'
 import { leavingPage, slidePage } from '../utils/results/pageSlide'
@@ -17,6 +16,7 @@ import { PICK_COUNT, summarize } from '../utils/results/resultsSummary'
 import type { ColDef } from '../utils/tableColumns'
 import { dangerSections } from '../utils/results/pickDangers'
 import { stripDays, tableStrip } from '../utils/score/scoreStrip'
+import { MapCardSection } from './MapCard'
 import ScoreStrip from './ScoreStrip'
 import { IconClose, IconFold } from './icons'
 
@@ -47,8 +47,8 @@ interface ResultsSummaryProps {
 /** The key the place's marker is known by (`useHoverLink`, record 0434). */
 const placeKey = (row: DestinationResult) => geoKey(row.latitude, row.longitude)
 
-/** A card's sections, top to bottom. */
-const SECTIONS = ['dangers', 'score', 'forecast'] as const
+/** The row a section stands in, which its neighbours' share: the dangers' is one, however many a card has. */
+const ROWS = ['layer', 'score', 'forecast'] as const satisfies readonly CardModelSection['kind'][]
 
 /** Nothing folded by hand, hoisted so the first render's is one value. */
 const NO_FOLDS: ReadonlyMap<string, boolean> = new Map()
@@ -115,25 +115,17 @@ function ResultsSummary({
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(NO_FOLDS)
   const listRef = useRef<HTMLOListElement>(null)
   const cards = () => [...(listRef.current?.querySelectorAll<HTMLElement>('[data-card-sections]') ?? [])]
-  const pressed = useRef<{ key: string; card: number; from: Before[] } | null>(null)
-  // One listener for every card, whose markup is rewritten by each fold.
-  function handleFold(e: MouseEvent<HTMLOListElement>) {
-    const button = e.target instanceof Element ? e.target.closest(`[${CARD_FOLD_ATTR}]`) : null
-    const key = button?.getAttribute(CARD_FOLD_ATTR)
-    if (!button || !key) return
-    const all = cards()
-    pressed.current = { key, card: all.findIndex((c) => c.contains(button)), from: all.map((c) => beforeSlide(c, key, null)) }
-    setFolds(new Map(folds).set(key, button.getAttribute('aria-expanded') !== 'true'))
+  const pressed = useRef<{ key: string; from: Before[] } | null>(null)
+  function fold(key: string, open: boolean) {
+    pressed.current = { key, from: cards().map((c) => beforeSlide(c, key, null)) }
+    setFolds(new Map(folds).set(key, open))
   }
-  // The cards' new markup slides from where the old one stood, and the chevron
-  // pressed keeps the keyboard, as on a marker's card.
+  // Each card slides from where it stood, as a marker's does.
   useLayoutEffect(() => {
     const press = pressed.current
     pressed.current = null
     if (!press) return
-    const all = cards()
-    all.forEach((card, i) => press.from[i] && slideSection(card, press.key, press.from[i], null, false))
-    all[press.card]?.querySelector<HTMLElement>(`[${CARD_FOLD_ATTR}="${press.key}"]`)?.focus({ preventScroll: true })
+    cards().forEach((card, i) => press.from[i] && slideSection(card, press.key, press.from[i], null, false))
   }, [folds])
   const rootRef = useRef<HTMLDivElement>(null)
   const previousRef = useRef<HTMLButtonElement>(null)
@@ -169,10 +161,10 @@ function ResultsSummary({
     const all = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-remove-pick]') ?? [])]
     takeOrphanedFocus(all[Math.min(i, all.length - 1)] ?? null)
   }, [results])
-  const markup = useMemo(
+  const sections = useMemo(
     () =>
       (summary?.picks ?? []).map(({ row }) =>
-        pickSectionsHtml(row, {
+        pickSections(row, {
           sections: dangerSections(placeKey(row), { fireWarnings, closureWarnings, avalancheRatings }, nowMs),
           folds,
           columns,
@@ -227,7 +219,7 @@ function ResultsSummary({
           </button>
         )}
         <div className={SUMMARY.frame}>
-          <ol ref={listRef} start={start + 1} onClick={handleFold} className={`${SUMMARY.picks} ${paged ? SUMMARY.picksPaged : ''}`}>
+          <ol ref={listRef} start={start + 1} className={`${SUMMARY.picks} ${paged ? SUMMARY.picksPaged : ''}`}>
             {picks.map(({ row, value, when, weather }, i) => (
               <li key={keys[i]} data-key={placeKey(row)} data-card-sections="" className={SUMMARY.pick}>
                 <div className={SUMMARY.head}>
@@ -255,14 +247,20 @@ function ResultsSummary({
                 </div>
                 {over === 'window' && <ScoreStrip wide days={tableStrip(stripDays(row, times))} />}
                 {weather !== '' && <p className={SUMMARY.weather}>{weather}</p>}
-                {/* The marker card's own markup, in which every outside word is
-                    escaped where it enters (`escapeHtml`), as for `setHTML`. */}
-                {SECTIONS.map(
-                  (part) =>
-                    markup[i][part] !== '' && (
-                      <div key={part} className={SUMMARY.section[part]} dangerouslySetInnerHTML={{ __html: markup[i][part] }} />
-                    ),
-                )}
+                {ROWS.map((kind) => {
+                  const held = sections[i].filter((section) => section.kind === kind)
+                  return (
+                    held.length > 0 && (
+                      <div key={kind} className={`${CARD_TEXT.card} ${CARD_TEXT.body} ${SUMMARY.section[kind]}`}>
+                        {held.map((section) => (
+                          <div key={section.key}>
+                            <MapCardSection section={section} onFold={(key) => fold(key, !section.open)} />
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  )
+                })}
               </li>
             ))}
           </ol>

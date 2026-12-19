@@ -1,6 +1,7 @@
 import type { Popup } from 'maplibre-gl'
 import { MENU_MS } from '../styles'
 import { prefersReducedMotion } from '../utils/motion'
+import { SECTION_BODY_ATTR } from '../utils/popup/popupChrome'
 
 /**
  * A card on the map comes and goes the way every menu does (record 0415):
@@ -51,6 +52,10 @@ export function leaveOnRemove(popup: Popup) {
     const el = popup.getElement()
     if (moves(el) && el.isConnected) {
       const ghost = el.cloneNode(true) as HTMLElement
+      // A folded section's body stands at no height, there for the width it
+      // asks, which the card holds by now (`holdCard`). The copy leaves it
+      // out, since laying out fifty hidden forecasts was most of a close.
+      for (const folded of ghost.querySelectorAll(`[${SECTION_BODY_ATTR}][aria-hidden="true"]`)) folded.replaceChildren()
       ghost.inert = true
       ghost.setAttribute('aria-hidden', 'true')
       ghost.setAttribute(LEAVING_ATTR, '')
@@ -67,6 +72,18 @@ export function leaveOnRemove(popup: Popup) {
     }
     return remove()
   }
+}
+
+/**
+ * `then` once a card that has closed has finished fading, or at once where
+ * nothing fades: for what only tidies up after the card, so that closing many
+ * holds up neither the press that closed them nor the fade. Counted from the
+ * next frame, which is when the fade starts: on a slow phone, closing fifty
+ * cards runs past the fade's own length before a frame is drawn.
+ */
+export function afterLeaving(card: Element, then: () => void): void {
+  if (moves(card)) requestAnimationFrame(() => setTimeout(then, MENU_MS))
+  else queueMicrotask(then)
 }
 
 /** Takes a card off at once, with no fade: a card being built again on its other side is not closing. */

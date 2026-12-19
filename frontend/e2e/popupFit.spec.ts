@@ -45,7 +45,7 @@ async function openMarkerCard(page: Page) {
 
 // The ground under the marker lands after the card opens and redraws it
 // (#832), which would undo the widening below: wait until no bar stands in
-// the card for it (`pendingValue` in popupChrome.ts, whatever width it keeps).
+// the card for it (`PendingBar` in MapCardText.tsx, whatever width it keeps).
 async function groundLanded(page: Page) {
   await expect(page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-pending]')).toHaveCount(0)
 }
@@ -132,7 +132,7 @@ test.describe('on a desktop', () => {
     // section carries, so no grid cell is marked. A metric ranking marks its
     // one number semibold, the widest a cell gets, so the test marks the
     // total the way that ranking would before widening.
-    const cells = page.locator('[data-popup-body] td span[style*="font-weight:600"]')
+    const cells = page.locator('[data-popup-body] td span.font-semibold')
     await expect(cells).toHaveCount(0)
     await page.evaluate(() => {
       // The first row with a total: a metric with none leaves that cell empty.
@@ -140,8 +140,8 @@ test.describe('on a desktop', () => {
         .filter((tr) => tr.querySelector('th[scope="row"]') && tr.querySelectorAll('td').length === 4)
         .map((tr) => tr.querySelectorAll('td')[3].querySelector('span'))
         .find((s) => s !== null)
-      // Spelled as the card spells it, which the locator above reads.
-      if (span) span.setAttribute('style', `${span.getAttribute('style') ?? ''};font-weight:600`)
+      // Marked as the card marks it, which the locator above reads.
+      span?.classList.add('font-semibold')
     })
     await expect(cells).toHaveCount(1)
     await widenToMac(page, '123.456')
@@ -154,7 +154,7 @@ test.describe('on a 360px phone', () => {
 
   test('the widest grid fits the card on compact insets, with a two-digit total', async ({ page }) => {
     await openMarkerCard(page)
-    await expect(page.locator('[data-popup-body] th[scope="row"]').first()).toHaveAttribute('style', /padding:1px 6px 1px 0/)
+    await expect(page.locator('[data-popup-body] th[scope="row"]').first()).toHaveCSS('padding', '1px 6px 1px 0px')
     await widenToMac(page, '12.345')
     await expectFits(page)
   })

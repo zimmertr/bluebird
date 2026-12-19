@@ -26,30 +26,6 @@ export const ACCESSIBILITY = [
     require: [{ selector: tag('svg'), min: 10, message: 'icons.tsx draws the glyphs.' }],
   },
   {
-    // The one glyph drawn as markup for a map popup rather than as an element.
-    // Its opening tag is built from several template chunks joined by `+`, so
-    // the whole expression is what must carry the attribute.
-    name: 'markup-glyph-hidden',
-    files: ['src/iconPaths.ts'],
-    ban: [
-      {
-        selector: [
-          'BinaryExpression[operator="+"]:not(BinaryExpression[operator="+"] > BinaryExpression)',
-          'TemplateLiteral:not(BinaryExpression[operator="+"] > TemplateLiteral)',
-        ]
-          .map(
-            (unit) =>
-              `${unit}:has(TemplateElement[value.raw=/<svg/]):not(:has(TemplateElement[value.raw=/aria-hidden="true"/]))`,
-          )
-          .join(', '),
-        message: 'Hide the popup glyph from assistive technology with aria-hidden="true".',
-      },
-    ],
-    require: [
-      { selector: 'TemplateElement[value.raw=/<svg/]', message: 'iconPaths.ts draws the popup glyph.' },
-    ],
-  },
-  {
     // WCAG 2.4.4: a link's purpose has to be clear from the link itself, and
     // two of the table's links fail that on their text alone. The label is the
     // whole answer, and it also warns about the new tab.

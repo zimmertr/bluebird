@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { IconChevron } from './icons'
+import { CardSection } from './Card'
 import { useScrollShadows } from '../hooks/useScrollShadows'
 import { useSlide } from '../hooks/useSlide'
 import { CARD_SECTION, CONTROLS_SHEET, MENU_MS } from '../styles'
@@ -132,52 +132,38 @@ export default function PanelSection({
   }
   return (
     <section data-tour={anchor} aria-labelledby={headingId} ref={sectionRef}>
-      <h2 id={headingId} className={CARD_SECTION.bleed}>
-        <button
-          type="button"
-          aria-expanded={fold.open}
-          aria-controls={bodyId}
-          onClick={() => {
-            press()
-            fold.onToggle()
-          }}
-          className={CARD_SECTION.head}
-        >
-          {/* Folded, the name ends in a colon before what the section is set
-              to, as a marker card's section reads (record 0411). */}
-          <span className={CARD_SECTION.name}>
-            {heading}
-            {!fold.open && ':'}
-          </span>
-          {/* The space is the button's name's: a flex row draws none, and
-              without it a screen reader runs the two together. */}
-          {!fold.open && ' '}
-          {!fold.open &&
-            (typeof summary === 'string' ? (
-              <span className={CARD_SECTION.summary}>{summary}</span>
-            ) : (
-              <SummaryNames names={summary} />
-            ))}
-          <span className={CARD_SECTION.mark}>
-            <IconChevron up={fold.open} />
-          </span>
-        </button>
-      </h2>
-      <div
-        id={bodyId}
-        ref={frameRef}
-        className={[
-          CARD_SECTION.frame,
-          fold.open ? CARD_SECTION.open : CARD_SECTION.shut,
-          sliding ? CARD_SECTION.slide : fold.open ? '' : CARD_SECTION.unseen,
-        ]
-          .filter(Boolean)
-          .join(' ')}
+      <CardSection
+        name={heading}
+        // Folded, the name ends in a colon before what the section is set to,
+        // as a map card's section reads (record 0411).
+        value={
+          fold.open ? null : typeof summary === 'string' ? (
+            <span className={CARD_SECTION.summary}>{summary}</span>
+          ) : (
+            <SummaryNames names={summary} />
+          )
+        }
+        open={fold.open}
+        onToggle={() => {
+          press()
+          fold.onToggle()
+        }}
+        headingId={headingId}
+        bodyId={bodyId}
+        frame={{
+          ref: frameRef,
+          className: [
+            CARD_SECTION.frame,
+            fold.open ? CARD_SECTION.open : CARD_SECTION.shut,
+            sliding ? CARD_SECTION.slide : fold.open ? '' : CARD_SECTION.unseen,
+          ]
+            .filter(Boolean)
+            .join(' '),
+          clip: !fold.open || sliding ? CARD_SECTION.clip : undefined,
+        }}
       >
-        <div className={!fold.open || sliding ? CARD_SECTION.clip : undefined}>
-          <div className={CARD_SECTION.body}>{children}</div>
-        </div>
-      </div>
+        {children}
+      </CardSection>
     </section>
   )
 }

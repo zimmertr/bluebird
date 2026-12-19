@@ -24,9 +24,9 @@ import {
   readRadarAt,
 } from './radarPoint'
 import { heldTiles } from './heldTiles'
-import type { PointReading } from './pointReadout'
+import type { CardText, PointReading } from './pointReadout'
 import { storeHolding } from '../testSupport/heldTiles'
-import { markupText } from '../testSupport/markupText'
+import { rowText } from '../testSupport/shownText'
 
 // A moderate echo's colour, index 130 of the palette: 32.5 dBZ.
 const MODERATE = [9, 111, 12, 255] as const
@@ -117,7 +117,7 @@ describe('radarSection', () => {
     const section = radarSection(38.5, 0)
     expect(section.title).toBe('Moderate precipitation')
     expect(section.source).toBe(RADAR_SOURCE)
-    expect(section.rows.map(markupText)).toEqual(['Rate: ~0.37 in/h', 'Reflectivity: 38.5 dBZ'])
+    expect(section.rows.map(rowText)).toEqual(['Rate: ~0.37 in/h', 'Reflectivity: 38.5 dBZ'])
     expect(section.when).toBe('now')
     // Rain is weather rather than a reason to stay away: the plain band, and
     // folded on a ranked card (#832).
@@ -126,7 +126,7 @@ describe('radarSection', () => {
 
   // Inclusive: an echo at the cap reads the cap's rate, so it is a floor too.
   it('marks the rate a floor from the hail cap up, and an estimate under it', () => {
-    const rate = (dbz: number) => markupText(radarSection(dbz, 0).rows[0])
+    const rate = (dbz: number) => rowText(radarSection(dbz, 0).rows[0])
     expect(rate(52.5)).toBe('Rate: ~2.7 in/h')
     expect(rate(HAIL_CAP_DBZ)).toBe('Rate: ≥2.9 in/h')
     expect(rate(59)).toBe('Rate: ≥2.9 in/h')
@@ -136,7 +136,7 @@ describe('radarSection', () => {
   // rate to give, and says so in a row of its own so the card keeps its
   // height through playback (TJ, 2026-10-16, #748).
   it('gives a weak echo no rain rate, keeping the row', () => {
-    expect(radarSection(5, 20).rows.map(markupText)).toEqual(['Rate: N/A', 'Reflectivity: 5.0 dBZ'])
+    expect(radarSection(5, 20).rows.map(rowText)).toEqual(['Rate: N/A', 'Reflectivity: 5.0 dBZ'])
     expect(radarSection(5, 20).when).toBe('20 min ago')
   })
 
@@ -146,7 +146,7 @@ describe('radarSection', () => {
     const section = noEchoSection(30)
     expect(section.title).toBe(NO_ECHO_TITLE)
     expect(section.source).toBe(RADAR_SOURCE)
-    expect(section.rows.map(markupText)).toEqual(['Rate: 0 in/h', 'Reflectivity: N/A'])
+    expect(section.rows.map(rowText)).toEqual(['Rate: 0 in/h', 'Reflectivity: N/A'])
     expect(section.when).toBe('30 min ago')
     expect(section.rows).toHaveLength(radarSection(38.5, 0).rows.length)
   })
@@ -155,7 +155,7 @@ describe('radarSection', () => {
   // list has to hold every name the radar can give, at every reflectivity
   // the palette paints.
   it('lists every name a radar section can take, on every section', () => {
-    const named = new Set<string>([NO_ECHO_TITLE])
+    const named = new Set<CardText>([NO_ECHO_TITLE])
     for (let dbz = N0Q_FLOOR_DBZ; dbz <= N0Q_CEILING_DBZ; dbz += 0.5) named.add(radarSection(dbz, 0).title)
     expect([...named].sort()).toEqual([...RADAR_TITLES].sort())
     expect(radarSection(38.5, 0).titles).toBe(RADAR_TITLES)

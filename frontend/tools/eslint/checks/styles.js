@@ -282,10 +282,12 @@ export const STYLES = [
     // An icon button is one of two roles, framed or dismiss (PR 1048, task 9;
     // record 0369), where the × alone had been drawn in eleven looks. A button
     // around a close, plus or chevron glyph names one of them in its class
-    // list. The table row's ×, shown on hover only, is the named exception.
+    // list. The table row's ×, shown on hover only, is one named exception, and
+    // a map card's fold the other: its button is the whole heading row, and
+    // `CARD_SECTION.press` draws the framed mark at the row's end.
     name: 'icon-button-role',
     files: [...SOURCES, 'src/tour/*.tsx'],
-    ignores: [...TESTS, 'src/components/ResultsTableRow.tsx'],
+    ignores: [...TESTS, 'src/components/ResultsTableRow.tsx', 'src/components/Card.tsx'],
     ban: [
       {
         selector:
@@ -453,13 +455,14 @@ export const STYLES = [
     // chip that raises the Controls sheet is a MenuButton chip too. The one
     // exception is the count half of the Analyze split (record 0377): half of
     // one control under one outline rather than a shape of its own, wearing
-    // the trigger's states inside the split's clip. A section's heading in a desk's controls card (record
-    // 0305) is no trigger at all: it opens its own section in place, where a
-    // trigger opens a card or a sheet over the page, and `aria-expanded` is
-    // how a disclosure says which state it is in.
+    // the trigger's states inside the split's clip. A section's heading in a
+    // card, the controls' or a map card's (`CardSection`), is no trigger at
+    // all: it opens its own section in place, where a trigger opens a card or
+    // a sheet over the page, and `aria-expanded` is how a disclosure says
+    // which state it is in.
     name: 'style-menu-trigger',
     files: SOURCES,
-    ignores: [...TESTS, 'src/components/Menu.tsx', 'src/components/BrowseList.tsx', MESSAGES.split, 'src/components/PanelSection.tsx'],
+    ignores: [...TESTS, 'src/components/Menu.tsx', 'src/components/BrowseList.tsx', MESSAGES.split, 'src/components/Card.tsx'],
     probe: 'src/components/ResultsBar.tsx',
     ban: [
       {
@@ -1040,44 +1043,27 @@ export const STYLES = [
     ],
   },
   {
-    // A map popup is markup for setHTML, and the one glyph it draws comes from
-    // iconPaths.ts rather than being typed out again.
-    name: 'style-popup-glyph',
-    files: ['src/utils/popup/popupChrome.ts'],
-    ban: [{ selector: text('<svg[\\s>]'), message: 'Draw the popup glyph from iconPaths.ts.' }],
-    require: [
+    // One component draws the controls card and every card on the map (#1067):
+    // `Card` in components/Card.tsx owns the order of the parts and the roles
+    // they wear, and the two that have a card hand it what stands in them.
+    // Built twice, once in React and once as text, the two drifted apart until
+    // record 0416 gave them one set of roles; a part that reaches for a role
+    // of its own is how a second layout starts again.
+    name: 'style-one-card',
+    files: SHIPPED,
+    ignores: [...TESTS, 'src/styles.ts', 'src/components/Card.tsx'],
+    probe: 'src/components/MapCard.tsx',
+    ban: [
       {
-        selector: 'CallExpression[callee.name="externalLinkMarkup"][arguments.length=0]',
-        message: 'The popup draws its link-out arrow with externalLinkMarkup().',
+        selector: `${role('CARD')}[property.name=/^(head|headAlone|foot)$/], ${role('CARD_SECTION')}[property.name=/^(head|press|held|mark|row)$/]`,
+        message: 'Hand the head, the foot or the section to Card in components/Card.tsx, which draws it for every card.',
       },
     ],
   },
   {
-    // Every popup that describes a thing is one card (#738): the header band
-    // with the title and facts line, then the notices, the body and the
-    // action, all drawn by popupCard in popupChrome.ts. The fire, closure and
-    // smoke popups kept a ruled shell of their own for a release after the
-    // destination card moved on, because nothing said a popup had to be the
-    // card. A builder (`*PopupHtml`) that never calls popupCard is a card of
-    // its own, and a <strong>, <br> or <hr> outside the chrome is a title, a
-    // line break or a rule written by hand.
-    name: 'style-popup-card',
-    files: SHIPPED,
-    ignores: [...TESTS, 'src/utils/popup/popupChrome.ts'],
-    probe: 'src/utils/wildfires.ts',
-    ban: [
-      {
-        selector: [
-          'FunctionDeclaration[id.name=/PopupHtml$/]:not(:has(CallExpression[callee.name="popupCard"]))',
-          'VariableDeclarator[id.name=/PopupHtml$/]:not(:has(CallExpression[callee.name="popupCard"]))',
-        ].join(', '),
-        message: 'Build a popup with popupCard from popupChrome.ts, which every card shares.',
-      },
-      {
-        selector: text('<(strong|br|hr)[\\s/>]'),
-        message: 'A title, a line and a rule are the card\'s: compose factsLine, bodyLines and popupCard.',
-      },
-    ],
+    name: 'style-one-card-worn',
+    files: ['src/components/ControlPanel.tsx', 'src/components/MapCard.tsx'],
+    require: [{ selector: 'JSXOpeningElement[name.name="Card"]', count: 1, message: 'Draw the card with Card from components/Card.tsx.' }],
   },
   {
     // The rank cell trades its number for the remove cross by visibility, in
@@ -1105,9 +1091,9 @@ export const STYLES = [
     ],
   },
   {
-    // The design system stops at the Tailwind class, and four channels put
-    // pixels on the screen without one: MapLibre paint, canvas drawing, popup
-    // HTML and Recharts props. The hue ban in eslint.config.js cannot see a
+    // The design system stops at the Tailwind class, and three channels put
+    // pixels on the screen without one: MapLibre paint, canvas drawing and
+    // Recharts props. The hue ban in eslint.config.js cannot see a
     // hex literal, which is how `#3b82f6` (blue-500, which would fail that ban
     // as `bg-blue-500`) sat in the map's paint for a year (#365). A colour is
     // written in one of the owners above and composed everywhere else.
@@ -1160,22 +1146,6 @@ export const STYLES = [
       {
         selector: text(String.raw`(^|[\s:])(group-|peer-)?hover:(?:[\w-]+:)*(border|outline|ring)-`),
         message: 'Light the label or glyph in the accent under the pointer, never the edge (record 0251).',
-      },
-    ],
-  },
-  {
-    // Popup markup is handed to MapLibre's setHTML, so its type ramp cannot be
-    // a TEXT role. popupChrome.ts owns the three sizes, the button and the
-    // rule; a `font-size:` spelled anywhere else is how the popups came to
-    // carry one size in five files.
-    name: 'value-inline-style',
-    files: SHIPPED,
-    ignores: [...TESTS, 'src/utils/popup/popupChrome.ts'],
-    probe: 'src/utils/destinationCard.ts',
-    ban: [
-      {
-        selector: text(String.raw`\b(font-size|padding|border-radius|background)\s*:`),
-        message: 'Compose popup type, padding, radius and background from popupChrome.ts, never inline.',
       },
     ],
   },

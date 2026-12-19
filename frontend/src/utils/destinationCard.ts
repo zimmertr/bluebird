@@ -38,11 +38,9 @@
  * in a closed area under rain is one card of four sections.
  */
 import type { DestinationResult, SortBy } from '../types'
-import { NOUN, SCORE_NOUN } from '../metrics'
-import { SCORE_LOSS_COLOR, SCORE_SCALE, colorOnScale, scoreBadgeInk } from './colors'
-import { BEST_WINDOW, bestWindowLabel } from './score/bestWindow'
-import { SUMMARY } from '../styles'
-import { stripDays } from './score/scoreStrip'
+import { NOUN } from '../metrics'
+import { bestWindowLabel } from './score/bestWindow'
+import { type StripBar, stripDays } from './score/scoreStrip'
 import { SCORE_PARTS } from './score/windowScore'
 import { type BasemapPoi, FEET_PER_METER, placeToPoi, poiToPlace } from './basemapPoi'
 import { caltopoUrl } from './caltopoUrl'
@@ -51,32 +49,11 @@ import { destinationLinkLabel, destinationUrl } from './destinationUrl'
 import { type Place, placeType } from './geocode'
 import type { ModelRow } from './model/modelCompare'
 import { roundTo } from './numbers'
-import type { PointSection } from './pointReadout'
+import type { PointSection, SectionLink } from './pointReadout'
 import { coordinateLabel } from './points'
 import { type GroundState, SLOPE_FACT_CH, slopeFact } from './popup/groundFact'
-import {
-  bodyLines,
-  cardButton,
-  cardSection,
-  cardSections,
-  escapeHtml,
-  factValue,
-  factsLine,
-  factsRow,
-  metaBand,
-  metricGrid,
-  pendingValue,
-  popupCard,
-  hourStrip,
-  scoreBadge,
-  scoreHead,
-  scoreBreakdown,
-  updatedAt,
-  updatedLine,
-  warningLine,
-  widestName,
-} from './popup/popupChrome'
-import { elevationFact, popupGrid, popupGroups, popupIdentity } from './popup/popupRows'
+import { updatedAt } from './popup/cardDates'
+import { type PopupGrid, elevationFact, popupGrid, popupGroups, popupIdentity } from './popup/popupRows'
 import { pendingLinkRow } from './results/resultsCells'
 import { type ColDef, TYPE_COL } from './tableColumns'
 import type { UsStates } from './usStates'
@@ -99,13 +76,67 @@ export const CARD_ACTION_ATTR = 'data-card-action'
 export type CardAction = 'add' | 'remove'
 
 /**
- * What the card's button says, beside the × in its title row (TJ,
- * 2026-11-04): a word, since beside a card's name the object is the place
- * the card is about. The button's name for a screen reader is the whole
- * phrase (`CARD_ACTION_LABEL`), which hears the button apart from the title.
+ * One of the facts under a card's name: the type's word, a measurement in
+ * tabular figures, the ground's slope behind its band's swatch, or the room a
+ * value on its way will take.
  */
-const CARD_ACTION_WORD: Record<CardAction, string> = { add: 'Add', remove: 'Remove' }
-const CARD_ACTION_LABEL: Record<CardAction, string> = { add: 'Add to analysis', remove: 'Remove from analysis' }
+export type CardFact =
+  | { kind: 'word'; text: string }
+  | { kind: 'number'; text: string }
+  | { kind: 'slope'; swatch: string | null; angle: string; toward: string | null }
+  | { kind: 'pending'; ch: number }
+
+/** One section of a card, as what it says; `components/MapCard.tsx` draws it. */
+export type CardModelSection =
+  | { kind: 'layer'; key: string; open: boolean; section: PointSection }
+  | {
+      kind: 'score'
+      key: string
+      open: boolean
+      score: number
+      /** The best window's day and hours, or null where the score has no stretch to name. */
+      when: string | null
+      days: readonly (readonly StripBar[])[]
+      losses: readonly { label: string; points: number }[]
+    }
+  | {
+      kind: 'forecast'
+      key: string
+      open: boolean
+      /** The model the numbers came from, or null where none is named. */
+      model: string | null
+      grid: PopupGrid
+      compact: boolean
+      widths: Readonly<Record<string, number>>
+    }
+
+/**
+ * Everything a card says, as plain data: the one thing that decides what is
+ * on it, so a node test reads it with no page, two of them compare as text
+ * (`map/destinationCards.ts` draws a card again only where it changed), and
+ * the component only draws.
+ */
+export interface CardModel {
+  title: string
+  link: SectionLink
+  /** A comparison row's model, on a line of its own over the coordinates. */
+  model: string | null
+  latitude: number
+  longitude: number
+  /** Where the coordinates open: CalTopo, centred on the point (#712). */
+  coordsHref: string
+  facts: readonly CardFact[]
+  action: CardAction | null
+  sections: readonly CardModelSection[]
+  /** When the report was analyzed, the card's foot, or null for none. */
+  analyzed: string | null
+}
+
+type CardHeader = Pick<CardModel, 'title' | 'link' | 'model' | 'latitude' | 'longitude' | 'coordsHref' | 'facts'>
+
+const factsOf = (facts: readonly (CardFact | null)[]): CardFact[] => facts.filter((f): f is CardFact => f !== null)
+const word = (text: string | null): CardFact | null => (text ? { kind: 'word', text } : null)
+const measured = (text: string | null): CardFact | null => (text ? { kind: 'number', text } : null)
 
 /** What the map knows when it draws a card, every part optional. */
 export interface CardView {
@@ -147,13 +178,6 @@ export interface CardView {
   compact?: boolean
   /** Each grid column's width a reader dragged (TJ 2026-10-30). */
   widths?: Readonly<Record<string, number>>
-  /**
-   * Set for a card in the results' Summary (#956), which says the score, the
-   * best window, the hours and the weather over its sections: the score's
-   * section is the bar and what each factor cost, with no info button, and the
-   * grid takes no drag.
-   */
-  pick?: boolean
 }
 
 // Five decimals, about a metre, the precision a spot's title shows. A spot is
@@ -243,11 +267,17 @@ function spotNamed(name: string, lat: number, lon: number): boolean {
  * while no forecast section names the model under it, so a card never says
  * the model twice.
  */
-function placeHeader(s: Exclude<CardSubject, { kind: 'spot' }>, view: CardView, modelOnBand = true) {
+function placeHeader(s: Exclude<CardSubject, { kind: 'spot' }>, view: CardView, modelOnBand = true): CardHeader {
   const states = view.usStates ?? null
   const ground = slopeFact(view.ground)
-  const facts = (type: string | null, elevationFt: number | null | undefined, lat: number, lon: number) =>
-    factsRow(type, elevationFt != null ? elevationFact(elevationFt) : null, lat, lon, caltopoUrl(lat, lon, view.mapZoom), ground)
+  const at = (latitude: number, longitude: number) => ({
+    model: null,
+    latitude,
+    longitude,
+    coordsHref: caltopoUrl(latitude, longitude, view.mapZoom),
+  })
+  const facts = (type: string | null, elevationFt: number | null | undefined) =>
+    factsOf([word(type), measured(elevationFt != null ? elevationFact(elevationFt) : null), ground])
   // A destination named by its coordinates has the spot's header: the pair
   // as the title, opening CalTopo, the pair again under it and the facts
   // (`pointFacts`), so every card stands on the same three lines.
@@ -258,10 +288,10 @@ function placeHeader(s: Exclude<CardSubject, { kind: 'spot' }>, view: CardView, 
       // The model a comparison names takes a line of its own above the facts,
       // because a model's name can be as long as the rest of the line.
       const identity = popupIdentity(r, view.columns ?? [], view.modelFallbackLabel)
-      const elevation = identity.elevation
       const spot = spotNamed(r.name, r.latitude, r.longitude)
       return {
-        title: `${s.rank ? `#${escapeHtml(String(s.rank))} ` : ''}${escapeHtml(r.name)}`,
+        ...at(r.latitude, r.longitude),
+        title: `${s.rank ? `#${s.rank} ` : ''}${r.name}`,
         link: spot
           ? spotLink(r.latitude, r.longitude)
           : {
@@ -271,46 +301,43 @@ function placeHeader(s: Exclude<CardSubject, { kind: 'spot' }>, view: CardView, 
               ),
               label: destinationLinkLabel(r.type),
             },
-        meta: metaBand([
-          modelOnBand && identity.model ? `<div>${escapeHtml(identity.model)}</div>` : '',
-          spot
-            ? pointFacts(identity.type, r.latitude, r.longitude, r.elevation_ft == null ? GROUND : elevation, view)
-            : factsRow(identity.type, elevation, r.latitude, r.longitude, caltopoUrl(r.latitude, r.longitude, view.mapZoom), ground),
-        ]),
+        model: modelOnBand ? identity.model : null,
+        facts: spot
+          ? pointFacts(identity.type, r.elevation_ft == null ? GROUND : identity.elevation, view)
+          : factsOf([word(identity.type), measured(identity.elevation), ground]),
       }
     }
     case 'pending': {
       // The word the Type column will use once the destination ranks.
       const p = s.pending
-      const link = pendingLinkRow(p)
-      const type = typeWord(subjectType(s)!)
+      const row = pendingLinkRow(p)
       if (spotNamed(p.name, p.latitude, p.longitude)) {
         return {
-          title: escapeHtml(p.name),
+          ...at(p.latitude, p.longitude),
+          title: p.name,
           link: spotLink(p.latitude, p.longitude),
-          meta: metaBand([
-            pointFacts(String(TYPE_COL.format!(subjectType(s)!)), p.latitude, p.longitude, p.elevation_ft != null ? elevationFact(p.elevation_ft) : GROUND, view),
-          ]),
+          facts: pointFacts(String(TYPE_COL.format!(subjectType(s)!)), p.elevation_ft != null ? elevationFact(p.elevation_ft) : GROUND, view),
         }
       }
       return {
-        title: escapeHtml(p.name),
-        link: { href: destinationUrl(link, states), label: destinationLinkLabel(link.type) },
-        meta: metaBand([facts(type, p.elevation_ft, p.latitude, p.longitude)]),
+        ...at(p.latitude, p.longitude),
+        title: p.name,
+        link: { href: destinationUrl(row, states), label: destinationLinkLabel(row.type) },
+        facts: facts(typeWord(subjectType(s)!), p.elevation_ft),
       }
     }
     case 'label': {
       // The kind in the word the Type column will use for the place once it is
       // analyzed. A trailhead or crag marker brings its OSM id, so it links to
-      // that object (#734). The name is OSM's, so it is third-party text on
-      // its way to setHTML.
+      // that object (#734).
       const p = s.poi
       const type = subjectType(s)!
       const href = destinationUrl({ name: p.name, type, latitude: p.lat, longitude: p.lon, osm_id: p.osmId ?? null }, states)
       return {
-        title: escapeHtml(p.name),
+        ...at(p.lat, p.lon),
+        title: p.name,
         link: { href, label: destinationLinkLabel(type) },
-        meta: metaBand([facts(typeWord(type), p.elevationFt, p.lat, p.lon)]),
+        facts: facts(typeWord(type), p.elevationFt),
       }
     }
   }
@@ -320,7 +347,7 @@ function placeHeader(s: Exclude<CardSubject, { kind: 'spot' }>, view: CardView, 
 export const FORECAST_SECTION = 'forecast'
 
 /** What the forecast section is named without a model to name: an archive report's, whose numbers no model produced. */
-const FORECAST_HEADING = 'Forecast'
+export const FORECAST_HEADING = 'Forecast'
 
 /**
  * Whether a section shows its body: the reader's own choice for that section
@@ -360,9 +387,6 @@ export const SCORE_PART_LABEL: Record<(typeof SCORE_PARTS)[number], string> = {
   air: NOUN.aqi,
 }
 
-/** The attribute the map finds a score section's info button by (record 0366). */
-export const SCORE_INFO_ATTR = 'data-score-info'
-
 /** The info button's accessible name. */
 export const SCORE_INFO_LABEL = 'About the Bluebird score'
 
@@ -378,43 +402,29 @@ export const SCORE_INFO_LABEL = 'About the Bluebird score'
  * went. It opens after an analysis, where the forecast folds (record 0393). Nothing on a
  * row with no score.
  */
-function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
+function scoreSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): CardModelSection | null {
   const { score, score_lost: lost } = s.row
   if (score == null || !lost) return null
-  const times = s.row.series_times ?? view.times ?? []
   const start = s.row.best_start_ms
   const end = s.row.best_end_ms
-  const when = start != null && end != null ? escapeHtml(bestWindowLabel(start, end)) : null
-  const badge = scoreBadge(score, colorOnScale(score, SCORE_SCALE), scoreBadgeInk(score))
-  const head = view.pick
-    ? ''
-    : scoreHead(badge, BEST_WINDOW, when) +
-      hourStrip(stripDays(s.row, times).map((day) => day.map((h) => ({ ...h, color: colorOnScale(h.score, SCORE_SCALE) }))))
-  return cardSection({
+  return {
+    kind: 'score',
     key: SCORE_SECTION,
-    layer: SCORE_NOUN,
-    summary: String(score),
-    info: view.pick ? null : { attr: SCORE_INFO_ATTR, label: SCORE_INFO_LABEL },
     open: sectionOpen(SCORE_SECTION, view.folds, view.analyzedAtMs != null),
-    body:
-      head +
-      scoreBreakdown(
-        score,
-        colorOnScale(score, SCORE_SCALE),
-        scoreBadgeInk(score),
-        SCORE_PARTS.map((name) => ({ label: SCORE_PART_LABEL[name], points: lost[name] ?? 0 })),
-        SCORE_LOSS_COLOR,
-      ),
-  })
+    score,
+    when: start != null && end != null ? bestWindowLabel(start, end) : null,
+    days: stripDays(s.row, s.row.series_times ?? view.times ?? []),
+    losses: SCORE_PARTS.map((name) => ({ label: SCORE_PART_LABEL[name], points: lost[name] ?? 0 })),
+  }
 }
 
 /**
  * A ranked row's measurements as one grid, a row per family and a column per
  * aggregate (TJ, 2026-10-08), every value from the COLUMNS the table is
  * showing rather than a list spelled here (#370; `popupRows.ts` owns the
- * derivation), or '' with no column to show.
+ * derivation), or null with no column to show.
  */
-function rankedGrid(row: DestinationResult, view: CardView): string {
+function rankedGrid(row: DestinationResult, view: CardView): PopupGrid | null {
   const grid = popupGrid(
     popupGroups(row, view.columns ?? [], {
       modelId: view.modelId,
@@ -423,10 +433,7 @@ function rankedGrid(row: DestinationResult, view: CardView): string {
       pointSample: view.pointSample,
     }),
   )
-  if (!grid.rows.length) return ''
-  // A pick's column can be narrower than the grid, which then scrolls in it.
-  if (view.pick) return `<div class="${SUMMARY.grid}">${metricGrid(grid, { compact: true, fixed: true })}</div>`
-  return metricGrid(grid, { compact: view.compact, widths: view.widths })
+  return grid.rows.length ? grid : null
 }
 
 /**
@@ -436,21 +443,19 @@ function rankedGrid(row: DestinationResult, view: CardView): string {
  * analyzed is the card's footer since record 0366, under this section and the
  * score's. Nothing with no column to show.
  */
-function forecastSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): string | null {
+function forecastSection(s: Extract<CardSubject, { kind: 'ranked' }>, view: CardView): CardModelSection | null {
   const grid = rankedGrid(s.row, view)
   if (!grid) return null
-  const model = (s.row as ModelRow).modelLabel ?? view.modelFallbackLabel ?? null
-  return cardSection({
+  return {
+    kind: 'forecast',
     key: FORECAST_SECTION,
-    layer: FORECAST_HEADING,
-    ...(model ? { name: escapeHtml(model) } : {}),
     open: sectionOpen(FORECAST_SECTION, view.folds, view.analyzedAtMs != null),
-    body: grid,
-  })
+    model: (s.row as ModelRow).modelLabel ?? view.modelFallbackLabel ?? null,
+    grid,
+    compact: view.compact ?? false,
+    widths: view.widths ?? {},
+  }
 }
-
-/** What a ranked card's footer calls the report's time. */
-const ANALYZED = 'Analyzed'
 
 /**
  * The bar a spot's ground stands as while its tile is read: the widest
@@ -474,110 +479,64 @@ const GROUND = Symbol('ground')
  * height as the facts say it, null where the reader's columns leave it out,
  * or `GROUND`.
  */
-function pointFacts(
-  type: string | null,
-  lat: number,
-  lon: number,
-  elevation: string | null | typeof GROUND,
-  view: CardView,
-): string {
-  const pair = factsRow(null, null, lat, lon, caltopoUrl(lat, lon, view.mapZoom))
+function pointFacts(type: string | null, elevation: string | null | typeof GROUND, view: CardView): CardFact[] {
   const ground = view.ground
-  const word = type ? escapeHtml(type) : ''
-  if (elevation !== GROUND) return pair + factsLine([word, elevation ? factValue(escapeHtml(elevation)) : '', slopeFact(ground)])
-  if (!ground || ground.kind === 'none') return pair + factsLine([word])
-  if (ground.kind === 'pending') return pair + factsLine([word, pendingValue(SPOT_GROUND_CH)])
+  if (elevation !== GROUND) return factsOf([word(type), measured(elevation), slopeFact(ground)])
+  if (!ground || ground.kind === 'none') return factsOf([word(type)])
+  if (ground.kind === 'pending') return factsOf([word(type), { kind: 'pending', ch: SPOT_GROUND_CH }])
   const feet = Math.round(ground.reading.elevationM * FEET_PER_METER)
-  return pair + factsLine([word, factValue(escapeHtml(elevationFact(feet))), slopeFact(ground)])
+  return factsOf([word(type), measured(elevationFact(feet)), slopeFact(ground)])
 }
 
-/**
- * What the layers say at the point (#737, #832), each a section opening on
- * the layer's name and its reading, `Rain radar: Moderate precipitation`, so
- * a reader knows which layer said it (TJ, 2026-11-03), the order's type in
- * the warning amber under a closure's name, its values under that, and where
- * and when it was measured in the fine print at its foot: `NEXRAD radar: 10
- * min ago` (layout C1). A reading's name that changes while the card is
- * open, the radar's during playback, stands at the width of its widest so
- * the card does not jump (#752).
- */
-function layerSection(section: PointSection, view: CardView): string {
-  const name = section.titles ? widestName(section.title, section.titles) : section.title
-  return cardSection({
+/** A card's sections, top to bottom: the layers' in the map's rank, then a ranked row's score over the forecast it was made from (record 0359). */
+function sectionsOf(view: CardView, score: CardModelSection | null, forecast: CardModelSection | null): CardModelSection[] {
+  const layers = (view.sections ?? []).map((section): CardModelSection => ({
+    kind: 'layer',
     key: section.kind,
-    layer: section.layer,
-    name,
-    warning: section.warning,
-    mark: section.mark,
-    link: section.link,
     open: sectionOpen(section.kind, view.folds, view.analyzedAtMs != null, section.opens),
-    body: bodyLines([
-      section.warn === undefined ? null : warningLine(section.warn, null),
-      ...section.rows,
-      section.when === undefined ? null : updatedLine(section.when, section.source),
-    ]),
-  })
-}
-
-/** The layers' sections of a card, in the map's rank. */
-const layerSections = (view: CardView) => (view.sections ?? []).map((section) => layerSection(section, view))
-
-/** A card's sections, top to bottom: the layers', the score's, the forecast's. */
-function stack(view: CardView, score: string | null, forecast: string | null): string[] {
-  return [...layerSections(view), score, forecast].filter((part): part is string => part !== null)
-}
-
-/** The sections of a card in the results' Summary, '' for one it has nothing in. */
-export interface PickSections {
-  dangers: string
-  score: string
-  forecast: string
+    section,
+  }))
+  return [...layers, score, forecast].filter((part): part is CardModelSection => part !== null)
 }
 
 /**
- * The sections of a card in the results' Summary (#956): the ones a marker's
- * card stacks, from the same builders, so the two cannot come to say a place
- * differently. Apart rather than stacked, because the cards stand side by
- * side with each section in a row they share (`SUMMARY.section`).
- * `CardView.pick` says what they leave out.
+ * The sections of a ranked row's card alone, for its card in the results'
+ * Summary (#956), which draws a head of its own over them.
  */
-export function pickSectionsHtml(row: DestinationResult, shown: CardView): PickSections {
+export function pickSections(row: DestinationResult, view: CardView): CardModelSection[] {
   const s = { kind: 'ranked', row, rank: '' } as const
-  const view = { ...shown, pick: true }
-  return { dangers: cardSections(layerSections(view)), score: scoreSection(s, view) ?? '', forecast: forecastSection(s, view) ?? '' }
+  return sectionsOf(view, scoreSection(s, view), forecastSection(s, view))
 }
 
 /**
- * The card for a subject as the map sees it now. A spot's title is the pair,
- * and its link-out glyph opens CalTopo there (`Open in CalTopo`, TJ
+ * What the card for a subject says as the map sees it now. A spot's title is
+ * the pair, and its link-out glyph opens CalTopo there (`Open in CalTopo`, TJ
  * 2026-10-30), with the pair again under it as every card has (`pointFacts`,
- * TJ 2026-11-04). Under the
- * band, the layers' sections in the map's rank and then the forecast's, each
- * heading on a band of its own (`cardSections`).
+ * TJ 2026-11-04). Under the band, the layers' sections in the map's rank and
+ * then the score's and the forecast's, each heading on a band of its own.
  */
-export function destinationPopupHtml(s: CardSubject, view: CardView = {}): string {
-  const action = cardAction(s, view)
-  const button = action ? cardButton(`${CARD_ACTION_ATTR}="${action}"`, CARD_ACTION_WORD[action], CARD_ACTION_LABEL[action], action) : ''
+export function cardModel(s: CardSubject, view: CardView = {}): CardModel {
   const at = subjectPoint(s)
   const forecast = s.kind === 'ranked' ? forecastSection(s, view) : null
-  const header =
+  const header: CardHeader =
     s.kind === 'spot'
       ? {
-          title: escapeHtml(coordinateLabel(at.lat, at.lon)),
+          title: coordinateLabel(at.lat, at.lon),
           link: { href: caltopoUrl(at.lat, at.lon, view.mapZoom), label: 'Open in CalTopo' },
-          meta: metaBand([pointFacts(String(TYPE_COL.format!(SPOT_KIND)), at.lat, at.lon, GROUND, view)]),
+          model: null,
+          latitude: at.lat,
+          longitude: at.lon,
+          coordsHref: caltopoUrl(at.lat, at.lon, view.mapZoom),
+          facts: pointFacts(String(TYPE_COL.format!(SPOT_KIND)), GROUND, view),
         }
       : placeHeader(s, view, forecast === null)
-  // The score stands over the forecast it was made from (record 0359), under
-  // whatever the layers say about the point.
-  const score = s.kind === 'ranked' ? scoreSection(s, view) : null
-  const sections = stack(view, score, forecast)
-  // When the report was analyzed closes a ranked card, under both its
-  // sections, so a folded one does not take it along (record 0366).
-  const analyzed = s.kind === 'ranked' && sections.length > 0 ? updatedAt(view.analyzedAtMs) : null
-  const foot = analyzed ? updatedLine(escapeHtml(analyzed), ANALYZED) : ''
-  // The button stands in the title row whatever is under the band (TJ,
-  // 2026-11-04), so a card with no section is its band alone. The analyzed
-  // line is the card's foot, on its rule (`CARD.foot`, record 0416).
-  return popupCard({ ...header, body: cardSections(sections), action: button, foot })
+  const sections = sectionsOf(view, s.kind === 'ranked' ? scoreSection(s, view) : null, forecast)
+  return {
+    ...header,
+    action: cardAction(s, view),
+    sections,
+    // When the report was analyzed closes a ranked card, under both its
+    // sections, so a folded one does not take it along (record 0366).
+    analyzed: s.kind === 'ranked' && sections.length > 0 ? updatedAt(view.analyzedAtMs) : null,
+  }
 }

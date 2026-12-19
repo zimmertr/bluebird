@@ -14,8 +14,8 @@ async function analyze(page: Page) {
 }
 
 // The ground under the marker lands after its card opens and redraws it
-// (#832), replacing every node in it: wait until no bar stands for it
-// (`pendingValue` in popupChrome.ts, whatever width it keeps) before holding
+// (#832): wait until no bar stands for it
+// (`PendingBar` in MapCardText.tsx, whatever width it keeps) before holding
 // on to a link.
 const groundLanded = (page: Page) =>
   expect(page.locator('.maplibregl-popup:not([data-popup-leaving]) [data-pending]')).toHaveCount(0)
@@ -70,9 +70,9 @@ test('at a desk a link is its text\'s colour and underlines on hover alone', asy
   const glyph = popup.locator('a[data-popup-glyph]').first()
   const fold = popup.getByRole('button', { name: 'Forecast', exact: true })
   // The forecast's heading stands on the band the header wears (TJ,
-  // 2026-11-03).
+  // 2026-11-03): the first part of the card React draws in the popup's box.
   const backdrop = (el: Locator) => el.evaluate((node) => getComputedStyle(node).backgroundColor)
-  expect(await backdrop(fold.locator('..'))).toBe(await backdrop(popup.locator('.maplibregl-popup-content > div > div').first()))
+  expect(await backdrop(fold.locator('..'))).toBe(await backdrop(popup.locator('.maplibregl-popup-content > div > div > div').first()))
   await page.mouse.move(0, 0)
   const grey = await paint(page, 'var(--popup-label)')
   expect((await look(glyph)).color).toBe(grey)
