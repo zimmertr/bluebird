@@ -124,7 +124,9 @@ describe('BrowseList', () => {
     expect(screen.queryByRole('group', { name: 'Starred' })).toBeNull()
     expect(screen.queryByRole('button', { name: /\d+ lists?$/ })).toBeNull()
     const found = screen.getByRole('group', { name: 'Washington' })
-    expect(within(found).getByText('Washington').className).toBe(MENU_BROWSE.heading)
+    // A band, whose count stays out of the group's name.
+    expect(within(found).getByText('Washington').parentElement!.className).toBe(MENU_BROWSE.band)
+    expect(within(found).getByText('Washington').parentElement!.textContent).toBe('Washington 1 list')
     expect(pick('Washington Top 100')).toBeTruthy()
     expect(noPick('The Bulger List')).toBe(true)
     expect(screen.getByText('The hundred highest.')).toBeTruthy()
@@ -230,7 +232,7 @@ describe('BrowseList', () => {
       expect(isOpen('North America')).toBe('true')
       expect(isOpen('United States')).toBe('true')
       // Each level is set in from the one above it.
-      expect(screen.getByRole('group', { name: 'Washington' }).parentElement).toBe(
+      expect(screen.getByRole('group', { name: 'Washington' }).parentElement!.parentElement).toBe(
         screen.getByRole('group', { name: 'United States' }),
       )
       // A sibling opens beside the path, and another continent beside both.
@@ -256,11 +258,39 @@ describe('BrowseList', () => {
       expect(noPick('The Bulger List')).toBe(true)
     })
 
+    // The type steps down with the depth, and a country with no regions reads
+    // as one that has them (#1069, record 0472).
+    it('draws a continent as a band, a country semibold and a state plain, with a line to the last two counts', async () => {
+      const { user } = render(<Tree />)
+      await user.click(region('North America'))
+      await user.click(region('United States'))
+      expect(region('North America').className).toBe(`${MENU_BROWSE.band} ${MENU_BROWSE.bandPress}`)
+      expect(within(region('North America')).getByText('North America').className).toContain(MENU_BROWSE.bandName)
+      expect(region('United States').className).toBe(MENU_BROWSE.country)
+      expect(region('Canada').className).toBe(MENU_BROWSE.country)
+      expect(region('Washington').className).toBe(MENU_BROWSE.state)
+      const line = (name: string) => [...region(name).children].filter((each) => each.className === MENU_BROWSE.line).length
+      expect(['North America', 'Canada', 'United States', 'Washington'].map(line)).toEqual([0, 1, 1, 1])
+    })
+
+    // A band shut while it is stuck to the top goes back to its own place.
+    it('keeps a pressed heading in view', async () => {
+      const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+      const { user } = render(<Tree />)
+      expect(scrolled).not.toHaveBeenCalled()
+      await user.click(region('North America'))
+      await user.click(region('North America'))
+      expect(scrolled).toHaveBeenCalledTimes(2)
+      expect(scrolled).toHaveBeenLastCalledWith({ block: 'nearest' })
+      expect(scrolled.mock.contexts[1]).toBe(region('North America'))
+      scrolled.mockRestore()
+    })
+
     it('finds a row by the name and the other words of any group above it', async () => {
       const { user } = render(<Tree />)
       await user.type(search(), 'europe')
-      expect(within(screen.getByRole('group', { name: 'Scotland' })).getByText('Scotland').className).toBe(
-        MENU_BROWSE.heading,
+      expect(within(screen.getByRole('group', { name: 'Scotland' })).getByText('Scotland').parentElement!.className).toBe(
+        MENU_BROWSE.band,
       )
       expect(pick('Munros')).toBeTruthy()
       expect(noPick('The Bulger List')).toBe(true)
@@ -331,6 +361,7 @@ describe('BrowseList', () => {
 
     it('searches with the search box standing over the rows', async () => {
       const { user } = render(<Ticked />)
+      expect(region('Washington').className).toBe(`${BROWSE_IN_PLACE.band} ${MENU_BROWSE.bandPress}`)
       expect(search().parentElement!.className).toBe(BROWSE_IN_PLACE.top)
       // Its type is what the frame's focus edge reads, and no checkbox has it.
       expect(search().getAttribute('type')).toBe('text')

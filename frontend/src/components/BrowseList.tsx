@@ -1,8 +1,8 @@
-import { Fragment, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { Fragment, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { matchesSearch, nextActiveIndex } from '../utils/listbox'
 import { shiftHeld } from '../utils/rangeSelect'
 import { useShiftRange } from '../hooks/useShiftRange'
-import { BROWSE_IN_PLACE, CHOICE_INPUT, MENU, MENU_BROWSE, SR_ONLY } from '../styles'
+import { BROWSE_IN_PLACE, CHOICE_INPUT, MENU_BROWSE, SR_ONLY } from '../styles'
 import { IconFold, IconInfo, IconSearch, IconStar } from './icons'
 
 /** One row of a `BrowseList`: a thing to pick, with what a reader needs to choose it. */
@@ -71,6 +71,8 @@ const BROWSE_ITEMS = '[data-browse-item]'
  * heading that opens in place. A group can stand inside another (#892): a
  * continent opens to its countries and a country to its regions, each level
  * set in by `MENU_BROWSE.nest`, with its own rows after the groups it holds.
+ * A top group's heading is a band that stays at the list's top while its rows
+ * are on screen, and the type steps down under it (#1069, record 0472).
  * Any number of groups stand open at once, so a reader can hold North and
  * South America side by side: a heading's press opens or shuts it alone, and
  * shutting one shuts the groups inside it too, so it opens again one level
@@ -105,6 +107,8 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
   // Every open group by name. A group inside a shut one stays out of it.
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(top.length === 1 ? [top[0].name] : []))
   const [described, setDescribed] = useState<string | null>(null)
+  // The heading just pressed, until the rows under it have opened or gone.
+  const pressedRef = useRef<HTMLElement | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
   const baseId = useId()
@@ -130,6 +134,13 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
       return next
     })
   }
+
+  // A band shut while it was stuck goes back to its own place, which is above
+  // the rows the reader had scrolled to, so the list follows it there.
+  useLayoutEffect(() => {
+    pressedRef.current?.scrollIntoView({ block: 'nearest' })
+    pressedRef.current = null
+  }, [opened])
 
   // A search reads a row's name, its group's and every group's above it, so
   // `Europe` finds the Munros (#892).
@@ -173,8 +184,25 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
     rows[moved].focus()
   }
 
-  const regionClass = inPlace ? BROWSE_IN_PLACE.region : MENU_BROWSE.region
-  const headingClass = inPlace ? BROWSE_IN_PLACE.heading : MENU_BROWSE.heading
+  const role = inPlace ? BROWSE_IN_PLACE : MENU_BROWSE
+
+  // A heading's count of the lists under it.
+  const lists = (total: number) => (
+    <>
+      {total} <span className={SR_ONLY}>{total === 1 ? 'list' : 'lists'}</span>
+    </>
+  )
+
+  // A band that does not fold: over the starred rows and a search's matches.
+  // Its name alone names the rows, so its count stays out of the group's name.
+  const band = (id: string, name: string, total: number) => (
+    <div className={role.band}>
+      <span id={id} className={`${MENU_BROWSE.bandName} min-w-0 flex-1 truncate`}>
+        {name}
+      </span>{' '}
+      <span className={MENU_BROWSE.bandCount}>{lists(total)}</span>
+    </div>
+  )
 
   // The spaces between a name, its count and the count's hidden noun are text
   // nodes of their own, for a screen reader alone: they draw nothing between
@@ -195,7 +223,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
     )
     return (
       <Fragment key={item.id}>
-        <div className={inPlace ? BROWSE_IN_PLACE.row : MENU_BROWSE.row}>
+        <div className={role.row}>
           <button
             type="button"
             aria-pressed={isStarred}
@@ -229,7 +257,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
           )}
         </div>
         {isDescribed && (
-          <p id={descriptionId} className={inPlace ? BROWSE_IN_PLACE.description : MENU_BROWSE.description}>
+          <p id={descriptionId} className={role.description}>
             {item.description}
           </p>
         )}
@@ -238,33 +266,38 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
   }
 
   // One heading and, while it is open, the groups it holds and then its own rows.
-  function branch(group: BrowseGroup): ReactNode {
+  // `depth` is how many groups it stands inside. The box round each is what
+  // lets go of a top group's band once its last row has scrolled past.
+  function branch(group: BrowseGroup, depth: number): ReactNode {
     const isOpen = opened.has(group.name)
     const rowsId = `${baseId}-group-${group.name}`
-    const total = rowsUnder(group.name)
+    const isTop = depth === 0
+    const look = isTop ? `${role.band} ${MENU_BROWSE.bandPress}` : depth === 1 ? role.country : role.state
     return (
-      <Fragment key={group.name}>
+      <div key={group.name}>
         <button
           type="button"
           data-browse-item=""
           aria-expanded={isOpen}
           aria-controls={isOpen ? rowsId : undefined}
-          onClick={() => toggle(group.name)}
-          className={regionClass}
+          onClick={(e) => {
+            pressedRef.current = e.currentTarget
+            toggle(group.name)
+          }}
+          className={look}
         >
-          <IconFold open={isOpen} className={MENU_BROWSE.fold} />
-          <span className="min-w-0 flex-1 truncate">{group.name}</span>{' '}
-          <span className={MENU_BROWSE.count}>
-            {total} <span className={SR_ONLY}>{total === 1 ? 'list' : 'lists'}</span>
-          </span>
+          <IconFold open={isOpen} className={isTop ? MENU_BROWSE.bandFold : MENU_BROWSE.fold} />
+          <span className={isTop ? `${MENU_BROWSE.bandName} min-w-0 flex-1 truncate` : 'min-w-0 truncate'}>{group.name}</span>{' '}
+          {!isTop && <span aria-hidden="true" className={MENU_BROWSE.line} />}
+          <span className={isTop ? MENU_BROWSE.bandCount : MENU_BROWSE.count}>{lists(rowsUnder(group.name))}</span>
         </button>
         {isOpen && (
           <div id={rowsId} role="group" aria-label={group.name} className={MENU_BROWSE.nest}>
-            {kidsOf(group.name).map(branch)}
+            {kidsOf(group.name).map((kid) => branch(kid, depth + 1))}
             {rowsOf(group.name).map(row)}
           </div>
         )}
-      </Fragment>
+      </div>
     )
   }
 
@@ -276,9 +309,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
     ) : (
       found.map(({ group, rows }) => (
         <div key={group.name} role="group" aria-labelledby={`${baseId}-found-${group.name}`}>
-          <div id={`${baseId}-found-${group.name}`} className={headingClass}>
-            {group.name}
-          </div>
+          {band(`${baseId}-found-${group.name}`, group.name, rows.length)}
           {rows.map(row)}
         </div>
       ))
@@ -286,17 +317,12 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
   ) : (
     <>
       {starredRows.length > 0 && (
-        <>
-          <div role="group" aria-labelledby={`${baseId}-starred`}>
-            <div id={`${baseId}-starred`} className={headingClass}>
-              {STARRED_HEADING}
-            </div>
-            {starredRows.map(row)}
-          </div>
-          {!inPlace && <div aria-hidden="true" className={MENU.divider} />}
-        </>
+        <div role="group" aria-labelledby={`${baseId}-starred`}>
+          {band(`${baseId}-starred`, STARRED_HEADING, starredRows.length)}
+          {starredRows.map(row)}
+        </div>
       )}
-      {top.map(branch)}
+      {top.map((group) => branch(group, 0))}
     </>
   )
 
@@ -318,7 +344,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
       autoComplete="off"
       // A state's or a club's name is no misspelling to underline.
       spellCheck={false}
-      className={inPlace ? BROWSE_IN_PLACE.input : MENU_BROWSE.input}
+      className={role.input}
     />
   )
 
@@ -331,7 +357,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
             {search}
           </div>
         </div>
-        <div ref={bodyRef} role="group" aria-label={label} onKeyDown={onBodyKeyDown} className={MENU.list}>
+        <div ref={bodyRef} role="group" aria-label={label} onKeyDown={onBodyKeyDown} className={MENU_BROWSE.list}>
           {shown}
         </div>
       </>
@@ -344,7 +370,7 @@ export default function BrowseList({ label, items, groups, starred, onToggleStar
           <IconSearch className={BROWSE_IN_PLACE.glyph} />
           {search}
         </div>
-        <div ref={bodyRef} role="group" aria-label={label} onKeyDown={onBodyKeyDown} className={BROWSE_IN_PLACE.rows}>
+        <div ref={bodyRef} role="group" aria-label={label} onKeyDown={onBodyKeyDown}>
           {shown}
         </div>
       </div>
