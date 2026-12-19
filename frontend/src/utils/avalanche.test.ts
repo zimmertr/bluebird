@@ -71,10 +71,10 @@ describe('zoneAt', () => {
 })
 
 describe('askAgainInMs', () => {
-  it('waits for the next rating to end, and half an hour for one that already has', () => {
+  it('waits for the next rating to end, and five minutes for one that already has', () => {
     const now = UNTIL - 2 * HOUR
     expect(askAgainInMs([avalancheZone(), avalancheZone({ valid_until: UNTIL + HOUR })], now)).toBe(2 * HOUR)
-    expect(askAgainInMs([avalancheZone()], UNTIL)).toBe(HOUR / 2)
+    expect(askAgainInMs([avalancheZone()], UNTIL)).toBe(HOUR / 12)
   })
 
   it('waits for nothing where no zone carries an end, and never past a day', () => {

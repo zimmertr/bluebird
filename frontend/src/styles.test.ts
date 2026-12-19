@@ -967,6 +967,14 @@ describe('the destinations field', () => {
     expect(words(CAPTION_LIFTED)).toContain(CHIP.count)
   })
 
+  // The row a press lands on covers the frame's inset and no more (record
+  // 0475), so the whole box answers and nothing in it moves.
+  it('grows the chips\' row over exactly the box\'s inset', () => {
+    const inset = words(DESTINATION_FIELD.frame).filter((word) => /^p-/.test(word))
+    expect(inset).toEqual(['p-1.5'])
+    expect(words(DESTINATION_FIELD.blank)).toEqual(expect.arrayContaining([...inset, `-m${inset[0].slice(1)}`]))
+  })
+
   // The three read as one row, and each is the ordinary secondary button:
   // its fill, type and control height (PR 1048). `Coordinates` keeps its
   // own width, 24px of inset, the 16px glyph, the 6px gap and 68.7px of

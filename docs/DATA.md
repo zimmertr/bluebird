@@ -1250,7 +1250,9 @@ carries one number a zone, and so does this one.
 
 **A rating ends.** Most hold for about a day. Past the end the center gives, the
 map, the cards and the table all show the zone as unrated, until the server has
-the next forecast. A row in the table is rated only where the rating covers some
+the next forecast. The Northwest Avalanche Center starts its next ratings the
+minute the last ones end, 6 PM, and the server asks every five minutes, so its
+zones can stand grey for a few minutes once a day. A row in the table is rated only where the rating covers some
 of your forecast window, so a trip a week out reads `N/A§`, and a rating that
 ends inside the window carries a `‡`. A line under the table explains each.
 

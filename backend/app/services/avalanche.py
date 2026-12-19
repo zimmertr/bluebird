@@ -57,10 +57,13 @@ GEOMETRY_PRECISION = 4
 
 REQUEST_TIMEOUT_S = 30.0
 
-# Centers publish about once a day, most of them in the morning. This bounds
-# how long after a new forecast a visitor still sees the old one, at 48
-# requests a day.
-TTL_S = env_int("AVALANCHE_CACHE_TTL_S", 1800)
+# A rating ends the minute its center's next one starts, so a copy fetched
+# before that minute has nothing to show after it: every zone of the center
+# reads as unrated until the next fetch. All ten of the Northwest Avalanche
+# Center's end at 02:00 UTC, and on 2026-12-19 all ten successors started that
+# minute, while this fetched every 30 minutes and the Cascades stood grey. Five
+# minutes bounds that gap, at 288 requests a day of 313 KB.
+TTL_S = env_int("AVALANCHE_CACHE_TTL_S", 300)
 
 # How long a failed refresh suppresses the next attempt, for the reason
 # nifc.py's twin spells out.
