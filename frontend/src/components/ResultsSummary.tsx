@@ -12,6 +12,7 @@ import { pickSectionsHtml } from '../utils/destinationCard'
 import { CARD_FOLD_ATTR } from '../utils/popup/popupChrome'
 import { rowKeys } from '../utils/results/resultsCells'
 import { geoKey } from '../utils/points'
+import { leavingPage, slidePage } from '../utils/results/pageSlide'
 import { PICK_COUNT, summarize } from '../utils/results/resultsSummary'
 import type { ColDef } from '../utils/tableColumns'
 import { dangerSections } from '../utils/results/pickDangers'
@@ -46,6 +47,9 @@ interface ResultsSummaryProps {
 /** The key the place's marker is known by (`useHoverLink`, record 0434). */
 const placeKey = (row: DestinationResult) => geoKey(row.latitude, row.longitude)
 
+/** A card's sections, top to bottom. */
+const SECTIONS = ['dangers', 'score', 'forecast'] as const
+
 /** Nothing folded by hand, hoisted so the first render's is one value. */
 const NO_FOLDS: ReadonlyMap<string, boolean> = new Map()
 
@@ -64,7 +68,8 @@ function badgeStyle(row: DestinationResult, sortBy: SortBy, byScore: boolean, po
  * The report in plain words (#956, record 0474): the paragraph
  * `resultsSummary.ts` writes, over the top rows side by side, or stacked where
  * the results are narrow, each with the sections of its marker's card under
- * its name. The name opens that card on the map, as it does in the table. With
+ * its name. Side by side, each part of a card stands level with its
+ * neighbours' (`SUMMARY.picks`). The name opens that card on the map, as it does in the table. With
  * more rows than cards, an arrow either side moves through them a set at a
  * time. Memoized because it stands under `App`, which renders on every press,
  * and the sentences read every hour of every row.
@@ -135,18 +140,23 @@ function ResultsSummary({
   const nextRef = useRef<HTMLButtonElement>(null)
   // A set opened from the foot of a stacked one starts at its top, and an
   // arrow that greys at the end hands the keyboard to the other.
-  const turned = useRef(false)
+  const turned = useRef<{ from: number; leaving: HTMLElement | null } | null>(null)
   const turnTo = (row: number) => {
-    turned.current = true
+    turned.current = { from: start, leaving: leavingPage(listRef.current) }
     setAt(row)
   }
   useLayoutEffect(() => {
-    if (!turned.current) return
-    turned.current = false
+    const turn = turned.current
+    turned.current = null
+    if (!turn) return
     const list = listRef.current
     // The box it scrolls in is the pane's (`ResultsPanels`).
     const box = rootRef.current?.parentElement
-    if (list && box) box.scrollTop += Math.min(0, list.getBoundingClientRect().top - box.getBoundingClientRect().top)
+    if (list && box) {
+      const was = box.scrollTop
+      box.scrollTop += Math.min(0, list.getBoundingClientRect().top - box.getBoundingClientRect().top)
+      if (turn.leaving) slidePage(list, turn.leaving, (start - turn.from) / PICK_COUNT, was - box.scrollTop)
+    }
     takeOrphanedFocus(previousRef.current)
     takeOrphanedFocus(nextRef.current)
   }, [start])
@@ -216,40 +226,47 @@ function ResultsSummary({
             <IconFold open={false} className="rotate-180" />
           </button>
         )}
-        <ol ref={listRef} start={start + 1} onClick={handleFold} className={`${SUMMARY.picks} ${paged ? SUMMARY.picksPaged : ''}`}>
-          {picks.map(({ row, value, when, weather }, i) => (
-            <li key={keys[i]} data-key={placeKey(row)} className={SUMMARY.pick}>
-              <div className={SUMMARY.head}>
-                {value !== '' && (
-                  <span className={SUMMARY.badge} style={badgeStyle(row, sortBy, byScore, over !== 'window')}>
-                    {value}
-                  </span>
-                )}
-                <div className="min-w-0">
-                  {name(row)}
-                  {when !== null && <div className={SUMMARY.when}>{when}</div>}
+        <div className={SUMMARY.frame}>
+          <ol ref={listRef} start={start + 1} onClick={handleFold} className={`${SUMMARY.picks} ${paged ? SUMMARY.picksPaged : ''}`}>
+            {picks.map(({ row, value, when, weather }, i) => (
+              <li key={keys[i]} data-key={placeKey(row)} data-card-sections="" className={SUMMARY.pick}>
+                <div className={SUMMARY.head}>
+                  {value !== '' && (
+                    <span className={SUMMARY.badge} style={badgeStyle(row, sortBy, byScore, over !== 'window')}>
+                      {value}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    {name(row)}
+                    {when !== null && <div className={SUMMARY.when}>{when}</div>}
+                  </div>
+                  <button
+                    type="button"
+                    data-remove-pick=""
+                    aria-label={`Remove ${row.name}`}
+                    onClick={() => {
+                      removedAt.current = i
+                      onRemove(row)
+                    }}
+                    className={`${ICON_DISMISS.button} ${SUMMARY.remove}`}
+                  >
+                    <IconClose size={ICON_DISMISS.glyph} />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  data-remove-pick=""
-                  aria-label={`Remove ${row.name}`}
-                  onClick={() => {
-                    removedAt.current = i
-                    onRemove(row)
-                  }}
-                  className={`${ICON_DISMISS.button} ${SUMMARY.remove}`}
-                >
-                  <IconClose size={ICON_DISMISS.glyph} />
-                </button>
-              </div>
-              {over === 'window' && <ScoreStrip wide days={tableStrip(stripDays(row, times))} />}
-              {weather !== '' && <p className={SUMMARY.weather}>{weather}</p>}
-              {/* The marker card's own markup, in which every outside word is
-                  escaped where it enters (`escapeHtml`), as for `setHTML`. */}
-              <div data-card-sections="" className={SUMMARY.card} dangerouslySetInnerHTML={{ __html: markup[i] }} />
-            </li>
-          ))}
-        </ol>
+                {over === 'window' && <ScoreStrip wide days={tableStrip(stripDays(row, times))} />}
+                {weather !== '' && <p className={SUMMARY.weather}>{weather}</p>}
+                {/* The marker card's own markup, in which every outside word is
+                    escaped where it enters (`escapeHtml`), as for `setHTML`. */}
+                {SECTIONS.map(
+                  (part) =>
+                    markup[i][part] !== '' && (
+                      <div key={part} className={SUMMARY.section[part]} dangerouslySetInnerHTML={{ __html: markup[i][part] }} />
+                    ),
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
         {paged && (
           <button
             ref={nextRef}

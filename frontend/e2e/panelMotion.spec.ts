@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 
 // A desk's controls are a card over the map (#825; record 0363), so opening
 // or closing them moves no edge: the map keeps the window's width and is
-// never resized. A press on Table, Chart or Both opens and closes the results
+// never resized. A press on Table, Chart or Split opens and closes the results
 // panes over the panel speed's 300ms (#714; record 0202).
 // Measured on the live layout, frame by frame, since jsdom lays nothing out.
 
@@ -228,7 +228,7 @@ const slides = (frames: { mapBottom: number; resultsTop: number; canvas: string 
   expect(distinct(frames.map((f) => f.canvas))).toBeLessThanOrEqual(3)
 }
 
-test('a press on Both and back slides the results one way, with the map on them', async ({ page }) => {
+test('a press on Split and back slides the results one way, with the map on them', async ({ page }) => {
   // Read once the press to Table has finished moving: the chart's pane is
   // inert from the press, so its shut body says nothing about where the map
   // stands.
@@ -237,10 +237,10 @@ test('a press on Both and back slides the results one way, with the map on them'
   const mapBottom = () => page.locator('main > div').first().evaluate((el) => el.getBoundingClientRect().bottom)
   const before = await mapBottom()
 
-  const opening = await paneFramesAfter(page, 'Show both chart and table', 900)
+  const opening = await paneFramesAfter(page, 'Show split chart and table', 900)
   slides(opening, -1)
   expect(partOpen(opening, 'chartFrame')).toBeGreaterThan(0)
-  // Both's two panels and divider, 448px, less Table's 291.
+  // Split's two panels and divider, 448px, less Table's 291.
   expect(before - (await mapBottom())).toBeCloseTo(157, 0)
 
   const closing = await paneFramesAfter(page, 'Show table only', 900)
@@ -306,7 +306,7 @@ function paneFramesAfter(page: Page, label: string, ms: number) {
 // `MOTION.pane` in styles.test.ts.
 const distinct = <T,>(values: T[]) => new Set(values).size
 
-async function analyzedAt(page: Page, mode: 'Show both chart and table' | 'Show chart only' | 'Show table only') {
+async function analyzedAt(page: Page, mode: 'Show split chart and table' | 'Show chart only' | 'Show table only') {
   // A window, whose report opens the chart by itself (record 0464).
   await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
@@ -331,7 +331,7 @@ const partOpen = (frames: Record<Frame, number>[], key: Frame) => {
 // the whole way, and the map's box holds through it, so its canvas is resized
 // where the move starts and where it ends, and in no frame between.
 test('the collapse chevron shuts and opens the results at the panel speed', async ({ page }) => {
-  await analyzedAt(page, 'Show both chart and table')
+  await analyzedAt(page, 'Show split chart and table')
   await expect(page.locator('[data-tour="results"] .recharts-wrapper')).toHaveCount(1)
   const resting = await page.locator('main > div').first().evaluate((el) => el.getBoundingClientRect().bottom)
 
@@ -369,7 +369,7 @@ test('the collapse chevron shuts and opens the results at the panel speed', asyn
 // drawn at the size it will stand at, and its frame uncovers it.
 test('an opening pane\'s chart is mounted and drawn at its end size in every moving frame', async ({ page }) => {
   await analyzedAt(page, 'Show table only')
-  const opening = await paneFramesAfter(page, 'Show both chart and table', 900)
+  const opening = await paneFramesAfter(page, 'Show split chart and table', 900)
   const end = opening[opening.length - 1]
   const moving = opening.filter((f) => f.chartFrame > 0.5 && f.chartFrame < end.chartFrame - 1)
   expect(moving.length).toBeGreaterThan(0)
@@ -381,8 +381,8 @@ test('an opening pane\'s chart is mounted and drawn at its end size in every mov
 // Chart alone stands at the height Table alone does, its legend counted, so a
 // press between those two moves nothing (TJ, 2026-12-18; record 0465). The
 // legend opens as the table's frame shuts, and shuts as it opens.
-test('Chart and Table stand at one height, and Both comes back to its own', async ({ page }) => {
-  await analyzedAt(page, 'Show both chart and table')
+test('Chart and Table stand at one height, and Split comes back to its own', async ({ page }) => {
+  await analyzedAt(page, 'Show split chart and table')
   const top = await page.locator('[data-tour="results"]').evaluate((el) => el.getBoundingClientRect().top)
   const size = await page
     .locator('[data-tour="results"] .recharts-surface')
@@ -397,11 +397,11 @@ test('Chart and Table stand at one height, and Both comes back to its own', asyn
   expect(end(toChart).tableFrame).toBe(0)
   expect(end(toChart).legendFrame).toBeGreaterThan(0)
   expect(end(toChart).resultsTop - top).toBeCloseTo(157, 0)
-  // Never shorter than Both draws it: a one-line legend leaves it more.
+  // Never shorter than Split draws it: a one-line legend leaves it more.
   const chartSize = end(toChart).chartSize
   expect(heightOf(chartSize)).toBeGreaterThanOrEqual(heightOf(size))
 
-  const toBoth = await paneFramesAfter(page, 'Show both chart and table', 900)
+  const toBoth = await paneFramesAfter(page, 'Show split chart and table', 900)
   slides(toBoth, -1)
   expect(partOpen(toBoth, 'legendFrame')).toBeGreaterThan(0)
   expect(end(toBoth).legendFrame).toBe(0)

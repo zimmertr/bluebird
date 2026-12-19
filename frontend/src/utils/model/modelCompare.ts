@@ -508,7 +508,7 @@ export interface LegendEntry {
 }
 
 /**
- * The chart-only legend: one chip per row the table would show in Both, then
+ * The chart-only legend: one chip per row the table would show in Split, then
  * the pending destinations no analysis has covered. The rows come in
  * `modelRowsFor`'s order (ranking order, grouped by destination, the ranking
  * model's row first in each group) rather than the table's, which follows a

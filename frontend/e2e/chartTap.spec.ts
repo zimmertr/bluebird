@@ -79,7 +79,7 @@ test('a finger dragged across the chart reads the hour under it at 360 px', asyn
   await expect(tooltip).toBeHidden()
 })
 
-// A phone's Chart and Both open at the sheet's full stop, just under the map's
+// A phone's Chart and Split open at the sheet's full stop, just under the map's
 // chips (#696; records 0155 and 0467), and the table comes back at its own height when it is picked again.
 test.describe('on a 390 px phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
@@ -101,7 +101,7 @@ test.describe('on a 390 px phone', () => {
     await expect.poll(() => sheetTop(page)).toBe(resting)
   })
 
-  test('Chart and Both stop under the chips, over the scale and the (i)', async ({ page }) => {
+  test('Chart and Split stop under the chips, over the scale and the (i)', async ({ page }) => {
     await analyzed(page)
     const sheet = page.locator('[data-tour="results"]')
     const analyze = page.getByRole('main').getByRole('button', { name: 'Analyze' })

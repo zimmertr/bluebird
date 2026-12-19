@@ -528,23 +528,23 @@ export const APP = [
   },
   {
     // Under two panel floors plus the map's, the sheet draws one panel, and
-    // which one is layout.ts's answer. Both is disabled rather than removed, so
+    // which one is layout.ts's answer. Split is disabled rather than removed, so
     // its neighbours do not move, and only a press is stored: a window that
-    // grows back gives Both back with no press.
+    // grows back gives Split back with no press.
     name: 'app-results-mode',
     files: ['src/components/ResultsBar.tsx'],
     ban: [
       {
         selector: `${BOTH_BUTTON}:not(:has(JSXAttribute[name.name="disabled"] > JSXExpressionContainer > UnaryExpression[operator="!"][argument.name="bothHasRoom"]))`,
-        message: 'Disable the Both button with !bothHasRoom.',
+        message: 'Disable the Split button with !bothHasRoom.',
       },
       {
         selector: `${BOTH_BUTTON}:not(:has(JSXAttribute[name.name="className"] Identifier[name="DISABLED"]))`,
-        message: 'Style the Both button with DISABLED.',
+        message: 'Style the Split button with DISABLED.',
       },
     ],
     require: [
-      { selector: BOTH_BUTTON, message: 'Keep the Both button in the segment.' },
+      { selector: BOTH_BUTTON, message: 'Keep the Split button in the segment.' },
     ],
   },
   {
@@ -634,7 +634,7 @@ export const APP = [
     // The layout half of app-results-mode, app-resize-grips and
     // app-docked-panels: the state, the floors and the default heights live
     // in the hook, and the markup that reads them stays in App.tsx. The hook
-    // runs three effects that App.tsx used to (the viewport, the Both widening
+    // runs three effects that App.tsx used to (the viewport, the Split widening
     // and the sheet observer), and one layout effect with no list, which is
     // what catches every render's change of the sheet's height.
     name: 'results-layout-hook',

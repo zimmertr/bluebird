@@ -67,7 +67,7 @@ export function useLayoutMotion({
 }) {
   const [settled, setSettled] = useState<Layout>({ mode, collapsed })
   // Where the move under way is going, or null while nothing moves. A move
-  // that turns back before it ends (Both pressed and Table pressed again
+  // that turns back before it ends (Split pressed and Table pressed again
   // mid-move) asks for the layout it last settled
   // at, so the props alone read as still while the pane moves back; this is
   // what remembers it has not stopped. A ref, written only after a commit and

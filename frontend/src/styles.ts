@@ -1754,7 +1754,7 @@ export const SEARCH_TYPE = {
  * by side. The accent reads 6.45:1 on the light fill and 8.17 on the dark
  * one (measured 2026-10-30 from the tokens); in light it parts from the
  * resting label by hue, at 1.45:1 of luminance. `ACCENT.hoverText`, so a
- * disabled half (Both, too short for it) does not light. Record: 0251
+ * disabled half (Split, too short for it) does not light. Record: 0251
  */
 export const SEGMENT_IDLE = `${RECESSED_FILL} text-ink-soft ${ACCENT.hoverText}`
 
@@ -3173,9 +3173,9 @@ export const MOTION = {
   slide: 'transform transition-transform duration-300 ease-in-out motion-reduce:transition-none',
   /** A card's section opening or folding on its heading's press (`CARD_SECTION.slide`, record 0420), at the card's own speed. */
   section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
-  /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
+  /** A results pane opening or closing on a Table, Chart or Split press (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
-  /** A desk's results sliding to another height as their panes open or close, on a Table, Chart or Both press (record 0465): the panes' speed, so the two keep step. */
+  /** A desk's results sliding to another height as their panes open or close, on a Table, Chart or Split press (record 0465): the panes' speed, so the two keep step. */
   room: 'transition-[height] duration-300 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
   progress: 'transition-all duration-300 ease-out motion-reduce:transition-none',
@@ -3183,6 +3183,9 @@ export const MOTION = {
 
 /** The duration `MOTION.slide`, `MOTION.pane` and `MOTION.room` share, in milliseconds. */
 export const PANEL_MS = 300
+
+/** How long the Summary's cards take to turn to the next five, over the whole row's width: between a menu's 150ms and a pane's 300. */
+export const PAGE_MS = 200
 
 /**
  * The controls at a desk (#825; record 0363): a card over the map's top
@@ -3328,7 +3331,7 @@ export const CARD_SECTION = {
 
 /**
  * A results pane at a desk, the chart or the table with its grip, as a frame
- * that opens on a Table, Chart or Both press or the collapse chevron and
+ * that opens on a Table, Chart or Split press or the collapse chevron and
  * closes on the next (#714; record 0202). The frame is one grid row, `1fr`
  * open and `0fr` shut, so it opens to whatever height its body has without
  * being told it, and only a press moves it: a drag on a grip changes the body
@@ -3337,10 +3340,10 @@ export const CARD_SECTION = {
  * on screen as the pane grows and as it shrinks.
  *
  * The chart's body holds to the results bar (`top`) and the table's to the
- * column's foot (`foot`), the edges each stands against in Both. So the chart
+ * column's foot (`foot`), the edges each stands against in Split. So the chart
  * comes down from the bar, the table comes up from the foot, and neither
  * picture slides under the other: Table to Chart wipes the boundary down the
- * column, and Table to Both lifts the bar off a table that stays where it
+ * column, and Table to Split lifts the bar off a table that stays where it
  * stands.
  */
 export const RESULTS_PANE = {
@@ -3349,6 +3352,14 @@ export const RESULTS_PANE = {
   shut: 'grid-rows-[0fr]',
   top: 'flex min-h-0 flex-col overflow-hidden',
   foot: 'flex min-h-0 flex-col justify-end overflow-hidden',
+  /**
+   * The table while Summary stands over it, skipped whole by the browser with
+   * its layout kept, so it comes back without being laid out again: 3 to 9 ms
+   * for 182 rows, where `display: none` took 97 to 149 (measured 2026-12-18).
+   */
+  behind: '[content-visibility:hidden]',
+  /** Summary, over the table and at its pane's size. */
+  over: 'absolute inset-0 bg-panel',
 } as const
 
 /**
@@ -3361,6 +3372,12 @@ export const RESULTS_PANE = {
  * one line, each an equal share, and stack under it. By the box and not the
  * window, as the bar folds, since a phone's sheet and a desk's results are one
  * box.
+ *
+ * Side by side, the cards share one set of rows (`cell`), each as tall as the
+ * tallest card needs it, so every part stands at one height across them
+ * whatever any card holds: a sentence on two lines or a score with four losses
+ * where its neighbour has three pushed the sections under it out of line (the
+ * maintainer, 2026-12-18).
  */
 export const SUMMARY = {
   /** At least as tall as the box it scrolls in, so the cards' ground runs to its foot. */
@@ -3380,16 +3397,30 @@ export const SUMMARY = {
    * cards, and under them where the cards stack.
    */
   well: 'flex flex-1 flex-wrap content-start border-t border-frame bg-page/50 @4xl:flex-nowrap @4xl:content-stretch',
-  picks: 'order-1 w-full min-w-0 @4xl:order-2 @4xl:grid @4xl:w-auto @4xl:flex-1 @4xl:auto-cols-fr @4xl:grid-flow-col',
+  /** The cards' frame, which clips a set sliding out as the next slides in (`pageSlide.ts`). */
+  frame: 'relative order-1 grid w-full min-w-0 overflow-clip @4xl:order-2 @4xl:w-auto @4xl:flex-1',
+  /** A row for each of a card's six parts, and one that takes what is left. */
+  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[repeat(6,auto)_1fr]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
     'group min-w-0 border-t border-rule px-4 pt-3.5 text-sm text-ink first:border-t-0 ' +
-    '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0',
+    '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
+    '@4xl:row-span-full @4xl:grid @4xl:grid-cols-[minmax(0,1fr)] @4xl:grid-rows-subgrid',
+  /**
+   * A card's sections, each in a row of its own as the parts over them are.
+   * The row is named rather than left to the order, because a card can lack
+   * any of them, and stands 12px under the sentence whichever comes first.
+   */
+  section: {
+    dangers: 'mt-2 min-w-0 @4xl:row-start-4',
+    score: 'mt-2 min-w-0 @4xl:row-start-5',
+    forecast: 'mt-2 min-w-0 @4xl:row-start-6',
+  },
   /** An arrow's place, which holds at a desk while the cards scroll. */
   previous: 'order-2 m-3 @4xl:sticky @4xl:top-3.5 @4xl:order-1 @4xl:m-2 @4xl:self-start',
   next: 'order-3 m-3 ml-auto @4xl:sticky @4xl:top-3.5 @4xl:m-2 @4xl:self-start',
-  head: 'flex items-center gap-2.5',
+  head: 'flex items-center gap-2.5 @4xl:row-start-1',
   /** Takes a destination out of the report, in the card's corner. */
   remove: 'ml-auto self-start',
   /** What ranks the report: the score in its colour, or the metric on its own tint, laid inline. */
@@ -3397,12 +3428,10 @@ export const SUMMARY = {
   /** Balanced, so a narrow card breaks it between the day and its hours. */
   when: `${TEXT.caption} text-balance`,
   /** `TABLE.strip` over a pick's whole width: a day as wide as its hours are many. */
-  strip: 'mt-2.5 flex h-8 max-w-sm gap-1',
+  strip: 'mt-2.5 flex h-8 max-w-sm gap-1 @4xl:row-start-2',
   stripDay: 'flex min-w-0 basis-0 gap-px',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
-  weather: 'mt-2 text-pretty',
-  /** The marker card's sections under that (`pickSectionsHtml`). */
-  card: 'mt-3',
+  weather: 'mt-2 pb-1 text-pretty @4xl:row-start-3',
   /** The forecast's grid, which scrolls sideways where the column is narrower than its numbers. */
   grid: 'overflow-x-auto',
   notes: `grid gap-1 border-t border-rule px-4 py-3 ${TEXT.caption}`,
@@ -3412,7 +3441,7 @@ export const SUMMARY = {
 /**
  * The chart-only legend: one chip per charted line, under the plot in Chart
  * alone. At a desk it is a results pane of its own between the chart's and
- * the table's, held to the foot like the table, so Chart to Both shuts it
+ * the table's, held to the foot like the table, so Chart to Split shuts it
  * while the table opens (#795), measured, and comes out of the height
  * Chart alone stands at, which opens with room for its tallest (record 0465). On a phone
  * it stands in the chart's box, where panes change at once.

@@ -2,8 +2,8 @@ import { test, expect, resultRows, peak, destinationsAnswer } from '../fixtures'
 import type { Browser, Page } from '@playwright/test'
 
 // What a desk's layout moves cost (#786; the maintainer, 2026-10-22: Table or
-// Chart to Both "really laggy and slow"): the results panes changing on
-// Table, Chart and Both, over a 200-row report with every line charted, in
+// Chart to Split "really laggy and slow"): the results panes changing on
+// Table, Chart and Split, over a 200-row report with every line charted, in
 // both themes. The controls are no part of it since #825: they are a card
 // over the map, and opening or closing it moves no edge (record 0363).
 // Each move is read frame by frame from the press: how long
@@ -132,7 +132,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(page.locator('.maplibregl-canvas')).toBeVisible()
     await page.getByRole('button', { name: 'Analyze', exact: true }).click()
     await expect(resultRows(page)).toHaveCount(DESTINATIONS, { timeout: 300_000 })
-    await page.locator('button[aria-label="Show both chart and table"]').click()
+    await page.locator('button[aria-label="Show split chart and table"]').click()
     await expect(page.locator('[data-tour="chart"] canvas').first()).toBeVisible() // the lines' canvas (record 0256)
     await page.waitForTimeout(1500)
     const cdp = await page.context().newCDPSession(page)
@@ -142,16 +142,16 @@ for (const theme of ['dark', 'light'] as const) {
     // The panes, each move and its way back.
     await page.locator('button[aria-label="Show table only"]').click()
     await page.waitForTimeout(900)
-    results.push(await sample(browser, page, theme, 'Show both chart and table', 'Show table only'))
-    await page.locator('button[aria-label="Show both chart and table"]').click()
+    results.push(await sample(browser, page, theme, 'Show split chart and table', 'Show table only'))
+    await page.locator('button[aria-label="Show split chart and table"]').click()
     await page.waitForTimeout(900)
-    results.push(await sample(browser, page, theme, 'Show table only', 'Show both chart and table'))
+    results.push(await sample(browser, page, theme, 'Show table only', 'Show split chart and table'))
     await page.locator('button[aria-label="Show chart only"]').click()
     await page.waitForTimeout(900)
-    results.push(await sample(browser, page, theme, 'Show both chart and table', 'Show chart only'))
-    await page.locator('button[aria-label="Show both chart and table"]').click()
+    results.push(await sample(browser, page, theme, 'Show split chart and table', 'Show chart only'))
+    await page.locator('button[aria-label="Show split chart and table"]').click()
     await page.waitForTimeout(900)
-    results.push(await sample(browser, page, theme, 'Show chart only', 'Show both chart and table'))
+    results.push(await sample(browser, page, theme, 'Show chart only', 'Show split chart and table'))
     await testInfo.attach(`layout-motion-${theme}.json`, {
       body: JSON.stringify(results, null, 2),
       contentType: 'application/json',

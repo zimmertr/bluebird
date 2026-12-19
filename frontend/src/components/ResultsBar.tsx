@@ -54,7 +54,7 @@ interface ResultsBarProps {
   toggleCollapsed: () => void
   /** Whether a report is on screen, which is when the mode switch shows. */
   showResults: boolean
-  /** The panels shown, the press that picks them, and whether Both fits. */
+  /** The panels shown, the press that picks them, and whether Split fits. */
   resultsMode: ResultsMode
   chooseResultsMode: (mode: ResultsMode) => void
   bothHasRoom: boolean
@@ -308,10 +308,10 @@ export default function ResultsBar({
                 // Holds the word the button shows, for a reader using voice
                 // control (#576); the word itself is hidden on a phone, so the
                 // button needs a label of its own.
-                aria-label="Show both chart and table"
+                aria-label="Show split chart and table"
               >
                 <IconChartTable className="flex-shrink-0" />
-                <span className={BAR_LABEL}>Both</span>
+                <span className={BAR_LABEL}>Split</span>
               </button>
               <div className={SEGMENT_DIVIDER} />
               {/* The report in words (#956), greyed until there is a report

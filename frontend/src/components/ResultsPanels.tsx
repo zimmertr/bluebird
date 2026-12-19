@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Suspense, lazy, memo, useDeferredValue, useMemo, useRef, type ReactNode } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { ChartCompare } from '../hooks/useChartCompare'
 import type { FireProximity } from '../hooks/useFireProximity'
@@ -86,6 +86,17 @@ const Held = memo(
   (_, next) => next.holding,
 )
 
+/**
+ * The table while Summary stands over it (#956): drawn, and redrawn when the
+ * report changes, in renders React can interrupt, and shown as it is now from
+ * the press that brings it back. Building 182 rows at that press held the page
+ * for 220 to 270 ms (measured 2026-12-18).
+ */
+function Behind({ behind, children }: { behind: boolean; children: ReactNode }) {
+  const later = useDeferredValue(children, null)
+  return behind ? later : children
+}
+
 export interface ResultsPanelsProps {
   /** The panels shown, their heights, and their grips (`useResultsLayout`). */
   layout: Pick<
@@ -130,7 +141,7 @@ export interface ResultsPanelsProps {
   /** A phone, where three or four chart panels stack in one column (#499). */
   chartPhone: boolean
   /**
-   * A desk, where a press on Table, Chart or Both and the collapse chevron
+   * A desk, where a press on Table, Chart or Split and the collapse chevron
    * open and close the panes at the panel's speed (record 0202). A phone's
    * change at once.
    */
@@ -210,13 +221,14 @@ export default function ResultsPanels({
 }: ResultsPanelsProps) {
   const { resultsMode, chartGrip, chartPanelPx, chartPaneRef, legendRef, tableGrip, tablePanelPx, raiseChart } = layout
   const tableScrollRef = useRef<HTMLDivElement>(null)
+  const summaryScrollRef = useRef<HTMLDivElement>(null)
   // Each pane's frame and body: shown by the mode and the chevron, mounted at
   // the press at the height the mode pressed gives it, and at a desk kept
   // while its frame closes, at the height it had (record 0202).
   //
-  // Summary stands in the table's pane, in the table's own scroll box (#956):
-  // the pane's motion and its grip are the table's, at a height of its own
-  // (`useResultsLayout`), and only what the box holds changes.
+  // Summary stands in the table's pane, over the table (#956): the pane's
+  // motion and its grip are the table's, at a height of its own
+  // (`useResultsLayout`), and the table waits behind it (`RESULTS_PANE.behind`).
   const panes = panesOf(resultsMode)
   const summaryShown = resultsMode === 'summary'
   const chartShown = !collapsed && panes !== 'table'
@@ -224,15 +236,8 @@ export default function ResultsPanels({
   const chartPane = usePaneMotion(chartShown, chartPanelPx, panesMove)
   const tablePane = usePaneMotion(tableShown, tablePanelPx, panesMove)
   const paneMotion = panesMove ? MOTION.pane : ''
-  useScrollShadows(tableScrollRef, `${tablePane.mounted} ${summaryShown}`)
-  // The box scrolls from its top for each of the two: a summary opened from
-  // halfway down the table would open past its own paragraph.
-  useLayoutEffect(() => {
-    const box = tableScrollRef.current
-    if (!box) return
-    box.scrollTop = 0
-    box.scrollLeft = 0
-  }, [summaryShown])
+  useScrollShadows(tableScrollRef, tablePane.mounted)
+  useScrollShadows(summaryScrollRef, `${tablePane.mounted} ${summaryShown}`)
   const { chart, chartMetrics, compare, rowChartColor, shared } = charts
   // Over the tutorial's demonstration the chart draws the tour's own panels
   // (#850): temperature, and on the Panels card and the two after it the
@@ -251,7 +256,7 @@ export default function ResultsPanels({
     handleColumnMove,
   } = tableView
   const { results, detailSort, sortDetail, emptyReason } = report
-  // The chart-only legend. In Both mode the table's checkbox column is the
+  // The chart-only legend. In Split mode the table's checkbox column is the
   // series picker and this would be a second copy of it, so it exists exactly
   // where that column does not, and lists the rows that column would. Each
   // chip toggles its destination; the × is the same removal as the table
@@ -263,7 +268,7 @@ export default function ResultsPanels({
   // than overflowing.
   //
   // At a desk it is a pane of its own under the chart, held to the foot the
-  // way the table is (#795): Chart to Both shuts it while the table opens, at
+  // way the table is (#795): Chart to Split shuts it while the table opens, at
   // the panes' speed, and it comes out of the height Chart stands at (record
   // 0465). In the chart's box it would take its height from the plot, and
   // every press that brought it or took it away would redraw the chart once
@@ -425,7 +430,7 @@ export default function ResultsPanels({
                   stands outside the scroller and stays put while the columns
                   scroll sideways and the rows scroll under the header (record
                   0418). */}
-              <div className="flex flex-shrink-0 flex-col" style={{ height: `${tablePane.px}px` }}>
+              <div className="relative flex flex-shrink-0 flex-col" style={{ height: `${tablePane.px}px` }}>
                 <Held holding={!tableShown}>
                   {!summaryShown && (
                     <SharedWindowLine results={tableRows} pointSample={pointSample} times={forecastTimes} />
@@ -441,30 +446,13 @@ export default function ResultsPanels({
                     2026-10-06). */}
                 <div
                   ref={tableScrollRef}
-                  className={`@container relative overflow-auto min-h-0 ${SCROLL_BARS} ${SCROLL_SHADOW.end} flex-1`}
+                  inert={summaryShown}
+                  className={`@container relative overflow-auto min-h-0 ${SCROLL_BARS} ${SCROLL_SHADOW.end} flex-1 ${
+                    summaryShown ? RESULTS_PANE.behind : ''
+                  }`}
                 >
                   <Held holding={!tableShown}>
-                    {summaryShown ? (
-                      <Suspense fallback={null}>
-                        <ResultsSummary
-                          results={results}
-                          times={forecastTimes}
-                          sortBy={sortBy}
-                          sortDesc={sortDesc}
-                          byScore={byScore}
-                          over={over}
-                          emptyReason={emptyReason}
-                          fireWarnings={fire.warnings}
-                          closureWarnings={closure.warnings}
-                          avalancheRatings={avalanche.ratings}
-                          columns={tableColumns}
-                          modelId={modelId}
-                          modelFallbackLabel={analysisModelLabel}
-                          onRemove={removeResult}
-                          onFocusResult={onFocusResult}
-                        />
-                      </Suspense>
-                    ) : (
+                    <Behind behind={summaryShown}>
                       <ResultsTable
                         emptyReason={emptyReason}
                         results={tableRows}
@@ -501,9 +489,37 @@ export default function ResultsPanels({
                         onChartRange={chart.setRange}
                         partialNote={partialNote}
                       />
-                    )}
+                    </Behind>
                   </Held>
                 </div>
+                {summaryShown && (
+                  <div
+                    ref={summaryScrollRef}
+                    className={`@container overflow-auto ${SCROLL_BARS} ${SCROLL_SHADOW.end} ${RESULTS_PANE.over}`}
+                  >
+                    <Held holding={!tableShown}>
+                      <Suspense fallback={null}>
+                        <ResultsSummary
+                          results={results}
+                          times={forecastTimes}
+                          sortBy={sortBy}
+                          sortDesc={sortDesc}
+                          byScore={byScore}
+                          over={over}
+                          emptyReason={emptyReason}
+                          fireWarnings={fire.warnings}
+                          closureWarnings={closure.warnings}
+                          avalancheRatings={avalanche.ratings}
+                          columns={tableColumns}
+                          modelId={modelId}
+                          modelFallbackLabel={analysisModelLabel}
+                          onRemove={removeResult}
+                          onFocusResult={onFocusResult}
+                        />
+                      </Suspense>
+                    </Held>
+                  </div>
+                )}
               </div>
             </>
           )}

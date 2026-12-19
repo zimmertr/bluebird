@@ -3515,6 +3515,16 @@ describe('the sticky Name column', () => {
     expect(STYLES.TABLE.rowOpens).toBe('cursor-pointer')
   })
 
+  // Side by side the cards share their rows, so a part that runs long on one
+  // card moves nothing out of line with its neighbours (TJ, 2026-12-18).
+  it('stands each part of a Summary card in a row every card shares', () => {
+    const { picks, pick, head, strip, weather, section } = STYLES.SUMMARY
+    expect(words(picks)).toContain('@4xl:grid-rows-[repeat(6,auto)_1fr]')
+    expect(words(pick)).toEqual(expect.arrayContaining(['@4xl:row-span-full', '@4xl:grid-rows-subgrid']))
+    const parts = [head, strip, weather, section.dangers, section.score, section.forecast]
+    expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4, 5, 6])
+  })
+
   // A fifth of a 1024px desk cut a warning to `Active wi...`, so a Summary
   // card's heading wraps where a marker's card keeps one line.
   it("wraps a Summary card's section heading, and no marker card's", () => {
@@ -5223,6 +5233,7 @@ describe('the panel frame', () => {
     const duration = (recipe: string) => Number(recipe.match(/(?:^|\s)duration-(\d+)(?=\s|$)/)?.[1])
     const easing = (recipe: string) => recipe.match(/(?:^|\s)(ease-[a-z-]+)(?=\s|$)/)?.[1]
     expect(PANEL_MS).toBe(300)
+    expect(STYLES.PAGE_MS).toBe(200)
     expect(duration(MOTION.menu)).toBe(150)
     for (const recipe of [MOTION.slide, MOTION.pane, MOTION.room]) {
       expect(duration(recipe)).toBe(PANEL_MS)

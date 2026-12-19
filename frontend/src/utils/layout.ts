@@ -1,7 +1,7 @@
 import type { ResultsMode } from './viewPrefs'
 import { clamp } from './numbers'
 
-// One of the two panels on its own, which is what Both falls back to where it
+// One of the two panels on its own, which is what Split falls back to where it
 // does not fit.
 export type SinglePanel = Exclude<PanesMode, 'both'>
 
@@ -83,7 +83,7 @@ export function resolvePanelHeights(
   return { chart, table }
 }
 
-// Whether Both mode has room for two panels the reader can still trade against
+// Whether Split mode has room for two panels the reader can still trade against
 // each other, rather than two pinned at their floor under grips that move
 // nothing (#430).
 //
@@ -104,18 +104,18 @@ export function bothFits(
   return availPx - mapMinPx > 2 * floorPx
 }
 
-// Whether the first report should widen a desk's results from Table to Both
-// (#687). Only where Both, at its opening heights, leaves the table more than
+// Whether the first report should widen a desk's results from Table to Split
+// (#687). Only where Split, at its opening heights, leaves the table more than
 // its floor: under that the chart takes its share and the table opens pinned
 // at `floorPx`, three rows under a short map, and the one panel the reader
 // came for is the one squeezed. It extends the phone's fallback to one panel
 // (#430, record 0034) to a desk whose column is short, and like that fallback
-// it decides only the opening: a reader who presses Both gets it.
+// it decides only the opening: a reader who presses Split gets it.
 //
 // The heights are `resolvePanelHeights`' own answer rather than a measured
 // window height, so the line moves with the panel defaults and the map floor:
 // at today's 220px panels and docked floor it falls at a column of 790px,
-// which takes 1024x768 to Table and leaves 1280x800 on Both.
+// which takes 1024x768 to Table and leaves 1280x800 on Split.
 export function bothOpensWithRoom(
   availPx: number,
   panelPx: number,
@@ -132,20 +132,20 @@ export function bothOpensWithRoom(
   return table > floorPx
 }
 
-/** The single panel a mode names, or null for Both, for Summary, which Both never falls back to, and for no answer at all. */
+/** The single panel a mode names, or null for Split, for Summary, which Split never falls back to, and for no answer at all. */
 export function panelOf(mode: ResultsMode | null): SinglePanel | null {
   return mode === 'chart' || mode === 'table' ? mode : null
 }
 
 // The mode the results area draws, which is the reader's preference wherever it
 // fits. Under `bothFits` they get ONE panel with a working grip instead of two
-// inert ones, and it is the panel they last chose: a stored Both says which
+// inert ones, and it is the panel they last chose: a stored Split says which
 // panels they want, never which of them they would keep.
 //
 // The preference itself is left alone, because the constraint belongs to the
-// viewport rather than to the reader — a window that grows gives Both back with
+// viewport rather than to the reader — a window that grows gives Split back with
 // no press, and a rotation does not cost them a setting. Table is the answer for
-// a reader who has only ever chosen Both, being the mode everyone opens on.
+// a reader who has only ever chosen Split, being the mode everyone opens on.
 export function resolveResultsMode(
   chosen: ResultsMode,
   lastPanel: SinglePanel | null,
@@ -196,7 +196,7 @@ export function splitChartTable(
 }
 
 // The room a desk's results stand in below the map's grip (#850): the chart,
-// the divider and the table in Both, the chart and its legend in Chart, the
+// the divider and the table in Split, the chart and its legend in Chart, the
 // table in Table. Each view has heights of its own (record 0465), so a press
 // slides the results by the difference between two of these, and the
 // tutorial's held room starts from the one on screen.

@@ -4,7 +4,7 @@ import type { Browser, Page } from '@playwright/test'
 // What a drag on a phone's results sheet costs (#837; the maintainer,
 // 2026-10-31: "the performance of sliding up and down is pretty poor on
 // mobile"): one move of the pointer per animation frame, up the screen and
-// back, on the map grip of a 200-row report in Table, in Chart and in Both,
+// back, on the map grip of a 200-row report in Table, in Chart and in Split,
 // where the chart grows over a table that stays put. Read frame by
 // frame: the gaps between frames (`medianMs`, `p95Ms`, `worstMs`), how many
 // missed a 60 Hz frame (`missed`, a gap over 20 ms), and Chrome's account of
@@ -117,7 +117,7 @@ test('a drag on a phone results sheet', async ({ browser, page }, testInfo) => {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
 
   const results = []
-  for (const mode of ['Show table only', 'Show chart only', 'Show both chart and table'] as const) {
+  for (const mode of ['Show table only', 'Show chart only', 'Show split chart and table'] as const) {
     await page.locator(`button[aria-label="${mode}"]`).click()
     await page.waitForTimeout(1200)
     await drag(page) // warm

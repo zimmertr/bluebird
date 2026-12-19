@@ -332,7 +332,7 @@ test('walks the thirteen cards from the footer link and puts the app back', asyn
 })
 
 // The results' view segment, each button by the mode it shows.
-const SEGMENT = { table: 'Show table only', chart: 'Show chart only', both: 'Show both chart and table' } as const
+const SEGMENT = { table: 'Show table only', chart: 'Show chart only', both: 'Show split chart and table' } as const
 type Mode = keyof typeof SEGMENT
 
 async function expectMode(page: Page, mode: Mode) {
@@ -364,7 +364,7 @@ async function settledTop(page: Page): Promise<number> {
 // Escape, reading the segment on every results card (#850): the table alone
 // on Results from the first arrival, the chart alone on Chart and the three
 // cards after it. The first arrival at Results is the one that matters: the
-// demonstration landing there used to widen the view to Both by itself (the
+// demonstration landing there used to widen the view to Split by itself (the
 // maintainer, 2026-11-04: "Card 7 is still showing both the chart and table?
 // Not just the table."). The results stand at one height through the five
 // cards, so their top edge does not move (the maintainer, 2026-11-04: "I
@@ -407,10 +407,10 @@ test('at a desk a reader who never analyzed sees the table on Results and the ch
 })
 
 // #850: at a desk the Results and Chart cards switch the view as a phone's
-// do, Both included, and store nothing (record 0150): over a report whose
-// reader pressed Both, the chart stays open after the tour with Both still
+// do, Split included, and store nothing (record 0150): over a report whose
+// reader pressed Split, the chart stays open after the tour with Split still
 // the stored press.
-test('at a desk the Results and Chart cards switch a pressed Both to their view and store nothing', async ({ page }) => {
+test('at a desk the Results and Chart cards switch a pressed Split to their view and store nothing', async ({ page }) => {
   await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await page.getByRole('button', { name: 'Analyze', exact: true }).click()

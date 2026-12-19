@@ -156,19 +156,40 @@ describe('ResultsPanels', () => {
     }
   })
 
-  // Summary is the table's pane holding something else (#956, record 0474):
-  // one grip, the table's height and the table's scroll box, from its top.
-  it('stands the summary in the table\'s pane, scrolled from the top', async () => {
+  // Summary stands over the table in the table's pane (#956, record 0474):
+  // one grip, and the table drawn behind it, out of reach and at its scroll.
+  it('stands the summary over the table, which waits behind it', async () => {
     const { rerender } = render(<ResultsPanels {...props({ layout: layout('table') })} />)
-    const scroller = screen.getByTestId('table').parentElement!
+    const table = screen.getByTestId('table')
+    const scroller = table.parentElement!
+    expect(scroller.inert).toBeFalsy()
     scroller.scrollTop = 300
     rerender(<ResultsPanels {...props({ layout: layout('summary') })} />)
-    expect(screen.queryByTestId('table')).toBeNull()
+    const box = (await screen.findByTestId('summary')).parentElement!
     expect(screen.queryByTestId('chart')).toBeNull()
     expect(screen.getAllByTestId('grip')).toHaveLength(1)
-    expect((await screen.findByTestId('summary')).parentElement).toBe(scroller)
+    expect(box.className.split(' ')).toEqual(expect.arrayContaining(RESULTS_PANE.over.split(' ')))
     expect(scroller.parentElement!.style.height).toBe('300px')
-    expect(scroller.scrollTop).toBe(0)
+    expect(scroller.inert).toBe(true)
+    expect(scroller.className).toContain(RESULTS_PANE.behind)
+    // The press back builds nothing: the same table, where it was left.
+    rerender(<ResultsPanels {...props({ layout: layout('table') })} />)
+    expect(screen.queryByTestId('summary')).toBeNull()
+    expect(screen.getByTestId('table')).toBe(table)
+    expect(scroller.inert).toBeFalsy()
+    expect(scroller.className).not.toContain(RESULTS_PANE.behind)
+    expect(scroller.scrollTop).toBe(300)
+  })
+
+  // A report that opens on a saved Summary has its table ready for the press.
+  it('draws the table behind a summary it opened on, and keeps it up to date there', async () => {
+    const { rerender } = render(<ResultsPanels {...props({ layout: layout('summary') })} />)
+    await screen.findByTestId('summary')
+    const table = screen.getByTestId('table')
+    const tableView = { ...TABLE_VIEW, tableRows: [resultRow({ name: 'Added' })] }
+    rerender(<ResultsPanels {...props({ layout: layout('summary'), tableView })} />)
+    expect(screen.getByTestId('table')).toBe(table)
+    expect(last(seen.table).results).toBe(tableView.tableRows)
   })
 
   // The rows' screen-reader notes are positioned absolutely, so the box that
@@ -289,7 +310,7 @@ describe("the tutorial's chart cards", () => {
 // The frame a pane's body stands in: the body's box, then the frame.
 const frameOf = (body: HTMLElement) => body.closest('[class*="grid-rows-"]') as HTMLElement
 
-// At a desk a Table, Chart or Both press opens and closes the panes at the
+// At a desk a Table, Chart or Split press opens and closes the panes at the
 // panel's speed, the same both ways (#714; record 0202), around bodies that
 // stay mounted once drawn (#786; record 0216).
 describe('the panes at a desk', () => {
@@ -383,9 +404,9 @@ describe('the panes at a desk', () => {
 
   // The chart-only legend is a pane of its own at a desk, under the chart and
   // held to the foot like the table (#795), so the chart's box holds the plot
-  // alone in every mode and no press draws the chart again. Chart to Both
+  // alone in every mode and no press draws the chart again. Chart to Split
   // shuts the legend's frame around the strip it keeps, as the table opens.
-  it('opens the legend in a pane of its own at a desk, and keeps it shut and inert in Both', async () => {
+  it('opens the legend in a pane of its own at a desk, and keeps it shut and inert in Split', async () => {
     const legend = { ...TABLE_VIEW, legend: [{ key: 'a', row: ROW, suffix: '' }] }
     const chip = () => screen.getByRole('button', { name: `Hide ${ROW.name} on the chart`, hidden: true })
     const { rerender } = render(

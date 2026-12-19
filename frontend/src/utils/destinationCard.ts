@@ -519,22 +519,32 @@ function layerSection(section: PointSection, view: CardView): string {
   })
 }
 
-/** A card's sections, top to bottom: the layers' in the map's rank, the score's, the forecast's. */
+/** The layers' sections of a card, in the map's rank. */
+const layerSections = (view: CardView) => (view.sections ?? []).map((section) => layerSection(section, view))
+
+/** A card's sections, top to bottom: the layers', the score's, the forecast's. */
 function stack(view: CardView, score: string | null, forecast: string | null): string[] {
-  return [...(view.sections ?? []).map((section) => layerSection(section, view)), score, forecast].filter(
-    (part): part is string => part !== null,
-  )
+  return [...layerSections(view), score, forecast].filter((part): part is string => part !== null)
+}
+
+/** The sections of a card in the results' Summary, '' for one it has nothing in. */
+export interface PickSections {
+  dangers: string
+  score: string
+  forecast: string
 }
 
 /**
  * The sections of a card in the results' Summary (#956): the ones a marker's
  * card stacks, from the same builders, so the two cannot come to say a place
- * differently. `CardView.pick` says what it leaves out.
+ * differently. Apart rather than stacked, because the cards stand side by
+ * side with each section in a row they share (`SUMMARY.section`).
+ * `CardView.pick` says what they leave out.
  */
-export function pickSectionsHtml(row: DestinationResult, shown: CardView): string {
+export function pickSectionsHtml(row: DestinationResult, shown: CardView): PickSections {
   const s = { kind: 'ranked', row, rank: '' } as const
   const view = { ...shown, pick: true }
-  return cardSections(stack(view, scoreSection(s, view), forecastSection(s, view)))
+  return { dangers: cardSections(layerSections(view)), score: scoreSection(s, view) ?? '', forecast: forecastSection(s, view) ?? '' }
 }
 
 /**

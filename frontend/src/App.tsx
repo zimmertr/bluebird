@@ -753,7 +753,7 @@ export default function App() {
     fullOverride: tour.sheetFull,
     tallResults: tour.resultsTall,
     response: shownResponse,
-    // The Both widening reads the reader's own report, never the tour's (#850).
+    // The Split widening reads the reader's own report, never the tour's (#850).
     ownResponse: response,
     results,
     pending,

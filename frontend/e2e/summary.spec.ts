@@ -32,7 +32,8 @@ for (const { name, use } of [
       await page.getByRole('button', { name: 'Show summary only' }).click()
       const summary = page.locator('[data-results-summary]')
       await expect(summary.locator('p').first()).toContainText(/\.$/)
-      await expect(resultRows(page)).toHaveCount(0)
+      // The table waits behind it, drawn and unseen.
+      await expect(resultRows(page).first()).toBeHidden()
       await expect(summary.getByRole('listitem')).toHaveCount(5)
       // A phone's sheet rises for it, as it does for Chart.
       const summaryPx = await standing()
@@ -43,6 +44,16 @@ for (const { name, use } of [
       // Eight buttons on one line: the switch and the actions share a top.
       const top = async (button: string) => Math.round((await page.getByRole('button', { name: button }).boundingBox())!.y)
       expect(await top('Show summary only')).toBe(await top('Download CSV'))
+
+      // Side by side, every card's sections stand level, whatever is over them.
+      if (!use.isMobile) {
+        const tops = (layer: string) =>
+          summary.getByRole('listitem').evaluateAll(
+            (cards, name) => cards.map((c) => Math.round(c.querySelector(`[aria-label="${name}"]`)!.getBoundingClientRect().top)),
+            layer,
+          )
+        for (const layer of ['Bluebird score', 'Forecast']) expect(new Set(await tops(layer)).size, layer).toBe(1)
+      }
 
       const first = summary.getByRole('listitem').first().getByRole('button').first()
       const peak = (await first.textContent())!

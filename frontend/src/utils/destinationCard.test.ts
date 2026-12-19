@@ -1390,16 +1390,16 @@ describe('pickSectionsHtml', () => {
   const scored = { ...row, score: 70, score_lost: { visibility: 0, wind: 30, temperature: 0, precipitation: 0, air: 0 } } as DestinationResult
   const view: CardView = { analyzedAtMs: 0, columns: displayedColumns(false, null), modelFallbackLabel: 'NOAA GFS' }
 
-  it('stacks the score open over the folded forecast, with no header, no info button and no drag', () => {
-    const html = pickSectionsHtml(scored, view)
-    const text = markupText(html)
-    expect(text).toContain('Bluebird score')
-    expect(text).toContain('-30')
-    expect(text).toContain('Forecast: NOAA GFS')
-    expect(shownMarkup(html)).not.toContain('<table')
-    expect(html).not.toContain(escapeHtml(scored.name))
-    expect(html).not.toContain(SCORE_INFO_ATTR)
-    expect(html).not.toContain('data-agg-edge')
+  it('opens the score and folds the forecast, each apart, with no header, no info button and no drag', () => {
+    const { dangers, score, forecast } = pickSectionsHtml(scored, view)
+    expect(dangers).toBe('')
+    expect(markupText(score)).toContain('Bluebird score')
+    expect(markupText(score)).toContain('-30')
+    expect(markupText(forecast)).toContain('Forecast: NOAA GFS')
+    expect(shownMarkup(forecast)).not.toContain('<table')
+    expect(forecast).not.toContain('data-agg-edge')
+    for (const html of [score, forecast]) expect(html).not.toContain(escapeHtml(scored.name))
+    expect(score).not.toContain(SCORE_INFO_ATTR)
     expect(destinationPopupHtml({ kind: 'ranked', row: scored, rank: 1 }, view)).toContain(SCORE_INFO_ATTR)
   })
 })

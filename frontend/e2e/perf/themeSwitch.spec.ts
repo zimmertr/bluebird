@@ -8,8 +8,8 @@ import type { Page } from '@playwright/test'
 // whole document under the new tokens; and the time until every colour
 // transition the switch started has finished, which is when the page stops
 // changing. Five states: no report, a 946-destination report in Table mode
-// and in Both mode with every line charted, and the same cut to 200 rows in
-// Both and in Table.
+// and in Split mode with every line charted, and the same cut to 200 rows in
+// Split and in Table.
 
 const DESTINATIONS = 946
 const SAMPLES = 5
@@ -122,7 +122,7 @@ test('theme switch cost with no report, 946 rows and 200 rows, table and both', 
   await page.getByRole('button', { name: 'Show table only' }).click()
   results.push(await sample(page, '946 rows, table'))
 
-  await page.getByRole('button', { name: 'Show both chart and table' }).click()
+  await page.getByRole('button', { name: 'Show split chart and table' }).click()
   await expect(page.locator('[data-tour="chart"] canvas').first()).toBeVisible() // the lines' canvas (record 0256)
   results.push(await sample(page, '946 rows, both'))
 

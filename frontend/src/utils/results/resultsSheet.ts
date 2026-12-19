@@ -74,7 +74,7 @@ export const RESTING_TOP_PX = 156
  * imagery) key nothing. The number stays at 182 all the same. Past it the
  * card scrolls inside the map's height (`legendMaxCss`), so no key is lost,
  * while every pixel here is a pixel the results lose at rest: 112 more would
- * ask a desk window 112px taller before Both mode opens, and would lower a
+ * ask a desk window 112px taller before Split mode opens, and would lower a
  * phone's resting sheet by as much, on a phone whose legend is a sheet of
  * its own and stands nowhere on the map (#696).
  */
@@ -197,7 +197,7 @@ export const MAP_BUTTON_GAP_PX = 12
 
 /**
  * Map that stays uncovered at a phone's full stop, which is as high as a drag
- * leaves the sheet short of full screen, and where Chart and Both rest
+ * leaves the sheet short of full screen, and where Chart and Split rest
  * (record 0467): the two rows and the map's one gap under them. It is a
  * phone's question alone, a desk's results being docked. The sheet stands
  * over the scale and the (i) there, whose band it used to leave: what was
@@ -279,7 +279,7 @@ export function dockedMapFloorPx(gripCount: number, barPx: number = RESULTS_BAR_
  * leaves the map its whole legend stack.
  *
  * One number for both, because they are two halves of one answer and an 8px
- * difference between them read as a mistake. The value is what Both mode can
+ * difference between them read as a mistake. The value is what Split mode can
  * spend on a 1000px-tall window: 1000 less the docked map floor
  * (`dockedMapFloorPx`, 438 with two grips) is 562, and two panels of 220 fit
  * inside it with the map a few pixels clear of its floor. They were 288 and
@@ -309,7 +309,7 @@ export function draggedMapFloorPx(gripCount: number, playerOn = false): number {
  * The map a phone's results sheet leaves at full screen (#837): none. The
  * sheet's chrome is the whole floor, so its panels take every pixel of the
  * map and the sheet's top edge is the map's. A drag on the grip is the one
- * way there: the sheet opens at rest, a phone's Chart and Both lift to the cap
+ * way there: the sheet opens at rest, a phone's Chart and Split lift to the cap
  * (`draggedMapFloorPx`, records 0155 and 0467) and the tutorial holds the
  * same, so full screen is never a default.
  */

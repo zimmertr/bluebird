@@ -2,7 +2,7 @@
 
 - Status: Accepted; amends [0223](0223-finger-controls-draw-32.md) (the results bar's buttons are 36px wide on a finger, where they were 44) and [0464](0464-no-chart-without-a-line.md) (a saved Summary is held to the table only while there is no report)
 - Date: 2026-12-18
-- Decider: the maintainer (TJ), who picked the layout, the five picks and the sentences from two rounds of mockups for #956
+- Decider: the maintainer (TJ), who picked the layout, the five picks and the sentences from the mockups for #956
 - Issues and PRs: #956, PR #1114
 - Cited in code as: #956, record 0474
 - Guide: [`utils/results/`](../../frontend/src/utils/results/CLAUDE.md) guide, `resultsSummary.ts`; [`components/`](../../frontend/src/components/CLAUDE.md) guide, `ResultsSummary.tsx`; [`STYLES.md`](../STYLES.md); [`USAGE.md`](../USAGE.md), Viewing the results
@@ -16,7 +16,8 @@ The table and the chart show every number and leave the reader to work out what 
 - **A fourth view, Summary, beside Table, Chart and Both.** A paragraph stands over the top five rows, side by side at a desk and stacked on a phone. Each pick has its badge, its name, its best window, its strip of hours and one sentence of weather.
 - **Under that stands the marker's own card**: the dangers, the score and where its points went, and the forecast folded. The maintainer picked it over the score's bar alone, with or without one line for a danger, from a third round of mockups. It is drawn by the marker card's builders (`pickSectionsHtml`), so the two cannot come to say a place differently. A section folds on every card at once, so the five can be read across. A section's heading wraps, to three lines at most, where a marker's card cuts it: at 1024px a card is 190px wide and a fire's heading read `Active wi...` (measured 2026-12-18).
 - **The dangers are the table's checks**, wildfire, area closure and avalanche danger, which run on every analysis. A marker's card asks the layers that are on instead. Which stand open is record [0473](0473-a-danger-to-life-stands-open-on-a-card.md)'s rule. A destination with a danger keeps its place: the maintainer was offered leaving some out and chose none.
-- **An arrow either side turns to the next five**, and the last set is always a full one. **An × takes a destination out of the report**, the same removal as the table's (the maintainer, 2026-12-18: "maybe an `[x]` button on the top right to dismiss one for the current analysis?").
+- **Each part of a card stands level with its neighbours'.** Side by side the cards share their rows, each as tall as the card that needs most of it: "I don't like how the sections of the cards don't line up" (the maintainer, 2026-12-18), where one card's sentence took two lines or its score lost points to four things and not three.
+- **An arrow either side turns to the next five**, and the last set is always a full one. The set leaving slides out as the next slides in, over 200ms (the maintainer: "The left/right shift needs a fast animation"). **An × takes a destination out of the report**, the same removal as the table's (the maintainer, 2026-12-18: "maybe an `[x]` button on the top right to dismiss one for the current analysis?").
 - **The cards stand on a recessed ground**, ruled off from the paragraph, after the maintainer asked for "some sort of visual separator between the summary sentence(s) and the info cards".
 - **It is a reading of the rows on screen.** It takes the displayed rows in ranking order and each row's own best window, fetches nothing, and follows every sort, bound and removal.
 - **It reads as a person would say it.** The sentences name dates and not bare weekdays, say "most destinations" and not "11 of 12", and say outright when the forecast looks good or poor for every destination. Good is a best stretch of 85 or more on every day for every row, and poor is a top score under 40.
@@ -28,6 +29,8 @@ The table and the chart show every number and leave the reader to work out what 
 - **The button is grey until there is a report.** One hour has a summary, though it has no line to chart.
 - **The results bar's buttons are 36px wide on a finger.**
 - **The view's code is fetched when it is first shown**, as the chart's is.
+- **The table stays drawn behind it**, skipped by the browser (`content-visibility: hidden`) and brought up to date in renders React can interrupt, as a shut pane's body is kept (record [0216](0216-desk-moves-paint-less.md)).
+- **Both is called Split**, since with four views "Both" no longer says which two (the maintainer, 2026-12-18). Only the word changed: a saved view and a link keep `both`.
 
 ## Evidence
 
@@ -36,6 +39,8 @@ Measured 2026-12-18 on the live app at 360px wide with touch, where the bar has 
 The cards' heights, laid out in the mockup on 2026-12-18 against the 448px they open in: 332 to 498px at a window 1780px wide, 332 to 519 at 1440 and 416 to 571 at 1024, by the weather and whether a warning is open. Past 448 the pane scrolls.
 
 The first screen downloaded 698,192 bytes on a branch without this change and 702,438 with the view in the main bundle, over the 700,000 `lighthouserc.js` allows (CI, 2026-12-18).
+
+Going back to a table of 182 rows, on the preview in headless Chromium at 1440px, 2026-12-18: building it at the press held the page for 220 to 270 ms, where Chart to Table, whose table is kept, held it for 65. Showing a kept table again took 97 to 149 ms of layout from `display: none` and 3 to 9 from `content-visibility: hidden`.
 
 ## Alternatives rejected
 
