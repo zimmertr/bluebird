@@ -22,10 +22,13 @@ The table and the chart show every number and leave the reader to work out what 
 - **It stands in the table's pane**, at the table's height and under its grip (`panesOf`), so a press between the two moves nothing.
 - **The button is grey until there is a report.** One hour has a summary, though it has no line to chart.
 - **The results bar's buttons are 36px wide on a finger.**
+- **The view's code is fetched when it is first shown**, as the chart's is.
 
 ## Evidence
 
 Measured 2026-12-18 on the live app at 360px wide with touch, where the bar has 336px of content. A fourth button 44px wide put the switch at 181px beside a 181px group of buttons, and the row wrapped from 34px tall to 72. At 36px wide the two are 149px each and keep one line. Each button still presses 44px tall.
+
+The first screen downloaded 698,192 bytes on a branch without this change and 702,438 with the view in the main bundle, over the 700,000 `lighthouserc.js` allows (CI, 2026-12-18).
 
 ## Alternatives rejected
 

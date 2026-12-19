@@ -158,7 +158,7 @@ describe('ResultsPanels', () => {
 
   // Summary is the table's pane holding something else (#956, record 0474):
   // one grip, the table's height and the table's scroll box, from its top.
-  it('stands the summary in the table\'s pane, scrolled from the top', () => {
+  it('stands the summary in the table\'s pane, scrolled from the top', async () => {
     const { rerender } = render(<ResultsPanels {...props({ layout: layout('table') })} />)
     const scroller = screen.getByTestId('table').parentElement!
     scroller.scrollTop = 300
@@ -166,7 +166,7 @@ describe('ResultsPanels', () => {
     expect(screen.queryByTestId('table')).toBeNull()
     expect(screen.queryByTestId('chart')).toBeNull()
     expect(screen.getAllByTestId('grip')).toHaveLength(1)
-    expect(screen.getByTestId('summary').parentElement).toBe(scroller)
+    expect((await screen.findByTestId('summary')).parentElement).toBe(scroller)
     expect(scroller.parentElement!.style.height).toBe('300px')
     expect(scroller.scrollTop).toBe(0)
   })

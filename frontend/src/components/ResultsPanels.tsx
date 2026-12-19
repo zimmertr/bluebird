@@ -15,7 +15,6 @@ import { rankedChartMetric } from '../utils/chart/chartData'
 import { panesOf } from '../utils/layout'
 import ModelCompare from './ModelCompare'
 import ResizeGrip from './ResizeGrip'
-import ResultsSummary from './ResultsSummary'
 import ResultsTable from './ResultsTable'
 import SharedWindowLine from './SharedWindowLine'
 import { IconClose } from './icons'
@@ -58,6 +57,11 @@ const TimeSeriesChart = lazy(() => {
   if (loaded === null) return import('./TimeSeriesChart').then(keep)
   return { then: (done: (m: ChartModule) => void) => done(loaded) } as unknown as Promise<ChartModule>
 })
+
+// Lazy for the chart's reason: the first screen has no report to put into
+// words, and the sentences were 3 KB of a download already near its budget
+// (`.github/lighthouserc.js`, #956). No fallback, as for the chart.
+const ResultsSummary = lazy(() => import('./ResultsSummary'))
 
 // What the chart is handed outside the tutorial's demonstration: the reader's
 // own metrics, layout and pins (#850). Hoisted, so the default is one value.
@@ -437,16 +441,18 @@ export default function ResultsPanels({
                 >
                   <Held holding={!tableShown}>
                     {summaryShown ? (
-                      <ResultsSummary
-                        results={results}
-                        times={forecastTimes}
-                        sortBy={sortBy}
-                        sortDesc={sortDesc}
-                        byScore={byScore}
-                        over={over}
-                        emptyReason={emptyReason}
-                        onFocusResult={onFocusResult}
-                      />
+                      <Suspense fallback={null}>
+                        <ResultsSummary
+                          results={results}
+                          times={forecastTimes}
+                          sortBy={sortBy}
+                          sortDesc={sortDesc}
+                          byScore={byScore}
+                          over={over}
+                          emptyReason={emptyReason}
+                          onFocusResult={onFocusResult}
+                        />
+                      </Suspense>
                     ) : (
                       <ResultsTable
                         emptyReason={emptyReason}
