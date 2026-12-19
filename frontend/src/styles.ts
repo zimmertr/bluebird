@@ -3460,7 +3460,7 @@ export const SUMMARY = {
    * any of them.
    */
   section: {
-    score: 'mt-2 min-w-0 @4xl:row-start-4',
+    score: 'mt-2 min-w-0 pb-2 @4xl:row-start-4',
     forecast: 'mt-2 min-w-0 @4xl:row-start-5',
   },
   /** An arrow's place, which holds at a desk while the cards scroll. */

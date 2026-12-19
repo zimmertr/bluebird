@@ -2,7 +2,7 @@ import type { PointerEvent, ReactNode } from 'react'
 import Card, { CardSection } from './Card'
 import { IconCardGrip, IconDangerLevel, IconExternalLink, IconInfo, IconWarning } from './icons'
 import MapCardGrid from './MapCardGrid'
-import MapCardScore, { ScoreBreakdown } from './MapCardScore'
+import MapCardScore from './MapCardScore'
 import { CardWords, FactsLine, FinePrint, MapCardLink, SectionLine, WidestName } from './MapCardText'
 import { SCORE_NOUN } from '../metrics'
 import {
@@ -254,11 +254,7 @@ export function MapCardSection({
             ),
           }}
         >
-          {map ? (
-            <MapCardScore score={section.score} when={section.when} days={section.days} losses={section.losses} />
-          ) : (
-            <ScoreBreakdown score={section.score} losses={section.losses} />
-          )}
+          <MapCardScore score={section.score} when={section.when} days={section.days} losses={section.losses} />
         </CardSection>
       )
     case 'forecast':

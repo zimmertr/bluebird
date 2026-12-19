@@ -4,7 +4,7 @@ import type { AvalancheRatings } from '../hooks/useAvalancheRatings'
 import type { ClosureProximity } from '../hooks/useClosureProximity'
 import type { FireProximity } from '../hooks/useFireProximity'
 import { type Before, beforeSlide, slideSection } from '../map/sectionSlide'
-import type { RankedOver } from '../metrics'
+import { SCORE_NOUN, type RankedOver } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { CARD_TEXT, DISABLED, ICON_DISMISS, ICON_FRAMED, SUMMARY } from '../styles'
 import { SCORE_SCALE, cellStyle, colorOnScale, scaleFor, scoreBadgeInk } from '../utils/colors'
@@ -17,6 +17,7 @@ import type { ColDef } from '../utils/tableColumns'
 import { dangerSections } from '../utils/results/pickDangers'
 import { stripDays, tableStrip } from '../utils/score/scoreStrip'
 import { MapCardSection } from './MapCard'
+import { ScoreBreakdown } from './MapCardScore'
 import PickWarning from './PickWarning'
 import ScoreStrip from './ScoreStrip'
 import { IconClose, IconFold } from './icons'
@@ -272,11 +273,19 @@ function ResultsSummary({
                   return (
                     held.length > 0 && (
                       <div key={kind} className={`${CARD_TEXT.card} ${CARD_TEXT.body} ${SUMMARY.section[kind]}`}>
-                        {held.map((section) => (
-                          <div key={section.key}>
-                            <MapCardSection section={section} onFold={(key) => fold(key, !section.open)} />
-                          </div>
-                        ))}
+                        {held.map((section) =>
+                          // The score's has no heading: the card's badge is its
+                          // name and its number already.
+                          section.kind === 'score' ? (
+                            <div key={section.key} role="group" aria-label={SCORE_NOUN}>
+                              <ScoreBreakdown score={section.score} losses={section.losses} />
+                            </div>
+                          ) : (
+                            <div key={section.key}>
+                              <MapCardSection section={section} onFold={(key) => fold(key, !section.open)} />
+                            </div>
+                          ),
+                        )}
                       </div>
                     )
                   )

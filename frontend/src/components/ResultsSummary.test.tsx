@@ -95,9 +95,12 @@ describe('ResultsSummary', () => {
     const fold = (name: string) => screen.getAllByRole('button', { name })
     const open = (name: string) => fold(name).map((b) => b.getAttribute('aria-expanded'))
 
-    it('opens on the score with the forecast folded, and folds a section on every card', () => {
+    it('shows where the score went with no heading, and folds the forecast on every card', () => {
       const { container } = render(<ResultsSummary {...props()} />)
-      expect(open('Bluebird score')).toEqual(['true', 'true'])
+      expect(screen.queryByRole('button', { name: 'Bluebird score' })).toBeNull()
+      const scores = screen.getAllByRole('group', { name: 'Bluebird score' })
+      expect(scores).toHaveLength(2)
+      expect(scores[1].textContent).toMatch(/Wind-\d+/)
       expect(open('Forecast')).toEqual(['false', 'false'])
       expect(container.textContent).toContain('NOAA GFS')
       fold('Forecast')[1].focus()
