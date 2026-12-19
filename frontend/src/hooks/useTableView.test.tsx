@@ -261,6 +261,67 @@ describe('useTableView', () => {
     expect(readViewPrefs().columns?.has(WILDFIRE_KEY)).toBe(false)
   })
 
+  // A single hour shows one column a metric, under its average's key, while
+  // the choice is kept in a window's columns (record 0477).
+  describe('a choice made across a single hour and a window', () => {
+    const WIND = ['wind_avg_mph', 'wind_min_mph', 'wind_max_mph']
+    const wind = (cols: readonly { key: string }[]) => keys(cols).filter((k) => WIND.includes(k))
+    const view = (over: Partial<TableViewInputs>) =>
+      renderHook((p: TableViewInputs) => useTableView(p), { initialProps: inputs(over) })
+    const press = (current: ReturnType<typeof useTableView>, key: string) => {
+      const next = new Set(current.pickerVisibleKeys)
+      if (!next.delete(key)) next.add(key)
+      act(() => current.handleVisibilityChange(next))
+    }
+
+    it('shows a metric over an hour when any of its columns was kept', () => {
+      const storedView = { ...NOTHING_STORED, columns: new Set(['name', 'wind_max_mph']) }
+      const { result, rerender } = view({ storedView, pointSample: true })
+      expect(wind(result.current.tableColumns)).toEqual(['wind_avg_mph'])
+      expect(keys(result.current.tableColumns)).not.toContain('temp_avg_f')
+      rerender(inputs({ storedView }))
+      expect(wind(result.current.tableColumns)).toEqual(['wind_max_mph'])
+    })
+
+    it('keeps every other column of a window after one untick over an hour', () => {
+      const { result, rerender } = view({ pointSample: true })
+      const before = keys(view({}).result.current.tableColumns)
+      press(result.current, 'type')
+      rerender(inputs())
+      expect(keys(result.current.tableColumns)).toEqual(before.filter((k) => k !== 'type'))
+    })
+
+    it('hides and returns all of a metric, and leaves a metric nobody pressed alone', () => {
+      const storedView = { ...NOTHING_STORED, columns: new Set(['name', 'wind_max_mph', 'temp_min_f']) }
+      const { result, rerender } = view({ storedView, pointSample: true })
+      press(result.current, 'wind_avg_mph')
+      expect(wind(result.current.tableColumns)).toEqual([])
+      expect(readViewPrefs().columns).toEqual(new Set(['name', 'temp_min_f']))
+      press(result.current, 'wind_avg_mph')
+      rerender(inputs({ storedView }))
+      expect(wind(result.current.tableColumns)).toEqual(WIND)
+      expect(keys(result.current.tableColumns)).toContain('temp_min_f')
+      expect(keys(result.current.tableColumns)).not.toContain('temp_avg_f')
+    })
+
+    it('stands at the default over an hour until a box is unticked', () => {
+      const { result } = view({ pointSample: true })
+      expect(result.current.columnsAtDefault).toBe(true)
+      press(result.current, 'wind_avg_mph')
+      expect(result.current.columnsAtDefault).toBe(false)
+      press(result.current, 'wind_avg_mph')
+      expect(result.current.columnsAtDefault).toBe(true)
+    })
+
+    it('keeps a metric together over a window after a move over an hour', () => {
+      const { result, rerender } = view({ pointSample: true })
+      act(() => result.current.handleColumnMove('wind_avg_mph', 'type'))
+      expect(keys(result.current.tableColumns).slice(0, 3)).toEqual(['name', 'wind_avg_mph', 'type'])
+      rerender(inputs())
+      expect(keys(result.current.tableColumns).slice(0, 5)).toEqual(['name', ...WIND, 'type'])
+    })
+  })
+
   // The wildfire key is virtual: its value is the warning's mileage, and a
   // clear row has none, so it lands last in both directions.
   it('sorts the wildfire column by mileage with clear rows last', () => {
