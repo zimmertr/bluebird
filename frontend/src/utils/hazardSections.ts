@@ -140,7 +140,7 @@ export function wildfireSectionAt(fires: FeatureCollection, at: MapPoint): Point
     link: { href, label: FIRE_LINK_LABEL },
     source: escapeHtml(NIFC_SOURCE),
     rows: [
-      row('Fire', escapeHtml(fireName(props))),
+      row('Name', escapeHtml(fireName(props))),
       isFiniteNumber(props.poly_GISAcres) ? row('Size', escapeHtml(formatAcres(props.poly_GISAcres))) : null,
       isFiniteNumber(props.attr_PercentContained) ? row('Containment', `${Math.round(props.attr_PercentContained)}%`) : null,
     ].filter((r): r is string => r !== null),

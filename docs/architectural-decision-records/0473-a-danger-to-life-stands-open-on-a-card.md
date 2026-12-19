@@ -15,7 +15,7 @@ Once an analysis existed, every card opened on its score with each hazard folded
 
 - A section about something that could kill the reader opens on every card, after an analysis as before one (`PointSection.opens`): **Active wildfire**, **Fire activity**, and **Avalanche danger** from Considerable up.
 - The reach is the one each section already has. A fire or a hotspot within 10 miles is the distance that marks the results table's Wildfire column, so a card and its row warn together.
-- A wildfire's heading is its distance, `Active wildfire: 3.2 mi NW`, with the fire's name in the first row under it, `Fire: Bolt Creek`. A destination inside the perimeter reads `0.0 mi`, where the card had left the distance out and said nothing of being inside. The maintainer chose it from three mockups.
+- A wildfire's heading is its distance, `Active wildfire: 3.2 mi NW`, with the fire's name in the first row under it, `Name: Bolt Creek`. A destination inside the perimeter reads `0.0 mi`, where the card had left the distance out and said nothing of being inside. The maintainer chose it from three mockups.
 - A closure still folds. It says where the reader may not go, and its heading names the order.
 - Smoke, the radar, the snow and the forecast still fold, being weather.
 - A fold the reader makes wins, and holds on every card until the page is reloaded.

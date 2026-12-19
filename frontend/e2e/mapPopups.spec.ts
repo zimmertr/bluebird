@@ -137,7 +137,7 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   await expect(card).toContainText(DESTINATION_NAMES[0])
   await expect(popups).toHaveCount(1)
   await expect(card.getByText('Active wildfire: 0.0 mi', { exact: true })).toBeVisible()
-  await expect(card.locator('[data-popup-body]')).toContainText('Fire: Probe Fire')
+  await expect(card.locator('[data-popup-body]')).toContainText('Name: Probe Fire')
   await expect(card.getByRole('button', { name: 'Active wildfire', exact: true })).toHaveAttribute('aria-expanded', 'true')
   await expect(card.getByRole('button', { name: 'Forecast', exact: true })).toHaveAttribute('aria-expanded', 'false')
   const heading = card.getByRole('button', { name: 'Active wildfire', exact: true }).locator('..')

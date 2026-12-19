@@ -72,7 +72,7 @@ describe('wildfireSectionAt', () => {
     expect(section.layer).toBe('Active wildfire')
     expect(section.layer).toBe(WILDFIRE_SECTION_LABEL)
     expect(WILDFIRE_ROW_LABEL).toBe('Active wildfires')
-    expect(section.rows[0]).toBe(row('Fire', 'Bolt Creek'))
+    expect(section.rows[0]).toBe(row('Name', 'Bolt Creek'))
     expect(section.source).toBe('NIFC')
   })
 
@@ -101,12 +101,12 @@ describe('wildfireSectionAt', () => {
   it('takes the nearest of the fires in reach', () => {
     const near = feature(square(-121.1, 46.9, -121.0, 46.95), { attr_IncidentName: 'Near' })
     const far = feature(PERIMETER, { attr_IncidentName: 'Far' })
-    expect(wildfireSectionAt(collection(far, near), { lng: -121.05, lat: 46.88, zoom: 8 })!.rows[0]).toBe(row('Fire', 'Near'))
+    expect(wildfireSectionAt(collection(far, near), { lng: -121.05, lat: 46.88, zoom: 8 })!.rows[0]).toBe(row('Name', 'Near'))
   })
 
   it('reads the size and the containment, each only where NIFC reports it', () => {
     const reported = wildfireSectionAt(fires({ poly_GISAcres: 5649, attr_PercentContained: 55.4 }), INSIDE)!
-    const unnamed = row('Fire', 'Unnamed fire')
+    const unnamed = row('Name', 'Unnamed fire')
     expect(reported.rows).toEqual([unnamed, row('Size', '5,649 acres'), row('Containment', '55%')])
     expect(wildfireSectionAt(fires({ attr_PercentContained: 0 }), INSIDE)!.rows).toEqual([unnamed, row('Containment', '0%')])
     expect(wildfireSectionAt(fires({}), INSIDE)!.rows).toEqual([unnamed])
@@ -133,7 +133,7 @@ describe('wildfireSectionAt', () => {
 
   it('escapes the name', () => {
     const section = wildfireSectionAt(fires({ attr_IncidentName: '<img src=x>' }), INSIDE)!
-    expect(section.rows[0]).toBe(row('Fire', '&lt;img src=x&gt;'))
+    expect(section.rows[0]).toBe(row('Name', '&lt;img src=x&gt;'))
   })
 })
 
