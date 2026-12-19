@@ -106,7 +106,7 @@ test.describe('on a 390 px phone', () => {
     const sheet = page.locator('[data-tour="results"]')
     const analyze = page.getByRole('main').getByRole('button', { name: 'Analyze' })
     const chips = (await analyze.boundingBox())!
-    for (const name of ['Show chart only', /^Show (both|chart and table)/i]) {
+    for (const name of ['Show chart only', /^Show split/]) {
       await page.getByRole('button', { name }).tap()
       // One 6px gap under the chips, give or take the bar's estimate.
       await expect.poll(async () => Math.abs((await sheetTop(page)) - (chips.y + chips.height + 6))).toBeLessThan(4)
