@@ -110,7 +110,9 @@ describe('the words', () => {
     ])
     expect(avalancheCellText({ level: null })).toBe('No rating')
     expect(avalancheCellText({ level: null, outsideWindow: true })).toBe('N/A')
-    expect(avalancheCellText(undefined)).toBe('N/A')
+    expect(avalancheCellText(undefined)).toBe('No coverage')
+    // A failed check knows nothing about where the centers are.
+    expect(avalancheCellText(undefined, true)).toBe('N/A')
   })
 
   it('names the center and the zone a link opens, as far as they are known', () => {

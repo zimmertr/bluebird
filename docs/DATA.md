@@ -1251,12 +1251,15 @@ carries one number a zone, and so does this one.
 **A rating ends.** Most hold for about a day. Past the end the center gives, the
 map, the cards and the table all show the zone as unrated, until the server has
 the next forecast. A row in the table is rated only where the rating covers some
-of your forecast window, so a trip a week out reads `N/A`.
+of your forecast window, so a trip a week out reads `N/A‡`, and a rating that
+ends inside the window carries the same mark, which a line under the table
+explains.
 
 **No rating is not Low.** Centers stop rating out of season, and some publish
-information with no rating at all. Those zones are grey on the map, say
-**No rating** on a card and `N/A` in the table. So does a zone whose center gave
-no end to its rating, since nothing would say when to take it down.
+information with no rating at all. Those zones are grey on the map and say
+**No rating** on a card and in the table. So does a zone whose center gave
+no end to its rating, since nothing would say when to take it down. A place in no
+center's zone reads `No coverage`, and a check that failed reads `N/A`.
 
 Bluebird Forecast's server fetches every zone in one request and keeps the copy
 for every reader, so it can be up to half an hour behind a forecast that was

@@ -206,16 +206,22 @@ export const RATING_WINDOW_NOTE = `${RATING_WINDOW_MARK} Avalanche ratings are b
  */
 export const dangerWarns = (level: DangerLevel): boolean => level >= 3
 
+/** What a row in no center's zone says. */
+export const NO_COVERAGE = 'No coverage'
+
 /**
- * The table's cell in words. `No rating` is a zone whose center has none out,
- * which the card says too. `N/A` is a place no center forecasts, and a window
- * the rating in effect does not reach, which the cell marks to say so.
+ * The table's cell in words. Each missing rating says why: `No coverage` is a
+ * place no center forecasts, `No rating` a zone whose center has none out,
+ * which the card says too, and `N/A` a window the rating in effect does not
+ * reach, which the cell marks. `N/A` is also every row of a check that
+ * failed, because only an answer can say a place has no center.
  */
 export function avalancheCellText(
   rating: { level: DangerLevel | null; outsideWindow?: true } | undefined,
+  failed = false,
 ): string {
-  if (!rating || (rating.level === null && rating.outsideWindow)) return UNAVAILABLE
-  if (rating.level === null) return NO_RATING
+  if (!rating) return failed ? UNAVAILABLE : NO_COVERAGE
+  if (rating.level === null) return rating.outsideWindow ? UNAVAILABLE : NO_RATING
   return `${dangerWarns(rating.level) ? `${WARNING_MARK} ` : ''}${DANGER_NAMES[rating.level]}`
 }
 

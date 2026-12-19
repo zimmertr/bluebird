@@ -303,7 +303,7 @@ forecast:
 - **The results table** has an **Avalanche danger** column before **Closure**,
   and each rating there opens the zone's forecast. A rating is its number in the
   scale's colour and its name. `No rating` means the center has no rating out,
-  and `N/A` means no center covers the place. A rating lasts about a day, so one
+  and `No coverage` means no center covers the place. A rating lasts about a day, so one
   that ends before your window does carries a `‡`, and a window that misses it
   altogether reads `N/A‡`. A line under the table explains the mark, and the card
   gives the time a rating ends. The column

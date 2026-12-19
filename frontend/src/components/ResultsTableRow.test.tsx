@@ -327,8 +327,11 @@ describe('the Avalanche danger cell', () => {
     expect(screen.getByRole('link', { name: /^N\/A\. Open the avalanche forecast/ })).toBeTruthy()
   })
 
-  it('reads N/A for a place in no zone, never a level', () => {
-    only()
+  it('says a place in no zone has no coverage, and N/A where the check failed', () => {
+    const { unmount } = only()
+    expect(cell().textContent).toBe('No coverage')
+    unmount()
+    only({ avalancheStatus: 'unavailable' })
     expect(cell().textContent).toBe('N/A')
   })
 })

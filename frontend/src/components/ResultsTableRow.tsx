@@ -376,13 +376,13 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
 // a trip is planned on. The level's number stands first, in the legend's
 // colour, so a column of them reads at a glance against the map; it is hidden
 // from a screen reader, which hears the level's name. `No rating` is a zone
-// whose center has none out, still linked. `N/A` is a place in no zone, a
-// failed fetch, which the Analyze button's messages name, or, marked and
-// linked, a window the rating in effect does not reach.
+// whose center has none out, still linked, and `No coverage` a place in no
+// zone. `N/A` is a failed fetch, which the Analyze button's messages name, or,
+// marked and linked, a window the rating in effect does not reach.
 function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
   const frame = useContext(FireFrame)
   const rating = ctx.avalancheRating
-  const text = avalancheCellText(rating)
+  const text = avalancheCellText(rating, ctx.avalancheStatus === 'unavailable')
   const level = rating?.level ?? null
   let body: ReactNode = text
   if (level !== null) {
