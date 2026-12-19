@@ -171,13 +171,35 @@ function ResultsSummary({
       {row.name}
     </button>
   )
+  const previous = (face: string) => (
+    <button
+      ref={previousRef}
+      type="button"
+      aria-label="Previous destinations"
+      disabled={start === 0}
+      onClick={() => turnTo(Math.max(0, start - count))}
+      className={`${face} ${DISABLED}`}
+    >
+      <IconFold open={false} className="rotate-180" />
+    </button>
+  )
+  const next = (face: string) => (
+    <button
+      ref={nextRef}
+      type="button"
+      aria-label="Next destinations"
+      disabled={start === last}
+      onClick={() => turnTo(Math.min(last, start + count))}
+      className={`${face} ${DISABLED}`}
+    >
+      <IconFold open={false} />
+    </button>
+  )
   const set = (picks: readonly SummaryPick[], first: number, ref?: Ref<HTMLOListElement>) => (
     <PickSet
       ref={ref}
       picks={picks}
       start={first}
-      rows={results.length}
-      single={single}
       times={times}
       sortBy={sortBy}
       byScore={byScore}
@@ -210,20 +232,7 @@ function ResultsSummary({
         </p>
       )}
       <div className={SUMMARY.well}>
-        {paged && (
-          <div className={SUMMARY.previous}>
-            <button
-              ref={previousRef}
-              type="button"
-              aria-label="Previous destinations"
-              disabled={start === 0}
-              onClick={() => turnTo(Math.max(0, start - count))}
-              className={`${ICON_FRAMED.button} ${DISABLED}`}
-            >
-              <IconFold open={false} className="rotate-180" />
-            </button>
-          </div>
-        )}
+        {paged && !single && <div className={SUMMARY.turn}>{previous(ICON_FRAMED.button)}</div>}
         <div className={SUMMARY.frame}>
           <div ref={trackRef} onPointerDown={onPointerDown} className={SUMMARY.track}>
             {swiping && sets.before.length > 0 && (
@@ -239,26 +248,22 @@ function ResultsSummary({
             {set(sets.shown, start, listRef)}
           </div>
         </div>
-        {paged && (
-          <div className={SUMMARY.next}>
-            <button
-              ref={nextRef}
-              type="button"
-              aria-label="Next destinations"
-              disabled={start === last}
-              onClick={() => turnTo(Math.min(last, start + count))}
-              className={`${ICON_FRAMED.button} ${DISABLED}`}
-            >
-              <IconFold open={false} />
-            </button>
-          </div>
-        )}
+        {paged && !single && <div className={SUMMARY.turn}>{next(ICON_FRAMED.button)}</div>}
       </div>
       {notes.length > 0 && (
         <div className={SUMMARY.notes}>
           {notes.map((note) => (
             <p key={note}>{note}</p>
           ))}
+        </div>
+      )}
+      {single && (
+        <div className={SUMMARY.pager}>
+          {previous(ICON_FRAMED.thumb)}
+          <span>
+            {start + 1} of {results.length}
+          </span>
+          {next(ICON_FRAMED.thumb)}
         </div>
       )}
     </div>

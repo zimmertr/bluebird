@@ -15,13 +15,16 @@ Where the results are too narrow for cards side by side, five stood one under an
 
 - **One card**, under 896px of results. It turns by one, on a swipe or an arrow.
 - **The card follows the finger**, with the next one drawn beside it, and goes on when it is let go past a quarter of its width or on a flick. Past either end it gives a little and comes back. A finger that goes more down than across scrolls, as before.
-- **The arrows stand either side of the number**, where the card has room, and stay put while the cards turn, so a thumb can press one again.
-- **A line under the name says where the card stands**, `3 of 18`, since one card gives no other sign of how many there are.
+- **The arrows have a row of their own at the foot of the results**, 40px each, where they stay put whatever the card's height, so a thumb can press one again. Either side of the number they sat against the header's colour: "it feels a little weird to have the left/right buttons sitting so close to the header background color. Should they have a separate section like desk?"
+- **Between them the row says where the card stands**, `3 of 18`, since one card gives no other sign of how many there are.
+- **A desk's arrows stand halfway down either side of the cards**, where level with each card's × they read as part of its header.
 - **The bars share one scale across the whole report**, where a set side by side shares its own, so a taller bar is still a higher number from card to card.
 
 ## Alternatives rejected
 
 - **The browser's own sideways scrolling**, snapping to each card: it needs every card drawn, up to the results limit, or cards added and dropped under a moving finger.
+- **A strip down either side of the card**, as a desk has: it takes about a quarter of a phone's width from the sentence and the bars.
+- **The row between the paragraph and the card**: it scrolls away, and a thumb reaches it less easily.
 - **Two or three cards side by side on a tablet held upright**: not asked for, and one card reads well at that width.
 
 ## Consequences

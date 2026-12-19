@@ -1312,6 +1312,9 @@ const PRESS_24 = `${PRESS_AREA} before:size-6 touch:before:size-8`
  */
 export const ICON_FRAMED = {
   button: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
+  // An arrow in the row a phone turns the Summary's card from (record 0482):
+  // 40px, because a thumb presses it again and again, with its glyph to match.
+  thumb: `${FRAMED_FACE} size-10 [&_svg]:size-5 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
   // A framed button standing in a line of text, pulled into the line by its
   // margins so the row stands no taller than the glyph's 16px did: the 22px
   // square less 3px each way, the 32px touch square less 8. The results'
@@ -3441,9 +3444,9 @@ export const SUMMARY = {
   /**
    * The cards' ground, ruled off and recessed under the paragraph as the
    * chart's legend is under the chart. The arrows stand either side of the
-   * cards, or over the one card either side of its number, where it has room.
+   * cards, or in a phone's `pager`.
    */
-  well: 'relative flex flex-1 border-t border-frame bg-page/50',
+  well: 'flex flex-1 border-t border-frame bg-page/50',
   /** The cards' frame, which clips a set sliding out as the next slides in (`pageSlide.ts`). */
   frame: 'grid min-w-0 flex-1 overflow-clip',
   /** What a swipe moves: the set on show, and for its length the one either side. */
@@ -3461,14 +3464,14 @@ export const SUMMARY = {
     'group min-w-0 border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
     '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
     '@4xl:row-span-full @4xl:grid @4xl:grid-cols-[minmax(0,1fr)] @4xl:grid-rows-subgrid',
+  /** An arrow's place at a desk: halfway down its side of the cards, and in view while they scroll. */
+  turn: 'sticky inset-y-2 mx-2 self-center',
   /**
-   * An arrow's place. Over one card it is level with the number under a header
-   * with warnings, and stays there under one without, so a thumb finds it
-   * again as the cards turn. At a desk it is level with the cards' ×, and
-   * holds while they scroll.
+   * The row a phone turns its one card from (record 0482): an arrow at each
+   * end and the card's place between them, at the foot of the results
+   * whatever the card's height, so a thumb finds an arrow where it left it.
    */
-  previous: `absolute top-26 left-3 ${LAYER.base} @4xl:sticky @4xl:top-[11px] @4xl:left-auto @4xl:mx-2 @4xl:mt-[11px] @4xl:self-start`,
-  next: `absolute top-26 right-3 ${LAYER.base} @4xl:sticky @4xl:top-[11px] @4xl:right-auto @4xl:mx-2 @4xl:mt-[11px] @4xl:self-start`,
+  pager: `sticky bottom-0 ${LAYER.base} flex items-center justify-between border-t border-rule bg-panel px-3 py-1.5`,
   /**
    * A card's header, as wide as the card and ruled off from it: the name, and
    * its warnings under it, in the middle of it both ways. Each part's row is
@@ -3486,8 +3489,6 @@ export const SUMMARY = {
    * 340px wide, where most names keep one line. Its margins are the ×'s room.
    */
   titleName: 'mx-7 text-center text-base/6 touch:mx-9 @xs:text-lg/6',
-  /** Where a card shown alone stands among the rest: `3 of 18`. */
-  position: 'text-center text-xs/4 text-ink-mid',
   /** Takes a destination out of the report: the framed ×, in the corner whatever the header holds. */
   remove: 'absolute top-[11px] right-2.5 touch:top-1.5',
   /**

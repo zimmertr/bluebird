@@ -14,11 +14,8 @@ import { IconClose } from './icons'
 
 interface Props {
   picks: readonly SummaryPick[]
-  /** Where the first of them stands in the report, from 0, and how many rows that has. */
+  /** Where the first of them stands in the report, from 0. */
   start: number
-  rows: number
-  /** One card at a time, which says where it stands among the rest. */
-  single: boolean
   times: number[]
   sortBy: SortBy
   byScore: boolean
@@ -53,8 +50,6 @@ function badgeStyle(row: DestinationResult, sortBy: SortBy, byScore: boolean, po
 export default function PickSet({
   picks,
   start,
-  rows,
-  single,
   times,
   sortBy,
   byScore,
@@ -103,11 +98,6 @@ export default function PickSet({
                 <IconClose size={ICON_FRAMED.glyph} />
               </button>
             </div>
-            {single && (
-              <div className={SUMMARY.position}>
-                {start + i + 1} of {rows}
-              </div>
-            )}
             {warnings[i].length > 0 && (
               <div data-pick-warnings="" className={SUMMARY.labels}>
                 {warnings[i].map((warning) => (

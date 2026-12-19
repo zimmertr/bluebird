@@ -237,10 +237,10 @@ describe('ResultsSummary', () => {
     it('shows one card, says which it is, and turns it by the arrows', () => {
       render(<ResultsSummary {...props({ results: THREE, phone: true })} />)
       expect(shown()).toEqual(['Peak 1'])
-      expect(screen.getByRole('listitem').textContent).toContain('1 of 3')
+      expect(screen.getByText('1 of 3')).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Next destinations' }))
       expect(shown()).toEqual(['Peak 2'])
-      expect(screen.getByRole('listitem').textContent).toContain('2 of 3')
+      expect(screen.getByText('2 of 3')).toBeTruthy()
     })
 
     it('turns by a swipe, with the next card drawn beside it on the way, and stops at each end', () => {
@@ -267,7 +267,7 @@ describe('ResultsSummary', () => {
 
     it('says no place for the only destination', () => {
       render(<ResultsSummary {...props({ results: THREE.slice(0, 1), phone: true })} />)
-      expect(screen.getByRole('listitem').textContent).not.toContain('1 of 1')
+      expect(screen.queryByText('1 of 1')).toBeNull()
       expect(screen.queryByRole('button', { name: 'Next destinations' })).toBeNull()
     })
   })

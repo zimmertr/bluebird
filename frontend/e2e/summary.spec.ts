@@ -77,7 +77,7 @@ for (const { name, use } of [
 
       if (use.isMobile) {
         const card = summary.getByRole('listitem')
-        await expect(card).toContainText('1 of 5')
+        await expect(summary.getByText('1 of 5')).toBeVisible()
         const box = (await card.boundingBox())!
         // A real finger, which the page's own scrolling competes for.
         const cdp = await page.context().newCDPSession(page)
@@ -93,12 +93,16 @@ for (const { name, use } of [
           await touch('touchEnd')
         }
         await swipe(300, 60)
-        await expect(card).toContainText('2 of 5')
+        await expect(summary.getByText('2 of 5')).toBeVisible()
         await swipe(60, 300)
-        await expect(card).toContainText('1 of 5')
+        await expect(summary.getByText('1 of 5')).toBeVisible()
         await summary.getByRole('button', { name: 'Next destinations' }).tap()
-        await expect(card).toContainText('2 of 5')
+        await expect(summary.getByText('2 of 5')).toBeVisible()
         await expect(card).toHaveCount(1)
+        // The row they are turned from stands at the foot of the results, whatever the card's height.
+        const foot = (el: Element) => Math.round(el.getBoundingClientRect().bottom)
+        const pager = summary.getByRole('button', { name: 'Next destinations' }).locator('..')
+        expect(await pager.evaluate(foot)).toBe(await page.locator('[data-tour="summary"]').evaluate(foot))
       }
 
       const first = summary.getByRole('listitem').first().getByRole('button').first()
