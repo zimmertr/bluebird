@@ -21,7 +21,6 @@ import {
   BAR_GROUP,
   BAR_ITEM,
   BAR_LABEL,
-  BAR_PRESS,
   DIALOG_FOOT,
   DRAG,
   DRAW_BAR,
@@ -1918,17 +1917,17 @@ describe('tap targets', () => {
   // a 32px control: the chips and the results bar's buttons, each by a
   // pseudo-element 6px over and under, which a clipping group would cut off.
   it('presses 44 around the chips and the results bar', () => {
-    expect(BAR_PRESS).toContain("touch:before:content-['']")
-    expect(BAR_PRESS).toMatch(/touch:before:-inset-y-1\.5(\s|$)/)
+    expect(BAR_ITEM).toContain("touch:before:content-['']")
+    expect(BAR_ITEM).toMatch(/touch:before:-inset-y-1\.5(\s|$)/)
     expect(32 + 2 * 6).toBe(44)
-    expect(ACTION_ITEM).toContain(BAR_PRESS)
+    const press = BAR_ITEM.slice(BAR_ITEM.indexOf('relative first:'))
+    expect(ACTION_ITEM).toContain(press)
     expect(ACTION_GROUP).toBe(BAR_GROUP)
     expect(BAR_GROUP).not.toContain('overflow-hidden')
     // The ends round themselves where the group no longer clips them: its 4px
     // less its 1px edge.
-    expect(BAR_PRESS).toContain('first:rounded-l-[3px]')
-    expect(BAR_PRESS).toContain('last:rounded-r-[3px]')
-    expect(BAR_ITEM).toContain(BAR_PRESS)
+    expect(BAR_ITEM).toContain('first:rounded-l-[3px]')
+    expect(BAR_ITEM).toContain('last:rounded-r-[3px]')
     expect(resultsBarSource.match(/\$\{BAR_ITEM\}/g)).toHaveLength(4)
   })
 

@@ -205,7 +205,7 @@ describe('a problem the destinations share', () => {
 
   it('names two at most, the costliest first', () => {
     const rows = ['A', 'B'].map((n) => place(n, ONE_DAY, () => ({ wind: 20, aqi: 100, temp: 90 })))
-    expect(report(rows, ONE_DAY).lead).toContain('all destinations have high temperatures and moderate air quality.')
+    expect(report(rows, ONE_DAY).lead).toContain('All destinations have high temperatures and moderate air quality.')
   })
 })
 

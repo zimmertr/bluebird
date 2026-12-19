@@ -2680,7 +2680,7 @@ export const SEGMENT_DIVIDER = 'border-l border-edge'
  * 1px edge, so a lit end's fill follows the edge's curve.
  */
 export const BAR_GROUP = `inline-flex ${RADIUS.control} ${RECESSED_EDGE}`
-export const BAR_PRESS =
+const BAR_PRESS =
   'relative first:rounded-l-[3px] last:rounded-r-[3px] ' +
   "touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-1.5 touch:before:content-['']"
 /** One half of the results bar's mode switch: a segment's, at the bar's finger width, with its press. */
