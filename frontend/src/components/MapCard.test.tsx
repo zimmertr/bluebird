@@ -325,7 +325,7 @@ describe("a map card's sections", () => {
     expect(link.getAttribute('href')).toBe('https://nifc.example/?a=1&b=2')
     expect([link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer'])
     expect(link.className).toBe(ICON_FRAMED.link)
-    expect(link.previousElementSibling!.textContent).toContain('Name')
+    expect(link.previousElementSibling!.textContent).toContain('Size: 10 acres')
     expect(within(section('radar')).queryByRole('link')).toBeNull()
   })
 
