@@ -24,6 +24,7 @@ interface ResultsSheetProps
     | 'removeResult'
     | 'onRemovePending'
     | 'onFocusResult'
+    | 'onHoverLine'
     | 'onFocusPending'
     // Read off `isDesktop` here (#696, record 0202).
     | 'chartPhone'
@@ -139,7 +140,7 @@ export default function ResultsSheet({
   pendingHeights,
   modelId,
 }: ResultsSheetProps) {
-  const { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending } = resultsView
+  const { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending, onHoverLine } = resultsView
   const { sheetRef, barRef, resultsCollapsed, toggleCollapsed, resultsMode, chooseResultsMode, bothHasRoom } = layout
   const { results, windowTitle, pending, rowCount } = report
   const { selectedModelRows, hiddenModels, toggleHiddenModel, showAllModels, compareWait, compareNotes } = charts
@@ -297,6 +298,7 @@ export default function ResultsSheet({
               onRemovePending={onRemovePending}
               onFocusResult={onFocusResult}
               onFocusPending={onFocusPending}
+              onHoverLine={onHoverLine}
             />
           )}
         </div>

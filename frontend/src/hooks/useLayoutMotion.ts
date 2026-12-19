@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TransitionEvent } from 'react'
 import { PANEL_MS } from '../styles'
+import { panesOf } from '../utils/layout'
 import { prefersReducedMotion } from '../utils/motion'
 import type { ResultsMode } from '../utils/viewPrefs'
 
@@ -19,8 +20,12 @@ function sameLayout(a: Layout, b: Layout): boolean {
   return a.mode === b.mode && a.collapsed === b.collapsed
 }
 
-// The property a layout move transitions (`MOTION.pane`).
-const MOVE = 'grid-template-rows'
+// The property a layout move transitions: the panes' frames (`MOTION.pane`),
+// or between Table and Summary, which share a pane, the results' height alone
+// (`MOTION.room`).
+function moveOf(from: Layout, to: Layout): string {
+  return from.collapsed === to.collapsed && panesOf(from.mode) === panesOf(to.mode) ? 'height' : 'grid-template-rows'
+}
 
 // How long a move may run before the hold lets go without its end event,
 // which never comes for a transition another press cut short.
@@ -104,9 +109,9 @@ export function useLayoutMotion({
   // to Table, finds the layout settled already.
   const onTransitionEnd = useCallback(
     (e: TransitionEvent<HTMLElement>) => {
-      if (motion !== null && e.propertyName === MOVE) settle({ mode, collapsed })
+      if (from !== null && motion !== null && e.propertyName === moveOf(from, { mode, collapsed })) settle({ mode, collapsed })
     },
-    [motion, settle, mode, collapsed],
+    [motion, from, settle, mode, collapsed],
   )
 
   return { motion, onTransitionEnd }

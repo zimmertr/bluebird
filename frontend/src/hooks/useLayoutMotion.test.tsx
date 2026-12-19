@@ -102,6 +102,19 @@ describe('useLayoutMotion', () => {
     expect(result.current.motion).toBeNull()
   })
 
+  // Table and Summary share a pane (record 0474), so between them only the
+  // results' height moves, and its end is the move's.
+  it('ends a move between Table and Summary with the height, and no other move', () => {
+    const { result, rerender } = start({ isDesktop: true, mode: 'table' })
+    rerender({ isDesktop: true, mode: 'summary' })
+    expect(result.current.motion).toBe('panes')
+    act(() => result.current.onTransitionEnd(ended('height')))
+    expect(result.current.motion).toBeNull()
+    rerender({ isDesktop: true, mode: 'chart' })
+    act(() => result.current.onTransitionEnd(ended('height')))
+    expect(result.current.motion).toBe('panes')
+  })
+
   it('holds nothing on a phone or under a reduced-motion setting', () => {
     const phone = start({ isDesktop: false, mode: 'table' })
     phone.rerender({ isDesktop: false, mode: 'chart' })

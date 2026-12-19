@@ -72,8 +72,8 @@ export interface MapViewHandle {
   /** The view a place search prefers (PR 1048), lying flat, or null where there is none to send (`searchView`). */
   getSearchView: () => SearchView | null
   framePolygon: () => void
-  /** Ring the marker of the table row the pointer is on, by its place's key, or none (record 0434). */
-  hotRow: (key: string | null) => void
+  /** Ring the marker of the place the pointer is on in the results, by its key, or none (record 0434). */
+  hotRow: (key: string | null, from?: HotFrom) => void
   finishDrawing: () => GeoPolygon | null
   // Replace the editable ring outright: null empties it (Cancel, Done, a new
   // area), an area loads it for editing (record 0355).
@@ -531,8 +531,8 @@ const MapView = forwardRef<MapViewHandle, Props>(
         const map = mapRef.current
         return map ? watchView(map, onBounds) : () => {}
       },
-      hotRow(key) {
-        featuresRef.current?.results.hotRow(key)
+      hotRow(key, from) {
+        featuresRef.current?.results.hotRow(key, from)
       },
       // Bring the drawn ring back into view. Editing a polygon you cannot see
       // is the one gesture the draw/idle split made possible: you finish, pan

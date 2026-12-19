@@ -13,6 +13,7 @@ import { DestinationResult, HourlySeries } from '../../types'
 import { ChartLine, chartKey, collidingType, comparedLineLabel, gridRemapper, lineSuffix, modelSuffix } from '../chart/chartData'
 import { HOUR_MS, floorHour } from '../forecastWindow'
 import { listPhrase } from '../notices'
+import { geoKey } from '../points'
 import type { WeatherResult } from '../openMeteo'
 import type { WeatherSeries } from '../openMeteoAggregate'
 
@@ -81,6 +82,16 @@ export function compareAdded(
  */
 export function pairKey(modelId: string, destinationKey: string): string {
   return `${modelId}|${destinationKey}`
+}
+
+/**
+ * The place a chart line is about, by the key its marker is known by
+ * (`geoKey`): a line's own key is its full coordinates (`chartKey`), behind a
+ * model's while several are compared (`compareSeries`).
+ */
+export function placeOfLine(lineKey: string): string {
+  const [latitude, longitude] = lineKey.slice(lineKey.lastIndexOf('|') + 1).split(',')
+  return geoKey(Number(latitude), Number(longitude))
 }
 
 /**

@@ -13,6 +13,7 @@ import type { ChartTour } from '../tour/useTour'
 import type { RankedOver } from '../metrics'
 import { rankedChartMetric } from '../utils/chart/chartData'
 import { panesOf } from '../utils/layout'
+import { geoKey } from '../utils/points'
 import ModelCompare from './ModelCompare'
 import ResizeGrip from './ResizeGrip'
 import ResultsTable from './ResultsTable'
@@ -163,6 +164,8 @@ export interface ResultsPanelsProps {
   onRemovePending: (d: PendingDestination) => void
   onFocusResult: (row: DestinationResult) => void
   onFocusPending: (at: { latitude: number; longitude: number }) => void
+  /** The chart line under the pointer, by its key, whose marker is ringed (record 0434). */
+  onHoverLine?: (key: string | null) => void
 }
 
 /**
@@ -203,6 +206,7 @@ export default function ResultsPanels({
   onRemovePending,
   onFocusResult,
   onFocusPending,
+  onHoverLine,
 }: ResultsPanelsProps) {
   const { resultsMode, chartGrip, chartPanelPx, chartPaneRef, legendRef, tableGrip, tablePanelPx, raiseChart } = layout
   const tableScrollRef = useRef<HTMLDivElement>(null)
@@ -211,8 +215,8 @@ export default function ResultsPanels({
   // while its frame closes, at the height it had (record 0202).
   //
   // Summary stands in the table's pane, in the table's own scroll box (#956):
-  // the pane's motion, its grip and its height are the table's, and only what
-  // the box holds changes.
+  // the pane's motion and its grip are the table's, at a height of its own
+  // (`useResultsLayout`), and only what the box holds changes.
   const panes = panesOf(resultsMode)
   const summaryShown = resultsMode === 'summary'
   const chartShown = !collapsed && panes !== 'table'
@@ -268,16 +272,15 @@ export default function ResultsPanels({
     legend.length > 0 ? (
       // Measured at a desk (`legendRef`), where it counts toward the room the
       // results slide to (record 0465).
-      <div ref={legendRef} className={CHART_LEGEND.strip}>
+      <div ref={legendRef} data-chart-legend="" className={CHART_LEGEND.strip}>
         <div className={CHART_LEGEND.chips}>
           {legend.map(({ key, row, suffix }) => {
             const plotted = chart.isSelected(row)
             return (
               <span
                 key={key}
-                className={`inline-flex max-w-full items-center ${RADIUS.control} ${
-                  plotted ? 'bg-raised' : 'bg-panel/50'
-                }`}
+                data-key={geoKey(row.latitude, row.longitude)}
+                className={`${CHART_LEGEND.chip} ${plotted ? CHART_LEGEND.chipPlotted : CHART_LEGEND.chipHidden}`}
               >
                 <button
                   onClick={() => chart.toggle(row)}
@@ -380,6 +383,7 @@ export default function ResultsPanels({
                         // The tutorial's panels are not the reader's: their
                         // count moves no height (#925).
                         onShort={tourMetrics ? undefined : raiseChart}
+                        onHoverLine={onHoverLine}
                       />
                     </Suspense>
                   </div>

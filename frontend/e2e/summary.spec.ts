@@ -10,28 +10,33 @@ for (const { name, use } of [
   test.describe(name, () => {
     test.use(use)
 
-    test('Summary stands in the table’s place, on a bar of one line, and opens a destination', async ({ page }) => {
+    test('Summary has the room it needs, on a bar of one line, and opens a destination', async ({ page }) => {
       await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
       await expect(page.locator('.maplibregl-canvas')).toBeVisible()
       await page.getByRole('main').getByRole('button', { name: 'Analyze' }).click()
       await expect(resultRows(page).first()).toBeAttached()
       await page.getByRole('button', { name: 'Show table only' }).click()
       const results = page.locator('[data-tour="results"]')
-      const tall = async () => Math.round((await results.boundingBox())!.height)
-      // The slide from Both, which a desk's report opened on, has to end first.
-      let before = -1
-      await expect.poll(async () => {
-        const was = before
-        before = await tall()
-        return before === was
-      }).toBe(true)
+      // Once it stands still: a desk slides to a view's height.
+      const standing = async () => {
+        let px = -1
+        await expect.poll(async () => {
+          const was = px
+          px = Math.round((await results.boundingBox())!.height)
+          return px === was
+        }).toBe(true)
+        return px
+      }
+      const table = await standing()
 
       await page.getByRole('button', { name: 'Show summary only' }).click()
       const summary = page.locator('[data-results-summary]')
       await expect(summary.locator('p').first()).toContainText(/\.$/)
       await expect(resultRows(page)).toHaveCount(0)
       await expect(summary.getByRole('listitem')).toHaveCount(5)
-      expect(await tall()).toBe(before)
+      // A phone's sheet rises for it, as it does for Chart.
+      const summaryPx = await standing()
+      if (use.isMobile) expect(summaryPx).toBeGreaterThan(table + 100)
       // Nothing in it is wider than the box it scrolls in.
       expect(await summary.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 

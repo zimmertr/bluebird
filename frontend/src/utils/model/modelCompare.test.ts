@@ -25,8 +25,10 @@ import {
   modelSeriesOnGrid,
   pairColor,
   pairKey,
+  placeOfLine,
 } from './modelCompare'
-import { modelNamed } from '../chart/chartData'
+import { chartKey, modelNamed } from '../chart/chartData'
+import { geoKey } from '../points'
 import { forecastModel, resultRow, weatherResult } from '../../testSupport/fixtures'
 
 const HOUR = 3_600_000
@@ -722,5 +724,16 @@ describe('seedPairColors', () => {
   })
   it('keeps the allocation as it is before any report', () => {
     expect(seedPairColors(ALLOCATED, undefined, [{ key: 'x', color: '#abc' }])).toEqual(ALLOCATED)
+  })
+})
+
+// What the chart's line says to the map (record 0434), whose markers are known
+// by `geoKey` while a line keeps its place's every decimal.
+describe('placeOfLine', () => {
+  it('reads the marker key off a destination line and off a compared one', () => {
+    const row = resultRow({ latitude: 47.5076543, longitude: -121.7401234 })
+    const place = geoKey(row.latitude, row.longitude)
+    expect(placeOfLine(chartKey(row))).toBe(place)
+    expect(placeOfLine(`model:${pairKey('gfs_seamless', chartKey(row))}`)).toBe(place)
   })
 })

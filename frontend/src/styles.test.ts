@@ -3500,6 +3500,10 @@ describe('the sticky Name column', () => {
     expect(words(STYLES.TABLE.stickyNameCell)).toEqual(
       expect.arrayContaining(['group-data-hot:from-accent/20', 'group-data-hot:to-accent/20']),
     )
+    // So does its chip under the chart, and its name in the summary is underlined.
+    expect(words(CHART_LEGEND.chip)).toContain('data-hot:bg-accent/20')
+    expect(words(STYLES.SUMMARY.pick)).toContain('group')
+    expect(words(STYLES.SUMMARY.name)).toContain('group-data-hot:underline')
     expect(STYLES.TABLE.rowOpens).toBe('cursor-pointer')
   })
 

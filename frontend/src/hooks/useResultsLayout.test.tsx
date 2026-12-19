@@ -290,6 +290,33 @@ describe('useResultsLayout', () => {
       expect(result.current.overMapRows).toBe(false)
     })
 
+    // The maintainer, 2026-12-18: "We should probably default to fullscreen
+    // for summary like we do both, otherwise nothing is readable."
+    it('rests Summary at the full stop, pressed or saved, and leaves Table its own height', () => {
+      const { result } = phone()
+      const table = result.current.tablePanelPx
+      const stop = 1000 - draggedMapFloorPx(1)
+      act(() => result.current.chooseResultsMode('summary'))
+      expect(result.current.tablePanelPx).toBe(stop)
+      expect(result.current.overMapRows).toBe(false)
+      drag(result, 'tableGrip', -200)
+      expect(result.current.tablePanelPx).toBe(stop - 200)
+      act(() => result.current.chooseResultsMode('table'))
+      expect(result.current.tablePanelPx).toBe(table)
+      act(() => result.current.chooseResultsMode('summary'))
+      expect(result.current.tablePanelPx).toBe(stop - 200)
+      // Let go at the stop, or pressed twice, it rests there again.
+      drag(result, 'tableGrip', 210)
+      expect(result.current.tablePanelPx).toBe(stop)
+      drag(result, 'tableGrip', -200)
+      act(() => result.current.tableGrip.onReset())
+      expect(result.current.tablePanelPx).toBe(stop)
+      const saved = renderHook(() =>
+        useResultsLayout({ ...DESKTOP, isDesktop: false, response: {}, modeChosen: 'summary' }),
+      )
+      expect(saved.result.current.tablePanelPx).toBe(stop)
+    })
+
     it('gives Table and Chart back their own heights after Both', () => {
       const { result } = phone()
       const table = result.current.tablePanelPx
@@ -809,27 +836,31 @@ describe('useResultsLayout', () => {
     expect(result.current.chartShowing).toBe(true)
   })
 
-  // Summary is drawn in the table's pane (#956, record 0474), so a press
-  // between the two moves nothing at either width, and a height dragged in one
-  // is the other's. One hour has a summary; rows with no forecast have none.
-  it.each([
-    ['a desk', true],
-    ['a phone', false],
-  ])('stands Summary where Table stands on %s', (_, isDesktop) => {
-    setDesktopQuery(isDesktop)
-    const inputs: ResultsLayoutInputs = { ...DESKTOP, isDesktop, modeChosen: 'table', response: {}, oneHour: true, analysisSeq: 1 }
+  // Summary is drawn in the table's pane at a height of its own (#956, record
+  // 0474). One hour has a summary; rows with no forecast have none.
+  it('gives Summary a height of its own at a desk', () => {
+    setDesktopQuery(true)
+    const inputs: ResultsLayoutInputs = { ...DESKTOP, modeChosen: 'table', response: {}, oneHour: true, analysisSeq: 1 }
     const { result, rerender } = renderHook((props: ResultsLayoutInputs) => useResultsLayout(props), { initialProps: inputs })
-    const stands = () => {
-      const { chartPanelPx, tablePanelPx, chartShowing, roomHoldPx } = result.current
-      return { chartPanelPx, tablePanelPx, chartShowing, roomHoldPx }
+    const drag = (up: number) => {
+      act(() => result.current.tableGrip.onDragStart())
+      act(() => result.current.tableGrip.onDrag(up))
+      act(() => result.current.tableGrip.onDragEnd())
     }
-    act(() => result.current.tableGrip.onDragStart())
-    act(() => result.current.tableGrip.onDrag(40))
-    act(() => result.current.tableGrip.onDragEnd())
-    const table = stands()
+    drag(40)
+    const table = result.current.tablePanelPx
     act(() => result.current.chooseResultsMode('summary'))
     expect(result.current.resultsMode).toBe('summary')
-    expect(stands()).toEqual(table)
+    expect(result.current.chartShowing).toBe(false)
+    const summary = result.current.tablePanelPx
+    expect(summary).toBe(table - 40)
+    drag(-30)
+    act(() => result.current.chooseResultsMode('table'))
+    expect(result.current.tablePanelPx).toBe(table)
+    act(() => result.current.chooseResultsMode('summary'))
+    expect(result.current.tablePanelPx).toBe(summary - 30)
+    act(() => result.current.tableGrip.onReset())
+    expect(result.current.tablePanelPx).toBe(summary)
     expect(readViewPrefs().modeChosen).toBe('summary')
     rerender({ ...inputs, response: null, oneHour: false })
     expect(result.current.resultsMode).toBe('table')

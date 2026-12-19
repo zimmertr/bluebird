@@ -5,6 +5,7 @@ import ResultsSummary from './ResultsSummary'
 import { render } from '../testSupport/render'
 import { resultRow, series } from '../testSupport/fixtures'
 import { HOUR_MS } from '../utils/forecastWindow'
+import { geoKey } from '../utils/points'
 import { scoreRows } from '../utils/score/windowScore'
 
 // A day in daylight at the fixture's summit, the second destination windier.
@@ -51,6 +52,15 @@ describe('ResultsSummary', () => {
     expect(names).toHaveLength(2)
     for (const name of names) fireEvent.click(name)
     expect(onFocusResult.mock.calls.map(([r]) => r)).toEqual([ROWS[0], ROWS[0]])
+  })
+
+  // What the map's ring and a marker's light find a place by (record 0434).
+  it('carries each destination by its marker key, in the paragraph and in its pick', () => {
+    const { container } = render(<ResultsSummary {...props()} />)
+    const keys = [...container.querySelectorAll<HTMLElement>('[data-results-summary] [data-key]')].map((el) => el.dataset.key)
+    const [goat, church] = ROWS.map((r) => geoKey(r.latitude, r.longitude))
+    expect(keys.slice(-2)).toEqual([goat, church])
+    expect(keys[0]).toBe(goat)
   })
 
   it('draws no strip over one hour', () => {

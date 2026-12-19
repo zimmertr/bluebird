@@ -3366,11 +3366,16 @@ export const SUMMARY = {
   pane: `${TYPE_READ} px-4 py-4 @4xl:px-5`,
   /** The paragraph: the size of the app's title and none of its weight, across the whole width. */
   lead: 'text-lg leading-normal text-pretty text-ink-strong',
-  /** A destination's name, which opens its card. */
-  name: `${LINK_ACTION} ${FOCUS_RING} cursor-pointer text-left font-semibold`,
+  /**
+   * A destination's name, which opens its card, and which is underlined while
+   * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).
+   */
+  name: `${LINK_ACTION} ${FOCUS_RING} cursor-pointer text-left font-semibold group-data-hot:underline`,
+  /** A name in the paragraph, for the mark above. */
+  place: 'group',
   picks: 'mt-4 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col',
   pick:
-    'min-w-0 border-t border-rule py-3.5 text-sm text-ink last:pb-0 ' +
+    'group min-w-0 border-t border-rule py-3.5 text-sm text-ink last:pb-0 ' +
     '@4xl:border-l @4xl:border-t-0 @4xl:px-3.5 @4xl:py-0 @4xl:first:border-l-0 @4xl:first:pl-0 @4xl:last:pr-0',
   head: 'flex items-center gap-2.5',
   /** What ranks the report: the score in its colour, or the metric on its own tint, laid inline. */
@@ -3399,6 +3404,13 @@ export const SUMMARY = {
 export const CHART_LEGEND = {
   strip: 'flex-shrink-0 border-t border-frame bg-page/50 px-3 py-1.5',
   chips: `${SCROLL_BARS} flex max-h-[58px] flex-wrap gap-1.5 overflow-y-auto`,
+  /**
+   * One line's chip, plain while its line is hidden, and tinted as a table
+   * row is while the pointer is on its marker (record 0434).
+   */
+  chip: `inline-flex max-w-full items-center ${RADIUS.control} data-hot:bg-accent/20`,
+  chipPlotted: 'bg-raised',
+  chipHidden: 'bg-panel/50',
 } as const
 
 /**

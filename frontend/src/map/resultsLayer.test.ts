@@ -280,6 +280,16 @@ describe('mountResultsLayer', () => {
       stub.fire('mouseout')
       expect(states(stub).slice(-2)).toEqual([[ADAMS_KEY, false], [SI, true]])
     })
+
+    // So does the chart, whose own leave comes after the row's arrival.
+    it('rings the chart line under the pointer, and keeps the row it was left for', () => {
+      const { stub, layer } = setup()
+      layer.hotRow(ADAMS_KEY, 'line')
+      expect(states(stub)).toEqual([[ADAMS_KEY, true], [ADAMS_KEY, true]])
+      layer.hotRow(SI)
+      layer.hotRow(null, 'line')
+      expect(states(stub).slice(-2)).toEqual([[ADAMS_KEY, false], [SI, true]])
+    })
   })
 
   it('draws the rows the results table ranks, for the hour under the playhead', () => {

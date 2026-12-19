@@ -4,6 +4,7 @@ import type { RankedOver } from '../metrics'
 import { SUMMARY } from '../styles'
 import { SCORE_SCALE, cellStyle, colorOnScale, scaleFor, scoreBadgeInk } from '../utils/colors'
 import { rowKeys } from '../utils/results/resultsCells'
+import { geoKey } from '../utils/points'
 import { summarize } from '../utils/results/resultsSummary'
 import { stripDays, tableStrip } from '../utils/score/scoreStrip'
 import ScoreStrip from './ScoreStrip'
@@ -21,6 +22,9 @@ interface ResultsSummaryProps {
   /** Opens a destination's card, as its name in the table does. */
   onFocusResult: (row: DestinationResult) => void
 }
+
+/** The key the place's marker is known by (`useHoverLink`, record 0434). */
+const placeKey = (row: DestinationResult) => geoKey(row.latitude, row.longitude)
 
 /** The badge's colours: the score's own, or the ranked metric's as its cell wears it. */
 function badgeStyle(row: DestinationResult, sortBy: SortBy, byScore: boolean, pointSample: boolean) {
@@ -62,12 +66,20 @@ function ResultsSummary({ results, times, sortBy, sortDesc, byScore, over, empty
     <div data-results-summary="" className={SUMMARY.pane}>
       {lead.length > 0 && (
         <p className={SUMMARY.lead}>
-          {lead.map((part, i) => (typeof part === 'string' ? part : <span key={i}>{name(part.row)}</span>))}
+          {lead.map((part, i) =>
+            typeof part === 'string' ? (
+              part
+            ) : (
+              <span key={i} data-key={placeKey(part.row)} className={SUMMARY.place}>
+                {name(part.row)}
+              </span>
+            ),
+          )}
         </p>
       )}
       <ol className={SUMMARY.picks}>
         {picks.map(({ row, value, when, weather }, i) => (
-          <li key={keys[i]} className={SUMMARY.pick}>
+          <li key={keys[i]} data-key={placeKey(row)} className={SUMMARY.pick}>
             <div className={SUMMARY.head}>
               {value !== '' && (
                 <span className={SUMMARY.badge} style={badgeStyle(row, sortBy, byScore, over !== 'window')}>

@@ -19,7 +19,8 @@ The table and the chart show every number and leave the reader to work out what 
 - **A problem more than half the destinations share is named with its range**, the costliest two at most, and the sentence before it leaves that problem out. A problem is a factor that takes 21 points or more on average over the best window, the first mark on the wind and precipitation curves.
 - **The maintainer approved every sentence and word.** They live in `resultsSummary.ts` alone.
 - **A report ranked by a metric says what its first row is first in**, and so does one ranked by the lowest score. The other sentences are about the highest score, and would be about the wrong row.
-- **It stands in the table's pane**, at the table's height and under its grip (`panesOf`), so a press between the two moves nothing.
+- **It stands in the table's pane** and under its grip (`panesOf`), at a height of its own, as every view has (record [0465](0465-each-desk-view-has-its-own-height.md)).
+- **On a phone it rests at the full stop**, just under the chips, as Chart and Both do (record [0467](0467-a-phones-chart-and-both-rise-to-the-chips.md)). At the table's rest it showed the paragraph and little else: "We should probably default to fullscreen for summary like we do both, otherwise nothing is readable" (the maintainer, 2026-12-18, on the preview).
 - **The button is grey until there is a report.** One hour has a summary, though it has no line to chart.
 - **The results bar's buttons are 36px wide on a finger.**
 - **The view's code is fetched when it is first shown**, as the chart's is.
@@ -34,9 +35,9 @@ The first screen downloaded 698,192 bytes on a branch without this change and 70
 
 - **Factor scores in words**, "loses 12 points to wind". It explains the score, which the card already does, and not the weather.
 - **A line saying which day to skip.** The maintainer saw no need for one.
-- **A pane of its own with its own height.** It would move the map on every press between Table and Summary to show the same rows.
+- **The table's height.** The first cut shared it, so a press between the two moved nothing, and a phone showed a paragraph and no destination.
 - **A button that hides on a phone.** The phone is where a sentence is worth the most over a table.
 
 ## Consequences
 
-`resultsSummary.test.ts` holds each sentence to the weather that earns it, through the real score. `styles.test.ts` does the bar's sum, and `summary.spec.ts` checks the line, the height and a press on a name in the browser at both widths. A fifth view would not fit the bar of a 360px phone.
+`resultsSummary.test.ts` holds each sentence to the weather that earns it, through the real score. `styles.test.ts` does the bar's sum, and `summary.spec.ts` checks the line, a phone's height and a press on a name in the browser at both widths. A fifth view would not fit the bar of a 360px phone.

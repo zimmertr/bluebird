@@ -38,7 +38,6 @@ const NO_ROWS: DestinationResult[] = []
 const NO_WAITING: ReadonlySet<string> = new Set()
 import { useTour } from './tour/useTour'
 import { customCsvTooLong } from './utils/urlParams'
-import { panesOf } from './utils/layout'
 import type { Place } from './utils/geocode'
 import { TUTORIAL_PATH } from './utils/tourSteps'
 import PreviewBanner from './components/PreviewBanner'
@@ -789,7 +788,7 @@ export default function App() {
   // while they do (record 0202).
   const { motion: layoutMotion, onTransitionEnd: onLayoutMoved } = useLayoutMotion({
     isDesktop,
-    mode: panesOf(layout.resultsMode),
+    mode: layout.resultsMode,
     collapsed: layout.resultsCollapsed,
   })
 
