@@ -243,6 +243,12 @@ describe('TimeSeriesChart click', () => {
 // chart reports by the line's key, once a line.
 describe('TimeSeriesChart line under a mouse', () => {
   const at = (index: number) => ({ activeTooltipIndex: index, chartX: 100, chartY: 100 })
+  // jsdom lays nothing out, and the nearest line is read off the plot's height.
+  let height: { mockRestore: () => void }
+  beforeEach(() => {
+    height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(209)
+  })
+  afterEach(() => height.mockRestore())
 
   it('names the line, once while it stays on it, and lets go as the mouse leaves and as the chart goes', () => {
     const onHoverLine = vi.fn()
