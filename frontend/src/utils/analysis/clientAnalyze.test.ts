@@ -673,6 +673,70 @@ describe('runClientAnalysis', () => {
     expect(out.universe[1].precip_total_in).toBeCloseTo(0.2, 5)
   })
 
+  // Record 0471: the browser already holds every hour of a window inside the
+  // one it fetched, so Analyze asks Open-Meteo for none of them.
+  describe('over a window inside the last one', () => {
+    const startMs = Date.parse('2026-07-21T00:00:00Z')
+    const endMs = Date.parse('2026-07-21T02:00:00Z')
+    const FIRST_HOUR = startMs + 59 * 60_000
+    const isOpenMeteo = (url: unknown) => new URL(String(url), 'https://pod.test').hostname.endsWith('.open-meteo.com')
+    const openMeteoCalls = () => vi.mocked(fetch).mock.calls.filter(([url]) => isOpenMeteo(url)).length
+    // None of the three has an elevation, and no lookup is out for them.
+    const analyze = (end: number, over: Parameters<typeof runClientAnalysis>[4] = {}) =>
+      runClientAnalysis({ ...REQUEST, limit: 10 }, customRows(THREE), startMs, end, { nowMs: startMs, inquiring: new Set(), ...over })
+
+    it('ranks it from the hours in hand and asks Open-Meteo for nothing', async () => {
+      stubOpenMeteo(THREE_PRECIPS)
+      await analyze(endMs)
+      const before = openMeteoCalls()
+      expect(before).toBeGreaterThan(0)
+
+      const out = await analyze(FIRST_HOUR)
+      expect(openMeteoCalls()).toBe(before)
+      // One hour of rain where the first window held two.
+      expect(out.universe.map((r) => [r.name, r.precip_total_in])).toEqual([['Dry', 0.1], ['Mid', 0.2], ['Wet', 0.3]])
+      expect(out.response.times).toEqual([startMs])
+      // And the longer window is still in hand.
+      await analyze(endMs)
+      expect(openMeteoCalls()).toBe(before)
+    })
+
+    it('says how old the forecasts it took are, and fetches once they are fifteen minutes old', async () => {
+      stubOpenMeteo(THREE_PRECIPS)
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1_000)
+      try {
+        expect((await analyze(endMs)).ageMs).toBe(0)
+        const before = openMeteoCalls()
+        clock.mockReturnValue(1_000 + 14 * 60_000)
+        expect((await analyze(FIRST_HOUR)).ageMs).toBe(14 * 60_000)
+        expect(openMeteoCalls()).toBe(before)
+        clock.mockReturnValue(1_000 + 15 * 60_000)
+        expect((await analyze(FIRST_HOUR)).ageMs).toBe(0)
+        expect(openMeteoCalls()).toBeGreaterThan(before)
+      } finally {
+        clock.mockRestore()
+      }
+    })
+
+    it('fetches only the rows a lookup may still place', async () => {
+      stubOpenMeteo(THREE_PRECIPS)
+      await analyze(endMs)
+      const asked: string[] = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          const { hostname, searchParams } = new URL(url, 'https://pod.test')
+          if (hostname === 'api.open-meteo.com') asked.push(searchParams.get('latitude')!)
+          return fakeResponse(weatherBody([0.1]))
+        }),
+      )
+      await analyze(FIRST_HOUR)
+      expect(asked).toEqual([])
+      await analyze(FIRST_HOUR, { inquiring: new Set([geoKey(2, 2)]) })
+      expect(asked).toEqual(['2'])
+    })
+  })
+
   it('takes identity from the fresh candidate and the forecast from the held row', async () => {
     // Discovery may have learned an elevation since (a pasted coordinate
     // resolved against OSM). The forecast is the expensive half, not the name.
@@ -757,6 +821,7 @@ describe('runClientAnalysis', () => {
       response: { results: [], total_queried: 0, total_matched: 0 },
       universe: [],
       columns: new Map(),
+      ageMs: 0,
       late: null,
       lateSnow: null,
       aqiFailed: new Set(),

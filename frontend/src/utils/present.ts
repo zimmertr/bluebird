@@ -172,9 +172,10 @@ export function discoveryChanges(
  *   held field is not merely missing rows, every number in it came from a model
  *   the panel no longer names.
  * - `'window-changed'`: the forecast selection is not the one behind the rows.
- *   Always a commit — the browser holds no forecasts for days it never fetched —
- *   and worth naming since the calendar made changing it a click (#166), where
- *   typing two datetimes was hard to do by accident.
+ *   Always a commit, for a shorter window too: the browser may hold its hours
+ *   (record 0471), and the report still moves only at the press. Worth
+ *   naming since the calendar made changing it a click (#166), where typing
+ *   two datetimes was hard to do by accident.
  * - `'polygon-changed'`: a complete polygon is drawn and it is not the ring
  *   the report's discovery searched — including when that report searched no
  *   ring at all. Silent while no complete polygon exists: mid-draw the
@@ -246,8 +247,9 @@ export function panelCommitCues(analyzed: AnalyzedView | null, panel: PanelState
   // Mid-run the report is about to change, and before any report there is
   // nothing to be out of date with.
   if (!panel.settled || analyzed === null) return []
-  // The forecast window is a data knob: the browser holds no forecasts for
-  // days it never fetched, so a calendar change cannot re-present anything.
+  // The forecast window is a data knob, a shorter one included: Analyze cuts
+  // it from the hours in hand (record 0471), and until the press the report
+  // describes the window it was run over.
   // The current hour is exempt, since its window moves with the clock and a
   // cue that never cleared would ask for an Analyze whose answer is already
   // on screen. Switching between the two arms still counts.

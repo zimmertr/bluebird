@@ -20,7 +20,7 @@ export interface HeldForecasts {
   endMs: number
   model: string
   // When the FIRST of these rows was fetched, not the last run that reused
-  // them.
+  // them or read them back from the per-location cache.
   fetchedAtMs: number
   // The rows, by `geoKey`, whose air quality FAILED rather than answered
   // null. A reuse asks those again (#580); absent means none did.
@@ -55,18 +55,20 @@ export function reusableForecasts(
 }
 
 /**
- * What to hold after a run. A run that reused a field keeps that field's clock,
- * so a field cannot be kept alive indefinitely by re-analyzing every fourteen
- * minutes.
+ * What to hold after a run. `fetchedAtMs` is when the oldest forecast the run
+ * asked for was fetched: now, or earlier when the per-location cache answered
+ * (record 0471). A run that reused a field keeps that field's clock if it is
+ * the older, so a field cannot be kept alive indefinitely by re-analyzing
+ * every fourteen minutes.
  */
 export function holdForecasts(
   reused: HeldForecasts | null,
   rows: DestinationResult[],
   times: number[],
   asked: ForecastQuestion,
-  nowMs: number,
+  fetchedAtMs: number,
   aqiFailed: ReadonlySet<string>,
   columns: ReadonlyMap<string, HeldColumns>,
 ): HeldForecasts {
-  return { rows, times, ...asked, fetchedAtMs: reused?.fetchedAtMs ?? nowMs, aqiFailed, columns }
+  return { rows, times, ...asked, fetchedAtMs: Math.min(reused?.fetchedAtMs ?? fetchedAtMs, fetchedAtMs), aqiFailed, columns }
 }

@@ -57,7 +57,7 @@ beforeEach(() => {
   // answered (#643).
   ranked.mockImplementation(async (_request, _candidates, _startMs, _endMs, callbacks) => {
     await callbacks?.resolving
-    return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), late: null, lateSnow: null }
+    return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), ageMs: 0, late: null, lateSnow: null }
   })
   stubResolve()
 })
@@ -202,7 +202,7 @@ describe('one analysis', () => {
     let release!: () => void
     ranked.mockImplementationOnce(async () => {
       await new Promise<void>((r) => (release = r))
-      return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), late: null, lateSnow: null }
+      return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), ageMs: 0, late: null, lateSnow: null }
     })
     let run!: Promise<boolean>
     act(() => {
@@ -253,6 +253,7 @@ describe('a lookup that answers after the report', () => {
       universe: ROWS,
       aqiFailed: new Set<string>(),
       columns: new Map([[KEY, { weather: { hourly: { time: [] } } }]]),
+      ageMs: 0,
       late,
       lateSnow: null,
     }))
@@ -388,6 +389,7 @@ describe('a snow depth that answers after the report', () => {
       universe: ROWS,
       aqiFailed: new Set<string>(),
       columns: late ? new Map([[KEY, { weather: { hourly: { time: [] } } }]]) : new Map(),
+      ageMs: 0,
       late,
       lateSnow,
     }))
@@ -503,7 +505,7 @@ describe('what the reader sees', () => {
     ranked.mockImplementationOnce(async (_r, _c, _s, _e, cb) => {
       cb!.onPartial!(ROWS, [1])
       await new Promise<void>((r) => (gate.release = r))
-      return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), late: null, lateSnow: null }
+      return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), ageMs: 0, late: null, lateSnow: null }
     })
     const { result } = renderHook(() => useAnalyze())
     let run!: Promise<boolean>
@@ -581,7 +583,7 @@ describe('a ring\'s found field', () => {
     let release!: () => void
     ranked.mockImplementationOnce(async () => {
       await new Promise<void>((r) => (release = r))
-      return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), late: null, lateSnow: null }
+      return { response: DATA, universe: ROWS, aqiFailed: new Set<string>(), columns: new Map(), ageMs: 0, late: null, lateSnow: null }
     })
     const { result } = renderHook(() => useAnalyze())
     let run!: Promise<boolean>
@@ -758,7 +760,7 @@ describe('the spend and the air quality (#803)', () => {
     const failedOne = new Set([geoKey(47.3, -121.4)])
     const failedBoth = new Set([geoKey(47.3, -121.4), geoKey(PROBE.latitude, PROBE.longitude)])
     const answer = (aqiFailed: Set<string>) =>
-      ranked.mockResolvedValueOnce({ response: { ...DATA, results: two }, universe: two, aqiFailed, columns: new Map(), late: null, lateSnow: null })
+      ranked.mockResolvedValueOnce({ response: { ...DATA, results: two }, universe: two, aqiFailed, columns: new Map(), ageMs: 0, late: null, lateSnow: null })
     const { result } = renderHook(() => useAnalyze())
     expect(result.current.aqiPartial).toBe(false)
     answer(failedOne)

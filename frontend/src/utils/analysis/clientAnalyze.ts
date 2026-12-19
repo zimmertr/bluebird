@@ -499,6 +499,10 @@ export interface ClientAnalysisCallbacks {
    * the one sent. Must settle when `signal` aborts.
    */
   resolving?: Promise<readonly DiscoveredDestination[]>
+  // The rows, by `geoKey`, whose elevation a lookup may still return, which
+  // are fetched rather than read from the cache so their raw column is in
+  // hand. Omitted, every row with no elevation counts.
+  inquiring?: ReadonlySet<string>
   // How long the report waits for the snow depth once the forecasts are in,
   // `SNOW_DEPTH_WAIT_MS` unless a test says otherwise.
   snowWaitMs?: number
@@ -550,6 +554,10 @@ export interface ClientAnalysis {
   // commits, by `geoKey` (#673): what the next run's `reuse.columns` should
   // be, and, while `late` is out, which rows are waiting on the lookup.
   columns: Map<string, HeldColumns>
+  // How long ago the oldest forecast this run took from the per-location cache
+  // was fetched, 0 when it took none (record 0471): the held field's clock
+  // starts there, so a cached answer is never held past its fifteen minutes.
+  ageMs: number
   // What the lookup changes once it answers, when it was still out as the
   // report committed; null when nothing was out. Rejects only when the lookup
   // does, which is on abort.
@@ -734,6 +742,7 @@ export async function runClientAnalysis(
     comparedModels = 0,
     reuse,
     resolving,
+    inquiring,
     snowWaitMs = SNOW_DEPTH_WAIT_MS,
     aqiWaitMs = AQI_WAIT_MS,
   }: ClientAnalysisCallbacks = {},
@@ -747,6 +756,7 @@ export async function runClientAnalysis(
       universe: [],
       aqiFailed: new Set(),
       columns: new Map(),
+      ageMs: 0,
       late: null,
       lateSnow: null,
     }
@@ -915,6 +925,10 @@ export async function runClientAnalysis(
     // failed, so the next run asks again.
     const drawnWithoutAqi = new Set<number>()
     let undrawn = n + aqiRetry.length
+    let ageMs = 0
+    const aged = (out: { ageMs: number }) => {
+      ageMs = Math.max(ageMs, out.ageMs)
+    }
 
     const grid = (): number[] => {
       const times = canonicalTimes(wx)
@@ -995,6 +1009,7 @@ export async function runClientAnalysis(
             nowMs,
             windowLimits,
             onColumn: (k, column, part) => keepColumn(unforecastAt[k], column, part),
+            awaitsHeight: inquiring && ((k) => inquiring.has(geoKey(coords[k].latitude, coords[k].longitude))),
             onProgress: (processed, total) =>
               onProgress?.(
                 processed,
@@ -1012,7 +1027,7 @@ export async function runClientAnalysis(
               if (wantsAqi) waitForAqi(at.map((i) => aqiRetry.length + i))
               draw()
             },
-          })
+          }).then(aged)
 
     // Snow depth for the rows this run forecasts (#849): one request to the
     // pod, which answers from its own database, so it overlaps the forecast
@@ -1058,6 +1073,7 @@ export async function runClientAnalysis(
           aqiForecastDays,
           onBatch: settleAqi,
         })
+          .then(aged)
           // fetchAqi only ever throws AbortError, which is what a forecast
           // failure (or Cancel) triggers below. Every index still out settles
           // as failed, so nothing waits on it, and the abort cannot surface as
@@ -1152,6 +1168,7 @@ export async function runClientAnalysis(
       universe: results,
       aqiFailed,
       columns: pendingColumns,
+      ageMs,
       late,
       lateSnow,
     }

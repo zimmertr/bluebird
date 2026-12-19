@@ -88,6 +88,7 @@ function rankedResult(over: Partial<RankedResult> = {}): RankedResult {
     universe: [],
     aqiFailed: new Set<string>(),
     columns: new Map(),
+    ageMs: 0,
     late: null,
     lateSnow: null,
     ...over,
@@ -520,6 +521,22 @@ describe('runAnalysisPipeline', () => {
     // The clock stays on the first fetch.
     expect(out.held).toMatchObject({ rows: ROWS, times: [1], fetchedAtMs: NOW - 60_000 })
     expect(out.held.aqiFailed).toBe(stillFailed)
+  })
+
+  // Record 0471: the cache answered, so the held field is as old as its oldest
+  // answer and not as young as the run.
+  it('starts the held clock at the oldest forecast the run took from the cache', async () => {
+    stubDestinations({ destinations: [CANDIDATE], total: 1 })
+    ranked.mockResolvedValue(rankedResult({ ageMs: 14 * 60_000 }))
+    const out = await run(REQUEST, options())
+    expect(out.held.fetchedAtMs).toBe(NOW - 14 * 60_000)
+  })
+
+  it('tells the ranking which rows a lookup may still place', async () => {
+    stubDestinations({ destinations: [CANDIDATE], total: 1 })
+    const inquiring = new Set([geoKey(47, -121)])
+    await run(REQUEST, options({ identity: { latest: () => new Map(), inquiring } }))
+    expect(ranked.mock.calls[0][4]!.inquiring).toBe(inquiring)
   })
 
   it('fetches afresh once the held field is fifteen minutes old', async () => {
