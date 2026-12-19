@@ -80,6 +80,10 @@ export interface PointSection {
    * they are not.
    */
   warning?: boolean
+  /** A mark of the section's own before the layer's word, in place of a warning's ⚠️: the avalanche danger's badge. */
+  mark?: string
+  /** Whether it stands open on a card even once an analysis exists, where every other layer folds: avalanche danger from Considerable up. */
+  opens?: boolean
   /** Where it comes from: `NEXRAD radar`. */
   source: string
   /** The values, each a `row`. */

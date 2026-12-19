@@ -1248,6 +1248,12 @@ describe('sectionOpen', () => {
     for (const key of LAYERS) expect(sectionOpen(key, undefined, true)).toBe(false)
   })
 
+  // Avalanche danger from Considerable up (record 0469), until the reader folds it.
+  it('keeps a section that asks to stand open after an analysis, until the reader folds it', () => {
+    expect(sectionOpen('avalanche', undefined, true, true)).toBe(true)
+    expect(sectionOpen('avalanche', new Map([['avalanche', false]]), true, true)).toBe(false)
+  })
+
   it("lets the reader's choice win either way, and only for the section it names", () => {
     const folds = new Map([
       ['fire', true],

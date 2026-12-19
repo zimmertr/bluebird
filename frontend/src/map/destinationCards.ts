@@ -403,7 +403,8 @@ export function mountDestinationCards(
   // moves the map twice. A card the reader sized keeps their height. The fit
   // reads each card at its final size, and the section slides to it after.
   function fold(card: Card, key: string) {
-    folds.set(key, !sectionOpen(key, folds, controller.inputs.analyzedAtMs != null))
+    const opens = card.sections.get(key as MapTarget)?.opens
+    folds.set(key, !sectionOpen(key, folds, controller.inputs.analyzedAtMs != null, opens))
     for (const c of cards) {
       const before = c.html
       const from = beforeSlide(c.popup.getElement(), key, bodyOf(c))

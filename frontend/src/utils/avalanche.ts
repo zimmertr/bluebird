@@ -200,8 +200,8 @@ export const RATING_MISSED_NOTE = `${RATING_MISSED_MARK} Avalanche ratings are n
 
 /**
  * Whether a level is a warning: from Considerable up (the maintainer,
- * 2026-12-18). A card's heading wears the amber band and the app's ⚠️ for one,
- * and the table's badge turns from a square into a triangle. Marking every
+ * 2026-12-18). A level's badge turns from a square into a triangle, and its
+ * section on a card wears the amber band and stands open. Marking every
  * level told no two rows apart; Low and Moderate still show their number in
  * its colour, so neither reads as a place with nothing to say.
  */

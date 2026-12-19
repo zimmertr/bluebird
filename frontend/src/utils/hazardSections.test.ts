@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Feature, FeatureCollection, Geometry, Point } from 'geojson'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import { avalancheZone, closureFeature } from '../testSupport/fixtures'
-import type { AvalancheProps, AvalancheZones } from './avalanche'
+import { DANGER_BADGE } from '../iconPaths'
+import { DANGER_FILL, type AvalancheProps, type AvalancheZones, type DangerLevel } from './avalanche'
 import {
   CLOSED_TRAIL_MILES,
   USFS_SOURCE,
@@ -387,6 +388,18 @@ describe('avalancheSectionAt', () => {
     const warns = [1, 2, 3, 4, 5].map((danger_level) => avalancheSectionAt(zones({ danger_level }), HERE, FROM)!)
     expect(warns.map((section) => section.title)).toEqual(['Low', 'Moderate', 'Considerable', 'High', 'Extreme'])
     expect(warns.map((section) => section.warning ?? false)).toEqual([false, false, true, true, true])
+    expect(warns.map((section) => section.opens ?? false)).toEqual([false, false, true, true, true])
+  })
+
+  // The table's badge, so a level wears one mark wherever it is said.
+  it("heads every level with the table's badge, a triangle from Considerable", () => {
+    const marks = [1, 2, 3, 4, 5].map((danger_level) => avalancheSectionAt(zones({ danger_level }), HERE, FROM)!.mark!)
+    marks.forEach((mark, i) => {
+      expect(mark).toContain(`>${i + 1}</text>`)
+      expect(mark).toContain(`d="${(i < 2 ? DANGER_BADGE.square : DANGER_BADGE.triangle).d}"`)
+      expect(mark).toContain(`fill="${DANGER_FILL[(i + 1) as DangerLevel]}"`)
+      expect(mark).toContain('aria-hidden="true"')
+    })
   })
 
   it('links the level and the center to the zone\'s forecast, and the source to avalanche.org', () => {
@@ -405,6 +418,8 @@ describe('avalancheSectionAt', () => {
     ]) {
       expect(section.title).toBe('No rating')
       expect(section.warning).toBeUndefined()
+      expect(section.mark).toBeUndefined()
+      expect(section.opens).toBeUndefined()
       expect(section.rows.join()).not.toContain('Valid until')
       expect(section.link).toBeDefined()
     }

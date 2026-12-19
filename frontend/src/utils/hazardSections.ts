@@ -32,12 +32,16 @@
  * on as given, since the chrome escapes it into the attribute.
  */
 import type { Feature, FeatureCollection, Point } from 'geojson'
+import { dangerBadgeMarkup } from '../iconPaths'
+import { SWATCH_EDGE } from '../styles'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import {
   AVALANCHE_LABEL,
   type AvalancheZones,
   DANGER_NAMES,
+  type DangerLevel,
   NO_RATING,
+  dangerSwatch,
   dangerWarns,
   forecastLinkLabel,
   levelAt,
@@ -235,6 +239,12 @@ export function closureSectionAt(closures: FeatureCollection, kind: ClosureKind,
   }
 }
 
+/** A level's badge as the card's heading draws it, in the colours the table's wears. */
+function dangerMark(level: DangerLevel): string {
+  const { backgroundColor, color } = dangerSwatch(level)
+  return dangerBadgeMarkup(level, dangerWarns(level), backgroundColor, color, SWATCH_EDGE)
+}
+
 /**
  * The avalanche section (#1062): the level of the zone the point stands in,
  * which zone that is, how long the rating holds, and whose forecast it came
@@ -243,8 +253,10 @@ export function closureSectionAt(closures: FeatureCollection, kind: ClosureKind,
  * and the center's name both open it, and the source in the fine print opens
  * avalanche.org. A zone with no rating now, one that has ended included, says
  * so rather than leaving the section off, because "no rating" and "not a
- * forecast zone" are different answers. Which levels are a warning is
- * `dangerWarns`, the table's own rule.
+ * forecast zone" are different answers. Its heading wears the table's badge
+ * for the level. Which levels are a warning is `dangerWarns`, the table's own
+ * rule, and a warning stands open on every card (the maintainer, 2026-12-18),
+ * so when the rating ends and the link to the forecast are in view.
  */
 export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: number): PointSection | null {
   const props = zoneAt(zones, at.lat, at.lng)?.properties
@@ -252,10 +264,12 @@ export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: n
   const level = levelAt(props, nowMs)
   const until = level === null ? null : updatedAt(props.valid_until)
   const issued = updatedAt(props.valid_from)
+  const warns = level !== null && dangerWarns(level)
   return {
     kind: 'avalanche',
     layer: escapeHtml(AVALANCHE_LABEL),
-    ...(level !== null && dangerWarns(level) && { warning: true }),
+    ...(warns && { warning: true, opens: true }),
+    ...(level !== null && { mark: dangerMark(level) }),
     title: escapeHtml(level === null ? NO_RATING : DANGER_NAMES[level]),
     ...(props.url !== null && { link: { href: props.url, label: forecastLinkLabel(props) } }),
     source: popupLink(AVALANCHE_ORG_HREF, escapeHtml(AVALANCHE_ORG)),

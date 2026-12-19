@@ -324,12 +324,19 @@ const FORECAST_HEADING = 'Forecast'
  * the map about the point, so it opens whole; after one, the score is what a
  * card is opened for, and the forecast's grid, the card's tallest section,
  * is a press away, which leaves a phone its map. A folded heading still names
- * what is at the point, a warning on its amber band with its mark.
+ * what is at the point, a warning on its amber band with its mark. A section
+ * may ask to stand open all the same (`PointSection.opens`), which avalanche
+ * danger does from Considerable up (record 0469).
  */
-export function sectionOpen(key: string, folds: ReadonlyMap<string, boolean> | undefined, analyzed: boolean): boolean {
+export function sectionOpen(
+  key: string,
+  folds: ReadonlyMap<string, boolean> | undefined,
+  analyzed: boolean,
+  opens = false,
+): boolean {
   const chosen = folds?.get(key)
   if (chosen !== undefined) return chosen
-  return !analyzed || key === SCORE_SECTION
+  return !analyzed || opens || key === SCORE_SECTION
 }
 
 /** The key the score section's fold is kept under. */
@@ -486,8 +493,9 @@ function layerSection(section: PointSection, view: CardView): string {
     layer: section.layer,
     name,
     warning: section.warning,
+    mark: section.mark,
     link: section.link,
-    open: sectionOpen(section.kind, view.folds, view.analyzedAtMs != null),
+    open: sectionOpen(section.kind, view.folds, view.analyzedAtMs != null, section.opens),
     body: bodyLines([
       section.warn === undefined ? null : warningLine(section.warn, null),
       ...section.rows,

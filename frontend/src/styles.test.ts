@@ -158,7 +158,7 @@ import {
   YIELD_EMPTY,
 } from './styles'
 import * as STYLES from './styles'
-import { CHEVRON_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
+import { CHEVRON_PX, DANGER_BADGE_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
 import { CHART_TICK_PX } from './utils/chart/chartColors'
 import { THEME_SWITCHING_CLASS } from './hooks/useTheme'
 import {
@@ -1655,6 +1655,11 @@ describe('shared recipes', () => {
   // element draws, at the step of a mark smaller than a control.
   it('draws the resize grip at the chip step', () => {
     expect(GRIP_PX).toBe(stepPx(ICON.chip, 'h'))
+  })
+
+  // A card's heading and a table row draw one danger badge (#1062).
+  it("draws a card's danger badge in the box the table's stands in", () => {
+    expect(DANGER_BADGE_PX).toEqual({ width: stepPx(SWATCH_LEVELS.badge, 'w'), height: stepPx(SWATCH_LEVELS.badge, 'h') })
   })
 
   // Every floating box on the map is one surface: the search field and its

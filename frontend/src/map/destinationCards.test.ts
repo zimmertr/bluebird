@@ -774,6 +774,21 @@ describe('sections', () => {
     expect(popups.map((p) => expanded(p.html, 'fire'))).toEqual(['true', 'true', 'true'])
   })
 
+  // Avalanche danger from Considerable up (record 0469): open on an analyzed
+  // report, so its first press folds it, on every card.
+  it('folds a section that stands open after an analysis at the first press', async () => {
+    const { cards, board, controller } = setup()
+    const analyzedAtMs = Date.UTC(2026, 10, 3, 21, 36)
+    controller.update({ ...controller.inputs, popupColumns: displayedColumns(false, 'aqi_avg'), analyzedAtMs })
+    layer(board, 'avalanche', async () => ({ section: { ...section('avalanche', 'Avalanche danger', 'High'), warning: true, opens: true } }))
+    cards.open({ kind: 'ranked', row: RAINIER, rank: 2 }, [0, 0])
+    cards.open(SPOT, [SPOT.lon, SPOT.lat], { pan: false })
+    await settle()
+    expect(popups.map((p) => expanded(p.html, 'avalanche'))).toEqual(['true', 'true'])
+    popups[0].folds.find((b) => b.key === 'avalanche')!.press()
+    expect(popups.map((p) => expanded(p.html, 'avalanche'))).toEqual(['false', 'false'])
+  })
+
   // The button stands in the title row now (TJ, 2026-11-04), and the press
   // still finds it by its attribute: `Add` turns to `Remove` on one card
   // that carries a section, the same button at the same width.

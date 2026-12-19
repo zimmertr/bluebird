@@ -2,6 +2,7 @@ import type { ComponentProps, ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import ResultsTableRow, { FireClock, PendingRow } from './ResultsTableRow'
+import { DANGER_BADGE } from '../iconPaths'
 import type { ChartBox } from '../hooks/useChartBox'
 import { AVALANCHE_COL, CLOSURE_COL, displayedColumns, MODEL_COL, TYPE_COL, WILDFIRE_COL, type ColDef } from '../utils/tableColumns'
 import { FIRE_UNCOVERED_NOTE, fireLoadingFrame } from '../utils/fireProximity'
@@ -305,10 +306,13 @@ describe('the Avalanche danger cell', () => {
 
   // One badge a rating: the shape is the warning, with no second sign beside it.
   it('draws a square up to Moderate and a triangle from Considerable', () => {
-    for (const [level, shape] of [[1, 'rect'], [2, 'rect'], [3, 'path'], [4, 'path'], [5, 'path']] as const) {
+    for (const [level, shape] of [[1, 'square'], [2, 'square'], [3, 'triangle'], [4, 'triangle'], [5, 'triangle']] as const) {
       const { container, unmount } = only({ avalancheRating: { level, zone: avalancheZone() } })
       const badge = container.querySelector('svg:has(text)')!
-      expect([badge.querySelector('text')!.textContent, badge.firstElementChild!.tagName]).toEqual([String(level), shape])
+      expect([badge.querySelector('text')!.textContent, badge.querySelector('path')!.getAttribute('d')]).toEqual([
+        String(level),
+        DANGER_BADGE[shape].d,
+      ])
       expect(cell().textContent).not.toContain('⚠️')
       unmount()
     }

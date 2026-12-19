@@ -1357,17 +1357,18 @@ new role: add it to `ICON` with its rationale and pin its pixels in
 states the number that chose it (#436), so a fifth arrives with a measurement
 or not at all: the key set is pinned as well as the values.
 
-**The two glyphs drawn twice.** A map popup is an HTML string handed to
+**The glyphs drawn twice.** A map popup is an HTML string handed to
 MapLibre's `setHTML`, so Tailwind never sees its class names and the icon
 module cannot draw it. The link-out arrow in a popup's title row is therefore
 the same shape as the results table's, read from `frontend/src/iconPaths.ts`
 by both `icons.tsx` and `utils/popup/popupChrome.ts` (#435), and so is the
 chevron that folds a card's section, the same shape `IconChevron` draws on the
-results bar and every menu trigger (`CHEVRON`, #832). That module carries the
+results bar and every menu trigger (`CHEVRON`, #832), and the badge that heads
+an avalanche section, the table's own (`DANGER_BADGE`, #1062). That module carries the
 geometry, the stroke, and the one size a string has to spell; the linter's
 `style-popup-glyph` check bans a literal SVG tag in `popupChrome.ts`, and
-`styles.test.ts` pins the arrow's size to the `inline` step and the chevron's
-to `control`. It sits at `src/` rather than in `components/`, beside `styles.ts` and
+`styles.test.ts` pins the arrow's size to the `inline` step, the chevron's
+to `control` and the badge's to `SWATCH_LEVELS.badge`. It sits at `src/` rather than in `components/`, beside `styles.ts` and
 `metrics.ts`, because `popupChrome.ts` is a util and no util in the app imports
 a component.
 
