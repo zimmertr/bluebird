@@ -39,9 +39,11 @@ export default function PickWarnings({ name, warnings, sheet }: Props) {
         onClick={() => setOpen((o) => !o)}
       >
         <SectionMark section={warnings[0]} />
+        {/* The spaces are the button's name's: a flex row draws none, and
+            without them a screen reader runs the parts together. */}
         <span className={CARD_TEXT.bold}>{word}</span>
-        {detail !== null && <span>{detail}</span>}
-        {more > 0 && <span>+{more}</span>}
+        {detail !== null && <> <span>{detail}</span></>}
+        {more > 0 && <> <span>+{more}</span></>}
       </MenuButton>
       {(box || (sheet && open)) && (
         <Menu
