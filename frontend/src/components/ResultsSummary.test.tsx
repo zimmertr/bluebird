@@ -128,7 +128,7 @@ describe('ResultsSummary', () => {
   // With more rows than cards, an arrow either side turns to the next five.
   describe('with more destinations than cards', () => {
     const TWELVE = scoreRows(
-      Array.from({ length: 12 }, (_, i) => row(`Peak ${i + 1}`, 5 + i, -121 - i / 10)),
+      Array.from({ length: 12 }, (_, i) => row(`Peak ${i + 1}`, 5 + 2 * i, -121 - i / 10)),
       TIMES,
     )
     const names = () => screen.getAllByRole('listitem').map((li) => li.querySelector('button')!.textContent)
