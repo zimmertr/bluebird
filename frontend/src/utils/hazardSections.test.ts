@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Feature, FeatureCollection, Geometry, Point } from 'geojson'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import { avalancheZone, closureFeature } from '../testSupport/fixtures'
-import { DANGER_BADGE } from '../iconPaths'
-import { DANGER_FILL, type AvalancheProps, type AvalancheZones, type DangerLevel } from './avalanche'
+import { rowText } from '../testSupport/shownText'
+import type { AvalancheProps, AvalancheZones } from './avalanche'
+import { AVALANCHE_ORG, AVALANCHE_ORG_HREF } from './avalancheOrg'
 import {
   CLOSED_TRAIL_MILES,
   USFS_SOURCE,
@@ -15,7 +16,8 @@ import {
   wildfireSectionAt,
 } from './hazardSections'
 import { hotspotRows } from './fireActivity'
-import { escapeHtml, row, updatedAt } from './popup/popupChrome'
+import { updatedAt } from './popup/cardDates'
+import type { SectionRow } from './pointReadout'
 import { observedSpan } from './smoke'
 import { FIRE_LINK_ZOOM, WILDFIRE_ROW_LABEL, WILDFIRE_SECTION_LABEL, nifcFireUrl } from './wildfires'
 import { CLOSURE_ROW_LABELS, CLOSURE_SECTION_LABELS } from './closures'
@@ -23,6 +25,8 @@ import { CLOSURE_ROW_LABELS, CLOSURE_SECTION_LABELS } from './closures'
 // One mile of latitude, so a point a set number of miles due south of an edge
 // is easy to spell.
 const MILE = 1 / 69
+
+const row = (label: string, value: string): SectionRow => ({ label, value })
 
 /** A square ring from (west, south) to (east, north), as a polygon. */
 function square(west: number, south: number, east: number, north: number): Geometry {
@@ -72,7 +76,7 @@ describe('wildfireSectionAt', () => {
     expect(section.layer).toBe('Active wildfire')
     expect(section.layer).toBe(WILDFIRE_SECTION_LABEL)
     expect(WILDFIRE_ROW_LABEL).toBe('Active wildfires')
-    expect(section.rows[0]).toBe(row('Name', 'Bolt Creek'))
+    expect(section.rows[0]).toEqual(row('Name', 'Bolt Creek'))
     expect(section.source).toBe('NIFC')
   })
 
@@ -101,7 +105,7 @@ describe('wildfireSectionAt', () => {
   it('takes the nearest of the fires in reach', () => {
     const near = feature(square(-121.1, 46.9, -121.0, 46.95), { attr_IncidentName: 'Near' })
     const far = feature(PERIMETER, { attr_IncidentName: 'Far' })
-    expect(wildfireSectionAt(collection(far, near), { lng: -121.05, lat: 46.88, zoom: 8 })!.rows[0]).toBe(row('Name', 'Near'))
+    expect(wildfireSectionAt(collection(far, near), { lng: -121.05, lat: 46.88, zoom: 8 })!.rows[0]).toEqual(row('Name', 'Near'))
   })
 
   it('reads the size and the containment, each only where NIFC reports it', () => {
@@ -126,14 +130,15 @@ describe('wildfireSectionAt', () => {
   it("dates the section by NIFC's revision, and not at all without one", () => {
     const revised = Date.UTC(2026, 6, 17)
     expect(wildfireSectionAt(fires({ attr_ModifiedOnDateTime_dt: revised }), INSIDE)!.when).toBe(
-      escapeHtml(updatedAt(revised)!),
+      updatedAt(revised)!,
     )
     expect(wildfireSectionAt(fires(), INSIDE)!).not.toHaveProperty('when')
   })
 
-  it('escapes the name', () => {
+  // As text: the card that draws it escapes it (`MapCard.test.tsx`).
+  it('hands the name on as it is', () => {
     const section = wildfireSectionAt(fires({ attr_IncidentName: '<img src=x>' }), INSIDE)!
-    expect(section.rows[0]).toBe(row('Name', '&lt;img src=x&gt;'))
+    expect(section.rows[0]).toEqual(row('Name', '<img src=x>'))
   })
 })
 
@@ -156,7 +161,7 @@ describe('hotspotSectionAt', () => {
     ...over,
   })
   const south = (miles: number) => ({ lng: -121, lat: 47 - miles * MILE, zoom: 8 })
-  const detectionRows = hotspotRows(HOTSPOT, NOW).map(({ label, value }) => row(label, escapeHtml(value)))
+  const detectionRows = hotspotRows(HOTSPOT, NOW)
 
   it('names the layer, how far the hotspot is and FIRMS', () => {
     const section = hotspotSectionAt(detections(), south(3), NOW)!
@@ -187,7 +192,7 @@ describe('hotspotSectionAt', () => {
   // when the app fetched them.
   it('dates the section by the fetch, and not at all without one', () => {
     const fetched = Date.parse('2026-10-27T19:30:00Z')
-    expect(hotspotSectionAt(detections({ fetched_at: fetched }), south(3), NOW)!.when).toBe(escapeHtml(updatedAt(fetched)!))
+    expect(hotspotSectionAt(detections({ fetched_at: fetched }), south(3), NOW)!.when).toBe(updatedAt(fetched)!)
     expect(hotspotSectionAt(detections(), south(3), NOW)!).not.toHaveProperty('when')
   })
 })
@@ -232,13 +237,13 @@ describe('smokeSectionAt', () => {
     const start = Date.parse('2026-08-04T11:00:00')
     const end = Date.parse('2026-08-04T14:00:00')
     const traced = collection(feature(square(-122, 46, -120, 48), { density: 'Light', observed_start: start, observed_end: end }))
-    expect(smokeSectionAt(traced, at(-121, 47))!.when).toBe(escapeHtml(observedSpan(start, end)!))
+    expect(smokeSectionAt(traced, at(-121, 47))!.when).toBe(observedSpan(start, end)!)
     expect(smokeSectionAt(PLUMES, at(-121, 47))!).not.toHaveProperty('when')
   })
 
-  it('escapes the satellite', () => {
+  it('hands the satellite on as it is', () => {
     const odd = collection(feature(square(-122, 46, -120, 48), { density: 'Light', satellite: '<img src=x>' }))
-    expect(smokeSectionAt(odd, at(-121, 47))!.rows).toEqual([row('Satellite', '&lt;img src=x&gt;')])
+    expect(smokeSectionAt(odd, at(-121, 47))!.rows).toEqual([row('Satellite', '<img src=x>')])
   })
 })
 
@@ -291,7 +296,7 @@ describe('closureSectionAt', () => {
 
   it('reads a closed trail within a mile, with how far and which way', () => {
     expect(CLOSED_TRAIL_MILES).toBe(1)
-    expect(closureSectionAt(trails(), 'trail', south(0.5))!.rows[0]).toBe(row('Distance', '0.5 mi N'))
+    expect(closureSectionAt(trails(), 'trail', south(0.5))!.rows[0]).toEqual(row('Distance', '0.5 mi N'))
     expect(closureSectionAt(trails(), 'trail', south(1.5))).toBeNull()
     expect(closureSectionAt(EMPTY, 'trail', ON)).toBeNull()
   })
@@ -309,16 +314,16 @@ describe('closureSectionAt', () => {
       row('Size', '4,210 acres'),
     ])
     expect(closureSectionAt(areas({ GIS_Acres: null }), 'area', ON)!.rows).toEqual([row('Forest', 'Columbia River Gorge NSA')])
-    expect(markupRows(closureSectionAt(trails({ GIS_Acres: 4210 }), 'trail', ON)!)).not.toContain('acres')
+    expect(rowsText(closureSectionAt(trails({ GIS_Acres: 4210 }), 'trail', ON)!)).not.toContain('acres')
   })
 
   it('joins whichever half of the route exists, and leaves out what the order does not carry', () => {
-    expect(closureSectionAt(trails({ RouteName: null }), 'trail', ON)!.rows).toContain(row('Route', '440'))
-    expect(closureSectionAt(trails({ RouteNum: null }), 'trail', ON)!.rows).toContain(row('Route', 'Eagle Creek'))
+    expect(closureSectionAt(trails({ RouteName: null }), 'trail', ON)!.rows).toContainEqual(row('Route', '440'))
+    expect(closureSectionAt(trails({ RouteNum: null }), 'trail', ON)!.rows).toContainEqual(row('Route', 'Eagle Creek'))
     expect(closureSectionAt(trails({ ForestUnit: null, RouteName: null, RouteNum: null }), 'trail', ON)!.rows).toEqual([])
   })
 
-  // The url is handed on as given: the chrome escapes it into the attribute.
+  // The url is handed on as given: React escapes it into the attribute.
   it('links the order where it has a web address, and nothing else', () => {
     expect(closureSectionAt(areas(), 'area', ON)!.link).toEqual({
       href: 'https://www.fs.usda.gov/r06/alerts/probe',
@@ -336,27 +341,27 @@ describe('closureSectionAt', () => {
   })
 
   it('states the span only when both ends exist', () => {
-    expect(closureSectionAt(areas(), 'area', ON)!.when).toBe(escapeHtml(`${medium(START)} to ${medium(END)}`))
+    expect(closureSectionAt(areas(), 'area', ON)!.when).toBe(`${medium(START)} to ${medium(END)}`)
     expect(closureSectionAt(areas({ ClosureEndDate: null }), 'area', ON)!).not.toHaveProperty('when')
     expect(closureSectionAt(areas({ ClosureStartDate: null }), 'area', ON)!).not.toHaveProperty('when')
   })
 
-  it('escapes every value it prints', () => {
+  it('hands on every value as it is', () => {
     const section = closureSectionAt(
       trails({ ClosureOrderName: '<img src=x>', ForestUnit: 'A & B', RouteName: '"q"', ClosureType: '<b>' }),
       'trail',
       ON,
     )!
-    expect(section.title).toBe('&lt;img src=x&gt;')
-    expect(section.warn).toBe('&lt;b&gt;')
-    expect(section.rows).toContain(row('Forest', 'A &amp; B'))
-    expect(section.rows).toContain(row('Route', '&quot;q&quot; 440'))
+    expect(section.title).toBe('<img src=x>')
+    expect(section.warn).toBe('<b>')
+    expect(section.rows).toContainEqual(row('Forest', 'A & B'))
+    expect(section.rows).toContainEqual(row('Route', '"q" 440'))
   })
 })
 
 /** A section's rows as one string, for a test asking only whether a word is there. */
-function markupRows(section: { rows: readonly string[] }): string {
-  return section.rows.join('')
+function rowsText(section: { rows: readonly (SectionRow | string)[] }): string {
+  return section.rows.map(rowText).join('')
 }
 
 // The danger of the forecast zone a point stands in (#1062), and the ways from
@@ -373,10 +378,10 @@ describe('avalancheSectionAt', () => {
     expect(section).toMatchObject({ kind: 'avalanche', layer: 'Avalanche danger', title: 'Considerable', warning: true })
     expect(section.rows).toEqual([
       row('Zone', 'Stevens Pass'),
-      row('Valid until', escapeHtml(updatedAt(UNTIL)!)),
-      row('Forecast', 'Northwest Avalanche Center', avalancheZone().url),
+      row('Valid until', updatedAt(UNTIL)!),
+      { ...row('Forecast', 'Northwest Avalanche Center'), href: avalancheZone().url },
     ])
-    expect(section.when).toBe(escapeHtml(updatedAt(FROM)!))
+    expect(section.when).toBe(updatedAt(FROM)!)
   })
 
   // The table's own rule, so a card and its row never disagree.
@@ -387,15 +392,10 @@ describe('avalancheSectionAt', () => {
     expect(warns.map((section) => section.opens ?? false)).toEqual([false, false, true, true, true])
   })
 
-  // The table's badge, so a level wears one mark wherever it is said.
-  it("heads every level with the table's badge, a triangle from Considerable", () => {
-    const marks = [1, 2, 3, 4, 5].map((danger_level) => avalancheSectionAt(zones({ danger_level }), HERE, FROM)!.mark!)
-    marks.forEach((mark, i) => {
-      expect(mark).toContain(`>${i + 1}</text>`)
-      expect(mark).toContain(`d="${(i < 2 ? DANGER_BADGE.square : DANGER_BADGE.triangle).d}"`)
-      expect(mark).toContain(`fill="${DANGER_FILL[(i + 1) as DangerLevel]}"`)
-      expect(mark).toContain('aria-hidden="true"')
-    })
+  // The heading wears the table's badge for the level (`MapCard.test.tsx`).
+  it('says which level heads it', () => {
+    const levels = [1, 2, 3, 4, 5].map((danger_level) => avalancheSectionAt(zones({ danger_level }), HERE, FROM)!.danger)
+    expect(levels).toEqual([1, 2, 3, 4, 5])
   })
 
   it('links the level and the center to the zone\'s forecast, and the source to avalanche.org', () => {
@@ -404,7 +404,8 @@ describe('avalancheSectionAt', () => {
       href: 'https://avalanche.org/avalanche-forecast/#/stevens-pass',
       label: 'Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass',
     })
-    expect(section.source).toContain('href="https://avalanche.org"')
+    expect([section.source, section.sourceHref]).toEqual([AVALANCHE_ORG, AVALANCHE_ORG_HREF])
+    expect(AVALANCHE_ORG_HREF).toBe('https://avalanche.org')
   })
 
   it('says there is no rating for a zone without one, or whose rating has ended', () => {
@@ -414,18 +415,18 @@ describe('avalancheSectionAt', () => {
     ]) {
       expect(section.title).toBe('No rating')
       expect(section.warning).toBeUndefined()
-      expect(section.mark).toBeUndefined()
+      expect(section.danger).toBeUndefined()
       expect(section.opens).toBeUndefined()
-      expect(section.rows.join()).not.toContain('Valid until')
+      expect(rowsText(section)).not.toContain('Valid until')
       expect(section.link).toBeDefined()
     }
   })
 
-  it('leaves off what the zone does not carry, escapes what it does, and says nothing outside one', () => {
+  it('leaves off what the zone does not carry, and says nothing outside one', () => {
     const bare = avalancheSectionAt(zones({ center: null, url: null, zone: '<b>Pass</b>', valid_from: null }), HERE, FROM)!
     expect(bare.link).toBeUndefined()
     expect(bare.when).toBeUndefined()
-    expect(bare.rows[0]).toBe(row('Zone', '&lt;b&gt;Pass&lt;/b&gt;'))
+    expect(bare.rows[0]).toEqual(row('Zone', '<b>Pass</b>'))
     expect(bare.rows).toHaveLength(2)
     expect(avalancheSectionAt(zones(), { lng: -100, lat: 40, zoom: 8 }, FROM)).toBeNull()
   })

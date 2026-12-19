@@ -23,7 +23,7 @@ import {
   hotspotRows,
   withAgeBands,
 } from './fireActivity'
-import { monthDayTime } from './popup/popupChrome'
+import { monthDayTime } from './popup/cardDates'
 
 const HOUR = 60 * 60 * 1000
 const NOW = Date.parse('2026-10-27T20:00:00Z')

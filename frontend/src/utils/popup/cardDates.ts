@@ -20,7 +20,7 @@ export function dateOfMs(ms: number | null | undefined): Date | null {
 }
 
 /**
- * Epoch ms as the date and time an `updatedLine` carries, in the reader's own
+ * Epoch ms as the date and time a card's fine print says, in the reader's own
  * zone and locale, or null to leave the line off. Falls back to a bare ISO
  * date where the locale cannot format it, so it never throws.
  */

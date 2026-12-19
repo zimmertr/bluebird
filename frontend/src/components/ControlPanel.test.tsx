@@ -454,6 +454,7 @@ describe('the body on a phone', () => {
     expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(3)
     const terms = screen.getByRole('link', { name: 'Terms' })
     expect(terms.closest('[class*="overflow-y-auto"]')).toBeNull()
+    expect(terms.closest('div')!.parentElement!.className).toContain(CONTROLS_SHEET.foot)
     expect(screen.queryByRole('button', { name: /^(Analyze|\d+ messages?)$/ })).toBeNull()
     rerender(<Panel phone tab="metrics" />)
     expect(screen.getByRole('tabpanel').getAttribute('aria-label')).toBe('Metrics')
@@ -485,9 +486,9 @@ describe('in a desk\'s card', () => {
     const header = screen.getByRole('heading', { name: 'Bluebird Forecast' }).parentElement!.parentElement!
     expect(header.className).toBe(`${CARD.head} flex flex-shrink-0`)
     expect(header.querySelector('button')).toBeNull()
-    const foot = screen.getByRole('link', { name: 'Terms' }).closest('div')!
-    expect(foot.className).toContain(CARD.foot)
-    expect(foot.lastElementChild).toBe(theme)
+    const row = screen.getByRole('link', { name: 'Terms' }).closest('div')!
+    expect(row.parentElement!.className).toContain(CARD.foot)
+    expect(row.lastElementChild).toBe(theme)
   })
 
   it('shows the open sections and the others as their summary line', () => {

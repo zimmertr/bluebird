@@ -158,7 +158,6 @@ import {
   YIELD_EMPTY,
 } from './styles'
 import * as STYLES from './styles'
-import { CHEVRON_PX, DANGER_BADGE_PX, EXTERNAL_LINK_PX, GRIP_PX } from './iconPaths'
 import { CHART_TICK_PX } from './utils/chart/chartColors'
 import { THEME_SWITCHING_CLASS } from './hooks/useTheme'
 import {
@@ -209,7 +208,6 @@ import {
   SECTION_BAND_COLOR,
   WARNING_BAND_COLOR,
   WARNING_COLOR,
-  popupButton,
 } from './utils/popup/popupChrome'
 // The map's chip is the chip shape of the one menu trigger (record 0201), and
 // that is the only name it is exported under.
@@ -1637,29 +1635,10 @@ describe('shared recipes', () => {
     }
   })
 
-  // The one glyph the ramp cannot reach (#435). A map popup is an HTML string
-  // handed to MapLibre's setHTML, and Tailwind generates CSS for class names it
-  // finds in source, so the popup's copy of the link-out arrow has to carry a
-  // number. This is what keeps that number the ramp's.
-  it('draws the popup glyph at the step its React twin takes', () => {
-    expect(EXTERNAL_LINK_PX).toBe(stepPx(ICON.inline, 'h'))
-  })
-
-  // The same for the fold's chevron on a card's sections (#832), at the step
-  // the results bar's collapse draws its React twin.
-  it('draws the card fold chevron at the step its React twin takes', () => {
-    expect(CHEVRON_PX).toBe(stepPx(ICON.control, 'h'))
-  })
-
-  // The grip on a card's resize handle (TJ, 2026-11-03), which no React
-  // element draws, at the step of a mark smaller than a control.
-  it('draws the resize grip at the chip step', () => {
-    expect(GRIP_PX).toBe(stepPx(ICON.chip, 'h'))
-  })
-
   // A card's heading and a table row draw one danger badge (#1062).
   it("draws a card's danger badge in the box the table's stands in", () => {
-    expect(DANGER_BADGE_PX).toEqual({ width: stepPx(SWATCH_LEVELS.badge, 'w'), height: stepPx(SWATCH_LEVELS.badge, 'h') })
+    const box = (recipe: string) => [stepPx(recipe, 'w'), stepPx(recipe, 'h')]
+    expect(box(SWATCH_LEVELS.badgeAlone)).toEqual(box(SWATCH_LEVELS.badge))
   })
 
   // Every floating box on the map is one surface: the search field and its
@@ -4610,7 +4589,7 @@ describe('the popup card', () => {
     }
     expect(mapCss).toMatch(/\.maplibregl-popup tr:hover > :not\(\[data-tint\]\) \{\s*background: color-mix\(in srgb, var\(--ui-raised\) 30%, transparent\);/)
     // The grey falls under AA on the ranked cell in dark, which is why a
-    // ranked number with no scale colour keeps the ink (`metricGrid`).
+    // ranked number with no scale colour keeps the ink (`MapCardGrid`).
     expect(both(LABEL_COLOR, GRID_RANKED_COLOR)).toEqual([3.94, 6.66])
     // A safety warning in the table's own amber, which clears AA in both
     // themes where the popup's copy, amber-500, read 2.15:1 on white.
@@ -4672,12 +4651,10 @@ describe('the popup card', () => {
     ])
   })
 
-  // The button is the panel's own (#786, record 0215): its class list is
-  // `BUTTON_ACCENT` and nothing else sets its look, so its fill, label and
-  // hover are the ones the app's buttons measure; `popupParity.spec.ts`
-  // reads the rendered button against the panel's in a browser.
-  it('dresses its button as the panel\'s accent button and nothing else', () => {
-    expect(popupButton('data-x', 'Go')).toBe(`<button data-x class="${BUTTON_ACCENT}">Go</button>`)
+  // The button wears the app's own roles and no colour of the card's (#786,
+  // record 0215); `popupParity.spec.ts` reads the rendered button against the
+  // panel's in a browser.
+  it('gives its button no colour of its own', () => {
     expect(mapCss).not.toMatch(/data-popup-button|--popup-(?:primary|secondary|danger)/)
   })
 

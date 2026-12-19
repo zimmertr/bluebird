@@ -1471,9 +1471,8 @@ export const ICON = {
   /**
    * 14x14. A mark inside a line of text rather than inside a control: the
    * results table's link-out arrow, which sits on a destination's name and is
-   * sized to the name rather than to a button, and the same glyph in the map
-   * popup's title row, which reads the number from `iconPaths.ts` because a
-   * string handed to setHTML can carry no class.
+   * sized to the name rather than to a button, and the same glyph in a map
+   * card's title row and its sections' headings.
    */
   inline: 'h-3.5 w-3.5',
   /**

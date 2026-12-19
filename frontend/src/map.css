@@ -606,7 +606,7 @@
 }
 
 /* A card draws its own padding, so its header band can run edge to edge
-   (`popupCard` in utils/popup/popupChrome.ts, TJ, 2026-10-08), and its band keeps
+   (`components/MapCard.tsx`, TJ, 2026-10-08), and its band keeps
    the same lane itself. Every popup but a bare button is one (#738). */
 .popup-card .maplibregl-popup-content {
   padding: 0;
