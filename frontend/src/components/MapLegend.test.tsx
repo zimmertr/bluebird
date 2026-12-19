@@ -91,10 +91,10 @@ describe('MapLegend', () => {
     expect(sections.map((s) => s.label)).toEqual([
       'Temperature (°F)',
       'Slope angle',
+      'Avalanche danger',
       'Active wildfires',
       'Fire activity',
       'Smoke',
-      'Avalanche danger',
       'Area closures',
       'Trail closures',
       'Rain radar',

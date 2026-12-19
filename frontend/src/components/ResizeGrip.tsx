@@ -34,7 +34,7 @@ const IN_FLOW = { position: 'relative', width: '100%', flexShrink: 0 } as const
  * One component for both of the results area's grips (#382). They are the same
  * affordance with different geometry behind them, and the geometry is the
  * caller's: the chart grip trades against the map, the table grip against the
- * chart in Both mode and against the map alone. The gesture is
+ * chart in Split mode and against the map alone. The gesture is
  * `useGripDrag`'s, which a phone sheet's grip takes too (#696).
  */
 export default function ResizeGrip({ onReset, onDragStart, onDrag, onDragEnd, line = false }: ResizeGripProps) {

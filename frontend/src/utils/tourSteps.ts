@@ -6,7 +6,7 @@
  * twice. The copy is TJ's, verbatim (2026-09-29; the Chart card 2026-10-14;
  * the Messages card 2026-10-21; the Panels, Panel layout and Pinned hours
  * cards 2026-11-03; the Metrics card's new text and the Bluebird score card
- * 2026-12-09, PR 1048).
+ * 2026-12-09, PR 1048; the Summary card 2026-12-19, #956).
  *
  * One card per panel section rather than one per control. A card per control
  * was built and cut the same day: numbered cards read as steps to take in
@@ -39,6 +39,7 @@ type TourPlace = 'panel' | 'map'
  * `results` shows the results sheet over a demonstration report, because a
  * first-visit tour runs before any analysis and the sheet is otherwise empty;
  * the Bluebird score card keeps it, to point at the score's column.
+ * `summary` turns that sheet to its Summary (#956).
  * `chart` turns that sheet to its chart with the readout standing on the
  * window's middle hour, as a resting finger shows it (#696).
  * `marker` flies to one of that report's markers and opens its popup.
@@ -49,7 +50,7 @@ type TourPlace = 'panel' | 'map'
  * `layout` holds a desk's Panel layout menu open over those four panels.
  * `pins` stands two of the window's hours pinned as cards in a desk's plot.
  */
-type TourReveal = 'layers' | 'messages' | 'results' | 'chart' | 'panels' | 'layout' | 'pins' | 'marker'
+type TourReveal = 'layers' | 'messages' | 'results' | 'summary' | 'chart' | 'panels' | 'layout' | 'pins' | 'marker'
 
 /**
  * How the spotlight fits its target. `section` is one of the controls' three,
@@ -170,6 +171,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     text: 'Every destination starts at 100 and loses points for cloud, wind, precipitation, poor air and cold or heat during its best stretch of daylight. Select a marker to see where its points went.',
     place: 'map',
     reveal: 'results',
+  },
+  {
+    anchor: 'summary',
+    title: 'Summary',
+    text: "Switch to Summary to read the forecast in plain words. Each card shows a destination's best hours, its weather and any warnings nearby.",
+    place: 'map',
+    reveal: 'summary',
   },
   {
     anchor: 'chart',

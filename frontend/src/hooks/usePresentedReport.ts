@@ -328,7 +328,8 @@ export function usePresentedReport({
   const emptyReason = useMemo(() => {
     if (response === null || results.length > 0) return null
     if (presented.excluded > 0 && presented.eligible === 0) {
-      return `No destinations match these filters. ${grouped(presented.eligible + presented.excluded)} were analyzed.`
+      const analyzedCount = presented.eligible + presented.excluded
+      return `No destinations match these filters. ${grouped(analyzedCount)} ${analyzedCount === 1 ? 'was' : 'were'} analyzed.`
     }
     if (removedKeys.size > 0) {
       return 'All rows have been removed from this analysis. Use Removed above to restore them.'
@@ -349,6 +350,8 @@ export function usePresentedReport({
 
   return {
     results,
+    /** What `results` was cut from, which the summary's averages are over. */
+    field: presented.ranked,
     windowTitle,
     detailSort: shownDetailSort,
     sortDetail,

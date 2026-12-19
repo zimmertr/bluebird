@@ -16,6 +16,7 @@ const STEPS = [
   { title: 'Layers', anchor: 'layers' },
   { title: 'Results', anchor: 'results' },
   { title: 'Bluebird score', anchor: 'score' },
+  { title: 'Summary', anchor: 'summary' },
   { title: 'Chart', anchor: 'chart' },
   { title: 'Panels', anchor: 'chart-panels' },
   { title: 'Panel layout', anchor: 'chart-layout' },
@@ -270,7 +271,7 @@ async function expectTwoPinnedCards(page: Page) {
   }).toPass({ timeout: 5_000 })
 }
 
-test('walks the thirteen cards from the footer link and puts the app back', async ({ page }) => {
+test('walks the fourteen cards from the footer link and puts the app back', async ({ page }) => {
   // Tall enough for the whole Metrics section: it is 535px, and the card has
   // 494px for it in a 720px window, where it scrolls (record 0470).
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -305,6 +306,7 @@ test('walks the thirteen cards from the footer link and puts the app back', asyn
     // The demonstration is scored like a real report (PR 1048): the score's
     // column stands in its table, best first.
     if (step.anchor === 'score') await expect(page.locator('[data-tour="score"]')).toHaveAttribute('aria-sort', 'descending')
+    if (step.anchor === 'summary') await expect(page.locator('[data-tour="summary"]').getByRole('listitem').first()).toBeVisible()
     if (step.anchor === 'chart') await expectReadoutMidWindow(page)
     if (step.anchor === 'chart-panels') await expectFourPanels(page)
     if (step.anchor === 'chart-layout') {
@@ -332,7 +334,7 @@ test('walks the thirteen cards from the footer link and puts the app back', asyn
 })
 
 // The results' view segment, each button by the mode it shows.
-const SEGMENT = { table: 'Show table only', chart: 'Show chart only', both: 'Show both chart and table' } as const
+const SEGMENT = { table: 'Show table only', chart: 'Show chart only', both: 'Show split chart and table', summary: 'Show summary only' } as const
 type Mode = keyof typeof SEGMENT
 
 async function expectMode(page: Page, mode: Mode) {
@@ -362,11 +364,11 @@ async function settledTop(page: Page): Promise<number> {
 
 // Walks a desk's tour from the footer link to Pinned hours and out by
 // Escape, reading the segment on every results card (#850): the table alone
-// on Results from the first arrival, the chart alone on Chart and the three
+// on Results from the first arrival, Summary on its own, the chart alone on Chart and the three
 // cards after it. The first arrival at Results is the one that matters: the
-// demonstration landing there used to widen the view to Both by itself (the
+// demonstration landing there used to widen the view to Split by itself (the
 // maintainer, 2026-11-04: "Card 7 is still showing both the chart and table?
-// Not just the table."). The results stand at one height through the five
+// Not just the table."). The results stand at one height through the six
 // cards, so their top edge does not move (the maintainer, 2026-11-04: "I
 // want tutorial steps 7 and 8 to have the same results area vertical size
 // as 9, 10, and 11.").
@@ -382,6 +384,7 @@ async function walkDeskViews(page: Page) {
       top = await settledTop(page)
     }
     if (top !== null) expect(Math.abs((await settledTop(page)) - top), step.title).toBeLessThan(1)
+    if (step.anchor === 'summary') await expectMode(page, 'summary')
     if (['chart', 'chart-panels', 'chart-layout', 'chart-pins'].includes(step.anchor)) await expectMode(page, 'chart')
     if (step.anchor === 'chart-panels') await expectFourPanels(page)
     if (step.anchor === 'chart-pins') {
@@ -407,10 +410,10 @@ test('at a desk a reader who never analyzed sees the table on Results and the ch
 })
 
 // #850: at a desk the Results and Chart cards switch the view as a phone's
-// do, Both included, and store nothing (record 0150): over a report whose
-// reader pressed Both, the chart stays open after the tour with Both still
+// do, Split included, and store nothing (record 0150): over a report whose
+// reader pressed Split, the chart stays open after the tour with Split still
 // the stored press.
-test('at a desk the Results and Chart cards switch a pressed Both to their view and store nothing', async ({ page }) => {
+test('at a desk the Results and Chart cards switch a pressed Split to their view and store nothing', async ({ page }) => {
   await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await page.getByRole('button', { name: 'Analyze', exact: true }).click()
@@ -589,6 +592,13 @@ test.describe('on a phone with a report', () => {
     await expect(heading(page)).toHaveText('Bluebird score')
     await expectSpotlightOn(page, 'score')
     await expectColumnLit(page)
+    await expectCardFits(page)
+
+    // The Summary card turns the sheet to its one card, whole under the paragraph.
+    await page.keyboard.press('ArrowRight')
+    await expect(heading(page)).toHaveText('Summary')
+    await expect(page.locator('[data-tour="summary"]').getByRole('listitem')).toHaveCount(1)
+    await expectSpotlightOn(page, 'summary')
     await expectCardFits(page)
 
     // The Chart card turns the sheet to its chart, with the readout on the

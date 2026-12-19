@@ -1,6 +1,6 @@
 # 0223. A finger's controls draw 32px and press what they draw, and the chips and the results bar press 44
 
-- Status: Accepted. Amends 0129 (a day row and the window field are 32px under touch), 0130 (a metric label is 32px under touch), 0132 (the draw bar is 46px tall), 0133 (the results bar's buttons are 44 wide and 32 tall, pressing 44), 0135 (sheet rows are 32px) and 0136 (sheet rows are 32px). Amended by [0430](0430-a-phones-forecast-and-metrics-tabs-are-dense.md) (the Forecast and Metrics tabs draw 24px in 32px rows). Amended by [0463](0463-the-forecast-player-is-one-line.md).
+- Status: Accepted. Amends 0129 (a day row and the window field are 32px under touch), 0130 (a metric label is 32px under touch), 0132 (the draw bar is 46px tall), 0133 (the results bar's buttons are 44 wide and 32 tall, pressing 44), 0135 (sheet rows are 32px) and 0136 (sheet rows are 32px). Amended by [0430](0430-a-phones-forecast-and-metrics-tabs-are-dense.md) (the Forecast and Metrics tabs draw 24px in 32px rows). Amended by [0463](0463-the-forecast-player-is-one-line.md). Amended by [0474](0474-the-results-have-a-summary-in-plain-words.md) (the results bar's buttons are 36 wide).
 - Date: 2026-10-22
 - Decider: the maintainer (TJ), on PR #796, item A of the UI audit. TJ had found the phone chunky, and after seeing the two options drawn on the preview chose "Tighten stacks to 32" over keeping stacks 44 apart, and "44 wide, 32 tall" for the results bar over 32 by 32.
 - Issues and PRs: #796

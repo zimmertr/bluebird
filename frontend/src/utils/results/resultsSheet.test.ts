@@ -82,7 +82,7 @@ describe('sheetHeightPx', () => {
     expect(sheetHeightPx({ collapsed: false, gripCount: 1, panelsPx: 280 })).toBe(
       SHEET_HEADER_PX + grip + 280,
     )
-    // Two grips, a chart and a table: Both mode.
+    // Two grips, a chart and a table: Split mode.
     expect(sheetHeightPx({ collapsed: false, gripCount: 2, panelsPx: 400 })).toBe(
       SHEET_HEADER_PX + 2 * grip + 400,
     )
@@ -305,14 +305,14 @@ describe('the resting height', () => {
   // scrolling, in each results mode — with the timeline on, which is the tighter
   // of the two clearances.
   //
-  // Both mode used to be the exception, and it had lost ground twice: the
+  // Split mode used to be the exception, and it had lost ground twice: the
   // freezing level's six-band key made the stack 20px taller (2026-09-14), and
   // the search field moving above the Controls button made the column it hangs
   // under 52px taller in the same week. Its two panels floor at 120 each, so
   // the sheet could hand the map only 202px of the 265 the stack wanted, and
   // the key's last bands scrolled. #454 cut the stack to 182 — one box, and
   // both scale keys drawn as a strip with their numbers inside it — so every
-  // mode now clears it outright, Both included, with 20px to spare.
+  // mode now clears it outright, Split included, with 20px to spare.
   describe.each([
     ['table only', { chartShown: false, tableShown: true }, 1, LEGEND_STACK_PX],
     ['chart only', { chartShown: true, tableShown: false }, 1, LEGEND_STACK_PX],
@@ -559,7 +559,7 @@ describe('dockedMapFloorPx', () => {
   // The acceptance criterion for the desktop half, at the viewport the change
   // was measured on: both panels open at their default height, and the map
   // still holds the whole legend stack above the transport's band.
-  it('leaves the whole stack on screen at 1440x1000 in Both mode', () => {
+  it('leaves the whole stack on screen at 1440x1000 in Split mode', () => {
     const VIEWPORT = 1000
     const gripCount = 2
     const { chart, table } = resolvePanelHeights(DEFAULT_PANEL_HEIGHT, DEFAULT_PANEL_HEIGHT, {
@@ -577,7 +577,7 @@ describe('dockedMapFloorPx', () => {
   })
 })
 
-// The panel defaults are one number, and the number is what Both mode can
+// The panel defaults are one number, and the number is what Split mode can
 // spend on a 1000px window under the floor above. That both panels read it is
 // the `results-layout-hook` check.
 describe('the default panel heights', () => {

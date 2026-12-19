@@ -61,7 +61,7 @@ export function fillColor(
  * colour the column ranks it by. The series itself stops there, so the chart
  * draws only what was measured.
  */
-function heldDepthAt(row: DestinationResult, hourIndex: number): number | null {
+export function heldDepthAt(row: DestinationResult, hourIndex: number): number | null {
   const depths = row.series?.snow_depth_in
   if (!depths) return null
   for (let i = Math.min(hourIndex, depths.length - 1); i >= 0; i--) {

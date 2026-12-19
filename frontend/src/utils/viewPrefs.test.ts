@@ -119,6 +119,8 @@ describe('reading the stored view', () => {
     expect(prefs.modeChosen).toBe('both')
     expect(prefs.modelColumn).toBe(false)
     expect(prefs.columnOrder).toEqual(['name', 'type'])
+    withStored({ modeChosen: 'summary' })
+    expect(readViewPrefs().modeChosen).toBe('summary')
   })
 
   // The `mode` field older builds wrote stored every mode change, including the

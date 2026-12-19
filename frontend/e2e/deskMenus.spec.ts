@@ -264,7 +264,7 @@ test.describe('a long Removed count at 1024', () => {
 // to one ink for all; open, one fill for all.
 test('every trigger lights the one way while open and rests as it was after', async ({ page }) => {
   await analyzed(page, `&mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}`)
-  await page.getByRole('button', { name: 'Show both chart and table' }).click()
+  await page.getByRole('button', { name: 'Show split chart and table' }).click()
   // The first panel is the ranked metric's and held (record 0461), so the
   // chart's trigger is a second panel's.
   await page.getByRole('button', { name: 'Add a panel' }).click()

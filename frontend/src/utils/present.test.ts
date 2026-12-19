@@ -496,6 +496,7 @@ describe('presentResults', () => {
     // hold.
     expect(presentResults(null, KNOBS, NONE)).toEqual({
       rows: [],
+      ranked: [],
       eligible: 0,
       excluded: 0,
     })

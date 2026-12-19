@@ -4,8 +4,9 @@ import { prefersReducedMotion } from '../utils/motion'
 import type { ResultsMode } from '../utils/viewPrefs'
 
 /**
- * Whether a desk's layout is moving: a results pane opening or closing on a
- * press or the collapse chevron. Null while nothing moves. The controls are a
+ * Whether a desk's layout is moving: the results sliding to the height of the
+ * view pressed, or their panes opening or closing on the collapse chevron or a
+ * report's own chart. Null while nothing moves. The controls are a
  * card over the map (record 0363), so opening or closing them moves no edge.
  */
 export type LayoutMotion = 'panes' | null
@@ -19,22 +20,20 @@ function sameLayout(a: Layout, b: Layout): boolean {
   return a.mode === b.mode && a.collapsed === b.collapsed
 }
 
-// The property a layout move transitions (`MOTION.pane`).
-const MOVE = 'grid-template-rows'
-
-// How long a move may run before the hold lets go without its end event,
+// How long the panes may move before the hold lets go without its end event,
 // which never comes for a transition another press cut short.
 const FALLBACK_MS = PANEL_MS * 3
 
 /**
- * Whether a desk's layout is moving (#714; record 0202). While a results
- * pane opens or closes, on a press or the collapse chevron, the map's box
- * and the panes' bodies hold one size
+ * Whether a desk's layout is moving (#714; record 0202). While the results
+ * change height, the map's box and the panes' bodies hold one size
  * (`LAYOUT_HOLD`, `usePaneMotion`), so a frame of the move moves boxes rather
  * than redrawing the map, the table or the chart; each is drawn at its new
  * size once, where the move starts or where it ends.
  *
- * The motion is the difference between the layout the props ask for and the
+ * A press's slide is `useResultsLayout`'s own, which says when it runs
+ * (`sliding`); the panes stand still for it (`still`, record 0479). The panes'
+ * motion is the difference between the layout the props ask for and the
  * one the last move settled at, worked out while rendering, so the hold lands
  * in the commit that starts the move. It is derived rather than set during
  * rendering because React can drop an update made while rendering: when a
@@ -53,23 +52,29 @@ export function useLayoutMotion({
   isDesktop,
   mode,
   collapsed = false,
+  still = false,
+  sliding = false,
 }: {
   isDesktop: boolean
   /** The results mode drawn. */
   mode: ResultsMode
   /** Whether the results are collapsed to their bar. */
   collapsed?: boolean
+  /** Whether the panes last changed at once, on a press. */
+  still?: boolean
+  /** Whether the results are sliding to the height of the view pressed. */
+  sliding?: boolean
 }) {
   const [settled, setSettled] = useState<Layout>({ mode, collapsed })
   // Where the move under way is going, or null while nothing moves. A move
-  // that turns back before it ends (Both pressed and Table pressed again
+  // that turns back before it ends (Split pressed and Table pressed again
   // mid-move) asks for the layout it last settled
   // at, so the props alone read as still while the pane moves back; this is
   // what remembers it has not stopped. A ref, written only after a commit and
   // by the end, because as state it bought App a second render at the start
   // of every move.
   const headingRef = useRef<Layout | null>(null)
-  const animate = isDesktop && !prefersReducedMotion()
+  const animate = isDesktop && !still && !prefersReducedMotion()
   const moved = !sameLayout(settled, { mode, collapsed })
   const from = moved ? settled : headingRef.current
   const motion: LayoutMotion = !animate || from === null || sameLayout(from, { mode, collapsed }) ? null : 'panes'
@@ -104,10 +109,11 @@ export function useLayoutMotion({
   // to Table, finds the layout settled already.
   const onTransitionEnd = useCallback(
     (e: TransitionEvent<HTMLElement>) => {
-      if (motion !== null && e.propertyName === MOVE) settle({ mode, collapsed })
+      if (motion !== null && e.propertyName === 'grid-template-rows') settle({ mode, collapsed })
     },
     [motion, settle, mode, collapsed],
   )
 
-  return { motion, onTransitionEnd }
+  const moving: LayoutMotion = sliding ? 'panes' : motion
+  return { motion: moving, onTransitionEnd }
 }

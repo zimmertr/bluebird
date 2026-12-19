@@ -416,6 +416,12 @@ export const RADIUS = {
 export const TAP = {
   /** A button: grow the box, keep its own label centered inside it. */
   action: 'touch:min-h-(--tap) touch:min-w-11 flex items-center justify-center',
+  /**
+   * The same button in the results bar, 36px wide rather than 44 (#956, record
+   * 0474): with a fourth view in the mode switch, the bar's eight glyphs at 44
+   * wrapped onto a second line on a 360px phone, and at 36 they keep one.
+   */
+  bar: 'touch:min-h-(--tap) touch:min-w-9 flex items-center justify-center',
   /** A left-aligned strip — a label and its radio. Growing it is the point; centering it would move the label. */
   row: 'touch:min-h-(--tap) flex items-center',
   /** Height alone, for anything that already lays its own content out: a two-line list item. */
@@ -1306,6 +1312,9 @@ const PRESS_24 = `${PRESS_AREA} before:size-6 touch:before:size-8`
  */
 export const ICON_FRAMED = {
   button: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
+  // An arrow in the row a phone turns the Summary's card from (record 0482):
+  // 40px, because a thumb presses it again and again, with its glyph to match.
+  thumb: `${FRAMED_FACE} size-10 [&_svg]:size-5 transition-colors ${ACCENT.hoverText} ${FOCUS_RING}`,
   // A framed button standing in a line of text, pulled into the line by its
   // margins so the row stands no taller than the glyph's 16px did: the 22px
   // square less 3px each way, the 32px touch square less 8. The results'
@@ -1793,7 +1802,7 @@ export const SEARCH_TYPE = {
  * by side. The accent reads 6.45:1 on the light fill and 8.17 on the dark
  * one (measured 2026-10-30 from the tokens); in light it parts from the
  * resting label by hue, at 1.45:1 of luminance. `ACCENT.hoverText`, so a
- * disabled half (Both, too short for it) does not light. Record: 0251
+ * disabled half (Split, too short for it) does not light. Record: 0251
  */
 export const SEGMENT_IDLE = `${RECESSED_FILL} text-ink-soft ${ACCENT.hoverText}`
 
@@ -2687,8 +2696,8 @@ export const METRIC_BOX_INSET = 'px-2 max-lg:px-1'
  * be spaced from. It is the results bar's three halves that need it, where an
  * icon sits against its label (TJ, 2026-09-14).
  */
-const segmentHalf = (flex: string) =>
-  `${TAP.action} ${flex} gap-1.5 py-0.5 text-xs transition-colors ${FOCUS_RING}`
+const segmentHalf = (flex: string, tap: string = TAP.action) =>
+  `${tap} ${flex} gap-1.5 py-0.5 text-xs transition-colors ${FOCUS_RING}`
 const SEGMENT_ITEM_SHAPE = segmentHalf('flex-1')
 /**
  * One half of any segment in the panel.
@@ -2719,9 +2728,16 @@ export const SEGMENT_DIVIDER = 'border-l border-edge'
  * 1px edge, so a lit end's fill follows the edge's curve.
  */
 export const BAR_GROUP = `inline-flex ${RADIUS.control} ${RECESSED_EDGE}`
-export const BAR_PRESS =
+const BAR_PRESS =
   'relative first:rounded-l-[3px] last:rounded-r-[3px] ' +
   "touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-1.5 touch:before:content-['']"
+/**
+ * One half of the results bar's mode switch: a segment's, at the bar's finger
+ * width, with its press. As wide as its word, because on a touch screen wide
+ * enough for words, where the finger width replaces the content's own least,
+ * `Summary` ran past an equal quarter.
+ */
+export const BAR_ITEM = `${segmentHalf('flex-auto', TAP.bar)} px-1 ${BAR_PRESS}`
 
 /**
  * The results bar's buttons, Columns, Models, Removed and Download CSV, as one
@@ -2737,7 +2753,7 @@ export const BAR_PRESS =
  * an icon-only item is short of the 24px of WCAG 2.2's target size, and it
  * passes by spacing instead, the way record 0130 settles the Metrics rows: a
  * 24px circle on its centre reaches 12px either side, inside its own 28px, so
- * it meets neither neighbour. On a coarse pointer `TAP.action` makes each 44px
+ * it meets neither neighbour. On a coarse pointer `TAP.bar` makes each 36px
  * wide and 32 tall, and `BAR_PRESS` presses 44 around it.
  * The label is the slate-400 idle half's, as on the switch beside it.
  *
@@ -2747,7 +2763,7 @@ export const BAR_PRESS =
  */
 export const ACTION_GROUP = BAR_GROUP
 export const ACTION_ITEM =
-  `${segmentHalf('flex-none')} ${BAR_PRESS} px-1.5 cursor-pointer whitespace-nowrap ${RECESSED_FILL} text-ink-soft ` +
+  `${segmentHalf('flex-none', TAP.bar)} ${BAR_PRESS} px-1.5 cursor-pointer whitespace-nowrap ${RECESSED_FILL} text-ink-soft ` +
   TRIGGER_STATE
 
 /**
@@ -2758,24 +2774,24 @@ export const ACTION_ITEM =
  * bar's width was the viewport less the docked panel, and is a sheet's on a
  * phone.
  *
- * 584px of the bar's content, measured 2026-10-13 at text-xs: the labelled
- * switch is 176.7px, the labelled group with `Removed (1)` showing 377.8px,
+ * 686px of the bar's content, measured 2026-12-18 at text-xs: the labelled
+ * switch is 267.2px, the labelled group with `Removed (1)` showing 387.4px,
  * and the groups stand at least 16px apart (`gap-x-4`) on the folded line,
- * 570.5px; then two more digits of a Removed count, 13.4px, so a reader with
+ * 670.6px; then two more digits of a Removed count, 15.1px, so a reader with
  * a hundred removals still gets one line. A phone has 336px at 360 wide and
  * 406px at 430, and shows the switch and the glyphs on one line, Removed or
  * not. It replaces the switch's `sm:` viewport rule, so the bar's words come
  * and go together.
  *
  * At a desk the three menu buttons carry chevrons, which a phone's never do
- * (record 0201), and the labelled group is 437.8px, measured 2026-10-20. A
+ * (record 0201), and the labelled group is 447.4px, measured 2026-12-18. A
  * desk's bar is the window's width since #825, the controls being a card
  * over the map (record 0363): 1000px of content at 1024 wide, where it had
  * 640 beside the docked panel, so it keeps its words and holds the line
- * with a three-digit Removed count (644px), which used to wrap the group
+ * with a three-digit Removed count (746px), which used to wrap the group
  * onto a line of its own there.
  */
-export const BAR_LABEL = 'hidden @min-[584px]:inline'
+export const BAR_LABEL = 'hidden @min-[686px]:inline'
 
 /**
  * A radio or checkbox and the words naming it, as one strip.
@@ -3186,7 +3202,9 @@ export const PANEL_HEADER = {
  *
  * A menu or a card is small and near the hand that opened it, so it fades and
  * slides in 150ms. A panel, a sheet or a results pane moves an edge the whole
- * screen is laid out against, so it takes 300ms, the same in and out. Each
+ * screen is laid out against, so it takes 300ms, the same in and out. A
+ * results view pressed is there at once, so the slide to its height is shorter
+ * (`room`, record 0479). Each
  * recipe names the one property it moves, because a sheet or a pane whose
  * height a grip drags must not chase the finger.
  *
@@ -3210,16 +3228,22 @@ export const MOTION = {
   slide: 'transform transition-transform duration-300 ease-in-out motion-reduce:transition-none',
   /** A card's section opening or folding on its heading's press (`CARD_SECTION.slide`, record 0420), at the card's own speed. */
   section: 'transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
-  /** A results pane opening or closing on a Table, Chart or Both press (`RESULTS_PANE`). */
+  /** A results pane opening or closing on the collapse chevron, or when a report brings its chart (`RESULTS_PANE`). */
   pane: 'transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
-  /** A desk's results sliding to another height as their panes open or close, on a Table, Chart or Both press (record 0465): the panes' speed, so the two keep step. */
-  room: 'transition-[height] duration-300 ease-in-out motion-reduce:transition-none',
+  /** A desk's results sliding to the height of the view pressed (record 0465), which is in place at once (record 0479). */
+  room: 'transition-[height] duration-160 ease-in-out motion-reduce:transition-none',
   /** A progress bar's fill growing to its next width. */
   progress: 'transition-all duration-300 ease-out motion-reduce:transition-none',
 } as const
 
-/** The duration `MOTION.slide`, `MOTION.pane` and `MOTION.room` share, in milliseconds. */
+/** The duration `MOTION.slide` and `MOTION.pane` share, in milliseconds. */
 export const PANEL_MS = 300
+
+/** How long `MOTION.room` takes, in milliseconds. */
+export const ROOM_MS = 160
+
+/** How long the Summary's cards take to turn to the next five, over the whole row's width: between a menu's 150ms and a pane's 300. */
+export const PAGE_MS = 200
 
 /**
  * The controls at a desk (#825; record 0363): a card over the map's top
@@ -3365,20 +3389,17 @@ export const CARD_SECTION = {
 
 /**
  * A results pane at a desk, the chart or the table with its grip, as a frame
- * that opens on a Table, Chart or Both press or the collapse chevron and
- * closes on the next (#714; record 0202). The frame is one grid row, `1fr`
+ * the collapse chevron slides shut and open (#714; record 0202), and a Table,
+ * Chart, Split or Summary press opens or shuts at once (record 0479). The frame is one grid row, `1fr`
  * open and `0fr` shut, so it opens to whatever height its body has without
- * being told it, and only a press moves it: a drag on a grip changes the body
+ * being told it, and a drag on a grip changes the body
  * under a row that stays `1fr`. The body is mounted at the press at the
  * height it will stand at, keeps it, and the frame clips it, so the data is
  * on screen as the pane grows and as it shrinks.
  *
  * The chart's body holds to the results bar (`top`) and the table's to the
- * column's foot (`foot`), the edges each stands against in Both. So the chart
- * comes down from the bar, the table comes up from the foot, and neither
- * picture slides under the other: Table to Chart wipes the boundary down the
- * column, and Table to Both lifts the bar off a table that stays where it
- * stands.
+ * column's foot (`foot`), the edges each stands against in Split, so neither
+ * picture slides under the other as the chevron shuts them.
  */
 export const RESULTS_PANE = {
   frame: 'grid flex-shrink-0',
@@ -3386,12 +3407,150 @@ export const RESULTS_PANE = {
   shut: 'grid-rows-[0fr]',
   top: 'flex min-h-0 flex-col overflow-hidden',
   foot: 'flex min-h-0 flex-col justify-end overflow-hidden',
+  /**
+   * The table while Summary stands over it, skipped whole by the browser with
+   * its layout kept, so it comes back without being laid out again: 3 to 9 ms
+   * for 182 rows, where `display: none` took 97 to 149 (measured 2026-12-18).
+   */
+  behind: '[content-visibility:hidden]',
+  /** Summary, over the table and at its pane's size. */
+  over: 'absolute inset-0 bg-panel',
+} as const
+
+/**
+ * The results' summary (#956, record 0474): a paragraph, the top rows under it
+ * and the notes on what their scores leave out. Text to read rather than a
+ * table to scan, so on a phone it takes the reading sizes back from the
+ * sheet's desk ones (`TYPE_READ`).
+ *
+ * The picks stand side by side where the results have the width of the bar's
+ * one line, each an equal share, and one at a time under it (record 0482). By the box and not the
+ * window, as the bar folds, since a phone's sheet and a desk's results are one
+ * box.
+ *
+ * Side by side, the cards share one set of rows (`cell`), each as tall as the
+ * tallest card needs it, so every part stands at one height across them
+ * whatever any card holds: a sentence on two lines or a score with four losses
+ * where its neighbour has three pushed the sections under it out of line (the
+ * maintainer, 2026-12-18).
+ */
+export const SUMMARY = {
+  /** At least as tall as the box it scrolls in, so the cards' ground runs to its foot. */
+  pane: `${TYPE_READ} flex min-h-full flex-col`,
+  /**
+   * The paragraph: the size of the app's title and none of its weight, across
+   * the whole width. A desk's is closer, for the room a note takes at the foot,
+   * and a phone's is smaller too, so more of the card under it is in view. It
+   * stands on the accent's tint, because on the panel's plain ground it read
+   * as part of the card under it (the maintainer, 2026-12-19).
+   */
+  lead:
+    'bg-accent/15 px-4 py-3 text-base leading-snug text-pretty text-ink-strong [&_button]:text-left ' +
+    '@xl:py-4 @xl:text-lg @xl:leading-normal @4xl:py-3 @4xl:leading-snug',
+  /**
+   * The word it opens on, the ink and the ground changed about, since every hue
+   * already says something here: blue is a link and amber a warning.
+   */
+  leadLabel: `bg-ink-strong text-panel px-1.5 py-px ${RADIUS.control} font-semibold`,
+  /**
+   * A destination's name, which opens its card, and which is underlined while
+   * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).
+   */
+  name: `${LINK_ACTION} ${FOCUS_RING} cursor-pointer font-semibold group-data-hot:underline`,
+  /** A name in the paragraph, for the mark above. */
+  place: 'group',
+  /**
+   * The cards' ground, ruled off and recessed under the paragraph as the
+   * chart's legend is under the chart. The arrows stand either side of the
+   * cards, or in a phone's `pager`.
+   */
+  well: 'flex flex-1 border-t border-frame bg-page/50',
+  /** The cards' frame, which clips a set sliding out as the next slides in (`pageSlide.ts`). */
+  frame: 'grid min-w-0 flex-1 overflow-clip',
+  /** What a swipe moves: the set on show, and for its length the one either side. */
+  track: 'relative grid min-w-0 touch-pan-y',
+  before: 'absolute inset-y-0 right-full grid w-full',
+  after: 'absolute inset-y-0 left-full grid w-full',
+  /**
+   * A row for each of a card's four parts, the bars' taking what the others
+   * leave, so the cards fill the results at any height (record 0480). A
+   * phone's one card has the same four rows of its own.
+   */
+  picks: 'grid min-w-0 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3.75rem,1fr)_auto]',
+  /** With arrows beside them, the first and last cards are ruled off from those too. */
+  picksPaged: '@4xl:border-x @4xl:border-rule',
+  pick:
+    'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(5.75rem,1fr)_auto] ' +
+    'border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
+    '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
+    '@4xl:row-span-full @4xl:grid-rows-subgrid',
+  /** An arrow's place at a desk: halfway down its side of the cards, and in view while they scroll. */
+  turn: 'sticky inset-y-2 mx-2 self-center',
+  /**
+   * The row a phone turns its one card from (record 0482): an arrow at each
+   * end and the card's place between them, at the foot of the results
+   * whatever the card's height, so a thumb finds an arrow where it left it.
+   */
+  pager: `sticky bottom-0 ${LAYER.base} flex items-center justify-between border-t border-rule bg-panel px-3 py-1.5`,
+  /**
+   * A card's header, as wide as the card and ruled off from it: the name, and
+   * its warnings under it, in the middle of it both ways. Each part's row is
+   * named rather than left to the order, because a card can lack any of them.
+   */
+  head: 'relative -mx-4 flex flex-col justify-center border-b border-rule px-2.5 py-2.5 row-start-1',
+  /** Its fill with no warning, with one, and with the gravest (`severityOf`). */
+  plain: 'bg-raised/60',
+  warning: 'bg-warn-band',
+  grave: 'bg-danger-band',
+  title: '@container',
+  /**
+   * What the card is about, and so its largest words after the number (the
+   * maintainer, 2026-12-18): the paragraph's 18px, and 16 on a card under
+   * 340px wide, where most names keep one line. Its margins are the ×'s room.
+   */
+  titleName: 'mx-7 text-center text-base/6 touch:mx-9 @xs:text-lg/6',
+  /** Takes a destination out of the report: the framed ×, in the corner whatever the header holds. */
+  remove: 'absolute top-[11px] right-2.5 touch:top-1.5',
+  /**
+   * Its warnings, centred under the name (the maintainer, 2026-12-18). They
+   * reach past the header's padding so all three, 244px, fit one line of a
+   * card 252px wide or wider. The room under them evens out the header: a
+   * name's capitals start 6px down its line.
+   */
+  labels: '-mx-1.5 mt-1 mb-1 flex flex-wrap items-start justify-center gap-x-0.5 gap-y-1',
+  /** What ranks the card, over the hours it is about. */
+  ranked: 'row-start-2 mt-5 flex flex-col items-center gap-2 text-center @4xl:mt-4',
+  /** The score in its colour, or the metric on its own tint: the card's largest thing. */
+  number: `inline-flex items-center justify-center whitespace-nowrap px-4 py-1 ${RADIUS.surface} ${FIGURES} font-bold`,
+  numberShort: 'text-4xl/10',
+  /** A number of more than eight characters, `10,200 ft`, inside the narrowest card. */
+  numberLong: 'text-3xl/10',
+  /** What the hours are called, quieter than when they are, which is the news (the maintainer, 2026-12-18). */
+  covers: 'text-xs/4 text-ink',
+  when: 'mt-0.5 text-sm/4 font-semibold whitespace-nowrap text-ink-strong',
+  /** The bars, a day as wide as its hours are many, filling their row. */
+  strip: 'row-start-3 mx-auto mt-3 flex w-full max-w-md min-w-0 gap-1',
+  stripDay: 'flex min-w-0 basis-0 flex-col',
+  stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
+  /** An hour outside the ones the card is about. */
+  stripFaded: 'opacity-35',
+  /** Under a day, its weekday; under the whole strip, its first hour or date and its last. */
+  stripLabel: `mt-1 flex overflow-hidden whitespace-nowrap ${MICRO_SIZE} text-ink-mid`,
+  stripDayName: 'justify-center',
+  stripEnds: 'justify-between',
+  /** As wide as the bars over it, so a card with the whole row to itself reads as one column. */
+  weather: 'row-start-4 mx-auto mt-3 w-full max-w-md pb-3 text-pretty',
+  /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
+  warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
+  warningsSheet: 'w-full px-4 text-ink',
+  notes: `grid gap-1 border-t border-rule px-4 py-1.5 ${TEXT.caption}`,
+  empty: `px-4 py-3 text-center ${TEXT.helper}`,
 } as const
 
 /**
  * The chart-only legend: one chip per charted line, under the plot in Chart
  * alone. At a desk it is a results pane of its own between the chart's and
- * the table's, held to the foot like the table, so Chart to Both shuts it
+ * the table's, held to the foot like the table, so Chart to Split shuts it
  * while the table opens (#795), measured, and comes out of the height
  * Chart alone stands at, which opens with room for its tallest (record 0465). On a phone
  * it stands in the chart's box, where panes change at once.
@@ -3402,14 +3561,14 @@ export const RESULTS_PANE = {
 export const CHART_LEGEND = {
   strip: 'flex-shrink-0 border-t border-frame bg-page/50 px-3 py-1.5',
   chips: `${SCROLL_BARS} flex max-h-[58px] flex-wrap gap-1.5 overflow-y-auto`,
+  /**
+   * One line's chip, plain while its line is hidden, and tinted as a table
+   * row is while the pointer is on its marker (record 0434).
+   */
+  chip: `inline-flex max-w-full items-center ${RADIUS.control} data-hot:bg-accent/20`,
+  chipPlotted: 'bg-raised',
+  chipHidden: 'bg-panel/50',
 } as const
-
-/**
- * The tallest that strip stands, in pixels, for script: a desk's Table and
- * Chart alone open at a panel's height plus this (record 0465).
- * `styles.test.ts` adds it up from the classes above.
- */
-export const CHART_LEGEND_MAX_PX = 71
 
 /**
  * What holds one size while a desk's layout moves (#714; record 0202,
@@ -3955,6 +4114,15 @@ export const MENU_TRIGGER = {
    * inside it is the glyph.
    */
   square: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 ${TRIGGER_STATE}`,
+  /**
+   * One of a destination's warnings under its name in the Summary (#956):
+   * on the cards' own ground, which lifts it off the header's colour, and 20px
+   * tall so the line costs the bars little, with a press area of 24px and 32
+   * under a finger. No chevron, as on the square.
+   */
+  warning:
+    `${TEXT.control} relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] touch:before:-inset-y-1.5 ` +
+    `inline-flex h-5 items-center gap-0.5 whitespace-nowrap ${RADIUS.control} bg-page/60 px-1 ${TRIGGER_STATE}`,
 } as const
 
 /**
@@ -3979,6 +4147,7 @@ export const MENU_CHEVRON = {
   field: ICON_ADORNMENT,
   segment: ICON_ADORNMENT,
   square: '',
+  warning: '',
 } as const
 
 // A row's shape in any menu: 6px in from the list's 4px, so its words stand

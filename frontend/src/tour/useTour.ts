@@ -199,7 +199,11 @@ export function useTour({ isDesktop, sidebarOpen, setSidebarOpen, mapRef, tourLa
   // demonstration and its view.
   const showingPanels = step?.reveal === 'panels' || step?.reveal === 'layout' || step?.reveal === 'pins'
   const showingResults =
-    step?.reveal === 'results' || step?.reveal === 'chart' || showingPanels || step?.reveal === 'marker'
+    step?.reveal === 'results' ||
+    step?.reveal === 'summary' ||
+    step?.reveal === 'chart' ||
+    showingPanels ||
+    step?.reveal === 'marker'
   const [demo, setDemo] = useState<DemoReport | null>(null)
   useEffect(() => {
     if (!showingResults) {
@@ -313,20 +317,27 @@ export function useTour({ isDesktop, sidebarOpen, setSidebarOpen, mapRef, tourLa
      */
     sheetCollapsed: showingMarker ? true : null,
     /**
-     * The view the Results and Chart steps open the sheet to, at rest, before
+     * The view the Results, Summary and Chart steps open the sheet to, at rest, before
      * their spotlight is drawn (#696): the reader may have left it at its bar,
      * a row tap's collapse on a phone, and each step points at what it shows.
      */
     sheetView:
-      step?.reveal === 'results' ? ('table' as const) : showingChart || showingPanels ? ('chart' as const) : null,
+      step?.reveal === 'results'
+        ? ('table' as const)
+        : step?.reveal === 'summary'
+          ? ('summary' as const)
+          : showingChart || showingPanels
+            ? ('chart' as const)
+            : null,
     /**
      * The Chart step holds a phone's sheet at its full stop and gives it back
      * after (#696): at rest the plot is about 68px tall at 390x844 and the
      * five-line readout 129px, so the readout stood over every line it read.
      * The Panels card after it holds the stop too, for its four stacked
-     * panels (#850).
+     * panels (#850), and the Summary card for a whole card under its
+     * paragraph (#956).
      */
-    sheetFull: showingChart || step?.reveal === 'panels',
+    sheetFull: step?.reveal === 'summary' || showingChart || step?.reveal === 'panels',
     /**
      * The Results card through Pinned hours hold a desk's results at one
      * taller room (#850): a reader who never analyzed would reach the Panels
@@ -336,7 +347,7 @@ export function useTour({ isDesktop, sidebarOpen, setSidebarOpen, mapRef, tourLa
      * steps 7 and 8 to have the same results area vertical size as 9, 10,
      * and 11.").
      */
-    resultsTall: step?.reveal === 'results' || showingChart || showingPanels,
+    resultsTall: step?.reveal === 'results' || step?.reveal === 'summary' || showingChart || showingPanels,
     /** The chart's readout stands on this hour while the demonstration is up, or follows the reader. */
     chartTooltipIndex: readsMiddle && hours > 0 ? middleHour : null,
     /** What the chart draws in place of the reader's own while the demonstration is up (#850). */

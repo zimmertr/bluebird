@@ -14,6 +14,7 @@ import analyzeSplitSource from '../components/AnalyzeSplit.tsx?raw'
 import messageListSource from '../components/MessageList.tsx?raw'
 import layersPopoverSource from '../components/LayersPopover.tsx?raw'
 import resultsSheetSource from '../components/ResultsSheet.tsx?raw'
+import resultsPanelsSource from '../components/ResultsPanels.tsx?raw'
 import tableHeaderSource from '../components/ResultsTableHeader.tsx?raw'
 import timeSeriesChartSource from '../components/TimeSeriesChart.tsx?raw'
 import chartLayoutButtonSource from '../components/ChartLayoutButton.tsx?raw'
@@ -34,6 +35,7 @@ const SOURCES: Record<string, string> = {
   'MessageList.tsx': messageListSource,
   'LayersPopover.tsx': layersPopoverSource,
   'ResultsSheet.tsx': resultsSheetSource,
+  'ResultsPanels.tsx': resultsPanelsSource,
   'ResultsTableHeader.tsx': tableHeaderSource,
   'TimeSeriesChart.tsx': timeSeriesChartSource,
   'ChartLayoutButton.tsx': chartLayoutButtonSource,
@@ -50,8 +52,8 @@ const occurrences = (anchor: string): string[] =>
   })
 
 describe('the tutorial steps', () => {
-  it('has thirteen steps, each with a distinct anchor', () => {
-    expect(TOUR_STEPS).toHaveLength(13)
+  it('has fourteen steps, each with a distinct anchor', () => {
+    expect(TOUR_STEPS).toHaveLength(14)
     expect(new Set(TOUR_STEPS.map((s) => s.anchor)).size).toBe(TOUR_STEPS.length)
   })
 
@@ -126,6 +128,7 @@ describe('the tutorial steps', () => {
       'layers',
       'results',
       'score',
+      'summary',
       'chart',
       'chart-panels',
       'chart-layout',
@@ -146,6 +149,7 @@ describe('the tutorial steps', () => {
       layers: 'control',
       results: 'box',
       score: 'column',
+      summary: 'box',
       chart: 'box',
       'chart-panels': 'control',
       'chart-layout': 'control',
@@ -154,7 +158,7 @@ describe('the tutorial steps', () => {
     })
   })
 
-  it('names the nine steps that bring their own target on screen', () => {
+  it('names the ten steps that bring their own target on screen', () => {
     const reveals = Object.fromEntries(TOUR_STEPS.map((s) => [s.anchor, s.reveal]))
     expect(reveals).toEqual({
       destinations: undefined,
@@ -165,6 +169,7 @@ describe('the tutorial steps', () => {
       layers: 'layers',
       results: 'results',
       score: 'results',
+      summary: 'summary',
       chart: 'chart',
       'chart-panels': 'panels',
       'chart-layout': 'layout',
@@ -210,7 +215,7 @@ describe('the tutorial steps', () => {
 
   // The Metrics card's new words and the Bluebird score card, approved by
   // the maintainer 2026-12-09 (PR 1048): the score card between Results and
-  // Chart, on the demonstration's table.
+  // Summary, on the demonstration's table.
   it('carries the Metrics card and the Bluebird score card as approved', () => {
     const metrics = TOUR_STEPS.find((s) => s.anchor === 'metrics')!
     expect(metrics.text).toBe(
@@ -218,12 +223,22 @@ describe('the tutorial steps', () => {
     )
     const i = TOUR_STEPS.findIndex((s) => s.anchor === 'score')
     expect(TOUR_STEPS[i - 1].anchor).toBe('results')
-    expect(TOUR_STEPS[i + 1].anchor).toBe('chart')
+    expect(TOUR_STEPS[i + 1].anchor).toBe('summary')
     expect(TOUR_STEPS[i].title).toBe('Bluebird score')
     expect(TOUR_STEPS[i].text).toBe(
       'Every destination starts at 100 and loses points for cloud, wind, precipitation, poor air and cold or heat during its best stretch of daylight. Select a marker to see where its points went.',
     )
     expect(TOUR_STEPS[i].place).toBe('map')
+  })
+
+  // The Summary card's words, approved by the maintainer 2026-12-19 (#956).
+  it('carries the Summary card as approved', () => {
+    const summary = TOUR_STEPS.find((s) => s.anchor === 'summary')!
+    expect([summary.title, summary.text, summary.place]).toEqual([
+      'Summary',
+      "Switch to Summary to read the forecast in plain words. Each card shows a destination's best hours, its weather and any warnings nearby.",
+      'map',
+    ])
   })
 
   it('names a selector from the anchor attribute', () => {

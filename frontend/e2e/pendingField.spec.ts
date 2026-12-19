@@ -19,7 +19,7 @@ test('a failed polygon run keeps its found destinations, and Try again forecasts
     return route.fallback()
   })
   await page.route('https://api.open-meteo.com/**', refuse)
-  // A reader whose saved view is Both. With no report there is nothing to
+  // A reader whose saved view is Split. With no report there is nothing to
   // chart, so the rows stand in the table alone until one lands (record 0464).
   // A window, because a report of one hour opens no chart either.
   await page.addInitScript(() => localStorage.setItem('bluebird_forecast_view', JSON.stringify({ modeChosen: 'both' })))
@@ -57,7 +57,7 @@ test('a failed polygon run keeps its found destinations, and Try again forecasts
   const ranks = table.locator('tbody td:has(button[aria-label^="Remove "])')
   await expect(ranks).toHaveText(DESTINATION_NAMES.map((_, i) => String(i + 1)))
   await expect(rows).toHaveCount(DESTINATION_NAMES.length)
-  await expect(view('Show both chart and table')).toHaveAttribute('aria-pressed', 'true')
+  await expect(view('Show split chart and table')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[data-tour="chart"]')).toBeVisible()
   await expect(message(page, 'Open-Meteo quota reached. Try again later.')).toHaveCount(0)
   expect(discoveries).toBe(1)

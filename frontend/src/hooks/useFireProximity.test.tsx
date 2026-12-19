@@ -68,6 +68,8 @@ describe('useFireProximity', () => {
     const warned = result.current.warnings.get(geoKey(INSIDE.latitude, INSIDE.longitude))
     expect(warned?.name).toBe('Probe Fire')
     expect(warned?.miles).toBe(0)
+    // The card's section, read from the same perimeters.
+    expect(warned?.section?.()).toMatchObject({ kind: 'fire', title: '0.0 mi', opens: true })
     expect(result.current.warnings.has(geoKey(FAR.latitude, FAR.longitude))).toBe(false)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('detail=coarse')

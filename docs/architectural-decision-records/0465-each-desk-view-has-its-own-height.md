@@ -1,6 +1,6 @@
 # 0465. At a desk Table, Chart and Both each have a height of their own
 
-- Status: Accepted; supersedes [0271](0271-desk-press-keeps-the-results-height.md)
+- Status: Accepted; supersedes [0271](0271-desk-press-keeps-the-results-height.md); amended by [0479](0479-a-results-view-is-there-at-the-press.md) and [0480](0480-a-summary-card-leads-with-the-ranked-number.md)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on the preview of PR #1101, in four questions: "Why does "Table -> Both" share the table space instead of increasing in size to the normal table+chart view?", "When you switch from Both -> Table why does it stay the Both height instead of shrinking back down?" and "Why does Both -> Chart not shrink?". Told that the last undoes the 2026-11-04 request behind record 0271, choosing "Chart shrinks too". Then, with Chart 39 to 71px taller than Table by its legend: "Why are chart and table heights different?", choosing "Make Table taller to match". That the two open with room for the legend at its tallest, rather than at the height of the legend on screen, is Claude's, for review on the PR
 - Issues and PRs: PR #1101, #850

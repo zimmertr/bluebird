@@ -257,6 +257,30 @@ function Section({ section, handlers }: { section: CardModelSection; handlers: M
   }
 }
 
+/** The mark before a layer's word: the danger level's badge, any other warning's triangle, or none. */
+export function SectionMark({ section }: { section: PointSection }) {
+  if (section.danger === undefined) {
+    if (!section.warning) return null
+    return (
+      <span className={SWATCH_LEVELS.badgeAlone}>
+        <IconWarning edge={SWATCH_EDGE} />
+      </span>
+    )
+  }
+  const { backgroundColor, color } = dangerSwatch(section.danger)
+  return (
+    <span className={SWATCH_LEVELS.badgeAlone}>
+      <IconDangerLevel
+        level={section.danger}
+        warns={dangerWarns(section.danger)}
+        fill={backgroundColor}
+        ink={color}
+        edge={SWATCH_EDGE}
+      />
+    </span>
+  )
+}
+
 /**
  * What a layer says at the point (#737, #832), opening on the layer's name and
  * its reading, `Rain radar: Moderate precipitation`, so a reader knows which
@@ -268,7 +292,7 @@ function Section({ section, handlers }: { section: CardModelSection; handlers: M
  * cut short never moves it; the avalanche danger stands its level's badge
  * there instead, the table's own for it.
  */
-function LayerSection({
+export function LayerSection({
   section,
   shared,
   foldKey,
@@ -277,27 +301,6 @@ function LayerSection({
   shared: Pick<Parameters<typeof CardSection>[0], 'open' | 'onToggle' | 'frame'>
   foldKey: string
 }) {
-  let lead: ReactNode = null
-  if (section.danger !== undefined) {
-    const { backgroundColor, color } = dangerSwatch(section.danger)
-    lead = (
-      <span className={SWATCH_LEVELS.badgeAlone}>
-        <IconDangerLevel
-          level={section.danger}
-          warns={dangerWarns(section.danger)}
-          fill={backgroundColor}
-          ink={color}
-          edge={SWATCH_EDGE}
-        />
-      </span>
-    )
-  } else if (section.warning) {
-    lead = (
-      <span className={SWATCH_LEVELS.badgeAlone}>
-        <IconWarning edge={SWATCH_EDGE} />
-      </span>
-    )
-  }
   const lines = (
     <>
       {section.warn !== undefined && (
@@ -327,7 +330,7 @@ function LayerSection({
       beside={{
         foldKey,
         fill: section.warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR,
-        lead,
+        lead: <SectionMark section={section} />,
       }}
     >
       {section.link ? <LinkedLines link={section.link}>{lines}</LinkedLines> : lines}

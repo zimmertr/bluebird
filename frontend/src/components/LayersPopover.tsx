@@ -262,10 +262,11 @@ export default function LayersPopover({
   // while the list was a handful of unrelated switches; at thirteen it parted
   // the rows that belong together, Fire activity from Active wildfires and Slope
   // angle from Shaded relief. Inside a group the rows go by kind rather than
-  // by name: the imagery before the drawn base, a fire before its smoke,
-  // the area closures before the trails they close, and the observed
-  // weather before the forecast. The grid's own style and coverage stand on
-  // its row, because they are that row's controls rather than list members.
+  // by name: the imagery before the drawn base, avalanche danger before the
+  // fires, a fire before its smoke, the area closures before the trails they
+  // close, and the observed weather before the forecast. The grid's own style
+  // and coverage stand on its row, because they are that row's controls rather
+  // than list members.
   //
   // The player is a list member like the other fourteen even though it switches
   // something OFF the map rather than a picture onto it: it answers the same
@@ -300,6 +301,15 @@ export default function LayersPopover({
     {
       heading: 'Hazards',
       rows: [
+        // Ticking it opens its notice first (`AvalancheNotice`), and the box
+        // stays empty until the reader agrees.
+        {
+          key: 'avalanche',
+          label: AVALANCHE_LABEL,
+          checked: showAvalanche,
+          onChange: setShowAvalanche,
+          disabled: outOfView.has('avalanche'),
+        },
         {
           key: 'fires',
           label: WILDFIRE_ROW_LABEL,
@@ -311,15 +321,6 @@ export default function LayersPopover({
         // global files, so no view is outside them.
         { key: 'fireactivity', label: FIRE_ACTIVITY_ROW_LABEL, checked: showFireActivity, onChange: setShowFireActivity },
         { key: 'smoke', label: SMOKE_ROW_LABEL, checked: showSmoke, onChange: setShowSmoke, disabled: outOfView.has('smoke') },
-        // Ticking it opens its notice first (`AvalancheNotice`), and the box
-        // stays empty until the reader agrees.
-        {
-          key: 'avalanche',
-          label: AVALANCHE_LABEL,
-          checked: showAvalanche,
-          onChange: setShowAvalanche,
-          disabled: outOfView.has('avalanche'),
-        },
         {
           key: 'closedareas',
           label: CLOSURE_ROW_LABELS.area,

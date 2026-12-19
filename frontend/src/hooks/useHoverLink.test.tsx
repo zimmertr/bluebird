@@ -40,6 +40,23 @@ describe('useHoverLink', () => {
     expect(hotRow).toHaveBeenCalledTimes(2)
   })
 
+  // Whatever a view draws for a place: the summary's names and picks, and the
+  // chips under the chart.
+  it.each(['data-results-summary', 'data-chart-legend'])('links the places in %s both ways', (view) => {
+    const wrap = document.createElement('div')
+    wrap.setAttribute(view, '')
+    wrap.innerHTML = '<p data-key="47.5,-121.5"><button>Mount Si</button></p>'
+    document.body.append(wrap)
+    const hotRow = vi.fn()
+    const { result } = renderHook(() => useHoverLink({ current: { hotRow } as unknown as MapViewHandle }))
+    over(wrap.querySelector('button')!)
+    expect(hotRow).toHaveBeenLastCalledWith('47.5,-121.5')
+    result.current('47.5,-121.5')
+    expect(wrap.querySelector('[data-hot]')).not.toBeNull()
+    result.current(null)
+    expect(wrap.querySelector('[data-hot]')).toBeNull()
+  })
+
   it('lights the row of the marker under the pointer, and clears it as the pointer leaves', () => {
     const wrap = table()
     const { result } = renderHook(() => useHoverLink({ current: null }))
