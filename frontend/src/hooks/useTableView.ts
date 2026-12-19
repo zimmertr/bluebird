@@ -10,7 +10,6 @@ import { familyOf, windowAggregate } from '../metrics'
 import { chartKey } from '../utils/chart/chartData'
 import { NAME_DEFAULT_PX } from '../utils/columnResize'
 import type { PendingDestination } from '../utils/customList'
-import { downloadCsv, reportCsv } from '../utils/exportCsv'
 import {
   type ModelEnd,
   type ModelRow,
@@ -47,6 +46,10 @@ import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
 // No compared model ends early: one identity, so the memo below hands the same
 // empty list on every render where nothing is short.
 const NO_PARTIAL_MODELS: readonly ModelEnd[] = []
+
+// The file's writer, in a chunk of its own: the first screen has no row to
+// download and no room in its budget (`.github/lighthouserc.js`, #1117).
+const loadExport = () => import('../utils/exportCsv')
 
 export interface TableViewInputs {
   /** The stored preferences, read once by App for the mount; only the first render reads them. */
@@ -470,7 +473,15 @@ export function useTableView({
   // A point sample's file keeps every aggregate too, the same hour's number
   // repeated, so a file's header never depends on the window.
   const fileColumns = useMemo(() => displayedColumns(false, rankedBy), [rankedBy])
-  const handleDownloadCsv = useCallback(() => {
+  // Fetched with the first row there is to download, so a press waits on
+  // nothing and a tab left open past a release still has it.
+  const hasRows = tableRows.length > 0 || pending.length > 0
+  useEffect(() => {
+    if (hasRows) void loadExport().catch(() => {})
+  }, [hasRows])
+  const handleDownloadCsv = useCallback(async () => {
+    const pressed = new Date()
+    const { downloadCsv, reportCsv } = await loadExport()
     const csv = reportCsv({
       rows: tableRows,
       columns: fileColumns,
@@ -485,7 +496,7 @@ export function useTableView({
       modelLabel: analysisModelLabel,
       modelEnds: partial,
     })
-    downloadCsv(csv, new Date())
+    downloadCsv(csv, pressed)
   }, [
     tableRows,
     fileColumns,

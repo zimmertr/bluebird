@@ -162,7 +162,7 @@ describe('ResultsPanels', () => {
     const { rerender } = render(<ResultsPanels {...props({ layout: layout('table') })} />)
     const table = screen.getByTestId('table')
     const scroller = table.parentElement!
-    expect(scroller.inert).toBeFalsy()
+    expect(scroller.hasAttribute('inert')).toBe(false)
     scroller.scrollTop = 300
     rerender(<ResultsPanels {...props({ layout: layout('summary') })} />)
     const box = (await screen.findByTestId('summary')).parentElement!
@@ -170,13 +170,13 @@ describe('ResultsPanels', () => {
     expect(screen.getAllByTestId('grip')).toHaveLength(1)
     expect(box.className.split(' ')).toEqual(expect.arrayContaining(RESULTS_PANE.over.split(' ')))
     expect(scroller.parentElement!.style.height).toBe('300px')
-    expect(scroller.inert).toBe(true)
+    expect(scroller.hasAttribute('inert')).toBe(true)
     expect(scroller.className).toContain(RESULTS_PANE.behind)
     // The press back builds nothing: the same table, where it was left.
     rerender(<ResultsPanels {...props({ layout: layout('table') })} />)
     expect(screen.queryByTestId('summary')).toBeNull()
     expect(screen.getByTestId('table')).toBe(table)
-    expect(scroller.inert).toBeFalsy()
+    expect(scroller.hasAttribute('inert')).toBe(false)
     expect(scroller.className).not.toContain(RESULTS_PANE.behind)
     expect(scroller.scrollTop).toBe(300)
   })
