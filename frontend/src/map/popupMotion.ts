@@ -1,6 +1,7 @@
 import type { Popup } from 'maplibre-gl'
 import { MENU_MS } from '../styles'
 import { prefersReducedMotion } from '../utils/motion'
+import { SECTION_BODY_ATTR } from '../utils/popup/popupChrome'
 
 /**
  * A card on the map comes and goes the way every menu does (record 0415):
@@ -51,6 +52,10 @@ export function leaveOnRemove(popup: Popup) {
     const el = popup.getElement()
     if (moves(el) && el.isConnected) {
       const ghost = el.cloneNode(true) as HTMLElement
+      // A folded section's body stands at no height, there for the width it
+      // asks, which the card holds by now (`holdCard`). The copy leaves it
+      // out, since laying out fifty hidden forecasts was most of a close.
+      for (const folded of ghost.querySelectorAll(`[${SECTION_BODY_ATTR}][aria-hidden="true"]`)) folded.replaceChildren()
       ghost.inert = true
       ghost.setAttribute('aria-hidden', 'true')
       ghost.setAttribute(LEAVING_ATTR, '')

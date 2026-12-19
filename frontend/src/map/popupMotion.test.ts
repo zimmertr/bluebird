@@ -8,6 +8,7 @@ import { LEAVING_ATTR, afterLeaving, enterPopup, leaveOnRemove, removeInstantly 
 // so the card itself goes at once.
 
 function fakeEl(anchor: 'top' | 'bottom') {
+  const folded = { replaceChildren: vi.fn() }
   const ghost = {
     inert: false,
     attrs: {} as Record<string, string>,
@@ -17,6 +18,7 @@ function fakeEl(anchor: 'top' | 'bottom') {
     },
     animate: vi.fn(() => ({ finished: Promise.resolve() })),
     remove: vi.fn(),
+    querySelectorAll: vi.fn((_selector: string) => [folded]),
   }
   const el = {
     className: `maplibregl-popup maplibregl-popup-anchor-${anchor}`,
@@ -25,7 +27,7 @@ function fakeEl(anchor: 'top' | 'bottom') {
     cloneNode: vi.fn(() => ghost),
     after: vi.fn(),
   }
-  return { el, ghost }
+  return { el, ghost, folded }
 }
 
 function fakePopup(el: unknown) {
@@ -66,6 +68,16 @@ describe('leaveOnRemove', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(ghost.remove).toHaveBeenCalledOnce()
+  })
+
+  // Nobody sees what a folded section holds, and the browser lays it out all the same.
+  it('leaves what is folded out of the copy', () => {
+    const { el, ghost, folded } = fakeEl('top')
+    const { popup } = fakePopup(el)
+    leaveOnRemove(popup)
+    popup.remove()
+    expect(ghost.querySelectorAll).toHaveBeenCalledExactlyOnceWith('[data-section-body][aria-hidden="true"]')
+    expect(folded.replaceChildren).toHaveBeenCalledExactlyOnceWith()
   })
 
   it('leaves no copy of a card taken off to be built again', () => {
