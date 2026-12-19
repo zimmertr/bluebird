@@ -3466,15 +3466,19 @@ export const SUMMARY = {
    */
   head: '-mx-4 px-4 pt-3.5 @4xl:row-start-1',
   /** The header of a card with a warning, by how grave its worst is (`severityOf`). */
-  warning: 'bg-warn/15 pb-1.5',
+  warning: 'bg-warn-band pb-1.5',
   grave: 'bg-danger-band pb-1.5',
   /** The name in the middle, with the same room either side for the × in the corner. */
   title: 'grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem]',
   titleName: 'col-start-2 text-center',
   /** Takes a destination out of the report, in the card's corner. */
   remove: 'self-start justify-self-end',
-  /** Its warnings, centred under the name (the maintainer, 2026-12-18). */
-  labels: 'mt-1.5 flex flex-wrap items-start justify-center gap-1',
+  /**
+   * Its warnings, centred under the name (the maintainer, 2026-12-18). They
+   * reach past the card's padding so all three, 244px, fit one line of a card
+   * 252px wide or wider.
+   */
+  labels: '-mx-3 mt-1.5 flex flex-wrap items-start justify-center gap-x-0.5 gap-y-1',
   /** What ranks the card, over the hours it is about. */
   ranked: 'mt-2.5 flex flex-col items-center gap-2.5 text-center @4xl:row-start-2',
   /** The score in its colour, or the metric on its own tint: the card's largest thing. */

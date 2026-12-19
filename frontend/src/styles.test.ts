@@ -3524,15 +3524,13 @@ describe('the sticky Name column', () => {
 
   // The name, a link, stands on the header's colour, amber or red, and each
   // label on the cards' ground over it, in the ink and under a pointer in the
-  // accent. The name is what holds the colours back. Measured 2026-12-18 on
-  // the amber: 5.23 in dark and 4.70 in light, where 20% would read 4.33. On
-  // the red: 6.4 and 4.61.
+  // accent. The name is the closest. Measured 2026-12-18: 5.00 on the amber and
+  // 5.80 on the red in dark, 5.34 and 4.82 in light.
   it("reads a Summary card's name and warning labels above AA on its header's colour", () => {
     const { warning } = MENU_TRIGGER
     for (const token of [dark, light]) {
-      const ground = over(token('page'), alphaOf(STYLES.SUMMARY.well, 'bg'), token('panel'))
-      expect(words(STYLES.SUMMARY.grave)).toContain('bg-danger-band')
-      for (const band of [over(token('warn'), alphaOf(STYLES.SUMMARY.warning, 'bg'), ground), token('danger-band')]) {
+      for (const head of [STYLES.SUMMARY.warning, STYLES.SUMMARY.grave]) {
+        const band = token(head.match(/\bbg-([\w-]+)/)![1])
         expect(ratio(token('accent-ink'), band)).toBeGreaterThanOrEqual(4.5)
         expect(ratio(token('ink-soft'), band)).toBeGreaterThanOrEqual(3)
         const fill = over(token('page'), alphaOf(warning, 'bg'), band)

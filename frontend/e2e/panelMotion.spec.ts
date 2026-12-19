@@ -225,7 +225,7 @@ const shutTable = (page: Page) => page.locator('[data-tour="results"] [inert] [d
 // much shorter than the others.
 const SHORTER_PX = 150
 async function shorten(page: Page) {
-  const grip = (await page.locator('[data-tour="results"] [role="separator"]').first().boundingBox())!
+  const grip = (await page.locator('[data-tour="results"] .cursor-ns-resize').last().boundingBox({ timeout: 5000 }))!
   const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2]
   await page.mouse.move(x, y)
   await page.mouse.down()
