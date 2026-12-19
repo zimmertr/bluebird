@@ -3923,12 +3923,6 @@ const MENU_ROW = 'rounded px-1.5 py-0.5 whitespace-nowrap'
  *   No card repeats its own name over its rows: it stands under the
  *   trigger that names it (record 0222). The model picker's overlines name
  *   groups of rows inside its card, which is a different job.
- * - `divider`: a hairline between two runs of options inside a `list`, in
- *   the foot's rule colour and pulled out to the card's sides as the foot's
- *   rule runs. The starred lists stand over one in the Search by list menu,
- *   apart from the regions. A rule rather than a `heading` where one run of
- *   options set apart names itself. Hidden from a screen
- *   reader, because a listbox holds options and nothing else.
  * - `list`: the scrolling list, 4px in from the card's sides and 6px from its
  *   top and bottom, so a row's words stand 10px from the edge and the first
  *   one 8px down, where the Layers menu's `px-2.5 py-2` stands its own.
@@ -3993,7 +3987,6 @@ export const MENU = {
   heading: `${TEXT.caption} font-semibold`,
   description: `${MICRO_SIZE} italic text-ink-soft`,
   foot: `border-t ${SURFACE_DIVIDER} px-2.5 py-2`,
-  divider: `-mx-1 my-1 border-t ${SURFACE_DIVIDER}`,
 } as const
 
 /**
@@ -4026,6 +4019,11 @@ export const MENU_GROUP = {
   sheetRow: 'min-h-8',
 } as const
 
+// A country's heading or a state's in the lists' menu, at a desk and on a phone.
+const BROWSE_REGION = `${TEXT.control} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left`
+const BROWSE_REGION_IN_PLACE =
+  `${TEXT.control} flex min-h-9 w-full cursor-pointer items-center gap-1.5 px-2.5 text-left ${MENU.hover} ${FOCUS_RING_INSET}`
+
 /**
  * A menu a reader searches and browses, where `MenuSelect`'s short list is
  * one they scan (#848, record
@@ -4039,15 +4037,27 @@ export const MENU_GROUP = {
  *   stays put while the rows scroll under it.
  * - `input`: the search box, the panel's field at the Search by list menu's
  *   own inset, so it stands 28px at a desk and 32 under a finger.
- * - `heading`: `MENU.heading` at a row's inset, over the starred rows and
- *   over each region's matches in a search. Read and never pressed.
- * - `region`: a region's heading, which is pressed: a row at the control
- *   type in semibold, the fold mark before its name and its list count at
- *   its end. Semibold in the full ink rather than `MENU.heading`'s soft one,
- *   because a soft heading reads as a label and this one is a button.
- * - `fold`: the fold mark's ink, the faint step every bare glyph takes.
+ * - `list`: the menu's list with nothing over its first row, so the first band
+ *   meets the search strip, and a band's height kept clear when the keyboard
+ *   scrolls a row into view, which would otherwise stop under the band.
+ * - `band`: a continent's heading, over the starred rows and a search's
+ *   matches too: 28px of the raised fill across the whole card, stuck to the
+ *   list's top while anything under it is on screen (#1069, record 0472).
+ *   `bandName` is the panel's own heading inside a section, as Limit by's is.
+ *   `bandCount` and `bandFold` stand a step brighter than `count` and `fold`,
+ *   because the soft ink reads 3.94:1 on the dark raised fill. `bandPress` is
+ *   the hover and the ring of a band that folds; Starred's and a search's do
+ *   not.
+ * - `country` and `state`: the headings under a band, rows at the control type,
+ *   the first semibold and the rest at a list's own weight, so the weight steps
+ *   down with the depth and the size never changes. Full ink rather than `MENU.heading`'s soft one,
+ *   because a soft heading reads as a label and these are buttons.
+ * - `line`: the hairline from either one's name to its count, which a list's
+ *   row has none of.
+ * - `fold`: the fold mark's ink, the soft step every bare glyph takes here.
  * - `count`: a region's list count and a list's peak count, in the caption's
- *   ink and tabular figures so a column of them lines up. 12px, never the
+ *   ink and tabular figures so a column of them lines up, and at the normal
+ *   weight whatever its heading's. 12px, never the
  *   micro step: each stands inside a row that is pressed (record 0131).
  * - `nest`: what stands under a heading, 8px in from it: the headings under
  *   it, then its rows. Each level steps in once more, so a list three
@@ -4086,10 +4096,17 @@ export const MENU_BROWSE = {
    */
   field: `${FIELD_LOOK} ${TAP.height} flex items-center gap-2 pl-2 has-[input[type=text]:focus]:border-mark`,
   input: 'w-full min-w-0 bg-transparent py-[5px] pr-2 placeholder-ink-soft focus:outline-none',
-  heading: `${MENU.heading} px-1.5 pt-1 pb-0.5`,
-  region: `${TEXT.control} ${TAP.row} ${MENU_ROW} ${MENU.hover} ${FOCUS_RING_INSET} w-full cursor-pointer gap-1.5 text-left font-semibold`,
+  list: `${MENU.list} pt-0 scroll-pt-8`,
+  band: `${TAP.row} sticky top-0 -mx-1 min-h-7 w-[calc(100%+0.5rem)] gap-1.5 bg-raised px-2.5 text-left`,
+  bandPress: `cursor-pointer hover:bg-raised-hover ${FOCUS_RING_INSET}`,
+  bandName: TEXT.part,
+  bandCount: `${CAPTION_LIFTED} flex-shrink-0 tabular-nums`,
+  bandFold: 'flex-shrink-0 text-ink-mid',
+  country: `${BROWSE_REGION} font-semibold`,
+  state: BROWSE_REGION,
+  line: `min-w-2 flex-1 border-t ${SURFACE_DIVIDER}`,
   fold: 'flex-shrink-0 text-ink-soft',
-  count: `${TEXT.caption} flex-shrink-0 tabular-nums`,
+  count: `${TEXT.caption} flex-shrink-0 font-normal tabular-nums`,
   nest: 'pl-2',
   row: `${TAP.row} ${RADIUS.control} ${MENU.hover}`,
   tick:
@@ -4115,9 +4132,12 @@ export const MENU_BROWSE = {
  *   out the magnifier and stood over the caret (TJ, 2026-12-16).
  * - `top`, `glyph`, `input`: the search as the frame's first row, stuck to the
  *   page's top over the frame's own fill.
- * - `rows`: each under a rule, the first one's drawn on the search row's own.
- * - `region`, `row`, `heading`, `description`: `MENU_BROWSE`'s own, 36px tall
- *   as the rows of what is added are, square so the rule runs straight.
+ * - `band`: `MENU_BROWSE.band` in the frame, stuck under the search row, which
+ *   stands over it as the next band pushes it out. A band a press scrolls to
+ *   stops clear of that row too.
+ * - `country`, `state`, `row`, `description`: `MENU_BROWSE`'s own, 36px tall as
+ *   the rows of what is added are. No rule between them: the bands and the
+ *   headings' own lines part them (record 0472).
  * The checkbox rows are `MENU_BROWSE.tick`, the same at a desk (record 0458).
  */
 export const BROWSE_IN_PLACE = {
@@ -4126,12 +4146,10 @@ export const BROWSE_IN_PLACE = {
   top: `sticky top-0 ${LAYER.base} ${RECESSED_FILL} flex items-center gap-2 border-b ${SURFACE_DIVIDER} pl-2.5`,
   glyph: 'flex-shrink-0 text-ink-soft',
   input: 'min-h-9 w-full min-w-0 bg-transparent pr-2.5 placeholder-ink-soft focus:outline-none',
-  rows: '-mt-px',
-  region:
-    `${TEXT.control} flex min-h-9 w-full cursor-pointer items-center gap-1.5 border-t ${SURFACE_DIVIDER} px-2.5 ` +
-    `text-left font-semibold ${MENU.hover} ${FOCUS_RING_INSET}`,
-  row: `flex min-h-9 items-center border-t ${SURFACE_DIVIDER} pl-1 ${MENU.hover}`,
-  heading: `${MENU.heading} border-t ${SURFACE_DIVIDER} px-2.5 py-1.5`,
+  band: 'sticky top-9 flex min-h-9 w-full scroll-mt-9 items-center gap-1.5 bg-raised px-2.5 text-left',
+  country: `${BROWSE_REGION_IN_PLACE} font-semibold`,
+  state: BROWSE_REGION_IN_PLACE,
+  row: `flex min-h-9 items-center pl-1 ${MENU.hover}`,
   description: `${MENU.description} whitespace-normal pb-2 pl-9 pr-2.5`,
 } as const
 
