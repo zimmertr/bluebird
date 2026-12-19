@@ -217,9 +217,24 @@ test('the chips stand beside the open card at every height, and under the bar wh
 const shutChart = (page: Page) => page.locator('[data-tour="results"] [inert] .recharts-wrapper')
 const shutTable = (page: Page) => page.locator('[data-tour="results"] [inert] [data-results-table]')
 
-// Each view has a height of its own (record 0465), so a press slides the
-// results' top one way to where it will stand, with the map on it in every
+// Each view has a height of its own (record 0465) and they all open at one
+// (record 0480), so once a reader has sized one a press slides the results' top
+// one way to where it will stand, with the map on it in every
 // frame and its canvas resized only where the move starts and ends.
+// Drags the bar over the results down, which leaves the view on screen that
+// much shorter than the others.
+const SHORTER_PX = 150
+async function shorten(page: Page) {
+  const grip = (await page.locator('[data-tour="results"] [role="separator"]').first().boundingBox())!
+  const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + SHORTER_PX, { steps: 8 })
+  await page.mouse.up()
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(400)
+}
+
 const slides = (frames: { mapBottom: number; resultsTop: number; canvas: string }[], dir: 1 | -1) => {
   for (const f of frames) expect(Math.abs(f.mapBottom - f.resultsTop)).toBeLessThan(1)
   for (let i = 1; i < frames.length; i += 1) {
@@ -229,16 +244,16 @@ const slides = (frames: { mapBottom: number; resultsTop: number; canvas: string 
   expect(distinct(frames.map((f) => f.canvas))).toBeLessThanOrEqual(3)
 }
 
-test('a press on Split and back slides the results one way, with the map on them', async ({ page }) => {
+test('a press from a table sized shorter slides the results one way and back, with the map on them', async ({ page }) => {
   await analyzedAt(page, 'Show table only')
+  await shorten(page)
   await expect(shutChart(page)).toHaveCount(1)
   const mapBottom = () => page.locator('main > div').first().evaluate((el) => el.getBoundingClientRect().bottom)
   const before = await mapBottom()
 
   const opening = await paneFramesAfter(page, 'Show split chart and table', 900)
   slides(opening, -1)
-  // Split's two panels and divider, 448px, less Table's 291.
-  expect(before - (await mapBottom())).toBeCloseTo(157, 0)
+  expect(before - (await mapBottom())).toBeCloseTo(SHORTER_PX, 0)
 
   const closing = await paneFramesAfter(page, 'Show table only', 900)
   slides(closing, 1)
@@ -374,50 +389,44 @@ test('a press stands the chart at its end size from the first frame', async ({ p
   }
 })
 
-// Chart alone stands at the height Table alone does, its legend counted, so a
-// press between those two moves nothing (TJ, 2026-12-18; record 0465).
-test('Chart and Table stand at one height, and Split comes back to its own', async ({ page }) => {
+// Every view opens as tall as Split (the maintainer, 2026-12-18; record 0480),
+// so the results and the map stand still through a press on any of them.
+test('every view opens at one height, and the map holds still', async ({ page }) => {
   await analyzedAt(page, 'Show split chart and table')
+  const end = <T,>(frames: T[]) => frames[frames.length - 1]
   const top = await page.locator('[data-tour="results"]').evaluate((el) => el.getBoundingClientRect().top)
   const size = await page
     .locator('[data-tour="results"] .recharts-surface')
     .evaluate((el) => `${el.getAttribute('width')}x${el.getAttribute('height')}`)
   const heightOf = (drawn: string | null) => Number(drawn!.split('x')[1])
-  const end = <T,>(frames: T[]) => frames[frames.length - 1]
+  const still = async (press: string) => {
+    const frames = await paneFramesAfter(page, press, 600)
+    for (const f of frames) expect(Math.abs(f.resultsTop - top), press).toBeLessThan(1)
+    expect(distinct(frames.map((f) => f.canvas)), press).toBe(1)
+    return end(frames)
+  }
 
-  const toChart = await paneFramesAfter(page, 'Show chart only', 900)
-  slides(toChart, 1)
-  expect(end(toChart).tableFrame).toBe(0)
-  expect(end(toChart).legendFrame).toBeGreaterThan(0)
-  expect(end(toChart).resultsTop - top).toBeCloseTo(157, 0)
-  // Never shorter than Split draws it: a one-line legend leaves it more.
-  const chartSize = end(toChart).chartSize
-  expect(heightOf(chartSize)).toBeGreaterThanOrEqual(heightOf(size))
-
-  const toBoth = await paneFramesAfter(page, 'Show split chart and table', 900)
-  slides(toBoth, -1)
-  expect(end(toBoth).legendFrame).toBe(0)
-  expect(end(toBoth).resultsTop).toBeCloseTo(top, 0)
-  expect(end(toBoth).chartSize).toBe(size)
-
-  const toTable = await paneFramesAfter(page, 'Show table only', 900)
-  slides(toTable, 1)
-  expect(blankFrames(toTable)).toBe(0)
+  const chart = await still('Show chart only')
+  expect([chart.tableFrame, chart.legendFrame > 0]).toEqual([0, true])
+  // Never shorter than Split draws it.
+  expect(heightOf(chart.chartSize)).toBeGreaterThanOrEqual(heightOf(size))
+  expect((await still('Show split chart and table')).chartSize).toBe(size)
+  await still('Show summary only')
+  await still('Show table only')
   await expect(shutChart(page)).toHaveCount(1)
-  const tableToChart = await paneFramesAfter(page, 'Show chart only', 900)
-  for (const f of tableToChart) expect(Math.abs(f.resultsTop - end(toTable).resultsTop)).toBeLessThan(1)
-  expect(end(tableToChart).chartSize).toBe(chartSize)
+  expect((await still('Show chart only')).chartSize).toBe(chart.chartSize)
 })
 
 // One animation for every switch (TJ, 2026-12-18: "one, single, animation that
 // plays for each transition that is the same every time"; record 0479): the
 // view pressed fills the results from the bar down in every frame, and the
-// results slide, one way, only where the two heights differ. The route goes
-// both ways between every two views.
+// results slide, one way, only where the two heights differ: here to and from a
+// table sized shorter. The route goes both ways between every two views.
 test('every switch has its view in place at once and slides only to another height', async ({ page }) => {
   await analyzedAt(page, 'Show table only')
+  await shorten(page)
   const names = { table: 'Show table only', chart: 'Show chart only', split: 'Show split chart and table', summary: 'Show summary only' }
-  const tall = { table: false, chart: false, split: true, summary: true }
+  const tall = { table: false, chart: true, split: true, summary: true }
   const route = ['chart', 'table', 'summary', 'table', 'split', 'chart', 'summary', 'chart', 'split', 'summary', 'split', 'table'] as const
   let from: keyof typeof names = 'table'
   for (const to of route) {
@@ -455,9 +464,7 @@ test('every switch has its view in place at once and slides only to another heig
     else expect((end - start) * dir, press).toBeGreaterThan(100)
     frames.forEach((f, i) => {
       expect(Math.abs(f.gap), press).toBeLessThan(1)
-      // Chart is drawn once, at its own height, so the results coming down to
-      // it show their own surface under its legend until they arrive.
-      if (to !== 'chart') expect(f.foot, press).toBeLessThan(1)
+      expect(f.foot, press).toBeLessThan(1)
       if (i > 0 && dir !== 0) expect((f.height - frames[i - 1].height) * dir, press).toBeGreaterThan(-1)
     })
     from = to

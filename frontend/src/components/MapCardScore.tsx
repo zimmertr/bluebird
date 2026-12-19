@@ -69,7 +69,7 @@ export default function MapCardScore({ score, when, days, losses }: Props) {
         )}
       </div>
       <HourStrip days={days} />
-      <ScoreBreakdown score={score} losses={losses} />
+      <Breakdown score={score} losses={losses} />
     </>
   )
 }
@@ -124,7 +124,7 @@ function HourStrip({ days }: Pick<Props, 'days'>) {
  * number at 4.5:1. The bar and the lines are hidden from a screen reader,
  * which hears each row's name and points.
  */
-export function ScoreBreakdown({ score, losses }: Pick<Props, 'score' | 'losses'>) {
+function Breakdown({ score, losses }: Pick<Props, 'score' | 'losses'>) {
   const taken = losses
     .filter((l) => l.points > 0)
     .map((l, i) => ({ ...l, i }))

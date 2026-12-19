@@ -16,7 +16,6 @@ import {
   SPOT_GROUND_CH,
   cardAction,
   cardModel,
-  pickSections,
   sectionOpen,
   spotPlace,
   placeSubject,
@@ -704,17 +703,5 @@ describe('what a subject is', () => {
     expect(subjectType({ kind: 'pending', pending: pending({ kind: 'crag', source: 'polygon' }) })).toBe('crag')
     expect(subjectType({ kind: 'pending', pending: pending({}) })).toBe('custom')
     expect(subjectType({ kind: 'spot', lat: 0, lon: 0 })).toBeNull()
-  })
-})
-
-// A card in the results' Summary (#956) holds what its marker's does, under a
-// head of its own.
-describe('pickSections', () => {
-  it("is a ranked card's own sections", () => {
-    const scored = resultRow({ name: 'Goat Mountain', score: 70, score_lost: { visibility: 0, wind: 30, temperature: 0, precipitation: 0, air: 0 } })
-    const view: CardView = { analyzedAtMs: 0, columns: displayedColumns(false, null), modelFallbackLabel: 'NOAA GFS' }
-    const sections = pickSections(scored, view)
-    expect(sections.map((s) => [s.kind, s.open])).toEqual([['score', true], ['forecast', false]])
-    expect(sections).toEqual(cardModel({ kind: 'ranked', row: scored, rank: 1 }, view).sections)
   })
 })

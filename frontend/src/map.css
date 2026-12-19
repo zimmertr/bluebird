@@ -89,17 +89,17 @@
   --popup-warn-band: color-mix(in srgb, var(--ui-warn) 30%, var(--popup-band));
 }
 
-/* A card's sections stand on a marker's card and in a pick of the results'
-   Summary (`data-card-sections`, #956), so the rules for what is inside them
-   name both. */
+/* A layer's section stands on a marker's card and in the menu a Summary card's
+   warning opens (`data-card-sections`, #956), so the rules for its links name
+   both. */
 
 /* A ranked family's grid cell carries the table's ink for both themes
    (`PopupTint` in utils/popup/popupRows.ts) and takes the one the root is in, so
    the card's markup names no theme and an open card follows a switch. */
-:is(.maplibregl-popup, [data-card-sections]) [data-tint] {
+.maplibregl-popup [data-tint] {
   --popup-tint: var(--tint-dark);
 }
-:root[data-theme="light"] :is(.maplibregl-popup, [data-card-sections]) [data-tint] {
+:root[data-theme="light"] .maplibregl-popup [data-tint] {
   --popup-tint: var(--tint-light);
 }
 
@@ -142,7 +142,7 @@
   }
 }
 
-/* A Summary card and the menu its warning opens keep one width, with no cap to
+/* The menu a Summary card's warning opens keeps one width, with no cap to
    widen to, so a heading wraps where a marker's card cuts it with an ellipsis.
    A closure's order can be named at length, so three lines is the most. The row is the
    36px `CARD_SECTION.row` until it wraps. Its band runs to the edges of the
@@ -509,7 +509,7 @@
 /* A grid row lights under the pointer as a results row does (`TABLE.row`'s
    raised step at 30%), behind every cell but a ranked one, whose tint is its
    colour (TJ 2026-10-30). */
-:is(.maplibregl-popup, [data-card-sections]) tr:hover > :not([data-tint]) {
+.maplibregl-popup tr:hover > :not([data-tint]) {
   background: color-mix(in srgb, var(--ui-raised) 30%, transparent);
 }
 

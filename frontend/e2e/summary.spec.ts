@@ -34,10 +34,12 @@ for (const { name, use } of [
       await expect(summary.locator('p').first()).toContainText(/\.$/)
       // The table waits behind it, drawn and unseen.
       await expect(resultRows(page).first()).toBeHidden()
+      // As many as fit side by side, and five stacked (record 0480).
       await expect(summary.getByRole('listitem')).toHaveCount(5)
-      // A phone's sheet rises for it, as it does for Chart.
+      // A phone's sheet rises for it, as it does for Chart, and a desk's stands still.
       const summaryPx = await standing()
-      expect(summaryPx).toBeGreaterThan(use.isMobile ? table + 100 : table)
+      if (use.isMobile) expect(summaryPx).toBeGreaterThan(table + 100)
+      else expect(summaryPx).toBe(table)
       // Nothing in it is wider than the box it scrolls in.
       expect(await summary.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 
@@ -45,15 +47,33 @@ for (const { name, use } of [
       const top = async (button: string) => Math.round((await page.getByRole('button', { name: button }).boundingBox())!.y)
       expect(await top('Show summary only')).toBe(await top('Download CSV'))
 
-      // Side by side, every card's sections stand level, whatever is over them.
-      if (!use.isMobile) {
-        const tops = (layer: string) =>
-          summary.getByRole('listitem').evaluateAll(
-            (cards, name) => cards.map((c) => Math.round(c.querySelector(`[aria-label="${name}"]`)!.getBoundingClientRect().top)),
-            layer,
-          )
-        for (const layer of ['Bluebird score', 'Forecast']) expect(new Set(await tops(layer)).size, layer).toBe(1)
+      // The name, the number, its hours and its bars are centred on the card,
+      // and nothing reaches its edges, the widest metric's number included.
+      const cards = () =>
+        summary.getByRole('listitem').evaluateAll((items) =>
+          items.map((card) => {
+            const box = card.getBoundingClientRect()
+            const middle = (el: Element) => {
+              const r = el.getBoundingClientRect()
+              return Math.abs((r.left + r.right - box.left - box.right) / 2)
+            }
+            const parts = [...card.children].flatMap((part) => [...part.querySelectorAll('button, span, div')])
+            return {
+              off: Math.max(middle(card.querySelector('button')!), middle(card.querySelector('[data-pick-when]')!)),
+              out: Math.max(...parts.map((el) => el.getBoundingClientRect().right)) - box.right,
+              tops: [...card.children].map((part) => Math.round(part.getBoundingClientRect().top)),
+              bars: card.querySelector('[data-pick-strip]')!.getBoundingClientRect().height,
+            }
+          }),
+        )
+      const drawn = await cards()
+      for (const { off, out, bars } of drawn) {
+        expect(off).toBeLessThanOrEqual(1)
+        expect(out).toBeLessThanOrEqual(0)
+        expect(bars).toBeGreaterThanOrEqual(80)
       }
+      // Side by side, every part of a card stands level with its neighbours'.
+      if (!use.isMobile) expect(new Set(drawn.map((c) => c.tops.join())).size).toBe(1)
 
       const first = summary.getByRole('listitem').first().getByRole('button').first()
       const peak = (await first.textContent())!

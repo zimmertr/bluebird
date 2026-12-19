@@ -3,23 +3,18 @@ import type { DestinationResult, SortBy } from '../types'
 import type { AvalancheRatings } from '../hooks/useAvalancheRatings'
 import type { ClosureProximity } from '../hooks/useClosureProximity'
 import type { FireProximity } from '../hooks/useFireProximity'
-import { type Before, beforeSlide, slideSection } from '../map/sectionSlide'
-import { SCORE_NOUN, type RankedOver } from '../metrics'
+import type { RankedOver } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { CARD_TEXT, DISABLED, ICON_DISMISS, ICON_FRAMED, SUMMARY } from '../styles'
-import { SCORE_SCALE, cellStyle, colorOnScale, scaleFor, scoreBadgeInk } from '../utils/colors'
-import { type CardModelSection, pickSections } from '../utils/destinationCard'
+import { DISABLED, ICON_DISMISS, ICON_FRAMED, SUMMARY } from '../styles'
+import { SCORE_SCALE, cellStyle, colorOnScale, hourlyScale, scaleFor, scoreBadgeInk } from '../utils/colors'
 import { rowKeys } from '../utils/results/resultsCells'
 import { geoKey } from '../utils/points'
 import { leavingPage, slidePage } from '../utils/results/pageSlide'
-import { PICK_COUNT, summarize } from '../utils/results/resultsSummary'
-import type { ColDef } from '../utils/tableColumns'
+import { barHeight, pickBars } from '../utils/results/pickBars'
+import { pickCount, summarize } from '../utils/results/resultsSummary'
 import { dangerSections } from '../utils/results/pickDangers'
-import { stripDays, tableStrip } from '../utils/score/scoreStrip'
-import { MapCardSection } from './MapCard'
-import { ScoreBreakdown } from './MapCardScore'
+import PickStrip from './PickStrip'
 import PickWarning from './PickWarning'
-import ScoreStrip from './ScoreStrip'
 import { IconClose, IconFold } from './icons'
 
 interface ResultsSummaryProps {
@@ -36,10 +31,6 @@ interface ResultsSummaryProps {
   fireWarnings: FireProximity['warnings']
   closureWarnings: ClosureProximity['warnings']
   avalancheRatings: AvalancheRatings['ratings']
-  /** The table's columns, which each card's forecast follows, and the model its numbers came from. */
-  columns: readonly ColDef[]
-  modelId: string
-  modelFallbackLabel: string | null
   /** Takes a destination out of the report, as its × in the table does. */
   onRemove: (row: DestinationResult) => void
   /** Opens a destination's card, as its name in the table does. */
@@ -50,12 +41,6 @@ interface ResultsSummaryProps {
 
 /** The key the place's marker is known by (`useHoverLink`, record 0434). */
 const placeKey = (row: DestinationResult) => geoKey(row.latitude, row.longitude)
-
-/** The sections under a card, each in a row its neighbours share. */
-const ROWS = ['score', 'forecast'] as const satisfies readonly CardModelSection['kind'][]
-
-/** Nothing folded by hand, hoisted so the first render's is one value. */
-const NO_FOLDS: ReadonlyMap<string, boolean> = new Map()
 
 /** The badge's colours: the score's own, or the ranked metric's as its cell wears it. */
 function badgeStyle(row: DestinationResult, sortBy: SortBy, byScore: boolean, pointSample: boolean) {
@@ -70,13 +55,15 @@ function badgeStyle(row: DestinationResult, sortBy: SortBy, byScore: boolean, po
 
 /**
  * The report in plain words (#956, record 0474): the paragraph
- * `resultsSummary.ts` writes, over the top rows side by side, or stacked where
- * the results are narrow, each with the sections of its marker's card under
- * its name. Side by side, each part of a card stands level with its
- * neighbours' (`SUMMARY.picks`). The name opens that card on the map, as it does in the table. With
- * more rows than cards, an arrow either side moves through them a set at a
- * time. Memoized because it stands under `App`, which renders on every press,
- * and the sentences read every hour of every row.
+ * `resultsSummary.ts` writes, over the top rows, as many side by side as the
+ * results have room for, or five stacked where they are narrow (record 0480).
+ * Each card is its name, which opens its marker's card as it does in the table,
+ * the number that ranks it, the hours it is about, the ranked number's bars and
+ * the weather in words. Side by side, each part stands level with its
+ * neighbours' (`SUMMARY.picks`). With more rows than cards, an arrow either
+ * side moves through them a set at a time. Memoized because it stands under
+ * `App`, which renders on every press, and the sentences read every hour of
+ * every row.
  */
 function ResultsSummary({
   results,
@@ -89,9 +76,6 @@ function ResultsSummary({
   fireWarnings,
   closureWarnings,
   avalancheRatings,
-  columns,
-  modelId,
-  modelFallbackLabel,
   onRemove,
   onFocusResult,
   phone,
@@ -109,30 +93,28 @@ function ResultsSummary({
     setOrderBefore(order)
     setAt(0)
   }
-  const last = Math.max(0, results.length - PICK_COUNT)
+  // The width decides how many cards there are, read before the first paint
+  // and as the window is sized.
+  const [width, setWidth] = useState(0)
+  const count = pickCount(width, results.length)
+  const last = Math.max(0, results.length - count)
   const start = Math.min(at, last)
   const summary = useMemo(
-    () => summarize({ rows: results, times, sortBy, sortDesc, byScore, over, nowMs, start }),
-    [results, times, sortBy, sortDesc, byScore, over, nowMs, start],
+    () => summarize({ rows: results, times, sortBy, sortDesc, byScore, over, nowMs, start, count }),
+    [results, times, sortBy, sortDesc, byScore, over, nowMs, start, count],
   )
-  // A section folded on one card folds on all five, as it does on every
-  // marker's card, so they can be read across.
-  const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(NO_FOLDS)
   const listRef = useRef<HTMLOListElement>(null)
-  const cards = () => [...(listRef.current?.querySelectorAll<HTMLElement>('[data-card-sections]') ?? [])]
-  const pressed = useRef<{ key: string; from: Before[] } | null>(null)
-  function fold(key: string, open: boolean) {
-    pressed.current = { key, from: cards().map((c) => beforeSlide(c, key, null)) }
-    setFolds(new Map(folds).set(key, open))
-  }
-  // Each card slides from where it stood, as a marker's does.
-  useLayoutEffect(() => {
-    const press = pressed.current
-    pressed.current = null
-    if (!press) return
-    cards().forEach((card, i) => press.from[i] && slideSection(card, press.key, press.from[i], null, false))
-  }, [folds])
   const rootRef = useRef<HTMLDivElement>(null)
+  const empty = summary === null
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const read = () => setWidth(root.clientWidth)
+    read()
+    const watch = new ResizeObserver(read)
+    watch.observe(root)
+    return () => watch.disconnect()
+  }, [empty])
   const previousRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   // A set opened from the foot of a stacked one starts at its top, and an
@@ -152,7 +134,7 @@ function ResultsSummary({
     if (list && box) {
       const was = box.scrollTop
       box.scrollTop += Math.min(0, list.getBoundingClientRect().top - box.getBoundingClientRect().top)
-      if (turn.leaving) slidePage(list, turn.leaving, (start - turn.from) / PICK_COUNT, was - box.scrollTop)
+      if (turn.leaving) slidePage(list, turn.leaving, (start - turn.from) / count, was - box.scrollTop)
     }
     takeOrphanedFocus(previousRef.current)
     takeOrphanedFocus(nextRef.current)
@@ -166,23 +148,12 @@ function ResultsSummary({
     const all = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-remove-pick]') ?? [])]
     takeOrphanedFocus(all[Math.min(i, all.length - 1)] ?? null)
   }, [results])
-  const sections = useMemo(
-    () =>
-      (summary?.picks ?? []).map(({ row }) =>
-        pickSections(row, {
-          folds,
-          columns,
-          modelId,
-          modelFallbackLabel,
-          times,
-          rankedBy: byScore ? null : sortBy,
-          pointSample: over !== 'window',
-          // A summary is of a report, so its cards fold as a marker's do after an analysis.
-          analyzedAtMs: nowMs,
-        }),
-      ),
-    [summary, nowMs, folds, columns, modelId, modelFallbackLabel, times, byScore, sortBy, over],
+  const bars = useMemo(
+    () => (summary?.picks ?? []).map(({ row }) => pickBars(row, times, { byScore, sortBy, over })),
+    [summary, times, byScore, sortBy, over],
   )
+  const scale = byScore ? SCORE_SCALE : hourlyScale(sortBy)
+  const height = barHeight(bars, byScore, sortBy)
   const warnings = useMemo(
     () =>
       (summary?.picks ?? []).map(({ row }) =>
@@ -194,7 +165,9 @@ function ResultsSummary({
     return emptyReason === null ? null : <p className={SUMMARY.empty}>{emptyReason}</p>
   }
   const { lead, picks, notes } = summary
-  const paged = results.length > PICK_COUNT
+  const paged = results.length > count
+  // One size across the cards, the step down where the longest would not fit.
+  const numberSize = picks.some((p) => p.value.length > 8) ? SUMMARY.numberLong : SUMMARY.numberShort
   const keys = rowKeys(picks.map((p) => p.row))
   const name = (row: DestinationResult) => (
     <button type="button" onClick={() => onFocusResult(row)} className={SUMMARY.name}>
@@ -223,7 +196,7 @@ function ResultsSummary({
             type="button"
             aria-label="Previous destinations"
             disabled={start === 0}
-            onClick={() => turnTo(Math.max(0, start - PICK_COUNT))}
+            onClick={() => turnTo(Math.max(0, start - count))}
             className={`${ICON_FRAMED.button} ${DISABLED} ${SUMMARY.previous}`}
           >
             <IconFold open={false} className="rotate-180" />
@@ -231,18 +204,10 @@ function ResultsSummary({
         )}
         <div className={SUMMARY.frame}>
           <ol ref={listRef} start={start + 1} className={`${SUMMARY.picks} ${paged ? SUMMARY.picksPaged : ''}`}>
-            {picks.map(({ row, value, when, weather }, i) => (
-              <li key={keys[i]} data-key={placeKey(row)} data-card-sections="" className={SUMMARY.pick}>
+            {picks.map(({ row, value, covers, when, weather }, i) => (
+              <li key={keys[i]} data-key={placeKey(row)} className={SUMMARY.pick}>
                 <div className={SUMMARY.head}>
-                  {value !== '' && (
-                    <span className={SUMMARY.badge} style={badgeStyle(row, sortBy, byScore, over !== 'window')}>
-                      {value}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    {name(row)}
-                    {when !== null && <div className={SUMMARY.when}>{when}</div>}
-                  </div>
+                  <div className={SUMMARY.headName}>{name(row)}</div>
                   <button
                     type="button"
                     data-remove-pick=""
@@ -256,7 +221,20 @@ function ResultsSummary({
                     <IconClose size={ICON_DISMISS.glyph} />
                   </button>
                 </div>
-                {over === 'window' && <ScoreStrip wide days={tableStrip(stripDays(row, times))} />}
+                <div className={SUMMARY.ranked}>
+                  {value !== '' && (
+                    <span className={`${SUMMARY.number} ${numberSize}`} style={badgeStyle(row, sortBy, byScore, over !== 'window')}>
+                      {value}
+                    </span>
+                  )}
+                  {when !== null && (
+                    <div data-pick-when="">
+                      <div className={SUMMARY.covers}>{covers}</div>
+                      <div className={SUMMARY.when}>{when}</div>
+                    </div>
+                  )}
+                </div>
+                {scale && <PickStrip bars={bars[i]} height={height} scale={scale} />}
                 {(weather !== '' || warnings[i].length > 0) && (
                   <p className={SUMMARY.weather}>
                     {weather}
@@ -268,28 +246,6 @@ function ResultsSummary({
                     ))}
                   </p>
                 )}
-                {ROWS.map((kind) => {
-                  const held = sections[i].filter((section) => section.kind === kind)
-                  return (
-                    held.length > 0 && (
-                      <div key={kind} className={`${CARD_TEXT.card} ${CARD_TEXT.body} ${SUMMARY.section[kind]}`}>
-                        {held.map((section) =>
-                          // The score's has no heading: the card's badge is its
-                          // name and its number already.
-                          section.kind === 'score' ? (
-                            <div key={section.key} role="group" aria-label={SCORE_NOUN}>
-                              <ScoreBreakdown score={section.score} losses={section.losses} />
-                            </div>
-                          ) : (
-                            <div key={section.key}>
-                              <MapCardSection section={section} onFold={(key) => fold(key, !section.open)} />
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    )
-                  )
-                })}
               </li>
             ))}
           </ol>
@@ -300,7 +256,7 @@ function ResultsSummary({
             type="button"
             aria-label="Next destinations"
             disabled={start === last}
-            onClick={() => turnTo(Math.min(last, start + PICK_COUNT))}
+            onClick={() => turnTo(Math.min(last, start + count))}
             className={`${ICON_FRAMED.button} ${DISABLED} ${SUMMARY.next}`}
           >
             <IconFold open={false} />

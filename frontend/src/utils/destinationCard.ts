@@ -488,26 +488,6 @@ function pointFacts(type: string | null, elevation: string | null | typeof GROUN
   return factsOf([word(type), measured(elevationFact(feet)), slopeFact(ground)])
 }
 
-/** A card's sections, top to bottom: the layers' in the map's rank, then a ranked row's score over the forecast it was made from (record 0359). */
-function sectionsOf(view: CardView, score: CardModelSection | null, forecast: CardModelSection | null): CardModelSection[] {
-  const layers = (view.sections ?? []).map((section): CardModelSection => ({
-    kind: 'layer',
-    key: section.kind,
-    open: sectionOpen(section.kind, view.folds, view.analyzedAtMs != null, section.opens),
-    section,
-  }))
-  return [...layers, score, forecast].filter((part): part is CardModelSection => part !== null)
-}
-
-/**
- * The sections of a ranked row's card alone, for its card in the results'
- * Summary (#956), which draws a head of its own over them.
- */
-export function pickSections(row: DestinationResult, view: CardView): CardModelSection[] {
-  const s = { kind: 'ranked', row, rank: '' } as const
-  return sectionsOf(view, scoreSection(s, view), forecastSection(s, view))
-}
-
 /**
  * What the card for a subject says as the map sees it now. A spot's title is
  * the pair, and its link-out glyph opens CalTopo there (`Open in CalTopo`, TJ
@@ -530,7 +510,16 @@ export function cardModel(s: CardSubject, view: CardView = {}): CardModel {
           facts: pointFacts(String(TYPE_COL.format!(SPOT_KIND)), GROUND, view),
         }
       : placeHeader(s, view, forecast === null)
-  const sections = sectionsOf(view, s.kind === 'ranked' ? scoreSection(s, view) : null, forecast)
+  // The score stands over the forecast it was made from (record 0359), under
+  // whatever the layers say about the point.
+  const score = s.kind === 'ranked' ? scoreSection(s, view) : null
+  const layers = (view.sections ?? []).map((section): CardModelSection => ({
+    kind: 'layer',
+    key: section.kind,
+    open: sectionOpen(section.kind, view.folds, view.analyzedAtMs != null, section.opens),
+    section,
+  }))
+  const sections = [...layers, score, forecast].filter((part): part is CardModelSection => part !== null)
   return {
     ...header,
     action: cardAction(s, view),

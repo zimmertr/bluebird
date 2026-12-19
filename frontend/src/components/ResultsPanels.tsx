@@ -505,9 +505,6 @@ export default function ResultsPanels({
                           fireWarnings={fire.warnings}
                           closureWarnings={closure.warnings}
                           avalancheRatings={avalanche.ratings}
-                          columns={tableColumns}
-                          modelId={modelId}
-                          modelFallbackLabel={analysisModelLabel}
                           onRemove={removeResult}
                           onFocusResult={onFocusResult}
                           phone={chartPhone}

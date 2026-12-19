@@ -3,7 +3,7 @@ import { usePopover } from '../hooks/usePopover'
 import { CARD_TEXT, SR_ONLY, SUMMARY } from '../styles'
 import type { PointSection } from '../utils/pointReadout'
 import { warningWords } from '../utils/results/pickDangers'
-import { MapCardSection, SectionMark } from './MapCard'
+import { LayerSection, SectionMark } from './MapCard'
 import Menu, { MenuButton } from './Menu'
 
 interface Props {
@@ -16,6 +16,9 @@ interface Props {
   /** A phone, whose menus are sheets (record 0136). */
   sheet: boolean
 }
+
+/** It stands open and cannot fold. */
+const OPEN = { open: true, frame: {} } as const
 
 /**
  * One of a destination's warnings in the Summary (#956): a label on the end
@@ -58,7 +61,7 @@ export default function PickWarning({ name, warning, alone, sheet }: Props) {
             data-card-sections=""
             className={`${CARD_TEXT.card} ${CARD_TEXT.body} ${sheet ? SUMMARY.warningsSheet : SUMMARY.warnings}`}
           >
-            <MapCardSection section={{ kind: 'layer', key: warning.kind, open: true, section: warning }} />
+            <LayerSection section={warning} shared={OPEN} foldKey={warning.kind} />
           </div>
         </Menu>
       )}

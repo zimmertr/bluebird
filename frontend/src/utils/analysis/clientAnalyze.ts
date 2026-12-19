@@ -29,6 +29,8 @@ import { postDestinations } from '../apiFetch'
 import { fetchSnowDepth, type LateSnow, withSnowDepth } from '../snowHistory'
 import { type Place, placeType } from '../geocode'
 import { geoKey } from '../points'
+import { narrowAqi, narrowCloud, narrowWeather } from '../forecastNarrow'
+import { fetchEndMs } from './hoursAhead'
 import type { WindowLimits } from '../forecastWindow'
 import { addCalls, airCalls, modelCalls, spendOver } from './analysisSpend'
 import {
@@ -299,6 +301,13 @@ function withAqi(row: DestinationResult, aqi: AqiResult, times: readonly number[
   }
 }
 
+/** `withAqi` for the hours after a report of one hour. */
+function withAqiAhead(row: DestinationResult, aqi: AqiResult): DestinationResult {
+  if (!row.ahead) return row
+  const { times, series } = row.ahead
+  return { ...row, ahead: { times, series: { ...series, aqi: alignAqi(times, aqi?.series ?? null) } } }
+}
+
 // Port of _canonical_times: the shared hourly grid is identical across
 // destinations for one window, so the first row carrying a series defines it.
 export function canonicalTimes(wxList: readonly WeatherResult[]): number[] {
@@ -385,6 +394,13 @@ export function assemble(
     })
   }
   return { results, times }
+}
+
+/** A place's hours from the one a report of one hour ranks on (`fetchEndMs`), in a row's own shape. */
+function hoursAhead(dest: DiscoveredDestination, wx: WeatherResult, aqi: AqiResult, cloud: CloudResult): DestinationResult['ahead'] {
+  const { results, times } = assemble([dest], [wx], [aqi], [cloud])
+  const series = results[0]?.series
+  return series ? { times, series } : null
 }
 
 /**
@@ -668,6 +684,7 @@ export function placeRows(
 ): LatePatch {
   const byKey = new Map(rows.map((r) => [geoKey(r.latitude, r.longitude), r]))
   const reduceOptions = { model, nowMs, windowLimits }
+  const aheadEndMs = fetchEndMs(startMs, endMs, nowMs ?? Date.now(), windowLimits)
   const patched = new Map<string, DestinationResult>()
   for (const r of resolved) {
     const key = geoKey(r.latitude, r.longitude)
@@ -693,6 +710,13 @@ export function placeRows(
       }
       next = withWeather(next, reduceWeather(held.weather, c, startMs, endMs, reduceOptions))
       if (held.cloud) next = withCloud(next, reduceCloud(held.cloud, c, startMs, endMs, reduceOptions), times)
+      if (row.ahead) {
+        let hours = withWeather({ ...next, series: row.ahead.series }, reduceWeather(held.weather, c, startMs, aheadEndMs, reduceOptions))
+        if (held.cloud) {
+          hours = withCloud(hours, reduceCloud(held.cloud, c, startMs, aheadEndMs, reduceOptions), row.ahead.times)
+        }
+        next.ahead = hours.series ? { times: row.ahead.times, series: hours.series } : row.ahead
+      }
     }
     patched.set(key, next)
   }
@@ -908,11 +932,18 @@ export async function runClientAnalysis(
     const n = unforecast.length
     const wx: WeatherResult[] = new Array(n).fill(null)
     const cloud: CloudResult[] = new Array(n).fill(null)
+    // A report of one hour fetches the hours after it too, which its rows
+    // carry beside the hour they rank on (record 0480).
+    const lastMs = fetchEndMs(startMs, endMs, nowMs ?? Date.now(), windowLimits)
+    const reachesAhead = lastMs > endMs
+    const wxAhead: WeatherResult[] = new Array(n).fill(null)
+    const cloudAhead: CloudResult[] = new Array(n).fill(null)
     const forecastIn: boolean[] = new Array(n).fill(false)
     // Air quality is asked for the held rows being retried, then the new
     // ones, so a new row's answer sits `aqiRetry.length` places along.
     const wantsAqi = aqiCoords.length > 0
     const aqiResults: AqiResult[] = new Array(aqiCoords.length).fill(null)
+    const aqiAhead: AqiResult[] = new Array(aqiCoords.length).fill(null)
     const aqiIn: boolean[] = new Array(aqiCoords.length).fill(false)
     const aqiFailedAt: boolean[] = new Array(aqiCoords.length).fill(false)
     const aqiGivenUp: boolean[] = new Array(aqiCoords.length).fill(false)
@@ -956,14 +987,18 @@ export async function runClientAnalysis(
         if (wantsAqi && !aqiSettled(k)) continue
         if (wantsAqi && !aqiIn[k]) drawnWithoutAqi.add(k)
         const row = wx[i] ? assemble([unforecast[i]], [wx[i]], [wantsAqi ? aqiOf(k) : null], [cloud[i]]).results[0] : null
-        drawnNew[i] = row ?? null
+        drawnNew[i] = !row
+          ? null
+          : reachesAhead
+            ? { ...row, ahead: hoursAhead(unforecast[i], wxAhead[i], aqiIn[k] ? aqiAhead[k] : null, cloudAhead[i]) }
+            : row
         undrawn--
         grew = true
       }
       for (const [i, k] of retryOf) {
         if (drawnHeld[i] !== undefined || !aqiSettled(k)) continue
         if (!aqiIn[k]) drawnWithoutAqi.add(k)
-        drawnHeld[i] = aqiIn[k] ? withAqi(reused[i], aqiResults[k], grid()) : reused[i]
+        drawnHeld[i] = aqiIn[k] ? withAqiAhead(withAqi(reused[i], aqiResults[k], grid()), aqiAhead[k]) : reused[i]
         undrawn--
         grew = true
       }
@@ -993,7 +1028,7 @@ export async function runClientAnalysis(
     const forecastPending: Promise<unknown> =
       coords.length === 0
         ? Promise.resolve()
-        : fetchForecast(coords, startMs, endMs, {
+        : fetchForecast(coords, startMs, lastMs, {
             signal: internal.signal,
             run,
             onPace,
@@ -1020,8 +1055,10 @@ export async function runClientAnalysis(
               ),
             onBatch: (at, w, c) => {
               at.forEach((i, j) => {
-                wx[i] = w[j]
-                cloud[i] = c[j]
+                wx[i] = reachesAhead ? narrowWeather(w[j], startMs, endMs) : w[j]
+                cloud[i] = reachesAhead ? narrowCloud(c[j], startMs, endMs) : c[j]
+                wxAhead[i] = w[j]
+                cloudAhead[i] = c[j]
                 forecastIn[i] = true
               })
               if (wantsAqi) waitForAqi(at.map((i) => aqiRetry.length + i))
@@ -1054,14 +1091,15 @@ export async function runClientAnalysis(
     // is asked only for held rows whose fetch failed, and only then.
     const settleAqi = (at: readonly number[], results: readonly AqiResult[], failed: readonly boolean[]) => {
       at.forEach((k, j) => {
-        aqiResults[k] = results[j]
+        aqiResults[k] = reachesAhead ? narrowAqi(results[j], startMs, endMs) : results[j]
+        aqiAhead[k] = results[j]
         aqiFailedAt[k] = failed[j]
         aqiIn[k] = true
       })
       draw()
     }
     const aqiPending: Promise<unknown> | null = wantsAqi
-      ? fetchAqi(aqiCoords, startMs, endMs, {
+      ? fetchAqi(aqiCoords, startMs, lastMs, {
           signal: internal.signal,
           run,
           // The same countdown the forecast hands over. A row waits for its

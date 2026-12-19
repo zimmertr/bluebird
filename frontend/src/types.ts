@@ -328,6 +328,9 @@ export interface DestinationResult {
   // top-level times grid. Client-populated so the chart can align a pin's
   // series onto the active grid by timestamp; never sent by the API.
   series_times?: number[]
+  // The hours from the one a report of one hour ranks on, which a Summary
+  // card draws (record 0480). Client-populated; the API never sends them.
+  ahead?: { times: number[]; series: HourlySeries } | null
 }
 
 export interface AnalyzeResponse {

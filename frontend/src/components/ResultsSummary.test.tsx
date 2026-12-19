@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import ResultsSummary from './ResultsSummary'
@@ -8,7 +8,6 @@ import { SR_ONLY } from '../styles'
 import { HOUR_MS } from '../utils/forecastWindow'
 import { geoKey } from '../utils/points'
 import { scoreRows } from '../utils/score/windowScore'
-import { displayedColumns } from '../utils/tableColumns'
 import type { PointSection } from '../utils/pointReadout'
 
 // A day in daylight at the fixture's summit, the second destination windier.
@@ -23,9 +22,8 @@ const row = (name: string, wind: number, longitude: number) =>
   })
 const ROWS = scoreRows([row('Goat Mountain', 5, -121.6), row('Church Mountain', 30, -121.8)], TIMES)
 
-const COLUMNS = displayedColumns(false, null)
-/** How many cards draw a strip of hours, which is a picture and hidden from a screen reader. */
-const strips = (root: HTMLElement) => root.querySelectorAll('[data-results-summary] li > span[aria-hidden="true"]').length
+/** Each card's bars, which are a picture and hidden from a screen reader. */
+const strips = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('li > [data-pick-strip][aria-hidden="true"]')]
 
 function props(over: Partial<ComponentProps<typeof ResultsSummary>> = {}): ComponentProps<typeof ResultsSummary> {
   return {
@@ -39,9 +37,6 @@ function props(over: Partial<ComponentProps<typeof ResultsSummary>> = {}): Compo
     fireWarnings: new Map(),
     closureWarnings: new Map(),
     avalancheRatings: new Map(),
-    columns: COLUMNS,
-    modelId: 'gfs_seamless',
-    modelFallbackLabel: 'NOAA GFS',
     onRemove: () => {},
     onFocusResult: () => {},
     phone: false,
@@ -55,9 +50,10 @@ describe('ResultsSummary', () => {
     expect(container.querySelector('p')?.textContent).toMatch(/^Goat Mountain scores highest at 100 from /)
     const picks = screen.getAllByRole('listitem')
     expect(picks).toHaveLength(2)
-    expect(picks[1].textContent).toMatch(/^51Church Mountain.*Clear and dry with very strong wind\./)
-    // The strip is a picture of hours the words already give.
-    expect(strips(container)).toBe(2)
+    expect(picks[1].textContent).toMatch(/^Church Mountain51Best window.* to .*Clear and dry with very strong wind\./)
+    expect(strips(container)).toHaveLength(2)
+    // The day under its bars.
+    expect(strips(container)[0].textContent).toBe('Thu')
   })
 
   it('opens a destination from its name in either place', () => {
@@ -78,11 +74,18 @@ describe('ResultsSummary', () => {
     expect(keys[0]).toBe(goat)
   })
 
-  it('draws no strip over one hour', () => {
+  // The hour it is now, then the ones after it (record 0480).
+  it('says right now over the current hour, and draws the hours after it', () => {
     const at = [TIMES[12]]
-    const now = ROWS.map((r) => ({ ...r, series: series({ wind_mph: [5], temp_f: [60], precip_in: [0], aqi: [20], cloud_deck_ft: [40_000] }) }))
+    const next = TIMES.slice(12)
+    const ahead = { times: next, series: series({ wind_mph: next.map(() => 5), temp_f: next.map(() => 60), precip_in: next.map(() => 0), aqi: next.map(() => 20) }) }
+    const now = ROWS.map((r) => ({ ...r, ahead, series: series({ wind_mph: [5], temp_f: [60], precip_in: [0], aqi: [20], cloud_deck_ft: [40_000] }) }))
     const { container } = render(<ResultsSummary {...props({ results: scoreRows(now, at), times: at, over: 'current' })} />)
-    expect(strips(container)).toBe(0)
+    expect(screen.getAllByText('Right now')).toHaveLength(2)
+    expect(screen.queryByText('Best window')).toBeNull()
+    const strip = strips(container)[0]
+    expect(strip.querySelectorAll('span[class*="flex-1"]')).toHaveLength(12)
+    expect(strip.textContent).toMatch(/^Now\d/)
   })
 
   it('gives the table its reason where there is no row', () => {
@@ -90,26 +93,14 @@ describe('ResultsSummary', () => {
     expect(screen.getByText('No destinations found. Try a larger area.')).toBeTruthy()
   })
 
-  // Each card has its marker's score and forecast (#956), and its warnings behind one label.
+  // What ranks the report is the number and the bars, and the rest of the card is the same in every ranking.
   describe('a card', () => {
-    const fold = (name: string) => screen.getAllByRole('button', { name })
-    const open = (name: string) => fold(name).map((b) => b.getAttribute('aria-expanded'))
-
-    it('shows where the score went with no heading, and folds the forecast on every card', () => {
-      const { container } = render(<ResultsSummary {...props()} />)
-      expect(screen.queryByRole('button', { name: 'Bluebird score' })).toBeNull()
-      const scores = screen.getAllByRole('group', { name: 'Bluebird score' })
-      expect(scores).toHaveLength(2)
-      expect(scores[1].textContent).toMatch(/Wind-\d+/)
-      expect(open('Forecast')).toEqual(['false', 'false'])
-      expect(container.textContent).toContain('NOAA GFS')
-      fold('Forecast')[1].focus()
-      fireEvent.click(fold('Forecast')[1])
-      expect(open('Forecast')).toEqual(['true', 'true'])
-      // The chevron pressed keeps the keyboard.
-      expect(document.activeElement).toBe(fold('Forecast')[1])
-      fireEvent.click(fold('Forecast')[0])
-      expect(open('Forecast')).toEqual(['false', 'false'])
+    it('leads with what ranks it, over the best window, and lists no other number', () => {
+      render(<ResultsSummary {...props({ byScore: false, results: ROWS.map((r, i) => ({ ...r, wind_avg_mph: 30 - i })) })} />)
+      const [goat] = screen.getAllByRole('listitem')
+      expect(goat.textContent).toMatch(/^Goat Mountain30\.0 mphBest window/)
+      expect(screen.queryByRole('button', { name: 'Forecast' })).toBeNull()
+      expect(goat.textContent).not.toContain('Bluebird score')
     })
 
     describe('with a warning', () => {
@@ -193,6 +184,23 @@ describe('ResultsSummary', () => {
       expect(names()).toEqual([6, 8, 9, 10, 11].map((n) => `Peak ${n}`))
       shown.rerender(<ResultsSummary {...props({ results: TWELVE, byScore: false })} />)
       expect(names()[0]).toBe('Peak 1')
+    })
+  })
+
+  // As many cards as there is room for (the maintainer, 2026-12-18: "an ultrawide monitor should show many").
+  describe('on a wide screen', () => {
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2000)
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it('fills the width, and turns by as many as it shows', () => {
+      const many = scoreRows(Array.from({ length: 12 }, (_, i) => row(`Peak ${i + 1}`, 5 + 2 * i, -121 - i / 10)), TIMES)
+      render(<ResultsSummary {...props({ results: many })} />)
+      const names = () => screen.getAllByRole('listitem').map((li) => li.querySelector('button')!.textContent)
+      expect(names()).toHaveLength(8)
+      fireEvent.click(screen.getByRole('button', { name: 'Next destinations' }))
+      expect(names()).toEqual([5, 6, 7, 8, 9, 10, 11, 12].map((n) => `Peak ${n}`))
     })
   })
 

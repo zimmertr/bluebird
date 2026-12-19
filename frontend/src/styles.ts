@@ -3430,12 +3430,12 @@ export const SUMMARY = {
   /** At least as tall as the box it scrolls in, so the cards' ground runs to its foot. */
   pane: `${TYPE_READ} flex min-h-full flex-col`,
   /** The paragraph: the size of the app's title and none of its weight, across the whole width. */
-  lead: 'p-4 text-lg leading-normal text-pretty text-ink-strong',
+  lead: 'p-4 text-lg leading-normal text-pretty text-ink-strong [&_button]:text-left',
   /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).
    */
-  name: `${LINK_ACTION} ${FOCUS_RING} cursor-pointer text-left font-semibold group-data-hot:underline`,
+  name: `${LINK_ACTION} ${FOCUS_RING} cursor-pointer font-semibold group-data-hot:underline`,
   /** A name in the paragraph, for the mark above. */
   place: 'group',
   /**
@@ -3446,43 +3446,53 @@ export const SUMMARY = {
   well: 'flex flex-1 flex-wrap content-start border-t border-frame bg-page/50 @4xl:flex-nowrap @4xl:content-stretch',
   /** The cards' frame, which clips a set sliding out as the next slides in (`pageSlide.ts`). */
   frame: 'relative order-1 grid w-full min-w-0 overflow-clip @4xl:order-2 @4xl:w-auto @4xl:flex-1',
-  /** A row for each of a card's five parts, and one that takes what is left. */
-  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[repeat(5,auto)_1fr]',
+  /**
+   * A row for each of a card's four parts, the bars' taking what the others
+   * leave, so the cards fill the results at any height (record 0480).
+   */
+  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(5rem,1fr)_auto]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
     'group min-w-0 border-t border-rule px-4 pt-3.5 text-sm text-ink first:border-t-0 ' +
     '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
     '@4xl:row-span-full @4xl:grid @4xl:grid-cols-[minmax(0,1fr)] @4xl:grid-rows-subgrid',
-  /**
-   * A card's sections, each in a row of its own as the parts over them are.
-   * The row is named rather than left to the order, because a card can lack
-   * any of them.
-   */
-  section: {
-    score: 'mt-2 min-w-0 pb-2 @4xl:row-start-4',
-    forecast: 'mt-2 min-w-0 @4xl:row-start-5',
-  },
   /** An arrow's place, which holds at a desk while the cards scroll. */
   previous: 'order-2 m-3 @4xl:sticky @4xl:top-3.5 @4xl:order-1 @4xl:m-2 @4xl:self-start',
   next: 'order-3 m-3 ml-auto @4xl:sticky @4xl:top-3.5 @4xl:m-2 @4xl:self-start',
-  head: 'flex items-center gap-2.5 @4xl:row-start-1',
+  /**
+   * The name in the middle of the card, with the same room either side for the
+   * × in its corner. Each part's row is named rather than left to the order,
+   * because a card can lack any of them.
+   */
+  head: 'grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] @4xl:row-start-1',
+  headName: 'col-start-2 text-center',
   /** Takes a destination out of the report, in the card's corner. */
-  remove: 'ml-auto self-start',
-  /** What ranks the report: the score in its colour, or the metric on its own tint, laid inline. */
-  badge: `inline-flex h-6.5 min-w-9 flex-shrink-0 items-center justify-center whitespace-nowrap px-1.5 ${RADIUS.control} ${FIGURES} font-bold`,
-  /** Balanced, so a narrow card breaks it between the day and its hours. */
-  when: `${TEXT.caption} text-balance`,
-  /** `TABLE.strip` over a pick's whole width: a day as wide as its hours are many. */
-  strip: 'mt-2.5 flex h-8 max-w-sm gap-1 @4xl:row-start-2',
-  stripDay: 'flex min-w-0 basis-0 gap-px',
+  remove: 'self-start justify-self-end',
+  /** What ranks the card, over the hours it is about. */
+  ranked: 'mt-2.5 flex flex-col items-center gap-2.5 text-center @4xl:row-start-2',
+  /** The score in its colour, or the metric on its own tint: the card's largest thing. */
+  number: `inline-flex items-center justify-center whitespace-nowrap px-4 py-1 ${RADIUS.surface} ${FIGURES} font-bold`,
+  numberShort: 'text-4xl/10',
+  /** A number of more than eight characters, `10,200 ft`, inside the narrowest card. */
+  numberLong: 'text-3xl/10',
+  /** What the hours are called, quieter than when they are, which is the news (the maintainer, 2026-12-18). */
+  covers: 'text-xs/4 text-ink',
+  when: 'mt-0.5 text-sm/4 font-semibold whitespace-nowrap text-ink-strong',
+  /** The bars, a day as wide as its hours are many, filling their row at a desk. */
+  strip: 'mx-auto mt-2.5 flex h-20 w-full max-w-md min-w-0 gap-1 @4xl:row-start-3 @4xl:h-auto',
+  stripDay: 'flex min-w-0 basis-0 flex-col',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
-  weather: 'mt-2 pb-1 text-pretty @4xl:row-start-3',
+  /** An hour outside the ones the card is about. */
+  stripFaded: 'opacity-35',
+  /** Under a day, its weekday; under the whole strip, its first hour or date and its last. */
+  stripLabel: `mt-1 flex overflow-hidden whitespace-nowrap ${MICRO_SIZE} text-ink-mid`,
+  stripDayName: 'justify-center',
+  stripEnds: 'justify-between',
+  weather: 'mt-2 pb-3 text-pretty @4xl:row-start-4',
   /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
   warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
   warningsSheet: 'w-full px-4 text-ink',
-  /** The forecast's grid, which scrolls sideways where the column is narrower than its numbers. */
-  grid: 'overflow-x-auto',
   notes: `grid gap-1 border-t border-rule px-4 py-3 ${TEXT.caption}`,
   empty: `px-4 py-3 text-center ${TEXT.helper}`,
 } as const

@@ -25,15 +25,13 @@ test('draw a ring, analyze, and see the rows and the chart', async ({ page }) =>
   // alone, and a press still charts it (record 0464).
   await expect(page.getByRole('button', { name: 'Show table only' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[data-tour="chart"]')).toHaveCount(0)
-  // Split opens at its own height rather than sharing the table's, 448px to
-  // Table's 291, so the results grow by the difference (record 0465).
+  // Split opens as tall as Table does, so the results stand still (record 0480).
   const results = page.locator('[data-tour="results"]')
   const tall = async () => Math.round((await results.boundingBox())!.height)
   const alone = await tall()
   await page.getByRole('button', { name: 'Show split chart and table' }).click()
   await expect(page.locator('svg.recharts-surface').first()).toBeVisible()
-  await expect.poll(async () => (await tall()) - alone).toBe(157)
-  // And Table puts them back.
+  await expect.poll(tall).toBe(alone)
   await page.getByRole('button', { name: 'Show table only' }).click()
   await expect.poll(tall).toBe(alone)
 })

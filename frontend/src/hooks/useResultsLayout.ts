@@ -29,7 +29,7 @@ import {
 } from '../utils/results/resultsSheet'
 import { type ResultsMode, writeViewPrefs } from '../utils/viewPrefs'
 import { prefersReducedMotion } from '../utils/motion'
-import { CHART_LEGEND_MAX_PX, ROOM_MS } from '../styles'
+import { ROOM_MS } from '../styles'
 
 // Opening heights for the two docked panels, and where a double-click on a
 // resizer puts them back. A drag is easy to overshoot and there was no way
@@ -37,12 +37,12 @@ import { CHART_LEGEND_MAX_PX, ROOM_MS } from '../styles'
 // measured in `utils/results/resultsSheet.ts` against the docked map floor.
 const DEFAULT_CHART_HEIGHT = DEFAULT_PANEL_HEIGHT
 const DEFAULT_TABLE_HEIGHT = DEFAULT_PANEL_HEIGHT
-// What a desk's Table and Chart alone each open at (record 0465): one height,
-// so a press between them moves nothing, and the chart's own with room for
-// its legend at its tallest, so it is never drawn shorter than in Split.
-export const ALONE_HEIGHT_PX = DEFAULT_PANEL_HEIGHT + CHART_LEGEND_MAX_PX
-/** What a desk's Summary opens at: the room Split's pair and divider open in, which five cards need (record 0474). */
-export const SUMMARY_HEIGHT_PX = DEFAULT_CHART_HEIGHT + DOCKED_GRIP_PX + DEFAULT_TABLE_HEIGHT
+/**
+ * What a desk's Table, Chart and Summary each open at (record 0480): the room
+ * Split's pair and divider open in, so a press on any view moves nothing until
+ * a reader has sized one. The chart's counts its legend.
+ */
+export const ALONE_HEIGHT_PX = DEFAULT_CHART_HEIGHT + DOCKED_GRIP_PX + DEFAULT_TABLE_HEIGHT
 // The least room a desk's results stand in from the tutorial's Results card
 // through Pinned hours (#850): two resting panels' height. The chart takes
 // it less its legend, so four panels in 1 over 3 stand well over their 72px
@@ -575,9 +575,8 @@ export function useResultsLayout({
   const setChartOwnHeight = (px: number) => (chartAlone ? setChartAlonePx(px + legendPx) : setChartHeight(px))
   const tableAlone = panes === 'table'
   const tableWantPx = tableAlone
-    ? summaryAlone
-      ? summaryAlonePx ?? SUMMARY_HEIGHT_PX
-      : tableAlonePx ?? (isDesktop ? ALONE_HEIGHT_PX : DEFAULT_TABLE_HEIGHT)
+    ? (summaryAlone ? summaryAlonePx : tableAlonePx) ??
+      (summaryAlone || isDesktop ? ALONE_HEIGHT_PX : DEFAULT_TABLE_HEIGHT)
     : tableHeight ?? openPx.table
   const setTableOwnHeight = summaryAlone ? setSummaryAlonePx : tableAlone ? setTableAlonePx : setTableHeight
   // The pair's heights at first load: what a double press on either grip in

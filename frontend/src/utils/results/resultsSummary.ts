@@ -2,8 +2,9 @@ import type { DestinationResult, SortBy } from '../../types'
 import { type RankedOver, SCORE_NOUN, rankedPhrase } from '../../metrics'
 import { dayKey } from '../calendar/calendarDates'
 import { HOUR_MS } from '../forecastWindow'
+import { grouped } from '../numbers'
 import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
-import { bestWindowLabel } from '../score/bestWindow'
+import { BEST_WINDOW, bestWindowLabel } from '../score/bestWindow'
 import { solarDay } from '../score/daylight'
 import { FACTORS, type Factor, LOSS_CURVES, ramp, visibilityLoss } from '../score/factors'
 import { COLUMNS } from '../tableColumns'
@@ -19,8 +20,27 @@ import { cellText } from './resultsCells'
  * shows, over each row's own best window, and fetches nothing.
  */
 
-/** How many of the top rows stand under the paragraph. */
+/** How many of the top rows stand under the paragraph where they stack. */
 export const PICK_COUNT = 5
+
+/** The narrowest a card beside others gets, and what the two arrows and their edges take of the row. */
+export const PICK_MIN_PX = 240
+export const PICK_ARROWS_PX = 78
+/** The width the cards stand side by side from, `@4xl` in `SUMMARY`. */
+export const PICKS_ACROSS_PX = 896
+
+/**
+ * How many cards the results have room for (record 0480): as many as fit at
+ * their narrowest, where there are rows to turn to with the arrows beside them.
+ */
+export function pickCount(widthPx: number, rows: number): number {
+  if (widthPx < PICKS_ACROSS_PX) return PICK_COUNT
+  const all = Math.floor(widthPx / PICK_MIN_PX)
+  return rows <= all ? all : Math.floor((widthPx - PICK_ARROWS_PX) / PICK_MIN_PX)
+}
+
+/** What names the hour a Current report is about, where a window's card says `Best window`. */
+export const RIGHT_NOW = 'Right now'
 
 /** A piece of the paragraph: words, or a destination the reader can press. */
 export type SummaryPart = string | { row: DestinationResult }
@@ -29,9 +49,10 @@ export interface SummaryPick {
   row: DestinationResult
   /** What ranks the report, as the pick's badge prints it. */
   value: string
-  /** The best window, or null over the current hour, which is the only one. */
+  /** What its hours are called, and when they are, or null for a row with no score. */
+  covers: string
   when: string | null
-  /** The weather over it, as one short sentence. */
+  /** The weather over them, in a sentence, and the freezing level and the snow in another. */
   weather: string
 }
 
@@ -51,8 +72,9 @@ export interface SummaryInputs {
   byScore: boolean
   over: RankedOver
   nowMs: number
-  /** The first row picked, as the reader pages through them. The sentences are about every row whichever are shown. */
+  /** The first row picked, as the reader pages through them, and how many. The sentences are about every row whichever are shown. */
   start?: number
+  count?: number
 }
 
 // Where a forecast reads as good or poor for everyone: the score's green
@@ -88,8 +110,12 @@ const tier = (v: number, marks: readonly number[]) => marks.filter((m) => v >= m
 
 const windWord = (mph: number) => WIND[tier(mph, [12.5, 20, 30])]
 // The National Weather Service's own classes of intensity, in inches an hour.
-const precipWord = (inHr: number, tempF: number | null) =>
-  (tempF !== null && tempF <= 32 ? SNOW : RAIN)[tier(inHr, [0.01, 0.1, 0.3])]
+const precipWord = (inHr: number, snow: boolean) => (snow ? SNOW : RAIN)[tier(inHr, [0.01, 0.1, 0.3])]
+// Open-Meteo counts an inch of water as seven of snow, so this is most of it
+// falling as snow. By the temperature where a forecast carries no snowfall.
+const SNOW_PER_WATER = 7
+const fellAsSnow = (r: Reading) =>
+  r.snowfall === null ? r.temp !== null && r.temp <= 32 : r.snowfall * 2 >= (r.precip ?? 0) * SNOW_PER_WATER
 // The EPA's bands: moderate to 100, then unhealthy for some and for everyone.
 const airWord = (aqi: number) => AIR[aqi <= 100 ? 0 : aqi <= 150 ? 1 : 2]
 
@@ -120,6 +146,12 @@ interface Reading {
   temp: number | null
   precip: number | null
   aqi: number | null
+  /** Inches of new snow an hour, and over all its hours. */
+  snowfall: number | null
+  newSnow: number | null
+  /** The freezing level, in feet, and the snow on the ground, in inches. */
+  freeze: number | null
+  snowDepth: number | null
   /** An index into `SKY`, or null where the forecast carries no cloud. */
   sky: number | null
   cost: Record<Factor, number>
@@ -138,12 +170,17 @@ function read(row: Scored, times: readonly number[]): Reading {
   const temp = mean(s?.temp_f)
   const precip = mean(s?.precip_in)
   const aqi = mean(s?.aqi)
+  const snowfall = mean(s?.snowfall_in)
   const cost = (curve: keyof typeof LOSS_CURVES, v: number | null) => (v === null ? 0 : ramp(LOSS_CURVES[curve], v))
   return {
     wind,
     temp,
     precip,
     aqi,
+    snowfall,
+    newSnow: snowfall === null ? null : snowfall * best.length,
+    freeze: mean(s?.freeze_ft),
+    snowDepth: row.snow_depth_avg_in,
     sky: commonSky(best, elevation, s?.cloud_deck_ft, s?.cloud_top_ft),
     cost: {
       visibility:
@@ -200,7 +237,7 @@ function weatherOf(r: Reading, said: readonly Factor[] = []): Weather {
   if (r.precip !== null && r.precip < DRY_IN_HR) states.push('dry')
   if (r.wind !== null && says('wind')) nouns.push(windWord(r.wind))
   if (r.precip !== null && r.precip >= DRY_IN_HR && r.cost.precipitation >= NOTICED_PRECIP_LOSS && says('precipitation')) {
-    nouns.push(precipWord(r.precip, r.temp))
+    nouns.push(precipWord(r.precip, fellAsSnow(r)))
   }
   if (r.aqi !== null && r.cost.air >= NOTICED_LOSS && says('air')) nouns.push(airWord(r.aqi))
   const text = states.length > 0 && nouns.length > 0 ? `${listed(states)} with ${listed(nouns)}` : listed([...states, ...nouns])
@@ -208,6 +245,26 @@ function weatherOf(r: Reading, said: readonly Factor[] = []): Weather {
 }
 
 const sentence = (text: string) => (text === '' ? '' : `${text[0].toUpperCase()}${text.slice(1)}.`)
+
+// What an inch column prints as something, to a whole inch and to a tenth.
+const SHOWN_DEPTH_IN = 0.5
+const SHOWN_NEW_SNOW_IN = 0.05
+
+/**
+ * The metrics the score does not read, in a sentence of their own: `The
+ * freezing level is 3,400 ft, with 23 in of snow on the ground and 2.4 in of
+ * new snow.` No snow is said by saying nothing, and a model with no freezing
+ * level leaves the snow alone. New snow is over more than one hour: an hour's
+ * is the weather's own `light snow`.
+ */
+function groundOf(r: Reading, oneHour: boolean, past: boolean): string {
+  const snow: string[] = []
+  if (r.snowDepth !== null && r.snowDepth >= SHOWN_DEPTH_IN) snow.push(`${Math.round(r.snowDepth)}\u00a0in of snow on the ground`)
+  if (!oneHour && r.newSnow !== null && r.newSnow >= SHOWN_NEW_SNOW_IN) snow.push(`${r.newSnow.toFixed(1)}\u00a0in of new snow`)
+  if (r.freeze === null) return sentence(listed(snow))
+  const level = `the freezing level ${past ? 'was' : 'is'} ${grouped(Math.round(r.freeze / 100) * 100)}\u00a0ft`
+  return sentence(snow.length > 0 ? `${level}, with ${listed(snow)}` : level)
+}
 
 interface Problem {
   factor: Factor
@@ -238,7 +295,7 @@ function problemPhrase({ factor, hit }: Problem): string {
   if (factor === 'wind') return ranged(windWord(mean), ' mph')
   if (factor === 'air') return ranged(airWord(mean), '', 'with an AQI from')
   if (factor === 'temperature') return ranged(mean < MILD_F ? 'low temperatures' : 'high temperatures', ' °F')
-  return ranged(precipWord(mean, hit[0].temp), ' in/hr')
+  return ranged(precipWord(mean, fellAsSnow(hit[0])), ' in/hr')
 }
 
 /**
@@ -383,21 +440,26 @@ function scoreNotes(rows: readonly Scored[], readings: readonly Reading[], times
 }
 
 /** The report's summary, or null when no row is on screen. */
-export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs, start = 0 }: SummaryInputs): ResultsSummary | null {
+export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs, start = 0, count = PICK_COUNT }: SummaryInputs): ResultsSummary | null {
   if (rows.length === 0) return null
   const scored = rows.filter(isScored)
   const readings = scored.map((r) => read(r, times))
   const now = over === 'current'
+  const past = !now && times.length > 0 && times[times.length - 1] + HOUR_MS <= nowMs
   const value = (r: DestinationResult) =>
     byScore ? (r.score == null ? '' : String(r.score)) : metricValue(r, sortBy)
 
-  const picks = rows.slice(start, start + PICK_COUNT).map((row) => {
+  const picks = rows.slice(start, start + count).map((row) => {
     const at = scored.indexOf(row as Scored)
     return {
       row,
       value: value(row),
-      when: at === -1 || now ? null : bestWindowLabel(scored[at].best_start_ms, scored[at].best_end_ms),
-      weather: at === -1 ? '' : sentence(weatherOf(readings[at]).text),
+      covers: now ? RIGHT_NOW : BEST_WINDOW,
+      when: at === -1 ? null : bestWindowLabel(scored[at].best_start_ms, scored[at].best_end_ms),
+      weather:
+        at === -1
+          ? ''
+          : [sentence(weatherOf(readings[at]).text), groundOf(readings[at], over !== 'window', past)].filter((s) => s !== '').join(' '),
     }
   })
 
@@ -409,7 +471,6 @@ export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs,
     return { lead: answered ? [{ row: rows[0] }, ` has the ${metric} at ${value(rows[0])}.`] : [], picks, notes: [] }
   }
   if (scored.length === 0) return { lead: [], picks, notes: [] }
-  const past = !now && times.length > 0 && times[times.length - 1] + HOUR_MS <= nowMs
   return {
     lead: scoreLead(scored, readings, times, now, past),
     picks,

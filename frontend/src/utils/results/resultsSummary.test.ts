@@ -4,7 +4,7 @@ import { resultRow, series } from '../../testSupport/fixtures'
 import { HOUR_MS } from '../forecastWindow'
 import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
 import { byScore, scoreRows } from '../score/windowScore'
-import { type SummaryInputs, summarize } from './resultsSummary'
+import { PICK_ARROWS_PX, PICK_COUNT, PICK_MIN_PX, type SummaryInputs, pickCount, summarize } from './resultsSummary'
 
 // Friday, July 9, 2027, midnight in Vitest's zone, America/Los_Angeles.
 const FRIDAY = Date.UTC(2027, 6, 9, 7)
@@ -21,11 +21,13 @@ interface Hour {
   aqi: number | null
   deck: number | null
   top: number | null
+  snow: number | null
+  freeze: number | null
 }
-const FAIR: Hour = { wind: 5, temp: 62, precip: 0, aqi: 24, deck: CLOUD_DECK_CEILING_FT, top: null }
+const FAIR: Hour = { wind: 5, temp: 62, precip: 0, aqi: 24, deck: CLOUD_DECK_CEILING_FT, top: null, snow: null, freeze: null }
 
 /** A destination at 6,000 ft whose weather is `by(day)` in every hour of that day. */
-function place(name: string, times: number[], by: (day: number, hour: number) => Partial<Hour> = () => ({})): DestinationResult {
+function place(name: string, times: number[], by: (day: number, hour: number) => Partial<Hour> = () => ({}), depth: number | null = null): DestinationResult {
   const hours = times.map((t) => {
     const i = Math.round((t - FRIDAY) / HOUR_MS)
     return { ...FAIR, ...by(Math.floor(i / 24), i % 24) }
@@ -37,8 +39,10 @@ function place(name: string, times: number[], by: (day: number, hour: number) =>
     aqi: hours.map((h) => h.aqi),
     cloud_deck_ft: hours.map((h) => h.deck),
     cloud_top_ft: hours.map((h) => h.top),
+    snowfall_in: hours.map((h) => h.snow),
+    freeze_ft: hours.map((h) => h.freeze),
   }
-  return resultRow({ name, latitude: 48.8, longitude: -121.7, elevation_ft: 6000, series: series(held) })
+  return resultRow({ snow_depth_avg_in: depth, name, latitude: 48.8, longitude: -121.7, elevation_ft: 6000, series: series(held) })
 }
 
 /** The whole summary of these rows, scored and ranked, with every space a plain one. */
@@ -59,7 +63,7 @@ function report(rows: DestinationResult[], times: number[], over: Partial<Summar
   return {
     raw: summary,
     lead: plain(summary.lead.map((p) => (typeof p === 'string' ? p : p.row.name)).join('')),
-    picks: summary.picks.map((p) => ({ name: p.row.name, value: p.value, when: p.when && plain(p.when), weather: p.weather })),
+    picks: summary.picks.map((p) => ({ name: p.row.name, value: p.value, covers: p.covers, when: p.when && plain(p.when), weather: plain(p.weather) })),
     notes: summary.notes.map(plain),
   }
 }
@@ -235,6 +239,33 @@ describe('the words for the weather', () => {
     expect(words({ aqi: 80 })).toBe('Clear and dry with light wind and moderate air quality.')
     expect(words({ aqi: 170 })).toContain('very poor air quality')
   })
+
+  // By what falls where the forecast says, and by the cold where it does not.
+  it('calls it snow when most of it falls as snow', () => {
+    expect(words({ precip: 0.05, temp: 34, snow: 0.35 })).toContain('light snow')
+    expect(words({ precip: 0.05, temp: 30, snow: 0 })).toContain('light rain')
+    expect(words({ precip: 0.05, temp: 33, snow: 0.1 })).toContain('light rain')
+    const wet = ['A', 'B'].map((n) => place(n, ONE_DAY, () => ({ precip: 0.03, temp: 34, snow: 0.21 })))
+    expect(report(wet, ONE_DAY).lead).toContain('light snow')
+  })
+
+  // The metrics the score does not read (the maintainer, 2026-12-18).
+  it('gives the freezing level and the snow a sentence of their own', () => {
+    const ground = (hour: Partial<Hour>, depth: number | null = null, times = ONE_DAY, over: Partial<SummaryInputs> = {}) =>
+      report([place('A', times, () => hour, depth)], times, over).picks[0].weather.replace('Clear and dry with light wind.', '').trim()
+    expect(ground({ freeze: 3412 })).toBe('The freezing level is 3,400 ft.')
+    expect(ground({ freeze: 3412, snow: 0.3 }, 23.4)).toBe(
+      'The freezing level is 3,400 ft, with 23 in of snow on the ground and 2.4 in of new snow.',
+    )
+    // Five of the eight models publish no freezing level.
+    expect(ground({ snow: 0.3 }, 23.4)).toBe('23 in of snow on the ground and 2.4 in of new snow.')
+    expect(ground({ snow: 0 }, 0.2)).toBe('')
+    // An hour's new snow is already the weather's `light snow`.
+    expect(ground({ freeze: 3412, snow: 0.3 }, 23.4, NOON, { over: 'current' })).toBe(
+      'The freezing level is 3,400 ft, with 23 in of snow on the ground.',
+    )
+    expect(ground({ freeze: 3412 }, null, ONE_DAY, { nowMs: ONE_DAY[23] + 2 * HOUR_MS })).toBe('The freezing level was 3,400 ft.')
+  })
 })
 
 describe('a window already over', () => {
@@ -296,16 +327,32 @@ describe('the picks', () => {
     expect(picks[0]).toEqual({
       name: 'A',
       value: '98',
+      covers: 'Best window',
       when: 'Fri, Jul 9, 5 AM to 1 PM',
       weather: 'Clear and dry with light wind.',
     })
   })
 
-  it('name no window over the current hour, and stand without one for a row with no forecast', () => {
-    expect(report([place('A', NOON)], NOON, { over: 'current' }).picks[0].when).toBeNull()
+  it('are as many as the results have room for, with rows to turn to or without', () => {
+    expect(pickCount(0, 20)).toBe(PICK_COUNT)
+    expect(pickCount(895, 20)).toBe(PICK_COUNT)
+    expect([1024, 1440, 1860, 2560, 3440].map((px) => pickCount(px, 20))).toEqual([3, 5, 7, 10, 14])
+    // Six fit where six are all there are, and the arrows' room goes to them.
+    expect(pickCount(6 * PICK_MIN_PX, 6)).toBe(6)
+    expect(pickCount(6 * PICK_MIN_PX, 7)).toBe(5)
+    expect(pickCount(6 * PICK_MIN_PX + PICK_ARROWS_PX, 7)).toBe(6)
+    const rows = Array.from({ length: 9 }, (_, i) => place(`P${i}`, ONE_DAY))
+    expect(report(rows, ONE_DAY, { start: 1, count: 7 }).picks).toHaveLength(7)
+  })
+
+  it('name the current hour as it is, and no hours for a row with no forecast', () => {
+    expect(report([place('A', NOON)], NOON, { over: 'current' }).picks[0]).toMatchObject({
+      covers: 'Right now',
+      when: 'Fri, Jul 9, 12 PM to 1 PM',
+    })
     const bare = report([resultRow({ name: 'Bare' })], ONE_DAY)
     expect(bare.lead).toBe('')
-    expect(bare.picks).toEqual([{ name: 'Bare', value: '', when: null, weather: '' }])
+    expect(bare.picks).toEqual([{ name: 'Bare', value: '', covers: 'Best window', when: null, weather: '' }])
   })
 })
 

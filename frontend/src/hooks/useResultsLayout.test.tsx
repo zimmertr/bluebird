@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { TransitionEvent } from 'react'
-import { ALONE_HEIGHT_PX, SUMMARY_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
+import { ALONE_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
 import { readViewPrefs } from '../utils/viewPrefs'
 import {
   RESULTS_BAR_PX,
@@ -644,9 +644,10 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
       rerender({ ...desk, restView: null, tallResults: true })
       expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
-      // Chart's own height, its legend counted (record 0465).
+      // Chart's own height, its legend counted (record 0465): on this window
+      // the room Split's pair and divider have over the map's resting floor.
       rerender({ ...desk, restView: null, tallResults: false })
-      expect(result.current.chartPanelPx).toBe(ALONE_HEIGHT_PX - 40)
+      expect(result.current.chartPanelPx + 40).toBe(168 + 8 + 120)
       expect(readViewPrefs().modeChosen).toBeNull()
     })
   })
@@ -855,7 +856,7 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsMode).toBe('summary')
     expect(result.current.chartShowing).toBe(false)
     const summary = result.current.tablePanelPx
-    expect(summary).toBe(SUMMARY_HEIGHT_PX)
+    expect(summary).toBe(ALONE_HEIGHT_PX)
     drag(-30)
     act(() => result.current.chooseResultsMode('table'))
     expect(result.current.tablePanelPx).toBe(table)
@@ -1070,9 +1071,9 @@ describe('useResultsLayout', () => {
     expect(768 - BAR - 2 * 8 - panels()).toBe(dockedMapFloorPx(0) - RESULTS_BAR_PX)
   })
 
-  // Each view at a desk has a height of its own (record 0465): a press goes to
-  // the one its view was left at, the opening heights until then, and slides
-  // the results there.
+  // Each view at a desk has a height of its own (record 0465), and they all
+  // open at one (record 0480): a press goes to the height its view was left
+  // at, and slides the results there where that is another.
   describe("a desk's press on the segment", () => {
     const desk = { ...DESKTOP, modeChosen: 'both' as const, response: {} }
     type Hook = { current: ReturnType<typeof useResultsLayout> }
@@ -1084,9 +1085,10 @@ describe('useResultsLayout', () => {
       act(() => result.current[grip].onDragEnd())
     }
 
-    it('opens each view at its opening height', () => {
+    it('opens every view at the height Split has', () => {
       const { result } = renderHook(() => useResultsLayout(desk))
       expect(heights(result)).toEqual([220, 220])
+      expect(ALONE_HEIGHT_PX).toBe(220 + 8 + 220)
       press(result, 'table')
       expect(heights(result)).toEqual([0, ALONE_HEIGHT_PX])
       press(result, 'chart')
@@ -1183,7 +1185,7 @@ describe('useResultsLayout', () => {
 
     // A Current report opens on the table at its opening height (record
     // 0464), which a press on Split grows and a press on Table gives back.
-    it('grows the table of a report of one hour to Split, and shrinks back', () => {
+    it('opens the table of a report of one hour as tall as Split, and Split at its own pair', () => {
       const { result } = renderHook(() =>
         useResultsLayout({ ...DESKTOP, response: {}, oneHour: true, analysisSeq: 1 }),
       )
@@ -1212,11 +1214,12 @@ describe('useResultsLayout', () => {
         act(() => {
           result.current.sheetRef.current = sheet
         })
-        // Chart's own height is shorter than Split's 448, which the results
-        // slide to from where they stood.
+        // A Split sized 60px taller is left for Chart's own height, which the
+        // results slide to from where they stood.
+        drag(result, 'chartGrip', 60)
         act(() => result.current.chooseResultsMode('chart'))
         expect(sheet.style.height).toBe('492px')
-        expect(result.current.roomHoldPx).toBe(492 - 448 + ALONE_HEIGHT_PX)
+        expect(result.current.roomHoldPx).toBe(492 - 60)
         // Its legend, measured after, comes out of the chart and moves nothing.
         const strip = document.createElement('div')
         strip.getBoundingClientRect = () => ({ height: 40 }) as DOMRect
@@ -1224,7 +1227,7 @@ describe('useResultsLayout', () => {
           result.current.legendRef.current = strip
         })
         rerender({ ...DESKTOP, response: {}, analysisSeq: 1 })
-        expect(result.current.roomHoldPx).toBe(492 - 448 + ALONE_HEIGHT_PX)
+        expect(result.current.roomHoldPx).toBe(492 - 60)
         act(() => vi.advanceTimersByTime(ROOM_HOLD_MS))
         expect(result.current.roomHoldPx).toBeNull()
         act(() => result.current.chooseResultsMode('both'))
@@ -1242,7 +1245,8 @@ describe('useResultsLayout', () => {
     it('draws the table over the whole room a press is leaving until the results have come down', () => {
       vi.useFakeTimers()
       try {
-        const { result } = renderHook(() => useResultsLayout(desk))
+        const { result } = renderHook(() => useResultsLayout({ ...desk, modeChosen: 'table' }))
+        drag(result, 'tableGrip', -150)
         const sheet = document.createElement('div')
         sheet.getBoundingClientRect = () => ({ height: 492 }) as DOMRect
         act(() => {
@@ -1254,35 +1258,39 @@ describe('useResultsLayout', () => {
           expect(result.current.tableBodyPx, taller).toBe(result.current.tablePanelPx)
           settle()
           act(() => result.current.chooseResultsMode('table'))
-          expect(result.current.tablePanelPx, taller).toBe(ALONE_HEIGHT_PX)
-          expect(result.current.tableBodyPx, taller).toBe(SUMMARY_HEIGHT_PX)
-          settle()
+          expect(result.current.tablePanelPx, taller).toBe(ALONE_HEIGHT_PX - 150)
           expect(result.current.tableBodyPx, taller).toBe(ALONE_HEIGHT_PX)
+          settle()
+          expect(result.current.tableBodyPx, taller).toBe(ALONE_HEIGHT_PX - 150)
         }
       } finally {
         vi.useRealTimers()
       }
     })
 
-    // Table and Chart stand at one height, as Summary and Split do, so a press
-    // between them has nowhere to slide and no end to wait for (record 0479).
-    it('slides nowhere between two views of one height', () => {
+    // Every view opens at one height (record 0480), so a press has nowhere to
+    // slide and no end to wait for until a reader has sized one.
+    it('slides nowhere between views left at one height, and to one that was sized', () => {
       const { result } = renderHook(() => useResultsLayout({ ...desk, modeChosen: 'table' }))
       const sheet = document.createElement('div')
       sheet.getBoundingClientRect = () => ({ height: 335 }) as DOMRect
       act(() => {
         result.current.sheetRef.current = sheet
       })
-      act(() => result.current.chooseResultsMode('chart'))
-      expect(result.current.roomHoldPx).toBeNull()
-      expect(sheet.style.height).toBe('')
+      for (const mode of ['chart', 'summary', 'both', 'table'] as const) {
+        act(() => result.current.chooseResultsMode(mode))
+        expect(result.current.roomHoldPx, mode).toBeNull()
+        expect(sheet.style.height, mode).toBe('')
+      }
+      drag(result, 'tableGrip', -100)
       act(() => result.current.chooseResultsMode('summary'))
-      expect(result.current.roomHoldPx).toBe(335 - ALONE_HEIGHT_PX + SUMMARY_HEIGHT_PX)
+      expect(result.current.roomHoldPx).toBe(335 + 100)
     })
 
     it('slides nowhere for a reader who asked for less motion', () => {
       vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query }))
       const { result } = renderHook(() => useResultsLayout({ ...desk, modeChosen: 'table' }))
+      drag(result, 'tableGrip', -100)
       const sheet = document.createElement('div')
       sheet.getBoundingClientRect = () => ({ height: 335 }) as DOMRect
       act(() => {
@@ -1294,6 +1302,7 @@ describe('useResultsLayout', () => {
 
     it("lets go of the height at the slide's own end", () => {
       const { result } = renderHook(() => useResultsLayout({ ...desk, modeChosen: 'table' }))
+      drag(result, 'tableGrip', -100)
       const sheet = document.createElement('div')
       sheet.getBoundingClientRect = () => ({ height: 335 }) as DOMRect
       act(() => {

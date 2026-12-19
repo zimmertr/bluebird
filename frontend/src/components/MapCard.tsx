@@ -15,7 +15,6 @@ import {
   CARD_TITLE_ROW,
   ICON_FRAMED,
   INFO_BUTTON,
-  SUMMARY,
   SWATCH_EDGE,
   SWATCH_LEVELS,
   TYPE_DESK,
@@ -167,7 +166,7 @@ export default function MapCard({ model, handlers }: { model: CardModel; handler
               className: `${CARD.side} ${CARD.narrow} ${CARD_SECTION.stack} ${CARD_TEXT.body} box-border overflow-x-auto pt-2 ${analyzed === null ? CARD_BODY_END : ''}`,
               children: sections.map((section) => (
                 <div key={section.key}>
-                  <MapCardSection section={section} onFold={handlers.onFold} map={handlers} />
+                  <Section section={section} handlers={handlers} />
                 </div>
               )),
             }
@@ -198,26 +197,12 @@ export default function MapCard({ model, handlers }: { model: CardModel; handler
  * folded or open: a card that opened with its forecast folded was the score's
  * width, and its grid opened cut off at the right (the maintainer,
  * 2026-12-11). `map/sectionSlide.ts` slides it between the two.
- *
- * `map` is what only a card on the map can answer. A card in the results'
- * Summary (#956) hands none, so its score has no (i) and leaves out the best
- * window and the hours, which the Summary says over it, and its forecast's
- * columns take no drag and scroll in a card narrower than they are.
  */
-export function MapCardSection({
-  section,
-  onFold,
-  map,
-}: {
-  section: CardModelSection
-  /** None for a section that stands open and cannot fold: a warning in the Summary's menu. */
-  onFold?: (key: string) => void
-  map?: Omit<MapCardHandlers, 'onFold'>
-}) {
+function Section({ section, handlers }: { section: CardModelSection; handlers: MapCardHandlers }) {
   const { key, open } = section
   const shared = {
     open,
-    onToggle: onFold && (() => onFold(key)),
+    onToggle: () => handlers.onFold(key),
     frame: {
       attrs: { [SECTION_BODY_ATTR]: key } as Record<`data-${string}`, string>,
       unread: !open,
@@ -240,14 +225,14 @@ export function MapCardSection({
             ...band,
             // The button's box pulls back over the row's gap, so its glyph
             // stands a space's width after the name (record 0387).
-            info: map && (
+            info: (
               <button
                 type="button"
                 data-popup-glyph=""
                 aria-label={SCORE_INFO_LABEL}
                 className={`${INFO_BUTTON} ${CARD_SECTION.over} mr-auto -ml-1.5`}
                 style={{ color: HEADER_ICON_COLOR }}
-                onClick={(e) => map.onScoreInfo(e.currentTarget)}
+                onClick={(e) => handlers.onScoreInfo(e.currentTarget)}
               >
                 <IconInfo size="control" />
               </button>
@@ -260,15 +245,13 @@ export function MapCardSection({
     case 'forecast':
       return (
         <CardSection {...shared} name={FORECAST_HEADING} value={section.model} beside={band}>
-          <div className={map ? undefined : SUMMARY.grid}>
-            <MapCardGrid
-              grid={section.grid}
-              compact={section.compact}
-              widths={section.widths}
-              onHeadDown={map?.onHeadDown}
-              onEdgeDown={map?.onEdgeDown}
-            />
-          </div>
+          <MapCardGrid
+            grid={section.grid}
+            compact={section.compact}
+            widths={section.widths}
+            onHeadDown={handlers.onHeadDown}
+            onEdgeDown={handlers.onEdgeDown}
+          />
         </CardSection>
       )
   }
@@ -309,7 +292,7 @@ export function SectionMark({ section }: { section: PointSection }) {
  * cut short never moves it; the avalanche danger stands its level's badge
  * there instead, the table's own for it.
  */
-function LayerSection({
+export function LayerSection({
   section,
   shared,
   foldKey,

@@ -24,10 +24,10 @@ interface Props {
   compact: boolean
   /** Each column's width a reader dragged (TJ 2026-10-30). */
   widths: Readonly<Record<string, number>>
-  /** A press on a column's head, which carries it (`map/gridHeads.ts`). Absent off the map, where nothing is carried or sized. */
-  onHeadDown?: (aggregate: string, e: PointerEvent<HTMLElement>) => void
+  /** A press on a column's head, which carries it (`map/gridHeads.ts`). */
+  onHeadDown: (aggregate: string, e: PointerEvent<HTMLElement>) => void
   /** A press on a head's right edge, which sizes its column. */
-  onEdgeDown?: (aggregate: string, e: PointerEvent<HTMLElement>) => void
+  onEdgeDown: (aggregate: string, e: PointerEvent<HTMLElement>) => void
 }
 
 /** The number's own look: the ranked family's colour, the ranked number's step where its scale gives none, or the label grey. */
@@ -85,8 +85,8 @@ export default function MapCardGrid({ grid, compact, widths, onHeadDown, onEdgeD
                 {...{ [GRID_AGG_ATTR]: c }}
                 // The window total is not carried: it is the last column,
                 // filled for two families.
-                onPointerDown={c === AGGREGATE.total ? undefined : (e) => onHeadDown?.(c, e)}
-                className={`relative select-none text-right align-bottom whitespace-nowrap ${CARD_TEXT.bold} ${c === AGGREGATE.total || !onHeadDown ? '' : 'cursor-grab'}`}
+                onPointerDown={c === AGGREGATE.total ? undefined : (e) => onHeadDown(c, e)}
+                className={`relative select-none text-right align-bottom whitespace-nowrap ${CARD_TEXT.bold} ${c === AGGREGATE.total ? '' : 'cursor-grab'}`}
                 style={{
                   padding: inset,
                   borderBottom: headRule,
@@ -98,16 +98,14 @@ export default function MapCardGrid({ grid, compact, widths, onHeadDown, onEdgeD
                 {/* The divider is drawn, a 1px line in the card's rule that
                     takes the accent under the pointer (`map.css`), so a
                     reader can see the column sizes. */}
-                {onEdgeDown && (
-                  <span
-                    {...{ [GRID_EDGE_ATTR]: '' }}
-                    aria-hidden="true"
-                    onPointerDown={(e) => onEdgeDown(c, e)}
-                    className="absolute top-0.5 bottom-0.5 -right-1 flex w-2 cursor-col-resize touch-none justify-center"
-                  >
-                    <span className="w-px bg-current" />
-                  </span>
-                )}
+                <span
+                  {...{ [GRID_EDGE_ATTR]: '' }}
+                  aria-hidden="true"
+                  onPointerDown={(e) => onEdgeDown(c, e)}
+                  className="absolute top-0.5 bottom-0.5 -right-1 flex w-2 cursor-col-resize touch-none justify-center"
+                >
+                  <span className="w-px bg-current" />
+                </span>
               </th>
             ))}
           </tr>

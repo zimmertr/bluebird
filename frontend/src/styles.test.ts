@@ -3515,11 +3515,12 @@ describe('the sticky Name column', () => {
   // Side by side the cards share their rows, so a part that runs long on one
   // card moves nothing out of line with its neighbours (TJ, 2026-12-18).
   it('stands each part of a Summary card in a row every card shares', () => {
-    const { picks, pick, head, strip, weather, section } = STYLES.SUMMARY
-    expect(words(picks)).toContain('@4xl:grid-rows-[repeat(5,auto)_1fr]')
+    const { picks, pick, head, ranked, strip, weather } = STYLES.SUMMARY
+    // The bars' row takes what the others leave, so a card fills the results.
+    expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_minmax(5rem,1fr)_auto]')
     expect(words(pick)).toEqual(expect.arrayContaining(['@4xl:row-span-full', '@4xl:grid-rows-subgrid']))
-    const parts = [head, strip, weather, section.score, section.forecast]
-    expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4, 5])
+    const parts = [head, ranked, strip, weather]
+    expect(parts.map((part) => Number(part.match(/@4xl:row-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4])
   })
 
   // The label stands on the cards' recessed ground, in the ink and under a
