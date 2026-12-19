@@ -1931,6 +1931,8 @@ describe('tap targets', () => {
     // The ends round themselves where the group no longer clips them: its 4px
     // less its 1px edge.
     expect(BAR_ITEM).toContain('first:rounded-l-[3px]')
+    // Four words of different lengths: equal quarters cut the longest.
+    expect(BAR_ITEM.split(/\s+/)).toContain('flex-auto')
     expect(BAR_ITEM).toContain('last:rounded-r-[3px]')
     expect(resultsBarSource.match(/\$\{BAR_ITEM\}/g)).toHaveLength(4)
   })
@@ -3516,7 +3518,7 @@ describe('the sticky Name column', () => {
   it('stands each part of a Summary card in a row every card shares', () => {
     const { picks, pick, head, ranked, strip, weather } = STYLES.SUMMARY
     // The bars' row takes what the others leave, so a card fills the results.
-    expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_minmax(3rem,1fr)_auto]')
+    expect(words(picks)).toContain('@4xl:grid-rows-[auto_auto_minmax(3.75rem,1fr)_auto]')
     expect(words(pick)).toEqual(expect.arrayContaining(['@4xl:row-span-full', '@4xl:grid-rows-subgrid']))
     const parts = [head, ranked, strip, weather]
     expect(parts.map((part) => Number(part.match(/\brow-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4])

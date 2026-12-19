@@ -2731,8 +2731,13 @@ export const BAR_GROUP = `inline-flex ${RADIUS.control} ${RECESSED_EDGE}`
 const BAR_PRESS =
   'relative first:rounded-l-[3px] last:rounded-r-[3px] ' +
   "touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-1.5 touch:before:content-['']"
-/** One half of the results bar's mode switch: a segment's, at the bar's finger width, with its press. */
-export const BAR_ITEM = `${segmentHalf('flex-1', TAP.bar)} px-1 ${BAR_PRESS}`
+/**
+ * One half of the results bar's mode switch: a segment's, at the bar's finger
+ * width, with its press. As wide as its word, because on a touch screen wide
+ * enough for words, where the finger width replaces the content's own least,
+ * `Summary` ran past an equal quarter.
+ */
+export const BAR_ITEM = `${segmentHalf('flex-auto', TAP.bar)} px-1 ${BAR_PRESS}`
 
 /**
  * The results bar's buttons, Columns, Models, Removed and Download CSV, as one
@@ -3461,11 +3466,11 @@ export const SUMMARY = {
    * leave, so the cards fill the results at any height (record 0480). A
    * phone's one card has the same four rows of its own.
    */
-  picks: 'grid min-w-0 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3rem,1fr)_auto]',
+  picks: 'grid min-w-0 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3.75rem,1fr)_auto]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
-    'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(5rem,1fr)_auto] ' +
+    'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(6rem,1fr)_auto] ' +
     'border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
     '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
     '@4xl:row-span-full @4xl:grid-rows-subgrid',
