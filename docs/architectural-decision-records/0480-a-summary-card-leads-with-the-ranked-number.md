@@ -37,7 +37,7 @@ A report of one hour asked each host once, for twelve hours.
 
 ## Consequences
 
-Table and Chart open over 157px more of the map than before. A new visitor has no results panel until a report lands, so the first screen does not change.
+Table and Chart open over 157px more of the map than before. The tutorial's Results card through Pinned hours stand in the same 448px, where record 0267 gave them 440. A new visitor has no results panel until a report lands, so the first screen does not change.
 
 A ranked metric covers every hour of the window, and its number stands over the best window's name all the same.
 

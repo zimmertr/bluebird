@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { TransitionEvent } from 'react'
-import { ALONE_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, TALL_RESULTS_PX, useResultsLayout } from './useResultsLayout'
+import { ALONE_HEIGHT_PX, type ResultsLayoutInputs, ROOM_HOLD_MS, useResultsLayout } from './useResultsLayout'
 import { readViewPrefs } from '../utils/viewPrefs'
 import {
   RESULTS_BAR_PX,
@@ -10,7 +10,6 @@ import {
   fullScreenMapFloorPx,
 } from '../utils/results/resultsSheet'
 import { SHEET_SNAP_PX } from '../utils/sheetDrag'
-import { CHART_LEGEND_MAX_PX } from '../styles'
 
 // jsdom has no media queries, so the one the Split widening asks is answered
 // here: a desktop width unless a test says otherwise.
@@ -569,14 +568,14 @@ describe('useResultsLayout', () => {
   })
 
   // The tutorial's Results card through Pinned hours hold a desk's results at
-  // one room, at least `TALL_RESULTS_PX` (#850), up to the floor a reader's
+  // one room, at least `ALONE_HEIGHT_PX` (#850), up to the floor a reader's
   // own drag keeps the map at, and give the reader's heights back after.
   describe("a desk's results under the tutorial's results cards", () => {
     // The map a reader's drag leaves, `resolvePanelHeights`' default.
     const DRAG_MAP_PX = 280
     it.each([
       ['a short desk', 700, 700 - DRAG_MAP_PX],
-      ['a tall desk', 1200, TALL_RESULTS_PX],
+      ['a tall desk', 1200, ALONE_HEIGHT_PX],
     ])('stands taller on %s, and goes back after', (_, height, tall) => {
       setViewport(height)
       const desk = { ...DESKTOP, modeChosen: 'chart' as const, response: {} }
@@ -586,7 +585,8 @@ describe('useResultsLayout', () => {
       const rest = result.current.chartPanelPx
       rerender({ ...desk, tallResults: true })
       expect(result.current.chartPanelPx).toBe(tall)
-      expect(result.current.chartPanelPx).toBeGreaterThan(rest)
+      // A tall desk's views open at that room already.
+      expect(result.current.chartPanelPx).toBeGreaterThanOrEqual(rest)
       rerender({ ...desk, tallResults: false })
       expect(result.current.chartPanelPx).toBe(rest)
     })
@@ -603,7 +603,7 @@ describe('useResultsLayout', () => {
       act(() => result.current.chartGrip.onDrag(400))
       act(() => result.current.chartGrip.onDragEnd())
       const room = result.current.chartPanelPx
-      expect(room).toBeGreaterThan(TALL_RESULTS_PX)
+      expect(room).toBeGreaterThan(ALONE_HEIGHT_PX)
       rerender({ ...desk, tallResults: true })
       expect(result.current.chartPanelPx).toBe(room)
     })
@@ -622,7 +622,7 @@ describe('useResultsLayout', () => {
     // The maintainer, 2026-11-04: "I want tutorial steps 7 and 8 to have the
     // same results area vertical size as 9, 10, and 11." The room is worked
     // out once, from the reader's Split at 1280x720 (168, the divider and
-    // 120, so 296), and stands at 440: the table alone on Results, the chart
+    // 120, so 296), and stands at the window's most, 440: the table alone on Results, the chart
     // and its legend after, and the reader's own room back at the end.
     it('stands the table, then the chart and its legend, in one room, and gives the reader theirs back', () => {
       setViewport(720)
@@ -638,12 +638,12 @@ describe('useResultsLayout', () => {
       })
       rerender({ ...desk, restView: 'table', tallResults: true })
       expect(result.current.resultsMode).toBe('table')
-      expect(result.current.tablePanelPx).toBe(TALL_RESULTS_PX)
+      expect(result.current.tablePanelPx).toBe(440)
       rerender({ ...desk, restView: 'chart', tallResults: true })
       expect(result.current.resultsMode).toBe('chart')
-      expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
+      expect(result.current.chartPanelPx + 40).toBe(440)
       rerender({ ...desk, restView: null, tallResults: true })
-      expect(result.current.chartPanelPx + 40).toBe(TALL_RESULTS_PX)
+      expect(result.current.chartPanelPx + 40).toBe(440)
       // Chart's own height, its legend counted (record 0465): on this window
       // the room Split's pair and divider have over the map's resting floor.
       rerender({ ...desk, restView: null, tallResults: false })
@@ -1123,7 +1123,7 @@ describe('useResultsLayout', () => {
 
     // One height for the two, so a press between them moves nothing, and the
     // chart is never drawn shorter than Split draws it, whatever its legend.
-    it.each([[0], [39], [CHART_LEGEND_MAX_PX]])('opens Table and Chart at one height with a legend of %ipx', (legendPx) => {
+    it.each([[0], [39], [71]])('opens Table and Chart at one height with a legend of %ipx', (legendPx) => {
       const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
         initialProps: desk,
       })

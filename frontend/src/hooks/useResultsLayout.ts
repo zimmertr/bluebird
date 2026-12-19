@@ -43,17 +43,6 @@ const DEFAULT_TABLE_HEIGHT = DEFAULT_PANEL_HEIGHT
  * a reader has sized one. The chart's counts its legend.
  */
 export const ALONE_HEIGHT_PX = DEFAULT_CHART_HEIGHT + DOCKED_GRIP_PX + DEFAULT_TABLE_HEIGHT
-// The least room a desk's results stand in from the tutorial's Results card
-// through Pinned hours (#850): two resting panels' height. The chart takes
-// it less its legend, so four panels in 1 over 3 stand well over their 72px
-// floors and two pinned cards, one over the other, stand apart inside the
-// panels' area. A reader who never analyzed would reach the Chart card from
-// a 220px table, a 149px chart under the legend's two 71px rows of chips (the
-// demonstration's twenty), and less its picker row of about 30px, 1 over 3
-// there has two rows of about 55px against their 72px floors and draws none.
-// At 1280x720 the room is 440px and the chart 369px (720 less the legend
-// less the drag's 280px map), the most that window gives.
-export const TALL_RESULTS_PX = 2 * DEFAULT_PANEL_HEIGHT
 // How long a press may hold a desk's results to a height (#850) without the
 // end of their slide letting go (`onSlid`), which never comes for a slide
 // another press cut short. Three times the slide, which starts a frame or more
@@ -143,7 +132,7 @@ export interface ResultsLayoutInputs {
   fullOverride?: boolean
   /**
    * Hold a desk's results at one room for as long as this is true (#850):
-   * the room the panes stood in when it began, `TALL_RESULTS_PX` at least,
+   * the room the panes stood in when it began, `ALONE_HEIGHT_PX` at least,
    * and no taller than a reader's own drag could make it. The table alone
    * takes it, or the chart and its legend, so the results' top edge stays put
    * from the tutorial's Results card through Pinned hours (the maintainer,
@@ -353,7 +342,7 @@ export function useResultsLayout({
     const shown = shownRef.current
     const room = shown && !shown.collapsed ? deskRoomPx(shown.mode, shown, DOCKED_GRIP_PX) : 0
     slidRef.current = false
-    setTallRoomPx(Math.max(room, TALL_RESULTS_PX))
+    setTallRoomPx(Math.max(room, ALONE_HEIGHT_PX))
   }, [tallResults, isDesktop])
   // The results' own height as rendered, which on a phone is how much map the
   // sheet covers. Observed rather than derived because everything anchored to

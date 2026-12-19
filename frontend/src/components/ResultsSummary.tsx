@@ -111,6 +111,7 @@ function ResultsSummary({
     if (!root) return
     const read = () => setWidth(root.clientWidth)
     read()
+    if (typeof ResizeObserver === 'undefined') return
     const watch = new ResizeObserver(read)
     watch.observe(root)
     return () => watch.disconnect()

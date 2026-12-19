@@ -37,7 +37,6 @@ import {
   CHOICE_ROW_PANEL,
   DAY,
   CHART_LEGEND,
-  CHART_LEGEND_MAX_PX,
   CHART_METRIC_W,
   CONTROL_W,
   FIELD,
@@ -3018,7 +3017,7 @@ describe('the phone chrome\'s hit areas', () => {
   // no control: it takes the results table's row tint under the pointer so a
   // row reads straight across (TJ 2026-10-30, record 0257).
   it('lights no edge or fill under the pointer in map.css, and lights every map glyph in the accent', () => {
-    const SOLID = ['.map-terrain[aria-pressed="true"]:hover', ':is(.maplibregl-popup, [data-card-sections]) tr:hover > :not([data-tint])']
+    const SOLID = ['.map-terrain[aria-pressed="true"]:hover', '.maplibregl-popup tr:hover > :not([data-tint])']
     const rules = [...mapCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [
       selector.slice(selector.lastIndexOf('*/') + 1).replace(/^\/?\s*/, '').trim(),
       body,
@@ -4662,7 +4661,7 @@ describe('the popup card', () => {
         theme === 'dark' ? [5.56, 4.71, 5.05] : [8.34, 7.05, 8.05],
       )
     }
-    expect(mapCss).toMatch(/:is\(\.maplibregl-popup, \[data-card-sections\]\) tr:hover > :not\(\[data-tint\]\) \{\s*background: color-mix\(in srgb, var\(--ui-raised\) 30%, transparent\);/)
+    expect(mapCss).toMatch(/\.maplibregl-popup tr:hover > :not\(\[data-tint\]\) \{\s*background: color-mix\(in srgb, var\(--ui-raised\) 30%, transparent\);/)
     // The grey falls under AA on the ranked cell in dark, which is why a
     // ranked number with no scale colour keeps the ink (`MapCardGrid`).
     expect(both(LABEL_COLOR, GRID_RANKED_COLOR)).toEqual([3.94, 6.66])
@@ -4782,8 +4781,8 @@ describe('the popup card', () => {
     const band = paint(GRID_BAND_COLOR, 'light')
     const inks = Object.values(METRIC_SCALE).flatMap((scale) => scale.colors.map((tint, i) => contrast(scale.ink[i], mixOver(tint, band, 0.2))))
     expect(round2(Math.min(...inks))).toBe(4.61)
-    expect(mapCss).toMatch(/:is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-tint\] \{\s*--popup-tint: var\(--tint-dark\);/)
-    expect(mapCss).toMatch(/:root\[data-theme="light"\] :is\(\.maplibregl-popup, \[data-card-sections\]\) \[data-tint\] \{\s*--popup-tint: var\(--tint-light\);/)
+    expect(mapCss).toMatch(/\.maplibregl-popup \[data-tint\] \{\s*--popup-tint: var\(--tint-dark\);/)
+    expect(mapCss).toMatch(/:root\[data-theme="light"\] \.maplibregl-popup \[data-tint\] \{\s*--popup-tint: var\(--tint-light\);/)
   })
 
   // The quiet lines, the header's edge and the grid's hairline, and the
@@ -5416,7 +5415,7 @@ describe('the panel frame', () => {
     const padPx = Number(strip.find((t) => /^py-/.test(t))!.slice(3)) * 4
     expect(strip).toContain('border-t')
     const tallestPx = maxPx + 2 * padPx + 1
-    expect(tallestPx).toBe(CHART_LEGEND_MAX_PX)
+    expect(tallestPx).toBe(71)
     expect(tallestPx).toBeLessThanOrEqual(PANEL_FLOOR_PX)
   })
 

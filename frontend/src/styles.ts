@@ -3521,13 +3521,6 @@ export const CHART_LEGEND = {
 } as const
 
 /**
- * The tallest that strip stands, in pixels, for script: a desk's Table and
- * Chart alone open at a panel's height plus this (record 0465).
- * `styles.test.ts` adds it up from the classes above.
- */
-export const CHART_LEGEND_MAX_PX = 71
-
-/**
  * What holds one size while a desk's layout moves (#714; record 0202,
  * `useLayoutMotion`), so a frame of the move shifts boxes rather than
  * resizing a map canvas or laying out a table of a thousand rows.
