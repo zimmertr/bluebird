@@ -15,7 +15,8 @@ import { CHART_LEGEND_MAX_PX } from '../styles'
 // jsdom has no media queries, so the one the Split widening asks is answered
 // here: a desktop width unless a test says otherwise.
 function setDesktopQuery(matches: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches, media: query }))
+  // The width alone: a reader who asked for less motion is a case of its own.
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: matches && query.includes('min-width'), media: query }))
 }
 
 function setViewport(height: number) {
@@ -1277,6 +1278,18 @@ describe('useResultsLayout', () => {
       expect(sheet.style.height).toBe('')
       act(() => result.current.chooseResultsMode('summary'))
       expect(result.current.roomHoldPx).toBe(335 - ALONE_HEIGHT_PX + SUMMARY_HEIGHT_PX)
+    })
+
+    it('slides nowhere for a reader who asked for less motion', () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query }))
+      const { result } = renderHook(() => useResultsLayout({ ...desk, modeChosen: 'table' }))
+      const sheet = document.createElement('div')
+      sheet.getBoundingClientRect = () => ({ height: 335 }) as DOMRect
+      act(() => {
+        result.current.sheetRef.current = sheet
+      })
+      act(() => result.current.chooseResultsMode('both'))
+      expect([result.current.resultsMode, result.current.roomHoldPx]).toEqual(['both', null])
     })
 
     it("lets go of the height at the slide's own end", () => {

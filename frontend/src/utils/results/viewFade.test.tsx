@@ -89,6 +89,18 @@ describe('a view fading out over the next', () => {
     expect([...table.querySelectorAll('col')].map((col) => col.style.width)).toEqual(['80px', '80px'])
   })
 
+  // The table behind Summary is skipped by the browser, which any question
+  // about its layout would undo.
+  it('asks nothing of what is kept behind the view', () => {
+    results(2)
+    const behind = sheet.querySelector('.behind')!
+    behind.innerHTML = '<div class="overflow-auto">Kept</div>'
+    const asked = vi.fn(() => 0)
+    for (const box of [behind, behind.firstElementChild!]) Object.defineProperty(box, 'scrollTop', { get: asked })
+    leavingView(sheet)
+    expect(asked).not.toHaveBeenCalled()
+  })
+
   it('drops a view still fading when the next press comes, and leaves it out of the copy', () => {
     results(2)
     fadeView(sheet, leavingView(sheet)!)

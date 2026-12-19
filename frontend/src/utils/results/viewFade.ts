@@ -30,7 +30,11 @@ export function leavingView(sheet: HTMLElement | null): HTMLElement | null {
   copy.setAttribute('aria-hidden', 'true')
   copy.style.top = `${top - sheet.getBoundingClientRect().top}px`
   copy.style.height = `${foot - top}px`
-  const scrolled = [...sheet.querySelectorAll('[class*="overflow-"]')].filter((box) => box.scrollTop > 0 || box.scrollLeft > 0)
+  // Not in what is kept out of sight: asking where the table behind Summary is
+  // scrolled would have the browser lay it out, 100 ms for 154 rows.
+  const scrolled = [...sheet.querySelectorAll('[class*="overflow-"]:not([inert], [inert] *)')].filter(
+    (box) => box.scrollTop > 0 || box.scrollLeft > 0,
+  )
   const places: Place[] = []
   for (const frame of shown) copy.append(copyOf(frame, { top, foot, scrolled, places }))
   placesOf.set(copy, places)
