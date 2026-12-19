@@ -417,3 +417,30 @@ test('Chart and Table stand at one height, and Split comes back to its own', asy
   for (const f of tableToChart) expect(Math.abs(f.resultsTop - end(toTable).resultsTop)).toBeLessThan(1)
   expect(end(tableToChart).chartSize).toBe(chartSize)
 })
+
+// A view shorter than the one before it keeps the taller table until the
+// results have come down to it, where a table already short stood under empty
+// room (TJ, 2026-12-18, on Summary to Table).
+test('no switch leaves empty room between the results bar and what stands under it', async ({ page }) => {
+  await analyzedAt(page, 'Show table only')
+  for (const press of ['Show summary only', 'Show table only', 'Show split chart and table', 'Show summary only', 'Show split chart and table', 'Show table only']) {
+    const empty = await page.evaluate(
+      (label) =>
+        new Promise<number>((resolve) => {
+          const [bar, ...panes] = document.querySelector('[data-tour="results"]')!.children
+          document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
+          const t0 = performance.now()
+          let most = 0
+          const tick = () => {
+            const tops = panes.map((pane) => pane.getBoundingClientRect()).filter((r) => r.height > 0.5).map((r) => r.top)
+            most = Math.max(most, Math.min(...tops) - bar.getBoundingClientRect().bottom)
+            if (performance.now() - t0 < 900) requestAnimationFrame(tick)
+            else resolve(most)
+          }
+          requestAnimationFrame(tick)
+        }),
+      press,
+    )
+    expect(empty, press).toBeLessThan(1)
+  }
+})

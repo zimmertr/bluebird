@@ -33,13 +33,9 @@ describe('dangerSections', () => {
 
 describe('warningWords', () => {
   const titled = (kind: PointSection['kind'], title: string): PointSection => ({ ...section(kind)(), title })
-  it('names the first warning in short and counts the rest', () => {
-    const fire = titled('fire', '3.2 mi NW')
-    const closure = titled('closure-area', 'Three Queens Fire Road and Trail Closure')
-    const avalanche = titled('avalanche', 'High')
-    expect(warningWords([fire, closure, avalanche])).toEqual({ word: 'Wildfire', detail: '3.2 mi NW', more: 2 })
-    // An order's name is too long for a label.
-    expect(warningWords([closure])).toEqual({ word: 'Area closure', detail: null, more: 0 })
-    expect(warningWords([avalanche])).toEqual({ word: 'Avalanche', detail: 'High', more: 0 })
+  it('says each in the fewest words, with nothing it leaves out of sight unheard', () => {
+    expect(warningWords(titled('fire', '3.2 mi NW'))).toEqual({ word: 'Wildfire', detail: '3.2 mi NW', unseen: null })
+    expect(warningWords(titled('closure-area', 'Three Queens Fire Road and Trail Closure'))).toEqual({ word: 'Closure', detail: null, unseen: null })
+    expect(warningWords(titled('avalanche', 'High'))).toEqual({ word: 'Avalanche', detail: null, unseen: 'High' })
   })
 })

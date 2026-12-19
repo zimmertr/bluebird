@@ -76,7 +76,7 @@ interface ResultsSheetView {
     | 'chartPanelPx'
     | 'chartPaneRef'
     | 'tableGrip'
-    | 'tablePanelPx'
+    | 'tableBodyPx'
     | 'raiseChart'
   >
   /** The chart and the comparison, and the Models popover's list (`useChartCompare`). */

@@ -124,17 +124,20 @@ describe('ResultsSummary', () => {
         expect(other.querySelector('p')?.contains(label(/^Wildfire 3\.2 mi NW$/))).toBe(true)
       })
 
-      it('keeps one label for several, which opens them all and closes again', () => {
+      it('gives each of several a label, which opens that one and closes again', () => {
         render(<ResultsSummary {...props({ fireWarnings, closureWarnings })} />)
-        const button = label(/^Wildfire 3\.2 mi NW \+1$/)
-        expect(document.body.textContent).not.toContain('Order 12')
+        const button = label(/^Wildfire 3\.2 mi NW$/)
+        expect(button.nextElementSibling).toBe(label(/^Closure$/))
+        expect(document.body.textContent).not.toContain('Bear Creek')
         fireEvent.click(button)
         expect(button.getAttribute('aria-expanded')).toBe('true')
         expect(document.body.textContent).toContain('Active wildfire: 3.2 mi NW')
         expect(document.body.textContent).toContain('Bear Creek')
-        expect(document.body.textContent).toContain('Area closure: Order 12')
+        expect(document.body.textContent).not.toContain('Order 12')
         fireEvent.keyDown(document, { key: 'Escape' })
         expect(button.getAttribute('aria-expanded')).toBe('false')
+        fireEvent.click(label(/^Closure$/))
+        expect(document.body.textContent).toContain('Area closure: Order 12')
       })
 
       it("opens a phone's sheet, headed by the destination", () => {

@@ -101,7 +101,7 @@ export interface ResultsPanelsProps {
   /** The panels shown, their heights, and their grips (`useResultsLayout`). */
   layout: Pick<
     ResultsLayout,
-    'resultsMode' | 'chartGrip' | 'chartPanelPx' | 'chartPaneRef' | 'legendRef' | 'tableGrip' | 'tablePanelPx' | 'raiseChart'
+    'resultsMode' | 'chartGrip' | 'chartPanelPx' | 'chartPaneRef' | 'legendRef' | 'tableGrip' | 'tableBodyPx' | 'raiseChart'
   >
   /** The charted set and the comparison (`useChartCompare`). */
   charts: Pick<ChartCompare, 'chart' | 'chartMetrics' | 'compare' | 'rowChartColor' | 'shared'>
@@ -219,7 +219,7 @@ export default function ResultsPanels({
   onFocusPending,
   onHoverLine,
 }: ResultsPanelsProps) {
-  const { resultsMode, chartGrip, chartPanelPx, chartPaneRef, legendRef, tableGrip, tablePanelPx, raiseChart } = layout
+  const { resultsMode, chartGrip, chartPanelPx, chartPaneRef, legendRef, tableGrip, tableBodyPx, raiseChart } = layout
   const tableScrollRef = useRef<HTMLDivElement>(null)
   const summaryScrollRef = useRef<HTMLDivElement>(null)
   // Each pane's frame and body: shown by the mode and the chevron, mounted at
@@ -234,7 +234,7 @@ export default function ResultsPanels({
   const chartShown = !collapsed && panes !== 'table'
   const tableShown = !collapsed && panes !== 'chart'
   const chartPane = usePaneMotion(chartShown, chartPanelPx, panesMove)
-  const tablePane = usePaneMotion(tableShown, tablePanelPx, panesMove)
+  const tablePane = usePaneMotion(tableShown, tableBodyPx, panesMove)
   const paneMotion = panesMove ? MOTION.pane : ''
   useScrollShadows(tableScrollRef, tablePane.mounted)
   useScrollShadows(summaryScrollRef, `${tablePane.mounted} ${summaryShown}`)

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
-import { CARD_TEXT, SUMMARY } from '../styles'
+import { CARD_TEXT, SR_ONLY, SUMMARY } from '../styles'
 import type { PointSection } from '../utils/pointReadout'
 import { warningWords } from '../utils/results/pickDangers'
 import { MapCardSection, SectionMark } from './MapCard'
@@ -9,25 +9,25 @@ import Menu, { MenuButton } from './Menu'
 interface Props {
   /** The destination, which heads the sheet on a phone. */
   name: string
-  /** What it is warned of (`dangerSections`), one at least. */
-  warnings: readonly PointSection[]
+  /** One thing it is warned of (`dangerSections`). */
+  warning: PointSection
   /** A phone, whose menus are sheets (record 0136). */
   sheet: boolean
 }
 
 /**
- * A destination's warnings in the Summary (#956): one label on the end of its
- * sentence, which names the first and counts the rest, and opens them all as
- * its marker's card says them. One label however many there are, and none
- * where there are none, so a warning costs a card a line at most (the
- * maintainer, 2026-12-18: "space is precious").
+ * One of a destination's warnings in the Summary (#956): a label on the end
+ * of its sentence, which opens the warning as its marker's card says it. Each
+ * has its own, in the fewest words, so several fit on one line and none is
+ * left to a count (the maintainer, 2026-12-18: "display everything at once
+ * and not have the information be lossy").
  */
-export default function PickWarnings({ name, warnings, sheet }: Props) {
+export default function PickWarning({ name, warning, sheet }: Props) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   // Closed to the hook on a phone, whose sheet places and dismisses itself.
   const { popoverRef, box, closing } = usePopover({ open: open && !sheet, onOpenChange: setOpen, triggerRef })
-  const { word, detail, more } = warningWords(warnings)
+  const { word, detail, unseen } = warningWords(warning)
   return (
     <>
       <MenuButton
@@ -38,12 +38,12 @@ export default function PickWarnings({ name, warnings, sheet }: Props) {
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
       >
-        <SectionMark section={warnings[0]} />
+        <SectionMark section={warning} />
         {/* The spaces are the button's name's: a flex row draws none, and
             without them a screen reader runs the parts together. */}
         <span className={CARD_TEXT.bold}>{word}</span>
         {detail !== null && <> <span>{detail}</span></>}
-        {more > 0 && <> <span>+{more}</span></>}
+        {unseen !== null && <> <span className={SR_ONLY}>{unseen}</span></>}
       </MenuButton>
       {(box || (sheet && open)) && (
         <Menu
@@ -56,11 +56,7 @@ export default function PickWarnings({ name, warnings, sheet }: Props) {
             data-card-sections=""
             className={`${CARD_TEXT.card} ${CARD_TEXT.body} ${sheet ? SUMMARY.warningsSheet : SUMMARY.warnings}`}
           >
-            {warnings.map((section) => (
-              <div key={section.kind}>
-                <MapCardSection section={{ kind: 'layer', key: section.kind, open: true, section }} />
-              </div>
-            ))}
+            <MapCardSection section={{ kind: 'layer', key: warning.kind, open: true, section: warning }} />
           </div>
         </Menu>
       )}

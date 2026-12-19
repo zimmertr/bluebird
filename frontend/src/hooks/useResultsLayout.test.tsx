@@ -1235,6 +1235,41 @@ describe('useResultsLayout', () => {
       }
     })
 
+    // The results come down over the panel's 300ms, and a table already at its
+    // own height left empty room over it meanwhile (#956).
+    it("keeps the taller table's body until the results have come down to the shorter", () => {
+      vi.useFakeTimers()
+      try {
+        const { result } = renderHook(() => useResultsLayout(desk))
+        const sheet = document.createElement('div')
+        sheet.getBoundingClientRect = () => ({ height: 492 }) as DOMRect
+        act(() => {
+          result.current.sheetRef.current = sheet
+        })
+        const settle = () => act(() => vi.advanceTimersByTime(ROOM_HOLD_MS))
+        act(() => result.current.chooseResultsMode('summary'))
+        expect(result.current.tableBodyPx).toBe(result.current.tablePanelPx)
+        settle()
+        const tall = result.current.tableBodyPx
+        for (const shorter of ['table', 'both'] as const) {
+          act(() => result.current.chooseResultsMode(shorter))
+          expect(result.current.tablePanelPx, shorter).toBeLessThan(tall)
+          expect(result.current.tableBodyPx, shorter).toBe(tall)
+          settle()
+          expect(result.current.tableBodyPx, shorter).toBe(result.current.tablePanelPx)
+          act(() => result.current.chooseResultsMode('summary'))
+          settle()
+        }
+        // Chart shows no table, so one opening after it opens at its own height.
+        act(() => result.current.chooseResultsMode('chart'))
+        settle()
+        act(() => result.current.chooseResultsMode('table'))
+        expect(result.current.tableBodyPx).toBe(result.current.tablePanelPx)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('keeps the heights through a press while the results are folded', () => {
       const { result } = renderHook(() => useResultsLayout(desk))
       act(() => result.current.toggleCollapsed())

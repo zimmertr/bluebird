@@ -34,17 +34,19 @@ export function dangerSections(key: string, checks: DangerChecks, nowMs: number)
     .sort((a, b) => MAP_TARGETS.indexOf(a.kind) - MAP_TARGETS.indexOf(b.kind))
 }
 
-/** A kind of danger in the fewest words that say it; a closure's name is too long for a label. */
-const SHORT: Partial<Record<MapTarget, string>> = { fire: 'Wildfire', 'closure-area': 'Area closure', avalanche: 'Avalanche' }
+/** A kind of danger in the fewest words that say it, so three fit a card. */
+const SHORT: Partial<Record<MapTarget, string>> = { fire: 'Wildfire', 'closure-area': 'Closure', avalanche: 'Avalanche' }
 
 /**
- * The label a card's sentence ends on: the first warning, how far or how high
- * it is, and how many more there are.
+ * What a warning's label says: the danger, and how far a fire is. The
+ * avalanche level is the number on its triangle, so its name is for a screen
+ * reader alone (`unseen`), and a closure's order is too long for a label.
  */
-export function warningWords([first, ...rest]: readonly PointSection[]): { word: string; detail: string | null; more: number } {
+export function warningWords({ kind, layer, title }: PointSection): { word: string; detail: string | null; unseen: string | null } {
+  const name = typeof title === 'string' ? title : null
   return {
-    word: SHORT[first.kind] ?? first.layer,
-    detail: first.kind !== 'closure-area' && typeof first.title === 'string' ? first.title : null,
-    more: rest.length,
+    word: SHORT[kind] ?? layer,
+    detail: kind === 'fire' ? name : null,
+    unseen: kind === 'avalanche' ? name : null,
   }
 }

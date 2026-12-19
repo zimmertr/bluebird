@@ -259,6 +259,8 @@ export function useResultsLayout({
     chart: number
     table: number
     legend: number
+    /** The table's body as it is drawn, none in Chart (`tableBodyPx`). */
+    tableBody: number
     /** The room the panes are drawn in, the tutorial's held one included. */
     room: number
     /** What the map│chart grip may not drag the chart over, which a raise is held to too (#925). */
@@ -270,12 +272,12 @@ export function useResultsLayout({
   // results from the height they stood at when it came, read off the element
   // at the press, before anything moves, and the room the panes had in it.
   const slidRef = useRef(false)
-  const slideFromRef = useRef<{ px: number; room: number } | null>(null)
+  const slideFromRef = useRef<{ px: number; room: number; tableBody: number } | null>(null)
   const slideFrom = useCallback((to: ResultsMode) => {
     const shown = shownRef.current
     if (!shown || !shown.desk || shown.collapsed || shown.view === to) return
     const px = laidOutHeight(sheetRef.current)
-    slideFromRef.current = px === null ? null : { px, room: shown.room }
+    slideFromRef.current = px === null ? null : { px, room: shown.room, tableBody: shown.tableBody }
     slidRef.current = true
   }, [])
   // An intentional press on the segment: sticks for the session and persists.
@@ -375,7 +377,7 @@ export function useResultsLayout({
   // (`roomHoldPx`), so anything that changes the room under it moves where
   // the slide ends rather than being left out of it. Null at
   // rest, when the panes decide the height, and while the chevron moves them.
-  const [slide, setSlide] = useState<{ px: number; room: number } | null>(null)
+  const [slide, setSlide] = useState<{ px: number; room: number; tableBody: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   // Whether the reader has set a panel height themselves. It only matters on a
   // phone, where the results are a sheet standing on the map (#249): until they
@@ -609,6 +611,12 @@ export function useResultsLayout({
       : { chart: chartPanelPx, table: tablePanelPx }
   // The room the panes are drawn in, the tutorial's held one included.
   const roomPx = deskRoomPx(panes, { chart: chartPanelPx, table: tablePanelPx, legend: legendPx }, DOCKED_GRIP_PX)
+  // The height the table's body is drawn at. A view that stands the table
+  // shorter than the one before it keeps the taller body until the slide is
+  // over, its foot cut off below the screen, because the shorter one held to
+  // the foot left empty room over it for as long as the results were still
+  // coming down: 157px from Summary to Table (measured 2026-12-18).
+  const tableBodyPx = panes === 'chart' ? tablePanelPx : Math.max(slide?.tableBody ?? 0, tablePanelPx)
   // What the map│chart grip may not drag the chart over: the table while it
   // is rendered, which is the one thing that differs between Split and
   // chart-only mode, and at a desk in Chart the legend under it.
@@ -647,6 +655,7 @@ export function useResultsLayout({
       chart: own.chart,
       table: own.table,
       legend: legendPx,
+      tableBody: panes === 'chart' ? 0 : tableBodyPx,
       room: roomPx,
       chartReserved: chartReservedPx,
       held: heldRoom !== null,
@@ -994,6 +1003,7 @@ export function useResultsLayout({
     sheetRef,
     barRef,
     legendRef,
+    tableBodyPx,
     roomHoldPx: slide === null ? null : slide.px + roomPx - slide.room,
     stageRef,
     chartPaneRef,

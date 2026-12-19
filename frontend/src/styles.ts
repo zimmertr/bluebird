@@ -3476,9 +3476,9 @@ export const SUMMARY = {
   stripDay: 'flex min-w-0 basis-0 gap-px',
   stripHour: 'flex min-w-0 flex-1 flex-col justify-end',
   weather: 'mt-2 pb-1 text-pretty @4xl:row-start-3',
-  /** The sections a card's warning opens, on the one menu's card, and in a phone's sheet. */
-  warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink [&>*+*]:mt-2 ${SCROLL_BARS}`,
-  warningsSheet: 'w-full px-4 text-ink [&>*+*]:mt-2',
+  /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
+  warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
+  warningsSheet: 'w-full px-4 text-ink',
   /** The forecast's grid, which scrolls sideways where the column is narrower than its numbers. */
   grid: 'overflow-x-auto',
   notes: `grid gap-1 border-t border-rule px-4 py-3 ${TEXT.caption}`,
@@ -4060,7 +4060,7 @@ export const MENU_TRIGGER = {
    */
   square: `${FRAMED_FACE} ${PRESS_24} size-5.5 touch:size-8 ${TRIGGER_STATE}`,
   /**
-   * A destination's warnings on the end of its sentence in the Summary
+   * One of a destination's warnings on the end of its sentence in the Summary
    * (#956): amber enough to find, in the line's own 20px so it makes the
    * sentence no taller, with a press area of 24px and 32 under a finger. The
    * amber is half the light card's warning band, over which the one hover's
@@ -4068,7 +4068,7 @@ export const MENU_TRIGGER = {
    */
   warning:
     `${TEXT.control} relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] touch:before:-inset-y-1.5 ` +
-    `inline-flex h-5 items-center gap-1 whitespace-nowrap ${RADIUS.control} bg-warn/15 px-1.5 align-middle ${TRIGGER_STATE}`,
+    `my-px inline-flex h-5 items-center gap-1 whitespace-nowrap ${RADIUS.control} bg-warn/15 px-1.5 align-middle ${TRIGGER_STATE}`,
 } as const
 
 /**

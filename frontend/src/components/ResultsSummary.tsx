@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { AvalancheRatings } from '../hooks/useAvalancheRatings'
 import type { ClosureProximity } from '../hooks/useClosureProximity'
@@ -17,7 +17,7 @@ import type { ColDef } from '../utils/tableColumns'
 import { dangerSections } from '../utils/results/pickDangers'
 import { stripDays, tableStrip } from '../utils/score/scoreStrip'
 import { MapCardSection } from './MapCard'
-import PickWarnings from './PickWarnings'
+import PickWarning from './PickWarning'
 import ScoreStrip from './ScoreStrip'
 import { IconClose, IconFold } from './icons'
 
@@ -258,8 +258,13 @@ function ResultsSummary({
                 {over === 'window' && <ScoreStrip wide days={tableStrip(stripDays(row, times))} />}
                 {(weather !== '' || warnings[i].length > 0) && (
                   <p className={SUMMARY.weather}>
-                    {weather}{' '}
-                    {warnings[i].length > 0 && <PickWarnings name={row.name} warnings={warnings[i]} sheet={phone} />}
+                    {weather}
+                    {warnings[i].map((warning) => (
+                      <Fragment key={warning.kind}>
+                        {' '}
+                        <PickWarning name={row.name} warning={warning} sheet={phone} />
+                      </Fragment>
+                    ))}
                   </p>
                 )}
                 {ROWS.map((kind) => {
