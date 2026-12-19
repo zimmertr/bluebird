@@ -14,12 +14,16 @@ The table and the chart show every number and leave the reader to work out what 
 ## Decision
 
 - **A fourth view, Summary, beside Table, Chart and Both.** A paragraph stands over the top five rows, side by side at a desk and stacked on a phone. Each pick has its badge, its name, its best window, its strip of hours and one sentence of weather.
+- **Under that stands the marker's own card**: the dangers, the score and where its points went, and the forecast folded. The maintainer picked it over the score's bar alone, with or without one line for a danger, from a third round of mockups. It is drawn by the marker card's builders (`pickSectionsHtml`), so the two cannot come to say a place differently. A section folds on every card at once, so the five can be read across.
+- **The dangers are the table's checks**, wildfire, area closure and avalanche danger, which run on every analysis. A marker's card asks the layers that are on instead. Which stand open is record [0473](0473-a-danger-to-life-stands-open-on-a-card.md)'s rule. A destination with a danger keeps its place: the maintainer was offered leaving some out and chose none.
+- **An arrow either side turns to the next five**, and the last set is always a full one. **An × takes a destination out of the report**, the same removal as the table's (the maintainer, 2026-12-18: "maybe an `[x]` button on the top right to dismiss one for the current analysis?").
+- **The cards stand on a recessed ground**, ruled off from the paragraph, after the maintainer asked for "some sort of visual separator between the summary sentence(s) and the info cards".
 - **It is a reading of the rows on screen.** It takes the displayed rows in ranking order and each row's own best window, fetches nothing, and follows every sort, bound and removal.
 - **It reads as a person would say it.** The sentences name dates and not bare weekdays, say "most destinations" and not "11 of 12", and say outright when the forecast looks good or poor for every destination. Good is a best stretch of 85 or more on every day for every row, and poor is a top score under 40.
 - **A problem more than half the destinations share is named with its range**, the costliest two at most, and the sentence before it leaves that problem out. A problem is a factor that takes 21 points or more on average over the best window, the first mark on the wind and precipitation curves.
 - **The maintainer approved every sentence and word.** They live in `resultsSummary.ts` alone.
 - **A report ranked by a metric says what its first row is first in**, and so does one ranked by the lowest score. The other sentences are about the highest score, and would be about the wrong row.
-- **It stands in the table's pane** and under its grip (`panesOf`), at a height of its own, as every view has (record [0465](0465-each-desk-view-has-its-own-height.md)).
+- **It stands in the table's pane** and under its grip (`panesOf`), at a height of its own, as every view has (record [0465](0465-each-desk-view-has-its-own-height.md)). At a desk it opens as tall as Both, 448px, because the cards need it.
 - **On a phone it rests at the full stop**, just under the chips, as Chart and Both do (record [0467](0467-a-phones-chart-and-both-rise-to-the-chips.md)). At the table's rest it showed the paragraph and little else: "We should probably default to fullscreen for summary like we do both, otherwise nothing is readable" (the maintainer, 2026-12-18, on the preview).
 - **The button is grey until there is a report.** One hour has a summary, though it has no line to chart.
 - **The results bar's buttons are 36px wide on a finger.**
@@ -28,6 +32,8 @@ The table and the chart show every number and leave the reader to work out what 
 ## Evidence
 
 Measured 2026-12-18 on the live app at 360px wide with touch, where the bar has 336px of content. A fourth button 44px wide put the switch at 181px beside a 181px group of buttons, and the row wrapped from 34px tall to 72. At 36px wide the two are 149px each and keep one line. Each button still presses 44px tall.
+
+The cards' heights, laid out in the mockup on 2026-12-18 against the 448px they open in: 332 to 498px at a window 1780px wide, 332 to 519 at 1440 and 416 to 571 at 1024, by the weather and whether a warning is open. Past 448 the pane scrolls.
 
 The first screen downloaded 698,192 bytes on a branch without this change and 702,438 with the view in the main bundle, over the 700,000 `lighthouserc.js` allows (CI, 2026-12-18).
 

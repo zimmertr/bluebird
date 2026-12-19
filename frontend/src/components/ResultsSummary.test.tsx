@@ -7,7 +7,7 @@ import { resultRow, series } from '../testSupport/fixtures'
 import { HOUR_MS } from '../utils/forecastWindow'
 import { geoKey } from '../utils/points'
 import { scoreRows } from '../utils/score/windowScore'
-import { MODEL_COL, displayedColumns } from '../utils/tableColumns'
+import { displayedColumns } from '../utils/tableColumns'
 import type { PointSection } from '../utils/pointReadout'
 
 // A day in daylight at the fixture's summit, the second destination windier.
@@ -22,7 +22,7 @@ const row = (name: string, wind: number, longitude: number) =>
   })
 const ROWS = scoreRows([row('Goat Mountain', 5, -121.6), row('Church Mountain', 30, -121.8)], TIMES)
 
-const COLUMNS = displayedColumns([], { pointSample: false })
+const COLUMNS = displayedColumns(false, null)
 /** How many cards draw a strip of hours, which is a picture and hidden from a screen reader. */
 const strips = (root: HTMLElement) => root.querySelectorAll('[data-results-summary] li > span[aria-hidden="true"]').length
 
