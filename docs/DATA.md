@@ -1263,7 +1263,7 @@ no end to its rating, since nothing would say when to take it down. A place in n
 center's zone reads `No coverage`, and a check that failed reads `N/A`.
 
 Bluebird Forecast's server fetches every zone in one request and keeps the copy
-for every reader, so it can be up to half an hour behind a forecast that was
+for every reader, so it can be up to five minutes behind a forecast that was
 just published. A copy is served through a failed refresh for up to 24 hours,
 like the perimeters, and a rating inside it still ends when its center said.
 
