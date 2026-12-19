@@ -151,6 +151,8 @@ A **When** toggle reading **Current** or **Dates**, and under **Dates**, once yo
 
 The Hours row sits above the grid inside the calendar, so the two decisions the window needs are together. Days in the past are ordinary here: the calendar reaches back as far as the archive the service publishes (`limits.archive_days` in `GET /api/capabilities`) against about 15 days forward, which is why the toggle says Dates rather than anything that implies the future. How wet was this ridge last July is a question it can answer.
 
+**Choosing fewer days or hours** still needs an **Analyze**, and it is nearly instant when the new window lies inside one you analyzed in the last 15 minutes on the same model. The forecasts are already in your browser, so it works from those. Going back to the longer window is the same. After 15 minutes, or for a longer window, Analyze fetches again.
+
 Narrowed hours apply to the selection as a whole, not to each day in it: 06:00 to 18:00 across five days is one continuous window from the first morning to the last evening, and hovering **Hours** says so. Daylight hours on each of several days is a separate feature and is not built yet.
 
 How bright a day is says how much of it Bluebird Forecast can tell you about:

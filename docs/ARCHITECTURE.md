@@ -40,7 +40,10 @@ that cache survives a reload: what fits in a 2 MB budget is mirrored into
 (`frontend/src/utils/forecastStore.ts`). Only the build that wrote it reads it
 back: the stored values are aggregates, so a reload into a new release discards
 them rather than showing what the old build worked out. Record:
-[0095](architectural-decision-records/0095-forecast-snapshot-carries-its-build.md) Quota is the scarcest thing the app
+[0095](architectural-decision-records/0095-forecast-snapshot-carries-its-build.md)
+A window inside one the cache holds is cut from it, so an Analyze over fewer days
+or hours asks Open-Meteo for nothing. Record:
+[0471](architectural-decision-records/0471-a-shorter-window-is-cut-from-the-forecasts-in-hand.md) Quota is the scarcest thing the app
 spends, and before this a refresh re-bought coordinates the browser had already
 paid for. Every stamp on the wire is whole seconds rather than ISO text
 (`timeformat=unixtime`), which is 11 bytes instead of 18 and a multiply instead

@@ -218,7 +218,9 @@ export interface PipelineOptions {
   // with every elevation learned so far and with `elevation_lookup` off, so
   // the pod answers with the rows as sent, in milliseconds, and the rows
   // still unknown take their answer from that lookup when it lands.
-  identity?: Pick<ElevationLookup, 'latest'>
+  // `inquiring` is which rows that lookup may still place, which are fetched
+  // rather than read from the cache so their raw column is in hand.
+  identity?: Pick<ElevationLookup, 'latest'> & Partial<Pick<ElevationLookup, 'inquiring'>>
   // The field so far, shaped as the report the screen shows. Its counts are a
   // floor: `total_queried` is what has been forecast so far.
   onPartial: (data: AnalyzeResponse, fieldSoFar: DestinationResult[]) => void
@@ -309,9 +311,10 @@ export async function runAnalysisPipeline(request: AnalyzeRequest, options: Pipe
   }
   onDiscovered(found)
 
-  const { response, universe, aqiFailed, columns, late, lateSnow } = await runClientAnalysis(request, found.candidates, window.startMs, window.endMs, {
+  const { response, universe, aqiFailed, columns, ageMs, late, lateSnow } = await runClientAnalysis(request, found.candidates, window.startMs, window.endMs, {
     signal,
     resolving,
+    inquiring: options.identity?.inquiring,
     // The one clock the window and the reuse check above read, so the
     // fetches' horizon clamps cannot disagree with them.
     nowMs: now(),
@@ -343,7 +346,7 @@ export async function runAnalysisPipeline(request: AnalyzeRequest, options: Pipe
       truncated: response.truncated || found.truncated,
     },
     field: universe,
-    held: holdForecasts(reuse, universe, response.times ?? [], asked, now(), aqiFailed, columns),
+    held: holdForecasts(reuse, universe, response.times ?? [], asked, now() - ageMs, aqiFailed, columns),
     // Only while an answer is still coming: a run that waited for the lookup
     // holds the columns of the rows it could not place for a later run, and
     // those rows have nothing left to wait for.

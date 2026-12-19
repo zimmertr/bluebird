@@ -280,8 +280,9 @@ export const HOURLY_VARIABLES = [
 // ask for, spelled the way Open-Meteo writes it back. Measured 2026-10-01 on
 // all eight models and on the archive: "inch", "°F" and "mp/h" (not "mph").
 // The freezing level is not here because its unit legitimately varies and
-// `freezeToFeet` converts it.
-const DECLARED_UNITS: Readonly<Record<string, string>> = {
+// `freezeToFeet` converts it. Exported for `forecastNarrow.ts`, which reads a
+// held series back as a payload in these units.
+export const DECLARED_UNITS: Readonly<Record<string, string>> = {
   precipitation: 'inch',
   [SNOWFALL]: 'inch',
   temperature_2m: '°F',
