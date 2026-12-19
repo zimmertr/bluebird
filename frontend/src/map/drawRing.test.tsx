@@ -173,7 +173,7 @@ describe('mountDrawRing', () => {
   it('removes a vertex from the popup a click on it opens', () => {
     const { ring, deps, clickHandle } = setup([...TRI, [0, 5]])
     clickHandle('draw-vertices', 3)
-    expect(popups[0].text).toBe('Remove point')
+    expect(popups[0].text).toBe('✕ Remove point')
     vi.runAllTimers()
     popups[0].content.querySelector('button')!.click()
     expect(ring.current).toEqual(TRI)

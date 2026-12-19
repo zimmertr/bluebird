@@ -109,6 +109,9 @@ function setup(
 // microtask later (`afterReact`).
 const drawn = () => Promise.resolve()
 
+// The table's columns, which give a ranked card its forecast and so a body.
+const COLS = displayedColumns(false, 'aqi_avg')
+
 // The map's zoom when a card is drawn, which its CalTopo link carries (#712).
 const MAP_ZOOM = 13
 
@@ -417,7 +420,7 @@ describe('mountResultsLayer', () => {
   it('caps a card the free map cannot hold, and scrolls its body under the title', () => {
     const { layer, controller } = setup()
     // The visible map is 330 tall: a 360 card cannot stand whole in it.
-    controller.update({ ...controller.inputs, cameraPadBottomPx: MAP_H - 330 })
+    controller.update({ ...controller.inputs, popupColumns: COLS, cameraPadBottomPx: MAP_H - 330 })
     layer.openPopup(RAINIER, { markerAt: { x: 640, y: 100 } })
     const shown = popups.filter((p) => !p.removed)
     expect(shown).toHaveLength(1)
@@ -430,7 +433,8 @@ describe('mountResultsLayer', () => {
   })
 
   it('leaves a card that fits alone', () => {
-    const { layer } = setup()
+    const { layer, controller } = setup()
+    controller.update({ ...controller.inputs, popupColumns: COLS })
     layer.openPopup(RAINIER)
     expect(popups[0].body.classList.contains('popup-scroll')).toBe(false)
     expect(popups[0].body.style.maxHeight).toBe('')
@@ -568,7 +572,6 @@ describe('the ground on a card', () => {
 })
 
 describe('refreshPopups', () => {
-  const COLS = displayedColumns(false, 'aqi_avg')
   const cardFor = (live: MapInputs, row: typeof ADAMS, rank: number | string, sortBy = live.sortBy) =>
     resultCard({
       rank,
@@ -675,7 +678,7 @@ describe('refreshPopups', () => {
 
   it('keeps a capped card capped, and where the reader had scrolled it', async () => {
     const { layer, controller } = setup()
-    controller.update({ ...controller.inputs, cameraPadBottomPx: MAP_H - 330 })
+    controller.update({ ...controller.inputs, popupColumns: COLS, cameraPadBottomPx: MAP_H - 330 })
     layer.openPopup(RAINIER, { markerAt: { x: 640, y: 100 } })
     const card = popups.find((p) => !p.removed)!
     const capped = card.body.style.maxHeight

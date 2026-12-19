@@ -276,7 +276,7 @@ describe('mountWildfires point target', () => {
     const reading = await target.read(INSIDE, signal())
     expect(reading).toEqual({ section: wildfireSectionAt(HELD, INSIDE) })
     expect(reading?.section).toMatchObject({ kind: 'fire', layer: WILDFIRE_SECTION_LABEL, warning: true })
-    expect(reading?.section.rows[0]).toContain('Alpha')
+    expect(reading?.section.rows[0]).toEqual({ label: 'Name', value: 'Alpha' })
     expect(await target.read(FAR, signal())).toBeNull()
   })
 

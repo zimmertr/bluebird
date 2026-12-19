@@ -117,11 +117,9 @@ describe('MapCardGrid', () => {
       return [one(numbers).style.padding, one('th[scope="col"]').style.padding, one('th[scope="row"]').style.padding]
     }
     expect(pads(false)).toEqual([`1px ${GRID_INSET_PX}px`, `1px ${GRID_INSET_PX}px`, `1px ${GRID_LABEL_GAP_PX}px 1px 0px`])
-    expect(pads(true)).toEqual([
-      `1px ${GRID_COMPACT_INSET_PX}px`,
-      `1px ${GRID_COMPACT_INSET_PX}px`,
-      `1px ${GRID_COMPACT_LABEL_GAP_PX}px 1px 0px`,
-    ])
+    // The page writes an inset that matches the 1px over it as one number.
+    expect(GRID_COMPACT_INSET_PX).toBe(1)
+    expect(pads(true)).toEqual(['1px', '1px', `1px ${GRID_COMPACT_LABEL_GAP_PX}px 1px 0px`])
   })
 
   it('heads nothing where every family is one number', () => {

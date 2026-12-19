@@ -40,11 +40,30 @@ export function clearPopups(): void {
 const measured = (side: 'width' | 'height') =>
   function (this: HTMLElement): number {
     if (this.classList.contains('maplibregl-popup')) return look[side](this)
+    // The library's box fills the popup's width.
+    const popup = side === 'width' && this.classList.contains('maplibregl-popup-content') ? this.parentElement : null
+    if (popup) return look.width(popup)
     if (side === 'height' && this.hasAttribute(POPUP_BODY_ATTR)) return look.body(this)
     return 0
   }
 Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: measured('width') })
 Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: measured('height') })
+
+/**
+ * What an element holds, its attributes and its styles in one order. React
+ * writes a changed card's after the ones that stayed, so a card drawn twice
+ * and one drawn once say the same thing in a different order.
+ */
+function inOneOrder(el: Element): string {
+  const copy = el.cloneNode(true) as Element
+  for (const node of copy.querySelectorAll('*')) {
+    const attributes = [...node.attributes].map(({ name, value }) => [name, value] as const).sort(([a], [b]) => (a < b ? -1 : 1))
+    for (const [name] of attributes) node.removeAttribute(name)
+    for (const [name, value] of attributes)
+      node.setAttribute(name, name === 'style' ? value.split(';').map((s) => s.trim()).filter(Boolean).sort().join('; ') : value)
+  }
+  return copy.innerHTML
+}
 
 export class DomPopup {
   readonly element = document.createElement('div')
@@ -102,7 +121,8 @@ export class DomPopup {
 
   /** What React drew, as the page holds it. */
   get html(): string {
-    return this.content.firstElementChild?.innerHTML ?? ''
+    const drawn = this.content.firstElementChild
+    return drawn ? inOneOrder(drawn) : ''
   }
   /** What the card reads, folded sections included. */
   get text(): string {
@@ -160,7 +180,7 @@ export function cardHandlers() {
 /** The page a card saying this draws, to hold a card on the map against. */
 export function drawnCard(model: CardModel): string {
   const { container, unmount } = render(createElement(MapCard, { model, handlers: cardHandlers() }))
-  const html = container.innerHTML
+  const html = inOneOrder(container)
   unmount()
   return html
 }

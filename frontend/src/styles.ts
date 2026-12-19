@@ -696,6 +696,10 @@ export const CARD_TEXT = {
   /** A square of a layer's colour before the number it keys, edged as a legend's swatch is. */
   swatch:
     'mr-1 inline-block size-[0.8em] rounded-[2px] align-[-0.05em] shadow-[inset_0_0_0_1px_var(--popup-swatch-edge)]',
+  /** The small bars and squares a card draws, rounded by a pixel or two, under any step of `RADIUS`: an hour of the strip, a loss's square or a value on its way, and the score's whole bar. */
+  hour: 'rounded-[1px]',
+  mark: 'rounded-[2px]',
+  bar: 'rounded-[4px]',
   /** The ⚠️'s slot: one and a half of its ems and centred, so the layer's word stands at one place on every warning. */
   warningMark: 'w-[1.5em] flex-none text-center leading-none',
 } as const
@@ -3720,6 +3724,9 @@ export const COORD_BOX = {
  *
  * - `frame`: the field's fill, edge and radius.
  * - `chips`: the wrapping row; 6px between chips, the gap the frame's inset is.
+ * - `blank`: the row at a desk, where a press around the chips goes to the
+ *   search (record 0475): grown over the frame's 6px inset, so the box has no
+ *   dead edge, with the text pointer everywhere but on a chip.
  * - `glyph`: a chip's kind, before its label, in the chip's ink.
  */
 export const DESTINATION_FIELD = {
@@ -3742,6 +3749,7 @@ export const DESTINATION_FIELD = {
    */
   empty: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} flex min-h-[38px] w-full cursor-text items-center px-3.5 py-1.5 text-left text-xs text-ink-soft ${FOCUS_RING}`,
   chips: 'flex flex-wrap gap-1.5',
+  blank: '-m-1.5 p-1.5 cursor-text *:cursor-default',
   glyph: 'mr-1.5 inline-block flex-shrink-0 align-[-1px]',
   /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
   text: 'min-w-0 truncate py-1 pl-2',

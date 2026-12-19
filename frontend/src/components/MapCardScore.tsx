@@ -92,7 +92,7 @@ function HourStrip({ days }: Pick<Props, 'days'>) {
           {hours.map(({ score, best }, hour) => (
             <span key={hour} className="flex h-full min-w-px flex-[1_1_0] flex-col justify-end">
               <span
-                className="rounded-[1px]"
+                className={CARD_TEXT.hour}
                 style={{ height: `max(2px, ${clamp(score, 0, 100)}%)`, background: colorOnScale(score, SCORE_SCALE) }}
               />
               <span className="mt-0.5 h-0.5" style={{ background: best ? INK_COLOR : 'transparent' }} />
@@ -163,7 +163,7 @@ function Breakdown({ score, losses }: Pick<Props, 'score' | 'losses'>) {
     <div className="relative">
       <div
         aria-hidden="true"
-        className="flex gap-px overflow-hidden rounded-[4px]"
+        className={`flex gap-px overflow-hidden ${CARD_TEXT.bar}`}
         style={{ height: BAR_PX, background: SECTION_BAND_COLOR }}
       >
         {score > 0 && (
@@ -194,7 +194,7 @@ function Breakdown({ score, losses }: Pick<Props, 'score' | 'losses'>) {
               <span
                 key={`${label} swatch`}
                 aria-hidden="true"
-                className="rounded-[2px]"
+                className={CARD_TEXT.mark}
                 style={{ width: SWATCH_PX, height: SWATCH_PX, background: color }}
               />,
               <span key={`${label} name`} className="truncate" style={{ color: INK_COLOR }}>

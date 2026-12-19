@@ -576,6 +576,8 @@ describe('sections', () => {
     await settle()
     board.refreshPoint('radar')
     board.refreshPoint('radar')
+    await drawn()
+    expect(answers).toHaveLength(2)
     answers[1]({ section: section('radar', 'Rain radar', 'Newer') })
     answers[0]({ section: section('radar', 'Rain radar', 'Older') })
     await settle()
@@ -911,8 +913,12 @@ describe('sections', () => {
   // card's 40 of header, 392, so no drag runs it past the map's foot (TJ,
   // 2026-11-04). The card stands centred on its point, so its width takes
   // twice the pointer's travel.
+  // Each drag starts a second after the last, since two presses in a moment
+  // are a double press, which puts the card back at its opening size.
+  let pressedAt = 0
   const drag = (handle: HTMLElement, dx: number, dy: number) => {
-    pointer(handle, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 100 })
+    pressedAt += 1000
+    pointer(handle, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 100, timeStamp: pressedAt })
     pointer(handle, 'pointermove', { pointerId: 1, clientX: 100 + dx, clientY: 100 + dy })
     pointer(handle, 'pointerup', { pointerId: 1 })
   }

@@ -107,8 +107,9 @@ export interface DestinationsSectionProps {
   // clickable places: the map is a way in that has no control here, so the
   // cue shows where it is (PR 1048, where the whole section set it off).
   onPointAtMapPois: (on: boolean) => void
-  // A press on the empty box of what is added: the keyboard goes to the
-  // map's search bar, where a name is typed (record 0451).
+  // A press on the empty box of what is added, and at a desk on the space
+  // around its chips: the keyboard goes to the map's search bar, where a name
+  // is typed (records 0451 and 0475).
   onFocusSearch: () => void
   // A set: the areas can look for several kinds at once, and none checked
   // means they discover nothing.
@@ -540,7 +541,22 @@ export default function DestinationsSection({
     ) : (
       <>
         <div className={DESTINATION_FIELD.frame}>
-          {chips.length > 0 && <div className={DESTINATION_FIELD.chips}>{chips}</div>}
+          {chips.length > 0 && (
+            // The space around the chips is still the field the empty box
+            // taught, so at a desk a press there hands the search the
+            // keyboard, and a press on a chip is the chip's own. A phone's
+            // does nothing: the search shuts the sheet as it takes the
+            // keyboard, so a finger just off a × would lose the panel
+            // (record 0475). It is a pointer's shortcut to a bar the keyboard
+            // already reaches, so it is no button.
+            <div
+              className={phone ? DESTINATION_FIELD.chips : `${DESTINATION_FIELD.chips} ${DESTINATION_FIELD.blank}`}
+              onMouseDown={phone ? undefined : (e) => e.target === e.currentTarget && e.preventDefault()}
+              onClick={phone ? undefined : (e) => e.target === e.currentTarget && onFocusSearch()}
+            >
+              {chips}
+            </div>
+          )}
           {coordinatesBlock}
         </div>
         {coordinatesCaption}

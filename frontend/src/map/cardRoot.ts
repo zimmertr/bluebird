@@ -13,13 +13,18 @@
 import type { ReactElement } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
+import { afterLeaving } from './popupMotion'
 
 export interface CardRoot {
   /** What MapLibre is handed: the same element for as long as the popup stands, whichever side it is built on. */
   element: HTMLElement
   /** Says what to draw. Nothing is on the page until `flushCards` returns. */
   render(ui: ReactElement): void
-  /** Lets the root go once its popup has closed, which an effect can be what closes. */
+  /**
+   * Lets the root go once its popup has closed and faded. Never in the moment
+   * it closes: an effect can be what closes it, and taking down fifty cards'
+   * trees there held the press that closed them up by a frame or more.
+   */
   release(): void
 }
 
@@ -29,7 +34,7 @@ export function createCardRoot(): CardRoot {
   return {
     element,
     render: (ui) => root.render(ui),
-    release: () => afterReact(() => root.unmount()),
+    release: () => afterLeaving(element, () => root.unmount()),
   }
 }
 

@@ -69,6 +69,16 @@ export function leaveOnRemove(popup: Popup) {
   }
 }
 
+/**
+ * `then` once a card that has closed has finished fading, or at once where
+ * nothing fades: for what only tidies up after the card, so that closing many
+ * holds up neither the press that closed them nor the fade.
+ */
+export function afterLeaving(card: Element, then: () => void): void {
+  if (moves(card)) setTimeout(then, MENU_MS)
+  else queueMicrotask(then)
+}
+
 /** Takes a card off at once, with no fade: a card being built again on its other side is not closing. */
 export function removeInstantly(popup: Popup): Popup {
   return (instant.get(popup) ?? popup.remove.bind(popup))()

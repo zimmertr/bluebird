@@ -44,7 +44,7 @@ export function PendingBar({ ch }: { ch: number | null }) {
     <span
       {...{ [PENDING_ATTR]: '' }}
       aria-hidden="true"
-      className="inline-block h-[0.8em] rounded-[2px] align-[-0.05em]"
+      className={`inline-block h-[0.8em] align-[-0.05em] ${CARD_TEXT.mark}`}
       style={{ width: ch === null ? '3.5em' : `${ch}ch`, background: RULE_COLOR }}
     />
   )

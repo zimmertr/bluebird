@@ -965,6 +965,14 @@ describe('the destinations field', () => {
     expect(words(CAPTION_LIFTED)).toContain(CHIP.count)
   })
 
+  // The row a press lands on covers the frame's inset and no more (record
+  // 0475), so the whole box answers and nothing in it moves.
+  it('grows the chips\' row over exactly the box\'s inset', () => {
+    const inset = words(DESTINATION_FIELD.frame).filter((word) => /^p-/.test(word))
+    expect(inset).toEqual(['p-1.5'])
+    expect(words(DESTINATION_FIELD.blank)).toEqual(expect.arrayContaining([...inset, `-m${inset[0].slice(1)}`]))
+  })
+
   // The three read as one row, and each is the ordinary secondary button:
   // its fill, type and control height (PR 1048). `Coordinates` keeps its
   // own width, 24px of inset, the 16px glyph, the 6px gap and 68.7px of
@@ -2813,9 +2821,9 @@ describe('the map rows', () => {
     const recipes = Object.values(STYLES).flatMap((v) =>
       typeof v === 'string' ? [v] : Object.values(v as Record<string, unknown>).filter((x): x is string => typeof x === 'string'),
     )
-    // The one exception is the chart card's title, which is the marker
-    // popup's title size, so the two cards share one title (#499).
-    expect(recipes.filter((r) => sizes(r).includes('text-[13px]'))).toEqual([CHART_CARD.head])
+    // The one exception is a card's title, the map card's and the chart
+    // card's alike, so the two share one size (#499).
+    expect(new Set(recipes.filter((r) => sizes(r).includes('text-[13px]')))).toEqual(new Set([CARD_TEXT.title, CHART_CARD.head]))
     expect(step(MAP_CHIP, 'px')).toBe(12)
     expect(tokens(MAP_CHIP)).not.toContain('font-semibold')
   })
@@ -5229,7 +5237,7 @@ describe('the panel frame', () => {
     expect(stepPx(DESK_CARD.body, 'py')).toBe(8)
     expect(3 * rowPx + 2 * 8 + 2 * stepPx(DESK_CARD.body, 'py')).toBe(140)
     expect(words(CARD_SECTION.name)).toEqual(['text-sm', 'font-bold', 'text-ink-strong'])
-    expect(panelSectionSource).toContain('<span className={CARD_SECTION.name}>')
+    expect(sources['./components/Card.tsx']).toContain('<span className={CARD_SECTION.name}>')
     // The band reaches over the body's 16px sides and keeps them inside it,
     // so the name and the fold stand where the controls under them do.
     expect(stepPx(DESK_CARD.body, 'px')).toBe(16)
@@ -5237,7 +5245,7 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.head)).toContain('px-4')
     // A map card's section heading wears the same row (record 0416).
     expect(words(CARD_SECTION.head)).toEqual(expect.arrayContaining(words(CARD_SECTION.row)))
-    expect(panelSectionSource).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
+    expect(sources['./components/Card.tsx']).toContain('<h2 id={headingId} className={CARD_SECTION.bleed}>')
     // The controls stand 12px under the band and 12px over the 8px to the
     // next band.
     expect(stepPx(CARD_SECTION.body, 'pt')).toBe(12)
@@ -5253,7 +5261,8 @@ describe('the panel frame', () => {
     expect(words(CARD_SECTION.more)).toContain('flex-shrink-0')
     expect(words(CARD_SECTION.measure)).toEqual(expect.arrayContaining(['invisible', 'absolute']))
     expect(words(CARD_SECTION.summary)).toEqual(expect.arrayContaining(['min-w-0', 'flex-1', 'truncate']))
-    expect(panelSectionSource).toContain('aria-expanded={fold.open}')
+    expect(panelSectionSource).toContain('open={fold.open}')
+    expect(sources['./components/Card.tsx']).toContain('aria-expanded={open}')
     // The card's body is the panel's with the 8px between bands over and under.
     expect(CONTROLS_SHEET.body).toBe(`flex min-h-0 flex-col ${DESK_CARD.body.replace(' py-2 ', ' py-4 ')}`)
     expect(controlPanelSource).toContain('`${DESK_CARD.body} ${CARD_SECTION.stack}`')

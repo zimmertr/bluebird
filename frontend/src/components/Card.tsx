@@ -50,8 +50,8 @@ function Part({ role, part }: { role?: string; part: CardPart }) {
 export default function Card({ head, body, foot, className, style, attrs, children }: CardProps) {
   return (
     <div {...attrs} className={className} style={style}>
-      {/* A card with no body is its band alone, rounded at every corner with
-          nothing under it to rule off (TJ, 2026-11-04). */}
+      {/* A card with no body is its band alone, its corners all the
+          card's, with nothing under it to rule off (TJ, 2026-11-04). */}
       {head && <Part role={body ? CARD.head : CARD.headAlone} part={head} />}
       {body && <Part part={body} />}
       {foot && <Part role={foot.role ?? CARD.foot} part={foot} />}

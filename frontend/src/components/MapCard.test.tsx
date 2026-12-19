@@ -185,7 +185,7 @@ describe("a map card's box", () => {
     const { card } = stand(RANKED, { columns: COLUMNS, sections: [FIRE, RADAR] })
     expect(card.style.minWidth).toBe(`${POPUP_MIN_WIDTH_PX}px`)
     for (const el of [card, ...card.querySelectorAll<HTMLElement>('*')]) expect(el.style.width).toBe('')
-    expect(card.className.split(' ')).toEqual(expect.arrayContaining([TYPE_DESK, CARD_TEXT.card]))
+    expect(card.className.split(' ')).toEqual(expect.arrayContaining([...TYPE_DESK.split(' '), CARD_TEXT.card]))
   })
 
   // The body ends the card, its end the grip's own height, unless a foot does.

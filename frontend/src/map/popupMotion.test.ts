@@ -1,7 +1,7 @@
 import type { Popup } from 'maplibre-gl'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MENU_MS } from '../styles'
-import { LEAVING_ATTR, enterPopup, leaveOnRemove, removeInstantly } from './popupMotion'
+import { LEAVING_ATTR, afterLeaving, enterPopup, leaveOnRemove, removeInstantly } from './popupMotion'
 
 // A card comes and goes as a menu does (record 0415): 150ms, 4px toward or
 // away from its point, and a closed card's fade is a copy left in its place,
@@ -85,5 +85,29 @@ describe('leaveOnRemove', () => {
     popup.remove()
     expect(remove).toHaveBeenCalledOnce()
     expect(el.cloneNode).not.toHaveBeenCalled()
+  })
+})
+
+describe('afterLeaving', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('waits out the fade of a card that fades', () => {
+    vi.useFakeTimers()
+    const then = vi.fn()
+    afterLeaving(fakeEl('top').el as unknown as Element, then)
+    vi.advanceTimersByTime(MENU_MS - 1)
+    expect(then).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(then).toHaveBeenCalledOnce()
+  })
+
+  it('runs in a moment where nothing fades, and never in the close itself', async () => {
+    const then = vi.fn()
+    afterLeaving({ className: '' } as unknown as Element, then)
+    expect(then).not.toHaveBeenCalled()
+    await Promise.resolve()
+    expect(then).toHaveBeenCalledOnce()
   })
 })

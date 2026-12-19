@@ -45,7 +45,7 @@ describe('Card', () => {
     const { container } = render(<Card body={{ shut: true, className: 'px-4', children: <button type="button">Go</button> }} />)
     const [body] = parts(container)
     expect(body.className).toBe('hidden')
-    expect(body.inert).toBe(true)
+    expect(body.hasAttribute('inert')).toBe(true)
     expect(body.querySelector('button')).not.toBeNull()
   })
 })
