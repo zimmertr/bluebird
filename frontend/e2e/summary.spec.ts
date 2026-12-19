@@ -85,7 +85,11 @@ for (const { name, use } of [
           cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: box.y + 120 }] })
         const swipe = async (from: number, to: number) => {
           await touch('touchStart', from)
-          for (let i = 1; i <= 8; i += 1) await touch('touchMove', from + ((to - from) * i) / 8)
+          // At a hand's pace: Chromium swallows a tap that follows an instant swipe.
+          for (let i = 1; i <= 8; i += 1) {
+            await touch('touchMove', from + ((to - from) * i) / 8)
+            await page.waitForTimeout(16)
+          }
           await touch('touchEnd')
         }
         await swipe(300, 60)

@@ -3454,16 +3454,21 @@ export const SUMMARY = {
    * A row for each of a card's four parts, the bars' taking what the others
    * leave, so the cards fill the results at any height (record 0480).
    */
-  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(4.5rem,1fr)_auto]',
+  picks: 'min-w-0 @4xl:grid @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(4.25rem,1fr)_auto]',
   /** With arrows beside them, the first and last cards are ruled off from those too. */
   picksPaged: '@4xl:border-x @4xl:border-rule',
   pick:
     'group min-w-0 border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
     '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
     '@4xl:row-span-full @4xl:grid @4xl:grid-cols-[minmax(0,1fr)] @4xl:grid-rows-subgrid',
-  /** An arrow's place, which holds at a desk while the cards scroll. */
-  previous: `absolute top-22.5 left-3 ${LAYER.base} @4xl:sticky @4xl:top-3.5 @4xl:left-auto @4xl:m-2 @4xl:self-start`,
-  next: `absolute top-22.5 right-3 ${LAYER.base} @4xl:sticky @4xl:top-3.5 @4xl:right-auto @4xl:m-2 @4xl:self-start`,
+  /**
+   * An arrow's place. Over one card it is level with the number under a header
+   * with warnings, and stays there under one without, so a thumb finds it
+   * again as the cards turn. At a desk it is level with the cards' ×, and
+   * holds while they scroll.
+   */
+  previous: `absolute top-26 left-3 ${LAYER.base} @4xl:sticky @4xl:top-[11px] @4xl:left-auto @4xl:mx-2 @4xl:mt-[11px] @4xl:self-start`,
+  next: `absolute top-26 right-3 ${LAYER.base} @4xl:sticky @4xl:top-[11px] @4xl:right-auto @4xl:mx-2 @4xl:mt-[11px] @4xl:self-start`,
   /**
    * A card's header, as wide as the card and ruled off from it: the name, and
    * its warnings under it, in the middle of it both ways. Each part's row is

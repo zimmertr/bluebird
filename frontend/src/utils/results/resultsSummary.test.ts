@@ -320,9 +320,9 @@ describe('a report some other number ranks', () => {
 })
 
 describe('the picks', () => {
-  it('are the first five rows, each with its best window', () => {
+  it('are as many rows as were asked for, each with its best window', () => {
     const rows = ['A', 'B', 'C', 'D', 'E', 'F'].map((n, i) => place(n, ONE_DAY, () => ({ wind: 11 + i })))
-    const { picks } = report(rows, ONE_DAY)
+    const { picks } = report(rows, ONE_DAY, { count: 5 })
     expect(picks.map((p) => p.name)).toEqual(['A', 'B', 'C', 'D', 'E'])
     expect(picks[0]).toEqual({
       name: 'A',

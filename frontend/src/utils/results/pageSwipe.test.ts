@@ -19,6 +19,9 @@ describe('swipeTurn', () => {
 
   it('turns nothing where the finger is on its way back, or never left', () => {
     expect(swipeTurn(path(16, 0, -80, -160, -130, -110), 390)).toBe(0)
+    expect(swipeTurn(path(16, 0, 80, 160, 130, 110), 390)).toBe(0)
+    // A finger settling a few px back as it lifts still means the turn.
+    expect(swipeTurn(path(16, 0, -80, -160, -156), 390)).toBe(1)
     expect(swipeTurn(path(16, 0), 390)).toBe(0)
     expect(swipeTurn([], 390)).toBe(0)
   })
