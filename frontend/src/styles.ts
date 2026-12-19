@@ -3685,6 +3685,9 @@ export const COORD_BOX = {
  *
  * - `frame`: the field's fill, edge and radius.
  * - `chips`: the wrapping row; 6px between chips, the gap the frame's inset is.
+ * - `blank`: the row at a desk, where a press around the chips goes to the
+ *   search (record 0475): grown over the frame's 6px inset, so the box has no
+ *   dead edge, with the text pointer everywhere but on a chip.
  * - `glyph`: a chip's kind, before its label, in the chip's ink.
  */
 export const DESTINATION_FIELD = {
@@ -3707,6 +3710,7 @@ export const DESTINATION_FIELD = {
    */
   empty: `${RECESSED_FILL} ${RECESSED_EDGE} ${RADIUS.control} flex min-h-[38px] w-full cursor-text items-center px-3.5 py-1.5 text-left text-xs text-ink-soft ${FOCUS_RING}`,
   chips: 'flex flex-wrap gap-1.5',
+  blank: '-m-1.5 p-1.5 cursor-text *:cursor-default',
   glyph: 'mr-1.5 inline-block flex-shrink-0 align-[-1px]',
   /** A chip's name that does nothing when pressed (a list): `CHIP.label` without the pointer and the ring. */
   text: 'min-w-0 truncate py-1 pl-2',

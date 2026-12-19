@@ -128,6 +128,41 @@ describe('DestinationsSection', () => {
       expect(onFocusSearch).toHaveBeenCalledOnce()
     })
 
+    // The space around the chips is the same field once it holds some, so at
+    // a desk it still hands the search the keyboard; a chip's own presses do
+    // not (TJ, 2026-12-18; record 0475).
+    it('hands the search the keyboard from the space around the chips, and not from a chip', async () => {
+      const onFocusSearch = vi.fn()
+      const remove = vi.fn()
+      const list = PRESET_LISTS[0]
+      const { user } = render(
+        <DestinationsSection {...props({ onFocusSearch, presetLists: { ids: [list.id], add: vi.fn(), remove } })} />,
+      )
+      const x = screen.getByRole('button', { name: `Remove ${list.name}` })
+      await user.click(screen.getByText(list.name))
+      await user.click(x)
+      expect(remove).toHaveBeenCalledOnce()
+      expect(onFocusSearch).not.toHaveBeenCalled()
+      const row = x.parentElement!.parentElement!
+      expect(fireEvent.mouseDown(row)).toBe(false)
+      await user.click(row)
+      expect(onFocusSearch).toHaveBeenCalledOnce()
+    })
+
+    // A phone's search shuts the sheet as it takes the keyboard, so a finger
+    // just off a × must not reach it (record 0475).
+    it('leaves the space around the chips alone on a phone', async () => {
+      const onFocusSearch = vi.fn()
+      const list = PRESET_LISTS[0]
+      const { user } = render(
+        <DestinationsSection
+          {...props({ phone: true, onFocusSearch, presetLists: { ids: [list.id], add: vi.fn(), remove: vi.fn() } })}
+        />,
+      )
+      await user.click(screen.getByRole('button', { name: `Remove ${list.name}` }).parentElement!.parentElement!)
+      expect(onFocusSearch).not.toHaveBeenCalled()
+    })
+
     // Coordinates opens its box inside Added, under what else is added, in
     // place of its empty line, and closes it on the next press (TJ,
     // 2026-12-16).
