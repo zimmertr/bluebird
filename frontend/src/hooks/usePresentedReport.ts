@@ -349,6 +349,8 @@ export function usePresentedReport({
 
   return {
     results,
+    /** What `results` was cut from, which the summary's averages are over. */
+    field: presented.ranked,
     windowTitle,
     detailSort: shownDetailSort,
     sortDetail,

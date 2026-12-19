@@ -50,6 +50,7 @@ function report(rows: DestinationResult[], times: number[], over: Partial<Summar
   const ranked = scoreRows(rows, times).sort(byScore)
   const summary = summarize({
     rows: ranked,
+    field: ranked,
     times,
     sortBy: 'precip_total_in',
     sortDesc: true,
@@ -306,12 +307,40 @@ describe('what the scores leave out', () => {
 
 describe('a report some other number ranks', () => {
   it('says what the first row is first in', () => {
-    const rows = [place('A', ONE_DAY), place('B', ONE_DAY)]
+    const rows = [place('A', ONE_DAY), { ...place('B', ONE_DAY), latitude: 48.9 }]
     const ranked = (over: Partial<SummaryInputs>) => report(rows, ONE_DAY, { byScore: false, ...over })
-    expect(ranked({ sortDesc: false }).lead).toBe('A has the lowest total precipitation at 0.000 in.')
-    expect(ranked({ sortBy: 'wind_avg_mph' }).lead).toBe('A has the highest average wind at 0.0 mph.')
+    expect(ranked({ sortDesc: false }).lead).toBe('A and B have the lowest total precipitation at 0.000 in.')
+    expect(ranked({ sortBy: 'wind_avg_mph' }).lead).toBe('A and B have the highest average wind at 0.0 mph.')
     expect(ranked({ sortDesc: false }).picks[0]).toMatchObject({ value: '0.000 in', when: 'Fri, Jul 9, 5 AM to 1 PM' })
-    expect(ranked({ byScore: true, sortDesc: false }).lead).toBe('A has the lowest Bluebird score at 100.')
+    expect(ranked({ byScore: true, sortDesc: false }).lead).toBe('A and B have the lowest Bluebird score at 100.')
+  })
+
+  const colder = (temps: (number | null)[], over: Partial<SummaryInputs> = {}) => {
+    const rows = temps.map((t, i) => resultRow({ name: 'ABCDEFG'[i], latitude: 47 + i, temp_avg_f: t as number }))
+    return report([], ONE_DAY, { rows, field: rows, sortBy: 'temp_avg_f', sortDesc: false, byScore: false, ...over })
+  }
+
+  it('gives the average and the other end, over the rows with a number', () => {
+    expect(colder([-2.1, 5, 12.4, null]).lead).toBe(
+      'A has the lowest average temperature at -2.1 °F. The average across the destinations is 5.1 °F. C has the highest at 12.4 °F.',
+    )
+    expect(colder([-2.1, 5]).lead).toBe('A has the lowest average temperature at -2.1 °F. B has the highest at 5.0 °F.')
+    expect(colder([1, 5, 9, 9, 9]).lead).toMatch(/C and 2 others have the highest at 9\.0 °F\.$/)
+    expect(colder([4, 4, 4]).lead).toBe('A and 2 others have the lowest average temperature at 4.0 °F.')
+  })
+
+  it('is about the whole field where the rows are cut, linking only what is shown', () => {
+    const field = [1, 2, 9].map((t, i) => resultRow({ name: 'ABC'[i], latitude: 47 + i, temp_avg_f: t }))
+    const { lead, raw } = colder([], { rows: field.slice(0, 2), field })
+    expect(lead).toBe('A has the lowest average temperature at 1.0 °F. The average across the destinations is 4.0 °F. C has the highest at 9.0 °F.')
+    expect(raw.lead.filter((p) => typeof p !== 'string')).toHaveLength(1)
+  })
+
+  it('averages no value printed as a bound, and whole numbers to a whole number', () => {
+    const decks = (...ft: number[]) => ft.map((v, i) => resultRow({ name: 'ABC'[i], latitude: 47 + i, cloud_deck_avg_ft: v }))
+    const lead = (rows: DestinationResult[]) => colder([], { rows, field: rows, sortBy: 'cloud_deck_avg_ft', sortDesc: false }).lead
+    expect(lead(decks(2000, 3000, 4001))).toContain('The average across the destinations is 3,000 ft.')
+    expect(lead(decks(2000, 3000, CLOUD_DECK_CEILING_FT))).not.toContain('across')
   })
 
   it('says nothing over a metric the first row has no number for', () => {
@@ -358,6 +387,6 @@ describe('the picks', () => {
 
 it('has nothing to say over no rows', () => {
   expect(
-    summarize({ rows: [], times: [], sortBy: 'aqi_avg', sortDesc: true, byScore: true, over: 'window', nowMs: 0 }),
+    summarize({ rows: [], field: [], times: [], sortBy: 'aqi_avg', sortDesc: true, byScore: true, over: 'window', nowMs: 0 }),
   ).toBeNull()
 })

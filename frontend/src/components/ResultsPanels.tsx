@@ -127,7 +127,7 @@ export interface ResultsPanelsProps {
     | 'handleColumnMove'
   >
   /** The rows in ranking order, the header sort and the empty reason (`usePresentedReport`). */
-  report: Pick<PresentedReport, 'results' | 'detailSort' | 'sortDetail' | 'emptyReason'>
+  report: Pick<PresentedReport, 'results' | 'field' | 'detailSort' | 'sortDetail' | 'emptyReason'>
   /** Named destinations no analysis has covered, drawn above the ranked rows. */
   pending: PendingDestination[]
   /** Removes a row, from the table or from a chart chip (`useRemovals`). */
@@ -257,7 +257,7 @@ export default function ResultsPanels({
     legend,
     handleColumnMove,
   } = tableView
-  const { results, detailSort, sortDetail, emptyReason } = report
+  const { results, field, detailSort, sortDetail, emptyReason } = report
   // The chart-only legend. In Split mode the table's checkbox column is the
   // series picker and this would be a second copy of it, so it exists exactly
   // where that column does not, and lists the rows that column would. Each
@@ -497,6 +497,7 @@ export default function ResultsPanels({
                       <Suspense fallback={null}>
                         <ResultsSummary
                           results={results}
+                          field={field}
                           times={forecastTimes}
                           sortBy={sortBy}
                           sortDesc={sortDesc}

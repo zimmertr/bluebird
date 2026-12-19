@@ -17,6 +17,8 @@ import { IconFold } from './icons'
 interface ResultsSummaryProps {
   /** The displayed rows in ranking order, never in a header sort's. */
   results: DestinationResult[]
+  /** Every row those were cut from, in the same order. */
+  field: readonly DestinationResult[]
   times: number[]
   sortBy: SortBy
   sortDesc: boolean
@@ -54,6 +56,7 @@ const placeKey = (row: DestinationResult) => geoKey(row.latitude, row.longitude)
  */
 function ResultsSummary({
   results,
+  field,
   times,
   sortBy,
   sortDesc,
@@ -91,8 +94,8 @@ function ResultsSummary({
   const from = single ? Math.max(0, start - 1) : start
   const taken = single ? start - from + 2 : count
   const summary = useMemo(
-    () => summarize({ rows: results, times, sortBy, sortDesc, byScore, over, nowMs, start: from, count: taken }),
-    [results, times, sortBy, sortDesc, byScore, over, nowMs, from, taken],
+    () => summarize({ rows: results, field, times, sortBy, sortDesc, byScore, over, nowMs, start: from, count: taken }),
+    [results, field, times, sortBy, sortDesc, byScore, over, nowMs, from, taken],
   )
   const listRef = useRef<HTMLOListElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)

@@ -2,8 +2,10 @@ import type { DestinationResult, SortBy } from '../../types'
 import { type RankedOver, SCORE_NOUN, rankedPhrase } from '../../metrics'
 import { dayKey } from '../calendar/calendarDates'
 import { HOUR_MS } from '../forecastWindow'
+import { isCloudDeckMark } from '../cloudDeckMark'
 import { grouped } from '../numbers'
 import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
+import { geoKey } from '../points'
 import { BEST_WINDOW, bestWindowLabel } from '../score/bestWindow'
 import { solarDay } from '../score/daylight'
 import { FACTORS, type Factor, LOSS_CURVES, ramp, visibilityLoss } from '../score/factors'
@@ -65,6 +67,8 @@ export interface ResultsSummary {
 export interface SummaryInputs {
   /** The displayed rows in ranking order. */
   rows: readonly DestinationResult[]
+  /** Every row those were cut from, in the same order, which an average is over. */
+  field: readonly DestinationResult[]
   times: readonly number[]
   sortBy: SortBy
   sortDesc: boolean
@@ -340,12 +344,51 @@ function commonest(values: readonly string[]): { value: string; count: number } 
 /** Sentences as one run of parts, a space between each two. */
 const joined = (sentences: readonly SummaryPart[][]) => sentences.flatMap((s, i) => (i > 0 ? [' ', ...s] : s))
 
-/** The ranked metric of one row as its badge prints it: `0.000 in`. */
-function metricValue(row: DestinationResult, sortBy: SortBy): string {
+/** A value of the ranked metric as a row's badge prints it: `0.000 in`. */
+function metricText(sortBy: SortBy, value: number | null | undefined): string {
   const col = COLUMNS.find((c) => c.key === sortBy)
   if (!col) return ''
-  const text = cellText(col, row[sortBy])
-  return row[sortBy] == null || !col.unit ? text : `${text} ${col.unit}`
+  const text = cellText(col, value)
+  return value == null || !col.unit ? text : `${text} ${col.unit}`
+}
+
+/**
+ * What a ranking other than the highest score has to say (the maintainer,
+ * 2026-12-19): who is first and at what, the average, and who is at the other
+ * end. All of it is about the number that ranks the field, where the score's
+ * own paragraph is about the weather behind it.
+ */
+function rankedLead({ rows, field, sortBy, sortDesc, byScore, over }: SummaryInputs, print: (value: number | null | undefined) => string): SummaryPart[] {
+  const valueOf = (r: DestinationResult) => (byScore ? r.score : r[sortBy])
+  const answered = field.filter((r) => valueOf(r) != null)
+  if (answered.length === 0) return []
+  const texts = answered.map((r) => print(valueOf(r)))
+  const end = (text: string, noun: string): SummaryPart[] => {
+    const tied = answered.filter((_, i) => texts[i] === text)
+    // A row past the cut has no marker to open, so its name is only a name.
+    const named = (r: DestinationResult): SummaryPart => {
+      const row = rows.find((x) => geoKey(x.latitude, x.longitude) === geoKey(r.latitude, r.longitude))
+      return row ? { row } : r.name
+    }
+    const who: SummaryPart[] =
+      tied.length === 1
+        ? [named(tied[0]), ' has']
+        : [named(tied[0]), ' and ', tied.length === 2 ? named(tied[1]) : `${tied.length - 1} others`, ' have']
+    return [...who, ` the ${noun} at ${text}.`]
+  }
+  const first = texts[0]
+  const last = texts[texts.length - 1]
+  const out = [end(first, byScore ? `${sortDesc ? 'highest' : 'lowest'} ${SCORE_NOUN}` : rankedPhrase(sortBy, sortDesc, over))]
+  if (last === first) return joined(out)
+  // Two rows are both named. A value printed as a bound, `≥30,000 ft`, is not
+  // a number to average.
+  if (answered.length > 2 && !texts.some(isCloudDeckMark)) {
+    const values = answered.map((r) => Number(valueOf(r)))
+    const mean = values.reduce((sum, v) => sum + v, 0) / values.length
+    out.push([`The average across the destinations is ${print(values.every(Number.isInteger) ? Math.round(mean) : mean)}.`])
+  }
+  out.push(end(last, sortDesc ? 'lowest' : 'highest'))
+  return joined(out)
 }
 
 function scoreLead(rows: readonly Scored[], readings: readonly Reading[], times: readonly number[], now: boolean, past: boolean): SummaryPart[] {
@@ -439,20 +482,20 @@ function scoreNotes(rows: readonly Scored[], readings: readonly Reading[], times
 }
 
 /** The report's summary, or null when no row is on screen. */
-export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs, start = 0, count = rows.length }: SummaryInputs): ResultsSummary | null {
+export function summarize(inputs: SummaryInputs): ResultsSummary | null {
+  const { rows, times, sortBy, sortDesc, byScore, over, nowMs, start = 0, count = rows.length } = inputs
   if (rows.length === 0) return null
   const scored = rows.filter(isScored)
   const readings = scored.map((r) => read(r, times))
   const now = over === 'current'
   const past = !now && times.length > 0 && times[times.length - 1] + HOUR_MS <= nowMs
-  const value = (r: DestinationResult) =>
-    byScore ? (r.score == null ? '' : String(r.score)) : metricValue(r, sortBy)
+  const print = (v: number | null | undefined) => (byScore ? (v == null ? '' : String(v)) : metricText(sortBy, v))
 
   const picks = rows.slice(start, start + count).map((row) => {
     const at = scored.indexOf(row as Scored)
     return {
       row,
-      value: value(row),
+      value: print(byScore ? row.score : row[sortBy]),
       covers: now ? RIGHT_NOW : BEST_WINDOW,
       when: at === -1 ? null : bestWindowLabel(scored[at].best_start_ms, scored[at].best_end_ms),
       weather:
@@ -463,12 +506,8 @@ export function summarize({ rows, times, sortBy, sortDesc, byScore, over, nowMs,
   })
 
   // Ranked by a metric, or by the lowest score, the first row is not the one
-  // that scores highest, so the sentence says what it is first in.
-  if (!byScore || !sortDesc) {
-    const metric = byScore ? `${sortDesc ? 'highest' : 'lowest'} ${SCORE_NOUN}` : rankedPhrase(sortBy, sortDesc, over)
-    const answered = byScore ? rows[0].score != null : rows[0][sortBy] != null
-    return { lead: answered ? [{ row: rows[0] }, ` has the ${metric} at ${value(rows[0])}.`] : [], picks, notes: [] }
-  }
+  // that scores highest, so the sentences are about what it is first in.
+  if (!byScore || !sortDesc) return { lead: rankedLead(inputs, print), picks, notes: [] }
   if (scored.length === 0) return { lead: [], picks, notes: [] }
   return {
     lead: scoreLead(scored, readings, times, now, past),

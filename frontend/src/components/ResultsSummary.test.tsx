@@ -28,6 +28,7 @@ const strips = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('li
 function props(over: Partial<ComponentProps<typeof ResultsSummary>> = {}): ComponentProps<typeof ResultsSummary> {
   return {
     results: ROWS,
+    field: over.results ?? ROWS,
     times: TIMES,
     sortBy: 'wind_avg_mph',
     sortDesc: true,
