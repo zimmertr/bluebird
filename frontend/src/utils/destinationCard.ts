@@ -38,7 +38,7 @@
  * in a closed area under rain is one card of four sections.
  */
 import type { DestinationResult, SortBy } from '../types'
-import { NOUN, SCORE_NOUN } from '../metrics'
+import { NOUN } from '../metrics'
 import { bestWindowLabel } from './score/bestWindow'
 import { type StripBar, stripDays } from './score/scoreStrip'
 import { SCORE_PARTS } from './score/windowScore'

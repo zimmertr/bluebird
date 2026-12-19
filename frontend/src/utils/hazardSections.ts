@@ -36,7 +36,6 @@ import {
   AVALANCHE_LABEL,
   type AvalancheZones,
   DANGER_NAMES,
-  type DangerLevel,
   NO_RATING,
   dangerWarns,
   forecastLinkLabel,
@@ -145,7 +144,7 @@ export function wildfireSectionAt(fires: FeatureCollection, at: MapPoint): Point
       { label: 'Name', value: fireName(props) },
       isFiniteNumber(props.poly_GISAcres) ? { label: 'Size', value: formatAcres(props.poly_GISAcres) } : null,
       isFiniteNumber(props.attr_PercentContained) ? { label: 'Containment', value: `${Math.round(props.attr_PercentContained)}%` } : null,
-    ].filter((r): r is SectionRow => r !== null),
+    ].filter((r) => r !== null),
     ...(revised !== null && { when: revised }),
   }
 }
@@ -279,7 +278,7 @@ export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: n
       props.zone ? { label: 'Zone', value: props.zone } : null,
       until !== null ? { label: 'Valid until', value: until } : null,
       props.center ? { label: 'Forecast', value: props.center, href: props.url } : null,
-    ].filter((r): r is SectionRow => r !== null),
+    ].filter((r) => r !== null),
     ...(issued !== null && { when: issued }),
   }
 }
