@@ -100,13 +100,13 @@ describe('levelForWindow', () => {
 })
 
 describe('the words', () => {
-  it('marks a level from Considerable up, and tells no rating from no zone', () => {
+  it('names each level, and says why a rating is missing', () => {
     expect(DANGER_LEVELS.map((level) => avalancheCellText({ level }))).toEqual([
       'Low',
       'Moderate',
-      '⚠️ Considerable',
-      '⚠️ High',
-      '⚠️ Extreme',
+      'Considerable',
+      'High',
+      'Extreme',
     ])
     expect(avalancheCellText({ level: null })).toBe('No rating')
     expect(avalancheCellText({ level: null, outsideWindow: true })).toBe('N/A')

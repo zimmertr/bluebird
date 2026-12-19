@@ -17,6 +17,7 @@ import dataSourceList from './components/DataSourceList.tsx?raw'
 import notFoundPage from './components/NotFoundPage.tsx?raw'
 import privacyPage from './components/PrivacyPage.tsx?raw'
 import avalancheNotice from './components/AvalancheNotice.tsx?raw'
+import avalancheTerms from './components/AvalancheTerms.tsx?raw'
 import safetyNotice from './components/SafetyNotice.tsx?raw'
 import termsPage from './components/TermsPage.tsx?raw'
 import welcomeModal from './components/WelcomeModal.tsx?raw'
@@ -64,6 +65,7 @@ const PROSE_SOURCES: Record<string, string> = {
   'DataSourceList.tsx': dataSourceList,
   'SafetyNotice.tsx': safetyNotice,
   'AvalancheNotice.tsx': avalancheNotice,
+  'AvalancheTerms.tsx': avalancheTerms,
   'WelcomeModal.tsx': welcomeModal,
 }
 

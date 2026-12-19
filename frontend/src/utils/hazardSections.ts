@@ -35,8 +35,6 @@ import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import {
   AVALANCHE_LABEL,
-  AVALANCHE_ORG,
-  AVALANCHE_ORG_HREF,
   type AvalancheZones,
   DANGER_NAMES,
   NO_RATING,
@@ -45,6 +43,7 @@ import {
   levelAt,
   zoneAt,
 } from './avalanche'
+import { AVALANCHE_ORG, AVALANCHE_ORG_HREF } from './avalancheOrg'
 import {
   CLOSURE_LINK_LABEL,
   CLOSURE_SECTION_LABELS,

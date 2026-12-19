@@ -14,7 +14,6 @@ import SkipLink from './components/SkipLink'
 import MapStage from './components/MapStage'
 import type { SearchBoxHandle } from './components/SearchBox'
 import ResultsSheet from './components/ResultsSheet'
-import AvalancheNotice from './components/AvalancheNotice'
 import WelcomeModal from './components/WelcomeModal'
 import { rankedOver } from './metrics'
 
@@ -25,6 +24,9 @@ import { rankedOver } from './metrics'
 // need `start` before any chunk is asked for; its demonstration report is
 // loaded the same way, when its step opens.
 const Tour = lazy(() => import('./tour/Tour'))
+// The same for the notice in front of the Avalanche danger layer (#1062). The
+// layer draws nothing until it is agreed to, so nothing waits on the fetch.
+const AvalancheNotice = lazy(() => import('./components/AvalancheNotice'))
 import type { DestinationResult } from './types'
 
 // Hoisted, so the fire and closure checks read one empty list while the
@@ -888,7 +890,9 @@ export default function App() {
       {/* After the welcome dialog and the tutorial, never over either: a first
           visit through a link that asks for the layer meets one at a time. */}
       {overlays.avalancheAsking && !showWelcome && tour.index === null && (
-        <AvalancheNotice onAgree={overlays.agreeToAvalanche} onDecline={overlays.declineAvalanche} />
+        <Suspense fallback={null}>
+          <AvalancheNotice onAgree={overlays.agreeToAvalanche} onDecline={overlays.declineAvalanche} />
+        </Suspense>
       )}
       {tour.index !== null && (
         <Suspense fallback={null}>

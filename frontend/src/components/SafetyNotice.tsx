@@ -1,5 +1,5 @@
 import { LINK } from '../styles'
-import { AVALANCHE_ORG, AVALANCHE_ORG_HREF } from '../utils/avalanche'
+import { AVALANCHE_ORG, AVALANCHE_ORG_HREF } from '../utils/avalancheOrg'
 
 // The sentences the lawyers asked for: people plan real backcountry trips
 // with this data, so the app itself must say it is not a safety tool, because

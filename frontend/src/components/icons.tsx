@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from 'react'
 import { CHEVRON, EXTERNAL_LINK, INFO } from '../iconPaths'
 import { ICON } from '../styles'
+import type { DangerLevel } from '../utils/avalanche'
 import { type AgeBandHours, STARBURST_INNER, starburst } from '../utils/fireActivity'
 
 /**
@@ -691,6 +692,34 @@ export function IconFireAge({
     <svg viewBox="0 0 16 16" className={join('h-full w-full', className)} aria-hidden="true">
       <polygon points={FIRE_AGE_STAR} fill={ink} stroke={fill} strokeWidth={0.8} strokeLinejoin="round" />
       <path d={FIRE_AGE_NUMERALS[hours]} fill="none" stroke={fill} strokeWidth={1} />
+    </svg>
+  )
+}
+
+/**
+ * A row's avalanche danger (#1062): the level's number in the scale's colour,
+ * on a square, or on a warning triangle where the level is one (the
+ * maintainer, 2026-12-18, in place of a square and a ⚠️ side by side). Both
+ * stand in one box, so the names beside them line up down the column. The
+ * shape says what the colour does for a reader who cannot tell the colours
+ * apart (WCAG 1.4.1). Its colours are the scale's, handed in as the data they
+ * are, the way `IconFireAge`'s are.
+ */
+export function IconDangerLevel({
+  level,
+  warns,
+  fill,
+  ink,
+  edge,
+  className,
+}: IconProps & { level: DangerLevel; warns: boolean; fill: string; ink: string; edge: string }): ReactNode {
+  const body = { fill, stroke: edge, strokeWidth: 1, strokeLinejoin: 'round' } as const
+  return (
+    <svg viewBox="0 0 20 18" className={join('h-full w-full', className)} aria-hidden="true">
+      {warns ? <path d="M10 1 19 17H1Z" {...body} /> : <rect x="2.5" y="1.5" width="15" height="15" rx="4" {...body} />}
+      <text x="10" y={warns ? 15.3 : 12.6} textAnchor="middle" fontSize="10" fontWeight="600" fill={ink}>
+        {level}
+      </text>
     </svg>
   )
 }

@@ -25,7 +25,7 @@ import {
   type FireWarning,
 } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
-import { avalancheCellText, dangerSwatch, forecastLinkLabel, RATING_MISSED_MARK, RATING_WINDOW_MARK } from '../utils/avalanche'
+import { avalancheCellText, dangerSwatch, dangerWarns, forecastLinkLabel, RATING_MISSED_MARK, RATING_WINDOW_MARK } from '../utils/avalanche'
 import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import type { ChartBox } from '../hooks/useChartBox'
 import { destinationUrl } from '../utils/destinationUrl'
@@ -46,7 +46,7 @@ import {
   windyCellUrl,
 } from '../utils/results/resultsCells'
 import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, SWATCH_EDGE, SWATCH_LEVELS, TABLE, TEXT } from '../styles'
-import { IconClose, IconExternalLink } from './icons'
+import { IconClose, IconDangerLevel, IconExternalLink } from './icons'
 import { sized } from './sizedCell'
 import { rowTapOpens } from '../utils/rowTap'
 import { NO_VALUE_MARK } from '../utils/unavailableCell'
@@ -374,9 +374,10 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
 
 // The Avalanche danger column (#1062): the level of the zone the place stands
 // in, linked to that zone's own forecast, because the rating alone is not what
-// a trip is planned on. The level's number stands first, in the legend's
-// colour, so a column of them reads at a glance against the map; it is hidden
-// from a screen reader, which hears the level's name. `No rating` is a zone
+// a trip is planned on. One badge stands first, the level's number in the
+// legend's colour on a square, or on a warning triangle from Considerable up,
+// so a column of them reads at a glance against the map; it is hidden from a
+// screen reader, which hears the level's name. `No rating` is a zone
 // whose center has none out, still linked, and `No coverage` a place in no
 // zone. `N/A` is a failed fetch, which the Analyze button's messages name, or,
 // marked and linked, a window the rating in effect does not reach.
@@ -387,14 +388,17 @@ function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
   const level = rating?.level ?? null
   let body: ReactNode = text
   if (level !== null) {
+    const swatch = dangerSwatch(level)
     body = (
       <>
-        <span
-          aria-hidden="true"
-          className={`${SWATCH_LEVELS.chip} mr-1.5`}
-          style={{ ...dangerSwatch(level), borderColor: SWATCH_EDGE }}
-        >
-          {level}
+        <span className={`${SWATCH_LEVELS.badge} mr-1`}>
+          <IconDangerLevel
+            level={level}
+            warns={dangerWarns(level)}
+            fill={swatch.backgroundColor}
+            ink={swatch.color}
+            edge={SWATCH_EDGE}
+          />
         </span>
         {text}
       </>

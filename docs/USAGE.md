@@ -303,16 +303,17 @@ forecast:
   it. The glyph beside the level and the center's name both open that zone's
   forecast.
 - **The results table** has an **Avalanche danger** column before **Closure**,
-  and each rating there opens the zone's forecast. A rating is its number in the
-  scale's colour and its name. `No rating` means the center has no rating out,
+  and each rating there opens the zone's forecast. A rating is its number on a
+  badge in the scale's colour, and its name. `No rating` means the center has no rating out,
   and `No coverage` means no center covers the place. A rating lasts about a day, so one
   that ends before your window does carries a `‡`, and a window that misses it
   altogether reads `N/A§`. A line under the table explains each mark, and the
   card gives the time a rating ends. The column
   goes when you switch the layer off, and the CSV never carries it.
 
-The ⚠️ stands beside a rating from Considerable up, in the table and on a card.
-Low and Moderate go without it, which does not make either one safe.
+From Considerable up a rating is a warning: its number stands in a triangle in
+the table, and its card's heading wears the ⚠️. Low and Moderate go without,
+which does not make either one safe.
 
 A rating comes down the minute it ends. No rating changes the ranking or the
 Bluebird score.

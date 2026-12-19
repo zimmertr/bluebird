@@ -294,16 +294,27 @@ describe('the Avalanche danger cell', () => {
   it('links the level to the zone\'s forecast at its center', () => {
     only({ avalancheRating: { level: 3, zone: avalancheZone() } })
     const link = screen.getByRole('link', {
-      name: '⚠️ Considerable. Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass. Opens in a new tab.',
+      name: 'Considerable. Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass. Opens in a new tab.',
     })
-    // The number is the legend's square, for the eye alone.
-    expect(link.textContent).toBe('3⚠️ Considerable')
-    expect(within(link).getByText('3').getAttribute('aria-hidden')).toBe('true')
+    // The number is the badge's, for the eye alone.
+    expect(link.textContent).toBe('3Considerable')
+    expect(within(link).getByText('3').closest('svg')?.getAttribute('aria-hidden')).toBe('true')
     expect(link.getAttribute('href')).toBe('https://avalanche.org/avalanche-forecast/#/stevens-pass')
     expect(link.getAttribute('target')).toBe('_blank')
   })
 
-  it('numbers Low without the mark, and prints a rating with no page as text', () => {
+  // One badge a rating: the shape is the warning, with no second sign beside it.
+  it('draws a square up to Moderate and a triangle from Considerable', () => {
+    for (const [level, shape] of [[1, 'rect'], [2, 'rect'], [3, 'path'], [4, 'path'], [5, 'path']] as const) {
+      const { container, unmount } = only({ avalancheRating: { level, zone: avalancheZone() } })
+      const badge = container.querySelector('svg:has(text)')!
+      expect([badge.querySelector('text')!.textContent, badge.firstElementChild!.tagName]).toEqual([String(level), shape])
+      expect(cell().textContent).not.toContain('⚠️')
+      unmount()
+    }
+  })
+
+  it('prints a rating with no page as text', () => {
     only({ avalancheRating: { level: 1, zone: avalancheZone({ url: null }) } })
     expect(screen.queryByRole('link')).toBeNull()
     expect(cell().textContent).toBe('1Low')

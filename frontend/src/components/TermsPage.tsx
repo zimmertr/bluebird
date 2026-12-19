@@ -1,5 +1,5 @@
 import PageShell, { Section } from './PageShell'
-import { AvalancheTerms } from './AvalancheNotice'
+import AvalancheTerms from './AvalancheTerms'
 import ContactBody from './ContactBody'
 import DataSourceList from './DataSourceList'
 import SafetyNotice from './SafetyNotice'

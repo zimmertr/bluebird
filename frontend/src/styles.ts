@@ -1093,15 +1093,17 @@ export const SWATCH_CHIP = `inline-flex h-4 w-4 items-center justify-center ${RA
  * (`CHIP_CARD_W.key`), 183.5 inside its padding and its edge, and the layer's
  * name takes 102 of that and the row's gap 8 (measured on the preview,
  * 2026-12-18), where five of `SWATCH_CHIP`'s squares were 88 and the last was
- * cut off. `chip` is one level alone, `SWATCH_CHIP`'s square, before its name
- * in the results table: 16px is the cell's own line, so a rated row is no
- * taller. Neither carries ink: each level's comes with its fill
- * (`dangerSwatch`).
+ * cut off. `cell` carries no ink: each level's comes with its fill
+ * (`dangerSwatch`). `badge` is the box one level alone stands in before its
+ * name in the results table, which `IconDangerLevel` fills with a square or a
+ * triangle. It sets no type, its number being drawn in the icon, and 18px
+ * leaves the triangle room for the number under its point without making a
+ * rated row taller than its neighbours.
  */
 export const SWATCH_LEVELS = {
   strip: `inline-flex h-4 w-17.5 flex-shrink-0 overflow-hidden ${RADIUS.control} border`,
   cell: `flex flex-1 items-center justify-center ${GLYPH_SIZE} font-semibold`,
-  chip: `inline-flex h-4 w-4 items-center justify-center align-text-bottom ${RADIUS.control} border ${GLYPH_SIZE} font-semibold`,
+  badge: 'inline-flex h-4.5 w-5 align-text-bottom',
 } as const
 
 /**

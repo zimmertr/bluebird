@@ -9,8 +9,9 @@
 // `N/A`, never as Low.
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import { apiFetch, overlayFeatures } from './apiFetch'
+import { AVALANCHE_ORG, AVALANCHE_ORG_HREF } from './avalancheOrg'
 import { creditLink } from './creditLink'
-import { pointInRing, polygonsOf, WARNING_MARK } from './fireProximity'
+import { pointInRing, polygonsOf } from './fireProximity'
 import { UNAVAILABLE } from './unavailableCell'
 import type { BBox } from './wildfires'
 
@@ -18,10 +19,6 @@ const AVALANCHE_URL = '/api/avalanche'
 
 /** The Layers menu's row, the legend's section, the table's column and a card's section. */
 export const AVALANCHE_LABEL = 'Avalanche danger'
-
-/** Where a reader is sent for the real forecast, and what the links to it say. */
-export const AVALANCHE_ORG_HREF = 'https://avalanche.org'
-export const AVALANCHE_ORG = 'avalanche.org'
 
 /** avalanche.org on the map's credits card while the layer is drawn (record 0453). */
 export const AVALANCHE_CREDIT = creditLink(AVALANCHE_ORG_HREF, AVALANCHE_ORG)
@@ -202,10 +199,10 @@ export const RATING_MISSED_MARK = '§'
 export const RATING_MISSED_NOTE = `${RATING_MISSED_MARK} Avalanche ratings are not available for this forecast window.`
 
 /**
- * Whether a level wears the app's warning mark, in the table and on a card
- * alike: from Considerable up (the maintainer, 2026-12-18). The mark says
- * something is wrong here in the Wildfire and Closure columns, and on every
- * level it told no two rows apart. Low and Moderate still show their number in
+ * Whether a level is a warning: from Considerable up (the maintainer,
+ * 2026-12-18). A card's heading wears the amber band and the app's ⚠️ for one,
+ * and the table's badge turns from a square into a triangle. Marking every
+ * level told no two rows apart; Low and Moderate still show their number in
  * its colour, so neither reads as a place with nothing to say.
  */
 export const dangerWarns = (level: DangerLevel): boolean => level >= 3
@@ -226,7 +223,7 @@ export function avalancheCellText(
 ): string {
   if (!rating) return failed ? UNAVAILABLE : NO_COVERAGE
   if (rating.level === null) return rating.outsideWindow ? UNAVAILABLE : NO_RATING
-  return `${dangerWarns(rating.level) ? `${WARNING_MARK} ` : ''}${DANGER_NAMES[rating.level]}`
+  return DANGER_NAMES[rating.level]
 }
 
 /** What a screen reader hears for a link to a zone's forecast. */
