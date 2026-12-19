@@ -3462,15 +3462,22 @@ export const SUMMARY = {
   next: 'order-3 m-3 ml-auto @4xl:sticky @4xl:top-3.5 @4xl:m-2 @4xl:self-start',
   /**
    * The name over its warnings, as wide as the card. Each part's row is named
-   * rather than left to the order, because a card can lack any of them.
+   * rather than left to the order, because a card can lack any of them. The
+   * two stand in the middle of the header's colour: 6px over a line whose
+   * capitals start 6px down it, and 12px under the labels.
    */
-  head: '-mx-4 px-4 pt-3.5 @4xl:row-start-1',
+  head: '-mx-4 px-4 pt-1.5 @4xl:row-start-1',
   /** The header of a card with a warning, by how grave its worst is (`severityOf`). */
-  warning: 'bg-warn-band pb-1.5',
-  grave: 'bg-danger-band pb-1.5',
+  warning: 'bg-warn-band pb-3',
+  grave: 'bg-danger-band pb-3',
   /** The name in the middle, with the same room either side for the × in the corner. */
-  title: 'grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem]',
-  titleName: 'col-start-2 text-center',
+  title: '@container grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem]',
+  /**
+   * What the card is about, and so its largest words after the number (the
+   * maintainer, 2026-12-18): the paragraph's 18px, and 16 on a card under
+   * 352px wide, where most names keep one line.
+   */
+  titleName: 'col-start-2 text-center text-base/6 @xs:text-lg/6',
   /** Takes a destination out of the report, in the card's corner. */
   remove: 'self-start justify-self-end',
   /**
@@ -3478,7 +3485,7 @@ export const SUMMARY = {
    * reach past the card's padding so all three, 244px, fit one line of a card
    * 252px wide or wider.
    */
-  labels: '-mx-3 mt-1.5 flex flex-wrap items-start justify-center gap-x-0.5 gap-y-1',
+  labels: '-mx-3 mt-1 flex flex-wrap items-start justify-center gap-x-0.5 gap-y-1',
   /** What ranks the card, over the hours it is about. */
   ranked: 'mt-2.5 flex flex-col items-center gap-2.5 text-center @4xl:row-start-2',
   /** The score in its colour, or the metric on its own tint: the card's largest thing. */
