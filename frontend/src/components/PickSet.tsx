@@ -1,7 +1,7 @@
 import { type Ref, useMemo } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { RankedOver } from '../metrics'
-import { ICON_FRAMED, SUMMARY } from '../styles'
+import { ICON_DISMISS, SUMMARY } from '../styles'
 import { SCORE_SCALE, hourlyScale } from '../utils/colors'
 import { geoKey } from '../utils/points'
 import { badgeStyle, pickBars } from '../utils/results/pickBars'
@@ -71,7 +71,7 @@ export default function PickSet({
           <div className={`${SUMMARY.head} ${SUMMARY[severityOf(warnings[i]) ?? 'plain']}`}>
             <div className={SUMMARY.title}>
               <div className={SUMMARY.titleName}>
-                <button type="button" onClick={() => onFocusResult(row)} className={SUMMARY.name}>
+                <button type="button" onClick={() => onFocusResult(row)} className={SUMMARY.cardName}>
                   {row.name}
                 </button>
               </div>
@@ -82,9 +82,9 @@ export default function PickSet({
                 data-remove-pick=""
                 aria-label={`Remove ${row.name}`}
                 onClick={() => onRemove(row, i)}
-                className={ICON_FRAMED.button}
+                className={ICON_DISMISS.button}
               >
-                <IconClose size={ICON_FRAMED.glyph} />
+                <IconClose size={ICON_DISMISS.glyph} />
               </button>
             </div>
             {warnings[i].length > 0 && (

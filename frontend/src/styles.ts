@@ -3504,13 +3504,18 @@ export const SUMMARY = {
    * leave, so the cards fill the results at any height (record 0480). A
    * phone's one card has the same four rows of its own.
    */
-  picks: 'grid min-w-0 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3.75rem,1fr)_auto]',
-  /** With arrows beside them, the first and last cards are ruled off from those too. */
-  picksPaged: '@4xl:border-x @4xl:border-rule',
+  picks: 'grid min-w-0 gap-3 p-3 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3.75rem,1fr)_auto]',
+  /** Kept for the call site: the cards stand apart on the well, so no rule closes off the arrows' side. */
+  picksPaged: '',
+  /**
+   * A card: the panel's ground on the recessed well, rounded and ruled as a
+   * card, with room round it, where they stood edge to edge as columns and
+   * read as a table (the maintainer, 2026-12-20: "not just a stack of
+   * rectangles").
+   */
   pick:
     'group grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(5.75rem,1fr)_auto] ' +
-    'border-t border-rule px-4 text-sm text-ink first:border-t-0 ' +
-    '@4xl:border-l @4xl:border-t-0 @4xl:first:border-l-0 ' +
+    `overflow-clip ${RADIUS.surface} border border-rule bg-panel px-4 text-sm text-ink ` +
     '@4xl:row-span-full @4xl:grid-rows-subgrid',
   /** An arrow's place at a desk: halfway down its side of the cards, and in view while they scroll. */
   turn: 'sticky inset-y-2 mx-2 self-center',
@@ -3525,11 +3530,16 @@ export const SUMMARY = {
    * its warnings under it, in the middle of it both ways. Each part's row is
    * named rather than left to the order, because a card can lack any of them.
    */
-  head: 'relative -mx-4 flex flex-col justify-center border-b border-rule px-2.5 py-2.5 row-start-1',
-  /** Its fill with no warning, with one, and with the gravest (`severityOf`). */
-  plain: 'bg-raised/60',
-  warning: 'bg-warn-band',
-  grave: 'bg-danger-band',
+  head: 'relative -mx-4 flex flex-col justify-center border-b border-rule bg-raised/60 px-2.5 py-2.5 row-start-1',
+  /**
+   * A warning's mark: a 3px edge along the card's top in the warning's ink,
+   * amber, or red for the gravest (`severityOf`), where the whole header took
+   * the band's colour and fought the name and the number (the maintainer,
+   * 2026-12-20). The header keeps one colour on every card.
+   */
+  plain: '',
+  warning: "before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-warn before:content-['']",
+  grave: "before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-danger before:content-['']",
   title: '@container',
   /**
    * What the card is about, and so its largest words after the number (the
@@ -3537,8 +3547,10 @@ export const SUMMARY = {
    * 340px wide, where most names keep one line. Its margins are the ×'s room.
    */
   titleName: 'mx-7 text-center text-base/6 touch:mx-9 @xs:text-lg/6',
-  /** Takes a destination out of the report: the framed ×, in the corner whatever the header holds. */
-  remove: 'absolute top-[11px] right-2.5 touch:top-1.5',
+  /** Takes a destination out of the report: a plain ×, in the corner whatever the header holds. */
+  remove: 'absolute top-2.5 right-2 touch:top-1.5',
+  /** The card's name, in the strong ink until the pointer is on it, so the number leads. */
+  cardName: `${FOCUS_RING} cursor-pointer font-semibold text-ink-strong ${ACCENT.hoverText} hover:underline group-data-hot:underline`,
   /**
    * Its warnings, centred under the name (the maintainer, 2026-12-18). They
    * reach past the header's padding so all three, 244px, fit one line of a
@@ -3549,7 +3561,7 @@ export const SUMMARY = {
   /** What ranks the card, over the hours it is about. */
   ranked: 'row-start-2 mt-5 flex flex-col items-center gap-2 text-center @4xl:mt-4',
   /** The score in its colour, or the metric on its own tint: the card's largest thing. */
-  number: `inline-flex items-center justify-center whitespace-nowrap px-4 py-1 ${RADIUS.surface} ${FIGURES} font-bold`,
+  number: `inline-flex items-center justify-center whitespace-nowrap px-5 py-1 ${RADIUS.pill} ${FIGURES} font-bold`,
   numberShort: 'text-4xl/10',
   /** A number of more than eight characters, `10,200 ft`, inside the narrowest card. */
   numberLong: 'text-3xl/10',
@@ -3563,11 +3575,11 @@ export const SUMMARY = {
   /** An hour outside the ones the card is about. */
   stripFaded: 'opacity-35',
   /** Under a day, its weekday; under the whole strip, its first hour or date and its last. */
-  stripLabel: `mt-1 flex overflow-hidden whitespace-nowrap ${MICRO_SIZE} text-ink-mid`,
+  stripLabel: `mt-1 flex overflow-hidden whitespace-nowrap ${MICRO_SIZE} text-ink-soft`,
   stripDayName: 'justify-center',
   stripEnds: 'justify-between',
   /** As wide as the bars over it, so a card with the whole row to itself reads as one column. */
-  weather: 'row-start-4 mx-auto mt-3 w-full max-w-md pb-3 text-pretty',
+  weather: 'row-start-4 mx-auto mt-3 w-full max-w-md pb-3 text-pretty text-ink-mid',
   /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
   warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
   warningsSheet: 'w-full px-4 text-ink',
@@ -4150,7 +4162,7 @@ export const MENU_TRIGGER = {
    */
   warning:
     `${TEXT.control} relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] touch:before:-inset-y-1.5 ` +
-    `inline-flex h-5 items-center gap-0.5 whitespace-nowrap ${RADIUS.control} bg-page/60 px-1 ${TRIGGER_STATE}`,
+    `inline-flex h-5 items-center gap-0.5 whitespace-nowrap ${RADIUS.pill} bg-page/60 px-2 ${TRIGGER_STATE}`,
 } as const
 
 /**
