@@ -1274,15 +1274,16 @@ exemption for the same reason: those bands are NOAA's, and the map draws NOAA's
 rendered image.
 
 The Bluebird score has a scale of its own, `SCORE_SCALE` beside them: the
-verdict ramp's hues with the good end high, maroon at 0, red at 20, orange at
+verdict ramp's hues with the good end high, a deep red at 0, red at 20, orange at
 40, yellow at 60 and green from 85 up, blended between, and without the
 EPA's purple, which read as a seventh verdict on a score. Its anchors stand
 where the score's arithmetic puts them: one serious problem leaves a 30, red
 going orange. It is absolute like every scale here, and one ramp in both
-themes. A score's badge takes black or white, whichever reads better on its
-colour (`scoreBadgeInk`), and the better one clears 4.5:1 at every whole score
-(4.64:1 at its worst, a 15, measured 2026-12-09), which `colors.test.ts` holds
-score by score. Record: [0361](architectural-decision-records/0361-the-bluebird-score-as-points-lost.md)
+themes. Every score's badge sets its number in black (`SCORE_INK`), so a 14
+and a 16 side by side wear one ink, and the scale's floor is a deep red
+(`SCORE_FLOOR`, `#e23b3b`) rather than the verdict ramp's maroon, which black
+read at 2.53:1. Black clears 4.5:1 at every whole score, 4.92:1 at its worst,
+the 0, which `colors.test.ts` holds score by score. Record: [0361](architectural-decision-records/0361-the-bluebird-score-as-points-lost.md) Record: [0484](architectural-decision-records/0484-every-score-number-is-black.md)
 
 Neither of them decides how a scale is DRAWN. That is `utils/legendRamp.ts`,
 which turns a band table into the legend's strip and the tick numbers on it, and

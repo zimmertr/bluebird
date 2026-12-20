@@ -4875,7 +4875,7 @@ export const TABLE = {
   /**
    * The score cell (PR 1048, task 8): the card's badge, then the strip of the
    * window's daylight hours. The badge's fill and ink are the score's own
-   * (`colorOnScale`, `scoreBadgeInk`), laid inline as every ranked cell's
+   * (`colorOnScale`, `SCORE_INK`), laid inline as every ranked cell's
    * colour is, so this sets the shape alone.
    */
   scoreCell: 'inline-flex items-center gap-2 align-middle',

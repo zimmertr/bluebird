@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { PROSE } from '../styles'
-import { SCORE_SCALE, colorOnScale, scoreBadgeInk } from '../utils/colors'
+import { SCORE_INK, SCORE_SCALE, colorOnScale } from '../utils/colors'
 import { grouped } from '../utils/numbers'
 import {
   type Curve,
@@ -176,7 +176,7 @@ export function VisibilityDiagram() {
               {title}
             </text>
             <rect x={P / 2 - 26} y={145} width={52} height={18} rx={4} fill={lossColor(loss)} />
-            <text x={P / 2} y={158} textAnchor="middle" fill={scoreBadgeInk(100 - loss)} fontWeight={600}>
+            <text x={P / 2} y={158} textAnchor="middle" fill={SCORE_INK} fontWeight={600}>
               {loss === 0 ? '0' : `-${loss}`}
             </text>
           </g>
@@ -221,7 +221,7 @@ export function HourDiagram({ hour }: { hour: ScoreExample }) {
       {score > 0 && (
         <>
           <rect x={x(0)} y={24} width={x(score) - x(0)} height={32} rx={4} fill={colorOnScale(score, SCORE_SCALE)} />
-          <text x={x(score / 2)} y={45} textAnchor="middle" fill={scoreBadgeInk(score)} fontWeight={700}>
+          <text x={x(score / 2)} y={45} textAnchor="middle" fill={SCORE_INK} fontWeight={700}>
             {score}
           </text>
         </>

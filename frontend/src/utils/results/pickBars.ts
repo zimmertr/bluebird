@@ -1,6 +1,6 @@
 import { type RankedOver, familyOf } from '../../metrics'
 import type { DestinationResult, SortBy } from '../../types'
-import { SCORE_SCALE, cellStyle, colorOnScale, scaleFor, scoreBadgeInk } from '../colors'
+import { SCORE_INK, SCORE_SCALE, cellStyle, colorOnScale, scaleFor } from '../colors'
 import { dayKey } from '../calendar/calendarDates'
 import { valueAt } from '../chart/chartData'
 import { heldDepthAt } from '../resultFeatures'
@@ -118,7 +118,7 @@ export function barHeight(all: readonly PickBars[], byScore: boolean, sortBy: So
 export function badgeStyle(row: DestinationResult, sortBy: SortBy, byScore: boolean, pointSample: boolean) {
   if (byScore) {
     if (row.score == null) return undefined
-    return { background: colorOnScale(row.score, SCORE_SCALE), color: scoreBadgeInk(row.score) }
+    return { background: colorOnScale(row.score, SCORE_SCALE), color: SCORE_INK }
   }
   const scale = scaleFor(sortBy, pointSample)
   const value = row[sortBy]

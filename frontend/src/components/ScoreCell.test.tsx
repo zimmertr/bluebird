@@ -3,7 +3,7 @@ import ScoreCell from './ScoreCell'
 import { render } from '../testSupport/render'
 import { resultRow } from '../testSupport/fixtures'
 import { TABLE } from '../styles'
-import { SCORE_SCALE, colorOnScale, hexToRgb, scoreBadgeInk } from '../utils/colors'
+import { SCORE_INK, SCORE_SCALE, colorOnScale, hexToRgb } from '../utils/colors'
 
 const HOUR = 3_600_000
 const T0 = Date.UTC(2026, 11, 12, 17)
@@ -27,7 +27,7 @@ describe('ScoreCell', () => {
     expect(badge.className).toBe(TABLE.scoreBadge)
     expect(badge.textContent).toBe('72')
     expect(badge.style.background).toBe(rgb(colorOnScale(72, SCORE_SCALE)))
-    expect(badge.style.color).toBe(rgb(scoreBadgeInk(72)))
+    expect(badge.style.color).toBe(rgb(SCORE_INK))
     expect(container.textContent).toBe('72')
   })
 

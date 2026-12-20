@@ -404,8 +404,17 @@ const HOURLY_OF_TOTAL: Partial<Record<SortBy, SortBy>> = {
  * no columns; every family carries one now, so every metric column is shaded.
  */
 /**
- * The Bluebird score's scale (record 0361): maroon at 0, red at 20, orange at
- * 40, yellow at 60 and green from 85 up, blended between.
+ * A score's floor: a red a step darker than the 20's, where the verdict
+ * ramp's maroon stood. Black reads 4.92:1 on it, so one black number reads on
+ * every score's badge (the maintainer, 2026-12-20, record 0484); on the maroon
+ * it read 2.53:1, so the badge flipped to white under 15 and two reds side by
+ * side wore opposite inks.
+ */
+export const SCORE_FLOOR = '#e23b3b'
+
+/**
+ * The Bluebird score's scale (record 0361): a deep red at 0 (record 0484),
+ * red at 20, orange at 40, yellow at 60 and green from 85 up, blended between.
  *
  * The verdict ramp's hues with the good end high, so a red here is the red of
  * the wind column beside it, and without its purple: the purple is the EPA's
@@ -420,8 +429,8 @@ const HOURLY_OF_TOTAL: Partial<Record<SortBy, SortBy>> = {
  */
 export const SCORE_SCALE: LabelledScale = {
   thresholds: [0, 20, 40, 60, 85],
-  colors: [VERDICT_RAMP[5], VERDICT_RAMP[3], VERDICT_RAMP[2], VERDICT_RAMP[1], VERDICT_RAMP[0], VERDICT_RAMP[0]],
-  ink: [VERDICT_INK[5], VERDICT_INK[3], VERDICT_INK[2], VERDICT_INK[1], VERDICT_INK[0], VERDICT_INK[0]],
+  colors: [SCORE_FLOOR, VERDICT_RAMP[3], VERDICT_RAMP[2], VERDICT_RAMP[1], VERDICT_RAMP[0], VERDICT_RAMP[0]],
+  ink: [VERDICT_INK[3], VERDICT_INK[3], VERDICT_INK[2], VERDICT_INK[1], VERDICT_INK[0], VERDICT_INK[0]],
   unit: '',
 }
 
@@ -435,23 +444,12 @@ export const SCORE_SCALE: LabelledScale = {
 export const SCORE_LOSS_COLOR = SCORE_SCALE.colors[1]
 
 /**
- * The number on a score's badge: black or white, whichever reads better on
- * the score's colour. The better of the two clears 4.5:1 at every whole score
- * (4.64:1 at its worst, on the red of a 15, measured 2026-12-09), which
- * `colors.test.ts` holds score by score.
+ * The number on every score's badge, black on every colour the scale paints
+ * (record 0484): one ink, where the better of black and white flipped at 15
+ * and set a 16 in black beside a 14 in white. `colors.test.ts` holds it to
+ * 4.5:1 score by score; the floor is the worst, at 4.92:1.
  */
-export const BADGE_INK = { dark: '#000000', light: '#ffffff' } as const
-
-export function scoreBadgeInk(score: number): string {
-  const [r, g, b] = interpolateRgb(score, SCORE_SCALE.thresholds, SCORE_SCALE.colors)
-  const lin = (c: number) => {
-    const v = c / 255
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-  }
-  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-  // Black wins where the fill is lighter than the luminance the two inks tie at.
-  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? BADGE_INK.dark : BADGE_INK.light
-}
+export const SCORE_INK = '#000000'
 
 const COLUMN_SCALE: Record<string, LabelledScale> = {
   score: SCORE_SCALE,

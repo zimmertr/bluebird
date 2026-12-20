@@ -1,6 +1,6 @@
 # 0361. The Bluebird score is points lost from 100, over the best stretch of daylight as long as the trip
 
-- Status: Accepted; supersedes 0359 in part (the formula, the name and the colours; where the score shows stands)
+- Status: Accepted; supersedes 0359 in part (the formula, the name and the colours; where the score shows stands); amended by 0484 (its colour at 0 and its badge ink)
 - Date: 2026-12-09
 - Decider: the maintainer (TJ), 2026-12-09, in review of PR #1048: the name `Bluebird score`; a score a reader can add up from its card; 70 points at a factor's serious mark and all 100 at its dangerous one ("100 at extremes"), after asking why -80°F scored 30; the temperature curve; a trip length of 4, 8, 12 or 16 hours carried in the link; no purple on the ramp. The curve points between the marks, the rounding and the tie rule were Claude's proposal on the plan page the maintainer signed off
 - Issues and PRs: #825, PR #1048, #1055 (presets by activity, which will key the curve table)
