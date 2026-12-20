@@ -3466,22 +3466,21 @@ export const SUMMARY = {
   lead: 'bg-floating px-4 py-3 text-base leading-snug text-pretty text-ink-strong [&_button]:text-left @xl:text-[17px]',
   /**
    * Every destination on one line under the paragraph (`SummarySpread`): room
-   * above the line for the name the mouse shows, which a touch screen never
-   * does and so keeps none of, then the line with its two ends beside it, an
-   * equal gap either side, half a ringed dot and 6px, so no end touches a dot
+   * above the line for the name, then the line with its two ends beside it, an
+   * equal gap either side, half the named dot and 6px, so no end touches a dot
    * (the maintainer, 2026-12-20: "Padding should be equal on either side").
    * The whole box takes a press, so a touch need not find a 10px dot.
    */
-  spread: `relative mt-1 grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[13px] pt-4 text-xs text-ink-mid touch:pt-0 ${FIGURES}`,
+  spread: `relative mt-1 grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[13px] pt-4 text-xs text-ink-mid ${FIGURES}`,
   /** The line's box, as tall as an end's 16px line, so the line stands on the ends' middle. */
   spreadLine: 'relative h-4',
   /** The line itself, a hairline on the edge ink, which clears 3:1 on the ground in both themes. */
   spreadRule: 'absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-edge',
   /** A destination, its badge's colour ringed in the ground so a crowd stays dots. */
   spreadDot: 'absolute top-1/2 -ml-[5px] size-2.5 -translate-y-1/2 rounded-full border border-floating',
-  /** A card on show's, or the one the mouse is on: larger, ringed in the ink, over the rest. */
+  /** The first card on show's, or the one the mouse is on: larger, ringed in the ink, over the rest. */
   spreadMarked: 'absolute top-1/2 z-[1] -ml-[7px] size-3.5 -translate-y-1/2 rounded-full border-2 border-ink-strong',
-  /** The name and number of the dot the mouse is on, over it, and nothing at rest. */
+  /** Its name over it, and the number too for the dot the mouse is on. */
   spreadName: 'absolute bottom-full mb-0.5 flex items-center whitespace-nowrap text-xs font-bold text-ink-strong',
   /**
    * The number, in its card's badge colours, apart from the name as the cards
