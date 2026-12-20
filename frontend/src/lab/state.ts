@@ -1,6 +1,7 @@
-// The second Summary lab's settings, its layouts and the store the app reads
+// The combined Summary lab's settings, its layouts and the store the app reads
 // them from. Local to the lab branch: none of this ships.
 import { useSyncExternalStore } from 'react'
+import { type LeadSetup, leadSetupOf } from './leadState'
 
 export type Layout =
   | 'now' | 'pick' | 'days' | 'timeline' | 'grid' | 'brief' | 'groups' | 'compare' | 'skyline' | 'weather' | 'questions'
@@ -157,10 +158,13 @@ export const setupOf = (id: string): Setup => {
 }
 
 let current: Setup = setupOf('now')
+let lead: LeadSetup = leadSetupOf('now')
 const listeners = new Set<() => void>()
 /** Called by the lab page on each of its frames. */
-export function setLab(setup: Setup, theme: Theme) {
+export function setLab(setup: Setup, theme: Theme, summary: LeadSetup) {
   current = setup
+  lead = summary
+  for (const [key, hex] of Object.entries(summary[theme])) document.documentElement.style.setProperty(`--l-${key}`, hex)
   const root = document.documentElement
   if (theme === 'light') root.dataset.theme = 'light'
   else delete root.dataset.theme
@@ -168,5 +172,7 @@ export function setLab(setup: Setup, theme: Theme) {
   for (const [key, hex] of Object.entries(setup[theme])) root.style.setProperty(`--c-${key}`, hex)
   listeners.forEach((f) => f())
 }
+export const useLead = () =>
+  useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f) } }, () => lead).knobs
 export const useLab = () =>
   useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f) } }, () => current).knobs

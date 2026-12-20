@@ -1,7 +1,9 @@
 // Runs before the app inside a lab frame: made-up weather in place of
 // Open-Meteo, and a press on Analyze and Summary so the report is there.
 import { setLab, setupOf } from './state'
+import { leadSetupOf } from './leadState'
 import './layouts.css'
+import './lab.css'
 
 // `lab|<scenario>`, the name the lab page gives its frames.
 const [tag, scenario = 'mixed'] = window.name.split('|')
@@ -12,7 +14,7 @@ if (tag === 'lab') {
     localStorage.setItem('bluebird_forecast_avalanche_agreed', JSON.stringify({ terms: 1, at: Date.now() - 1000 }))
   } catch { /* private mode */ }
   Object.assign(window, { setLab })
-  setLab(setupOf('now'), 'dark')
+  setLab(setupOf('now'), 'dark', leadSetupOf('now'))
 
   // A day's weather: wind mph, temperature F, rain in/hr, humidity aloft, AQI.
   type Day = [number, number, number, number, number]

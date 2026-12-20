@@ -7,7 +7,8 @@ import { SCORE_SCALE, cellStyle, colorOnScale, scaleFor, scoreBadgeInk } from '.
 import { geoKey } from '../utils/points'
 import { dangerSections } from '../utils/results/pickDangers'
 import { type LabHour, type LabRow, type SummaryPart, labDays, labFacts, labRows, labSky, paragraphOf } from '../utils/results/resultsSummary'
-import { type Axis, useLab } from './state'
+import { type Axis, useLab, useLead } from './state'
+import LabLead from './LabLead'
 
 const PATHS: Record<string, ReactNode> = {
   day: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
@@ -80,6 +81,7 @@ const printed = (v: number | null, unit: string) => (v === null ? 'N/A' : `${Mat
 export default function Layouts(props: ResultsSummaryProps) {
   const { results, field, times, sortBy, sortDesc, byScore, over, emptyReason, fireWarnings, closureWarnings, avalancheRatings, onRemove, onFocusResult, phone: sheet } = props
   const k = useLab()
+  const l = useLead()
   const [nowMs] = useState(() => Date.now())
   const root = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -177,7 +179,11 @@ export default function Layouts(props: ResultsSummaryProps) {
     ? <>{facts.headline}. {name(facts.row)} scores highest at {facts.score}.{problem && ` ${problem.value}${problem.sub ? ` from ${problem.sub}` : ''}.`}</>
     : <>{first.slice(0, 2).map((s, i) => <span key={i}>{i > 0 && ' '}{s.map(part)}</span>)}</>
   const rest = first.filter((s) => !s.some((p) => typeof p === 'string' && /is the best day|varies by destination/.test(p)))
+  // The summary is the first lab's design; the story's first page keeps its own words.
   const overall = k.overall === 'none' || lead.length === 0 ? null : (
+    <LabLead knobs={l.place === 'side' || l.place === 'card' ? { ...l, place: 'above' } : l} desk={desk} lead={lead} inputs={inputs} name={name} />
+  )
+  void (
     <div className="s-overall">
       {k.overall === 'headline' ? (
         <><h3>{word}{facts.headline || first[0]?.map(part)}</h3>{rest.length > 0 && <p>{rest.map((s, i) => <span key={i}>{i > 0 && ' '}{s.map(part)}</span>)}</p>}</>
@@ -265,7 +271,7 @@ export default function Layouts(props: ResultsSummaryProps) {
           <div className="s-scroll"><table className="s-grid">
             <thead><tr><th scope="col"><span className="sr-only">Destination</span></th>{typical.map((d) => <th key={d.ms} scope="col">{weekday(d.ms)}{desk && <span className="s-soft"> {dayMonth(d.ms)}</span>}</th>)}{k.warnings && desk && <th scope="col">Warnings</th>}</tr></thead>
             <tbody>
-              <tr className="s-grid-all"><th scope="row">{k.word ? k.wordText : 'Most destinations'}</th>{typical.map((d) => <td key={d.ms}><span style={fill(d.score)} className={d.score === Math.max(...typical.map((t) => t.score)) ? `s-best-${k.bestMark}` : ''}>{d.score}</span></td>)}{k.warnings && desk && <td />}</tr>
+              <tr className="s-grid-all"><th scope="row">{l.word && l.wordText !== '' ? l.wordText.replace(/:$/, '') : 'Most destinations'}</th>{typical.map((d) => <td key={d.ms}><span style={fill(d.score)} className={d.score === Math.max(...typical.map((t) => t.score)) ? `s-best-${k.bestMark}` : ''}>{d.score}</span></td>)}{k.warnings && desk && <td />}</tr>
               {shown.map((r) => (
                 <tr key={geoKey(r.row.latitude, r.row.longitude)}>
                   <th scope="row">{name(r.row)} {height(r)}{drop(r)}</th>
@@ -474,11 +480,11 @@ export default function Layouts(props: ResultsSummaryProps) {
     '--r': `${k.radius}px`, '--w': `${k.line}px`, '--split': `${k.split}fr`, '--rest': `${100 - k.split}fr`, '--count': shown.length,
   } as CSSProperties
   return (
-    <div ref={root} data-results-summary="" data-lab-lead="" data-layout={k.layout} className={`S ${desk ? 's-desk' : 's-phone'} s-boxes-${k.boxes} ${k.shadow ? 's-shadow' : ''}`} style={vars}>
+    <div ref={root} data-results-summary="" data-layout={k.layout} className={`S ${desk ? 's-desk' : 's-phone'} s-boxes-${k.boxes} ${k.shadow ? 's-shadow' : ''}`} style={vars}>
       {width > 0 && <>
-        {k.overallPlace === 'top' && k.layout !== 'story' && overall}
+        {l.place !== 'below' && k.layout !== 'story' && overall}
         <div className="s-body">{body()}</div>
-        {k.overallPlace === 'bottom' && k.layout !== 'story' && overall}
+        {l.place === 'below' && k.layout !== 'story' && overall}
         {k.notes && notes.length > 0 && <p className="s-notes">{notes.join(' ')}</p>}
       </>}
     </div>

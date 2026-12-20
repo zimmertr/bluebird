@@ -13,6 +13,7 @@ import { barHeight, pickBars } from '../utils/results/pickBars'
 import { type SummaryInputs, type SummaryPick, pickCount, paragraphOf, picksOf } from '../utils/results/resultsSummary'
 import PickSet from './PickSet'
 import Layouts from '../lab/Layouts'
+import CardsSummary from '../lab/CardsSummary'
 import { useLab } from '../lab/state'
 import { IconFold } from './icons'
 
@@ -279,6 +280,8 @@ function ResultsSummary({
 /** Lab only: the Summary as it is, or one of the lab's layouts of the whole of it. */
 function LabSwitch(props: ResultsSummaryProps) {
   const { layout } = useLab()
-  return layout === 'now' ? <ResultsSummary {...props} /> : <Layouts {...props} />
+  // Today's cards, under whichever summary design is chosen.
+  void ResultsSummary
+  return layout === 'now' ? <CardsSummary {...props} /> : <Layouts {...props} />
 }
 export default memo(LabSwitch)
