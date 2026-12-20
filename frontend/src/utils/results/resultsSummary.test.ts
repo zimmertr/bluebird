@@ -431,17 +431,24 @@ describe('the line', () => {
     rows, field: rows, times: ONE_DAY, sortBy: 'temp_avg_f', sortDesc: false, byScore: false, over: 'window', nowMs: FRIDAY, ...over,
   })
 
-  it('stands a score between 0 and 100, in ranking order', () => {
+  // The way the cards run, first-ranked on the left (the maintainer, 2026-12-20).
+  it('stands a score between 100 and 0, the highest on the left where the highest ranks first', () => {
     const rows = [72, 40, 9].map((score, i) => resultRow({ name: 'ABC'[i], latitude: 47 + i, score }))
-    const spread = spreadOf(inputs(rows, { byScore: true }))!
-    expect(spread.dots.map((d) => [d.row.name, d.rank, d.at, d.value])).toEqual([['A', 0, 72, '72'], ['B', 1, 40, '40'], ['C', 2, 9, '9']])
-    expect(spread.ends).toEqual(['0', '100'])
+    const spread = spreadOf(inputs(rows, { byScore: true, sortDesc: true }))!
+    expect(spread.dots.map((d) => [d.row.name, d.rank, d.at, d.value])).toEqual([['A', 0, 28, '72'], ['B', 1, 60, '40'], ['C', 2, 91, '9']])
+    expect(spread.ends).toEqual(['100', '0'])
+    const lowest = spreadOf(inputs(rows.slice().reverse(), { byScore: true }))!
+    expect(lowest.dots.map((d) => d.at)).toEqual([9, 40, 72])
+    expect(lowest.ends).toEqual(['0', '100'])
   })
 
   it("runs a metric from its lowest to its highest, leaving out a row with no number", () => {
     const spread = spreadOf(inputs(temps(-2, null, 8, 3)))!
     expect(spread.dots.map((d) => [d.row.name, d.rank, d.at])).toEqual([['A', 0, 0], ['C', 2, 100], ['D', 3, 50]])
     expect(spread.ends).toEqual(['\u22122.0 °F', '8.0 °F'])
+    const warmest = spreadOf(inputs(temps(8, 3, -2), { sortDesc: true }))!
+    expect(warmest.dots.map((d) => d.at)).toEqual([0, 50, 100])
+    expect(warmest.ends).toEqual(['8.0 °F', '\u22122.0 °F'])
   })
 
   it('draws nothing for one destination, and every dot at one end where they agree', () => {

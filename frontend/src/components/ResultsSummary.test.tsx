@@ -196,10 +196,10 @@ describe('ResultsSummary', () => {
     it('turns to a destination pressed on the line, and names the one the mouse is on', () => {
       const line = shown.container.querySelector<HTMLElement>('[data-summary-spread] > div')!
       vi.spyOn(line, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, width: 1000 }))
-      const dot = (name: string) => 10 * TWELVE.find((r) => r.name === name)!.score!
+      const dot = (name: string) => 10 * (100 - TWELVE.find((r) => r.name === name)!.score!)
       const spread = shown.container.querySelector<HTMLElement>('[data-summary-spread]')!
       expect(spread.getAttribute('aria-hidden')).toBe('true')
-      expect(spread.textContent).toMatch(/^Peak 1 \d+0100$/)
+      expect(spread.textContent).toMatch(/^Peak 1 \d+1000$/)
       fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: dot('Peak 9') + 5 })
       expect(spread.textContent).toMatch(/^Peak 9 \d+/)
       fireEvent.pointerDown(spread, { pointerType: 'mouse' })
@@ -210,9 +210,9 @@ describe('ResultsSummary', () => {
       expect(spread.textContent).toMatch(/^Peak 1 /)
       fireEvent.click(spread, { clientX: 2000 })
       expect(names()[0]).toBe('Peak 6')
-      // A touch takes the nearest wherever it lands.
+      // A touch takes the nearest wherever it lands, here past the left end, where the best stands.
       fireEvent.pointerDown(spread, { pointerType: 'touch' })
-      fireEvent.click(spread, { clientX: 2000 })
+      fireEvent.click(spread, { clientX: -500 })
       expect(names()[0]).toBe('Peak 1')
     })
 

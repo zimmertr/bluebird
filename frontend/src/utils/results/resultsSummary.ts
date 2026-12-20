@@ -376,7 +376,7 @@ const rankedValue = ({ byScore, sortBy }: SummaryInputs, row: DestinationResult)
 export interface SpreadDot {
   row: DestinationResult
   rank: number
-  /** From 0 at the line's left end to 100 at its right. */
+  /** From 0 at the line's left end to 100 at its right, the share of the way from the first-ranked end. */
   at: number
   value: string
 }
@@ -384,14 +384,18 @@ export interface SpreadDot {
 export interface Spread {
   /** In ranking order, so the first is the best one with a number. */
   dots: SpreadDot[]
-  /** What each end of the line stands for, printed as the numbers are. */
+  /** What each end of the line stands for, left then right, printed as the numbers are. */
   ends: [string, string]
 }
 
 /**
  * Every displayed row with a number on one line (record 0483): the score's 0 to
  * 100, or a metric's lowest to its highest, since a metric has no fixed ends.
- * Null under two such rows, where a line would only repeat the one card.
+ * It runs the way the cards under it do, the end the ranking puts first on the
+ * left, so 100 is on the left of a report ranked by the highest score: run the
+ * other way, the first card stood on the left and its dot on the right (the
+ * maintainer, 2026-12-20). Null under two such rows, where a line would only
+ * repeat the one card.
  */
 export function spreadOf(inputs: SummaryInputs): Spread | null {
   const answered = inputs.rows.flatMap((row, rank) => {
@@ -403,8 +407,13 @@ export function spreadOf(inputs: SummaryInputs): Spread | null {
   const [from, to] = inputs.byScore ? [0, 100] : [Math.min(...values), Math.max(...values)]
   const span = to - from || 1
   return {
-    dots: answered.map(({ row, rank, value }) => ({ row, rank, at: ((value - from) / span) * 100, value: printed(inputs, value) })),
-    ends: [printed(inputs, from), printed(inputs, to)],
+    dots: answered.map(({ row, rank, value }) => ({
+      row,
+      rank,
+      at: ((inputs.sortDesc ? to - value : value - from) / span) * 100,
+      value: printed(inputs, value),
+    })),
+    ends: inputs.sortDesc ? [printed(inputs, to), printed(inputs, from)] : [printed(inputs, from), printed(inputs, to)],
   }
 }
 

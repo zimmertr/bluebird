@@ -800,6 +800,16 @@ describe('mountMapPopups openCard between the floor and the ceiling', () => {
     expect(made[0].maxWidth).toBeUndefined()
     expect(made[0].options.maxWidth).toBe(`${RESULT_POPUP_MAX_WIDTH_PX}px`)
   })
+
+  // Held a fraction under its width, a card wraps the name that just fitted.
+  it('holds a card at its exact width rounded up, never down', () => {
+    const { popups } = mount(1280, 1000, { x: 640, y: 500 })
+    const { content } = standCard(40, 200)
+    Object.assign(content, { getBoundingClientRect: () => ({ width: 233.4 }) })
+    const popup = popups.openCard([0, 0], CARD, { owner: 'poi', result: true }).popup
+    popups.holdCard(popup)
+    expect(content.style.width).toBe('234px')
+  })
 })
 
 describe('mountMapPopups point target cursor', () => {

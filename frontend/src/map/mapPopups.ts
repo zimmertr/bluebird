@@ -519,7 +519,12 @@ export function mountMapPopups(
   const contentWidth = (popup: Popup): number => {
     const el = popup.getElement()
     // Optional: a test's stub popup has no DOM, or a content box it does not measure.
-    return el?.querySelector?.<HTMLElement>('.maplibregl-popup-content')?.offsetWidth ?? el?.offsetWidth ?? 0
+    const box = el?.querySelector?.<HTMLElement>('.maplibregl-popup-content')
+    // Its exact width, rounded up: `offsetWidth` rounds to the nearest pixel,
+    // and a card held a fraction narrower than its name wrapped "Grand Rapids"
+    // that stood on one line a moment before (record 0483).
+    const exact = box?.getBoundingClientRect?.().width
+    return exact ? Math.ceil(exact) : (box?.offsetWidth ?? el?.offsetWidth ?? 0)
   }
   // The room a card has where it stands, its point where the map puts it now
   // and its side the one it opened on; none for a test's stub popup, which

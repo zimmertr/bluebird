@@ -5,7 +5,7 @@
 - Decider: the maintainer (TJ), from the in-app Summary labs (branches `lab/956-summary-designs`, `lab/956-summary-layouts` and `lab/956-summary-combined`) and four answers the same day
 - Issues and PRs: #956, PR #1114
 - Cited in code as: record 0483
-- Guide: [`components/`](../../frontend/src/components/CLAUDE.md) guide, `ResultsSummary.tsx`, `SummarySpread.tsx` and `MapCard.tsx`; [`utils/results/`](../../frontend/src/utils/results/CLAUDE.md) guide, `resultsSummary.ts` and `pickBars.ts`; [`STYLES.md`](../STYLES.md), `SUMMARY` and `CARD_TITLE_NAME`; [`USAGE.md`](../USAGE.md), Viewing the results
+- Guide: [`components/`](../../frontend/src/components/CLAUDE.md) guide, `ResultsSummary.tsx`, `SummarySpread.tsx` and `MapCard.tsx`; [`map/`](../../frontend/src/map/CLAUDE.md) guide, `mapPopups.ts`; [`utils/results/`](../../frontend/src/utils/results/CLAUDE.md) guide, `resultsSummary.ts` and `pickBars.ts`; [`STYLES.md`](../STYLES.md), `SUMMARY` and `CARD_TITLE_NAME`; [`USAGE.md`](../USAGE.md), Viewing the results
 
 ## Context
 
@@ -19,11 +19,13 @@ A map card cut its name to one line, so "Grand Rapids" read "Grand Rapi..." besi
 
 - **The paragraph stands on the floating chips' ground** (`bg-floating`), at 16px on a phone and 17 at a desk, with no tag. The ground sets it apart from the cards' recessed well without a hue. Measured 2026-12-20: a name reads 6.71:1 on it in dark and 6.13:1 in light.
 - **Under it, every displayed destination is a dot on one line**, in its card's badge colour: the score's 0 to 100, or a metric's lowest to its highest. The best is larger, ringed and named with its number above the line, and the two ends are printed under it. The line is the edge ink, 3.07:1 on the ground in dark and 4.24:1 in light.
+- **The line runs the way the cards do**, the end the ranking puts first on the left, so a report ranked by the highest score reads 100 to 0. Run from 0 to 100, the first card stood on the left and its dot on the right: "Ruth Mountain sits on both the right and left side." The cards keep the ranking's order, which the arrows and the `3 of 18` count follow.
 - **A mouse on a dot names it and its number in that place**, and nothing else: "mousing over any of the markers on the 0-100 bar would need to show the name and score". The maintainer asked for it, which is what a hover label here needs.
 - **A press turns the cards to that destination's set**, the one the arrows reach it in, so it shows beside the destinations ranked next to it, and the slide is one set's width however far it goes.
 - **A touch takes the nearest dot wherever it lands on the line**, since a 14px dot is no target, and its card then says the name and the number, so a phone needs no label.
 - **The line is hidden from a screen reader.** The cards and the arrows say everything it does, and two hundred dots would be two hundred stops.
-- **A map card's name takes a second line, then an ellipsis.** Its first line, the link, the button and the × share the row's centre line, and the button keeps its words.
+- **A map card's name takes a second line, then an ellipsis.** Its first line, the link, the button and the × share the row's centre line, and the button keeps its words. A card grows to its name up to its 393px ceiling before the name wraps.
+- **A card is held at its exact width, rounded up.** It was held at `offsetWidth`, which rounds to the nearest pixel, so a card could stand a fraction narrower than the name it had just fitted and wrap it: "Grand Rapids" broke onto two lines in a card with room for both words but a fraction of a pixel.
 
 ## Alternatives rejected
 
@@ -35,4 +37,4 @@ A map card cut its name to one line, so "Grand Rapids" read "Grand Rapi..." besi
 
 ## Consequences
 
-`resultsSummary.test.ts` holds where the dots stand and what the ends say, `ResultsSummary.test.tsx` holds the mouse, the press and the touch, and `styles.test.ts` the ratios above. `MapCard.test.tsx` holds the two-line name.
+`resultsSummary.test.ts` holds where the dots stand and what the ends say, `ResultsSummary.test.tsx` holds the mouse, the press and the touch, and `styles.test.ts` the ratios above. `MapCard.test.tsx` holds the two-line name, and `mapPopups.test.ts` the width rounded up.
