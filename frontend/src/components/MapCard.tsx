@@ -12,6 +12,7 @@ import {
   CARD_RESIZE,
   CARD_SECTION,
   CARD_TEXT,
+  CARD_TITLE_NAME,
   CARD_TITLE_ROW,
   ICON_FRAMED,
   INFO_BUTTON,
@@ -107,10 +108,9 @@ function LinkedLines({ link, children }: { link: SectionLink; children: ReactNod
  *
  * The name stays at the reading size and everything under it steps down one:
  * setting both the same made the details compete with the thing they describe,
- * and the step also narrows the widest row. A name keeps one line and ends in
- * an ellipsis where it outruns the card, as the results table's does (TJ,
- * 2026-10-08), and it gives its end up before the button or the link give
- * anything.
+ * and the step also narrows the widest row. A name takes a second line, then
+ * an ellipsis, where it outruns the card (record 0483), and it gives its end
+ * up before the button or the link give anything.
  *
  * The band keeps a lane on its right for the × MapLibre stands in the corner
  * (`--popup-close-lane` in `map.css`), and its first row is the ×'s height and
@@ -128,11 +128,14 @@ export default function MapCard({ model, handlers }: { model: CardModel; handler
         className: 'pt-1.5 pb-2 pl-4 pr-(--popup-close-lane) @max-[412px]:pl-2.5',
         children: (
           <>
-            <div className={`${CARD_TITLE_ROW} ${CARD_TEXT.title} flex min-w-0 items-center gap-1.5`}>
-              <strong className={`min-w-0 truncate ${CARD_TEXT.bold}`}>{title}</strong>
-              <LinkOut link={link} />
+            <div className={`${CARD_TEXT.title} flex min-w-0 items-start gap-1.5`}>
+              <strong className={`${CARD_TITLE_NAME} ${CARD_TEXT.bold}`}>{title}</strong>
+              {/* The link and the button each keep the row's height, so they stand level with the name's first line. */}
+              <span className={`${CARD_TITLE_ROW} flex flex-none items-center`}>
+                <LinkOut link={link} />
+              </span>
               {action && (
-                <span className="mr-(--popup-action-clear) ml-auto flex flex-none">
+                <span className={`${CARD_TITLE_ROW} mr-(--popup-action-clear) ml-auto flex flex-none items-center`}>
                   <button
                     type="button"
                     {...{ [CARD_ACTION_ATTR]: action }}

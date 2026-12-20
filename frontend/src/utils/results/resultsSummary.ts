@@ -372,6 +372,42 @@ const printed = ({ byScore, sortBy }: SummaryInputs, value: number | null | unde
   byScore ? (value == null ? '' : String(value)) : metricText(sortBy, value)
 const rankedValue = ({ byScore, sortBy }: SummaryInputs, row: DestinationResult) => (byScore ? row.score : row[sortBy])
 
+/** One destination on the paragraph's line: its place in the ranking, where it stands along the line, and its number as its card prints it. */
+export interface SpreadDot {
+  row: DestinationResult
+  rank: number
+  /** From 0 at the line's left end to 100 at its right. */
+  at: number
+  value: string
+}
+
+export interface Spread {
+  /** In ranking order, so the first is the best one with a number. */
+  dots: SpreadDot[]
+  /** What each end of the line stands for, printed as the numbers are. */
+  ends: [string, string]
+}
+
+/**
+ * Every displayed row with a number on one line (record 0483): the score's 0 to
+ * 100, or a metric's lowest to its highest, since a metric has no fixed ends.
+ * Null under two such rows, where a line would only repeat the one card.
+ */
+export function spreadOf(inputs: SummaryInputs): Spread | null {
+  const answered = inputs.rows.flatMap((row, rank) => {
+    const value = rankedValue(inputs, row)
+    return value == null ? [] : [{ row, rank, value: Number(value) }]
+  })
+  if (answered.length < 2) return null
+  const values = answered.map((d) => d.value)
+  const [from, to] = inputs.byScore ? [0, 100] : [Math.min(...values), Math.max(...values)]
+  const span = to - from || 1
+  return {
+    dots: answered.map(({ row, rank, value }) => ({ row, rank, at: ((value - from) / span) * 100, value: printed(inputs, value) })),
+    ends: [printed(inputs, from), printed(inputs, to)],
+  }
+}
+
 /** The rows level with each other, as a subject: one, two by name, or one and how many others. */
 function namesOf(tied: readonly DestinationResult[]): SummaryPart[] {
   if (tied.length === 1) return [{ row: tied[0] }]

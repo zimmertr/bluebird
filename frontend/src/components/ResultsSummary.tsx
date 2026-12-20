@@ -10,8 +10,9 @@ import { DISABLED, ICON_FRAMED, SUMMARY } from '../styles'
 import { geoKey } from '../utils/points'
 import { leavingPage, slidePage } from '../utils/results/pageSlide'
 import { barHeight, pickBars } from '../utils/results/pickBars'
-import { type SummaryInputs, type SummaryPick, pickCount, paragraphOf, picksOf } from '../utils/results/resultsSummary'
+import { type SummaryInputs, type SummaryPick, pickCount, paragraphOf, picksOf, spreadOf } from '../utils/results/resultsSummary'
 import PickSet from './PickSet'
+import SummarySpread from './SummarySpread'
 import { IconFold } from './icons'
 
 interface ResultsSummaryProps {
@@ -43,7 +44,8 @@ const placeKey = (row: DestinationResult) => geoKey(row.latitude, row.longitude)
 
 /**
  * The report in plain words (#956, record 0474): the paragraph
- * `resultsSummary.ts` writes, over the top rows, as many side by side as the
+ * `resultsSummary.ts` writes, with every destination on a line under it
+ * (`SummarySpread`, record 0483), over the top rows, as many side by side as the
  * results have room for (record 0480), or one at a time where they are narrow,
  * which a swipe turns as the arrows do (record 0482).
  * Each card is its name, which opens its marker's card as it does in the table,
@@ -98,6 +100,7 @@ function ResultsSummary({
     [results, field, times, sortBy, sortDesc, byScore, over, nowMs],
   )
   const { lead, notes } = useMemo(() => paragraphOf(inputs), [inputs])
+  const spread = useMemo(() => spreadOf(inputs), [inputs])
   const picks = useMemo(() => picksOf({ ...inputs, start: from, count: taken }), [inputs, from, taken])
   const listRef = useRef<HTMLOListElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -137,7 +140,9 @@ function ResultsSummary({
     if (list && box) {
       const was = box.scrollTop
       box.scrollTop += Math.min(0, list.getBoundingClientRect().top - box.getBoundingClientRect().top)
-      if (turn.leaving) slidePage(list, turn.leaving, (start - turn.from) / turn.cards, was - box.scrollTop)
+      // A jump from the line slides one set's width, as an arrow does, however far it goes.
+      const pages = Math.max(-1, Math.min(1, (start - turn.from) / turn.cards))
+      if (turn.leaving) slidePage(list, turn.leaving, pages, was - box.scrollTop)
     }
     takeOrphanedFocus(previousRef.current)
     takeOrphanedFocus(nextRef.current)
@@ -221,19 +226,35 @@ function ResultsSummary({
   )
   return (
     <div ref={rootRef} data-results-summary="" className={SUMMARY.pane}>
-      {lead.length > 0 && (
-        <p className={SUMMARY.lead}>
-          <span className={SUMMARY.leadLabel}>Overall:</span>{' '}
-          {lead.map((part, i) =>
-            typeof part === 'string' ? (
-              part
-            ) : (
-              <span key={i} data-key={placeKey(part.row)} className={SUMMARY.place}>
-                {name(part.row)}
-              </span>
-            ),
+      {(lead.length > 0 || spread) && (
+        <div className={SUMMARY.lead}>
+          {lead.length > 0 && (
+            <p>
+              {lead.map((part, i) =>
+                typeof part === 'string' ? (
+                  part
+                ) : (
+                  <span key={i} data-key={placeKey(part.row)} className={SUMMARY.place}>
+                    {name(part.row)}
+                  </span>
+                ),
+              )}
+            </p>
           )}
-        </p>
+          {spread && (
+            <SummarySpread
+              spread={spread}
+              sortBy={sortBy}
+              byScore={byScore}
+              pointSample={over !== 'window'}
+              // The set the arrows would reach it in: it and the ones ranked beside it.
+              onPick={(rank) => {
+                const to = Math.min(last, Math.floor(rank / count) * count)
+                if (to !== start) turnTo(to)
+              }}
+            />
+          )}
+        </div>
       )}
       <div className={SUMMARY.well}>
         {paged && !single && <div className={SUMMARY.turn}>{previous(ICON_FRAMED.button)}</div>}

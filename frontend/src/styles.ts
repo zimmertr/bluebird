@@ -1402,6 +1402,16 @@ export const CARD_BODY_END = 'pb-4'
 export const CARD_TITLE_ROW = 'min-h-5.5 touch:min-h-8'
 
 /**
+ * The name in that row, on up to two lines and then cut (the maintainer,
+ * 2026-12-20, record 0483): one line cut "Grand Rapids" short beside the
+ * button. Its first line stands on the row's centre line with the link, the
+ * button and the ×, which stay level with it: the room the row has over the
+ * title's 19.5px line (13px at 1.5), split above and below, so 1.25px at a
+ * desk's 22px row and 6.25px at a finger's 32px.
+ */
+export const CARD_TITLE_NAME = 'min-w-0 line-clamp-2 [overflow-wrap:anywhere] pt-[1.25px] touch:pt-[6.25px]'
+
+/**
  * A card's one action, `add` or `remove`, in its title row left of the ×
  * (TJ, 2026-11-04, the card button lab's treatment 6), where it was a foot of
  * its own under the body. `BUTTON_ACCENT`'s look, its fill, label, type,
@@ -3439,19 +3449,29 @@ export const SUMMARY = {
   pane: `${TYPE_READ} flex min-h-full flex-col`,
   /**
    * The paragraph: the size of the app's title and none of its weight, across
-   * the whole width. A desk's is closer, for the room a note takes at the foot,
-   * and a phone's is smaller too, so more of the card under it is in view. It
-   * stands on the accent's tint, because on the panel's plain ground it read
-   * as part of the card under it (the maintainer, 2026-12-19).
+   * the whole width, a step under it at a desk and the body's size on a phone,
+   * so more of the card under it is in view. It and its line stand on the
+   * floating chips' ground, which sets them apart from the cards' recessed well
+   * without a hue, where the accent's tint read out of place in both themes
+   * (the maintainer, 2026-12-20, record 0483).
    */
-  lead:
-    'bg-accent/15 px-4 py-3 text-base leading-snug text-pretty text-ink-strong [&_button]:text-left ' +
-    '@xl:py-4 @xl:text-lg @xl:leading-normal @4xl:py-3 @4xl:leading-snug',
+  lead: 'bg-floating px-4 py-3 text-base leading-snug text-pretty text-ink-strong [&_button]:text-left @xl:text-[17px]',
   /**
-   * The word it opens on, the ink and the ground changed about, since every hue
-   * already says something here: blue is a link and amber a warning.
+   * Every destination on one line under the paragraph (`SummarySpread`): room
+   * above the line for the name, the line, and its two ends under it. The
+   * whole box takes a press, so a touch need not find a 14px dot.
    */
-  leadLabel: `bg-ink-strong text-panel px-1.5 py-px ${RADIUS.control} font-semibold`,
+  spread: `relative mt-2 select-none px-2.5 pt-5 text-xs text-ink-mid ${FIGURES}`,
+  spreadLine: 'relative h-[22px]',
+  /** The line itself, on the edge ink, which clears 3:1 on the ground in both themes. */
+  spreadRule: 'absolute inset-x-[-8px] top-2.5 h-0.5 rounded-full bg-edge',
+  /** A destination, its badge's colour ringed in the ground so a crowd stays dots. */
+  spreadDot: 'absolute top-1 -ml-[7px] size-3.5 rounded-full border-[1.5px] border-floating',
+  /** The best, or the one the mouse is on: larger, ringed in the ink, over the rest. */
+  spreadMarked: 'absolute top-px z-[1] -ml-2.5 size-5 rounded-full border-2 border-ink-strong',
+  /** Its name and number over it. */
+  spreadName: 'absolute bottom-full mb-0.5 whitespace-nowrap text-[13px] font-bold text-ink-strong',
+  spreadEnds: '-mx-2 flex justify-between',
   /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).

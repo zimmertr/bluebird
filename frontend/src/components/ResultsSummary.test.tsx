@@ -57,7 +57,7 @@ describe('ResultsSummary', () => {
 
   it('opens on the paragraph, with a pick for each of the top rows under it', () => {
     const { container } = render(<ResultsSummary {...props()} />)
-    expect(container.querySelector('p')?.textContent).toMatch(/^Overall: Goat Mountain scores highest at 100 from /)
+    expect(container.querySelector('p')?.textContent).toMatch(/^Goat Mountain scores highest at 100 from /)
     const picks = screen.getAllByRole('listitem')
     expect(picks).toHaveLength(2)
     expect(picks[1].textContent).toMatch(/^Church Mountain51Best window.* to .*Clear and dry with very strong wind\./)
@@ -190,6 +190,30 @@ describe('ResultsSummary', () => {
       expect(arrow('Next destinations').disabled).toBe(true)
       // The paragraph is about every row, whichever are shown.
       expect(shown.container.querySelector('p')?.textContent).toContain('Peak 1')
+    })
+
+    // A press on the line turns to the set the arrows would reach it in (record 0483).
+    it('turns to a destination pressed on the line, and names the one the mouse is on', () => {
+      const line = shown.container.querySelector<HTMLElement>('[data-summary-spread] > div')!
+      vi.spyOn(line, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, width: 1000 }))
+      const dot = (name: string) => 10 * TWELVE.find((r) => r.name === name)!.score!
+      const spread = shown.container.querySelector<HTMLElement>('[data-summary-spread]')!
+      expect(spread.getAttribute('aria-hidden')).toBe('true')
+      expect(spread.textContent).toMatch(/^Peak 1 \d+0100$/)
+      fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: dot('Peak 9') + 5 })
+      expect(spread.textContent).toMatch(/^Peak 9 \d+/)
+      fireEvent.pointerDown(spread, { pointerType: 'mouse' })
+      fireEvent.click(spread, { clientX: dot('Peak 9') + 5 })
+      expect(names()).toEqual([6, 7, 8, 9, 10].map((n) => `Peak ${n}`))
+      // Too far from any dot for a mouse, so nothing turns.
+      fireEvent.pointerLeave(spread)
+      expect(spread.textContent).toMatch(/^Peak 1 /)
+      fireEvent.click(spread, { clientX: 2000 })
+      expect(names()[0]).toBe('Peak 6')
+      // A touch takes the nearest wherever it lands.
+      fireEvent.pointerDown(spread, { pointerType: 'touch' })
+      fireEvent.click(spread, { clientX: 2000 })
+      expect(names()[0]).toBe('Peak 1')
     })
 
     it('keeps its place through a removal and starts over on a new ranking', () => {

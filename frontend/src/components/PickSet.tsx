@@ -2,9 +2,9 @@ import { type Ref, useMemo } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { RankedOver } from '../metrics'
 import { ICON_FRAMED, SUMMARY } from '../styles'
-import { SCORE_SCALE, cellStyle, colorOnScale, hourlyScale, scaleFor, scoreBadgeInk } from '../utils/colors'
+import { SCORE_SCALE, hourlyScale } from '../utils/colors'
 import { geoKey } from '../utils/points'
-import { pickBars } from '../utils/results/pickBars'
+import { badgeStyle, pickBars } from '../utils/results/pickBars'
 import { type DangerChecks, dangerSections, severityOf } from '../utils/results/pickDangers'
 import { rowKeys } from '../utils/results/resultsCells'
 import type { SummaryPick } from '../utils/results/resultsSummary'
@@ -29,17 +29,6 @@ interface Props {
   phone: boolean
   className: string
   ref?: Ref<HTMLOListElement>
-}
-
-/** The badge's colours: the score's own, or the ranked metric's as its cell wears it. */
-function badgeStyle(row: DestinationResult, sortBy: SortBy, byScore: boolean, pointSample: boolean) {
-  if (byScore) {
-    if (row.score == null) return undefined
-    return { background: colorOnScale(row.score, SCORE_SCALE), color: scoreBadgeInk(row.score) }
-  }
-  const scale = scaleFor(sortBy, pointSample)
-  const value = row[sortBy]
-  return scale && value != null ? cellStyle(value, scale) : undefined
 }
 
 /**

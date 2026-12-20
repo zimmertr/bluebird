@@ -1,0 +1,38 @@
+# 0483. Every destination stands on a line under the Summary's paragraph, and a long name in a map card wraps
+
+- Status: Accepted; amends [0482](0482-a-phone-shows-one-summary-card-at-a-time.md) (its tint and its `Overall:` tag)
+- Date: 2026-12-20
+- Decider: the maintainer (TJ), from the in-app Summary labs (branches `lab/956-summary-designs`, `lab/956-summary-layouts` and `lab/956-summary-combined`) and four answers the same day
+- Issues and PRs: #956, PR #1114
+- Cited in code as: record 0483
+- Guide: [`components/`](../../frontend/src/components/CLAUDE.md) guide, `ResultsSummary.tsx`, `SummarySpread.tsx` and `MapCard.tsx`; [`utils/results/`](../../frontend/src/utils/results/CLAUDE.md) guide, `resultsSummary.ts` and `pickBars.ts`; [`STYLES.md`](../STYLES.md), `SUMMARY` and `CARD_TITLE_NAME`; [`USAGE.md`](../USAGE.md), Viewing the results
+
+## Context
+
+The cards show as many destinations as the width has room for, one on a phone, so the rest of a report is a run of arrow presses away. The paragraph stood on the accent's tint, opening on `Overall:` as a solid tag. The maintainer: "The dark blue and light blue doesn't quite look right to me, it feels out of place. And the dark block highlight on the light mode looks strange on the theme."
+
+The maintainer compared fifteen whole layouts and sixteen paragraph designs in the labs and kept today's cards under the design that draws every destination on one line ("Where everyone lands"): "right now the summary only lets you see a handful of cards at once ... If we add a 0-100 bar like this, we could plot every destination along it, while simultaneously only showing x cards."
+
+A map card cut its name to one line, so "Grand Rapids" read "Grand Rapi..." beside its button: "We should definitely be able to read 'Grand Rapids' here. Both on mobile and desktop."
+
+## Decision
+
+- **The paragraph stands on the floating chips' ground** (`bg-floating`), at 16px on a phone and 17 at a desk, with no tag. The ground sets it apart from the cards' recessed well without a hue. Measured 2026-12-20: a name reads 6.71:1 on it in dark and 6.13:1 in light.
+- **Under it, every displayed destination is a dot on one line**, in its card's badge colour: the score's 0 to 100, or a metric's lowest to its highest. The best is larger, ringed and named with its number above the line, and the two ends are printed under it. The line is the edge ink, 3.07:1 on the ground in dark and 4.24:1 in light.
+- **A mouse on a dot names it and its number in that place**, and nothing else: "mousing over any of the markers on the 0-100 bar would need to show the name and score". The maintainer asked for it, which is what a hover label here needs.
+- **A press turns the cards to that destination's set**, the one the arrows reach it in, so it shows beside the destinations ranked next to it, and the slide is one set's width however far it goes.
+- **A touch takes the nearest dot wherever it lands on the line**, since a 14px dot is no target, and its card then says the name and the number, so a phone needs no label.
+- **The line is hidden from a screen reader.** The cards and the arrows say everything it does, and two hundred dots would be two hundred stops.
+- **A map card's name takes a second line, then an ellipsis.** Its first line, the link, the button and the × share the row's centre line, and the button keeps its words.
+
+## Alternatives rejected
+
+- **The other layouts**: Top pick, which the maintainer thought "risks turning into Table 2.0"; Good, fair, poor, which does not point at a destination and leaves an empty box when none is good; Weather app and Tiles, which are close to the table; Skyline, kept in mind for ranking by activity.
+- **Quiet grey**, which blends into the results bar, and **Bluebird blue** and **Open page**, which the maintainer liked but did not pick.
+- **Pinning the pressed card first** while the rest keep turning beside it.
+- **A tap that names a dot and a second that turns to it** on a phone.
+- **A map card's button on its own row**, which makes every card a row taller, and **+ and − in place of its words**, where a bare − reads as zoom out or delete.
+
+## Consequences
+
+`resultsSummary.test.ts` holds where the dots stand and what the ends say, `ResultsSummary.test.tsx` holds the mouse, the press and the touch, and `styles.test.ts` the ratios above. `MapCard.test.tsx` holds the two-line name.

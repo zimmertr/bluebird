@@ -1,6 +1,6 @@
 # 0482. A phone shows one Summary card at a time, turned by a swipe or an arrow
 
-- Status: Accepted; amends [0480](0480-a-summary-card-leads-with-the-ranked-number.md) (a narrow screen stacked five cards)
+- Status: Accepted; amends [0480](0480-a-summary-card-leads-with-the-ranked-number.md) (a narrow screen stacked five cards); its tint and its `Overall:` tag amended by [0483](0483-every-destination-on-a-line-under-the-summary.md)
 - Date: 2026-12-19
 - Decider: the maintainer (TJ), on the preview of PR #1114: "On mobile we stack the 5 destinations or whatever. It looks a bit weird/dense. What if we just showed one at a time that the user swiped left/right and/or tapped left/right on arrows to navigate through?"
 - Issues and PRs: #956, PR #1114

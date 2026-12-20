@@ -106,14 +106,14 @@ describe("a map card's head", () => {
     expect((over.card.firstElementChild as HTMLElement).className.startsWith(CARD.head)).toBe(true)
   })
 
-  // A name too long for the card ends in an ellipsis on one line, as the
-  // results table's does, and gives way before the button or the link do.
-  it('keeps a long name on one line, ending in an ellipsis', () => {
+  // A name too long for the card takes a second line and then ends in an
+  // ellipsis, and gives way before the button or the link do (record 0483).
+  it('wraps a long name onto a second line, then cuts it', () => {
     const name = 'Taumatawhakatangihangakōauauotamateapōkaiwhenuakitānatahu'
     const { card } = stand({ kind: 'ranked', rank: 1, row: resultRow({ name }) })
     const title = card.querySelector('strong')!
     expect(title.textContent).toBe(`#1 ${name}`)
-    expect(title.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'truncate']))
+    expect(title.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'line-clamp-2', '[overflow-wrap:anywhere]']))
     expect(card.querySelectorAll('strong')).toHaveLength(1)
   })
 

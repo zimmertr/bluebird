@@ -4,7 +4,7 @@ import { resultRow, series } from '../../testSupport/fixtures'
 import { HOUR_MS } from '../forecastWindow'
 import { CLOUD_DECK_CEILING_FT } from '../openMeteoAggregate'
 import { byScore, scoreRows } from '../score/windowScore'
-import { PICK_ARROWS_PX, PICK_MIN_PX, type SummaryInputs, paragraphOf, pickCount, picksOf } from './resultsSummary'
+import { PICK_ARROWS_PX, PICK_MIN_PX, type SummaryInputs, paragraphOf, pickCount, picksOf, spreadOf } from './resultsSummary'
 
 // Friday, July 9, 2027, midnight in Vitest's zone, America/Los_Angeles.
 const FRIDAY = Date.UTC(2027, 6, 9, 7)
@@ -421,6 +421,32 @@ describe('a report some other number ranks', () => {
 
   it('says nothing over a metric the first row has no number for', () => {
     expect(report([place('A', ONE_DAY)], ONE_DAY, { byScore: false, sortBy: 'aqi_max' }).lead).toBe('')
+  })
+})
+
+// Every destination on one line under the paragraph (record 0483).
+describe('the line', () => {
+  const temps = (...t: (number | null)[]) => t.map((v, i) => resultRow({ name: 'ABCDE'[i], latitude: 47 + i, temp_avg_f: v as number }))
+  const inputs = (rows: DestinationResult[], over: Partial<SummaryInputs> = {}): SummaryInputs => ({
+    rows, field: rows, times: ONE_DAY, sortBy: 'temp_avg_f', sortDesc: false, byScore: false, over: 'window', nowMs: FRIDAY, ...over,
+  })
+
+  it('stands a score between 0 and 100, in ranking order', () => {
+    const rows = [72, 40, 9].map((score, i) => resultRow({ name: 'ABC'[i], latitude: 47 + i, score }))
+    const spread = spreadOf(inputs(rows, { byScore: true }))!
+    expect(spread.dots.map((d) => [d.row.name, d.rank, d.at, d.value])).toEqual([['A', 0, 72, '72'], ['B', 1, 40, '40'], ['C', 2, 9, '9']])
+    expect(spread.ends).toEqual(['0', '100'])
+  })
+
+  it("runs a metric from its lowest to its highest, leaving out a row with no number", () => {
+    const spread = spreadOf(inputs(temps(-2, null, 8, 3)))!
+    expect(spread.dots.map((d) => [d.row.name, d.rank, d.at])).toEqual([['A', 0, 0], ['C', 2, 100], ['D', 3, 50]])
+    expect(spread.ends).toEqual(['\u22122.0 °F', '8.0 °F'])
+  })
+
+  it('draws nothing for one destination, and every dot at one end where they agree', () => {
+    expect(spreadOf(inputs(temps(4, null)))).toBeNull()
+    expect(spreadOf(inputs(temps(4, 4)))!.dots.map((d) => d.at)).toEqual([0, 0])
   })
 })
 

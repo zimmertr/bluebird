@@ -3549,16 +3549,17 @@ describe('the sticky Name column', () => {
     expect(words(warning)).toContain('h-5')
   })
 
-  // The paragraph's tint tells it from the cards under it, and its words and the
-  // names in it still read on it. Measured 2026-12-19: a name is 5.77 on it in
-  // dark and 4.74 in light, where a tint of 20% leaves 4.44.
-  it("reads the Summary's paragraph above AA on its tint", () => {
-    const { lead, leadLabel } = STYLES.SUMMARY
-    expect(words(leadLabel)).toEqual(expect.arrayContaining(['bg-ink-strong', 'text-panel']))
+  // The paragraph and its line stand on the floating chips' ground (record 0483).
+  // Measured 2026-12-20: a name reads 6.71 on it in dark and 6.13 in light, and
+  // the line's edge ink 3.07 and 4.24.
+  it("reads the Summary's paragraph and its line on their ground", () => {
+    const { lead, spreadRule, spreadDot } = STYLES.SUMMARY
+    expect(words(lead)).toContain('bg-floating')
+    expect(words(spreadRule)).toContain('bg-edge')
+    expect(words(spreadDot)).toContain('border-floating')
     for (const token of [dark, light]) {
-      const tint = over(token('accent'), alphaOf(lead, 'bg'), token('panel'))
-      for (const ink of ['ink-strong', 'accent-ink']) expect(ratio(token(ink), tint), ink).toBeGreaterThanOrEqual(4.5)
-      expect(ratio(token('panel'), token('ink-strong'))).toBeGreaterThanOrEqual(4.5)
+      for (const ink of ['ink-strong', 'accent-ink']) expect(ratio(token(ink), token('floating')), ink).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(token('edge'), token('floating'))).toBeGreaterThanOrEqual(3)
     }
   })
 
