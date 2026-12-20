@@ -3458,20 +3458,22 @@ export const SUMMARY = {
   lead: 'bg-floating px-4 py-3 text-base leading-snug text-pretty text-ink-strong [&_button]:text-left @xl:text-[17px]',
   /**
    * Every destination on one line under the paragraph (`SummarySpread`): room
-   * above the line for the name, the line, and its two ends under it. The
-   * whole box takes a press, so a touch need not find a 14px dot.
+   * above the line for the name, then the line with its two ends beside it, an
+   * equal gap either side, half the named dot and 6px, so no end touches a dot
+   * (the maintainer, 2026-12-20: "Padding should be equal on either side").
+   * The whole box takes a press, so a touch need not find a 10px dot.
    */
-  spread: `relative mt-2 select-none px-2.5 pt-5 text-xs text-ink-mid ${FIGURES}`,
-  spreadLine: 'relative h-[22px]',
-  /** The line itself, on the edge ink, which clears 3:1 on the ground in both themes. */
-  spreadRule: 'absolute inset-x-[-8px] top-2.5 h-0.5 rounded-full bg-edge',
+  spread: `relative mt-1 grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[13px] pt-4 text-xs text-ink-mid ${FIGURES}`,
+  /** The line's box, as tall as an end's 16px line, so the line stands on the ends' middle. */
+  spreadLine: 'relative h-4',
+  /** The line itself, a hairline on the edge ink, which clears 3:1 on the ground in both themes. */
+  spreadRule: 'absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-edge',
   /** A destination, its badge's colour ringed in the ground so a crowd stays dots. */
-  spreadDot: 'absolute top-1 -ml-[7px] size-3.5 rounded-full border-[1.5px] border-floating',
+  spreadDot: 'absolute top-1/2 -ml-[5px] size-2.5 -translate-y-1/2 rounded-full border border-floating',
   /** The best, or the one the mouse is on: larger, ringed in the ink, over the rest. */
-  spreadMarked: 'absolute top-px z-[1] -ml-2.5 size-5 rounded-full border-2 border-ink-strong',
+  spreadMarked: 'absolute top-1/2 z-[1] -ml-[7px] size-3.5 -translate-y-1/2 rounded-full border-2 border-ink-strong',
   /** Its name and number over it. */
-  spreadName: 'absolute bottom-full mb-0.5 whitespace-nowrap text-sm font-bold text-ink-strong',
-  spreadEnds: '-mx-2 flex justify-between',
+  spreadName: 'absolute bottom-full mb-0.5 whitespace-nowrap text-xs font-bold text-ink-strong',
   /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).

@@ -15,7 +15,7 @@ interface Props {
 }
 
 // How far from a dot the mouse may be and still be on it. A touch takes the
-// nearest dot wherever it lands on the line, since a 14px dot is no target.
+// nearest dot wherever it lands on the line, since a 10px dot is no target.
 const MOUSE_REACH_PX = 12
 
 /** A badge's ground, which a score spells as `background` and a metric's cell as `backgroundColor`. */
@@ -65,6 +65,7 @@ export default function SummarySpread({ spread, sortBy, byScore, pointSample, on
       }}
       className={`${SUMMARY.spread} ${hot ? 'cursor-pointer' : ''}`}
     >
+      <span>{spread.ends[0]}</span>
       <div ref={lineRef} className={SUMMARY.spreadLine}>
         <span className={SUMMARY.spreadRule} />
         {spread.dots
@@ -81,10 +82,7 @@ export default function SummarySpread({ spread, sortBy, byScore, pointSample, on
           {marked.row.name} {marked.value}
         </span>
       </div>
-      <div className={SUMMARY.spreadEnds}>
-        <span>{spread.ends[0]}</span>
-        <span>{spread.ends[1]}</span>
-      </div>
+      <span>{spread.ends[1]}</span>
     </div>
   )
 }
