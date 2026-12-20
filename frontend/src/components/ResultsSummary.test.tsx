@@ -204,17 +204,17 @@ describe('ResultsSummary', () => {
       expect(spread.textContent).toBe('100Peak 10')
       expect(ringed()).toBe(1)
       // The mouse names the dot it is on, and keeps it named between dots.
-      fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: dot('Peak 3') + 5 })
-      expect(spread.textContent).toBe('100Peak 30')
+      fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: dot('Peak 9') + 5 })
+      expect(spread.textContent).toBe('100Peak 90')
       fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: 2000 })
-      expect(spread.textContent).toBe('100Peak 30')
+      expect(spread.textContent).toBe('100Peak 90')
       expect(ringed()).toBe(1)
-      // A press on a card already on show makes it the first.
       fireEvent.pointerDown(spread, { pointerType: 'mouse' })
-      fireEvent.click(spread, { clientX: dot('Peak 3') + 5 })
-      expect(names()).toEqual([3, 4, 5, 6, 7].map((n) => `Peak ${n}`))
       fireEvent.click(spread, { clientX: dot('Peak 7') + 5 })
       expect(names()).toEqual([7, 8, 9, 10, 11].map((n) => `Peak ${n}`))
+      // A press on a card already on show makes it the first.
+      fireEvent.click(spread, { clientX: dot('Peak 8') + 5 })
+      expect(names()).toEqual([8, 9, 10, 11, 12].map((n) => `Peak ${n}`))
       // Near the end of the ranking a full set stands as near the front as it can.
       fireEvent.click(spread, { clientX: dot('Peak 11') + 5 })
       expect(names()).toEqual([8, 9, 10, 11, 12].map((n) => `Peak ${n}`))
