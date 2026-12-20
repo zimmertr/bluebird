@@ -192,30 +192,38 @@ describe('ResultsSummary', () => {
       expect(shown.container.querySelector('p')?.textContent).toContain('Peak 1')
     })
 
-    // A press on the line turns to the set the arrows would reach it in (record 0483).
-    it('turns to a destination pressed on the line, and names the one the mouse is on', () => {
+    // A press on the line makes that destination the first card on show (record 0483).
+    it('makes a destination pressed on the line the first card, and names the last dot the mouse was on', () => {
       const line = shown.container.querySelector<HTMLElement>('[data-summary-spread] > div')!
       vi.spyOn(line, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, width: 1000 }))
       const dot = (name: string) => 10 * (100 - TWELVE.find((r) => r.name === name)!.score!)
       const spread = shown.container.querySelector<HTMLElement>('[data-summary-spread]')!
-      // One ring, on the first card on show, named at rest without its score.
+      // One ring, on the first card on show, named, and no number anywhere on the line.
       const ringed = () => line.querySelectorAll(`[class="${SUMMARY.spreadMarked}"]`).length
       expect(spread.getAttribute('aria-hidden')).toBe('true')
       expect(spread.textContent).toBe('100Peak 10')
       expect(ringed()).toBe(1)
-      // The mouse names the dot it is on, with its score.
-      fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: dot('Peak 9') + 5 })
-      expect(spread.textContent).toMatch(/^100Peak 9\d+0$/)
+      // The mouse names the dot it is on, and keeps it named between dots.
+      fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: dot('Peak 3') + 5 })
+      expect(spread.textContent).toBe('100Peak 30')
+      fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: 2000 })
+      expect(spread.textContent).toBe('100Peak 30')
       expect(ringed()).toBe(1)
+      // A press on a card already on show makes it the first.
       fireEvent.pointerDown(spread, { pointerType: 'mouse' })
-      fireEvent.click(spread, { clientX: dot('Peak 9') + 5 })
-      expect(names()).toEqual([6, 7, 8, 9, 10].map((n) => `Peak ${n}`))
+      fireEvent.click(spread, { clientX: dot('Peak 3') + 5 })
+      expect(names()).toEqual([3, 4, 5, 6, 7].map((n) => `Peak ${n}`))
+      fireEvent.click(spread, { clientX: dot('Peak 7') + 5 })
+      expect(names()).toEqual([7, 8, 9, 10, 11].map((n) => `Peak ${n}`))
+      // Near the end of the ranking a full set stands as near the front as it can.
+      fireEvent.click(spread, { clientX: dot('Peak 11') + 5 })
+      expect(names()).toEqual([8, 9, 10, 11, 12].map((n) => `Peak ${n}`))
       // Off the line, the ring and the name are the first card's on show; too
       // far from any dot for a mouse, so nothing turns.
       fireEvent.pointerLeave(spread)
-      expect(spread.textContent).toBe('100Peak 60')
+      expect(spread.textContent).toBe('100Peak 80')
       fireEvent.click(spread, { clientX: 2000 })
-      expect(names()[0]).toBe('Peak 6')
+      expect(names()[0]).toBe('Peak 8')
       // A touch takes the nearest wherever it lands, here past the left end, where the best stands.
       fireEvent.pointerDown(spread, { pointerType: 'touch' })
       fireEvent.click(spread, { clientX: -500 })

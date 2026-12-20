@@ -3480,14 +3480,8 @@ export const SUMMARY = {
   spreadDot: 'absolute top-1/2 -ml-[5px] size-2.5 -translate-y-1/2 rounded-full border border-floating',
   /** The first card on show's, or the one the mouse is on: larger, ringed in the ink, over the rest. */
   spreadMarked: 'absolute top-1/2 z-[1] -ml-[7px] size-3.5 -translate-y-1/2 rounded-full border-2 border-ink-strong',
-  /** Its name over it, and the number too for the dot the mouse is on. */
-  spreadName: 'absolute bottom-full mb-0.5 flex items-center whitespace-nowrap text-xs font-bold text-ink-strong',
-  /**
-   * The number, in its card's badge colours, apart from the name as the cards
-   * set it apart (the maintainer, 2026-12-20): bare, "Ruth Mountain 73" read
-   * as one name.
-   */
-  spreadScore: `ml-1 ${RADIUS.control} px-1 leading-4`,
+  /** Its name over it, centred on the dot (`SummarySpread` places it). */
+  spreadName: 'absolute bottom-full left-0 mb-0.5 whitespace-nowrap text-xs font-bold text-ink-strong',
   /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).

@@ -249,9 +249,11 @@ function ResultsSummary({
               byScore={byScore}
               pointSample={over !== 'window'}
               first={start}
-              // The set the arrows would reach it in: it and the ones ranked beside it.
+              // It becomes the first card on show, or as near the front as a
+              // full set allows at the end of the ranking (the maintainer,
+              // 2026-12-20: "Clicking on anything should make it the leftmost card").
               onPick={(rank) => {
-                const to = Math.min(last, Math.floor(rank / count) * count)
+                const to = Math.min(last, rank)
                 if (to !== start) turnTo(to)
               }}
             />
