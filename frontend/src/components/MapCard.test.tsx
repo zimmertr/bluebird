@@ -13,6 +13,7 @@ import {
   CARD_RESIZE,
   CARD_SECTION,
   CARD_TEXT,
+  CARD_TITLE_NAME,
   CARD_TITLE_ROW,
   ICON_FRAMED,
   SWATCH_LEVELS,
@@ -94,14 +95,17 @@ function stand(subject: CardSubject, view: CardView = {}) {
 }
 
 describe("a map card's head", () => {
-  // The title row starts at the ×'s own inset and is at least its height, so
-  // the title, the button and the × share a centre line (TJ, 2026-11-04).
+  // The title row starts at the ×'s own inset, and the link and the button each
+  // keep the ×'s height, with the name's first line padded to its centre, so
+  // all four share a centre line (TJ, 2026-11-04; record 0483).
   it("is the controls card's band, with a lane kept for the close button", () => {
     const { card } = stand(PEAK)
     const band = card.firstElementChild as HTMLElement
     expect(band.className.startsWith(CARD.headAlone)).toBe(true)
     expect(band.className.split(' ')).toContain('pr-(--popup-close-lane)')
-    expect(band.firstElementChild!.className.startsWith(CARD_TITLE_ROW)).toBe(true)
+    const row = band.firstElementChild!
+    expect(row.querySelector('strong')!.className.startsWith(CARD_TITLE_NAME)).toBe(true)
+    for (const slot of [...row.children].slice(1)) expect(slot.className.startsWith(CARD_TITLE_ROW)).toBe(true)
     const over = stand(PEAK, { sections: [RADAR] })
     expect((over.card.firstElementChild as HTMLElement).className.startsWith(CARD.head)).toBe(true)
   })
@@ -167,7 +171,8 @@ describe("a map card's button", () => {
     const { card } = stand(PEAK, { sections: [RADAR] })
     const slot = card.querySelector('button')!.parentElement!
     const row = slot.parentElement!
-    expect([...row.children].map((el) => el.tagName)).toEqual(['STRONG', 'A', 'SPAN'])
+    expect([...row.children].map((el) => el.tagName)).toEqual(['STRONG', 'SPAN', 'SPAN'])
+    expect(row.children[1].firstElementChild!.tagName).toBe('A')
     expect(row.lastElementChild).toBe(slot)
     expect(slot.className.split(' ')).toEqual(expect.arrayContaining(['ml-auto', 'mr-(--popup-action-clear)']))
   })

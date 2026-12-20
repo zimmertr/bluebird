@@ -3470,7 +3470,7 @@ export const SUMMARY = {
   /** The best, or the one the mouse is on: larger, ringed in the ink, over the rest. */
   spreadMarked: 'absolute top-px z-[1] -ml-2.5 size-5 rounded-full border-2 border-ink-strong',
   /** Its name and number over it. */
-  spreadName: 'absolute bottom-full mb-0.5 whitespace-nowrap text-[13px] font-bold text-ink-strong',
+  spreadName: 'absolute bottom-full mb-0.5 whitespace-nowrap text-sm font-bold text-ink-strong',
   spreadEnds: '-mx-2 flex justify-between',
   /**
    * A destination's name, which opens its card, and which is underlined while
