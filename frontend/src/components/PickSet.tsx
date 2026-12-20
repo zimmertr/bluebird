@@ -84,7 +84,7 @@ export default function PickSet({
                 onClick={() => onRemove(row, i)}
                 className={ICON_DISMISS.button}
               >
-                <IconClose size={ICON_DISMISS.glyph} />
+                <IconClose size="control" />
               </button>
             </div>
             {warnings[i].length > 0 && (
