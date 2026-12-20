@@ -442,7 +442,11 @@ export const SCORE_LOSS_COLOR = SCORE_SCALE.colors[1]
  */
 export const BADGE_INK = { dark: '#000000', light: '#ffffff' } as const
 
+/** Lab only: one ink for every badge, or null for the better of the two per score. */
+export const SCORE_LAB: { ink: string | null } = { ink: null }
+
 export function scoreBadgeInk(score: number): string {
+  if (SCORE_LAB.ink) return SCORE_LAB.ink
   const [r, g, b] = interpolateRgb(score, SCORE_SCALE.thresholds, SCORE_SCALE.colors)
   const lin = (c: number) => {
     const v = c / 255
