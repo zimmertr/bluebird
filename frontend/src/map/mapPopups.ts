@@ -520,7 +520,7 @@ export function mountMapPopups(
     const el = popup.getElement()
     // Optional: a test's stub popup has no DOM, or a content box it does not measure.
     const box = el?.querySelector?.<HTMLElement>('.maplibregl-popup-content')
-    // Its exact width, rounded up: `offsetWidth` rounds to the nearest pixel,
+    // Its exact width, taken up to the next whole pixel: `offsetWidth` takes the nearest,
     // and a card held a fraction narrower than its name wrapped "Grand Rapids"
     // that stood on one line a moment before (record 0483).
     const exact = box?.getBoundingClientRect?.().width

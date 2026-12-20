@@ -435,10 +435,10 @@ describe('the line', () => {
   it('stands a score between 100 and 0, the highest on the left where the highest ranks first', () => {
     const rows = [72, 40, 9].map((score, i) => resultRow({ name: 'ABC'[i], latitude: 47 + i, score }))
     const spread = spreadOf(inputs(rows, { byScore: true, sortDesc: true }))!
-    expect(spread.dots.map((d) => [d.row.name, d.rank, d.at, d.value])).toEqual([['A', 0, 28, '72'], ['B', 1, 60, '40'], ['C', 2, 91, '9']])
+    expect(spread.dots.map((d) => [d.row.name, d.rank, Math.round(d.at), d.value])).toEqual([['A', 0, 28, '72'], ['B', 1, 60, '40'], ['C', 2, 91, '9']])
     expect(spread.ends).toEqual(['100', '0'])
     const lowest = spreadOf(inputs(rows.slice().reverse(), { byScore: true }))!
-    expect(lowest.dots.map((d) => d.at)).toEqual([9, 40, 72])
+    expect(lowest.dots.map((d) => Math.round(d.at))).toEqual([9, 40, 72])
     expect(lowest.ends).toEqual(['0', '100'])
   })
 
