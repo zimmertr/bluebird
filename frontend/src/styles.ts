@@ -3470,10 +3470,16 @@ export const SUMMARY = {
   spreadRule: 'absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-edge',
   /** A destination, its badge's colour ringed in the ground so a crowd stays dots. */
   spreadDot: 'absolute top-1/2 -ml-[5px] size-2.5 -translate-y-1/2 rounded-full border border-floating',
-  /** The best, or the one the mouse is on: larger, ringed in the ink, over the rest. */
+  /** The first card on show's, or the one the mouse is on: larger, ringed in the ink, over the rest. */
   spreadMarked: 'absolute top-1/2 z-[1] -ml-[7px] size-3.5 -translate-y-1/2 rounded-full border-2 border-ink-strong',
   /** Its name and number over it. */
-  spreadName: 'absolute bottom-full mb-0.5 whitespace-nowrap text-xs font-bold text-ink-strong',
+  spreadName: 'absolute bottom-full mb-0.5 flex items-center whitespace-nowrap text-xs font-bold text-ink-strong',
+  /**
+   * The number, in its card's badge colours, apart from the name as the cards
+   * set it apart (the maintainer, 2026-12-20): bare, "Ruth Mountain 73" read
+   * as one name.
+   */
+  spreadScore: `ml-1 ${RADIUS.control} px-1 leading-4`,
   /**
    * A destination's name, which opens its card, and which is underlined while
    * the pointer is on its marker (`data-hot`, `useHoverLink`, record 0434).

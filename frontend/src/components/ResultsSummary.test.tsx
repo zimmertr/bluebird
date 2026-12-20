@@ -199,15 +199,16 @@ describe('ResultsSummary', () => {
       const dot = (name: string) => 10 * (100 - TWELVE.find((r) => r.name === name)!.score!)
       const spread = shown.container.querySelector<HTMLElement>('[data-summary-spread]')!
       expect(spread.getAttribute('aria-hidden')).toBe('true')
-      expect(spread.textContent).toMatch(/^100Peak 1 \d+0$/)
+      expect(spread.textContent).toMatch(/^100Peak 1\d+0$/)
       fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: dot('Peak 9') + 5 })
-      expect(spread.textContent).toMatch(/^100Peak 9 \d+/)
+      expect(spread.textContent).toMatch(/^100Peak 9\d+/)
       fireEvent.pointerDown(spread, { pointerType: 'mouse' })
       fireEvent.click(spread, { clientX: dot('Peak 9') + 5 })
       expect(names()).toEqual([6, 7, 8, 9, 10].map((n) => `Peak ${n}`))
       // Too far from any dot for a mouse, so nothing turns.
+      // Off the line, the ring and the name are the first card's on show.
       fireEvent.pointerLeave(spread)
-      expect(spread.textContent).toMatch(/^100Peak 1 /)
+      expect(spread.textContent).toMatch(/^100Peak 6\d/)
       fireEvent.click(spread, { clientX: 2000 })
       expect(names()[0]).toBe('Peak 6')
       // A touch takes the nearest wherever it lands, here past the left end, where the best stands.
