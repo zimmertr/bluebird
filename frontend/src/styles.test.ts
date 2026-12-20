@@ -207,7 +207,6 @@ import {
   LABEL_COLOR,
   RULE_COLOR,
   SECTION_BAND_COLOR,
-  WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from './utils/popup/popupChrome'
 // The map's chip is the chip shape of the one menu trigger (record 0201), and
@@ -4623,10 +4622,9 @@ describe('the popup card', () => {
   // token is a second palette, which is how the light card's buttons came to
   // be a near-black and a blue the app never wore. A value is a token, or a
   // mix of two, where a popup value may stand for one since it is itself a
-  // token (the warning band is the amber over the card's band). The light
-  // block says the scheme and the two values whose light token is not the
-  // dark one's (TJ, 2026-11-03): the ranked cell a step past the band, and
-  // the warning band, more amber in light. The band itself is the app's
+  // token. The light block says the scheme and the one value whose light
+  // token is not the dark one's (TJ, 2026-11-03): the ranked cell a step
+  // past the band. The band itself is the app's
   // heading band, which takes its step in `index.css` (record 0411).
   it('names an app token for every popup colour, once, for both themes', () => {
     const TOKEN = String.raw`var\(--(?:ui-[\w-]+|scroll-shade|popup-[\w-]+)\)`
@@ -4639,11 +4637,7 @@ describe('the popup card', () => {
       for (const [, ref] of value.matchAll(/var\(--popup-([\w-]+)\)/g)) expect([name, ref in colours && ref !== name]).toEqual([name, true])
     const { scheme: lightScheme, ...lightColours } = LIGHT_POPUP
     expect(lightScheme).toBe('light')
-    expect(lightColours).toEqual({
-      ranked: 'var(--ui-raised-hover)',
-      'warn-band': 'color-mix(in srgb, var(--ui-warn) 30%, var(--popup-band))',
-    })
-    expect(POPUP['warn-band']).toBe('color-mix(in srgb, var(--ui-warn) 15%, var(--popup-band))')
+    expect(lightColours).toEqual({ ranked: 'var(--ui-raised-hover)' })
     expect(mapCss).toMatch(/\n\.maplibregl-popup-content \{\s*background: var\(--popup-surface\);/)
     expect(mapCss.match(/border-(top|bottom|left|right)-color: var\(--popup-surface\);/g)).toHaveLength(4)
     expect(mapCss).toContain('scrollbar-color: var(--popup-thumb) var(--popup-band);')
@@ -4709,21 +4703,11 @@ describe('the popup card', () => {
     expect(both('var(--popup-glyph-hover)', SURFACE)).toEqual([6.71, 5.74])
   })
 
-  // A warning section's heading (TJ, 2026-11-03): the amber over the band,
-  // 15% in dark and 30% in light. Its layer word and name are the ink, which
-  // owes 4.5:1; the link-out glyph and the fold rest in the glyph grey and
-  // light in the accent, which owe the 3:1 a graphic does. 15% is the most
-  // amber the dark grey glyph allows in steps of five: at 20% it reads
-  // 2.94:1. Measured 2026-11-03.
-  it('reads the heading and its glyphs on the warning band, in both themes', () => {
-    expect(both(INK, WARNING_BAND_COLOR)).toEqual([7.05, 8.2])
-    expect(both(HEADER_ICON_COLOR, WARNING_BAND_COLOR)).toEqual([3.3, 4.48])
-    expect(both('var(--popup-glyph-hover)', WARNING_BAND_COLOR)).toEqual([3.99, 3.09])
-    for (const ratio of both(INK, WARNING_BAND_COLOR)) expect(ratio).toBeGreaterThanOrEqual(4.5)
-    for (const glyph of [HEADER_ICON_COLOR, 'var(--popup-glyph-hover)'])
-      for (const ratio of both(glyph, WARNING_BAND_COLOR)) expect(ratio).toBeGreaterThanOrEqual(3)
-    // Amber enough to tell from the plain band beside it.
-    expect(both(WARNING_BAND_COLOR, SECTION_BAND_COLOR).every((r) => r > 1)).toBe(true)
+  // A warning section's heading (record 0483) is the plain band with an
+  // amber edge down its left, which owes the 3:1 a boundary does on the band.
+  it('sets a warning heading apart by an amber edge that clears 3:1 on its band, in both themes', () => {
+    expect(CARD_SECTION.warned).toContain('before:bg-(--popup-warn)')
+    for (const ratio of both(WARNING_COLOR, SECTION_BAND_COLOR)) expect(ratio).toBeGreaterThanOrEqual(3)
   })
 
   // On a touch screen a link's underline rests in the label grey (#786,

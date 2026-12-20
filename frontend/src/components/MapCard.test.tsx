@@ -30,7 +30,6 @@ import {
   SECTION_BAND_COLOR,
   SECTION_BODY_ATTR,
   SECTION_HEAD_ATTR,
-  WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from '../utils/popup/popupChrome'
 import { displayedColumns } from '../utils/tableColumns'
@@ -276,12 +275,14 @@ describe("a map card's sections", () => {
     ])
   })
 
-  // A warning lays the amber over the band and stands the table's own mark in
-  // a slot of fixed width before the layer's word, so a name cut short never
-  // moves it. The radar is weather, on the plain band.
-  it('stands a warning on the amber band behind the warning mark, and nothing else', () => {
+  // A warning takes an amber edge on the plain band (record 0483) and stands
+  // the table's own mark in a slot of fixed width before the layer's word, so
+  // a name cut short never moves it. The radar is weather, with no edge.
+  it('edges a warning in amber behind the warning mark, and nothing else', () => {
     const { head } = stand(PEAK, { sections: [FIRE, RADAR] })
-    expect(head('fire').style.background).toBe(WARNING_BAND_COLOR)
+    expect(head('fire').style.background).toBe(SECTION_BAND_COLOR)
+    expect(head('fire').className).toContain(CARD_SECTION.warned)
+    expect(head('radar').className).not.toContain(CARD_SECTION.warned)
     const mark = head('fire').firstElementChild!
     expect(mark.className).toBe(SWATCH_LEVELS.badgeAlone)
     expect(mark.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
@@ -313,6 +314,28 @@ describe("a map card's sections", () => {
       if (level === 4) expect(badge.querySelector('path')!.getAttribute('d')).toBe(WARNING_BADGE.d)
       expect(within(section('avalanche')).getByRole('link', { name: 'avalanche.org' }).getAttribute('href')).toBe('https://avalanche.org')
     }
+  })
+
+  // The avalanche forecast's page is its Forecast line's link, so no button
+  // beside the lines says it again (the maintainer, 2026-12-20).
+  it('draws no link-out button for a page one of its lines links to', () => {
+    const forecast = 'https://nwac.example/forecast'
+    const { section } = stand(PEAK, {
+      sections: [
+        {
+          kind: 'avalanche',
+          layer: 'Avalanche danger',
+          title: 'Considerable',
+          danger: 3,
+          warning: true,
+          link: { href: forecast, label: 'Open the forecast' },
+          source: 'avalanche.org',
+          rows: [{ label: 'Forecast', value: 'Northwest Avalanche Center', href: forecast }],
+        },
+      ],
+    })
+    const links = within(section('avalanche')).getAllByRole('link')
+    expect(links.map((a) => a.textContent)).toEqual(['Northwest Avalanche Center'])
   })
 
   it("sets a closure's type in the warning amber above its lines", () => {

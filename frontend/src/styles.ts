@@ -3374,6 +3374,14 @@ export const CARD_SECTION = {
    * (`over`), inside the heading's own stacking (`held`).
    */
   held: 'relative isolate',
+  /**
+   * A warning's heading on a map card and in the sheet a Summary card's
+   * warning opens: the plain band with a 3px edge of the warning amber down
+   * its left (the maintainer, 2026-12-20, record 0483), as a Summary card's
+   * header wears one along its top. The amber laid over the whole band read
+   * as a muddy olive in dark.
+   */
+  warned: "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-(--popup-warn) before:content-['']",
   press:
     `${SECTION_MARK} ${SECTION_HOVER} focus-visible:outline-none focus-visible:after:outline-2 ` +
     'focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink',
@@ -3458,21 +3466,22 @@ export const SUMMARY = {
   lead: 'bg-floating px-4 py-3 text-base leading-snug text-pretty text-ink-strong [&_button]:text-left @xl:text-[17px]',
   /**
    * Every destination on one line under the paragraph (`SummarySpread`): room
-   * above the line for the name, then the line with its two ends beside it, an
-   * equal gap either side, half the named dot and 6px, so no end touches a dot
+   * above the line for the name the mouse shows, which a touch screen never
+   * does and so keeps none of, then the line with its two ends beside it, an
+   * equal gap either side, half a ringed dot and 6px, so no end touches a dot
    * (the maintainer, 2026-12-20: "Padding should be equal on either side").
    * The whole box takes a press, so a touch need not find a 10px dot.
    */
-  spread: `relative mt-1 grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[13px] pt-4 text-xs text-ink-mid ${FIGURES}`,
+  spread: `relative mt-1 grid select-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[13px] pt-4 text-xs text-ink-mid touch:pt-0 ${FIGURES}`,
   /** The line's box, as tall as an end's 16px line, so the line stands on the ends' middle. */
   spreadLine: 'relative h-4',
   /** The line itself, a hairline on the edge ink, which clears 3:1 on the ground in both themes. */
   spreadRule: 'absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-edge',
   /** A destination, its badge's colour ringed in the ground so a crowd stays dots. */
   spreadDot: 'absolute top-1/2 -ml-[5px] size-2.5 -translate-y-1/2 rounded-full border border-floating',
-  /** The first card on show's, or the one the mouse is on: larger, ringed in the ink, over the rest. */
+  /** A card on show's, or the one the mouse is on: larger, ringed in the ink, over the rest. */
   spreadMarked: 'absolute top-1/2 z-[1] -ml-[7px] size-3.5 -translate-y-1/2 rounded-full border-2 border-ink-strong',
-  /** Its name and number over it. */
+  /** The name and number of the dot the mouse is on, over it, and nothing at rest. */
   spreadName: 'absolute bottom-full mb-0.5 flex items-center whitespace-nowrap text-xs font-bold text-ink-strong',
   /**
    * The number, in its card's badge colours, apart from the name as the cards
@@ -3580,9 +3589,13 @@ export const SUMMARY = {
   stripEnds: 'justify-between',
   /** As wide as the bars over it, so a card with the whole row to itself reads as one column. */
   weather: 'row-start-4 mx-auto mt-3 w-full max-w-md pb-3 text-pretty text-ink-mid @4xl:mt-2 @4xl:pb-2',
-  /** The section a card's warning opens, on the one menu's card, and in a phone's sheet. */
+  /**
+   * The section a card's warning opens, on the one menu's card, and in a
+   * phone's sheet, where its band stands 12px under the sheet's heading
+   * rather than against its rule (the maintainer, 2026-12-20).
+   */
   warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
-  warningsSheet: 'w-full px-4 text-ink',
+  warningsSheet: 'w-full px-4 pt-3 text-ink',
   notes: `grid gap-1 border-t border-rule px-4 py-1.5 ${TEXT.caption}`,
   empty: `px-4 py-3 text-center ${TEXT.helper}`,
 } as const

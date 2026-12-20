@@ -39,7 +39,6 @@ import {
   POPUP_MIN_WIDTH_PX,
   SECTION_BAND_COLOR,
   SECTION_BODY_ATTR,
-  WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from '../utils/popup/popupChrome'
 
@@ -325,6 +324,9 @@ export function LayerSection({
       )}
     </>
   )
+  // No button for a page a line already links to: the avalanche forecast's,
+  // beside its Forecast line, said the same twice (the maintainer, 2026-12-20).
+  const link = section.rows.some((row) => typeof row !== 'string' && row.href === section.link?.href) ? undefined : section.link
   return (
     <CardSection
       {...shared}
@@ -332,11 +334,12 @@ export function LayerSection({
       value={section.titles ? <WidestName shown={section.title} every={section.titles} /> : <CardWords text={section.title} />}
       beside={{
         foldKey,
-        fill: section.warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR,
+        fill: SECTION_BAND_COLOR,
+        warned: section.warning,
         lead: <SectionMark section={section} />,
       }}
     >
-      {section.link ? <LinkedLines link={section.link}>{lines}</LinkedLines> : lines}
+      {link ? <LinkedLines link={link}>{lines}</LinkedLines> : lines}
     </CardSection>
   )
 }

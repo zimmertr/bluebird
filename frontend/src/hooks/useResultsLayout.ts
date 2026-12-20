@@ -411,8 +411,9 @@ export function useResultsLayout({
 
   // A desktop-width window widens to Split when an analysis lands, so the first
   // report arrives with its chart — unless the user has ever explicitly picked
-  // a mode, which always wins. A phone stays on Table: the stacked pair leaves
-  // the map a sliver there. So does a desk whose column is too short for Split
+  // a mode, which always wins. A phone opens on Summary once an analysis has
+  // committed (TJ, 2026-12-20; record 0483): the table is too wide to read
+  // there, and the stacked pair leaves the map a sliver. A desk whose column is too short for Split
   // to open with the table above its floor (#687, `bothOpensWithRoom`), which
   // at 1024x768 left a 375px map over three rows. Checked per analysis rather
   // than on mount so the pre-analysis screen still opens on the plain table.
@@ -438,8 +439,11 @@ export function useResultsLayout({
       if (analysisSeq === 0) setModePref('table')
       return
     }
+    if (!window.matchMedia('(min-width: 1024px)').matches) {
+      if (analysisSeq > 0) setModePref('summary')
+      return
+    }
     if (ownOneHour) return
-    if (!window.matchMedia('(min-width: 1024px)').matches) return
     const barPx = laidOutHeight(barRef.current) ?? undefined
     if (!bothOpensWithRoom(window.innerHeight - bannerPx, DEFAULT_PANEL_HEIGHT, dockedMapFloorPx(2, barPx))) return
     setModePref('both')

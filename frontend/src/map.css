@@ -53,13 +53,11 @@
    The band is `--ui-heading-band`, which the controls card's section
    headings wear too (record 0411): in light it stands a step past
    `--ui-band`, which read 1.06:1 on the light card and all but vanished
-   (TJ, 2026-11-03). The light block says two things besides the scheme,
-   and the test holds it to them. The ranked cell moves a step with the
-   band, to the hover, so it stays one step darker than its column. A warning section's heading is
-   the amber over the band: 15% in dark, where the grey glyphs on it read
-   3.3:1 and 20% would take them under 3:1 (2.94:1), and 30% in light,
-   where the amber is a dark brown, the pair the maintainer chose in the
-   design lab (TJ, 2026-11-03). */
+   (TJ, 2026-11-03). The light block says one thing besides the scheme,
+   and the test holds it to it. The ranked cell moves a step with the
+   band, to the hover, so it stays one step darker than its column. A
+   warning section's heading is the plain band with an amber edge
+   (`CARD_SECTION.warned`, record 0483). */
 :root {
   --popup-scheme: dark;
   --popup-surface: var(--ui-panel);
@@ -72,7 +70,6 @@
   --popup-label: var(--ui-ink-soft);
   --popup-fine: var(--ui-ink-soft);
   --popup-warn: var(--ui-warn);
-  --popup-warn-band: color-mix(in srgb, var(--ui-warn) 15%, var(--popup-band));
   --popup-glyph: var(--ui-ink-soft);
   --popup-glyph-hover: var(--ui-accent-ink);
   --popup-thumb: var(--ui-edge-lifted);
@@ -86,7 +83,6 @@
 :root[data-theme="light"] {
   --popup-scheme: light;
   --popup-ranked: var(--ui-raised-hover);
-  --popup-warn-band: color-mix(in srgb, var(--ui-warn) 30%, var(--popup-band));
 }
 
 /* A layer's section stands on a marker's card and in the menu a Summary card's

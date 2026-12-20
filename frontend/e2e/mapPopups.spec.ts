@@ -130,8 +130,8 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   // The marker inside the fire takes the click. Its card carries the fire as
   // a section over the forecast, open though an analysis exists, being a
   // danger to life (record 0473), where the forecast is folded (record 0393).
-  // It stands on the amber band behind the table's mark, a fire at a
-  // destination being a warning.
+  // It wears an amber edge behind the table's mark, a fire at a destination
+  // being a warning.
   await page.mouse.click(marker.x, marker.y)
   await expect(card).toHaveCount(1)
   await expect(card).toContainText(DESTINATION_NAMES[0])
@@ -142,11 +142,16 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
   await expect(card.getByRole('button', { name: 'Forecast', exact: true })).toHaveAttribute('aria-expanded', 'false')
   const heading = card.getByRole('button', { name: 'Active wildfire', exact: true }).locator('..')
   await expect(heading.locator('svg path')).toHaveCount(1)
-  // The warning band is the amber laid over the plain band the forecast's
-  // heading wears, so the two differ.
-  const fill = (button: string) =>
-    card.getByRole('button', { name: button, exact: true }).locator('..').evaluate((el) => getComputedStyle(el).backgroundColor)
-  expect(await fill('Active wildfire')).not.toBe(await fill('Forecast'))
+  // The warning's heading is the plain band the forecast's wears, with an
+  // amber edge down its left that the forecast's has not (record 0483).
+  const heads = (button: string) =>
+    card
+      .getByRole('button', { name: button, exact: true })
+      .locator('..')
+      .evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el, '::before').backgroundColor])
+  const [fire, forecast] = [await heads('Active wildfire'), await heads('Forecast')]
+  expect(fire[0]).toBe(forecast[0])
+  expect(fire[1]).not.toBe(forecast[1])
 
   // A click on the fire around it closes the marker's card and opens nothing,
   // as a click on bare map does (TJ, 2026-11-04). The next opens the spot's

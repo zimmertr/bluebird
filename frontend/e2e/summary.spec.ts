@@ -118,3 +118,19 @@ for (const { name, use } of [
     })
   })
 }
+
+// A phone with no view of its own opens its first report on Summary (record
+// 0483). The fixture stores a Table press for a phone's page, which this one
+// takes back.
+test.describe('a phone with no view stored', () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true })
+
+  test('opens its first report on Summary', async ({ page }) => {
+    await page.addInitScript(() => localStorage.removeItem('bluebird_forecast_view'))
+    await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
+    await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+    await page.getByRole('main').getByRole('button', { name: 'Analyze' }).click()
+    await expect(page.getByRole('button', { name: 'Show summary only' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('[data-results-summary]').getByRole('listitem')).toHaveCount(1)
+  })
+})

@@ -249,6 +249,7 @@ function ResultsSummary({
               byScore={byScore}
               pointSample={over !== 'window'}
               first={start}
+              shown={count}
               // The set the arrows would reach it in: it and the ones ranked beside it.
               onPick={(rank) => {
                 const to = Math.min(last, Math.floor(rank / count) * count)

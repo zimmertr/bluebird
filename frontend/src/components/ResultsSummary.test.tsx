@@ -198,17 +198,22 @@ describe('ResultsSummary', () => {
       vi.spyOn(line, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, width: 1000 }))
       const dot = (name: string) => 10 * (100 - TWELVE.find((r) => r.name === name)!.score!)
       const spread = shown.container.querySelector<HTMLElement>('[data-summary-spread]')!
+      // The dots of the cards on show are ringed, and nothing is named at rest.
+      const ringed = () => line.querySelectorAll(`[class="${SUMMARY.spreadMarked}"]`).length
       expect(spread.getAttribute('aria-hidden')).toBe('true')
-      expect(spread.textContent).toMatch(/^100Peak 1\d+0$/)
+      expect(spread.textContent).toBe('1000')
+      expect(ringed()).toBe(5)
       fireEvent.pointerMove(spread, { pointerType: 'mouse', clientX: dot('Peak 9') + 5 })
-      expect(spread.textContent).toMatch(/^100Peak 9\d+/)
+      expect(spread.textContent).toMatch(/^100Peak 9\d+0$/)
+      expect(ringed()).toBe(6)
       fireEvent.pointerDown(spread, { pointerType: 'mouse' })
       fireEvent.click(spread, { clientX: dot('Peak 9') + 5 })
       expect(names()).toEqual([6, 7, 8, 9, 10].map((n) => `Peak ${n}`))
-      // Too far from any dot for a mouse, so nothing turns.
-      // Off the line, the ring and the name are the first card's on show.
+      // Peak 9 is on show now, so it is one of the five rings.
+      expect(ringed()).toBe(5)
+      // Off the line, nothing is named; too far from any dot for a mouse, so nothing turns.
       fireEvent.pointerLeave(spread)
-      expect(spread.textContent).toMatch(/^100Peak 6\d/)
+      expect(spread.textContent).toBe('1000')
       fireEvent.click(spread, { clientX: 2000 })
       expect(names()[0]).toBe('Peak 6')
       // A touch takes the nearest wherever it lands, here past the left end, where the best stands.

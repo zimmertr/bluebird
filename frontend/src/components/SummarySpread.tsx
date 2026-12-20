@@ -10,8 +10,10 @@ interface Props {
   byScore: boolean
   /** Whether a number is one hour's, which a metric's colours are read on. */
   pointSample: boolean
-  /** The place in the ranking of the first card on show, whose dot is ringed and named. */
+  /** The place in the ranking of the first card on show. */
   first: number
+  /** How many cards are on show from there, whose dots are ringed. */
+  shown: number
   /** Turns the cards to the one at this place in the ranking. */
   onPick: (rank: number) => void
 }
@@ -24,15 +26,15 @@ const MOUSE_REACH_PX = 12
 const fillOf = (badge: ReturnType<typeof badgeStyle>) => (badge ? ('background' in badge ? badge.background : badge.backgroundColor) : undefined)
 
 /**
- * Every destination on one line under the paragraph (record 0483), the first
- * card on show ringed and named over its dot, its score in a badge of its
- * card's colours, so the ring moves as the cards turn. The mouse names the dot
- * it is on in that place, and a
- * press turns the cards to that destination's set. Hidden from a screen
+ * Every destination on one line under the paragraph (record 0483), the dots
+ * of the cards on show ringed, so the rings move as the cards turn. The mouse
+ * names the dot it is on over it, its score in a badge of its card's colours,
+ * and nothing is named at rest, since the cards under the line say the same
+ * (the maintainer, 2026-12-20). A press turns the cards to that destination's set. Hidden from a screen
  * reader, which has the arrows and every card's name: the line is a shortcut
  * for a pointer, and two hundred dots would be two hundred stops.
  */
-export default function SummarySpread({ spread, sortBy, byScore, pointSample, first, onPick }: Props) {
+export default function SummarySpread({ spread, sortBy, byScore, pointSample, first, shown, onPick }: Props) {
   const [hot, setHot] = useState<SpreadDot | null>(null)
   const lineRef = useRef<HTMLDivElement>(null)
   const pointer = useRef('mouse')
@@ -51,8 +53,7 @@ export default function SummarySpread({ spread, sortBy, byScore, pointSample, fi
     }
     return found
   }
-  // A first card with no number has no dot, so the next one with a number stands in.
-  const marked = hot ?? spread.dots.find((d) => d.rank >= first) ?? spread.dots[0]
+  const ringed = (dot: SpreadDot) => dot === hot || (dot.rank >= first && dot.rank < first + shown)
   const move = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') setHot(nearest(e.clientX, MOUSE_REACH_PX))
   }
@@ -78,16 +79,18 @@ export default function SummarySpread({ spread, sortBy, byScore, pointSample, fi
           .map((dot) => (
             <span
               key={dot.rank}
-              className={dot === marked ? SUMMARY.spreadMarked : SUMMARY.spreadDot}
+              className={ringed(dot) ? SUMMARY.spreadMarked : SUMMARY.spreadDot}
               style={{ left: `${dot.at}%`, background: fillOf(badgeStyle(dot.row, sortBy, byScore, pointSample)) }}
             />
           ))}
-        <span className={SUMMARY.spreadName} style={marked.at > 60 ? { right: `${100 - marked.at}%` } : { left: `${marked.at}%` }}>
-          {marked.row.name}
-          <span className={SUMMARY.spreadScore} style={badgeStyle(marked.row, sortBy, byScore, pointSample)}>
-            {marked.value}
+        {hot && (
+          <span className={SUMMARY.spreadName} style={hot.at > 60 ? { right: `${100 - hot.at}%` } : { left: `${hot.at}%` }}>
+            {hot.row.name}
+            <span className={SUMMARY.spreadScore} style={badgeStyle(hot.row, sortBy, byScore, pointSample)}>
+              {hot.value}
+            </span>
           </span>
-        </span>
+        )}
       </div>
       <span>{spread.ends[1]}</span>
     </div>

@@ -78,8 +78,10 @@ interface CardSectionProps {
   beside?: {
     /** The key its fold is found by in the page. */
     foldKey: string
-    /** The band's fill: the heading band, or a warning's. */
+    /** The band's fill. */
     fill: string
+    /** A warning's, which takes the amber edge (`CARD_SECTION.warned`). */
+    warned?: boolean
     /** A mark before the name: a warning's, a danger level's badge. */
     lead?: ReactNode
     /** The (i) right after the name, which then keeps its own width. */
@@ -127,7 +129,7 @@ export function CardSection({
       {beside ? (
         <div
           {...{ [SECTION_HEAD_ATTR]: '' }}
-          className={join(CARD_SECTION.held, CARD_SECTION.bleed, CARD_SECTION.row, CARD.narrowBleed)}
+          className={join(CARD_SECTION.held, CARD_SECTION.bleed, CARD_SECTION.row, CARD.narrowBleed, beside.warned && CARD_SECTION.warned)}
           style={{ background: beside.fill }}
         >
           {beside.lead}

@@ -124,7 +124,9 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsMode).toBe('table')
   })
 
-  it('never overrides a mode the reader pressed, or a phone', () => {
+  // A phone opens on Summary once a report commits (record 0483), and a
+  // press still wins there.
+  it('never overrides a mode the reader pressed, and opens a phone on Summary', () => {
     const pressed = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
       initialProps: { ...DESKTOP, modeChosen: 'table' as const },
     })
@@ -135,8 +137,17 @@ describe('useResultsLayout', () => {
     const phone = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
       initialProps: { ...DESKTOP, isDesktop: false },
     })
-    phone.rerender({ ...DESKTOP, isDesktop: false, response: {}, analysisSeq: 1 })
+    phone.rerender({ ...DESKTOP, isDesktop: false, response: {}, analysisSeq: 0 })
     expect(phone.result.current.resultsMode).toBe('table')
+    phone.rerender({ ...DESKTOP, isDesktop: false, response: {}, analysisSeq: 1 })
+    expect(phone.result.current.resultsMode).toBe('summary')
+    expect(readViewPrefs().modeChosen).toBeNull()
+
+    const chosen = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
+      initialProps: { ...DESKTOP, isDesktop: false, modeChosen: 'table' as const },
+    })
+    chosen.rerender({ ...DESKTOP, isDesktop: false, modeChosen: 'table', response: {}, analysisSeq: 1 })
+    expect(chosen.result.current.resultsMode).toBe('table')
   })
 
   // Only a press persists: the automatic widening must not write itself back
