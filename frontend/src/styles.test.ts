@@ -3527,23 +3527,19 @@ describe('the sticky Name column', () => {
     expect(parts.map((part) => Number(part.match(/\brow-start-(\d)/)?.[1]))).toEqual([1, 2, 3, 4])
   })
 
-  // The name, a link, stands on the header's colour, plain, amber or red, and each
-  // label on the cards' ground over it, in the ink and under a pointer in the
-  // accent. The name is the closest. Measured 2026-12-18: 5.00 on the amber and
-  // 5.80 on the red in dark, 5.34 and 4.82 in light, and
-  // 5.76 and 5.44 on the plain one.
-  it("reads a Summary card's name and warning labels above AA on its header's colour", () => {
+  // Every card's header is one colour (record 0483): the name in the strong ink
+  // and, under a pointer, the accent; each label on the cards' ground over it;
+  // and a warning a 3px edge of the warning's ink, which clears 3:1 on it.
+  it("reads a Summary card's name, labels and warning edge on its header", () => {
     const { warning } = MENU_TRIGGER
     for (const token of [dark, light]) {
-      const { plain, well, warning: amber, grave } = STYLES.SUMMARY
-      const ground = over(token('page'), alphaOf(well, 'bg'), token('panel'))
-      const fillOf = (head: string) => token(head.match(/\bbg-([\w-]+)/)![1])
-      for (const band of [over(token('raised'), alphaOf(plain, 'bg'), ground), fillOf(amber), fillOf(grave)]) {
-        expect(ratio(token('accent-ink'), band)).toBeGreaterThanOrEqual(4.5)
-        expect(ratio(token('ink-soft'), band)).toBeGreaterThanOrEqual(3)
-        const fill = over(token('page'), alphaOf(warning, 'bg'), band)
-        for (const ink of ['ink', 'accent-ink']) expect(ratio(token(ink), fill), ink).toBeGreaterThanOrEqual(4.5)
-      }
+      const { head, warning: amber, grave } = STYLES.SUMMARY
+      const band = over(token('raised'), alphaOf(head, 'bg'), token('panel'))
+      for (const ink of ['ink-strong', 'accent-ink']) expect(ratio(token(ink), band), ink).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(token('ink-soft'), band)).toBeGreaterThanOrEqual(3)
+      const fill = over(token('page'), alphaOf(warning, 'bg'), band)
+      for (const ink of ['ink', 'accent-ink']) expect(ratio(token(ink), fill), ink).toBeGreaterThanOrEqual(4.5)
+      for (const edge of [amber, grave]) expect(ratio(token(edge.match(/before:bg-([\w-]+)/)![1]), band)).toBeGreaterThanOrEqual(3)
     }
     // One 20px line, which is what it takes from the bars under it.
     expect(words(warning)).toContain('h-5')

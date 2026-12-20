@@ -3504,7 +3504,7 @@ export const SUMMARY = {
    * leave, so the cards fill the results at any height (record 0480). A
    * phone's one card has the same four rows of its own.
    */
-  picks: 'grid min-w-0 gap-3 p-3 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3.75rem,1fr)_auto]',
+  picks: 'grid min-w-0 gap-2 p-2 @4xl:gap-x-3 @4xl:px-3 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-rows-[auto_auto_minmax(3.75rem,1fr)_auto]',
   /** Kept for the call site: the cards stand apart on the well, so no rule closes off the arrows' side. */
   picksPaged: '',
   /**

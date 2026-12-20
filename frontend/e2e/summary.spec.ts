@@ -70,7 +70,8 @@ for (const { name, use } of [
       for (const { off, out, bars } of drawn) {
         expect(off).toBeLessThanOrEqual(1)
         expect(out).toBeLessThanOrEqual(0)
-        expect(bars).toBeGreaterThanOrEqual(80)
+        // The bars' row keeps its 60px floor, less the 12px over the bars, where the room round the cards (record 0483) took what they stood over.
+        expect(bars).toBeGreaterThanOrEqual(48)
       }
       // Side by side, every part of a card stands level with its neighbours'.
       if (!use.isMobile) expect(new Set(drawn.map((c) => c.tops.join())).size).toBe(1)
