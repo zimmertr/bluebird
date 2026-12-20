@@ -149,9 +149,9 @@ test('a fire opens the spot’s card on a click and never on a hover, and a mark
       .getByRole('button', { name: button, exact: true })
       .locator('..')
       .evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el, '::before').backgroundColor])
-  const [fire, forecast] = [await heads('Active wildfire'), await heads('Forecast')]
-  expect(fire[0]).toBe(forecast[0])
-  expect(fire[1]).not.toBe(forecast[1])
+  const [warned, plain] = [await heads('Active wildfire'), await heads('Forecast')]
+  expect(warned[0]).toBe(plain[0])
+  expect(warned[1]).not.toBe(plain[1])
 
   // A click on the fire around it closes the marker's card and opens nothing,
   // as a click on bare map does (TJ, 2026-11-04). The next opens the spot's
