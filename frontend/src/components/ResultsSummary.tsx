@@ -7,6 +7,7 @@ import type { RankedOver } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
 import { usePageSwipe } from '../hooks/usePageSwipe'
 import { DISABLED, ICON_FRAMED, SUMMARY } from '../styles'
+import { clamp } from '../utils/numbers'
 import { geoKey } from '../utils/points'
 import { leavingPage, slidePage } from '../utils/results/pageSlide'
 import { barHeight, pickBars } from '../utils/results/pickBars'
@@ -141,7 +142,7 @@ function ResultsSummary({
       const was = box.scrollTop
       box.scrollTop += Math.min(0, list.getBoundingClientRect().top - box.getBoundingClientRect().top)
       // A jump from the line slides one set's width, as an arrow does, however far it goes.
-      const pages = Math.max(-1, Math.min(1, (start - turn.from) / turn.cards))
+      const pages = clamp((start - turn.from) / turn.cards, -1, 1)
       if (turn.leaving) slidePage(list, turn.leaving, pages, was - box.scrollTop)
     }
     takeOrphanedFocus(previousRef.current)
