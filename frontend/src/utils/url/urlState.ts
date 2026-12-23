@@ -3,16 +3,16 @@
 // These functions are intentionally pure (no React, no DOM) so they're trivial
 // to unit-test. App.tsx and `useRunOnOpen` read location once at mount, and
 // `useUrlSync` writes it.
-import { DEFAULT_TRIP_HOURS, type TripHours } from './score/windowScore'
-import { GeoPolygon, DiscoveryType, SortBy } from '../types'
-import { DEFAULT_FAMILY_KEY, MetricFamily, RANKED_FAMILIES } from '../metrics'
-import { Constraints, hasConstraints } from './constraints'
-import { type GridStyle } from './forecastGrid/forecastGrid'
-import { ForecastSelection } from './calendar/calendar'
-import { Place } from './geocode'
-import { type CameraView } from './mapView'
-import { type SortKey } from './tableColumns'
-import type { ChartMetrics } from './chart/chartData'
+import { DEFAULT_TRIP_HOURS, type TripHours } from '../score/windowScore'
+import { GeoPolygon, DiscoveryType, SortBy } from '../../types'
+import { DEFAULT_FAMILY_KEY, MetricFamily, RANKED_FAMILIES } from '../../metrics'
+import { Constraints, hasConstraints } from '../constraints'
+import { type GridStyle } from '../forecastGrid/forecastGrid'
+import { ForecastSelection } from '../calendar/calendar'
+import { Place } from '../geocode'
+import { type CameraView } from '../mapView'
+import { type SortKey } from '../tableColumns'
+import type { ChartMetrics } from '../chart/chartData'
 import {
   DEFAULT_LIMIT,
   DEFAULT_SORT,
@@ -25,12 +25,12 @@ import {
   hasPolygon,
   unescapeQueryText,
 } from './urlParams'
-import { clamp } from './numbers'
+import { clamp } from '../numbers'
 
 // The window classifiers read the calendar band and live beside it. The
 // air-quality one is re-exported here because the panel imports it by this
 // module's name.
-export { classifyAqiCoverage } from './calendar/calendar'
+export { classifyAqiCoverage } from '../calendar/calendar'
 export type { LinkDrop } from './urlParams'
 
 // Fields that fully describe an analysis. Results are deliberately excluded —

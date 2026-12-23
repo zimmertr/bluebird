@@ -41,7 +41,7 @@ import { Constraints, hasConstraints } from '../utils/analysis/clientAnalyze'
 import { type BoundRow, FAMILY_BOUNDS, invertedFamilies } from '../utils/constraints'
 import { TRIP_HOURS, type TripHours } from '../utils/score/windowScore'
 import { ALL_ANSWERED, type UnansweredMetrics } from '../utils/metricReach'
-import { DEFAULT_LIMIT, clampLimit } from '../utils/urlState'
+import { DEFAULT_LIMIT, clampLimit } from '../utils/url/urlState'
 
 // The app's core question: "top N peaks by <metric's aggregate>, lowest or
 // highest". Each row is a metric; which of its aggregate columns it ranks by

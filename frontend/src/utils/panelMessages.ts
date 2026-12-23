@@ -13,7 +13,7 @@ import { grouped } from './numbers'
 import { capDetail, spendDetail } from './analysis/clientAnalyze'
 import { COVERAGE_PHRASE } from './openMeteoErrors'
 import { glacierNote } from './snowCeiling'
-import type { LinkDrop } from './urlState'
+import type { LinkDrop } from './url/urlState'
 
 // Which messages the panel has to say, and in what order. A module of its own
 // because that decision is pure data: the panel's state in, a list of lines

@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest'
 import { compressToEncodedURIComponent } from 'lz-string'
 import { decodeLink, decodeState as decodeWithLimits, encodeState, type ShareableState } from './urlState'
 import { FIELD_PARAMS, MAX_CUSTOMZ_CHARS, URL_PARAMS, customCsvTooLong } from './urlParams'
-import { PRESET_LISTS } from './presetLists'
-import { DEFAULT_FAMILY_KEY } from '../metrics'
-import { NO_CONSTRAINTS } from './constraints'
-import { MAX_ANALYZE_DESTINATIONS } from './analysis/clientAnalyze'
-import { place } from '../testSupport/fixtures'
+import { PRESET_LISTS } from '../presetLists'
+import { DEFAULT_FAMILY_KEY } from '../../metrics'
+import { NO_CONSTRAINTS } from '../constraints'
+import { MAX_ANALYZE_DESTINATIONS } from '../analysis/clientAnalyze'
+import { place } from '../../testSupport/fixtures'
 
 // The candidate cap as the app hands it over at mount.
 const decodeState = (search: string) =>
@@ -21,7 +21,7 @@ const decodeState = (search: string) =>
 // PR 1048 moved it again: the score's two bounds, which no old link carries,
 // read as null (record 0365).
 import golden from './urlParams.golden.json'
-import { MAX_POLYGON_POINTS } from './drawGeometry'
+import { MAX_POLYGON_POINTS } from '../drawGeometry'
 
 const DEFAULT_MODEL = 'ecmwf_ifs025'
 const LIMITS = { maxDestinations: MAX_ANALYZE_DESTINATIONS, maxPolygonPoints: MAX_POLYGON_POINTS }

@@ -32,7 +32,7 @@ import type { Constraints } from '../utils/constraints'
 import type { UnansweredMetrics } from '../utils/metricReach'
 import type { LatLon } from '../utils/model/modelDomain'
 import type { FailingLayer } from '../utils/layerFailures'
-import { type LinkDrop, classifyAqiCoverage } from '../utils/urlState'
+import { type LinkDrop, classifyAqiCoverage } from '../utils/url/urlState'
 
 /**
  * Everything the panel's messages are derived from, as App holds it. The
