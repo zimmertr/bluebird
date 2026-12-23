@@ -1,6 +1,6 @@
 # 0494. A ready-made list's rows read Peak, and a Source column says how each row came to be in the report
 
-- Status: Accepted; amends [0239](0239-ranked-columns-after-name.md) (Type stands after the metrics, on a phone and at a desk) and [0281](0281-coordinate-lists-in-a-manifest-and-a-browsing-menu.md) (the manifest names the one kind its lists hold)
+- Status: Accepted; amends [0239](0239-ranked-columns-after-name.md) (Type stands after the metrics, on a phone and at a desk) and [0281](0281-coordinate-lists-in-a-manifest-and-a-browsing-menu.md) (the manifest names the one kind its lists hold); amended by [0496](0496-a-destination-named-twice-is-one-row.md) (a row named twice is one row, which closes the chart question below)
 - Date: 2026-12-22
 - Decider: the maintainer (TJ), in an in-app lab and on issue #1129, 2026-12-22
 - Issues and PRs: #1129, PR #1149
@@ -47,7 +47,7 @@ The manifest `lists.json` names the one kind its lists hold, `"kind": "peak"`, w
 
 What each area's own answers held is kept for the session in `areaFinds.ts`, fed by a run's discovery and by the count ahead of Analyze. A run's own answer keeps the reader's row where an area found the same coordinate and drops the found one, so on its own it could not say the area found that place. The count's answer, asked with no list, could, but the count runs only where the pod answers areas from its places table (`discovery_source`), and on a deployment that answers from Overpass such a row read its list alone. The maintainer chose on 2026-12-23 to fix that in the API: `POST /api/destinations` now lists each found row a custom one replaced under `also_found`, an additive field, and the browser notes those rows as the area's finds. Three things here are the build's, not decided on the issue, and the maintainer can turn any of them over: after lists and areas the order is `Search` or `Map`, then `Pasted`; a pending row shows its Type and its Source in the table, where its Type read a dash before; and a header sort on Source writes `tsort=source` in the link, a new value of a parameter the link already had.
 
-The chart still tells two rows of one name apart by their Type (`collidingType` in `chartData.ts`). A list's Mount Rainier and an area's now both read `Peak` there, and what should stand beside the name in that case is an open question for the maintainer.
+The chart still tells two rows of one name apart by their Type (`collidingType` in `chartData.ts`). A list's Mount Rainier and an area's now both read `Peak` there, and what should stand beside the name in that case was an open question for the maintainer. They closed it on 2026-12-23 by making the two one row ([0496](0496-a-destination-named-twice-is-one-row.md)); `collidingType` is unchanged.
 
 The columns a browser remembers moved a generation (`columns10` in `viewPrefs.ts`), and every older one migrates with Source ticked.
 

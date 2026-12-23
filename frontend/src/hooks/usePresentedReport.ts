@@ -277,6 +277,19 @@ export function usePresentedReport({
   // removed one not at all.
   const pending = useMemo(() => {
     if (!found?.length) return customPending
+    // A reader's row the field made one with a found row of its name (record
+    // 0496) already reads as that row will once its forecast lands: a pasted
+    // row takes the found row's kind, and either takes its elevation.
+    const fielded = new Map(found.map((d) => [geoKey(d.latitude, d.longitude), d]))
+    const merged = customPending.map((p) => {
+      const d = fielded.get(geoKey(p.latitude, p.longitude))
+      if (!d) return p
+      const kind = p.kind ?? (d.type === 'custom' ? undefined : d.type)
+      const elevation_ft = p.elevation_ft ?? d.elevation_ft ?? undefined
+      return kind === p.kind && elevation_ft === p.elevation_ft ? p : { ...p, kind, elevation_ft }
+    })
+    // The same list when no row changed, so nothing downstream redraws for it.
+    const own = merged.some((p, i) => p !== customPending[i]) ? merged : customPending
     const shown = new Set(customPending.map((d) => geoKey(d.latitude, d.longitude)))
     for (const r of universe ?? []) shown.add(geoKey(r.latitude, r.longitude))
     const rows: PendingDestination[] = []
@@ -287,7 +300,7 @@ export function usePresentedReport({
       shown.add(key)
       rows.push(foundAsPending(d))
     }
-    return rows.length ? [...customPending, ...rows] : customPending
+    return rows.length ? [...own, ...rows] : own
   }, [customPending, found, universe, activeRemovedKeys])
 
   // The table bar's row count: shown, of what the knobs admit, and (only when

@@ -10,10 +10,11 @@ import type {
   RefusalFields,
 } from '../../types'
 import { geoKey } from '../points'
-import { areaFindsKey, recordAreaFinds } from '../areaFinds'
+import { areaFinds, areaFindsKey, recordAreaFinds } from '../areaFinds'
 import { discoveryKeys } from '../present'
 import { AnalysisRefusalError, customRows, resolveCustomOnly, runClientAnalysis, withKnownTypes } from './clientAnalyze'
 import type { LatePatch } from './clientAnalyze'
+import { claimNamesakes } from './namesakes'
 import type { LateSnow } from '../snowHistory'
 import { type IdentityMap, NO_IDENTITY, withIdentity, withLearnedElevation } from '../elevationLookup'
 import type { ElevationLookup } from '../../hooks/useElevationLookup'
@@ -199,6 +200,34 @@ async function discoverArea(
   }
 }
 
+/**
+ * A polygon run's field with each destination named twice made one row
+ * (`claimNamesakes`, record 0496): a reader's row and the found row of its
+ * name within 300 m. Applied to the typed field, so a list's row carries its
+ * kind, and before the field is announced, so the pending rows, the held
+ * field a retry forecasts and the ranked report all hold the same rows. A
+ * field already through here loses nothing more: its found twins are gone.
+ *
+ * Each claim is that area's find too (#1129). The Source column joins by the
+ * row's own coordinate, which is the reader's, so the reader's coordinate is
+ * noted under every area whose answer held the found row.
+ */
+function withNamesakesClaimed(field: Discovered, request: AnalyzeRequest, areas: readonly GeoPolygon[]): Discovered {
+  const mine = new Set((request.custom_destinations ?? []).map((c) => geoKey(c.latitude, c.longitude)))
+  if (mine.size === 0) return field
+  const { candidates, claims } = claimNamesakes(field.candidates, mine)
+  if (claims.length === 0) return field
+  const typesKey = discoveryKeys(undefined, request.destination_types, request.include_unnamed_peaks).typesKey
+  for (const area of areas) {
+    const key = areaFindsKey(area, typesKey)
+    const held = areaFinds(key)
+    if (!held) continue
+    const rows = claims.filter((c) => held.has(geoKey(c.found.latitude, c.found.longitude))).map((c) => c.reader)
+    if (rows.length) recordAreaFinds(key, rows)
+  }
+  return { ...field, candidates }
+}
+
 // The pod's answer to a destinations call, or the refusal or error it sent.
 // A 422 is a refusal too, though its body carries no count (#803, D4): the
 // pod validated the request and found it wrong, a list too long among the
@@ -297,10 +326,14 @@ export async function runAnalysisPipeline(request: AnalyzeRequest, options: Pipe
     const known = options.identity?.latest() ?? NO_IDENTITY
     // A held field takes what the lookup has learned since it was found, as
     // a fresh answer would.
-    found = typed(
-      options.found
-        ? { ...options.found, candidates: withIdentity(options.found.candidates, known) }
-        : await discoverCandidates(request, areas, signal, known),
+    found = withNamesakesClaimed(
+      typed(
+        options.found
+          ? { ...options.found, candidates: withIdentity(options.found.candidates, known) }
+          : await discoverCandidates(request, areas, signal, known),
+      ),
+      request,
+      areas,
     )
   } else {
     // A run with no polygon discovers nothing: its field is the list it was
