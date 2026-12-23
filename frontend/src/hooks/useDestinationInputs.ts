@@ -1,3 +1,4 @@
+import { noteAreas, notePasted, notePlaces } from '../lab/sources'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchedPlaces } from './useSearchedPlaces'
 import { type PresetListsInputs, usePresetLists } from './usePresetLists'
@@ -85,6 +86,9 @@ export function useDestinationInputs(
   const presetLists = usePresetLists({ initial: restored?.presetLists ?? [], ...listEvents })
   // The box's own rows, parsed once per edit: what its count says.
   const ownRows = useMemo(() => parseCustomCsv(customCsv), [customCsv])
+  // LAB (#1129): each input notes its rows, so the table can say where one came from.
+  useEffect(() => notePasted(ownRows), [ownRows])
+  useEffect(() => noteAreas(areas, areaNames), [areas, areaNames])
   // The box's rows and every arrived list's, shared by the pending markers
   // and the Analyze request, so what the map shows and what gets ranked
   // can't drift apart.
@@ -109,6 +113,7 @@ export function useDestinationInputs(
   // `searched` would change it on every render. `restore` is renamed on the way
   // out to stay clear of `restorePlace`, which undoes a row removal (#241).
   const { addPlace, removePlace, restore: restoreSearched } = searched
+  useEffect(() => notePlaces(searched.places), [searched.places])
 
   // Repopulate searched places restored from the URL, once at mount. They show
   // as pending dots until the user runs an Analyze — nothing fetches on load.

@@ -1,3 +1,5 @@
+import { labRow, useSourcesVersion } from '../lab/sources'
+import { useLab } from '../lab/state'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { AnalyzedView } from './analyzeTypes'
@@ -341,7 +343,11 @@ export function useTableView({
   // A comparison's rows carry the same stamp already (`modelRowsFor`). Its own
   // memo, keyed on the ranking alone, so a header sort reorders the same row
   // objects rather than minting new ones for the memoized table.
-  const rankedRows = useMemo(() => results.map((r, i) => ({ ...r, rank: i + 1 })), [results])
+  // LAB (#1129): each row reads as the lab's settings say, before any sort.
+  const lab = useLab()
+  const noted = useSourcesVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rankedRows = useMemo(() => results.map((r, i) => ({ ...labRow(r, lab), rank: i + 1 })), [results, lab, noted])
   // Until a header click, the rows stay in the order they arrived in, which is
   // the ranking's. Re-sorting them by the ranking's own key restated the
   // ranking at best for one row per place, and under a comparison it pulled
@@ -395,8 +401,9 @@ export function useTableView({
       withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? rankedBy : null),
       columnOrder,
     )
-    return withAvalancheColumn(withScoreColumn(ordered, scored), avalancheOn)
-  }, [pointSample, rankedBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst, scored, avalancheOn])
+    const all = withAvalancheColumn(withScoreColumn(ordered, scored), avalancheOn)
+    return lab.source === 'on' ? all : all.filter((c) => c.key !== 'source')
+  }, [pointSample, rankedBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst, scored, avalancheOn, lab.source])
 
   // Every column there is, in the reader's order: what the Columns picker
   // lists, and the list a move is made within.

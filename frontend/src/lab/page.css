@@ -1,0 +1,33 @@
+body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.45 'Inter Variable', system-ui, sans-serif; }
+.L, .L * { box-sizing: border-box; } .L p, .L figure { margin-block: 0; }
+.L { display: grid; grid-template-columns: 372px minmax(0, 1fr); height: 100vh; }
+.L button, .L select, .L input, .L textarea { font: inherit; color: inherit; }
+.L button { cursor: pointer; background: #1d293d; border: 1px solid #45556c; border-radius: 6px; padding: 5px 10px; }
+.L button:hover { border-color: #74d4ff; } .L button:focus-visible, .L input:focus-visible, .L select:focus-visible, .L summary:focus-visible { outline: 2px solid #00bcff; outline-offset: 1px; }
+.L button[aria-pressed="true"] { background: #007bc1; border-color: #007bc1; color: #fff; }
+.L button:disabled { opacity: .4; cursor: default; }
+.knobs { overflow-y: auto; background: #111a2e; border-right: 1px solid #314158; padding: 14px 14px 40px; }
+.knobs h1 { font-size: 18px; font-weight: 600; margin: 0 0 2px; } .knobs > p { color: #90a1b9; margin: 0 0 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.knobs details { border-top: 1px solid #314158; padding: 8px 0; } .knobs summary { cursor: pointer; font-weight: 600; padding: 3px 0; }
+.k { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 32px; }
+.k input[type="range"] { width: 100%; accent-color: #007bc1; } .k input[type="checkbox"] { width: 18px; height: 18px; accent-color: #007bc1; }
+.k select, .k input[type="text"], .k input[type="number"] { background: #0b1120; border: 1px solid #45556c; border-radius: 6px; padding: 4px 6px; width: 100%; }
+.k input[type="number"] { width: 62px; }
+.k .wide { grid-column: 2 / -1; } .changed > span:first-child, .changed > label:first-child { color: #74d4ff; }
+.c { display: grid; grid-template-columns: minmax(0, 1fr) 102px 102px; gap: 6px; align-items: center; padding: 3px 0; font-size: 13px; }
+.c .hex { display: flex; } .c input[type="color"] { width: 30px; height: 28px; padding: 0; border: 1px solid #45556c; border-radius: 6px 0 0 6px; background: none; flex: none; }
+.c input[type="text"] { width: 70px; background: #0b1120; border: 1px solid #45556c; border-left: 0; border-radius: 0 6px 6px 0; padding: 3px 5px; font-size: 12px; }
+.c input.bad { color: #ff6467; } .c.head { color: #90a1b9; font-size: 12px; } .group { font-weight: 600; margin: 10px 0 2px; color: #cad5e2; }
+.main { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); min-width: 0; }
+.rail { display: grid; grid-template-columns: 64px repeat(8, minmax(0, 1fr)); gap: 6px; padding: 10px 14px 0; } .rail + .rail { padding-bottom: 8px; }
+.rail-name { grid-row: span 2; align-self: center; color: #90a1b9; font-weight: 600; }
+.knobs h2 { font-size: 15px; font-weight: 600; margin: 16px 0 4px; padding-top: 10px; border-top: 2px solid #45556c; } .knobs .note { color: #ffd230; margin: 4px 0; }
+.rail button { text-align: left; padding: 6px 9px; line-height: 1.25; position: relative; } .rail small { opacity: .7; margin-right: 5px; }
+.view { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 4px 14px 10px; border-bottom: 1px solid #314158; align-items: center; } .view label, .view span { color: #90a1b9; } .view select { background: #1d293d; border: 1px solid #45556c; border-radius: 6px; padding: 5px; }
+.what { font-size: 15px; color: #e2e8f0 !important; flex: 1 1 100%; } .what b { font-weight: 600; }
+.stage { overflow: auto; padding: 14px; display: flex; flex-wrap: wrap; gap: 18px; align-content: flex-start; }
+.frame { flex: none; } .frame > div { overflow: hidden; border-radius: 10px; border: 1px solid #45556c; background: #1d293d; } .frame iframe { border: 0; transform-origin: 0 0; display: block; }
+.frame p { margin: 5px 2px 0 !important; color: #90a1b9; font-size: 13px; } .frame .over { color: #ffd230; } .frame .fits { color: #05df72; }
+.L textarea { width: 100%; height: 110px; background: #0b1120; border: 1px solid #45556c; border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; padding: 6px; margin-top: 6px; }
+@media (max-width: 1100px) { .L { grid-template-columns: 1fr; height: auto; } .knobs { order: 2; } .rail { grid-template-columns: 64px repeat(4, 1fr); } .rail-name { grid-row: span 4; } }

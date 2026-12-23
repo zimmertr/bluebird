@@ -1,3 +1,4 @@
+import { noteAdded, noteSearched } from '../lab/sources'
 import { useCallback, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import MapView, { type MapViewHandle } from './MapView'
 import type { SearchBoxHandle } from './SearchBox'
@@ -254,6 +255,7 @@ export default function MapStage({
   // means only its destinations. Nothing is added, so no results sheet opens,
   // and the camera pads for the map as it stands.
   function handleSearchSelect(place: Place) {
+    noteSearched(place.lat, place.lon) // LAB (#1129)
     mapRef.current?.flyToPlace(place, undefined, { card: true })
   }
 
@@ -268,6 +270,7 @@ export default function MapStage({
   // asked.
   const handleAddPoi = useCallback(
     (place: Place) => {
+      noteAdded(place.lat, place.lon) // LAB (#1129)
       registerPlace(place)
       // The card stays open, fitted again above the sheet once it is up.
       raiseSheetThen(() => mapRef.current?.refitCards())

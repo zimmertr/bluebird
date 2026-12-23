@@ -364,9 +364,18 @@ export const TYPE_COL: ColDef = {
 
 const wholeInches = (v: unknown) => grouped(Math.round(Number(v)))
 
+/** LAB (#1129): where a row came from. */
+export const SOURCE_COL: ColDef = {
+  key: 'source',
+  label: 'Source',
+  format: (v) => (typeof v === 'string' && v ? v : NO_VALUE_MARK),
+  csv: (v) => (typeof v === 'string' ? v : ''),
+}
+
 export const COLUMNS: ColDef[] = [
   { key: 'name', label: 'Name' },
   TYPE_COL,
+  SOURCE_COL,
   ELEVATION_COL,
   // The metrics in the panel's order, alphabetical by the noun each family
   // shows (`RANKED_FAMILIES`), so the table, its Columns menu, the chart's

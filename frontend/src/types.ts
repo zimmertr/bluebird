@@ -236,6 +236,8 @@ export interface SnowDepthResponse {
 export interface DestinationResult {
   name: string
   type: string
+  /** LAB (#1129): where the row came from, joined in the browser. */
+  source?: string
   latitude: number
   longitude: number
   elevation_ft: number | null

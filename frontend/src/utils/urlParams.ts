@@ -399,6 +399,9 @@ function removedPair(key: string): string {
  * bluebirdforecast.com anyway; a synthetic 1,500-row list with short names
  * already compresses to 20,943 characters (measured the same day).
  */
+/** LAB (#1129): the lab page builds its frames' link with the app's own encoders. */
+export const LAB_ENCODE = { polygon: (p: GeoPolygon) => encodePolygon(p), pins: (p: Place[]) => encodePins(p), csv: (t: string) => escapeQueryText(compressCsv(t)) }
+
 export const MAX_CUSTOMZ_CHARS = 16_384
 
 // The last pasted list compressed, kept because two readers ask for the same

@@ -1,3 +1,4 @@
+import { noteLists } from '../lab/sources'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CustomDestination } from '../types'
 import { parseCustomCsv } from '../utils/customDestinations'
@@ -81,7 +82,9 @@ export function usePresetLists({ initial, onArrived, onFailed }: PresetListsInpu
   // per change to the lists, never per keystroke in the box.
   const rows = useMemo(() => {
     const arrived = ids.filter((id) => texts.has(id))
-    return arrived.length === 0 ? NO_ROWS : arrived.flatMap((id) => parseCustomCsv(texts.get(id) ?? ''))
+    const parsed = arrived.map((id) => ({ name: presetListById(id)?.name ?? id, rows: parseCustomCsv(texts.get(id) ?? '') }))
+    noteLists(parsed) // LAB (#1129)
+    return arrived.length === 0 ? NO_ROWS : parsed.flatMap((p) => p.rows)
   }, [ids, texts])
 
   const arriving = ids.some((id) => !texts.has(id))

@@ -527,6 +527,14 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
       </td>
     )
   }
+  // LAB (#1129): the Source cell is cut at the lab's widest, not the table.
+  if (key === 'source') {
+    return (
+      <td data-lab-source="" className={`${TABLE.cell} whitespace-nowrap`}>
+        <span>{row.source || NO_VALUE_MARK}</span>
+      </td>
+    )
+  }
   const raw = row[col.key]
   // An empty cell here is not a gap in the forecast, so it wears the wildfire
   // column's N/A idiom rather than the dash a missing AQI hour gets.

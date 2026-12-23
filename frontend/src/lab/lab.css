@@ -1,0 +1,2 @@
+/* Lab only (#1129): the Source column's widest, so a long list name is cut and not the table. */
+td[data-lab-source] > span { display: block; max-width: var(--lab-sourcemax, 240px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
