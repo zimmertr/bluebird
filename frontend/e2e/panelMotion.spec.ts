@@ -470,3 +470,46 @@ test('every switch has its view in place at once and slides only to another heig
     from = to
   }
 })
+
+// G1, temporary: the first report at a desk with no view ever pressed, read
+// quietly in every frame from the press on Analyze to a second after the
+// report: the results' top and height, the map canvas' height, the view and
+// the rows. One line per change, printed once at the end.
+test('DIAGNOSTIC the first report at a desk, frame by frame', async ({ page }) => {
+  await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await page.evaluate(() => {
+    const log: string[] = []
+    const state = { stop: false, last: '' }
+    Object.assign(window, { __g1: { log, state } })
+    const canvas = document.querySelector('.maplibregl-canvas') as HTMLCanvasElement
+    const t0 = performance.now()
+    const tick = () => {
+      if (state.stop) return
+      const results = document.querySelector('[data-tour="results"]')
+      const r = results?.getBoundingClientRect()
+      const view = [...document.querySelectorAll('[aria-pressed="true"]')]
+        .map((b) => b.getAttribute('aria-label') ?? '')
+        .filter((l) => l.startsWith('Show'))
+        .join()
+      const rows = results?.querySelectorAll('tbody tr').length ?? 0
+      const chart = results?.querySelector('[data-tour="chart"]')?.getBoundingClientRect().height
+      const line = `top ${r ? Math.round(r.top) : '-'} height ${r ? Math.round(r.height) : '-'} canvas ${canvas.clientHeight} chart ${chart === undefined ? '-' : Math.round(chart)} rows ${rows} ${view}`
+      if (line !== state.last) {
+        log.push(`${Math.round(performance.now() - t0)}ms ${line}`)
+        state.last = line
+      }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await page.getByRole('main').getByRole('button', { name: 'Analyze' }).click()
+  await expect(page.locator('main > [role="status"]')).toContainText(' of ')
+  await page.waitForTimeout(1_000)
+  const frames = await page.evaluate(() => {
+    const held = (window as unknown as { __g1: { log: string[]; state: { stop: boolean } } }).__g1
+    held.state.stop = true
+    return held.log
+  })
+  console.log(`G1 first report at a desk:\n${frames.join('\n')}`)
+})

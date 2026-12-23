@@ -32,6 +32,17 @@ for (const width of [360, 390, 430]) {
     // Measured once the ranking has landed, so no pending row moves the
     // corner under the reading.
     await expectRanked(page)
+    // Over a report the sheet rests at the full stop, over the scale and the
+    // (i) (record 0490), so the corner is measured over a sheet the reader
+    // has lowered. Let go at rest, so the release reads as no flick.
+    const results = page.locator('[data-tour="results"]')
+    const grip = (await page.locator('.cursor-ns-resize').last().boundingBox())!
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 350, { steps: 12 })
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+    await expect.poll(async () => (await results.boundingBox())!.y).toBeGreaterThan(400)
 
     const folded = await corner(page)
     test.info().annotations.push({ type: `corner ${width} px folded`, description: JSON.stringify(folded) })
