@@ -149,6 +149,9 @@ describe('ResultsSummary', () => {
         expect(button.getAttribute('aria-expanded')).toBe('false')
         fireEvent.click(label(/^Closure$/))
         expect(document.body.textContent).toContain('Area closure: Order 12')
+        // The popup is headed by the warning and has a × of its own (record 0485).
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+        expect(label(/^Closure$/).getAttribute('aria-expanded')).toBe('false')
       })
 
       it("opens a phone's sheet, headed by the destination", () => {

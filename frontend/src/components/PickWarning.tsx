@@ -3,8 +3,9 @@ import { usePopover } from '../hooks/usePopover'
 import { CARD_TEXT, SR_ONLY, SUMMARY } from '../styles'
 import type { PointSection } from '../utils/pointReadout'
 import { warningWords } from '../utils/results/pickDangers'
-import { LayerSection, SectionMark } from './MapCard'
+import { LayerSection, SectionLines, SectionMark, SectionValue } from './MapCard'
 import Menu, { MenuButton } from './Menu'
+import PopupCard from './PopupCard'
 
 interface Props {
   /** The destination, which heads the sheet on a phone. */
@@ -22,7 +23,9 @@ const OPEN = { open: true, frame: {} } as const
 
 /**
  * One of a destination's warnings in the Summary (#956): a label under its
- * name, which opens the warning as its marker's card says it. Each
+ * name, which opens the warning as its marker's card says it, in the popup
+ * shell at a desk, headed by the warning with a × (record 0485), and as a
+ * section of a phone's sheet, which the destination heads. Each
  * has its own, in the fewest words, so several fit on one line and none is
  * left to a count (the maintainer, 2026-12-18: "display everything at once
  * and not have the information be lossy").
@@ -57,12 +60,26 @@ export default function PickWarning({ name, warning, alone, sheet }: Props) {
           closing={closing}
           sheet={sheet ? { heading: name, onClose: () => setOpen(false) } : undefined}
         >
-          <div
-            data-card-sections=""
-            className={`${CARD_TEXT.card} ${CARD_TEXT.body} ${sheet ? SUMMARY.warningsSheet : SUMMARY.warnings}`}
-          >
-            <LayerSection section={warning} shared={OPEN} foldKey={warning.kind} />
-          </div>
+          {sheet ? (
+            <div data-card-sections="" className={`${CARD_TEXT.card} ${CARD_TEXT.body} ${SUMMARY.warningsSheet}`}>
+              <LayerSection section={warning} shared={OPEN} foldKey={warning.kind} />
+            </div>
+          ) : (
+            <PopupCard
+              title={warning.layer}
+              value={<SectionValue section={warning} />}
+              lead={<SectionMark section={warning} />}
+              warned
+              onClose={() => {
+                setOpen(false)
+                triggerRef.current?.focus()
+              }}
+              bodyClassName={`${CARD_TEXT.card} ${CARD_TEXT.body} ${SUMMARY.warnings}`}
+              bodyAttrs={{ 'data-card-sections': '' }}
+            >
+              <SectionLines section={warning} />
+            </PopupCard>
+          )}
         </Menu>
       )}
     </>

@@ -227,8 +227,8 @@ export const PROSE = {
  * the plain band vanished; record 0411), over the panel's rule and the
  * 0 1px 3px shade the scroll shadows wear, so a card the app draws and a card
  * the map draws read as one family. The chart's hover card wears it
- * (`CHART_CARD.head`), the score's info card (`SCORE_INFO_CARD.head`, TJ
- * 2026-12-11; record 0386), and every card through `CARD.head` (record 0416).
+ * (`CHART_CARD.head`), a popup's shell (`POPUP_CARD.head`, TJ 2026-12-11;
+ * records 0386 and 0485), and every card through `CARD.head` (record 0416).
  */
 const CARD_HEAD_BAND = 'bg-heading-band border-b border-rule shadow-[0_1px_3px_var(--scroll-shade)]'
 
@@ -253,28 +253,41 @@ export const SHARED_WINDOW = {
  * map at the compact tier every map menu reads at (TJ, 2026-12-11). It read at
  * the page's 14px in the card too, a size over the table and the link under
  * it and over every other menu, because the one component took the page's
- * roles wherever it stood. The card's name is a named sub-block's, the size
- * of the words under it and set apart by its weight. The card ends on its
+ * roles wherever it stood. The card's name is the popup shell's
+ * (`POPUP_CARD.title`). The card ends on its
  * way to the Scoring page as a footer in the italic helper's quieter ink,
  * since it qualifies the card rather than adding to it (TJ, PR 1048,
  * 2026-12-11; record 0394); the rule over it is the component's.
  */
 export const SCORE_RULE = {
   page: { body: PROSE.body },
-  card: { body: TEXT.control, heading: TEXT.subheading, footer: TEXT.helper },
+  card: { body: TEXT.control, footer: TEXT.helper },
 } as const
 
 /**
- * The score's info card on a desk's map (record 0366), built like the marker
- * card it explains (TJ, 2026-12-11; record 0386): a head band carrying the
- * score's name and the framed ×, then the rule under it. The card clips to
- * the menu card's corners, so the band's top corners follow them. A phone's
- * sheet carries its own heading and close, so it takes the rule alone.
+ * The one shell of a popup with a heading (`PopupCard`, record 0485), built
+ * like the marker card (TJ, 2026-12-11; record 0386): a head band carrying
+ * the popup's name and the framed ×, then what it holds. The card clips to
+ * the menu card's corners, so the band's top corners follow them. `relative`
+ * on the band so a warning's amber edge (`CARD_SECTION.warned`) stands on it.
+ * The name is a named sub-block's, the size of the words under it and set
+ * apart by its weight.
+ */
+export const POPUP_CARD = {
+  card: 'w-72 max-w-full overflow-hidden rounded-[inherit]',
+  head: `${CARD_HEAD_BAND} relative flex items-center gap-2 py-1.5 pl-3 pr-1.5`,
+  heading: 'min-w-0 flex-1 truncate',
+  title: TEXT.subheading,
+  body: 'p-3',
+} as const
+
+/**
+ * The score's info card on a desk's map (record 0366), in the popup shell: the
+ * rule under the band. A phone's sheet carries its own heading and close, so
+ * it takes the rule alone.
  */
 export const SCORE_INFO_CARD = {
-  card: 'w-72 max-w-full overflow-hidden rounded-[inherit]',
-  head: `${CARD_HEAD_BAND} flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5`,
-  body: 'flex flex-col gap-2 p-3',
+  body: 'flex flex-col gap-2',
   // A step under the sheet's head, so the first line stands clear of the
   // band rather than under it (TJ, 2026-12-16).
   sheet: 'flex flex-col gap-2 w-full px-2 pt-4',
@@ -3583,11 +3596,12 @@ export const SUMMARY = {
   /** As wide as the bars over it, so a card with the whole row to itself reads as one column. */
   weather: 'row-start-4 mx-auto mt-3 w-full max-w-md pb-3 text-pretty text-ink-mid @4xl:mt-2 @4xl:pb-2',
   /**
-   * The section a card's warning opens, on the one menu's card, and in a
-   * phone's sheet, where its band stands 12px under the sheet's heading
-   * rather than against its rule (the maintainer, 2026-12-20).
+   * What a card's warning opens: its lines in the popup shell at a desk
+   * (`warnings`), and its section in a phone's sheet, whose band stands 12px
+   * under the sheet's heading rather than against its rule (the maintainer,
+   * 2026-12-20).
    */
-  warnings: `w-72 max-w-full min-h-0 overflow-y-auto rounded-[inherit] px-4 text-ink ${SCROLL_BARS}`,
+  warnings: 'text-ink',
   warningsSheet: 'w-full px-4 pt-3 text-ink',
   notes: `grid gap-1 border-t border-rule px-4 py-1.5 ${TEXT.caption}`,
   empty: `px-4 py-3 text-center ${TEXT.helper}`,

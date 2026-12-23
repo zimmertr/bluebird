@@ -303,6 +303,33 @@ export function LayerSection({
   shared: Pick<Parameters<typeof CardSection>[0], 'open' | 'onToggle' | 'frame'>
   foldKey: string
 }) {
+  return (
+    <CardSection
+      {...shared}
+      name={section.layer}
+      value={<SectionValue section={section} />}
+      beside={{
+        foldKey,
+        fill: SECTION_BAND_COLOR,
+        warned: section.warning,
+        lead: <SectionMark section={section} />,
+      }}
+    >
+      <SectionLines section={section} />
+    </CardSection>
+  )
+}
+
+/** A section's reading as its heading says it: the name, or the widest of the names it can take. */
+export function SectionValue({ section }: { section: PointSection }) {
+  return section.titles ? <WidestName shown={section.title} every={section.titles} /> : <CardWords text={section.title} />
+}
+
+/**
+ * A section's lines under its heading, which a Summary card's warning draws
+ * under a popup's heading too (`PickWarning`, record 0485).
+ */
+export function SectionLines({ section }: { section: PointSection }) {
   const lines = (
     <>
       {section.warn !== undefined && (
@@ -327,19 +354,5 @@ export function LayerSection({
   // No button for a page a line already links to: the avalanche forecast's,
   // beside its Forecast line, said the same twice (the maintainer, 2026-12-20).
   const link = section.rows.some((row) => typeof row !== 'string' && row.href === section.link?.href) ? undefined : section.link
-  return (
-    <CardSection
-      {...shared}
-      name={section.layer}
-      value={section.titles ? <WidestName shown={section.title} every={section.titles} /> : <CardWords text={section.title} />}
-      beside={{
-        foldKey,
-        fill: SECTION_BAND_COLOR,
-        warned: section.warning,
-        lead: <SectionMark section={section} />,
-      }}
-    >
-      {link ? <LinkedLines link={link}>{lines}</LinkedLines> : lines}
-    </CardSection>
-  )
+  return link ? <LinkedLines link={link}>{lines}</LinkedLines> : lines
 }

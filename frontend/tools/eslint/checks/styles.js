@@ -904,6 +904,18 @@ export const STYLES = [
     ],
   },
   {
+    // One shell for a popup with a heading (record 0485): the head band, the
+    // popup's name and the framed x are PopupCard's, so a second popup cannot
+    // draw a heading or a way out of its own that drifts from the first. The
+    // score's explanation built its own until a Summary card's warning needed
+    // the same and had neither (the maintainer, 2026-12-20).
+    name: 'style-popup-shell',
+    files: SOURCES,
+    ignores: [...TESTS, 'src/components/PopupCard.tsx'],
+    probe: 'src/components/ScoreInfo.tsx',
+    ban: [{ selector: role('POPUP_CARD'), message: "Stand a popup's heading and x in PopupCard rather than building them again." }],
+  },
+  {
     // Nothing outside the list and the split marks a message, and nothing
     // outside the list renders its row.
     name: 'style-notice-once',
