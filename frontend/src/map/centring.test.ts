@@ -44,15 +44,21 @@ describe('createCentring', () => {
     expect(stub.handlerCount('moveend')).toBe(0)
   })
 
-  it('keeps no flight past the time it was given', () => {
+  it('lands a flight at once whose time is up before its moveend came', () => {
     const stub = stubMap()
     const time = clock()
     const centring = createCentring(time.now)
     const aim = vi.fn()
     centring.fly(stub.map, 800, aim)
-    time.advance(800)
+    // The page was held past the flight's end, and the resize is heard before
+    // the map has drawn the frame that lands it.
+    time.advance(900)
     centring.reaim()
-    expect(aim).toHaveBeenCalledTimes(1)
+    expect(aim).toHaveBeenCalledTimes(2)
+    expect(aim).toHaveBeenLastCalledWith(0, true)
+    // A cut is not kept, so the next resize moves nothing.
+    centring.reaim()
+    expect(aim).toHaveBeenCalledTimes(2)
   })
 
   it('keeps no cut, which has landed before a resize can come', () => {

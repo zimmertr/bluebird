@@ -82,32 +82,12 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
       new Promise<{ tallest: number; closed: boolean } | null>((resolve) => {
         const deadline = performance.now() + 20_000
         let held: { tallest: number; closed: boolean; until: number } | null = null
-        const frames: string[] = []
         const frame = () => {
           if (performance.now() > deadline) return resolve(null)
           const canvas = document.querySelector('.maplibregl-canvas')?.getBoundingClientRect()
-          {
-            const box = document.querySelector('.maplibregl-map')?.getBoundingClientRect()
-            const sheet = document.querySelector('[data-tour="results"]')?.getBoundingClientRect()
-            const tip = document.querySelector('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-tip')?.getBoundingClientRect()
-            const first = document.querySelector(`[aria-label="Center map on ${name}"]`)?.closest('tr')
-            const seen = [
-              canvas?.height,
-              box && `${Math.round(box.top)}+${Math.round(box.height)}`,
-              sheet && `${Math.round(sheet.top)}+${Math.round(sheet.height)}`,
-              first?.querySelector(':scope > td:not(:has(input))')?.textContent?.trim(),
-              document.querySelector('[aria-pressed="true"][aria-label^="Show"]')?.getAttribute('aria-label')?.slice(5, 10),
-              tip && `${Math.round(tip.left + tip.width / 2)},${Math.round(tip.top)}`,
-              document.querySelectorAll('.maplibregl-popup').length,
-            ].join('|')
-            if (frames[frames.length - 1]?.split('@')[1] !== seen) frames.push(`${Math.round(performance.now())}@${seen}`)
-          }
           if (held) {
             held.tallest = Math.max(held.tallest, canvas?.height ?? 0)
-            if (performance.now() > held.until) {
-              console.log(`FRAMES ${JSON.stringify(frames)}`)
-              return resolve({ tallest: held.tallest, closed: held.closed })
-            }
+            if (performance.now() > held.until) return resolve({ tallest: held.tallest, closed: held.closed })
             requestAnimationFrame(frame)
             return
           }
@@ -120,8 +100,7 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
             button.click()
             const shut = close ? document.querySelector<HTMLButtonElement>('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button') : null
             shut?.click()
-            frames.push('PRESS')
-            held = { tallest: canvas.height, closed: shut !== null, until: performance.now() + 2_500 }
+            held = { tallest: canvas.height, closed: shut !== null, until: performance.now() + 1_000 }
           }
           requestAnimationFrame(frame)
         }
@@ -129,9 +108,6 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
       }),
     { name: DESTINATION_NAMES[0], close },
   )
-  page.on('console', (m) => {
-    if (m.text().startsWith('FRAMES')) console.log(`${close ? 'CLOSE' : 'OPEN'} ${m.text()}`)
-  })
   await page.getByRole('button', { name: 'Analyze' }).click()
   const atPress = await pressed
   expect(atPress, 'a press while the panes were opening').not.toBeNull()
