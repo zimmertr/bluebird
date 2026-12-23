@@ -1,6 +1,6 @@
 // Lab only: the switcher for PR 1149's three open questions, in a React root
 // of its own over the app, so the app's own handlers never see a press on it.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BUTTON_ACCENT, BUTTON_SECONDARY, SURFACE_CARD, TEXT } from '../styles'
 import { AUTO_CHART, AUTO_RUN, FIRST_GROUP, type Group, type Knobs, START, setLab, useLab } from './state'
@@ -32,7 +32,7 @@ const GROUPS: readonly (readonly [Group, string])[] = [['sort', 'Sort mark'], ['
 function Pick<K extends keyof Knobs>({ name, label, options }: { name: K; label: string; options: Options<K> }) {
   const lab = useLab()
   return (
-    <div className="lab-row">
+    <div className="lab-row lab-pick">
       <span className={TEXT.caption}>{label}</span>
       {options.map(([value, text]) => (
         <button
@@ -56,7 +56,33 @@ function LabPanel() {
   const [left, setLeft] = useState(false)
   const [low, setLow] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [shown, setShown] = useState(false)
   const host = document.getElementById('lab-root')
+  // While the tutorial runs, the panel takes the corner that covers least of
+  // the card, the light and an open sheet, which move with every step.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const el = document.getElementById('lab-root')
+      const card = document.querySelector('[data-tour-card]')
+      if (!el || !card) return
+      const light = card.previousElementSibling
+      const sheets = [...document.querySelectorAll<HTMLElement>('[data-lab-sheet]')].filter((e) => !e.inert)
+      const boxes = [card, light, ...sheets].flatMap((e) => (e ? [e.getBoundingClientRect()] : []))
+      const { width, height } = el.getBoundingClientRect()
+      const covered = (x: number, y: number) =>
+        boxes.reduce((sum, b) => sum + Math.max(0, Math.min(x + width, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + height, b.bottom) - Math.max(y, b.top)), 0)
+      let best = { left: false, low: false, area: Infinity }
+      for (const atLeft of [false, true]) {
+        for (const atLow of [false, true]) {
+          const area = covered(atLeft ? 8 : innerWidth - width - 8, atLow ? innerHeight - height - 8 : 8)
+          if (area < best.area) best = { left: atLeft, low: atLow, area }
+        }
+      }
+      setLeft(best.left)
+      setLow(best.low)
+    }, 300)
+    return () => clearInterval(timer)
+  }, [])
   if (host) {
     host.dataset.at = left ? 'left' : 'right'
     host.dataset.low = low ? '1' : '0'
@@ -91,6 +117,8 @@ function LabPanel() {
           type="button"
           className={`${BUTTON_SECONDARY} lab-opt`}
           onClick={() => {
+            // The text stays on show too, for a browser that refuses the clipboard.
+            setShown(true)
             void navigator.clipboard?.writeText(json).then(() => setCopied(true), () => setCopied(false))
             setTimeout(() => setCopied(false), 1500)
           }}
@@ -105,11 +133,11 @@ function LabPanel() {
         >
           Theme
         </button>
-        <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setLeft(!left)}>{left ? 'Move right' : 'Move left'}</button>
-        <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setLow(!low)}>{low ? 'Move up' : 'Move down'}</button>
+        <button type="button" className={`${BUTTON_SECONDARY} lab-opt lab-move`} onClick={() => setLeft(!left)}>{left ? 'Move right' : 'Move left'}</button>
+        <button type="button" className={`${BUTTON_SECONDARY} lab-opt lab-move`} onClick={() => setLow(!low)}>{low ? 'Move up' : 'Move down'}</button>
         <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setOpen(false)}>Hide</button>
       </div>
-      <textarea readOnly value={json} aria-label="The lab's settings as JSON" onFocus={(e) => e.currentTarget.select()} />
+      <textarea className={shown ? 'lab-shown' : undefined} readOnly value={json} aria-label="The lab's settings as JSON" onFocus={(e) => e.currentTarget.select()} />
     </div>
   )
 }

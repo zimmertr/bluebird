@@ -31,12 +31,15 @@
 #lab-root .lab-opt { padding: 2px 8px; min-height: 0; }
 #lab-root textarea { width: 100%; height: 34px; font-size: 10px; resize: none; background: transparent; color: inherit; border: 1px solid var(--color-rule); border-radius: 4px; padding: 2px 4px; }
 
-/* A sideways phone: one short, wide strip over the map's free corner, above
-   where a sheet and the tutorial's card stand. */
+/* A sideways phone: a narrow card that fits beside a capped sheet (240px of
+   map stands either side of one on a 960px screen) and above the tutorial's
+   card when the sheet stands at the left. */
 @media (max-height: 500px) {
   #lab-root { font-size: 11px; }
-  #lab-root .lab-card { width: 452px; gap: 4px; padding: 6px; }
+  #lab-root .lab-card { width: 228px; gap: 4px; padding: 6px; }
   #lab-root .lab-row { gap: 4px; }
   #lab-root .lab-opt { padding: 1px 6px; font-size: 11px; }
-  #lab-root textarea { display: none; }
+  #lab-root .lab-pick { flex-direction: column; align-items: stretch; }
+  #lab-root .lab-pick > span, #lab-root .lab-move, #lab-root textarea { display: none; }
+  #lab-root textarea.lab-shown { display: block; height: 44px; }
 }
