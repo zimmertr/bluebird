@@ -74,9 +74,13 @@ module.exports = {
         // itself, not plus room for anything at all.
         // The total moved on 2026-12-22 (#1146), the first measurement of the
         // drawn app in a week: 704,235 B (script 597,842, font 49,645,
-        // stylesheet 31,089). The room above it is about what the script
-        // budget has left.
-        'resource-summary:total:size': ['error', { maxNumericValue: 720_000 }],
+        // stylesheet 31,089). Vite 8.4.4 (#1142) adds 20,545 B on top: its
+        // Rolldown 1.5 no longer folds code the lazy chunks share into main,
+        // so the first load fetches 14 scripts where it fetched 5, and no
+        // Rolldown option restores the old output. Every later Vite carries
+        // the same Rolldown, so the budget takes it: 724,780 B plus about the
+        // room the script budget has.
+        'resource-summary:total:size': ['error', { maxNumericValue: 735_000 }],
         'resource-summary:script:size': ['error', { maxNumericValue: 620_000 }],
         // The whole point of the first pass: the app draws one 256px logo on
         // the first screen. Anything approaching this number is a full-size
