@@ -83,6 +83,7 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
       new Promise<{ canvasHeight: number; closed: boolean; frames: string[] } | null>((resolve) => {
         const deadline = performance.now() + 20_000
         const frames: string[] = []
+        let pressed: { canvasHeight: number; closed: boolean; until: number } | null = null
         const frame = () => {
           if (performance.now() > deadline) return resolve(null)
           const canvas = document.querySelector('.maplibregl-canvas')?.getBoundingClientRect()
@@ -102,11 +103,16 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
             document.querySelector('[aria-pressed="true"][aria-label^="Show"]')?.getAttribute('aria-label'),
           ].join('|')
           if (frames[frames.length - 1]?.split('@')[1] !== seen) frames.push(`${Math.round(performance.now())}@${seen}`)
+          if (pressed !== null) {
+            if (performance.now() < pressed.until) return void requestAnimationFrame(frame)
+            return resolve({ canvasHeight: pressed.canvasHeight, closed: pressed.closed, frames })
+          }
           if (canvas && results && button && rank === '1') {
             button.click()
             const shut = close ? document.querySelector<HTMLButtonElement>('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button') : null
             shut?.click()
-            return resolve({ canvasHeight: canvas.height, closed: shut !== null, frames })
+            frames.push('PRESS')
+            pressed = { canvasHeight: canvas.height, closed: shut !== null, until: performance.now() + 2_500 }
           }
           requestAnimationFrame(frame)
         }
@@ -118,6 +124,7 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
   const atPress = await pressed
   expect(atPress, 'a press while the panes were opening').not.toBeNull()
   test.info().annotations.push({ type: 'frames before the press', description: JSON.stringify(atPress?.frames) })
+  console.log(`FRAMES close=${close} ${JSON.stringify(atPress?.frames)}`)
   await expectRanked(page)
   // The move is over once the canvas stands on the results' top.
   await expect
