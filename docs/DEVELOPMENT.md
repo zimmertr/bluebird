@@ -293,6 +293,15 @@ CI run keeps the same files as a workflow artifact. Measure before and after
 whenever a change could touch what the first screen loads, and put both numbers
 on the PR.
 
+The first screen fetches one chunk, `shared`, for the code it has in common
+with the lazy chunks (the chart, the Summary, the tutorial, the CSV export).
+`frontend/vite.config.ts` names that group, because Rolldown would otherwise cut
+a chunk for every set of lazy chunks that shares some of that code, and each
+file costs about 1,400 B of response headers on top of its bytes. So a new lazy
+chunk adds no file to the first load. The privacy, terms, scoring and 404 pages
+keep Rolldown's own chunks and load none of the app's code. Record:
+[0486](architectural-decision-records/0486-the-first-screens-shared-code-is-one-chunk.md)
+
 ### The browser suite
 
 CI also operates the built image in a browser (issue #412): Playwright draws a
@@ -385,7 +394,7 @@ each other, not with a measurement taken on other hardware. A failed run leaves
 the served container running, and `docker rm -f perf-target` clears it.
 
 The same run measures a theme switch (`frontend/e2e/perf/themeSwitch.spec.ts`,
-#786): with no report, at 946 rows in Table and in Both mode, and cut to 200 in
+#786): with no report, at 946 rows in Table and in Split mode, and cut to 200 in
 both. It presses the theme button ten times in each state, five each way, and prints a
 `theme switch:` line with the medians: the synchronous work, the first frame
 painted after the press, the end of the last transition the switch started, and
@@ -401,7 +410,7 @@ runs it at about a mid phone's speed.
 
 And it moves a desk's layout (`frontend/e2e/perf/layoutMotion.spec.ts`, #786)
 over a 200-row report with every line charted, in both themes: the panel
-closing and opening, then Table, Chart and Both each way. It prints a
+closing and opening, then Table, Chart and Split each way. It prints a
 `layout motion` line per move with how long the moving edge took to start and
 to stop, how many places it stood in between, the longest wait between two
 frames, and the main thread's work by kind from Chrome's trace, where `Paint`

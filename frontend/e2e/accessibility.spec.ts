@@ -47,7 +47,7 @@ async function audit(page: Page, state: string, seen: Set<string>) {
   expect.soft(unknown, `serious or critical axe violations with the ${state}`).toEqual([])
 }
 
-// Both themes (#706): the same four states, the light one opened the way a
+// Both themes (#706): the same five states, the light one opened the way a
 // returning reader's browser opens it, with the theme already stored, so
 // `theme.js` paints it before the app mounts. The result card follows the
 // theme too (#740), so its colours are audited on each card.
@@ -80,6 +80,11 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Layers' }).click()
     await expect(page.getByText('Forecast player')).toBeVisible()
     await audit(page, `${theme}: layers popover open`, seen)
+
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Show summary only' }).click()
+    await expect(page.locator('[data-results-summary] p').first()).toBeVisible()
+    await audit(page, `${theme}: summary open`, seen)
 
     expect(KNOWN.filter((k) => !seen.has(k.html)).map((k) => k.why), 'known violations that no longer occur').toEqual([])
   })

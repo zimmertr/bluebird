@@ -690,8 +690,8 @@ export const STYLES = [
       },
       {
         selector: 'JSXAttribute[name.name="className"] > JSXExpressionContainer > Identifier[name="BAR_LABEL"]',
-        count: 7,
-        message: 'Every word on the bar, the switch\'s three and the buttons\' four, wears BAR_LABEL.',
+        count: 8,
+        message: 'Every word on the bar, the switch\'s four and the buttons\' four, wears BAR_LABEL.',
       },
       { selector: titleCaption('CAPTION_LIFTED'), message: 'Set the window title in CAPTION_LIFTED.' },
     ],
@@ -902,6 +902,18 @@ export const STYLES = [
       { selector: MESSAGE_ROW, count: 1, message: 'Render MessageRow in one place.' },
       { selector: 'JSXOpeningElement[name.name="Menu"]', count: 1, message: 'Stand the list on the one menu.' },
     ],
+  },
+  {
+    // One shell for a popup with a heading (record 0485): the head band, the
+    // popup's name and the framed x are PopupCard's, so a second popup cannot
+    // draw a heading or a way out of its own that drifts from the first. The
+    // score's explanation built its own until a Summary card's warning needed
+    // the same and had neither (the maintainer, 2026-12-20).
+    name: 'style-popup-shell',
+    files: SOURCES,
+    ignores: [...TESTS, 'src/components/PopupCard.tsx'],
+    probe: 'src/components/ScoreInfo.tsx',
+    ban: [{ selector: role('POPUP_CARD'), message: "Stand a popup's heading and x in PopupCard rather than building them again." }],
   },
   {
     // Nothing outside the list and the split marks a message, and nothing

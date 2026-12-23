@@ -1,12 +1,17 @@
 import { type RefObject, useCallback, useEffect } from 'react'
 import type { MapViewHandle } from '../components/MapView'
 
-/** The rows of the results table, which carry their place's key. */
-const ROW = '[data-results-table] tr[data-key]'
+/**
+ * Whatever names a destination in the results and carries its place's key: a
+ * row of the table, a name or a pick in the summary, a chip under the chart.
+ */
+const ROW = ':is([data-results-table], [data-results-summary], [data-chart-legend]) [data-key]'
 
 /**
- * The map and the table point at one place (record 0434): a row under the
- * pointer rings its marker, and a marker under the pointer lights its row.
+ * The map and the results point at one place (record 0434): a row under the
+ * pointer rings its marker, and a marker under the pointer lights its row. A
+ * row is whatever the view on screen draws for a place (`ROW`); the chart's
+ * lines are no elements of their own and report theirs (`useResultsView`).
  *
  * Both halves are imperative, the ring a feature-state and the row a
  * `data-hot` attribute the row's role paints, because a hover is a pointer's

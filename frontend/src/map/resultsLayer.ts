@@ -166,9 +166,15 @@ export interface ResultsLayer {
    * size, and hand back what fits them again after (`destinationCards.ts`).
    */
   standingCards(): () => void
-  /** Ring the marker of the table row the pointer is on, by its place's key, or none (record 0434). */
-  hotRow(key: string | null): void
+  /** Ring the marker of the place the pointer is on in the results, by its key, or none (record 0434). */
+  hotRow(key: string | null, from?: HotFrom): void
 }
+
+/**
+ * Where in the results the pointer found the place: an element that carries
+ * its key, or the chart's nearest line.
+ */
+export type HotFrom = 'row' | 'line'
 
 /** How far the marker, and its popup with it, should move across the screen. */
 interface PopupPlacement {
@@ -274,10 +280,10 @@ export function mountResultsLayer(
   })
 
   // The places the pointer is on, by where it found them: a marker, a pending
-  // dot, or a row of the table. Kept apart, because the map hears the pointer
-  // leave after the table hears it arrive, and one slot would let the first
-  // take away the second's ring.
-  const on: Record<'result' | 'pending' | 'row', string | null> = { result: null, pending: null, row: null }
+  // dot, a row of the results, or a line of the chart. Kept apart, because the
+  // map and the chart each hear the pointer leave after the table hears it
+  // arrive, and one slot would let the first take away the second's ring.
+  const on: Record<'result' | 'pending' | HotFrom, string | null> = { result: null, pending: null, row: null, line: null }
   let hot: string | null = null
   let told: string | null = null
   function ring() {
@@ -286,7 +292,7 @@ export function mountResultsLayer(
       told = marker
       controller.inputs.onMarkerHover(marker)
     }
-    const next = marker ?? on.row
+    const next = marker ?? on.row ?? on.line
     if (next === hot) return
     // Both sources, because a place is in one or the other and a row does not
     // say which; a state set on a key a source lacks draws nothing.
@@ -390,8 +396,8 @@ export function mountResultsLayer(
     standingCards: () => cards.standing(),
     hasOpenCard: (at) => cards.hasOpenRanked(at),
     refreshPopups: () => cards.refresh(),
-    hotRow(key) {
-      on.row = key
+    hotRow(key, from = 'row') {
+      on[from] = key
       ring()
     },
   }

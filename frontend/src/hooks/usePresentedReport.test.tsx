@@ -335,6 +335,9 @@ describe('usePresentedReport', () => {
     const bound = { ...KNOBS, constraints: { ...NO_CONSTRAINTS, maxPrecipTotalIn: 0.05 } }
     const { result } = renderHook(() => usePresentedReport(inputs({ liveKnobs: bound })))
     expect(result.current.emptyReason).toBe('No destinations match these filters. 3 were analyzed.')
+    // One is said as one.
+    const one = renderHook(() => usePresentedReport(inputs({ liveKnobs: bound, universe: inputs().universe!.slice(0, 1) })))
+    expect(one.result.current.emptyReason).toBe('No destinations match these filters. 1 was analyzed.')
   })
 
   // Snowfall is reduced over the window like every other family (#678), so

@@ -80,6 +80,11 @@ module.exports = {
         // Rolldown option restores the old output. Every later Vite carries
         // the same Rolldown, so the budget takes it: 724,780 B plus about the
         // room the script budget has.
+        // Since #956 `frontend/vite.config.ts` gathers that shared code into
+        // one chunk (record 0486), so the first load fetches 9 scripts: 607,025
+        // B of script where main's 14 were 617,120 B, read off Chrome's own
+        // byte counts through the pod on 2026-12-22, which run 1,267 B under
+        // Lighthouse's. The budgets did not move with it.
         'resource-summary:total:size': ['error', { maxNumericValue: 735_000 }],
         'resource-summary:script:size': ['error', { maxNumericValue: 620_000 }],
         // The whole point of the first pass: the app draws one 256px logo on

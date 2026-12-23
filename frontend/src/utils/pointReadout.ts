@@ -91,7 +91,7 @@ export interface PointSection {
   /**
    * Whether the section is a warning: a wildfire or a hotspot within reach,
    * or a closure the point is in or beside (`hazardSections.ts`). Its heading
-   * stands on the amber band with the warning mark (TJ, 2026-11-03). Smoke,
+   * wears the amber edge with the warning mark (TJ, 2026-11-03; record 0483). Smoke,
    * the radar and the snow describe the weather rather than a reason to stay
    * away, so they are not.
    */

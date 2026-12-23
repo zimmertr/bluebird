@@ -158,13 +158,13 @@ One ramp colours the markers, the table's score column, the legend and the bars 
 
 | Score | Colour |
 |---|---|
-| 0 | Maroon |
+| 0 | Deep red |
 | 20 | Red |
 | 40 | Orange |
 | 60 | Yellow |
 | 85 | Green |
 
-Everything from 85 up is the same green. On a card, a factor's bar is as long as its loss out of 100 and wears the colour of the score that loss would leave alone, so a loss of 35 wears the colour of a 65.
+Everything from 85 up is the same green. The number on a score's badge is black on every colour. On a card, a factor's bar is as long as its loss out of 100 and wears the colour of the score that loss would leave alone, so a loss of 35 wears the colour of a 65.
 
 <hr>
 

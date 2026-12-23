@@ -28,10 +28,10 @@ async function openMarkerCard(page: Page) {
   await page.goto('/tutorial')
   const heading = page.locator('[data-tour-card]').getByRole('heading')
   await expect(heading).toHaveText('Destinations')
-  // Markers is the last card: twelve before it at a desk, ten on a phone,
+  // Markers is the last card: thirteen before it at a desk, eleven on a phone,
   // under the 1024px desk width, where the Panel layout and Pinned hours
   // cards are left out (#850).
-  const before = (page.viewportSize()?.width ?? 1280) < 1024 ? 10 : 12
+  const before = (page.viewportSize()?.width ?? 1280) < 1024 ? 11 : 13
   for (let i = 0; i < before; i++) await page.keyboard.press('ArrowRight')
   await expect(heading).toHaveText('Markers')
   // The forecast folds once an analysis exists (record 0393): its grid is

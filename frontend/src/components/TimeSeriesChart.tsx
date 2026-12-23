@@ -266,6 +266,12 @@ interface Props {
    * the reader's height. A stable function: the chart is memoized.
    */
   onShort?: (px: number) => void
+  /**
+   * The line a mouse is nearest, by its key, or none (record 0434), so the map
+   * rings its marker. Never a finger's, whose reading stays after it lifts. A
+   * stable function: the chart is memoized.
+   */
+  onHoverLine?: (key: string | null) => void
 }
 
 // A stable empty default: a fresh `[]` per render would rebuild every line, and
@@ -303,6 +309,7 @@ function TimeSeriesChart({
   controls,
   phone = false,
   onShort,
+  onHoverLine,
 }: Props) {
   const MARGIN = phone ? PHONE_PLOT_MARGIN : PLOT_MARGIN
   const drawn = metrics
@@ -558,6 +565,16 @@ function TimeSeriesChart({
     setFocusedKey(null)
     setCursorValue(null)
   }, [])
+
+  // An effect on the line rather than a call in `onHover`, which runs on
+  // every move along one line. Its cleanup lets go when the chart unmounts.
+  // `lifted` is a tap's own mouse events, which would leave a ring behind.
+  const hoveredLine = fingerIndex === null && !lifted && mouseIndex !== null ? focusedKey : null
+  useEffect(() => {
+    if (hoveredLine === null) return
+    onHoverLine?.(hoveredLine)
+    return () => onHoverLine?.(null)
+  }, [hoveredLine, onHoverLine])
 
   // The grip between two stacked panels moves height from one to the other.
   // Each keeps a floor, from the plot geometry (`panelFloorPx`), so neither

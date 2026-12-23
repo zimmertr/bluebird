@@ -12,6 +12,7 @@ import {
   CARD_RESIZE,
   CARD_SECTION,
   CARD_TEXT,
+  CARD_TITLE_NAME,
   CARD_TITLE_ROW,
   ICON_FRAMED,
   INFO_BUTTON,
@@ -38,7 +39,6 @@ import {
   POPUP_MIN_WIDTH_PX,
   SECTION_BAND_COLOR,
   SECTION_BODY_ATTR,
-  WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from '../utils/popup/popupChrome'
 
@@ -107,10 +107,9 @@ function LinkedLines({ link, children }: { link: SectionLink; children: ReactNod
  *
  * The name stays at the reading size and everything under it steps down one:
  * setting both the same made the details compete with the thing they describe,
- * and the step also narrows the widest row. A name keeps one line and ends in
- * an ellipsis where it outruns the card, as the results table's does (TJ,
- * 2026-10-08), and it gives its end up before the button or the link give
- * anything.
+ * and the step also narrows the widest row. A name takes a second line, then
+ * an ellipsis, where it outruns the card (record 0483), and it gives its end
+ * up before the button or the link give anything.
  *
  * The band keeps a lane on its right for the × MapLibre stands in the corner
  * (`--popup-close-lane` in `map.css`), and its first row is the ×'s height and
@@ -128,11 +127,14 @@ export default function MapCard({ model, handlers }: { model: CardModel; handler
         className: 'pt-1.5 pb-2 pl-4 pr-(--popup-close-lane) @max-[412px]:pl-2.5',
         children: (
           <>
-            <div className={`${CARD_TITLE_ROW} ${CARD_TEXT.title} flex min-w-0 items-center gap-1.5`}>
-              <strong className={`min-w-0 truncate ${CARD_TEXT.bold}`}>{title}</strong>
-              <LinkOut link={link} />
+            <div className={`${CARD_TEXT.title} flex min-w-0 items-start gap-1.5`}>
+              <strong className={`${CARD_TITLE_NAME} ${CARD_TEXT.bold}`}>{title}</strong>
+              {/* The link and the button each keep the row's height, so they stand level with the name's first line. */}
+              <span className={`${CARD_TITLE_ROW} flex flex-none items-center`}>
+                <LinkOut link={link} />
+              </span>
               {action && (
-                <span className="mr-(--popup-action-clear) ml-auto flex flex-none">
+                <span className={`${CARD_TITLE_ROW} mr-(--popup-action-clear) ml-auto flex flex-none items-center`}>
                   <button
                     type="button"
                     {...{ [CARD_ACTION_ATTR]: action }}
@@ -257,6 +259,30 @@ function Section({ section, handlers }: { section: CardModelSection; handlers: M
   }
 }
 
+/** The mark before a layer's word: the danger level's badge, any other warning's triangle, or none. */
+export function SectionMark({ section }: { section: PointSection }) {
+  if (section.danger === undefined) {
+    if (!section.warning) return null
+    return (
+      <span className={SWATCH_LEVELS.badgeAlone}>
+        <IconWarning edge={SWATCH_EDGE} />
+      </span>
+    )
+  }
+  const { backgroundColor, color } = dangerSwatch(section.danger)
+  return (
+    <span className={SWATCH_LEVELS.badgeAlone}>
+      <IconDangerLevel
+        level={section.danger}
+        warns={dangerWarns(section.danger)}
+        fill={backgroundColor}
+        ink={color}
+        edge={SWATCH_EDGE}
+      />
+    </span>
+  )
+}
+
 /**
  * What a layer says at the point (#737, #832), opening on the layer's name and
  * its reading, `Rain radar: Moderate precipitation`, so a reader knows which
@@ -268,7 +294,7 @@ function Section({ section, handlers }: { section: CardModelSection; handlers: M
  * cut short never moves it; the avalanche danger stands its level's badge
  * there instead, the table's own for it.
  */
-function LayerSection({
+export function LayerSection({
   section,
   shared,
   foldKey,
@@ -277,27 +303,33 @@ function LayerSection({
   shared: Pick<Parameters<typeof CardSection>[0], 'open' | 'onToggle' | 'frame'>
   foldKey: string
 }) {
-  let lead: ReactNode = null
-  if (section.danger !== undefined) {
-    const { backgroundColor, color } = dangerSwatch(section.danger)
-    lead = (
-      <span className={SWATCH_LEVELS.badgeAlone}>
-        <IconDangerLevel
-          level={section.danger}
-          warns={dangerWarns(section.danger)}
-          fill={backgroundColor}
-          ink={color}
-          edge={SWATCH_EDGE}
-        />
-      </span>
-    )
-  } else if (section.warning) {
-    lead = (
-      <span className={SWATCH_LEVELS.badgeAlone}>
-        <IconWarning edge={SWATCH_EDGE} />
-      </span>
-    )
-  }
+  return (
+    <CardSection
+      {...shared}
+      name={section.layer}
+      value={<SectionValue section={section} />}
+      beside={{
+        foldKey,
+        fill: SECTION_BAND_COLOR,
+        warned: section.warning,
+        lead: <SectionMark section={section} />,
+      }}
+    >
+      <SectionLines section={section} />
+    </CardSection>
+  )
+}
+
+/** A section's reading as its heading says it: the name, or the widest of the names it can take. */
+export function SectionValue({ section }: { section: PointSection }) {
+  return section.titles ? <WidestName shown={section.title} every={section.titles} /> : <CardWords text={section.title} />
+}
+
+/**
+ * A section's lines under its heading, which a Summary card's warning draws
+ * under a popup's heading too (`PickWarning`, record 0485).
+ */
+export function SectionLines({ section }: { section: PointSection }) {
   const lines = (
     <>
       {section.warn !== undefined && (
@@ -319,18 +351,8 @@ function LayerSection({
       )}
     </>
   )
-  return (
-    <CardSection
-      {...shared}
-      name={section.layer}
-      value={section.titles ? <WidestName shown={section.title} every={section.titles} /> : <CardWords text={section.title} />}
-      beside={{
-        foldKey,
-        fill: section.warning ? WARNING_BAND_COLOR : SECTION_BAND_COLOR,
-        lead,
-      }}
-    >
-      {section.link ? <LinkedLines link={section.link}>{lines}</LinkedLines> : lines}
-    </CardSection>
-  )
+  // No button for a page a line already links to: the avalanche forecast's,
+  // beside its Forecast line, said the same twice (the maintainer, 2026-12-20).
+  const link = section.rows.some((row) => typeof row !== 'string' && row.href === section.link?.href) ? undefined : section.link
+  return link ? <LinkedLines link={link}>{lines}</LinkedLines> : lines
 }

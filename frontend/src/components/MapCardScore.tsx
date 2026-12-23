@@ -1,5 +1,5 @@
 import { CARD_TEXT } from '../styles'
-import { SCORE_LOSS_COLOR, SCORE_SCALE, colorOnScale, scoreBadgeInk } from '../utils/colors'
+import { SCORE_INK, SCORE_LOSS_COLOR, SCORE_SCALE, colorOnScale } from '../utils/colors'
 import { clamp } from '../utils/numbers'
 import { INK_COLOR, LABEL_COLOR, SECTION_BAND_COLOR } from '../utils/popup/popupChrome'
 import { BEST_WINDOW } from '../utils/score/bestWindow'
@@ -53,7 +53,7 @@ export default function MapCardScore({ score, when, days, losses }: Props) {
       <div className="flex min-w-0 items-center gap-2.5">
         <span
           className={CARD_TEXT.badge}
-          style={{ background: colorOnScale(score, SCORE_SCALE), color: scoreBadgeInk(score) }}
+          style={{ background: colorOnScale(score, SCORE_SCALE), color: SCORE_INK }}
         >
           {score}
         </span>
@@ -169,7 +169,7 @@ function Breakdown({ score, losses }: Pick<Props, 'score' | 'losses'>) {
         {score > 0 && (
           <span
             className={CARD_TEXT.segment}
-            style={{ flex: `${score} 1 0`, background: colorOnScale(score, SCORE_SCALE), color: scoreBadgeInk(score) }}
+            style={{ flex: `${score} 1 0`, background: colorOnScale(score, SCORE_SCALE), color: SCORE_INK }}
           >
             {numberFits && score}
           </span>

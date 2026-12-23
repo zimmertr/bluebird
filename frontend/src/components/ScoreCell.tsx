@@ -1,6 +1,6 @@
 import type { DestinationResult } from '../types'
 import { TABLE } from '../styles'
-import { SCORE_SCALE, colorOnScale, scoreBadgeInk } from '../utils/colors'
+import { SCORE_INK, SCORE_SCALE, colorOnScale } from '../utils/colors'
 import { stripDays, tableStrip } from '../utils/score/scoreStrip'
 
 /** The shortest bar, as a share of the strip: 2px of its 20, so a 0 still shows. */
@@ -19,7 +19,7 @@ export default function ScoreCell({ row, times }: { row: DestinationResult; time
   const days = tableStrip(stripDays(row, times))
   return (
     <span className={TABLE.scoreCell}>
-      <span className={TABLE.scoreBadge} style={{ background: colorOnScale(score, SCORE_SCALE), color: scoreBadgeInk(score) }}>
+      <span className={TABLE.scoreBadge} style={{ background: colorOnScale(score, SCORE_SCALE), color: SCORE_INK }}>
         {score}
       </span>
       {days.length > 0 && (

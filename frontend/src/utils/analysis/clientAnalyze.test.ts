@@ -515,6 +515,52 @@ describe('runClientAnalysis', () => {
     expect(out.response.times).toHaveLength(1)
   })
 
+  // Record 0480: one hour ranks, and its row carries the hours after it, which
+  // come in the request the hour does.
+  describe('over one hour', () => {
+    const at = Date.parse('2026-07-21T00:00:00Z')
+    const TIMES = Array.from({ length: 12 }, (_, i) => at + i * 3_600_000)
+    const stubHours = () => {
+      const asked: { host: string; start: string; end: string }[] = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          const { hostname, searchParams } = new URL(url, 'https://pod.test')
+          if (!hostname.endsWith('.open-meteo.com')) return fakeResponse({}, 503)
+          asked.push({ host: hostname, start: searchParams.get('start_hour')!, end: searchParams.get('end_hour')! })
+          const time = TIMES.map((t) => t / 1000)
+          const by = (f: (i: number) => number) => TIMES.map((_, i) => f(i))
+          return fakeResponse(
+            hostname === 'api.open-meteo.com'
+              ? [{ hourly_units: WEATHER_UNITS, hourly: { time, precipitation: by(() => 0), temperature_2m: by((i) => 50 - i), wind_speed_10m: by((i) => 5 + i) } }]
+              : [{ hourly: { time, us_aqi: by((i) => 20 + i) } }],
+          )
+        }),
+      )
+      return asked
+    }
+    const one = customRows([{ name: 'A', latitude: 1, longitude: 1 }])
+
+    it('ranks on the hour and carries the twelve from it, in one request a host', async () => {
+      const asked = stubHours()
+      const out = await runClientAnalysis(REQUEST, one, at, at + 60_000, { nowMs: at })
+      expect(asked.map((a) => [a.start, a.end])).toEqual(Array(2).fill(['2026-07-21T00:00', '2026-07-21T11:00']))
+      expect(out.response.times).toEqual([at])
+      const [row] = out.universe
+      expect([row.wind_avg_mph, row.wind_max_mph, row.aqi_avg]).toEqual([5, 5, 20])
+      expect(row.series?.wind_mph).toEqual([5])
+      expect(row.ahead?.times).toEqual(TIMES)
+      expect(row.ahead?.series.wind_mph).toEqual(TIMES.map((_, i) => 5 + i))
+      expect(row.ahead?.series.aqi).toEqual(TIMES.map((_, i) => 20 + i))
+    })
+
+    it('gives a window of more than one hour none', async () => {
+      stubHours()
+      const out = await runClientAnalysis(REQUEST, one, at, at + 3_600_000, { nowMs: at })
+      expect(out.universe[0].ahead).toBeUndefined()
+    })
+  })
+
   // Record 0362: a row is drawn with its air quality in, so a partial field
   // ranked by it is ranked on the numbers the report will commit.
   it('announces the field as it lands under an air-quality ranking too', async () => {
@@ -696,6 +742,8 @@ describe('runClientAnalysis', () => {
       // One hour of rain where the first window held two.
       expect(out.universe.map((r) => [r.name, r.precip_total_in])).toEqual([['Dry', 0.1], ['Mid', 0.2], ['Wet', 0.3]])
       expect(out.response.times).toEqual([startMs])
+      // With the hours after it that were in hand, fewer than twelve.
+      expect(out.universe[0].ahead?.times).toEqual([startMs, startMs + 3_600_000])
       // And the longer window is still in hand.
       await analyze(endMs)
       expect(openMeteoCalls()).toBe(before)
@@ -1564,6 +1612,21 @@ describe('runClientAnalysis with a lookup still in flight (#673)', () => {
     }
     // Every row has its elevation now, so no column is worth holding.
     expect(patch.columns.size).toBe(0)
+  })
+
+  // The hours after a report of one hour are read at the same height (record 0480).
+  it('reduces the hours ahead again at the height the lookup found', async () => {
+    stubWindy(THREE_PRECIPS)
+    const lookup = deferred<DiscoveredDestination[]>()
+    const out = await runClientAnalysis(REQUEST, SENT, startMs, startMs + 60_000, { nowMs: startMs, resolving: lookup.promise })
+    expect(out.universe[0].ahead?.series.wind_mph).toEqual([5, 7])
+    lookup.resolve(ANSWERED)
+    const patch = await out.late!
+    for (const r of patch.rows) {
+      expect(r.series?.wind_mph).toHaveLength(1)
+      expect(r.ahead?.series.wind_mph).toHaveLength(2)
+      expect(r.ahead?.series.wind_mph.every((w) => w !== null && w > 20)).toBe(true)
+    }
   })
 
   it('produces the rows a run that waited would have', async () => {

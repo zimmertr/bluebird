@@ -66,7 +66,8 @@ interface CardSectionProps {
   /** What it is set to or what it found, after the name and a colon, or null for the name alone. */
   value?: ReactNode
   open: boolean
-  onToggle: () => void
+  /** None on a map card's section that cannot fold, which then draws no mark. */
+  onToggle?: () => void
   headingId?: string
   bodyId?: string
   /**
@@ -77,8 +78,10 @@ interface CardSectionProps {
   beside?: {
     /** The key its fold is found by in the page. */
     foldKey: string
-    /** The band's fill: the heading band, or a warning's. */
+    /** The band's fill. */
     fill: string
+    /** A warning's, which takes the amber edge (`CARD_SECTION.warned`). */
+    warned?: boolean
     /** A mark before the name: a warning's, a danger level's badge. */
     lead?: ReactNode
     /** The (i) right after the name, which then keeps its own width. */
@@ -126,7 +129,7 @@ export function CardSection({
       {beside ? (
         <div
           {...{ [SECTION_HEAD_ATTR]: '' }}
-          className={join(CARD_SECTION.held, CARD_SECTION.bleed, CARD_SECTION.row, CARD.narrowBleed)}
+          className={join(CARD_SECTION.held, CARD_SECTION.bleed, CARD_SECTION.row, CARD.narrowBleed, beside.warned && CARD_SECTION.warned)}
           style={{ background: beside.fill }}
         >
           {beside.lead}
@@ -135,16 +138,18 @@ export function CardSection({
             {value !== null && <> <span className={TEXT.caption}>{value}</span></>}
           </div>
           {beside.info}
-          <button
-            type="button"
-            {...{ [CARD_FOLD_ATTR]: beside.foldKey }}
-            className={CARD_SECTION.press}
-            aria-expanded={open}
-            aria-label={name}
-            onClick={onToggle}
-          >
-            <IconChevron up={open} />
-          </button>
+          {onToggle && (
+            <button
+              type="button"
+              {...{ [CARD_FOLD_ATTR]: beside.foldKey }}
+              className={CARD_SECTION.press}
+              aria-expanded={open}
+              aria-label={name}
+              onClick={onToggle}
+            >
+              <IconChevron up={open} />
+            </button>
+          )}
         </div>
       ) : (
         <h2 id={headingId} className={CARD_SECTION.bleed}>

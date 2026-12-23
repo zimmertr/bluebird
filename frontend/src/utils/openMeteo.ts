@@ -681,6 +681,12 @@ function asItems(data: unknown): HourlyPayload[] {
 }
 
 export interface FetchWeatherOptions {
+  /**
+   * The end a cached answer may stop at and still be taken, where the fetch
+   * reaches past what the caller has to have (`HOURS_AHEAD`): hours in hand are
+   * never bought again for the ones after them (record 0471).
+   */
+  enoughEndMs?: number
   signal?: AbortSignal
   onProgress?: (processed: number, total: number) => void
   // The pacer, a minutely resume or an outage retry is about to sleep this
@@ -1122,6 +1128,7 @@ async function fetchParts(
     onColumn,
     awaitsHeight = () => true,
     run = new RunBudget(),
+    enoughEndMs = endMs,
   }: FetchForecastOptions,
   want: Readonly<Record<ForecastPart, boolean>>,
 ): Promise<ForecastFetch> {
@@ -1160,7 +1167,7 @@ async function fetchParts(
   const missIdx: number[] = []
   const hitIdx: number[] = []
   let ageMs = 0
-  const windows = windowsHolding(startMs, endMs)
+  const windows = windowsHolding(startMs, endMs, enoughEndMs)
   const find = (part: ForecastPart, c: Coordinate) =>
     cacheFind(windows, (w) => cacheKey(part, c, w.startMs, w.endMs, model, terrainElevation, source))
   destinations.forEach((c, i) => {
@@ -1324,6 +1331,8 @@ export async function fetchCloud(
 }
 
 export interface FetchAqiOptions {
+  /** As `FetchWeatherOptions.enoughEndMs`. */
+  enoughEndMs?: number
   signal?: AbortSignal
   // The air-quality pacer is about to sleep this many seconds. The analysis
   // awaits air quality before it ranks, so a wait nobody announces is a
@@ -1407,6 +1416,7 @@ export async function fetchAqi(
     aqiForecastDays = FALLBACK_AQI_FORECAST_DAYS,
     run = new RunBudget(),
     onBatch,
+    enoughEndMs = endMs,
   }: FetchAqiOptions = {},
 ): Promise<AqiFetch> {
   if (destinations.length === 0) return { results: [], failed: [], ageMs: 0 }
@@ -1424,7 +1434,7 @@ export async function fetchAqi(
   const missIdx: number[] = []
   const hitIdx: number[] = []
   let ageMs = 0
-  const windows = windowsHolding(startMs, endMs)
+  const windows = windowsHolding(startMs, endMs, enoughEndMs)
   destinations.forEach((c, i) => {
     const hit = cacheFind(windows, (w) => cacheKey('aqi', c, w.startMs, w.endMs))
     if (hit === undefined) missIdx.push(i)

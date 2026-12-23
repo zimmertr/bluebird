@@ -177,6 +177,9 @@ body {
   /* The fill of a button that takes something away, under `on-fill`. */
   --color-danger-fill: var(--ui-danger-fill);
   --color-danger-fill-hover: var(--ui-danger-fill-hover);
+  /* A Summary card's header over a warning, and over the gravest. Each is a
+     colour of its own: the light inks at a fraction both came out a pale
+     brown. */
   --color-info: var(--ui-info);
   /* The tint a hovered row lifts by, a range thumb, and the dim under a
      modal. */

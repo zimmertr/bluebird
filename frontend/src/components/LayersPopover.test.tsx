@@ -251,7 +251,7 @@ describe('LayersPopover', () => {
     expect(groups).toEqual(['Base map', 'Hazards', 'Forecast'].map((name) => screen.getByRole('group', { name })))
     expect(groups.map(rowsOf)).toEqual([
       ['Satellite', 'Topographic', 'Shaded relief', 'Slope angle'],
-      ['Active wildfires', 'Fire activity', 'Smoke', 'Avalanche danger', 'Area closures', 'Trail closures'],
+      ['Avalanche danger', 'Active wildfires', 'Fire activity', 'Smoke', 'Area closures', 'Trail closures'],
       ['Rain radar', 'Snow depth', 'Cloud deck', 'Forecast grid', 'Forecast player'],
     ])
     // The heading is the first thing in its group, with no box of its own.
@@ -308,9 +308,9 @@ describe('LayersPopover', () => {
     )
     open()
     expect(disabled()).toEqual([
+      'Avalanche danger',
       'Active wildfires',
       'Smoke',
-      'Avalanche danger',
       'Area closures',
       'Trail closures',
       'Rain radar',

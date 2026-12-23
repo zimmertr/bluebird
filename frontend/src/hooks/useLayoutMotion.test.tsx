@@ -8,7 +8,7 @@ import type { ResultsMode } from '../utils/viewPrefs'
 const reduced = vi.hoisted(() => ({ on: false }))
 vi.mock('../utils/motion', () => ({ prefersReducedMotion: () => reduced.on }))
 
-type Props = { isDesktop: boolean; mode: ResultsMode; collapsed?: boolean }
+type Props = { isDesktop: boolean; mode: ResultsMode; collapsed?: boolean; still?: boolean; sliding?: boolean }
 const start = (initialProps: Props) => renderHook((p: Props) => useLayoutMotion(p), { initialProps })
 const ended = (propertyName: string) => ({ propertyName }) as TransitionEvent<HTMLElement>
 
@@ -100,6 +100,21 @@ describe('useLayoutMotion', () => {
     expect(result.current.motion).toBe('panes')
     act(() => vi.advanceTimersByTime(PANEL_MS * 3))
     expect(result.current.motion).toBeNull()
+  })
+
+  // A press changes the panes at once (record 0479), so the map is held for
+  // the results' slide alone, and for nothing between two views of one height.
+  it('holds a press for its slide, and not for panes that stand still', () => {
+    const { result, rerender } = start({ isDesktop: true, mode: 'table' })
+    rerender({ isDesktop: true, mode: 'both', still: true, sliding: true })
+    expect(result.current.motion).toBe('panes')
+    rerender({ isDesktop: true, mode: 'both', still: true, sliding: false })
+    expect(result.current.motion).toBeNull()
+    rerender({ isDesktop: true, mode: 'summary', still: true })
+    expect(result.current.motion).toBeNull()
+    // The chevron after it slides the panes, from the view the press left.
+    rerender({ isDesktop: true, mode: 'summary', collapsed: true })
+    expect(result.current.motion).toBe('panes')
   })
 
   it('holds nothing on a phone or under a reduced-motion setting', () => {

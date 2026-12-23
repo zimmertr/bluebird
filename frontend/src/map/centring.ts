@@ -19,6 +19,12 @@
  * it is in the air: a flight that has landed, that another camera move has
  * stopped, or that the reader's hand has taken over is forgotten at its
  * `moveend`, so a resize never moves a camera at rest.
+ *
+ * A flight whose time is up is in the air until that `moveend`. A resize can
+ * come first: the map lands a flight in a frame of its own, and a page held
+ * for longer than the flight hears of the resize before it draws one. Such a
+ * flight lands at once, on the canvas as it now stands; forgotten there, it
+ * ended on the held box's pixel, under the results (PR 1114, 2026-12-23).
  */
 import type * as maplibregl from 'maplibre-gl'
 
@@ -68,9 +74,7 @@ export function createCentring(now: () => number = () => performance.now()): Cen
     fly: (map, durationMs, aim) => fly(map, durationMs, aim),
     reaim() {
       if (flight === null) return
-      const left = flight.endsAt - now()
-      if (left > 0) fly(flight.map, left, flight.aim, true)
-      else flight = null
+      fly(flight.map, Math.max(0, flight.endsAt - now()), flight.aim, true)
     },
   }
 }

@@ -24,6 +24,7 @@ interface ResultsSheetProps
     | 'removeResult'
     | 'onRemovePending'
     | 'onFocusResult'
+    | 'onHoverLine'
     | 'onFocusPending'
     // Read off `isDesktop` here (#696, record 0202).
     | 'chartPhone'
@@ -46,7 +47,7 @@ interface ResultsSheetProps
   /** The displayed rows, the title's parts and the header sort (`usePresentedReport`). */
   report: Pick<
     PresentedReport,
-    'results' | 'windowTitle' | 'detailSort' | 'sortDetail' | 'pending' | 'rowCount' | 'emptyReason'
+    'results' | 'field' | 'windowTitle' | 'detailSort' | 'sortDetail' | 'pending' | 'rowCount' | 'emptyReason'
   >
   /** The removed rows and the ways back (`useRemovals`). */
   removals: Pick<Removals, 'removed' | 'removeResult' | 'restoreRemoved' | 'restoreAllRemoved'>
@@ -66,6 +67,8 @@ interface ResultsSheetView {
     | 'barRef'
     | 'legendRef'
     | 'roomHoldPx'
+    | 'onSlid'
+    | 'panesStill'
     | 'resultsCollapsed'
     | 'toggleCollapsed'
     | 'resultsMode'
@@ -75,7 +78,7 @@ interface ResultsSheetView {
     | 'chartPanelPx'
     | 'chartPaneRef'
     | 'tableGrip'
-    | 'tablePanelPx'
+    | 'tableBodyPx'
     | 'raiseChart'
   >
   /** The chart and the comparison, and the Models popover's list (`useChartCompare`). */
@@ -101,6 +104,8 @@ interface ResultsSheetView {
   onFocusResult: ResultsPanelsProps['onFocusResult']
   /** Flies the map to a destination not yet forecast. */
   onFocusPending: ResultsPanelsProps['onFocusPending']
+  /** Rings the marker of the chart line under the pointer (record 0434). */
+  onHoverLine: ResultsPanelsProps['onHoverLine']
 }
 
 /**
@@ -139,7 +144,7 @@ export default function ResultsSheet({
   pendingHeights,
   modelId,
 }: ResultsSheetProps) {
-  const { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending } = resultsView
+  const { showTable, layout, charts, tableView, onRemovePending, onFocusResult, onFocusPending, onHoverLine } = resultsView
   const { sheetRef, barRef, resultsCollapsed, toggleCollapsed, resultsMode, chooseResultsMode, bothHasRoom } = layout
   const { results, windowTitle, pending, rowCount } = report
   const { selectedModelRows, hiddenModels, toggleHiddenModel, showAllModels, compareWait, compareNotes } = charts
@@ -213,13 +218,14 @@ export default function ResultsSheet({
         <div
           ref={sheetRef}
           data-tour="results"
+          onTransitionEnd={layout.onSlid}
           style={isDesktop && layout.roomHoldPx !== null ? { height: `${layout.roomHoldPx}px` } : undefined}
           className={
             isDesktop
               ? 'flex flex-shrink-0 flex-col bg-panel' +
-                // A press's panes move inside the height the results will
-                // stand at, so the map follows one slide (record 0465). Worn for the move alone: a grip's drag must not
-                // chase the pointer.
+                // A press's view is whole from the first frame, and the
+                // results slide to its height (record 0465). Worn for the
+                // slide alone: a grip's drag must not chase the pointer.
                 (layout.roomHoldPx !== null ? ` overflow-hidden ${MOTION.room}` : '')
               : // The sheet's surface runs under a phone's home indicator and
                 // its grip and header stand above it (record 0145). Never
@@ -284,6 +290,7 @@ export default function ResultsSheet({
               panesMove={isDesktop}
               collapsed={resultsCollapsed}
               pointSample={pointSample}
+              over={over}
               forecastTimes={forecastTimes}
               playbackIndex={playbackIndex}
               timelineAxes={timelineAxes}
@@ -296,6 +303,7 @@ export default function ResultsSheet({
               onRemovePending={onRemovePending}
               onFocusResult={onFocusResult}
               onFocusPending={onFocusPending}
+              onHoverLine={onHoverLine}
             />
           )}
         </div>

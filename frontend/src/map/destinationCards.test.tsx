@@ -686,8 +686,8 @@ describe('sections', () => {
     for (const card of [popups[1], popups[2]]) {
       expect(['closure-area', 'radar'].map((key) => expanded(card, key))).toEqual(['false', 'false'])
     }
-    // Folded, a warning still stands on its amber band with its mark.
-    expect(popups[1].html).toContain('var(--popup-warn-band)')
+    // Folded, a warning still wears its amber edge and its mark.
+    expect(popups[1].html).toContain('before:bg-(--popup-warn)')
     popups[1].fold('closure-area').click()
     expect(popups.map((p) => expanded(p, 'closure-area'))).toEqual(['true', 'true', 'true'])
   })

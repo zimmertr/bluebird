@@ -6,6 +6,7 @@ import {
   deskRoomPx,
   heldResultsMode,
   panelOf,
+  panesOf,
   resolvePanelHeights,
   resolveResultsMode,
   splitChartTable,
@@ -80,18 +81,18 @@ describe('resolvePanelHeights', () => {
 })
 
 describe('bothOpensWithRoom', () => {
-  // The desk's docked floor with Both's two grips, and the 220px the panels
+  // The desk's docked floor with Split's two grips, and the 220px the panels
   // open at: the arithmetic the hook runs.
   const desk = (availPx: number) => bothOpensWithRoom(availPx, 220, dockedMapFloorPx(2))
 
-  it('opens on Both only where the table would rest above its floor', () => {
+  it('opens on Split only where the table would rest above its floor', () => {
     expect(dockedMapFloorPx(2)).toBe(432)
     // 432 + 220 + 120: the chart takes its 220 and leaves the table its floor.
     expect(desk(772)).toBe(false)
     expect(desk(773)).toBe(true)
   })
 
-  it('takes 1024x768 to Table and leaves 1280x800 and 1440x900 on Both', () => {
+  it('takes 1024x768 to Table and leaves 1280x800 and 1440x900 on Split', () => {
     expect(desk(768)).toBe(false)
     expect(desk(800)).toBe(true)
     expect(desk(900)).toBe(true)
@@ -134,7 +135,7 @@ describe('bothFits', () => {
   // `draggedMapFloorPx(2)` is 239: the phone's two rows and the one gap under
   // them (104, record 0467), the sheet's 87px header (its 32px controls,
   // record 0223, under a title row as tall as the framed chevron in it, record
-  // 0443) and its two 24px grips. So Both needs more than 479px of viewport,
+  // 0443) and its two 24px grips. So Split needs more than 479px of viewport,
   // which every upright phone has and one held sideways does not. Each number
   // before it is in the records of what moved it.
   it('puts the phone threshold at 479px', () => {
@@ -163,7 +164,7 @@ describe('bothFits', () => {
 })
 
 describe('resolveResultsMode', () => {
-  it('honours the reader wherever Both fits', () => {
+  it('honours the reader wherever Split fits', () => {
     expect(resolveResultsMode('both', 'chart', true)).toBe('both')
     expect(resolveResultsMode('chart', 'table', true)).toBe('chart')
     expect(resolveResultsMode('table', null, true)).toBe('table')
@@ -174,7 +175,7 @@ describe('resolveResultsMode', () => {
     expect(resolveResultsMode('both', 'table', false)).toBe('table')
   })
 
-  it('falls back to the table for a reader who has only ever chosen Both', () => {
+  it('falls back to the table for a reader who has only ever chosen Split', () => {
     expect(resolveResultsMode('both', null, false)).toBe('table')
   })
 
@@ -187,7 +188,7 @@ describe('resolveResultsMode', () => {
 // A phone sheet holding only rows nobody has forecast yet shows the table
 // alone (#696), whatever the reader saved, until a report or a press.
 describe('heldResultsMode', () => {
-  const HELD = { noLine: true, pressed: false }
+  const HELD = { noReport: true, noLine: true, pressed: false }
 
   it('holds a pending-only phone sheet to the table', () => {
     expect(heldResultsMode('both', HELD)).toBe('table')
@@ -202,6 +203,19 @@ describe('heldResultsMode', () => {
   it('lets a press answer it', () => {
     expect(heldResultsMode('chart', { ...HELD, pressed: true })).toBe('chart')
   })
+
+  // One hour has no line to chart and does have a summary (#956).
+  it('holds Summary until a report is in, however short', () => {
+    expect(heldResultsMode('summary', HELD)).toBe('table')
+    expect(heldResultsMode('summary', { ...HELD, pressed: true })).toBe('table')
+    expect(heldResultsMode('summary', { ...HELD, noReport: false })).toBe('summary')
+  })
+})
+
+describe('panesOf', () => {
+  it('stands Summary in the table\'s pane and every other mode in its own', () => {
+    expect((['table', 'chart', 'both', 'summary'] as const).map(panesOf)).toEqual(['table', 'chart', 'both', 'table'])
+  })
 })
 
 describe('panelOf', () => {
@@ -210,8 +224,9 @@ describe('panelOf', () => {
     expect(panelOf('table')).toBe('table')
   })
 
-  it('answers null for Both and for a reader who has not chosen', () => {
+  it('answers null for Split and for a reader who has not chosen', () => {
     expect(panelOf('both')).toBeNull()
+    expect(panelOf('summary')).toBeNull()
     expect(panelOf(null)).toBeNull()
   })
 })
@@ -289,7 +304,7 @@ describe('chart│table resize integration', () => {
 
 // The room each mode's panes stand in at a desk (#850; record 0465).
 describe('deskRoomPx', () => {
-  it('counts the divider in Both and the legend in Chart', () => {
+  it('counts the divider in Split and the legend in Chart', () => {
     const shown = { chart: 220, table: 200, legend: 39 }
     expect(deskRoomPx('both', shown, 8)).toBe(428)
     expect(deskRoomPx('chart', shown, 8)).toBe(259)

@@ -1,11 +1,12 @@
 import { useRef, useState, type RefObject } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { SCORE_NOUN } from '../metrics'
-import { ICON_ACTION, ICON_FRAMED, INFO_BUTTON, METRIC_INFO_IN_LINE, SCORE_INFO_CARD, SCORE_RULE } from '../styles'
+import { ICON_ACTION, INFO_BUTTON, METRIC_INFO_IN_LINE, SCORE_INFO_CARD } from '../styles'
 import Menu from './Menu'
+import PopupCard from './PopupCard'
 import ScoreRule from './ScoreRule'
 import { SCORE_INFO_LABEL } from '../utils/destinationCard'
-import { IconClose, IconInfo } from './icons'
+import { IconInfo } from './icons'
 
 interface Props {
   open: boolean
@@ -24,8 +25,8 @@ interface Props {
  * What an (i) beside the Bluebird score opens (record 0366): the score's
  * name, its rule and the way to the Scoring page, on the one menu's card
  * under the (i) on a computer and in a bottom sheet on a phone. A button the
- * reader presses, never a tooltip, so a phone has it too. The card has its
- * own × (TJ, 2026-12-10), and Escape or a press outside closes it too, as
+ * reader presses, never a tooltip, so a phone has it too. The card is the
+ * popup shell's (`PopupCard`), with its × (TJ, 2026-12-10), and Escape or a press outside closes it too, as
  * every menu's card does; the sheet closes the way every sheet does.
  */
 export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = false }: Props) {
@@ -55,18 +56,9 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
           <ScoreRule tier="card" link />
         </div>
       ) : (
-        // The marker card's head band, its name and × on it (record 0386).
-        <div className={SCORE_INFO_CARD.card}>
-          <div className={SCORE_INFO_CARD.head}>
-            <p className={SCORE_RULE.card.heading}>{SCORE_NOUN}</p>
-            <button type="button" aria-label="Close" onClick={close} className={ICON_FRAMED.button}>
-              <IconClose size={ICON_FRAMED.glyph} />
-            </button>
-          </div>
-          <div className={SCORE_INFO_CARD.body}>
-            <ScoreRule tier="card" link />
-          </div>
-        </div>
+        <PopupCard name={SCORE_NOUN} onClose={close} bodyClassName={SCORE_INFO_CARD.body}>
+          <ScoreRule tier="card" link />
+        </PopupCard>
       )}
     </Menu>
   )

@@ -14,6 +14,7 @@ import {
   formatPrecipTotal,
   metricLabel,
   rankedNoun,
+  rankedPhrase,
   rankedOver,
   rankingTitle,
   resultsHeading,
@@ -308,6 +309,16 @@ describe('rankedNoun', () => {
     expect(rankedOver('now', true)).toBe('current')
     expect(rankedOver('days', true)).toBe('hour')
     expect(rankedOver('days', false)).toBe('window')
+  })
+})
+
+describe('rankedPhrase', () => {
+  it('reads inside a sentence, the aggregate whole and AQI still an initialism', () => {
+    expect(rankedPhrase('precip_total_in', false, 'window')).toBe('lowest total precipitation')
+    expect(rankedPhrase('wind_avg_mph', true, 'window')).toBe('highest average wind')
+    expect(rankedPhrase('temp_min_f', true, 'window')).toBe('highest minimum temperature')
+    expect(rankedPhrase('aqi_max', false, 'window')).toBe('lowest maximum AQI')
+    expect(rankedPhrase('wind_avg_mph', false, 'current')).toBe('lowest wind')
   })
 })
 

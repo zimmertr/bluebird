@@ -11,7 +11,7 @@ export interface PaneMotion {
 }
 
 /**
- * A results pane's life across a Table, Chart or Both press, or the collapse
+ * A results pane's life across a Table, Chart or Split press, or the collapse
  * chevron, at a desk (#714, #786; records 0202, 0216). The frame opens from
  * nothing to the body's height and closes back, at the panel's speed, the
  * same both ways.

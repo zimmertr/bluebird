@@ -359,7 +359,7 @@ export const FORECAST_HEADING = 'Forecast'
  * the map about the point, so it opens whole; after one, the score is what a
  * card is opened for, and the forecast's grid, the card's tallest section,
  * is a press away, which leaves a phone its map. A folded heading still names
- * what is at the point, a warning on its amber band with its mark. A section
+ * what is at the point, a warning with its amber edge and its mark. A section
  * may ask to stand open all the same (`PointSection.opens`), which a danger
  * to life does: a fire, and avalanche danger from Considerable up (record
  * 0473).

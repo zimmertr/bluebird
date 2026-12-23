@@ -23,6 +23,7 @@ vi.mock('./TimeSeriesChart', () => ({
     return <div data-testid="chart" />
   },
 }))
+vi.mock('./ResultsSummary', () => ({ default: () => <div data-testid="summary" /> }))
 vi.mock('./ResizeGrip', () => ({ default: () => <div data-testid="grip" /> }))
 vi.mock('./ModelCompare', () => ({ default: () => <div data-testid="compare" /> }))
 
@@ -51,7 +52,7 @@ const TABLE_VIEW = {
   handleColumnMove: NOOP,
   handleAggregateMove: NOOP,
 }
-const REPORT = { detailSort: { key: 'name', dir: 'asc' }, sortDetail: NOOP, emptyReason: null }
+const REPORT = { results: [ROW], detailSort: { key: 'name', dir: 'asc' }, sortDetail: NOOP, emptyReason: null }
 const FIRE = { status: 'ready', warnings: new Map(), uncovered: new Set() }
 const AVALANCHE = { on: true, status: 'loading', ratings: new Map() }
 const CLOSURE = { status: 'ready', warnings: new Map(), uncovered: new Set() }
@@ -61,8 +62,8 @@ const onFocusResult = () => {}
 const onFocusPending = () => {}
 const removeResult = () => {}
 
-function layout(resultsMode: 'table' | 'chart' | 'both') {
-  return { resultsMode, chartGrip: GRIP, chartPanelPx: 200, chartPaneRef: { current: null }, legendRef: { current: null }, tableGrip: GRIP, tablePanelPx: 300, raiseChart: () => {} }
+function layout(resultsMode: 'table' | 'chart' | 'both' | 'summary') {
+  return { resultsMode, chartGrip: GRIP, chartPanelPx: 200, chartPaneRef: { current: null }, legendRef: { current: null }, tableGrip: GRIP, tableBodyPx: 300, panesStill: false, raiseChart: () => {} }
 }
 const BOTH = layout('both')
 const NO_SHARED: ReadonlySet<string> = new Set()
@@ -93,6 +94,7 @@ function props(
     sortDesc: over.sortDesc ?? false,
     chartPhone: false,
     pointSample: false,
+    over: 'window',
     forecastTimes: TIMES,
     playbackIndex: null,
     timelineAxes: [],
@@ -146,12 +148,48 @@ describe('ResultsPanels', () => {
   })
 
   it('draws no Open-Meteo credit in any mode', async () => {
-    for (const mode of ['table', 'chart', 'both'] as const) {
+    for (const mode of ['table', 'chart', 'both', 'summary'] as const) {
       const { unmount } = render(<ResultsPanels {...props({ layout: layout(mode) })} />)
-      if (mode !== 'table') await screen.findByTestId('chart')
+      if (mode === 'chart' || mode === 'both') await screen.findByTestId('chart')
       expect(screen.queryByRole('link', { name: 'Open-Meteo.com' }), mode).toBeNull()
       unmount()
     }
+  })
+
+  // Summary stands over the table in the table's pane (#956, record 0474):
+  // one grip, and the table drawn behind it, out of reach and at its scroll.
+  it('stands the summary over the table, which waits behind it', async () => {
+    const { rerender } = render(<ResultsPanels {...props({ layout: layout('table') })} />)
+    const table = screen.getByTestId('table')
+    const scroller = table.parentElement!
+    expect(scroller.hasAttribute('inert')).toBe(false)
+    scroller.scrollTop = 300
+    rerender(<ResultsPanels {...props({ layout: layout('summary') })} />)
+    const box = (await screen.findByTestId('summary')).parentElement!
+    expect(screen.queryByTestId('chart')).toBeNull()
+    expect(screen.getAllByTestId('grip')).toHaveLength(1)
+    expect(box.className.split(' ')).toEqual(expect.arrayContaining(RESULTS_PANE.over.split(' ')))
+    expect(scroller.parentElement!.style.height).toBe('300px')
+    expect(scroller.hasAttribute('inert')).toBe(true)
+    expect(scroller.className).toContain(RESULTS_PANE.behind)
+    // The press back builds nothing: the same table, where it was left.
+    rerender(<ResultsPanels {...props({ layout: layout('table') })} />)
+    expect(screen.queryByTestId('summary')).toBeNull()
+    expect(screen.getByTestId('table')).toBe(table)
+    expect(scroller.hasAttribute('inert')).toBe(false)
+    expect(scroller.className).not.toContain(RESULTS_PANE.behind)
+    expect(scroller.scrollTop).toBe(300)
+  })
+
+  // A report that opens on a saved Summary has its table ready for the press.
+  it('draws the table behind a summary it opened on, and keeps it up to date there', async () => {
+    const { rerender } = render(<ResultsPanels {...props({ layout: layout('summary') })} />)
+    await screen.findByTestId('summary')
+    const table = screen.getByTestId('table')
+    const tableView = { ...TABLE_VIEW, tableRows: [resultRow({ name: 'Added' })] }
+    rerender(<ResultsPanels {...props({ layout: layout('summary'), tableView })} />)
+    expect(screen.getByTestId('table')).toBe(table)
+    expect(last(seen.table).results).toBe(tableView.tableRows)
   })
 
   // The rows' screen-reader notes are positioned absolutely, so the box that
@@ -272,7 +310,7 @@ describe("the tutorial's chart cards", () => {
 // The frame a pane's body stands in: the body's box, then the frame.
 const frameOf = (body: HTMLElement) => body.closest('[class*="grid-rows-"]') as HTMLElement
 
-// At a desk a Table, Chart or Both press opens and closes the panes at the
+// At a desk a Table, Chart or Split press opens and closes the panes at the
 // panel's speed, the same both ways (#714; record 0202), around bodies that
 // stay mounted once drawn (#786; record 0216).
 describe('the panes at a desk', () => {
@@ -286,6 +324,16 @@ describe('the panes at a desk', () => {
     unmount()
     render(<ResultsPanels {...props({ panesMove: false })} />)
     expect(frameOf(await screen.findByTestId('chart')).className).not.toContain(MOTION.pane)
+  })
+
+  // A press shows its view whole, at once (record 0479).
+  it('stands the panes still for a press', async () => {
+    render(<ResultsPanels {...props({ panesMove: true, layout: { ...BOTH, panesStill: true } })} />)
+    for (const id of ['chart', 'table']) {
+      const frame = frameOf(await screen.findByTestId(id))
+      expect(frame.className).not.toContain(MOTION.pane)
+      expect(frame.className).toContain(RESULTS_PANE.open)
+    }
   })
 
   it('keeps a shut chart mounted, inert, at the height it had, after its frame has shut', async () => {
@@ -366,9 +414,9 @@ describe('the panes at a desk', () => {
 
   // The chart-only legend is a pane of its own at a desk, under the chart and
   // held to the foot like the table (#795), so the chart's box holds the plot
-  // alone in every mode and no press draws the chart again. Chart to Both
+  // alone in every mode and no press draws the chart again. Chart to Split
   // shuts the legend's frame around the strip it keeps, as the table opens.
-  it('opens the legend in a pane of its own at a desk, and keeps it shut and inert in Both', async () => {
+  it('opens the legend in a pane of its own at a desk, and keeps it shut and inert in Split', async () => {
     const legend = { ...TABLE_VIEW, legend: [{ key: 'a', row: ROW, suffix: '' }] }
     const chip = () => screen.getByRole('button', { name: `Hide ${ROW.name} on the chart`, hidden: true })
     const { rerender } = render(

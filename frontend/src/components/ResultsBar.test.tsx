@@ -11,7 +11,7 @@ const COLUMNS = createRef<HTMLButtonElement>()
 const MODELS = createRef<HTMLButtonElement>()
 const REMOVED = createRef<HTMLButtonElement>()
 
-// Before any report: two pending destinations, nothing removed, room for Both.
+// Before any report: two pending destinations, nothing removed, room for Split.
 function props(over: Partial<Props> = {}): Props {
   return {
     sortBy: 'temp_avg_f',
@@ -62,10 +62,10 @@ describe('ResultsBar', () => {
   })
 
   // Disabled rather than removed, so the two beside it do not move.
-  it('keeps Both in the segment and disables it without the room', () => {
+  it('keeps Split in the segment and disables it without the room', () => {
     const chooseResultsMode = vi.fn()
     render(<ResultsBar {...props({ bothHasRoom: false, chooseResultsMode })} />)
-    const both = screen.getByRole('button', { name: 'Show both chart and table' }) as HTMLButtonElement
+    const both = screen.getByRole('button', { name: 'Show split chart and table' }) as HTMLButtonElement
     expect(both.disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Show chart only' }))
     expect(chooseResultsMode).toHaveBeenCalledWith('chart')
@@ -82,7 +82,7 @@ describe('ResultsBar', () => {
     const { rerender } = render(<ResultsBar {...props({ resultsMode: 'chart', chooseResultsMode })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Show table only' }))
     expect(chooseResultsMode).toHaveBeenLastCalledWith('table')
-    fireEvent.click(screen.getByRole('button', { name: 'Show both chart and table' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show split chart and table' }))
     expect(chooseResultsMode).toHaveBeenLastCalledWith('both')
     const pressed = screen
       .getAllByRole('button', { pressed: true })
@@ -93,6 +93,19 @@ describe('ResultsBar', () => {
     rerender(<ResultsBar {...props({ resultsMode: 'chart', resultsCollapsed: true })} />)
     expect(screen.getAllByRole('button', { name: 'Expand results' })).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Collapse results' })).toBeNull()
+  })
+
+  // Greyed until there is a report to put into words (#956).
+  it('offers Summary once a report is in', () => {
+    const chooseResultsMode = vi.fn()
+    const { rerender } = render(<ResultsBar {...props({ chooseResultsMode })} />)
+    const summary = () => screen.getByRole('button', { name: 'Show summary only' }) as HTMLButtonElement
+    expect(summary().disabled).toBe(true)
+    rerender(<ResultsBar {...props({ chooseResultsMode, rowCount: '5 of 5', bothHasRoom: false })} />)
+    fireEvent.click(summary())
+    expect(chooseResultsMode).toHaveBeenLastCalledWith('summary')
+    rerender(<ResultsBar {...props({ rowCount: '5 of 5', resultsMode: 'summary' })} />)
+    expect(screen.getAllByRole('button', { pressed: true })).toEqual([summary()])
   })
 
   // Removed stands whenever Columns does (record 0209), greyed while nothing
@@ -216,7 +229,7 @@ describe('ResultsBar', () => {
   // bar's words come and go together.
   it('hides the switch words by the same rule', () => {
     render(<ResultsBar {...props()} />)
-    for (const name of ['Show table only', 'Show chart only', 'Show both chart and table']) {
+    for (const name of ['Show table only', 'Show chart only', 'Show split chart and table']) {
       expect(screen.getByRole('button', { name }).querySelector('span')?.className).toBe(BAR_LABEL)
     }
   })
@@ -229,10 +242,10 @@ describe('ResultsBar', () => {
 
   // The label holds the word the button shows, which a voice-control reader
   // says to press it (#576, WCAG 2.5.3).
-  it('names Both with the word it shows', () => {
+  it('names Split with the word it shows', () => {
     render(<ResultsBar {...props()} />)
-    const both = screen.getByRole('button', { name: 'Show both chart and table' })
-    expect(both.textContent).toBe('Both')
+    const both = screen.getByRole('button', { name: 'Show split chart and table' })
+    expect(both.textContent).toBe('Split')
   })
 
   // A trigger says whether its panel is open, so a screen reader hears

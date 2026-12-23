@@ -13,6 +13,7 @@ import {
   CARD_RESIZE,
   CARD_SECTION,
   CARD_TEXT,
+  CARD_TITLE_NAME,
   CARD_TITLE_ROW,
   ICON_FRAMED,
   SWATCH_LEVELS,
@@ -29,7 +30,6 @@ import {
   SECTION_BAND_COLOR,
   SECTION_BODY_ATTR,
   SECTION_HEAD_ATTR,
-  WARNING_BAND_COLOR,
   WARNING_COLOR,
 } from '../utils/popup/popupChrome'
 import { displayedColumns } from '../utils/tableColumns'
@@ -94,26 +94,29 @@ function stand(subject: CardSubject, view: CardView = {}) {
 }
 
 describe("a map card's head", () => {
-  // The title row starts at the ×'s own inset and is at least its height, so
-  // the title, the button and the × share a centre line (TJ, 2026-11-04).
+  // The title row starts at the ×'s own inset, and the link and the button each
+  // keep the ×'s height, with the name's first line padded to its centre, so
+  // all four share a centre line (TJ, 2026-11-04; record 0483).
   it("is the controls card's band, with a lane kept for the close button", () => {
     const { card } = stand(PEAK)
     const band = card.firstElementChild as HTMLElement
     expect(band.className.startsWith(CARD.headAlone)).toBe(true)
     expect(band.className.split(' ')).toContain('pr-(--popup-close-lane)')
-    expect(band.firstElementChild!.className.startsWith(CARD_TITLE_ROW)).toBe(true)
+    const row = band.firstElementChild!
+    expect(row.querySelector('strong')!.className.startsWith(CARD_TITLE_NAME)).toBe(true)
+    for (const slot of [...row.children].slice(1)) expect(slot.className.startsWith(CARD_TITLE_ROW)).toBe(true)
     const over = stand(PEAK, { sections: [RADAR] })
     expect((over.card.firstElementChild as HTMLElement).className.startsWith(CARD.head)).toBe(true)
   })
 
-  // A name too long for the card ends in an ellipsis on one line, as the
-  // results table's does, and gives way before the button or the link do.
-  it('keeps a long name on one line, ending in an ellipsis', () => {
+  // A name too long for the card takes a second line and then ends in an
+  // ellipsis, and gives way before the button or the link do (record 0483).
+  it('wraps a long name onto a second line, then cuts it', () => {
     const name = 'Taumatawhakatangihangakōauauotamateapōkaiwhenuakitānatahu'
     const { card } = stand({ kind: 'ranked', rank: 1, row: resultRow({ name }) })
     const title = card.querySelector('strong')!
     expect(title.textContent).toBe(`#1 ${name}`)
-    expect(title.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'truncate']))
+    expect(title.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'line-clamp-2', '[overflow-wrap:anywhere]']))
     expect(card.querySelectorAll('strong')).toHaveLength(1)
   })
 
@@ -167,7 +170,8 @@ describe("a map card's button", () => {
     const { card } = stand(PEAK, { sections: [RADAR] })
     const slot = card.querySelector('button')!.parentElement!
     const row = slot.parentElement!
-    expect([...row.children].map((el) => el.tagName)).toEqual(['STRONG', 'A', 'SPAN'])
+    expect([...row.children].map((el) => el.tagName)).toEqual(['STRONG', 'SPAN', 'SPAN'])
+    expect(row.children[1].firstElementChild!.tagName).toBe('A')
     expect(row.lastElementChild).toBe(slot)
     expect(slot.className.split(' ')).toEqual(expect.arrayContaining(['ml-auto', 'mr-(--popup-action-clear)']))
   })
@@ -271,12 +275,14 @@ describe("a map card's sections", () => {
     ])
   })
 
-  // A warning lays the amber over the band and stands the table's own mark in
-  // a slot of fixed width before the layer's word, so a name cut short never
-  // moves it. The radar is weather, on the plain band.
-  it('stands a warning on the amber band behind the warning mark, and nothing else', () => {
+  // A warning takes an amber edge on the plain band (record 0483) and stands
+  // the table's own mark in a slot of fixed width before the layer's word, so
+  // a name cut short never moves it. The radar is weather, with no edge.
+  it('edges a warning in amber behind the warning mark, and nothing else', () => {
     const { head } = stand(PEAK, { sections: [FIRE, RADAR] })
-    expect(head('fire').style.background).toBe(WARNING_BAND_COLOR)
+    expect(head('fire').style.background).toBe(SECTION_BAND_COLOR)
+    expect(head('fire').className).toContain(CARD_SECTION.warned)
+    expect(head('radar').className).not.toContain(CARD_SECTION.warned)
     const mark = head('fire').firstElementChild!
     expect(mark.className).toBe(SWATCH_LEVELS.badgeAlone)
     expect(mark.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
@@ -308,6 +314,28 @@ describe("a map card's sections", () => {
       if (level === 4) expect(badge.querySelector('path')!.getAttribute('d')).toBe(WARNING_BADGE.d)
       expect(within(section('avalanche')).getByRole('link', { name: 'avalanche.org' }).getAttribute('href')).toBe('https://avalanche.org')
     }
+  })
+
+  // The avalanche forecast's page is its Forecast line's link, so no button
+  // beside the lines says it again (the maintainer, 2026-12-20).
+  it('draws no link-out button for a page one of its lines links to', () => {
+    const forecast = 'https://nwac.example/forecast'
+    const { section } = stand(PEAK, {
+      sections: [
+        {
+          kind: 'avalanche',
+          layer: 'Avalanche danger',
+          title: 'Considerable',
+          danger: 3,
+          warning: true,
+          link: { href: forecast, label: 'Open the forecast' },
+          source: 'avalanche.org',
+          rows: [{ label: 'Forecast', value: 'Northwest Avalanche Center', href: forecast }],
+        },
+      ],
+    })
+    const links = within(section('avalanche')).getAllByRole('link')
+    expect(links.map((a) => a.textContent)).toEqual(['Northwest Avalanche Center'])
   })
 
   it("sets a closure's type in the warning amber above its lines", () => {

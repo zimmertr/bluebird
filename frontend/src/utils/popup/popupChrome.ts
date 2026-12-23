@@ -100,13 +100,6 @@ export const HEADER_ICON_COLOR = 'var(--popup-glyph)'
 export const SECTION_BAND_COLOR = 'var(--popup-band)'
 
 /**
- * A warning section's heading fill: the table's warning amber laid over the
- * band, 15% in dark and 30% in light (`--popup-warn-band` in `map.css`).
- * Every ink on it is pinned in `styles.test.ts`.
- */
-export const WARNING_BAND_COLOR = 'var(--popup-warn-band)'
-
-/**
  * No column is painted with it since the card took the results table's rows
  * (TJ 2026-10-30); it stays the ground the measurements below are taken on.
  *

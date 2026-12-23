@@ -1,6 +1,6 @@
 # 0464. The results open no chart until there is a line to draw
 
-- Status: Accepted; amends [0135](0135-phone-opens-on-the-map.md), whose hold was a phone's alone and covered only rows with no forecast
+- Status: Accepted; amends [0135](0135-phone-opens-on-the-map.md), whose hold was a phone's alone and covered only rows with no forecast. Amended by [0474](0474-the-results-have-a-summary-in-plain-words.md) (Summary waits for a report and not for a line).
 - Date: 2026-12-18
 - Decider: the maintainer (TJ): "I don't think we need to show the results chart until after an analysis has been run. It just takes up space which makes the control panel scroll while someone is still configuring an analysis", then, over a Current report on the same PR: "Can we also make it so the chart doesn't open by default unless a window is defined? a chart with one plotted data isn't that useful"
 - Issues and PRs: PR #1101, #696

@@ -34,6 +34,7 @@ import type { Feature, FeatureCollection, Point } from 'geojson'
 import type { FireActivityResponse, FireDetectionProps } from '../types'
 import {
   AVALANCHE_LABEL,
+  type AvalancheProps,
   type AvalancheZones,
   DANGER_NAMES,
   NO_RATING,
@@ -260,7 +261,11 @@ export function closureSectionAt(closures: FeatureCollection, kind: ClosureKind,
  */
 export function avalancheSectionAt(zones: AvalancheZones, at: MapPoint, nowMs: number): PointSection | null {
   const props = zoneAt(zones, at.lat, at.lng)?.properties
-  if (!props) return null
+  return props ? avalancheSection(props, nowMs) : null
+}
+
+/** That section for a zone already found, as the table's check holds one for each row. */
+export function avalancheSection(props: AvalancheProps, nowMs: number): PointSection {
   const level = levelAt(props, nowMs)
   const until = level === null ? null : updatedAt(props.valid_until)
   const issued = updatedAt(props.valid_from)

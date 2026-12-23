@@ -7,6 +7,7 @@ import { useRowFocus } from './useRowFocus'
 import { useTableView, type TableViewInputs } from './useTableView'
 import { type PendingDestination, pendingAsResult } from '../utils/customList'
 import type { SinglePanel } from '../utils/layout'
+import { placeOfLine } from '../utils/model/modelCompare'
 
 export interface ResultsViewInputs {
   /** The reader has the forecast player on (`useResultsLayout`'s `playerOn`). */
@@ -15,8 +16,8 @@ export interface ResultsViewInputs {
   safeBottomPx?: number
   /** Collapse the sheet to its bar for the tutorial's marker step on a phone (#536). */
   collapsedOverride?: boolean | null
-  /** Open the sheet at rest in this view for the tutorial's Results and Chart steps (`useResultsLayout`'s `restView`). */
-  restView?: SinglePanel | null
+  /** Open the sheet at rest in this view for the tutorial's Results, Summary and Chart steps (`useResultsLayout`'s `restView`). */
+  restView?: SinglePanel | 'summary' | null
   /** Hold a phone's sheet at its full stop (`useResultsLayout`'s `fullOverride`). */
   fullOverride?: boolean
   /** Hold a desk's results at one taller room (`useResultsLayout`'s `tallResults`). */
@@ -211,6 +212,13 @@ export function useResultsView({
     mapRef,
   })
 
+  // The chart's half of the hover link (record 0434): its lines are drawn on
+  // one surface, so no element under the pointer carries a place's key.
+  const onHoverLine = useCallback(
+    (key: string | null) => mapRef.current?.hotRow(key === null ? null : placeOfLine(key), 'line'),
+    [mapRef],
+  )
+
   return {
     showTable,
     layout,
@@ -219,6 +227,7 @@ export function useResultsView({
     onRemovePending,
     onFocusResult,
     onFocusPending,
+    onHoverLine,
     lowerSheetFirst,
     raiseSheetThen,
   }

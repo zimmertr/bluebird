@@ -57,13 +57,21 @@ async function settledMarker(card: Locator) {
 // in the first frame where the row is ranked: a press sent from the test
 // waits on a round trip and can land after the move. The report's panes open
 // from the commit that ranks the row, and the desk's panel closes with them
-// (record 0356), so in that frame the canvas still stands at the height it
-// had over the pending rows, which each test then holds against the settled
-// one. It used to wait for a frame where the canvas ran on under the results;
-// with the panel closing in the same move, a runner with one core to spare
-// draws no frame inside it (a 390 to 416 ms gap, measured 2026-12-08 on one
-// CPU), and the press never came. With `close`, the card the press opens is
-// closed by its own button in the same frame, before the resize comes.
+// (record 0356). It used to wait for a frame where the canvas ran on under
+// the results; with the panel closing in the same move, a runner with one
+// core to spare draws no frame inside it (a 390 to 416 ms gap, measured
+// 2026-12-08 on one CPU), and the press never came. With `close`, the card
+// the press opens is closed by its own button in the same frame, before the
+// resize comes.
+//
+// What it answers is the tallest the canvas stood from the press to a second
+// after, which each test holds against the settled one. Through the move the
+// canvas holds the window's height, and it takes that box at the resize that
+// follows the commit, so the frame of the press finds it there already or one
+// frame short of it, by where the commit fell. Over the pending rows the
+// table stands as tall as Split (#956), so the canvas is at its settled
+// height before the move, and a press one frame short read that height: 4
+// runs of 25 failed on it (PR 1114, 2026-12-22).
 async function pressInsideTheMove(page: Page, { close = false } = {}) {
   // A window, whose report opens the chart by itself; Current opens none and
   // moves nothing (record 0464).
@@ -71,11 +79,18 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const pressed = page.evaluate(
     ({ name, close }) =>
-      new Promise<{ canvasHeight: number; closed: boolean } | null>((resolve) => {
+      new Promise<{ tallest: number; closed: boolean } | null>((resolve) => {
         const deadline = performance.now() + 20_000
+        let held: { tallest: number; closed: boolean; until: number } | null = null
         const frame = () => {
           if (performance.now() > deadline) return resolve(null)
           const canvas = document.querySelector('.maplibregl-canvas')?.getBoundingClientRect()
+          if (held) {
+            held.tallest = Math.max(held.tallest, canvas?.height ?? 0)
+            if (performance.now() > held.until) return resolve({ tallest: held.tallest, closed: held.closed })
+            requestAnimationFrame(frame)
+            return
+          }
           const results = document.querySelector('[data-tour="results"]')?.getBoundingClientRect()
           const button = document.querySelector<HTMLButtonElement>(`[aria-label="Center map on ${name}"]`)
           // A ranked row's rank is the first cell that holds no input, as
@@ -85,7 +100,7 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
             button.click()
             const shut = close ? document.querySelector<HTMLButtonElement>('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button') : null
             shut?.click()
-            return resolve({ canvasHeight: canvas.height, closed: shut !== null })
+            held = { tallest: canvas.height, closed: shut !== null, until: performance.now() + 1_000 }
           }
           requestAnimationFrame(frame)
         }
@@ -120,11 +135,11 @@ test("a row centred while the first report's panes open lands its marker and car
   const cardBox: Box = { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height }
   test.info().annotations.push({
     type: 'centred inside the move',
-    description: JSON.stringify({ heightAtPress: atPress.canvasHeight, canvas, marker, card: cardBox }),
+    description: JSON.stringify({ tallestFromPress: atPress.tallest, canvas, marker, card: cardBox }),
   })
 
-  // The press came while the canvas held its taller box.
-  expect(atPress.canvasHeight).toBeGreaterThan(canvas.bottom - canvas.top)
+  // The press came inside the move, where the canvas holds its taller box.
+  expect(atPress.tallest).toBeGreaterThan(canvas.bottom - canvas.top)
   // The marker on the settled map, and its card whole on it.
   expect(inside(marker, canvas), `marker ${JSON.stringify(marker)} on ${JSON.stringify(canvas)}`).toBe(true)
   // Half a pixel either way, for the card's fractional edges.
@@ -173,8 +188,8 @@ test('a card closed while its centring is in the air stays closed when the map i
   const canvas = await canvasBox(page)
   test.info().annotations.push({
     type: 'closed inside the move',
-    description: JSON.stringify({ heightAtPress: atPress.canvasHeight, canvas, marker }),
+    description: JSON.stringify({ tallestFromPress: atPress.tallest, canvas, marker }),
   })
-  expect(atPress.canvasHeight).toBeGreaterThan(canvas.bottom - canvas.top)
+  expect(atPress.tallest).toBeGreaterThan(canvas.bottom - canvas.top)
   expect(inside(marker, canvas), `marker ${JSON.stringify(marker)} on ${JSON.stringify(canvas)}`).toBe(true)
 })

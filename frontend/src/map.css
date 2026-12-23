@@ -53,13 +53,11 @@
    The band is `--ui-heading-band`, which the controls card's section
    headings wear too (record 0411): in light it stands a step past
    `--ui-band`, which read 1.06:1 on the light card and all but vanished
-   (TJ, 2026-11-03). The light block says two things besides the scheme,
-   and the test holds it to them. The ranked cell moves a step with the
-   band, to the hover, so it stays one step darker than its column. A warning section's heading is
-   the amber over the band: 15% in dark, where the grey glyphs on it read
-   3.3:1 and 20% would take them under 3:1 (2.94:1), and 30% in light,
-   where the amber is a dark brown, the pair the maintainer chose in the
-   design lab (TJ, 2026-11-03). */
+   (TJ, 2026-11-03). The light block says one thing besides the scheme,
+   and the test holds it to it. The ranked cell moves a step with the
+   band, to the hover, so it stays one step darker than its column. A
+   warning section's heading is the plain band with an amber edge
+   (`CARD_SECTION.warned`, record 0483). */
 :root {
   --popup-scheme: dark;
   --popup-surface: var(--ui-panel);
@@ -72,7 +70,6 @@
   --popup-label: var(--ui-ink-soft);
   --popup-fine: var(--ui-ink-soft);
   --popup-warn: var(--ui-warn);
-  --popup-warn-band: color-mix(in srgb, var(--ui-warn) 15%, var(--popup-band));
   --popup-glyph: var(--ui-ink-soft);
   --popup-glyph-hover: var(--ui-accent-ink);
   --popup-thumb: var(--ui-edge-lifted);
@@ -86,8 +83,11 @@
 :root[data-theme="light"] {
   --popup-scheme: light;
   --popup-ranked: var(--ui-raised-hover);
-  --popup-warn-band: color-mix(in srgb, var(--ui-warn) 30%, var(--popup-band));
 }
+
+/* A layer's section stands on a marker's card and in the menu a Summary card's
+   warning opens (`data-card-sections`, #956), so the rules for its links name
+   both. */
 
 /* A ranked family's grid cell carries the table's ink for both themes
    (`PopupTint` in utils/popup/popupRows.ts) and takes the one the root is in, so
@@ -107,35 +107,54 @@
    in the same grey and takes the accent on hover and focus, by setting the
    value its own inline colour reads. Rules here because an inline style
    cannot answer a hover. */
-.maplibregl-popup [data-popup-link] {
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-link] {
   text-decoration: none;
   text-underline-offset: 2px;
 }
-.maplibregl-popup [data-popup-link]:focus-visible {
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-link]:focus-visible {
   text-decoration: underline;
 }
-.maplibregl-popup [data-popup-glyph]:focus-visible {
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-glyph]:focus-visible {
   --popup-glyph: var(--popup-glyph-hover);
 }
 @media (hover: hover) {
-  .maplibregl-popup [data-popup-link]:hover {
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-link]:hover {
     text-decoration: underline;
   }
-  .maplibregl-popup [data-popup-glyph]:hover {
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-glyph]:hover {
     --popup-glyph: var(--popup-glyph-hover);
   }
   /* The tint a section's heading takes under a pointer would take the name
      after its colon to 3.2:1 in dark, so it steps to the ink, as the controls
      card's summary does (record 0420). */
-  .maplibregl-popup [data-section-head]:has([data-card-fold]:hover) {
+  :is(.maplibregl-popup, [data-card-sections]) [data-section-head]:has([data-card-fold]:hover) {
     --ui-ink-soft: var(--ui-ink);
   }
 }
 @media (hover: none) {
-  .maplibregl-popup [data-popup-link] {
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-link] {
     text-decoration: underline;
     text-decoration-color: var(--popup-label);
   }
+}
+
+/* The menu a Summary card's warning opens keeps one width, with no cap to
+   widen to, so a heading wraps where a marker's card cuts it with an ellipsis.
+   A closure's order can be named at length, so three lines is the most. The row is the
+   36px `CARD_SECTION.row` until it wraps. Its band runs to the edges of the
+   card's 16px, which a phone's marker card narrows and this one does not. */
+[data-card-sections] [data-section-head] {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  height: auto;
+  min-height: 2.25rem;
+  padding-block: 0.25rem;
+}
+[data-card-sections] [data-section-head] > div {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
 }
 
 /* The scheme is said for the card so the browser draws its native chrome for

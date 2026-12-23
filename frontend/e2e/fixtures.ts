@@ -303,6 +303,15 @@ export const test = base.extend<{ traffic: Traffic }>({
   traffic: [
     async ({ page, baseURL }, use, testInfo) => {
       await page.addInitScript(() => localStorage.setItem('bluebird_forecast_welcomed', '1'))
+      // A phone opens a report on Summary (record 0483), and the specs that
+      // read a phone's rows were written for the table it opened on, so a
+      // page under a desk's width starts with a Table press stored, under
+      // `VIEW_KEY` in `src/utils/viewPrefs.ts`. A spec that stores a view of
+      // its own replaces it, and one that removes it sees the phone's own.
+      await page.addInitScript(() => {
+        if (innerWidth < 1024 && localStorage.getItem('bluebird_forecast_view') === null)
+          localStorage.setItem('bluebird_forecast_view', JSON.stringify({ modeChosen: 'table' }))
+      })
       const traffic = await installRoutes(page, new URL(baseURL!).host)
       // The image serves its own Content-Security-Policy, so every test here
       // is also a load under that policy. Chromium reports what the policy

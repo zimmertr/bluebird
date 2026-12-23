@@ -1,6 +1,7 @@
 import { fetchClosures } from '../utils/closures'
 import { type ClosureWarning, closureFor } from '../utils/closureProximity'
 import { uncoveredKeys } from '../utils/fireProximity'
+import { closureSectionAt } from '../utils/hazardSections'
 import { geoKey } from '../utils/points'
 import { type ProximityCheck, type ProximityLookup, useProximityCheck } from './useProximityCheck'
 
@@ -43,7 +44,9 @@ const CLOSURE_LOOKUP: ProximityLookup<ClosureWarning> = {
       const key = geoKey(p.latitude, p.longitude)
       if (uncovered.has(key)) continue
       const hit = closureFor(p.latitude, p.longitude, areas)
-      if (hit) warnings.set(key, hit)
+      if (!hit) continue
+      const at = { lat: p.latitude, lng: p.longitude, zoom: 0 }
+      warnings.set(key, { ...hit, section: () => closureSectionAt(areas, 'area', at) })
     }
     return { warnings, uncovered }
   },

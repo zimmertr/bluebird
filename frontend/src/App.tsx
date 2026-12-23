@@ -753,7 +753,7 @@ export default function App() {
     fullOverride: tour.sheetFull,
     tallResults: tour.resultsTall,
     response: shownResponse,
-    // The Both widening reads the reader's own report, never the tour's (#850).
+    // The Split widening reads the reader's own report, never the tour's (#850).
     ownResponse: response,
     results,
     pending,
@@ -784,12 +784,14 @@ export default function App() {
     removeResult: removals.removeResult,
   })
   const { layout, tableView } = resultsView
-  // Whether a desk's results panes are moving, so the map holds one size
+  // Whether a desk's results are changing height, so the map holds one size
   // while they do (record 0202).
   const { motion: layoutMotion, onTransitionEnd: onLayoutMoved } = useLayoutMotion({
     isDesktop,
     mode: layout.resultsMode,
     collapsed: layout.resultsCollapsed,
+    still: layout.panesStill,
+    sliding: layout.roomHoldPx !== null,
   })
 
   // A place's chip pressed: the camera goes to it, framed for the sheet the

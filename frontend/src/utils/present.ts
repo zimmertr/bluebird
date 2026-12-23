@@ -285,6 +285,8 @@ export function panelCommitCues(analyzed: AnalyzedView | null, panel: PanelState
 export interface Presentation {
   /** The rows to display, in display order. */
   rows: DestinationResult[]
+  /** Every row they were cut from, in the same order, for a sentence about the whole field. */
+  ranked: DestinationResult[]
   /**
    * How many destinations could appear in the table under the current forecast
    * bounds, before the `limit` cut and before removals. This is the "of M" in
@@ -335,7 +337,7 @@ export function presentResults(
     rows.filter((r) => !removedKeys.has(geoKey(r.latitude, r.longitude)))
 
   if (universe === null) {
-    return { rows: [], eligible: 0, excluded: 0 }
+    return { rows: [], ranked: [], eligible: 0, excluded: 0 }
   }
 
   const matching = filterConstraints(universe, knobs.constraints)
@@ -343,6 +345,7 @@ export function presentResults(
   rows.sort(knobs.byScore ? scoreComparator(knobs.sortDesc) : rankComparator(knobs.sortBy, knobs.sortDesc))
   return {
     rows: rows.slice(0, knobs.limit),
+    ranked: rows,
     eligible: matching.length,
     excluded: universe.length - matching.length,
   }

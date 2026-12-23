@@ -239,6 +239,42 @@ describe('TimeSeriesChart click', () => {
 // A finger reads the hour under it as a resting mouse does (#336; record
 // 0144): the tooltip shows that hour, a sideways drag keeps reading, and the
 // browser taking the pointer for a vertical scroll drops the reading.
+// The line under a mouse rings its marker on the map (record 0434), which the
+// chart reports by the line's key, once a line.
+describe('TimeSeriesChart line under a mouse', () => {
+  const at = (index: number) => ({ activeTooltipIndex: index, chartX: 100, chartY: 100 })
+  // jsdom lays nothing out, and the nearest line is read off the plot's height.
+  let height: { mockRestore: () => void }
+  beforeEach(() => {
+    height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(209)
+  })
+  afterEach(() => height.mockRestore())
+
+  it('names the line, once while it stays on it, and lets go as the mouse leaves and as the chart goes', () => {
+    const onHoverLine = vi.fn()
+    const key = `${ROWS[0].latitude},${ROWS[0].longitude}`
+    const { container, unmount } = render(<TimeSeriesChart {...props({ onHoverLine })} />)
+    placePlot(container, 360)
+    act(() => chart.onMouseMove!(at(3)))
+    act(() => chart.onMouseMove!(at(4)))
+    expect(onHoverLine.mock.calls).toEqual([[key]])
+    unmount()
+    expect(onHoverLine.mock.calls).toEqual([[key], [null]])
+  })
+
+  // A tap sends mouse events of its own after the finger lifts, which would
+  // leave the ring on a phone's map.
+  it('says nothing for a finger, nor for the mouse events its tap sends', () => {
+    const onHoverLine = vi.fn()
+    const { container } = render(<TimeSeriesChart {...props({ onHoverLine })} />)
+    placePlot(container, 360)
+    fireEvent.pointerDown(plotIn(container), { pointerType: 'touch', clientX: 252, clientY: 560 })
+    fireEvent.pointerUp(plotIn(container), { pointerType: 'touch' })
+    act(() => chart.onMouseMove!(at(3)))
+    expect(onHoverLine).not.toHaveBeenCalled()
+  })
+})
+
 describe('TimeSeriesChart under a finger', () => {
   const plotOf = plotIn
   const tip = () => screen.getByTestId('tooltip').dataset

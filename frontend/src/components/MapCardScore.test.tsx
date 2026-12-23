@@ -3,7 +3,7 @@ import MapCardScore from './MapCardScore'
 import { render } from '../testSupport/render'
 import { cardText } from '../testSupport/shownText'
 import { CARD_TEXT } from '../styles'
-import { SCORE_SCALE, colorOnScale, scoreBadgeInk } from '../utils/colors'
+import { SCORE_INK, SCORE_SCALE, colorOnScale } from '../utils/colors'
 import { INK_COLOR, LABEL_COLOR } from '../utils/popup/popupChrome'
 
 // The body of a ranked card's score (records 0361, 0366 and 0398): the badge
@@ -39,7 +39,7 @@ describe('MapCardScore', () => {
     const badge = container.querySelector<HTMLElement>(`span[class="${CARD_TEXT.badge}"]`)!
     expect(badge.textContent).toBe('46')
     expect(badge.style.background).toBe(painted(colorOnScale(46, SCORE_SCALE)))
-    expect(badge.style.color).toBe(painted(scoreBadgeInk(46)))
+    expect(badge.style.color).toBe(painted(SCORE_INK))
     // A key and its value, stepped as every line's are.
     const [key, value] = badge.nextElementSibling!.children as unknown as HTMLElement[]
     expect([key.textContent, key.className, key.style.color]).toEqual(['Best window', `${CARD_TEXT.small} ${CARD_TEXT.bold}`, INK_COLOR])
