@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   areaFinds,
   areaFindsKey,
-  areaFindsVersion,
+  areaFindsNow,
   forgetAreaFinds,
   recordAreaFinds,
   subscribeAreaFinds,
@@ -41,14 +41,16 @@ describe('areaFinds', () => {
     const key = areaFindsKey(RING, 'peak')
     const heard = vi.fn()
     const stop = subscribeAreaFinds(heard)
-    const before = areaFindsVersion()
+    const before = areaFindsNow()
     recordAreaFinds(key, [A])
     expect(heard).toHaveBeenCalledTimes(1)
-    expect(areaFindsVersion()).not.toBe(before)
-    const after = areaFindsVersion()
+    expect(areaFindsNow()).not.toBe(before)
+    // The map a reader already holds is never changed under it.
+    expect(before.has(key)).toBe(false)
+    const after = areaFindsNow()
     recordAreaFinds(key, [A])
     expect(heard).toHaveBeenCalledTimes(1)
-    expect(areaFindsVersion()).toBe(after)
+    expect(areaFindsNow()).toBe(after)
     stop()
     recordAreaFinds(key, [B])
     expect(heard).toHaveBeenCalledTimes(1)

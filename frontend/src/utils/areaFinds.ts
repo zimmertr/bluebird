@@ -20,9 +20,10 @@ import { geoKey } from './points'
 // under other kinds is another entry, and the oldest leaves first.
 const KEPT_FINDS = 32
 
-const finds = new Map<string, ReadonlySet<string>>()
+// Replaced on every note and never changed in place, so the map itself is
+// what `useSyncExternalStore` compares and what the join takes as an input.
+let finds: ReadonlyMap<string, ReadonlySet<string>> = new Map()
 const listeners = new Set<() => void>()
-let version = 0
 
 /**
  * What one area's finds are kept under: its ring and the kinds it was asked
@@ -45,10 +46,11 @@ export function recordAreaFinds(key: string, rows: readonly { latitude: number; 
   for (const row of rows) next.add(geoKey(row.latitude, row.longitude))
   if (held && next.size === held.size) return
   // Set again so the newest question is the last to leave.
-  finds.delete(key)
-  finds.set(key, next)
-  while (finds.size > KEPT_FINDS) finds.delete(finds.keys().next().value as string)
-  version += 1
+  const kept = new Map(finds)
+  kept.delete(key)
+  kept.set(key, next)
+  while (kept.size > KEPT_FINDS) kept.delete(kept.keys().next().value as string)
+  finds = kept
   for (const listener of listeners) listener()
 }
 
@@ -57,19 +59,18 @@ export function areaFinds(key: string): ReadonlySet<string> | undefined {
   return finds.get(key)
 }
 
-/** `useSyncExternalStore`'s pair: called on every note, and a number that moves with each. */
+/** `useSyncExternalStore`'s pair: called on every note, and the notes as they stand, a new map after each. */
 export function subscribeAreaFinds(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
 
-export function areaFindsVersion(): number {
-  return version
+export function areaFindsNow(): ReadonlyMap<string, ReadonlySet<string>> {
+  return finds
 }
 
 /** Tests only: forget every note. */
 export function forgetAreaFinds(): void {
-  finds.clear()
-  version += 1
+  finds = new Map()
   for (const listener of listeners) listener()
 }

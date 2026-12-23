@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { areaFindsKey, forgetAreaFinds, recordAreaFinds } from '../areaFinds'
+import { areaFindsKey, areaFindsNow, forgetAreaFinds, recordAreaFinds } from '../areaFinds'
 import type { ListedRow } from '../customList'
 import { geoKey } from '../points'
 import { PRESET_LISTS } from '../presetLists'
@@ -26,7 +26,7 @@ const at = (row: { latitude: number; longitude: number }) => geoKey(row.latitude
 const listed = (row: typeof RAINIER, list: string): ListedRow => ({ ...row, list })
 
 function inputs(over: Partial<SourceInputs> = {}): SourceInputs {
-  return { csvRows: [], places: [], areas: [], areaNames: [], typesKeys: ['peak'], ...over }
+  return { csvRows: [], places: [], areas: [], areaNames: [], typesKeys: ['peak'], finds: areaFindsNow(), ...over }
 }
 
 beforeEach(() => forgetAreaFinds())

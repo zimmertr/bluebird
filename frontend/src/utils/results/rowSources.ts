@@ -10,7 +10,7 @@
 //
 // Pure: `useRowSources` hands it the inputs and keeps the answer stable.
 
-import { areaFinds, areaFindsKey } from '../areaFinds'
+import { areaFindsKey } from '../areaFinds'
 import type { ListedRow } from '../customList'
 import { areaLabel } from '../drawGeometry'
 import type { Place } from '../geocode'
@@ -37,6 +37,8 @@ export interface SourceInputs {
    * An area is a source under either.
    */
   typesKeys: readonly string[]
+  /** What each area's own answers held, as `areaFinds.ts` keeps them (`areaFindsNow`). */
+  finds: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 /**
@@ -45,7 +47,7 @@ export interface SourceInputs {
  * in the order they were drawn, then `Search` or `Map`, then `Pasted`. A row
  * no input names has no entry.
  */
-export function rowSources({ csvRows, places, areas, areaNames, typesKeys }: SourceInputs): ReadonlyMap<string, readonly string[]> {
+export function rowSources({ csvRows, places, areas, areaNames, typesKeys, finds }: SourceInputs): ReadonlyMap<string, readonly string[]> {
   const lists = new Map<string, Set<string>>()
   const pasted = new Set<string>()
   for (const row of csvRows) {
@@ -69,7 +71,7 @@ export function rowSources({ csvRows, places, areas, areaNames, typesKeys }: Sou
   areas.forEach((area, index) => {
     const name = areaLabel(areaNames, index)
     for (const typesKey of new Set(typesKeys)) {
-      for (const key of areaFinds(areaFindsKey(area, typesKey)) ?? []) add(key, name)
+      for (const key of finds.get(areaFindsKey(area, typesKey)) ?? []) add(key, name)
     }
   })
   for (const place of places) add(geoKey(place.lat, place.lon), place.origin === 'map' ? SOURCE_MAP : SOURCE_SEARCH)
