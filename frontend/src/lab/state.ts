@@ -30,6 +30,10 @@ function stored(): Knobs {
 // the address with its own parameters.
 const params = new URLSearchParams(location.search)
 const asked = params.get('lab')
+/** A lab link that names a report presses Analyze itself, once. */
+export const AUTO_RUN = (asked === 'sort' || asked === 'chart') && params.get('run') !== '0'
+/** The chart question opens on the chart alone, where the legend's chips print the names. */
+export const AUTO_CHART = asked === 'chart'
 export const FIRST_GROUP: Group = asked === 'chart' || asked === 'tour' ? asked : 'sort'
 let current: Knobs = stored()
 try {

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BUTTON_ACCENT, BUTTON_SECONDARY, SURFACE_CARD, TEXT } from '../styles'
-import { FIRST_GROUP, type Group, type Knobs, START, setLab, useLab } from './state'
+import { AUTO_CHART, AUTO_RUN, FIRST_GROUP, type Group, type Knobs, START, setLab, useLab } from './state'
 import './lab.css'
 
 type Options<K extends keyof Knobs> = readonly (readonly [Knobs[K], string])[]
@@ -98,6 +98,13 @@ function LabPanel() {
           {copied ? 'Copied' : 'Export JSON'}
         </button>
         <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setLab(START)}>Reset</button>
+        <button
+          type="button"
+          className={`${BUTTON_SECONDARY} lab-opt`}
+          onClick={() => document.querySelector<HTMLButtonElement>('button[aria-label^="Switch to"][aria-label$="theme"]')?.click()}
+        >
+          Theme
+        </button>
         <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setLeft(!left)}>{left ? 'Move right' : 'Move left'}</button>
         <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setLow(!low)}>{low ? 'Move up' : 'Move down'}</button>
         <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setOpen(false)}>Hide</button>
@@ -117,4 +124,26 @@ export function mountLab() {
   }
   document.body.append(host)
   ReactDOM.createRoot(host).render(<LabPanel />)
+  if (AUTO_RUN) {
+    // Press Analyze once it can run, so the link opens on its report.
+    let tries = 0
+    const timer = setInterval(() => {
+      tries += 1
+      const run = [...document.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Analyze' && !b.disabled && b.getAttribute('aria-disabled') !== 'true',
+      )
+      if (run) run.click()
+      if (run || tries > 80) clearInterval(timer)
+    }, 250)
+  }
+  if (AUTO_CHART) {
+    let tries = 0
+    const timer = setInterval(() => {
+      tries += 1
+      const chart = document.querySelector<HTMLButtonElement>('button[aria-label="Show chart only"]')
+      const ready = !!document.querySelector('[data-results-table] tbody tr [aria-label^="Hide "]') && chart && !chart.disabled
+      if (ready) chart.click()
+      if (ready || tries > 120) clearInterval(timer)
+    }, 250)
+  }
 }
