@@ -2113,6 +2113,17 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  * results list opened at beside the old column, searching or not: a map 1080px
  * wide does not need a search field across it.
  *
+ * A phone's rows stop growing at `--map-cap`, the wider of half the map and
+ * 448px, and stand at the map's left (#1131, record 0493): held sideways, or
+ * on an upright tablet, rows across the whole map left a search bar 935px
+ * wide and an Analyze of 702px on a screen 960px wide. 448px is where the
+ * controls button shows its dates and model whole: the rows need 436px for
+ * it (228 for the button, 208 beside it). Under 472px the cap is wider than
+ * the rows, so an upright phone is as it was. `--map-span` is the map's width
+ * the lead and the run are worked out from, the map's own up to the cap and
+ * its two 12px insets, so Analyze still ends on the pill's edge and the 6px
+ * between Layers and Analyze stays centred on the pill's rule (record 0452).
+ *
  * `MAP_ROWS.stack` stands both rows one inset off the top and both sides and
  * takes no press itself; each row yields every press that lands between its
  * members (`YIELD_EMPTY`), so the map under the gaps, and under the chip
@@ -2123,10 +2134,11 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  */
 export const MAP_ROWS = {
   stack:
-    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-1.5 pointer-events-none ` +
-    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
+    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 max-lg:max-w-(--map-cap) flex flex-col gap-1.5 pointer-events-none ` +
+    'max-lg:[--map-cap:max(50cqw,448px)] max-lg:[--map-span:min(100cqw,calc(var(--map-cap)_+_24px))] ' +
+    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(var(--map-span)_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
     '[--map-chip:calc((var(--map-row)_-_6px)/2)] ' +
-    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)] ' +
+    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(var(--map-span)_-_24px_-_var(--map-row)_-_6px)] ' +
     TYPE_DESK,
   /**
    * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
@@ -3066,11 +3078,21 @@ export const SAFE_AREA = {
 // sheet draws between its own (`MENU_GROUP.sheet`), so the two rules are one.
 const SHEET_RULES = 'divide-y divide-rule'
 
+/**
+ * How wide a phone's sheet grows (#1131, record 0493): 480px, centred, with
+ * the card's edge down its sides where the screen is wider than that. A sheet
+ * across a sideways phone or an upright tablet ran its rows 960px wide, a
+ * label at one end and its control at the other. The results keep the whole
+ * width: a table and a chart use it. 481px is the first width with room for
+ * the two side edges.
+ */
+export const SHEET_CAP = 'mx-auto max-w-[480px] min-[481px]:border-x'
+
 export const BOTTOM_SHEET = {
   scrim: `fixed inset-0 ${LAYER.popover}`,
   dim: 'absolute inset-0 bg-scrim/40',
   card:
-    `fixed inset-x-0 bottom-0 ${LAYER.popover} flex flex-col ` +
+    `fixed inset-x-0 bottom-0 ${SHEET_CAP} ${LAYER.popover} flex flex-col ` +
     `bg-panel border-t border-frame rounded-t-xl ${ELEVATION.overlay} focus:outline-none`,
   /**
    * The most a menu sheet OPENS at, one inset under the chip row (98 + 12), so a long
@@ -3667,7 +3689,7 @@ export const LAYOUT_HOLD = {
 export const CONTROLS_SHEET = {
   scrim: `fixed inset-0 ${LAYER.scrim}`,
   card:
-    `absolute inset-x-0 bottom-0 ${LAYER.drawer} flex flex-col overflow-hidden ` +
+    `absolute inset-x-0 bottom-0 ${SHEET_CAP} ${LAYER.drawer} flex flex-col overflow-hidden ` +
     `bg-panel border-t border-frame rounded-t-xl ${ELEVATION.overlay} ${MOTION.slide} focus:outline-none`,
   shut: 'translate-y-full',
   /** The panel under the sheet's top, which takes the rest. */

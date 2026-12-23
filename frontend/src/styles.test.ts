@@ -107,6 +107,7 @@ import {
   SWAP_WORDS,
   LAYER_ROW,
   SHEET_ASIDE,
+  SHEET_CAP,
   MODEL_ROW,
   MENU_CHEVRON,
   MENU_MS,
@@ -5051,7 +5052,7 @@ describe('the one menu', () => {
     const beside = (room: number) => 1 + 8 + 16 + 8 + room + 15
     const lead = Number(MAP_ROWS.stack.match(/\[--map-lead:(\d+)px\]/)![1])
     expect(lead).toBe(DESK_CARD_W_PX - beside(34 * 4))
-    const phone = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(100cqw_-_(\d+)px\)\)\]/)!
+    const phone = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(var\(--map-span\)_-_(\d+)px\)\)\]/)!
     expect(Number(phone[2])).toBe(2 * MAP_EDGE_INSET_PX + beside(40 * 4))
     expect(words(MAP_ROWS.leadButton)).toEqual(['w-(--map-lead)', 'flex-shrink-0'])
     // The chip row ends where the gap between Layers and Analyze is centred
@@ -5067,7 +5068,7 @@ describe('the one menu', () => {
     expect(MAP_ROWS.stack).toContain(`[--map-chip:calc((var(--map-row)_-_${gap}px)/2)]`)
     expect(words(MENU_TRIGGER.chip)).toEqual(expect.arrayContaining(['w-(--map-chip)', 'justify-center', 'max-lg:px-0']))
     expect(MAP_ROWS.stack).toContain(`[--map-run:calc(${DESK_CARD_W_PX}px_-_var(--map-row)_-_${gap}px)]`)
-    expect(MAP_ROWS.stack).toContain(`max-lg:[--map-run:calc(100cqw_-_${2 * MAP_EDGE_INSET_PX}px_-_var(--map-row)_-_${gap}px)]`)
+    expect(MAP_ROWS.stack).toContain(`max-lg:[--map-run:calc(var(--map-span)_-_${2 * MAP_EDGE_INSET_PX}px_-_var(--map-row)_-_${gap}px)]`)
     expect(words(ANALYZE_SPLIT.shell)).toContain('w-(--map-run)')
     // A desk's run is 180.5px, room for `Analyzing…` and a two-digit count.
     expect(DESK_CARD_W_PX - (lead - shortBy) - gap).toBe(180.5)
@@ -5076,6 +5077,70 @@ describe('the one menu', () => {
     expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
     // Lit, the rule keeps its box, so the field never moves.
     expect(words(MAP_PILL_RULE.lit).filter((w) => w !== 'invisible')).toEqual(words(MAP_PILL_RULE.rest).filter((w) => w !== 'bg-edge'))
+  })
+
+  // #1131, record 0493: a phone's rows stop at the wider of half the map and
+  // 448px and stand at its left, so a phone held sideways and an upright
+  // tablet no longer stretch them across the map. The sums are done here on
+  // the numbers the recipe spells, at the widths the lab measured.
+  it("stops a phone's rows at the wider of half the map and 448px, and leaves an upright phone as it was", () => {
+    const inset = MAP_EDGE_INSET_PX
+    const floor = Number(MAP_ROWS.stack.match(/max-lg:\[--map-cap:max\(50cqw,(\d+)px\)\]/)![1])
+    expect(floor).toBe(448)
+    expect(words(MAP_ROWS.stack)).toEqual(
+      expect.arrayContaining([
+        'max-lg:max-w-(--map-cap)',
+        `max-lg:[--map-span:min(100cqw,calc(var(--map-cap)_+_${2 * inset}px))]`,
+      ]),
+    )
+    // The cap is a phone's alone: a desk's rows are as wide as their members.
+    expect(words(MAP_ROWS.stack).filter((w) => w.includes('--map-cap') || w.includes('--map-span')).every((w) => w.startsWith('max-lg:'))).toBe(true)
+    const [, most, beside] = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(var\(--map-span\)_-_(\d+)px\)\)\]/)!.map(Number)
+    const gap = stepPx(MAP_ROWS.chips, 'gap')
+    const cap = (map: number) => Math.max(map / 2, floor)
+    const span = (map: number) => Math.min(map, cap(map) + 2 * inset)
+    // The stack stands one inset off both sides and no wider than the cap.
+    const rows = (map: number) => Math.min(map - 2 * inset, cap(map))
+    const lead = (map: number) => Math.min(most, span(map) - beside)
+    const row = (map: number) => lead(map) - 2.5
+    const run = (map: number) => span(map) - 2 * inset - row(map) - gap
+    // 448px holds the controls button at its whole width beside the field's room.
+    expect(floor).toBeGreaterThanOrEqual(most + beside - 2 * inset)
+    expect(most + beside - 2 * inset).toBe(436)
+    // The lab's widths: 480 at 960 wide, 448 from 768 to 896.
+    expect(rows(960)).toBe(480)
+    for (const map of [768, 820, 844, 896]) expect(rows(map), `${map}`).toBe(448)
+    // Under 472px the cap is wider than the rows, so nothing changes there.
+    expect(rows(472)).toBe(448)
+    for (const map of [360, 390, 430, 471]) {
+      expect(span(map), `${map}`).toBe(map)
+      expect(rows(map), `${map}`).toBe(map - 2 * inset)
+    }
+    for (const map of [360, 390, 430, 472, 768, 820, 844, 896, 960, 1023]) {
+      // Legend and Layers, the gap and Analyze fill the rows exactly, so
+      // Analyze ends on the pill's edge at every width.
+      expect(row(map) + gap + run(map), `${map}`).toBe(rows(map))
+      // And the gap is centred on the pill's rule, at the button's edge.
+      expect(row(map) + gap / 2, `${map}`).toBe(lead(map) + 0.5)
+    }
+    // Capped, the button is whole and Analyze has a desk's room or more.
+    for (const map of [768, 844, 960]) {
+      expect(lead(map)).toBe(most)
+      expect(run(map)).toBeGreaterThanOrEqual(180.5)
+    }
+    expect([run(768), run(960)]).toEqual([216.5, 248.5])
+  })
+
+  // The same issue's other half: a phone's sheets stop at 480px, centred,
+  // with the card's edge down their sides only where the screen is wider.
+  it('stops a phone sheet at 480px, centred, with side edges where it is capped', () => {
+    expect(words(SHEET_CAP)).toEqual(['mx-auto', 'max-w-[480px]', 'min-[481px]:border-x'])
+    for (const card of [BOTTOM_SHEET.card, CONTROLS_SHEET.card]) {
+      for (const part of words(SHEET_CAP)) expect(words(card)).toContain(part)
+      // Both edges pinned, so the auto margins centre the capped card, and
+      // the side edges are the top edge's colour.
+      expect(words(card)).toEqual(expect.arrayContaining(['inset-x-0', 'border-t', 'border-frame']))
+    }
   })
 
   // Every state a trigger has is one string every shape ends in (record
