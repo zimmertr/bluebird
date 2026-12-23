@@ -29,12 +29,23 @@ function stored(): Knobs {
 // (the Export JSON text) sets the knobs. Read once, before the app rewrites
 // the address with its own parameters.
 const params = new URLSearchParams(location.search)
-const asked = params.get('lab')
+// The app rewrites the address and drops `lab`, so a tab remembers which
+// question it was opened on and a reload opens the same one.
+const TOP = window.top === window
+let asked = params.get('lab')
+try {
+  if (TOP && asked) sessionStorage.setItem('bblab-asked', asked)
+  if (TOP && !asked) asked = sessionStorage.getItem('bblab-asked')
+} catch { /* private mode */ }
 /** A lab link that names a report presses Analyze itself, once. */
 export const AUTO_RUN = (asked === 'sort' || asked === 'chart') && params.get('run') !== '0'
 /** The chart question opens on the chart alone, where the legend's chips print the names. */
 export const AUTO_CHART = asked === 'chart'
 export const FIRST_GROUP: Group = asked === 'chart' || asked === 'tour' ? asked : 'sort'
+/** The tutorial inside the stage's frame: it draws no panel and follows the stage's knobs. */
+export const INNER = asked === 'inner'
+/** `?lab=tour` in a tab of its own: the tutorial in a phone-sized frame, the knobs outside it. */
+export const STAGE = asked === 'tour' && TOP
 // Each question opens on the view that shows it, whatever this browser last
 // chose: the table for the sort's mark, the chart alone for the names.
 try {
@@ -64,6 +75,15 @@ export function setLab(patch: Partial<Knobs>) {
   // The tutorial measures its target again on a resize.
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))
 }
+// The stage and its frame are two documents on one origin: a knob set in
+// either reaches the other through storage.
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return
+  current = stored()
+  paint()
+  listeners.forEach((f) => f())
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))
+})
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 export const useLab = () => useSyncExternalStore(subscribe, () => current)
 export const labNow = () => current

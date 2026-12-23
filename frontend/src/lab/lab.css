@@ -43,3 +43,20 @@
   #lab-root .lab-pick > span, #lab-root .lab-move, #lab-root textarea { display: none; }
   #lab-root textarea.lab-shown { display: block; height: 44px; }
 }
+
+/* `?lab=tour`: the stage over the whole tab, the tutorial in a frame. */
+#lab-stage-root .lab-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-size: 13px;
+}
+#lab-stage-root .lab-stage-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--color-rule); max-width: 1100px; }
+#lab-stage-root .lab-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#lab-stage-root .lab-opt { padding: 3px 10px; min-height: 0; }
+#lab-stage-root .lab-stage-room { flex: 1; overflow: auto; padding: 16px; }
+#lab-stage-root iframe { display: block; box-sizing: content-box; border: 1px solid var(--color-edge); border-radius: 8px; background: var(--color-page); }

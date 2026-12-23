@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BUTTON_ACCENT, BUTTON_SECONDARY, SURFACE_CARD, TEXT } from '../styles'
-import { AUTO_CHART, AUTO_RUN, FIRST_GROUP, type Group, type Knobs, START, setLab, useLab } from './state'
+import { AUTO_CHART, AUTO_RUN, FIRST_GROUP, type Group, INNER, type Knobs, STAGE, START, setLab, useLab } from './state'
 import './lab.css'
 
 type Options<K extends keyof Knobs> = readonly (readonly [Knobs[K], string])[]
@@ -22,11 +22,12 @@ const CHART_NAME: Options<'chartName'> = [
   ['none', 'Nothing'],
 ]
 const TOUR_SHEET: Options<'tourSheet'> = [
-  ['now', 'Capped, centred (the PR)'],
+  ['now', 'Centred, 480px wide (the PR)'],
   ['uncapped', 'Full width (main)'],
-  ['left', 'Sheet left, card right'],
-  ['right', 'Sheet right, card left'],
+  ['left', 'Panel at the left, card beside it'],
+  ['right', 'Panel at the right, card beside it'],
 ]
+const SCREENS = [[960, 386], [844, 390], [820, 1180]] as const
 const GROUPS: readonly (readonly [Group, string])[] = [['sort', 'Sort mark'], ['chart', 'Chart names'], ['tour', 'Tour card']]
 
 function Pick<K extends keyof Knobs>({ name, label, options }: { name: K; label: string; options: Options<K> }) {
@@ -111,7 +112,7 @@ function LabPanel() {
         </>
       )}
       {group === 'chart' && <Pick name="chartName" label="Beside a shared name" options={CHART_NAME} />}
-      {group === 'tour' && <Pick name="tourSheet" label="A sheet the tutorial holds open" options={TOUR_SHEET} />}
+      {group === 'tour' && <Pick name="tourSheet" label="The panel the tutorial holds open" options={TOUR_SHEET} />}
       <div className="lab-row">
         <button
           type="button"
@@ -142,16 +143,74 @@ function LabPanel() {
   )
 }
 
+// `?lab=tour` in its own tab: the tutorial runs in a frame the size of a
+// phone held sideways, so the question shows at a desk with no device
+// toolbar, and the knobs stand outside the frame where they cover nothing.
+function TourStage() {
+  const lab = useLab()
+  const [screen, setScreen] = useState(0)
+  const [width, height] = SCREENS[screen]
+  const json = JSON.stringify(lab)
+  const [copied, setCopied] = useState(false)
+  const inner = () => document.querySelector<HTMLIFrameElement>('#lab-frame')?.contentDocument
+  const press = (word: string) =>
+    [...(inner()?.querySelectorAll<HTMLButtonElement>('[data-tour-card] button') ?? [])].find((b) => b.textContent?.trim() === word)?.click()
+  const theme = () => {
+    for (const doc of [document, inner()]) {
+      doc?.querySelector<HTMLButtonElement>('button[aria-label^="Switch to"][aria-label$="theme"]')?.click()
+    }
+  }
+  return (
+    <div className="lab-stage">
+      <div className="lab-stage-bar">
+        <p className={TEXT.subheading}>
+          The tutorial on a phone held sideways. Its cards for Destinations, Forecast, Metrics, Messages and Layers each open a panel from the bottom of the
+          screen and then stand over it. Pick where that panel stands, and press Next to see each card.
+        </p>
+        <Pick name="tourSheet" label="The panel the tutorial holds open" options={TOUR_SHEET} />
+        <div className="lab-row">
+          <span className={TEXT.caption}>Screen</span>
+          {SCREENS.map(([w, h], i) => (
+            <button key={w} type="button" aria-pressed={screen === i} onClick={() => setScreen(i)} className={`${screen === i ? BUTTON_ACCENT : BUTTON_SECONDARY} lab-opt`}>
+              {w} x {h}
+            </button>
+          ))}
+          <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => press('Back')}>Back</button>
+          <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => press('Next')}>Next</button>
+          <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={theme}>Theme</button>
+          <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setLab(START)}>Reset</button>
+          <button
+            type="button"
+            className={`${BUTTON_SECONDARY} lab-opt`}
+            onClick={() => {
+              void navigator.clipboard?.writeText(json).then(() => setCopied(true), () => setCopied(false))
+              setTimeout(() => setCopied(false), 1500)
+            }}
+          >
+            {copied ? 'Copied' : 'Export JSON'}
+          </button>
+          <code className={TEXT.caption}>{json}</code>
+        </div>
+      </div>
+      <div className="lab-stage-room">
+        <iframe id="lab-frame" title="The tutorial on a phone" src="/tutorial?lab=inner" width={width} height={height} />
+      </div>
+    </div>
+  )
+}
+
 export function mountLab() {
+  // Inside the stage's frame the knobs are the stage's: no panel of its own.
+  if (INNER) return
   const host = document.createElement('div')
-  host.id = 'lab-root'
+  host.id = STAGE ? 'lab-stage-root' : 'lab-root'
   // The app closes a menu on a press outside it, heard on the document: a
   // press on the lab is no such press.
   for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown']) {
     host.addEventListener(type, (e) => e.stopPropagation())
   }
   document.body.append(host)
-  ReactDOM.createRoot(host).render(<LabPanel />)
+  ReactDOM.createRoot(host).render(STAGE ? <TourStage /> : <LabPanel />)
   if (AUTO_RUN) {
     // Press Analyze once it can run, so the link opens on its report.
     let tries = 0
