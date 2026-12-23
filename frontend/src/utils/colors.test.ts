@@ -896,8 +896,9 @@ describe('the score ramp', () => {
   })
 
   it('wears each hue\'s own light ink', () => {
+    // The floor is a red since record 0484, so it wears the red's ink.
     expect(SCORE_SCALE.ink).toEqual([
-      METRIC_SCALE.aqi.ink[5],
+      METRIC_SCALE.aqi.ink[3],
       METRIC_SCALE.aqi.ink[3],
       METRIC_SCALE.aqi.ink[2],
       METRIC_SCALE.aqi.ink[1],
