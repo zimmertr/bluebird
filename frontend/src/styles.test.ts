@@ -2501,24 +2501,25 @@ describe('the refreshed look', () => {
     expect(STYLES.TABLE.groupEdge.end.split(' ')).toEqual(expect.arrayContaining(['relative', 'after:right-0', 'after:w-px', 'after:bg-edge']))
   })
 
-  // The sort's mark takes no width in a header (#1130, record 0488): it hangs
-  // off the label, out of the flow, and its ink fits the padding the cell
-  // already has, so no column is wider for it and none moves with the sort.
-  it('hangs the sort mark off its label, inside the padding a header already has', () => {
-    expect(STYLES.TABLE.sortLabel.split(' ')).toEqual(['relative', 'inline-flex'])
-    expect(STYLES.TABLE.sortMark.base.split(' ')).toEqual(expect.arrayContaining(['absolute', 'pointer-events-none']))
-    expect(STYLES.TABLE.sortMark.before.split(' ')).toEqual(['right-full', '-mr-px'])
-    expect(STYLES.TABLE.sortMark.after.split(' ')).toEqual(['left-full', '-ml-px'])
-    // The chevron's stroke runs from 6 to 18 of its 24 unit box, the middle
-    // half, and the mark is drawn 1px into the label's side.
-    const box = stepPx(ICON.micro, 'w')
-    const ink = box / 2
-    const gap = (box - ink) / 2 - 1
-    expect(gap).toBe(1.5)
-    expect(gap + ink).toBe(6.5)
-    // The cell's padding, which the mark must fit: 8px a side.
-    for (const head of [STYLES.TABLE.head, STYLES.TABLE.headNumber]) expect(head.split(' ')).toContain('px-2')
-    expect(gap + ink).toBeLessThan(8)
+  // The sort's arrow has a slot of its own in every sortable header (record
+  // 0488): in the flow beside the label, so the arrow stands inside its own
+  // cell and never over the next column or the rule down a metric's edge, and
+  // hidden without giving up its room, so a header is one width whether the
+  // sort is on it or not and no column moves with the sort.
+  it("keeps the sort arrow's slot in the flow, beside the label, on every header", () => {
+    const { sortLabel, sortSlot } = STYLES.TABLE
+    expect(sortLabel.text.split(' ')).toEqual(['inline-flex'])
+    // A number column's arrow stands before its label on screen (record 0222).
+    expect(sortLabel.number.split(' ')).toEqual(['inline-flex', 'flex-row-reverse'])
+    // 4px off the label, on the label's side in either order.
+    expect(sortSlot.before).toBe('mr-1')
+    expect(sortSlot.after).toBe('ml-1')
+    // Out of sight, with its room kept: never `hidden`, which gives it up.
+    expect(sortSlot.hidden).toBe('invisible')
+    // In the flow: nothing lifts the slot out of it or lets it overlap.
+    for (const role of [sortLabel.text, sortLabel.number, ...Object.values(sortSlot)]) {
+      for (const word of role.split(' ')) expect(word).not.toMatch(/^(absolute|fixed|relative|-m[lrx]-|hidden$)/)
+    }
   })
 
   // One line at both widths, and the link out a desk's alone (record 0443).

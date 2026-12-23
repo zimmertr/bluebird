@@ -257,7 +257,7 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `TABLE.row` | One data row: the rule above it and what it does under a pointer. Both the pending destinations and the ranked results wear it. `data-hot` tints it with the accent at 20% while the pointer is on its marker (record [0434](architectural-decision-records/0434-a-row-and-its-marker-light-each-other.md)) |
 | `TABLE.head` | Results table header cell |
 | `TABLE.number` / `TABLE.headNumber` | A number column's cell and header, right-aligned so the digits and the label end on one edge: elevation, the wildfire distance and every metric. Type is a word and stays in the sans (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
-| `TABLE.sortLabel` / `TABLE.sortMark` | The sorted header's label and the mark hung off it: a 10px chevron out of the flow, before a number column's label and after every other, its ink 1.5px off the label and 1.5px inside the cell's 8px of padding, so no header is wider for it (record [0488](architectural-decision-records/0488-a-mixed-run-names-its-hourly-unit-once-and-the-sort-mark-takes-no-width.md)) |
+| `TABLE.sortLabel` / `TABLE.sortSlot` | A sortable header's label and the slot beside it for the sort's arrow: in the flow, 4px off the label, before a number column's label and after every other, and hidden with its room kept on a header that is not sorted, so the arrow stands inside its own cell and no column moves with the sort (record [0488](architectural-decision-records/0488-a-mixed-run-names-its-hourly-unit-once-and-the-sort-arrow-keeps-its-slot.md)) |
 | `TABLE.rankStack` | Rank cell: number and remove × in one grid cell, so the column never changes width on hover |
 | `TABLE.rankFace` | One face of that stack, pinned to the shared cell |
 | `TABLE.source` | The Source cell: the first source, cut at 240px with an ellipsis, and the count of the rest, which never shrinks. A column the reader sized shows one plain line instead |
@@ -1040,10 +1040,12 @@ Every header sets its unit beside its name in the micro step
 (`TABLE.headUnit`, record
 [0396](architectural-decision-records/0396-every-header-keeps-its-unit-inline.md)).
 A run whose columns differ in unit names its hourly unit once, in its heading
-(`Precipitation (in/hr)` over `Avg`, `Min`, `Max` and `Total (in)`), and the
-sort's mark hangs off the sorted header's label without taking width
-(`TABLE.sortMark`), so a header is as wide as its label (record
-[0488](architectural-decision-records/0488-a-mixed-run-names-its-hourly-unit-once-and-the-sort-mark-takes-no-width.md)).
+(`Precipitation (in/hr)` over `Avg`, `Min`, `Max` and `Total (in)`). Every
+sortable header holds a slot for the sort's arrow beside its label
+(`TABLE.sortSlot`), shown on the sorted header and hidden on the rest, so the
+arrow stands inside its own cell and a header is one width whatever the sort
+(record
+[0488](architectural-decision-records/0488-a-mixed-run-names-its-hourly-unit-once-and-the-sort-arrow-keeps-its-slot.md)).
 On a phone Name opens no wider than 30% of the
 sheet (`TABLE.nameCap`), a longer name ends in an ellipsis (`TABLE.nameText`),
 its link out is left to the card (`TABLE.nameLink`), and a cell has 6px over

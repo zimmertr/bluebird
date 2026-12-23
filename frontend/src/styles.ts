@@ -4956,23 +4956,28 @@ export const TABLE = {
    */
   headUnit: `${TEXT.micro} font-normal`,
   /**
-   * The sort's mark on the one header that sorts (#1130, record 0488). It
-   * hangs off the label, out of the flow, so a header is as wide as its label
-   * and no wider: the slot every header used to hold for it was 14.6px of 33
-   * columns. `before` stands it ahead of a number column's label, which ends
-   * on its digits' edge, and `after` behind every other. The chevron's box is
-   * `ICON.micro`, 10px, and its stroke is the middle 5px of that. Drawn 1px
-   * into the label's side, the ink stands 1.5px off the label and ends 6.5px
-   * from it, inside the cell's 8px of padding with 1.5px to spare, so it
-   * touches neither the label nor the next column, nor the rule down a
-   * metric's edge (measured in Chrome on 2026-12-23 on `Avg` under AQI, the
-   * narrowest header there is).
+   * The sort's arrow and the slot every sortable header holds for it (record
+   * 0488). The slot is in the flow, beside the label and 4px off it, on a
+   * header that sorts and on one that does not, where `hidden` keeps its room
+   * and takes it off the screen. So a header is one width whether the sort
+   * lands on it or leaves it, no column moves with the sort (the maintainer,
+   * 2026-10-13), and the arrow stands inside its own cell's padding, clear of
+   * the next column and of the rule down a metric's edge. A mark hung off the
+   * label with no room of its own was tried in #1130 and stood in the cell's
+   * 8px of padding, 1.5px off that rule on `Avg` under AQI; the maintainer
+   * chose the slot again on 2026-12-23, at the width it costs. `number` turns
+   * the pair round, so a number column's arrow stands before its label and the
+   * label ends on the edge its digits end on (record 0222); the arrow is still
+   * after the label in the header's name.
    */
-  sortLabel: 'relative inline-flex',
-  sortMark: {
-    base: 'pointer-events-none absolute top-1/2 -translate-y-1/2',
-    before: 'right-full -mr-px',
-    after: 'left-full -ml-px',
+  sortLabel: {
+    text: 'inline-flex',
+    number: 'inline-flex flex-row-reverse',
+  },
+  sortSlot: {
+    before: 'mr-1',
+    after: 'ml-1',
+    hidden: 'invisible',
   },
   /**
    * A metric's heading over its columns (PR 1048, task 8): `Cloud deck (ft)`

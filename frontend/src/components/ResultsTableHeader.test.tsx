@@ -47,12 +47,12 @@ function renderHeader(p: Props) {
 }
 
 const header = (label: RegExp) => screen.getByRole('columnheader', { name: label })
-// The # header, whose name is its text in every sort.
+// The # header's name is its text, plus the arrow while it is the sorted one.
 const rankHeader = () => header(/^#/)
-// A header's sort mark: drawn on the sorted header alone (#1130).
-const sortMark = (th: Element) => th.querySelector('[data-sort-mark]')
-// A header's resize handle: the cell's own hidden child, where the sort mark
-// is hidden too but hangs inside the label.
+// A header's arrow slot: the one span that holds a sort glyph.
+const arrowSlots = (th: Element) => [...th.querySelectorAll('span')].filter((s) => /^[↑↓]$/.test(s.textContent ?? ''))
+// A header's resize handle: the cell's own hidden child, where an unsorted
+// header's arrow slot is hidden too but stands inside the label.
 const gripOf = (th: Element) => th.querySelector(':scope > [aria-hidden="true"]')!
 // Every sortable header, and the key each sorts by, in the order they are drawn.
 const SORTABLE = [/^#/, /^Name/, /^Elevation/, /^Precip/]
@@ -60,20 +60,18 @@ const SORTABLE_KEYS = [RANK_KEY, 'name', 'elevation_ft', SORT_BY] as const
 
 describe('alignment', () => {
   // A number column's label ends on the edge its digits do (record 0222), so
-  // its sort mark stands before the label, and after it on every other header.
-  it('stands a number header at its end with the mark before its label', () => {
-    const { rerender } = renderHeader(props({ detailSortKey: 'elevation_ft' }))
+  // its arrow slot stands before the label on screen, and after it in the
+  // name as every header's does.
+  it('stands a number header at its end with the arrow drawn before its label', () => {
+    renderHeader(props({ detailSortKey: 'elevation_ft' }))
     const elevation = header(/^Elevation/)
     expect(elevation.className).toContain(TABLE.headNumber)
-    expect(sortMark(elevation)!.className).toContain(TABLE.sortMark.before)
-    expect(sortMark(elevation)!.className).not.toContain(TABLE.sortMark.after)
-    rerender(
-      <table>
-        <ResultsTableHeader {...props({ detailSortKey: 'name' })} />
-      </table>,
-    )
+    expect(elevation.textContent).toBe('Elevation (ft)↑')
+    expect(arrowSlots(elevation)[0].parentElement!.className).toBe(TABLE.sortLabel.number)
+    expect(arrowSlots(elevation)[0].className).toContain(TABLE.sortSlot.before)
     expect(header(/^Name/).className).toContain(TABLE.head)
-    expect(sortMark(header(/^Name/))!.className).toContain(TABLE.sortMark.after)
+    expect(arrowSlots(header(/^Name/))[0].parentElement!.className).toBe(TABLE.sortLabel.text)
+    expect(arrowSlots(header(/^Name/))[0].className).toContain(TABLE.sortSlot.after)
   })
 })
 
@@ -104,64 +102,45 @@ describe('sorting', () => {
 // sortable header holds its arrow's slot whether it is sorted or not, hidden
 // and out of the name where it is not. jsdom lays nothing out, so this pins
 // the slot rather than a width; the widths were measured in Chromium on #704.
-// The rule the old arrow slot held, kept without the slot (#1130, record
-// 0488): a column must not move when the sort does (the maintainer,
-// 2026-10-13), and none is wider for a mark it does not show.
-describe('the sort mark', () => {
-  const rendered = (key: (typeof SORTABLE_KEYS)[number], dir: 'asc' | 'desc' = 'asc') => (
-    <table>
-      <ResultsTableHeader {...props({ detailSortKey: key, detailSortDir: dir })} />
-    </table>
-  )
-
-  it('is drawn on the sorted header alone, in every sort', () => {
+// The arrow stands in that slot, inside its own cell (record 0488; the
+// maintainer, 2026-12-23).
+describe('the arrow slot', () => {
+  it('is on every sortable header in every sort, shown only on the sorted one', () => {
     const { rerender } = renderHeader(props())
     SORTABLE_KEYS.forEach((key, k) => {
-      rerender(rendered(key))
+      rerender(
+        <table>
+          <ResultsTableHeader {...props({ detailSortKey: key })} />
+        </table>,
+      )
       SORTABLE.forEach((label, i) => {
-        expect(sortMark(header(label)) !== null, `${label} under ${key}`).toBe(i === k)
+        const slots = arrowSlots(header(label))
+        const shown = i === k
+        expect(slots, `${label} under ${key}`).toHaveLength(1)
+        expect(slots[0].className.includes(TABLE.sortSlot.hidden), `${label} under ${key}`).toBe(!shown)
+        expect(slots[0].getAttribute('aria-hidden'), `${label} under ${key}`).toBe(shown ? null : 'true')
       })
-    })
-  })
-
-  // What a header holds in the flow is its label and nothing else, sorted or
-  // not: the mark hangs off the label out of the flow, so the sort landing on
-  // a header or leaving it changes no width.
-  it('takes no room in any header, so no header changes with the sort', () => {
-    const { rerender } = renderHeader(props())
-    const texts = () => SORTABLE.map((label) => header(label).textContent)
-    const unsorted = texts()
-    SORTABLE_KEYS.forEach((key) => {
-      rerender(rendered(key))
-      expect(texts(), `under ${key}`).toEqual(unsorted)
-      const mark = SORTABLE.map((label) => sortMark(header(label))).find((m) => m !== null)!
-      for (const part of TABLE.sortMark.base.split(' ')) expect(mark.className.split(' ')).toContain(part)
-      expect(mark.parentElement!.className).toBe(TABLE.sortLabel)
     })
   })
 
   it('points up for ascending and down for descending', () => {
     const { rerender } = renderHeader(props({ detailSortKey: 'name', detailSortDir: 'asc' }))
-    const points = () => sortMark(header(/^Name/))!.querySelector('polyline')!.getAttribute('points')
-    const up = points()
-    rerender(rendered('name', 'desc'))
-    expect(points()).not.toBe(up)
-    rerender(rendered('name', 'asc'))
-    expect(points()).toBe(up)
+    expect(arrowSlots(header(/^Name/))[0].textContent).toBe('↑')
+    rerender(
+      <table>
+        <ResultsTableHeader {...props({ detailSortKey: 'name', detailSortDir: 'desc' })} />
+      </table>,
+    )
+    expect(arrowSlots(header(/^Name/))[0].textContent).toBe('↓')
   })
 
-  // `aria-sort` says the direction, so the mark stays out of every name.
-  it('is hidden from a screen reader, and every header keeps its name', () => {
-    SORTABLE_KEYS.forEach((key) => {
-      const { unmount } = render(rendered(key))
-      expect(screen.getByRole('columnheader', { name: '#' })).toBe(rankHeader())
-      expect(screen.getByRole('columnheader', { name: /^Elevation \(ft\)$/ })).toBe(header(/^Elevation/))
-      const mark = SORTABLE.map((label) => sortMark(header(label))).find((m) => m !== null)!
-      expect(mark.getAttribute('aria-hidden')).toBe('true')
-      unmount()
-    })
+  it('keeps the hidden glyph out of every header name', () => {
+    renderHeader(props({ detailSortKey: 'name' }))
+    expect(screen.getByRole('columnheader', { name: '#' })).toBe(rankHeader())
+    expect(screen.getByRole('columnheader', { name: /^Elevation \(ft\)$/ })).toBe(header(/^Elevation/))
   })
 })
+
 
 // The # header is a sort of its own (#698), wired like every column header but
 // outside the drag and the resize.
@@ -193,21 +172,21 @@ describe('sorting by the # header', () => {
     expect(onDetailSort).toHaveBeenCalledTimes(2)
   })
 
-  it('shows the mark and aria-sort only while it is the sorted header', () => {
+  it('shows the arrow and aria-sort only while it is the sorted header', () => {
     const { rerender } = renderHeader(props({ detailSortKey: SORT_BY }))
     expect(screen.getByRole('columnheader', { name: '#' })).toBe(rankHeader())
-    expect(sortMark(rankHeader())).toBeNull()
+    expect(arrowSlots(rankHeader())[0].className).toContain(TABLE.sortSlot.hidden)
     expect(rankHeader().getAttribute('aria-sort')).toBe('none')
-    expect(sortMark(header(/^Precip/))).not.toBeNull()
+    expect(arrowSlots(header(/^Precip/))[0].className).not.toContain(TABLE.sortSlot.hidden)
     rerender(
       <table>
         <ResultsTableHeader {...props({ detailSortKey: RANK_KEY, detailSortDir: 'desc' })} />
       </table>,
     )
-    expect(rankHeader().textContent).toBe('#')
-    expect(sortMark(rankHeader())).not.toBeNull()
+    expect(rankHeader().textContent).toBe('#↓')
+    expect(arrowSlots(rankHeader())[0].className).not.toContain(TABLE.sortSlot.hidden)
     expect(rankHeader().getAttribute('aria-sort')).toBe('descending')
-    expect(sortMark(header(/^Precip/))).toBeNull()
+    expect(arrowSlots(header(/^Precip/))[0].className).toContain(TABLE.sortSlot.hidden)
   })
 
   it('is neither a drag source nor a column to resize', () => {
@@ -476,7 +455,8 @@ describe('a metric heading', () => {
     const PRECIP = displayedColumns(false, 'wind_avg_mph').filter((c) => c.key.toString().startsWith('precip_'))
     renderHeader(props({ columns: PRECIP }))
     expect(screen.getByRole('columnheader', { name: 'Precipitation (in/hr)' }).getAttribute('colspan')).toBe('4')
-    const under = (name: string) => screen.getByRole('columnheader', { name }).textContent
+    // What the header draws under the metric's heading, without its arrow slot.
+    const under = (name: string) => screen.getByRole('columnheader', { name }).textContent!.replace(/[↑↓]$/, '')
     expect(under('Precipitation avg (in/hr)')).toBe('Avg')
     expect(under('Precipitation min (in/hr)')).toBe('Min')
     expect(under('Precipitation max (in/hr)')).toBe('Max')
