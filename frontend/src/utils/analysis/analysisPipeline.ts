@@ -181,11 +181,16 @@ async function discoverArea(
   }
   const discovered = await discoveryAnswer(await discoverDestinations(discoveryRequest, signal))
   // What this area's own search found, for the Source column (#1129). The
-  // reader's list rode along in the same answer and is no find of the area's.
+  // reader's list rode along in the same answer and is no find of the area's,
+  // except where the area found the same coordinate: the pod keeps the
+  // reader's row and names the found one under `also_found`.
   const listed = new Set(customList.map((c) => geoKey(c.latitude, c.longitude)))
   recordAreaFinds(
     areaFindsKey(polygon, discoveryKeys(undefined, request.destination_types, request.include_unnamed_peaks).typesKey),
-    discovered.destinations.filter((d) => !listed.has(geoKey(d.latitude, d.longitude))),
+    [
+      ...discovered.destinations.filter((d) => !listed.has(geoKey(d.latitude, d.longitude))),
+      ...(discovered.also_found ?? []),
+    ],
   )
   return {
     candidates: withIdentity(discovered.destinations, known),

@@ -382,6 +382,9 @@ export interface DestinationsResponse {
   truncated?: boolean
   // Whether the pod's elevation lookup finished (#673); absent reads as true.
   elevation_lookup_complete?: boolean
+  // Found rows left out of `destinations` because a row of the caller's own
+  // list stands at the same coordinate (#1129): the area found them too.
+  also_found?: DiscoveredDestination[]
 }
 
 // One satellite fire detection from GET /api/fire-activity (#799): a hot pixel

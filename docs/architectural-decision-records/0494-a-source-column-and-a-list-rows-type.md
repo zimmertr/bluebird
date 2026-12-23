@@ -21,7 +21,7 @@ The Type column said what a row is for a row an area found, and how it was added
 - **The downloaded file names every source**, joined by `; `, and its Type is `peak` for a list's row. The file's order does not follow the screen: Type stays right after Name, with Source beside it.
 - **A marker's card shows the corrected Type and gains no Source line.**
 - **A link's format is untouched.** A place opened from a share link reads `Search`, even one that was picked on the map.
-- **The API is untouched.** A list's row still travels as a custom destination with the four fields it had.
+- **The request is untouched.** A list's row still travels as a custom destination with the four fields it had. The answer of `POST /api/destinations` gains one field, `also_found`: the found rows a custom row replaced.
 
 ## Evidence
 
@@ -45,7 +45,7 @@ Read in Chrome on 2026-12-23, on a local build with every upstream stubbed:
 
 The manifest `lists.json` names the one kind its lists hold, `"kind": "peak"`, which the schema requires and the crawl script writes. The browser gives that kind to a list's row (`PRESET_LIST_KIND`, `mergeCustom`), and the request is unchanged.
 
-What each area's own answers held is kept for the session in `areaFinds.ts`, fed by a run's discovery and by the count ahead of Analyze. A run's own answer leaves out a found row whose coordinate a list or the coordinates box already named, and the count's answer, asked with no list, still holds it. So a list's peak inside an area reads `+1` for the area only where the count runs, which is where the pod answers areas from its places table (`discovery_source`). On a deployment that answers from Overpass no count is asked, and that row reads its list alone. Three things here are the build's, not decided on the issue, and the maintainer can turn any of them over: after lists and areas the order is `Search` or `Map`, then `Pasted`; a pending row shows its Type and its Source in the table, where its Type read a dash before; and a header sort on Source writes `tsort=source` in the link, a new value of a parameter the link already had.
+What each area's own answers held is kept for the session in `areaFinds.ts`, fed by a run's discovery and by the count ahead of Analyze. A run's own answer keeps the reader's row where an area found the same coordinate and drops the found one, so on its own it could not say the area found that place. The count's answer, asked with no list, could, but the count runs only where the pod answers areas from its places table (`discovery_source`), and on a deployment that answers from Overpass such a row read its list alone. The maintainer chose on 2026-12-23 to fix that in the API: `POST /api/destinations` now lists each found row a custom one replaced under `also_found`, an additive field, and the browser notes those rows as the area's finds. Three things here are the build's, not decided on the issue, and the maintainer can turn any of them over: after lists and areas the order is `Search` or `Map`, then `Pasted`; a pending row shows its Type and its Source in the table, where its Type read a dash before; and a header sort on Source writes `tsort=source` in the link, a new value of a parameter the link already had.
 
 The chart still tells two rows of one name apart by their Type (`collidingType` in `chartData.ts`). A list's Mount Rainier and an area's now both read `Peak` there, and what should stand beside the name in that case is an open question for the maintainer.
 

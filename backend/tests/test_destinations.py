@@ -479,9 +479,47 @@ def test_polygon_and_custom_merge_with_the_custom_row_winning(monkeypatch):
         json=_payload(custom_destinations=[_custom("Mine", 0.05, 0.05)]),
     )
     assert resp.status_code == 200
-    rows = resp.json()["destinations"]
+    body = resp.json()
+    rows = body["destinations"]
     assert [r["name"] for r in rows] == ["Beta", "Mine"]
     assert [r["type"] for r in rows] == ["peak", "custom"]
+    # The row the caller's own replaced is not lost: the answer says the
+    # polygon found that place too, as discovery named and typed it (#1129).
+    assert [(r["name"], r["type"], r["osm_id"]) for r in body["also_found"]] == [
+        ("Alpha", "peak", alpha["osm_id"])
+    ]
+
+
+def test_also_found_is_empty_when_no_custom_row_claims_a_found_one(monkeypatch):
+    alpha = {**_peak("Alpha", 1000.0), "latitude": 0.05, "longitude": 0.05}
+    _stub_osm(monkeypatch, [alpha])
+    _stub_enrich(monkeypatch, {"Mine": 7000.0})
+    resp = client.post(
+        "/api/destinations",
+        json=_payload(custom_destinations=[_custom("Mine", 0.07, 0.07)]),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["also_found"] == []
+    assert client.post("/api/destinations", json=_payload()).json()["also_found"] == []
+
+
+def test_also_found_lists_only_rows_whose_custom_row_is_in_the_answer(monkeypatch):
+    # The band drops the caller's row at 500 ft, so the found row it replaced
+    # is not reported either: `also_found` describes rows of `destinations`.
+    alpha = {**_peak("Alpha", 9000.0), "latitude": 0.05, "longitude": 0.05}
+    _stub_osm(monkeypatch, [alpha])
+    _stub_enrich(monkeypatch, {})
+    resp = client.post(
+        "/api/destinations",
+        json=_payload(
+            custom_destinations=[_custom("Mine", 0.05, 0.05, elevation_ft=500.0)],
+            min_elevation_ft=8000,
+        ),
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["destinations"] == []
+    assert body["also_found"] == []
 
 
 def test_resolved_elevation_lets_the_band_filter_custom_rows(monkeypatch):

@@ -155,6 +155,19 @@ class DestinationsResponse(BaseModel):
             "candidates only."
         ),
     )
+    also_found: list[DiscoveredDestination] = Field(
+        default_factory=list,
+        description=(
+            "Discovered rows left out of `destinations` because one of the "
+            "caller's `custom_destinations` stands at the same coordinate. "
+            "The custom row is the one in `destinations`; each row here says "
+            "the polygon found that place too, with the name, type and OSM id "
+            "discovery gave it. Only rows whose custom row is in "
+            "`destinations` are listed, so the elevation band and "
+            "`top_by_elevation` apply to it as they do there. Empty when "
+            "nothing collided."
+        ),
+    )
     elevation_lookup_complete: bool = Field(
         default=True,
         description=(

@@ -895,6 +895,12 @@ discovered one of the same name at different coordinates are two rows, one
 coordinates to five decimals are one destination: the first is kept and the
 later ones are dropped.
 
+`POST /api/destinations` does not lose the row a custom one replaced. Its
+answer lists it under `also_found`, with the name, type and OSM id discovery
+gave it, so you can tell the polygon found that place too. A row is listed
+only while its custom row is in `destinations`, and the list is empty when
+nothing collided. The analyze routes carry no such list.
+
 Supplying `elevation_ft` is optional. Leave it out and the service resolves it
 against OpenStreetMap for you (see [Resolving your own
 coordinates](#resolving-your-own-coordinates)), which is what lets a row take

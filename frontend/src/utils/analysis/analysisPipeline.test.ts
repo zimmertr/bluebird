@@ -292,6 +292,21 @@ describe('discoverCandidates', () => {
     expect(areaFinds(areaFindsKey(RING, 'lake'))).toBeUndefined()
   })
 
+  // The pod keeps the reader's row where an area found the same coordinate,
+  // and names the found one under `also_found`: the area found it too.
+  it("notes a list's row the area also found, from the answer's also_found", async () => {
+    forgetAreaFinds()
+    const mine = { name: 'Mine', latitude: CANDIDATE.latitude, longitude: CANDIDATE.longitude }
+    const far = { name: 'Far', latitude: 47, longitude: -121 }
+    stubDestinations({
+      destinations: [discovered({ ...mine, type: 'custom', osm_id: null }), discovered({ ...far, type: 'custom', osm_id: null })],
+      total: 2,
+      also_found: [CANDIDATE],
+    })
+    await discoverCandidates({ ...REQUEST, custom_destinations: [mine, far] }, [RING], signal)
+    expect([...areaFinds(areaFindsKey(RING, 'peak'))!]).toEqual([geoKey(mine.latitude, mine.longitude)])
+  })
+
   // Record 0355: one call an area, in order, the list riding the first alone,
   // and a destination two overlapping areas both found is one row.
   it('asks once an area, sends the list with the first, and keeps a shared destination once', async () => {

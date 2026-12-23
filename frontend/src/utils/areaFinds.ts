@@ -36,9 +36,10 @@ export function areaFindsKey(area: { coordinates: number[][][] }, typesKey: stri
 
 /**
  * Note the rows one area's answer held. Added to what is already kept for
- * the same question rather than replacing it: a run's answer leaves out a
- * found row whose coordinate the reader's own list claimed (`_merge_custom`
- * on the pod), which the count's answer, asked with no list, still holds.
+ * the same question rather than replacing it: the run and the count ahead
+ * of Analyze each answer about the same area. A found row whose coordinate
+ * the reader's own list claimed is in both: the count is asked with no
+ * list, and a run's answer names it under `also_found`.
  */
 export function recordAreaFinds(key: string, rows: readonly { latitude: number; longitude: number }[]): void {
   const held = finds.get(key)
