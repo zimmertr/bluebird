@@ -13,7 +13,8 @@ import AppDrawer from './components/AppDrawer'
 import SkipLink from './components/SkipLink'
 import MapStage from './components/MapStage'
 import type { SearchBoxHandle } from './components/SearchBox'
-import ResultsSheet from './components/ResultsSheet'
+import ReportAnnouncement from './components/ReportAnnouncement'
+import { ResultsSheet, useResultsSheetChunk } from './components/resultsSheetChunk'
 import WelcomeModal from './components/WelcomeModal'
 import { rankedOver } from './metrics'
 
@@ -746,8 +747,12 @@ export default function App() {
   const bannerPx = preview.enabled ? 32 : 0
   // The results sheet's view: its layout, the comparison chart, the table's
   // shape and file, and the table's callbacks (useResultsView).
+  // The results are a chunk of their own (#1117, record 0487), asked for once
+  // there is something to list and shown once it is in hand.
+  const resultsWanted = showResults || demo !== null
+  const resultsLoaded = useResultsSheetChunk(resultsWanted)
   const resultsView = useResultsView({
-    showResults: showResults || demo !== null,
+    showResults: resultsWanted && resultsLoaded,
     collapsedOverride: tour.sheetCollapsed,
     restView: tour.sheetView,
     fullOverride: tour.sheetFull,
@@ -970,30 +975,42 @@ export default function App() {
           searchBoxRef={searchBoxRef}
         />
 
-        <ResultsSheet
-          resultsView={resultsView}
-          showResults={showResults || demo !== null}
-          chartTooltipIndex={tour.chartTooltipIndex}
-          chartTour={tour.chartTour}
-          isDesktop={isDesktop}
-          report={report}
-          removals={removals}
+        <ReportAnnouncement
           analysisSeq={analysisSeq}
           sortBy={view.sortBy}
           sortDesc={view.sortDesc}
           byScore={shownByScore}
           over={rankedOver(view.kind, pointSample)}
-          pointSample={pointSample}
-          forecastTimes={forecastTimes}
-          playbackIndex={playbackIndex}
-          timelineAxes={timelineAxes}
-          movePlayheadTo={movePlayheadTo}
-          fire={fire}
-          closure={closure}
-          avalanche={avalanche}
-          pendingHeights={waitingHeights}
-          modelId={analyzed?.forecastModel ?? forecastModel}
+          rowCount={report.rowCount}
+          pendingCount={report.pending.length}
         />
+        {resultsLoaded && (
+          <Suspense fallback={null}>
+            <ResultsSheet
+              resultsView={resultsView}
+              showResults={showResults || demo !== null}
+              chartTooltipIndex={tour.chartTooltipIndex}
+              chartTour={tour.chartTour}
+              isDesktop={isDesktop}
+              report={report}
+              removals={removals}
+              sortBy={view.sortBy}
+              sortDesc={view.sortDesc}
+              byScore={shownByScore}
+              over={rankedOver(view.kind, pointSample)}
+              pointSample={pointSample}
+              forecastTimes={forecastTimes}
+              playbackIndex={playbackIndex}
+              timelineAxes={timelineAxes}
+              movePlayheadTo={movePlayheadTo}
+              fire={fire}
+              closure={closure}
+              avalanche={avalanche}
+              pendingHeights={waitingHeights}
+              modelId={analyzed?.forecastModel ?? forecastModel}
+            />
+          </Suspense>
+        )}
       </main>
       </div>
     </div>

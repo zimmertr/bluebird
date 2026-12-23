@@ -9,9 +9,9 @@ import ModelsPicker from './ModelsPicker'
 import RemovedPicker from './RemovedPicker'
 import ResultsBar from './ResultsBar'
 import ResultsPanels, { type ResultsPanelsProps } from './ResultsPanels'
-import { type RankedOver, resultsHeading } from '../metrics'
+import type { RankedOver } from '../metrics'
 import { takeOrphanedFocus } from '../hooks/useFocusHandoff'
-import { LAYER, MOTION, SAFE_AREA, SR_ONLY, SURFACE_SHEET, TYPE_DESK } from '../styles'
+import { LAYER, MOTION, SAFE_AREA, SURFACE_SHEET, TYPE_DESK } from '../styles'
 
 interface ResultsSheetProps
   extends Omit<
@@ -51,8 +51,6 @@ interface ResultsSheetProps
   >
   /** The removed rows and the ways back (`useRemovals`). */
   removals: Pick<Removals, 'removed' | 'removeResult' | 'restoreRemoved' | 'restoreAllRemoved'>
-  /** Bumped once per committed report, which is when the bar's title is announced. */
-  analysisSeq: number
 }
 
 /** What the sheet reads of `useResultsView`. */
@@ -130,7 +128,6 @@ export default function ResultsSheet({
   byScore,
   report,
   removals,
-  analysisSeq,
   sortBy,
   over,
   pointSample,
@@ -197,23 +194,8 @@ export default function ResultsSheet({
     takeOrphanedFocus(columnsButtonRef.current)
   }, [removed.size, sheetRef])
 
-  // What a committed report says to a screen reader: the bar's own title, as
-  // it reads in the commit that brought the report (#576). Held per report
-  // rather than following the title, because a live sort or bound retitles the
-  // bar on every keystroke and announcing each one would drown the reader.
-  // Set while rendering, the way React derives state from a prop that moved,
-  // so the words land in the same commit as the rows.
-  const heading = resultsHeading(sortBy, sortDesc, over, rowCount, pending.length, byScore)
-  const [announced, setAnnounced] = useState({ seq: analysisSeq, text: '' })
-  if (announced.seq !== analysisSeq) setAnnounced({ seq: analysisSeq, text: heading })
-
   return (
     <>
-      {/* Mounted for good, empty until the first report: a region that
-          arrives holding its text is not announced. */}
-      <div role="status" className={SR_ONLY}>
-        {announced.text}
-      </div>
       {showTable && (
         <div
           ref={sheetRef}
