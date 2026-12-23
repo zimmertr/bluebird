@@ -1,5 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
+import { Component, type ReactNode } from 'react'
+
+class Boundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    this.props.onError()
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
 
 // The sheet itself is not under test: what is, is when its module is asked
 // for and what the hook answers meanwhile.
@@ -56,23 +70,15 @@ describe('useResultsSheetChunk', () => {
   })
 
   // A failed fetch reaches the root boundary, the way a rejected lazy does.
-  it('throws a failed fetch in render', async () => {
+  it('throws a failed fetch in render, for the boundary above it', async () => {
     fail = new Error('chunk gone')
     const { useResultsSheetChunk } = await fresh()
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    let thrown: unknown = null
-    const { rerender } = renderHook(() => {
-      try {
-        return useResultsSheetChunk(true)
-      } catch (caught) {
-        thrown = caught
-        return false
-      }
+    const caught = vi.fn()
+    renderHook(() => useResultsSheetChunk(true), {
+      wrapper: ({ children }: { children: ReactNode }) => <Boundary onError={caught}>{children}</Boundary>,
     })
-    await waitFor(() => {
-      rerender()
-      expect(thrown).not.toBeNull()
-    })
+    await waitFor(() => expect(caught).toHaveBeenCalledTimes(1))
     error.mockRestore()
   })
 })
