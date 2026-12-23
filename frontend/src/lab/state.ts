@@ -35,6 +35,12 @@ export const AUTO_RUN = (asked === 'sort' || asked === 'chart') && params.get('r
 /** The chart question opens on the chart alone, where the legend's chips print the names. */
 export const AUTO_CHART = asked === 'chart'
 export const FIRST_GROUP: Group = asked === 'chart' || asked === 'tour' ? asked : 'sort'
+// Each question opens on the view that shows it, whatever this browser last
+// chose: the table for the sort's mark, the chart alone for the names.
+try {
+  if (asked === 'sort') localStorage.removeItem('bluebird_forecast_view')
+  if (asked === 'chart') localStorage.setItem('bluebird_forecast_view', JSON.stringify({ modeChosen: 'chart' }))
+} catch { /* private mode */ }
 let current: Knobs = stored()
 try {
   const given = params.get('knobs')
