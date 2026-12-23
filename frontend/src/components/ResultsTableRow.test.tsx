@@ -13,7 +13,7 @@ import {
 } from '../utils/closureProximity'
 import { FREEZE_UNAVAILABLE_NOTE } from '../utils/freezingLevel'
 import { pendingChartRow } from '../utils/results/resultsCells'
-import { CHOICE_INPUT, SWATCH_LEVELS, TABLE } from '../styles'
+import { CHOICE_INPUT, SR_ONLY, SWATCH_LEVELS, TABLE } from '../styles'
 import { formatPrecipTotal } from '../metrics'
 import { avalancheZone, closureWarning, fakeResponse, fireWarning, pendingDestination, resultRow } from '../testSupport/fixtures'
 import outlines from '../utils/usStateOutlines.json'
@@ -514,5 +514,62 @@ describe('the chart box', () => {
     inTable(<ResultsTableRow {...props({ chartBox: BOX, charted: false })} />)
     expect(check().className).toBe(CHOICE_INPUT)
     expect(check().style.accentColor).toBe('')
+  })
+})
+
+// Unhealthy air wears the flag columns' triangle before the worst hour's
+// number (#1134, record 0489), and nothing else in the row changes.
+describe('the air warning', () => {
+  const AQI = displayedColumns(false, SORT_BY).filter((c) => c.key.toString().startsWith('aqi_'))
+  // Every aggregate differs, so a cell is found by its own number.
+  const air = (aqi_max: number | null, over: Partial<Props> = {}) =>
+    inTable(
+      <ResultsTableRow
+        {...props({ columns: AQI, row: resultRow({ name: 'Mount Adams', aqi_avg: 120, aqi_min: 80, aqi_max }), ...over })}
+      />,
+    ).container
+  const cell = (container: HTMLElement, number: string) =>
+    [...container.querySelectorAll('td')].find((td) => td.textContent!.startsWith(number))!
+
+  it('draws the triangle before Max over 150, with the category said after it', () => {
+    const container = air(151)
+    const max = cell(container, '151')
+    expect(max.querySelector('svg')).not.toBeNull()
+    expect(max.textContent).toBe('151 Unhealthy')
+    const said = max.querySelector(`.${SR_ONLY}`)!
+    expect(said.textContent).toBe(' Unhealthy')
+    // The link's name stays the value: the hidden word follows the link.
+    expect(max.querySelector('a')!.textContent).toBe('151')
+    expect(max.querySelector('a')!.contains(said)).toBe(false)
+    // No other AQI column takes it.
+    for (const number of ['120', '80']) {
+      expect(cell(container, number).querySelector('svg'), number).toBeNull()
+      expect(cell(container, number).textContent, number).toBe(number)
+    }
+  })
+
+  it('draws none at 150, and none where there is no AQI', () => {
+    for (const aqi of [150, null]) {
+      const container = air(aqi)
+      expect(container.querySelector('td svg'), String(aqi)).toBeNull()
+      expect(container.textContent, String(aqi)).not.toContain('Unhealthy')
+    }
+  })
+
+  it('draws none once Max is hidden', () => {
+    const container = air(190, { columns: AQI.filter((c) => c.key !== 'aqi_max') })
+    expect(container.querySelector('td svg')).toBeNull()
+    expect(container.textContent).not.toContain('Unhealthy')
+  })
+
+  // One hour has one AQI column, the average's key under the metric's name.
+  it("draws it on the one AQI column of a single hour's report", () => {
+    const point = displayedColumns(true, SORT_BY).filter((c) => c.key.toString().startsWith('aqi_'))
+    expect(point.map((c) => c.key)).toEqual(['aqi_avg'])
+    const row = resultRow({ name: 'Mount Adams', aqi_avg: 301, aqi_min: 301, aqi_max: 301 })
+    const container = air(301, { columns: point, pointSample: true, row })
+    const one = cell(container, '301')
+    expect(one.querySelector('svg')).not.toBeNull()
+    expect(one.textContent).toBe('301 Hazardous')
   })
 })

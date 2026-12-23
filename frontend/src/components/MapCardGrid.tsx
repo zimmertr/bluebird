@@ -1,6 +1,7 @@
 import type { CSSProperties, PointerEvent } from 'react'
 import { MapCardLink } from './MapCardText'
-import { CARD_TEXT } from '../styles'
+import { IconWarning } from './icons'
+import { CARD_TEXT, SR_ONLY, SWATCH_EDGE, SWATCH_LEVELS } from '../styles'
 import { AGGREGATE } from '../metrics'
 import {
   GRID_AGG_ATTR,
@@ -159,5 +160,18 @@ function GridNumber({ cell }: { cell: PopupGridCell }) {
       {cell.text}
     </span>
   )
-  return cell.href ? <MapCardLink href={cell.href}>{shown}</MapCardLink> : shown
+  const number = cell.href ? <MapCardLink href={cell.href}>{shown}</MapCardLink> : shown
+  if (!cell.warned) return number
+  // An unhealthy worst hour of air wears the table's triangle before its
+  // number, and says the EPA's category after it for a screen reader, since
+  // the triangle stands before a bare number (#1134, record 0489).
+  return (
+    <>
+      <span className={`${SWATCH_LEVELS.badge} mr-1`}>
+        <IconWarning edge={SWATCH_EDGE} />
+      </span>
+      {number}
+      <span className={SR_ONLY}> {cell.warned}</span>
+    </>
+  )
 }

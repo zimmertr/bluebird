@@ -51,6 +51,9 @@ const header = (label: RegExp) => screen.getByRole('columnheader', { name: label
 const rankHeader = () => header(/^#/)
 // A header's sort mark: drawn on the sorted header alone (#1130).
 const sortMark = (th: Element) => th.querySelector('[data-sort-mark]')
+// A header's resize handle: the cell's own hidden child, where the sort mark
+// is hidden too but hangs inside the label.
+const gripOf = (th: Element) => th.querySelector(':scope > [aria-hidden="true"]')!
 // Every sortable header, and the key each sorts by, in the order they are drawn.
 const SORTABLE = [/^#/, /^Name/, /^Elevation/, /^Precip/]
 const SORTABLE_KEYS = [RANK_KEY, 'name', 'elevation_ft', SORT_BY] as const
@@ -382,7 +385,7 @@ describe('the resize handle', () => {
     const onColumnMove = vi.fn()
     const onColumnWidthsChange = vi.fn()
     renderHeader(props({ onDetailSort, onColumnMove, onColumnWidthsChange, columnWidths: { name: 100 } }))
-    const grip = header(/^Name/).querySelector('[aria-hidden="true"]')!
+    const grip = gripOf(header(/^Name/))
     fireEvent.pointerDown(grip, { clientX: 100, clientY: 12, pointerType: 'mouse' })
     fireEvent.pointerMove(document, { clientX: 300, clientY: 12, pointerType: 'mouse' })
     fireEvent.pointerUp(document)
@@ -398,7 +401,7 @@ describe('the resize handle', () => {
     const tableRef = { current: null as HTMLTableElement | null }
     const { container } = renderHeader(props({ onDetailSort, onColumnWidthsChange, columnWidths: {}, tableRef }))
     tableRef.current = container.querySelector('table')
-    const grip = header(/^Name/).querySelector('[aria-hidden="true"]')!
+    const grip = gripOf(header(/^Name/))
     fireEvent.doubleClick(grip)
     expect(onColumnWidthsChange).toHaveBeenCalledWith({ name: expect.any(Number) })
     expect(onDetailSort).not.toHaveBeenCalled()

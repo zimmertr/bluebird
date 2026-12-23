@@ -154,6 +154,57 @@ describe('ResultsSummary', () => {
         expect(label(/^Closure$/).getAttribute('aria-expanded')).toBe('false')
       })
 
+      // Unhealthy air, read off the forecast the row already holds (#1134,
+      // record 0489): the worst hour's AQI over 150.
+      describe('of unhealthy air', () => {
+        const withAir = (aqi_max: number | null) => ROWS.map((r, i) => (i === 1 ? { ...r, aqi_max } : r))
+
+        it('labels it with its number, after the others, on the amber edge', () => {
+          render(<ResultsSummary {...props({ results: withAir(162), fireWarnings })} />)
+          const [goat, other] = screen.getAllByRole('listitem')
+          const air = label(/^AQI 162$/)
+          expect(label(/^Wildfire 3\.2 mi NW$/).nextElementSibling).toBe(air)
+          expect(air.querySelector('svg')).not.toBeNull()
+          expect(other.children[0].className).toContain(SUMMARY.warning)
+          expect(other.children[0].className).not.toContain(SUMMARY.grave)
+          expect(goat.querySelector('[data-pick-warnings]')).toBeNull()
+        })
+
+        it('keeps the amber edge at every level', () => {
+          render(<ResultsSummary {...props({ results: withAir(480) })} />)
+          const [, other] = screen.getAllByRole('listitem')
+          expect(label(/^AQI 480$/)).toBeTruthy()
+          expect(other.children[0].className).toContain(SUMMARY.warning)
+          expect(other.children[0].className).not.toContain(SUMMARY.grave)
+        })
+
+        it("opens a popup headed by the metric and that number, over the EPA's category", () => {
+          render(<ResultsSummary {...props({ results: withAir(162) })} />)
+          expect(document.body.textContent).not.toContain('Unhealthy')
+          fireEvent.click(label(/^AQI 162$/))
+          expect(document.body.textContent).toContain('AQI: 162')
+          expect(screen.getByText('Unhealthy')).toBeTruthy()
+          fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+          expect(label(/^AQI 162$/).getAttribute('aria-expanded')).toBe('false')
+        })
+
+        it("opens as a section of a phone's sheet", () => {
+          render(<ResultsSummary {...props({ results: withAir(250), phone: true })} />)
+          fireEvent.click(label(/^AQI 250$/))
+          const sheet = screen.getByRole('dialog', { name: 'Church Mountain' })
+          expect(sheet.textContent).toContain('AQI: 250')
+          expect(sheet.textContent).toContain('Very unhealthy')
+        })
+
+        it('labels nothing at 150, and nothing where there is no AQI', () => {
+          for (const aqi of [150, null]) {
+            const { unmount } = render(<ResultsSummary {...props({ results: withAir(aqi) })} />)
+            expect(document.querySelector('[data-pick-warnings]'), String(aqi)).toBeNull()
+            unmount()
+          }
+        })
+      })
+
       it("opens a phone's sheet, headed by the destination", () => {
         render(<ResultsSummary {...props({ fireWarnings, phone: true })} />)
         fireEvent.click(label(/^Wildfire/))

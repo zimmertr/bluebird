@@ -4,7 +4,7 @@ import MapCardGrid from './MapCardGrid'
 import { cardHandlers, pointer } from '../testSupport/domPopup'
 import { render } from '../testSupport/render'
 import { AGGREGATE } from '../metrics'
-import { CARD_TEXT } from '../styles'
+import { CARD_TEXT, SR_ONLY, SWATCH_LEVELS } from '../styles'
 import {
   GRID_AGG_ATTR,
   GRID_COMPACT_INSET_PX,
@@ -147,5 +147,25 @@ describe('MapCardGrid', () => {
     expect(handlers.onHeadDown).toHaveBeenCalledOnce()
     pointer(one(`th[${GRID_AGG_ATTR}="Total"] [${GRID_EDGE_ATTR}]`), 'pointerdown')
     expect(handlers.onEdgeDown).toHaveBeenCalledExactlyOnceWith('Total', expect.anything())
+  })
+  // An unhealthy worst hour of air wears the table's triangle before its
+  // number and says the EPA's category after it, out of sight (#1134).
+  it('draws the warning triangle before a warned number, with its category for a screen reader', () => {
+    const grid: PopupGrid = {
+      columns: [AGGREGATE.minimum, AGGREGATE.maximum],
+      rows: [{ kind: 'aggregates', label: 'AQI', cells: [cell('120'), cell('162', { warned: 'Unhealthy' })] }],
+    }
+    const { all } = draw(grid)
+    const [min, max] = all(numbers)
+    expect(min.querySelector('svg')).toBeNull()
+    expect(min.textContent).toBe('120')
+    const mark = max.querySelector('svg')!
+    expect(mark.parentElement!.className.split(' ')).toEqual(expect.arrayContaining(SWATCH_LEVELS.badge.split(' ')))
+    // The triangle, the number, then the hidden word.
+    expect(max.firstElementChild).toBe(mark.parentElement)
+    expect(max.textContent).toBe('162 Unhealthy')
+    const said = max.lastElementChild!
+    expect(said.className).toBe(SR_ONLY)
+    expect(said.textContent).toBe(' Unhealthy')
   })
 })

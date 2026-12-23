@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { CARD_TEXT, SR_ONLY, SUMMARY } from '../styles'
-import type { PointSection } from '../utils/pointReadout'
-import { warningWords } from '../utils/results/pickDangers'
+import { type PickSection, warningWords } from '../utils/results/pickDangers'
 import { LayerSection, SectionLines, SectionMark, SectionValue } from './MapCard'
 import Menu, { MenuButton } from './Menu'
 import PopupCard from './PopupCard'
@@ -10,8 +9,8 @@ import PopupCard from './PopupCard'
 interface Props {
   /** The destination, which heads the sheet on a phone. */
   name: string
-  /** One thing it is warned of (`dangerSections`). */
-  warning: PointSection
+  /** One thing it is warned of (`pickWarnings`). */
+  warning: PickSection
   /** Whether it is the only one, and has the room to say how far. */
   alone: boolean
   /** A phone, whose menus are sheets (record 0136). */

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { NOUN } from '../../metrics'
 import type { AvalancheProps } from '../avalanche'
 import type { PointSection } from '../pointReadout'
-import { dangerSections, severityOf, warningWords } from './pickDangers'
+import { AIR_KIND, airSection, dangerSections, pickWarnings, severityOf, warningWords } from './pickDangers'
 
 const KEY = '48.80000,-121.70000'
 const NOW = Date.UTC(2026, 11, 18, 20)
@@ -49,5 +50,47 @@ describe('warningWords', () => {
     expect(warningWords(titled('fire', '3.2 mi NW'), false)).toEqual({ word: 'Wildfire', detail: null, unseen: '3.2 mi NW' })
     expect(warningWords(titled('closure-area', 'Three Queens Fire Road and Trail Closure'), true)).toEqual({ word: 'Closure', detail: null, unseen: null })
     expect(warningWords(titled('avalanche', 'High'), true)).toEqual({ word: 'Avalanche', detail: null, unseen: 'High' })
+  })
+})
+
+// Unhealthy air is the one warning no check finds: it comes from the forecast
+// the row already holds (#1134, record 0489).
+describe('the air among a pick\'s warnings', () => {
+  const warned = (kind: PointSection['kind']) => (): PointSection => ({ ...section(kind)(), warning: true })
+  const row = (aqi_max: number | null) => ({ ...at, aqi_max })
+
+  it('warns over 150 and not at it, and never where there is no AQI', () => {
+    expect(pickWarnings(row(150), NONE, NOW)).toEqual([])
+    expect(pickWarnings(row(null), NONE, NOW)).toEqual([])
+    expect(pickWarnings(row(151), NONE, NOW).map((s) => s.kind)).toEqual([AIR_KIND])
+  })
+
+  it('stands after what the checks found, which keep only their warnings', () => {
+    const checks = {
+      ...NONE,
+      fireWarnings: new Map([[KEY, { ...at, miles: 3.2, name: 'Bear Creek', section: warned('fire') }]]),
+      // A section that is no warning, as a closure beside the point can be.
+      closureWarnings: new Map([[KEY, { ...at, name: 'Order 12', url: null, section: section('closure-area') }]]),
+    }
+    expect(pickWarnings(row(162), checks, NOW).map((s) => s.kind)).toEqual(['fire', AIR_KIND])
+    expect(pickWarnings(row(40), checks, NOW).map((s) => s.kind)).toEqual(['fire'])
+  })
+
+  it('is headed by the metric and the worst hour, over the category', () => {
+    expect(airSection(162.4)).toMatchObject({ layer: NOUN.aqi, title: '162', warning: true, rows: ['Unhealthy'] })
+    expect(airSection(250).rows).toEqual(['Very unhealthy'])
+    expect(airSection(301).rows).toEqual(['Hazardous'])
+  })
+
+  // The amber edge at every level: the red one stays avalanche danger's.
+  it('is a warning at every level, never the gravest', () => {
+    expect([151, 250, 500].map((aqi) => severityOf([airSection(aqi)]))).toEqual(['warning', 'warning', 'warning'])
+  })
+
+  // `AQI 162`, alone or beside another, with nothing left unseen.
+  it('labels itself with its number, alone or not', () => {
+    const said = { word: NOUN.aqi, detail: '162', unseen: null }
+    expect(warningWords(airSection(162), true)).toEqual(said)
+    expect(warningWords(airSection(162), false)).toEqual(said)
   })
 })

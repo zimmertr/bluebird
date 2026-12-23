@@ -34,6 +34,7 @@ import { FIRE_LINK_ZOOM, nifcFireUrl } from '../utils/wildfires'
 import type { PendingDestination } from '../utils/customList'
 import { isPartialRow } from '../utils/model/modelCompare'
 import { geoKey } from '../utils/points'
+import { aqiCellWarning } from '../utils/airQuality'
 import {
   cellColor,
   cellText,
@@ -578,36 +579,53 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
     return <NameTd cellClass={cellClass} widths={ctx.widths} label={display} name={row.name} onCenter={ctx.onCenter} link={row} />
   }
   const colorSty = cellColor(key, raw, ctx.coloredGroup, ctx.pointSample)
+  // A window whose worst hour of air is unhealthy wears the flag columns'
+  // triangle before that number (#1134, record 0489). The triangle stands
+  // before a bare number, so the EPA's category follows it as hidden text:
+  // after the link and not in it, so the link's name stays the value (#575).
+  const airWarning = aqiCellWarning(key, row, ctx.pointSample)
+  const shown = airWarning === null ? display : <FlagText warned text={display} />
+  const said = airWarning !== null && <span className={SR_ONLY}> {airWarning}</span>
   if (col.windyLayer) {
     return (
       <td className={cellClass} style={colorSty}>
         {sized(
           ctx.widths,
           key,
-          <a
-            href={windyCellUrl(row, key, col.windyLayer, ctx.modelId, ctx.times)}
-            target="_blank"
-            rel="noopener noreferrer"
-            // The value is the link's name, so a reader hears the forecast:
-            // reading the table, tabbing, or saying "click 11.5" to voice
-            // control. A label here replaced the value in every cell (#575).
-            // Where the link goes rides as its description instead, one
-            // sentence per row in the row's filler cell. It names the
-            // destination and the site, never the layer: a layer name would be
-            // a metric spelled at a call site, which the linter's metric-name
-            // ban forbids.
-            aria-describedby={windyNoteId(ctx.rowId)}
-            className={LINK_QUIET}
-          >
-            {display}
-          </a>,
+          <>
+            <a
+              href={windyCellUrl(row, key, col.windyLayer, ctx.modelId, ctx.times)}
+              target="_blank"
+              rel="noopener noreferrer"
+              // The value is the link's name, so a reader hears the forecast:
+              // reading the table, tabbing, or saying "click 11.5" to voice
+              // control. A label here replaced the value in every cell (#575).
+              // Where the link goes rides as its description instead, one
+              // sentence per row in the row's filler cell. It names the
+              // destination and the site, never the layer: a layer name would be
+              // a metric spelled at a call site, which the linter's metric-name
+              // ban forbids.
+              aria-describedby={windyNoteId(ctx.rowId)}
+              className={LINK_QUIET}
+            >
+              {shown}
+            </a>
+            {said}
+          </>,
         )}
       </td>
     )
   }
   return (
     <td className={cellClass} style={colorSty}>
-      {sized(ctx.widths, key, display)}
+      {sized(
+        ctx.widths,
+        key,
+        <>
+          {shown}
+          {said}
+        </>,
+      )}
     </td>
   )
 }

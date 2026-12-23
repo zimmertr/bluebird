@@ -259,8 +259,16 @@ function Section({ section, handlers }: { section: CardModelSection; handlers: M
   }
 }
 
+/**
+ * A section as its heading and lines are drawn, which no part of reads its
+ * kind: a card keys a fold by it and nothing more. So a Summary card's air
+ * warning, which is no layer of the map and has no target for a kind, draws
+ * as every other section does (#1134).
+ */
+type SectionBody = Omit<PointSection, 'kind'>
+
 /** The mark before a layer's word: the danger level's badge, any other warning's triangle, or none. */
-export function SectionMark({ section }: { section: PointSection }) {
+export function SectionMark({ section }: { section: SectionBody }) {
   if (section.danger === undefined) {
     if (!section.warning) return null
     return (
@@ -299,7 +307,7 @@ export function LayerSection({
   shared,
   foldKey,
 }: {
-  section: PointSection
+  section: SectionBody
   shared: Pick<Parameters<typeof CardSection>[0], 'open' | 'onToggle' | 'frame'>
   foldKey: string
 }) {
@@ -321,7 +329,7 @@ export function LayerSection({
 }
 
 /** A section's reading as its heading says it: the name, or the widest of the names it can take. */
-export function SectionValue({ section }: { section: PointSection }) {
+export function SectionValue({ section }: { section: SectionBody }) {
   return section.titles ? <WidestName shown={section.title} every={section.titles} /> : <CardWords text={section.title} />
 }
 
@@ -329,7 +337,7 @@ export function SectionValue({ section }: { section: PointSection }) {
  * A section's lines under its heading, which a Summary card's warning draws
  * under a popup's heading too (`PickWarning`, record 0485).
  */
-export function SectionLines({ section }: { section: PointSection }) {
+export function SectionLines({ section }: { section: SectionBody }) {
   const lines = (
     <>
       {section.warn !== undefined && (
