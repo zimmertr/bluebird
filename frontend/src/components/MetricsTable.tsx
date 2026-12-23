@@ -213,6 +213,47 @@ const ELEVATION_BOUNDS = {
 // lengths in hours.
 const TRIP_OPTIONS = TRIP_HOURS.map((hours) => ({ value: String(hours), label: `${hours} hr` }))
 
+import { type DirRow, useDirs } from '../lab/dirs'
+import { useLab } from '../lab/state'
+
+/** LAB (#1124), design C: a row's own direction, as the lab's setting draws it. */
+function RowDir({ row, name, active }: { row: DirRow; name: string; active: boolean }) {
+  const lab = useLab()
+  const dirs = useDirs()
+  if (lab.design !== 'c' || dirs === null || lab.cStyle === 'mark') return null
+  if (lab.cStyle !== 'arrowAll' && !active) return null
+  const desc = dirs.desc[row]
+  const word = desc ? 'Highest' : 'Lowest'
+  return (
+    <button
+      type="button"
+      data-lab-dir={lab.cStyle === 'wordActive' ? 'word' : 'arrow'}
+      data-on={active}
+      aria-label={`${name}: ${word.toLowerCase()} first`}
+      onClick={() => dirs.set(row, !desc)}
+    >
+      {lab.cStyle === 'wordActive' ? word : desc ? '↓' : '↑'}
+    </button>
+  )
+}
+
+/** LAB (#1124), design C with the ring as the arrow: the ranked row's ring turns it over. */
+function RowMark({ row, name }: { row: DirRow; name: string }) {
+  const dirs = useDirs()
+  if (dirs === null) return null
+  const desc = dirs.desc[row]
+  return (
+    <button
+      type="button"
+      data-lab-dir="mark"
+      aria-label={`${name}: ${desc ? 'highest' : 'lowest'} first`}
+      onClick={(e) => { e.preventDefault(); dirs.set(row, !desc) }}
+    >
+      {desc ? '↓' : '↑'}
+    </button>
+  )
+}
+
 // Each row's aggregate menu at a desk (record 0201): the keys its family
 // ranks by, in the words the native select's options carried.
 const AGGREGATE_OPTIONS = Object.fromEntries(
@@ -386,6 +427,8 @@ export default function MetricsTable({
   // invalid for a screen reader. The panel has no invalid look for a field, so
   // the Analyze button's line is what says it on screen.
   const inverted = new Set(invertedFamilies(constraints))
+  const lab = useLab()
+  const markIsArrow = lab.design === 'c' && lab.cStyle === 'mark'
 
   // Metrics — the ranking and the bounds in one grid (#341), in two areas
   // with a line between them and a heading each (#1095, record 0470). Limit by
@@ -468,6 +511,7 @@ export default function MetricsTable({
         <h3 id="rank-by" className={`${TEXT.part} col-span-2`}>
           Rank by
         </h3>
+        {lab.design === 'c' ? <span className="col-span-2" /> : (
         <div className={`${SEGMENT_FILL} col-span-2`} role="group" aria-labelledby="rank-by">
           {DIRECTIONS.map((dir, i) => (
             <button
@@ -482,6 +526,7 @@ export default function MetricsTable({
             </button>
           ))}
         </div>
+        )}
         <BoundHeads />
         {/* The score's row (records 0359 and 0365), the first of the radios
             and the one a new visit opens on. It ranks best first, so neither
@@ -496,11 +541,12 @@ export default function MetricsTable({
               phone's stood over the row. Its sheet on a phone. */}
           <span className="flex min-w-0 flex-1 items-center">
             <label className={`${CHOICE_ROW_PANEL} min-w-0`}>
-              <RankRadio checked={byScore} onChange={onRankByScore} />
+              {markIsArrow && byScore ? <RowMark row="score" name={SCORE_COL.label} /> : <RankRadio checked={byScore} onChange={onRankByScore} />}
               <span className={METRIC_NAME}>{SCORE_COL.label}</span>
             </label>
             <ScoreInfoButton inLine sheet={phone} />
           </span>
+          <RowDir row="score" name={SCORE_COL.label} active={byScore} />
         </div>
         {!pointSample && (
           <div className={`relative flex ${byScore ? '' : MUTED}`}>
@@ -544,9 +590,10 @@ export default function MetricsTable({
                   className={`${CHOICE_ROW_PANEL} min-w-0 flex-1`}
                   title={inert ? undefined : bounds.note}
                 >
-                  <RankRadio checked={isActive} disabled={inert} onChange={() => setSortBy(rowKey)} />
+                  {markIsArrow && isActive ? <RowMark row={family} name={NOUN[family]} /> : <RankRadio checked={isActive} disabled={inert} onChange={() => setSortBy(rowKey)} />}
                   <span className={METRIC_NAME}>{NOUN[family]}</span>
                 </label>
+                <RowDir row={family} name={NOUN[family]} active={isActive} />
               </div>
               {!pointSample && (
                 // flex, not block: an inline-level select in a block

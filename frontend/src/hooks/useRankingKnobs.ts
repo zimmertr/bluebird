@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DEFAULT_FAMILY_KEY, type MetricFamily, familyOf } from '../metrics'
+import { DEFAULT_FAMILY_KEY, type MetricFamily, RANKED_FAMILIES, familyOf } from '../metrics'
+import { type DirRow, publishDirs } from '../lab/dirs'
+import { useLab } from '../lab/state'
 import type { SortBy } from '../types'
 import { type Constraints, NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import type { PresentationKnobs } from '../utils/present'
@@ -29,14 +31,42 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
   // and the score opens highest first, so one direction for both would turn
   // the ranking over on every press of a radio.
   const [scoreDesc, setScoreDesc] = useState(() => restored?.scoreDesc ?? true)
-  const rankDesc = byScore ? scoreDesc : sortDesc
+  // LAB (#1124): under designs B and C each metric keeps a direction of its
+  // own, opened on the end the lab's settings name. A change to those ends
+  // puts every metric back on its opening end.
+  const lab = useLab()
+  const perFamily = lab.design !== 'today'
+  const ends = RANKED_FAMILIES.map((f) => lab[f]).join()
+  const opening = useMemo(
+    () => Object.fromEntries(RANKED_FAMILIES.map((f, i) => [f, ends.split(',')[i] === 'high'])) as Record<MetricFamily, boolean>,
+    [ends],
+  )
+  const [famDesc, setFamDesc] = useState(opening)
+  useEffect(() => setFamDesc(opening), [opening])
+  const metricDesc = perFamily ? famDesc[familyOf(sortBy)] : sortDesc
+  const rankDesc = byScore ? scoreDesc : metricDesc
+  const setRowDesc = useCallback(
+    (row: DirRow, desc: boolean) => {
+      if (row === 'score') setScoreDesc(desc)
+      else if (perFamily) setFamDesc((d) => ({ ...d, [row]: desc }))
+      else setSortDesc(desc)
+    },
+    [perFamily],
+  )
+  useEffect(() => {
+    const all = Object.fromEntries(RANKED_FAMILIES.map((f) => [f, perFamily ? famDesc[f] : sortDesc]))
+    publishDirs({ desc: { ...all, score: scoreDesc } as Record<DirRow, boolean>, set: setRowDesc })
+  }, [perFamily, famDesc, sortDesc, scoreDesc, setRowDesc])
   // How long a stretch of daylight the score reads (record 0361). A
   // presentation knob like the rest here: the hours are held, so a new length
   // re-scores and re-ranks them and fetches nothing.
   const [tripHours, setTripHours] = useState<TripHours>(() => restored?.tripHours ?? DEFAULT_TRIP_HOURS)
   // Lowest and Highest turn over whichever ranking is in force, and never
   // change what ranks.
-  const setRankDesc = useCallback((desc: boolean) => (byScore ? setScoreDesc : setSortDesc)(desc), [byScore])
+  const setRankDesc = useCallback(
+    (desc: boolean) => setRowDesc(byScore ? 'score' : familyOf(sortBy), desc),
+    [byScore, sortBy, setRowDesc],
+  )
   // What each metric row's aggregate dropdown holds (#291), the active row's
   // entry always equal to sortBy. One state for every row because a
   // dropdown choice IS a ranking choice — picking an aggregate activates its
@@ -90,7 +120,7 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
     sortBy,
     setSortBy,
     /** The metric's own direction, which a link and a request carry. */
-    sortDesc,
+    sortDesc: metricDesc,
     /** The score's own direction, which a link carries. */
     scoreDesc,
     /** The direction of the ranking in force, the score's or the metric's. */

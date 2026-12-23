@@ -1,0 +1,17 @@
+/* Lab only (#1124): the row controls design C tries. Colours are the app's own tokens. */
+[data-lab-dir] { flex: none; cursor: pointer; font: inherit; line-height: 1; }
+[data-lab-dir='arrow'] {
+  width: 20px; height: 20px; margin-left: 4px; border-radius: 6px; font-size: 13px;
+  color: var(--color-ink-soft); border: 1px solid var(--color-edge); background: transparent;
+}
+[data-lab-dir='arrow'][data-on='true'] { color: var(--color-on-fill, #fff); background: var(--color-accent); border-color: var(--color-accent); }
+[data-lab-dir='arrow']:hover { border-color: var(--color-accent); }
+[data-lab-dir='word'] {
+  margin-left: 4px; padding: 3px 6px; border-radius: 6px; font-size: 11px; font-weight: 500;
+  color: var(--color-on-fill, #fff); background: var(--color-accent); border: 0;
+}
+[data-lab-dir='mark'] {
+  width: 16px; height: 16px; border-radius: 9999px; border: 0; padding: 0; font-size: 11px; font-weight: 700;
+  color: var(--color-on-fill, #fff); background: var(--color-accent);
+}
+@media (pointer: coarse) { [data-lab-dir='arrow'] { width: 28px; height: 28px; font-size: 15px; } [data-lab-dir='word'] { padding: 7px 8px; font-size: 12px; } }
