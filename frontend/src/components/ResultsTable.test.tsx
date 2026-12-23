@@ -2,7 +2,7 @@ import { Profiler, type ComponentProps, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import ResultsTable from './ResultsTable'
-import { displayedColumns, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, AVALANCHE_COL, CLOSURE_COL, withModelColumn } from '../utils/tableColumns'
+import { displayedColumns, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, AVALANCHE_COL, CLOSURE_COL, SOURCE_COL, withModelColumn } from '../utils/tableColumns'
 import { fireLoadingFrame } from '../utils/fireProximity'
 import { RATING_MISSED_NOTE, RATING_WINDOW_NOTE } from '../utils/avalanche'
 import { avalancheZone, resultRow, series } from '../testSupport/fixtures'
@@ -66,6 +66,24 @@ function props(over: Partial<Props> = {}): Props {
     ...over,
   }
 }
+
+// #1129: the table hands each row its own cell's two parts out of the one
+// map, so a row with no entry reads the dash and the others their sources.
+describe('the Source column', () => {
+  it("reads each row's sources out of the map by its coordinate", () => {
+    const sources = new Map([[geoKey(46.85, -121.76), ['The Bulger List', 'Area 1']]])
+    render(<ResultsTable {...props({ columns: [...COLUMNS, SOURCE_COL], sources })} />)
+    const rows = [...document.querySelectorAll('tbody tr')]
+    const last = (row: Element) =>
+      [...row.querySelectorAll('td')].filter((cell) => cell.getAttribute('aria-hidden') !== 'true').slice(-1)[0].textContent
+    expect(rows.map(last)).toEqual(['The Bulger List +1', '—'])
+  })
+
+  it('heads the column Source', () => {
+    render(<ResultsTable {...props({ columns: [...COLUMNS, SOURCE_COL] })} />)
+    expect(screen.getByRole('columnheader', { name: 'Source' })).toBeTruthy()
+  })
+})
 
 afterEach(() => {
   vi.useRealTimers()

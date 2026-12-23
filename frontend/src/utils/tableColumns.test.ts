@@ -36,7 +36,12 @@ import {
   ELEVATION_COL,
   MODEL_COL,
   SCORE_COL,
+  SOURCE_COL,
+  SOURCE_KEY,
   TYPE_COL,
+  fileWithSource,
+  orderWithSource,
+  typeAndSourceLast,
 } from './tableColumns'
 import { FAMILY_KEYS, RANKED_FAMILIES, familyOf, NOUN } from '../metrics'
 import { UNAVAILABLE } from './unavailableCell'
@@ -548,6 +553,53 @@ describe('the Model column', () => {
 // The reader's own column order (#360). Pure here, because Vitest runs this
 // repository in the node environment and a reorder left inside the table or
 // the picker could not be tested at all.
+// #1129, record 0494: how a row got onto the report. Virtual like the flags,
+// placed by the screen and by the file each in its own way.
+describe('the Source column', () => {
+  const keys = (list: readonly { key: string }[]) => list.map((c) => c.key)
+
+  it('is a virtual column headed Source that a header click can sort on', () => {
+    expect(SOURCE_COL).toEqual({ key: SOURCE_KEY, label: 'Source' })
+    expect(isSortKey(SOURCE_KEY)).toBe(true)
+    // Not in the canonical list, which the marker card's grid and a single
+    // hour's collapse read.
+    expect(KEYS).not.toContain(SOURCE_KEY)
+    expect(columnFamily(SOURCE_KEY)).toBeNull()
+    expect(isNumberColumn(SOURCE_COL)).toBe(false)
+  })
+
+  // The screen: Type leaves the lead for the end, Source beside it, at a
+  // desk's order and at a phone's.
+  it('stands Type after the last metric on screen, with Source beside it', () => {
+    for (const rankedFirst of [false, true]) {
+      const cols = displayedColumns(false, 'temp_avg_f', rankedFirst)
+      const screen = keys(typeAndSourceLast(cols, true))
+      expect(screen.slice(-2)).toEqual(['type', SOURCE_KEY])
+      expect(screen.slice(0, -2)).toEqual(keys(cols).filter((k) => k !== 'type'))
+      expect(keys(typeAndSourceLast(cols, false)).slice(-1)).toEqual(['type'])
+    }
+    // Source still closes the columns where the reader hid Type.
+    const hidden = displayedColumns(false, null).filter((c) => c.key !== 'type')
+    expect(keys(typeAndSourceLast(hidden, true)).slice(-2)).toEqual([hidden[hidden.length - 1].key, SOURCE_KEY])
+  })
+
+  // The file: Type stays right after Name, and Source goes beside it.
+  it('writes Source after Type in the file, which keeps Type after Name', () => {
+    const file = keys(fileWithSource(displayedColumns(false, 'temp_avg_f')))
+    expect(file.slice(0, 4)).toEqual(['name', 'type', SOURCE_KEY, 'elevation_ft'])
+    expect(keys(fileWithSource([{ key: 'name', label: 'Name' }]))).toEqual(['name', SOURCE_KEY])
+  })
+
+  it('puts Source beside Type in an order stored before it existed, and leaves any other alone', () => {
+    expect(orderWithSource(['elevation_ft', 'type', 'name'])).toEqual(['elevation_ft', 'type', SOURCE_KEY, 'name'])
+    const own = [SOURCE_KEY, 'name', 'type']
+    expect(orderWithSource(own)).toBe(own)
+    const typeless = ['name', 'elevation_ft']
+    expect(orderWithSource(typeless)).toBe(typeless)
+    expect(orderWithSource(null)).toBeNull()
+  })
+})
+
 describe('a column order the reader set', () => {
   const cols = (...keys: string[]) => keys.map((key) => ({ key }))
   const keys = (list: { key: string }[]) => list.map((c) => c.key)

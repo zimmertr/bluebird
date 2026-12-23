@@ -18,7 +18,7 @@ import { chartKey } from '../utils/chart/chartData'
 import { type ModelRow, pairKey } from '../utils/model/modelCompare'
 import { geoKey } from '../utils/points'
 import { rankText } from '../utils/results/resultsCells'
-import { AVALANCHE_KEY, CLOSURE_KEY, MODEL_KEY, RANK_KEY, WILDFIRE_KEY } from '../utils/tableColumns'
+import { AVALANCHE_KEY, CLOSURE_KEY, MODEL_KEY, RANK_KEY, SOURCE_KEY, WILDFIRE_KEY } from '../utils/tableColumns'
 import { type ViewPrefs, readViewPrefs } from '../utils/viewPrefs'
 
 // The file a download would save, kept rather than handed to the browser, so a
@@ -182,19 +182,90 @@ describe('useTableView', () => {
   it('orders a phone screen ranked-first and leaves the desk and the file alone', async () => {
     const PRECIP = ['precip_avg_in_hr', 'precip_min_in_hr', 'precip_max_in_hr', 'precip_total_in']
     const desk = renderHook(() => useTableView(inputs({ comparingRows: true })))
-    expect(keys(desk.result.current.tableColumns).slice(0, 4)).toEqual(['name', MODEL_KEY, 'type', 'elevation_ft'])
+    expect(keys(desk.result.current.tableColumns).slice(0, 3)).toEqual(['name', MODEL_KEY, 'elevation_ft'])
     const phone = renderHook(() => useTableView(inputs({ isDesktop: false, comparingRows: true })))
-    expect(keys(phone.result.current.tableColumns).slice(0, 8)).toEqual(['name', ...PRECIP, MODEL_KEY, 'type', 'elevation_ft'])
+    expect(keys(phone.result.current.tableColumns).slice(0, 7)).toEqual(['name', ...PRECIP, MODEL_KEY, 'elevation_ft'])
     await act(() => phone.result.current.handleDownloadCsv())
     const header = downloads[0].split('\r\n')[0]
     expect(header.indexOf('Type')).toBeLessThan(header.indexOf('Precipitation'))
+  })
+
+  // #1129, record 0494: Type stands after the last metric with Source beside
+  // it, ahead of the two flags, at a desk and on a phone alike, and the file
+  // keeps Type after Name with Source beside it whatever the screen shows.
+  it('stands Type and Source after the metrics on screen and after Name in the file', async () => {
+    const TAIL = ['wind_max_mph', 'type', SOURCE_KEY, WILDFIRE_KEY, CLOSURE_KEY]
+    const desk = renderHook(() => useTableView(inputs()))
+    expect(keys(desk.result.current.tableColumns).slice(-5)).toEqual(TAIL)
+    expect(keys(desk.result.current.allColumns).slice(-5)).toEqual(TAIL)
+    const phone = renderHook(() => useTableView(inputs({ isDesktop: false })))
+    expect(keys(phone.result.current.tableColumns).slice(-5)).toEqual(TAIL)
+    await act(() => desk.result.current.handleDownloadCsv())
+    const header = downloads[0].split('\r\n')[0].slice(1).split(',')
+    expect(header.slice(0, 2)).toEqual(['Rank', 'Name'])
+    expect(header.indexOf('Source')).toBe(header.indexOf('Type') + 1)
+    expect(header.indexOf('Elevation (ft)')).toBe(header.indexOf('Source') + 1)
+  })
+
+  // Source is shown until the reader hides it, and Reset all brings it back.
+  it('shows Source by default and hides it from the Columns menu', () => {
+    const { result } = renderHook(() => useTableView(inputs()))
+    expect(result.current.pickerVisibleKeys.has(SOURCE_KEY)).toBe(true)
+    const shown = new Set(result.current.pickerVisibleKeys)
+    shown.delete(SOURCE_KEY)
+    act(() => result.current.handleVisibilityChange(shown))
+    expect(keys(result.current.tableColumns)).not.toContain(SOURCE_KEY)
+    expect(keys(result.current.allColumns)).toContain(SOURCE_KEY)
+    expect(result.current.columnsAtDefault).toBe(false)
+    act(() => result.current.resetColumns())
+    expect(keys(result.current.tableColumns)).toContain(SOURCE_KEY)
+  })
+
+  // An order saved before the column existed still wins, and Source lands
+  // beside Type wherever that reader stood Type.
+  it('puts Source beside Type in an order stored before Source existed', () => {
+    const stored = { ...NOTHING_STORED, columnOrder: ['type', 'name'] }
+    const { result } = renderHook(() => useTableView(inputs({ storedView: stored })))
+    expect(keys(result.current.tableColumns).slice(0, 3)).toEqual(['type', SOURCE_KEY, 'name'])
+    const own = { ...NOTHING_STORED, columnOrder: [SOURCE_KEY, 'name', 'type'] }
+    const kept = renderHook(() => useTableView(inputs({ storedView: own })))
+    expect(keys(kept.result.current.tableColumns).slice(0, 3)).toEqual([SOURCE_KEY, 'name', 'type'])
+  })
+
+  // The Source key is virtual and sorts by the cell's own line, with a row
+  // no input names last in both directions.
+  it('sorts the Source column by its line with unnamed rows last', () => {
+    const sources: TableViewInputs['sources'] = new Map([
+      [geoKey(NEAR.latitude, NEAR.longitude), ['The Bulger List', 'Area 1']],
+      [geoKey(FAR.latitude, FAR.longitude), ['Area 1']],
+    ])
+    const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), {
+      initialProps: inputs({ sources, detailSort: { key: SOURCE_KEY, dir: 'asc' } }),
+    })
+    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Far', 'Near', 'Clear'])
+    rerender(inputs({ sources, detailSort: { key: SOURCE_KEY, dir: 'desc' } }))
+    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Near', 'Far', 'Clear'])
+    expect(result.current.rowSources).toBe(sources)
+  })
+
+  // The file names every source, where the screen shows the first and a count.
+  it('writes every source of a row into the file', async () => {
+    const sources: TableViewInputs['sources'] = new Map([
+      [geoKey(NEAR.latitude, NEAR.longitude), ['The Bulger List', 'Area 1']],
+    ])
+    const { result } = renderHook(() => useTableView(inputs({ sources })))
+    await act(() => result.current.handleDownloadCsv())
+    const lines = downloads[0].split('\r\n')
+    const at = lines[0].slice(1).split(',').indexOf('Source')
+    const near = lines.find((line) => line.split(',')[1] === 'Near')!
+    expect(near.split(',')[at]).toBe('The Bulger List; Area 1')
   })
 
   // Under the score no metric leads a phone's screen nor stays shown when
   // hidden, whatever `sortBy` still holds (TJ, 2026-12-11).
   it('puts no metric up front, nor holds one on screen, while the score ranks', () => {
     const phone = renderHook(() => useTableView(inputs({ isDesktop: false, comparingRows: true, byScore: true })))
-    expect(keys(phone.result.current.tableColumns).slice(0, 4)).toEqual(['name', MODEL_KEY, 'type', 'elevation_ft'])
+    expect(keys(phone.result.current.tableColumns).slice(0, 3)).toEqual(['name', MODEL_KEY, 'elevation_ft'])
     const hidden = renderHook(() =>
       useTableView(inputs({ byScore: true, storedView: { ...NOTHING_STORED, columns: new Set(['name', 'type']) } })),
     )
@@ -206,10 +277,12 @@ describe('useTableView', () => {
   it('keeps a phone screen ranked-first after a first drag', () => {
     const { result } = renderHook(() => useTableView(inputs({ isDesktop: false })))
     const before = keys(result.current.tableColumns)
+    // Type stands after the metrics (#1129), so the move is to the left and
+    // lands ahead of Elevation.
     act(() => result.current.handleColumnMove('type', 'elevation_ft'))
     const after = keys(result.current.tableColumns)
     expect(after.slice(0, 5)).toEqual(before.slice(0, 5))
-    expect(after.indexOf('type')).toBeGreaterThan(after.indexOf('elevation_ft'))
+    expect(after.indexOf('type')).toBe(after.indexOf('elevation_ft') - 1)
   })
 
   // The file keeps the standard column order whatever the reader dragged, so a
@@ -317,10 +390,10 @@ describe('useTableView', () => {
 
     it('keeps a metric together over a window after a move over an hour', () => {
       const { result, rerender } = view({ pointSample: true })
-      act(() => result.current.handleColumnMove('wind_avg_mph', 'type'))
-      expect(keys(result.current.tableColumns).slice(0, 3)).toEqual(['name', 'wind_avg_mph', 'type'])
+      act(() => result.current.handleColumnMove('wind_avg_mph', 'elevation_ft'))
+      expect(keys(result.current.tableColumns).slice(0, 3)).toEqual(['name', 'wind_avg_mph', 'elevation_ft'])
       rerender(inputs())
-      expect(keys(result.current.tableColumns).slice(0, 5)).toEqual(['name', ...WIND, 'type'])
+      expect(keys(result.current.tableColumns).slice(0, 5)).toEqual(['name', ...WIND, 'elevation_ft'])
     })
   })
 
@@ -558,6 +631,7 @@ describe('useTableView', () => {
       'tableRows',
       'tableColumns',
       'allColumns',
+      'rowSources',
       'pickerVisibleKeys',
       'tableColWidths',
       'setTableColWidths',

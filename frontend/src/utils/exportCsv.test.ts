@@ -73,6 +73,22 @@ describe('reportCsv', () => {
     expect(reportCsv(inputs()).split('\r\n')[1]).toMatch(/Near,,,/)
   })
 
+  // #1129: the file keeps its own order whatever the screen's, Type after the
+  // name's own columns and Source beside it, and a list's row is typed from
+  // the manifest before any forecast as after one.
+  it('writes Source after Type, and a pending list row as a peak with its list', () => {
+    const listed = pendingDestination({ name: 'Listed', latitude: 46.2, longitude: -121.49, source: 'csv', kind: 'peak', list: 'wa-bulger-list' })
+    const sources = new Map([[geoKey(46.2, -121.49), ['The Bulger List', 'Pasted']]])
+    const csv = reportCsv(inputs({ rows: [], pending: [listed], sources }))
+    const head = header(csv)
+    const at = head.indexOf('Type')
+    expect(head[at + 1]).toBe('Source')
+    expect(head[at + 2]).toBe('Elevation (ft)')
+    const cells = csv.split('\r\n')[1].split(',')
+    expect(cells[at]).toBe('peak')
+    expect(cells[at + 1]).toBe('The Bulger List; Pasted')
+  })
+
   // A check that has not answered writes N/A, never a blank that reads as clear.
   it('writes N/A in a flag column whose check has not answered', () => {
     const rows = reportCsv(inputs({ fireStatus: 'loading', closureStatus: 'unavailable' })).split('\r\n').slice(1, 1 + ROWS.length)

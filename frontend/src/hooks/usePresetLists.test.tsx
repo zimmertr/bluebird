@@ -44,6 +44,8 @@ describe('usePresetLists', () => {
     expect(result.current.ids).toEqual([FIRST.id, SECOND.id])
     await waitFor(() => expect(result.current.arriving).toBe(false))
     expect(result.current.rows.map((row) => row.name)).toEqual(['Mount Rainier', 'Mount Baker', 'Mount Elbert'])
+    // Each row keeps its list's id (#1129), which types it and names its source.
+    expect(result.current.rows.map((row) => row.list)).toEqual([FIRST.id, FIRST.id, SECOND.id])
     // Each arrival frames the map on its own rows.
     expect(vi.mocked(inputs.onArrived).mock.calls.map((call) => call[0].length)).toEqual([2, 1])
     expect(inputs.onFailed).toHaveBeenLastCalledWith(false)
