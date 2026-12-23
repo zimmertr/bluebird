@@ -20,6 +20,7 @@ import { GHOST_MAX_PX, ghostLeft } from '../utils/columnDrag'
 import { useColumnDrag, type Carry } from '../hooks/useColumnDrag'
 import { useColumnResize } from '../hooks/useColumnResize'
 import type { InsertLine } from '../utils/columnMeasure'
+import { IconChevron } from './icons'
 import { sized } from './sizedCell'
 import { ACCENT, CHOICE_INPUT, COLUMN_GRIP, DRAG, FOCUS_RING_INSET, SCROLL_SHADOW, SR_ONLY, TABLE } from '../styles'
 
@@ -214,21 +215,25 @@ function ResultsTableHeader({
         aria-describedby={sortHintId}
         className={`${column?.number ? TABLE.headNumber : TABLE.head} ${FOCUS_RING_INSET} ${cellClass} cursor-pointer whitespace-nowrap ${ACCENT.hoverText} select-none`}
       >
-        {/* The arrow's slot is drawn on every header, hidden where the sort
-            is not, so a header keeps one width whether the sort lands on it
-            or leaves it: a column must not move when the sort does (the
-            maintainer, 2026-10-13). Hidden, it is also out of the name. A
-            number column's stands before its label on screen, so the label
-            ends on the edge its digits do (record 0222), and after it in the
-            name, as every other header's does. */}
-        <span className={`inline-flex${column?.number ? ' flex-row-reverse' : ''}`}>
+        {/* The sort's mark stands on the sorted header alone and takes no
+            width: it hangs off the label into room the cell already has, so
+            no column is wider for a mark it does not show and none moves when
+            the sort does (#1130, record 0488; the maintainer, 2026-10-13). A
+            number column's stands before its label, whose end stays on the
+            edge its digits end on (record 0222); every other header's stands
+            after. `aria-sort` says the direction, so the mark is out of the
+            name. */}
+        <span className={TABLE.sortLabel}>
           {label}
-          <span
-            className={`${column?.number ? 'mr-1' : 'ml-1'} ${ACCENT.text} ${sorted ? '' : 'invisible'}`}
-            aria-hidden={sorted ? undefined : 'true'}
-          >
-            {sorted && detailSortDir === 'desc' ? '↓' : '↑'}
-          </span>
+          {sorted && (
+            <span
+              data-sort-mark
+              aria-hidden="true"
+              className={`${TABLE.sortMark.base} ${column?.number ? TABLE.sortMark.before : TABLE.sortMark.after} ${ACCENT.text}`}
+            >
+              <IconChevron up={detailSortDir === 'asc'} size="micro" />
+            </span>
+          )}
         </span>
         {column?.grip}
       </th>
@@ -305,7 +310,7 @@ function ResultsTableHeader({
                 onPointerDown={(e) => drag.begin(e, key, group.label)}
                 className={`${TABLE.headGroup} ${TABLE.groupEdge.start} ${edges.has(group.cols[group.cols.length - 1].key as string) ? TABLE.groupEdge.end : ''} whitespace-nowrap select-none ${onColumnMove ? 'touch-none cursor-grab' : ''} ${carried(key)}`}
               >
-                <HeaderLabel col={{ key: first.key, label: group.label, unit: group.sharedUnit ? first.unit : undefined }} />
+                <HeaderLabel col={{ key: first.key, label: group.label, unit: group.unit }} />
                 <span aria-hidden="true" className={TABLE.groupRule} />
               </th>
             )

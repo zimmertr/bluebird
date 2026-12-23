@@ -4934,6 +4934,25 @@ export const TABLE = {
    */
   headUnit: `${TEXT.micro} font-normal`,
   /**
+   * The sort's mark on the one header that sorts (#1130, record 0488). It
+   * hangs off the label, out of the flow, so a header is as wide as its label
+   * and no wider: the slot every header used to hold for it was 14.6px of 33
+   * columns. `before` stands it ahead of a number column's label, which ends
+   * on its digits' edge, and `after` behind every other. The chevron's box is
+   * `ICON.micro`, 10px, and its stroke is the middle 5px of that. Drawn 1px
+   * into the label's side, the ink stands 1.5px off the label and ends 6.5px
+   * from it, inside the cell's 8px of padding with 1.5px to spare, so it
+   * touches neither the label nor the next column, nor the rule down a
+   * metric's edge (measured in Chrome on 2026-12-23 on `Avg` under AQI, the
+   * narrowest header there is).
+   */
+  sortLabel: 'relative inline-flex',
+  sortMark: {
+    base: 'pointer-events-none absolute top-1/2 -translate-y-1/2',
+    before: 'right-full -mr-px',
+    after: 'left-full -ml-px',
+  },
+  /**
    * A metric's heading over its columns (PR 1048, task 8): `Cloud deck (ft)`
    * across `Avg`, `Min` and `Max`, on one line. Centred over the run, with
    * a rule under it (`groupRule`) that stops 8px short of each end, so two

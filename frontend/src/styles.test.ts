@@ -2501,6 +2501,26 @@ describe('the refreshed look', () => {
     expect(STYLES.TABLE.groupEdge.end.split(' ')).toEqual(expect.arrayContaining(['relative', 'after:right-0', 'after:w-px', 'after:bg-edge']))
   })
 
+  // The sort's mark takes no width in a header (#1130, record 0488): it hangs
+  // off the label, out of the flow, and its ink fits the padding the cell
+  // already has, so no column is wider for it and none moves with the sort.
+  it('hangs the sort mark off its label, inside the padding a header already has', () => {
+    expect(STYLES.TABLE.sortLabel.split(' ')).toEqual(['relative', 'inline-flex'])
+    expect(STYLES.TABLE.sortMark.base.split(' ')).toEqual(expect.arrayContaining(['absolute', 'pointer-events-none']))
+    expect(STYLES.TABLE.sortMark.before.split(' ')).toEqual(['right-full', '-mr-px'])
+    expect(STYLES.TABLE.sortMark.after.split(' ')).toEqual(['left-full', '-ml-px'])
+    // The chevron's stroke runs from 6 to 18 of its 24 unit box, the middle
+    // half, and the mark is drawn 1px into the label's side.
+    const box = stepPx(ICON.micro, 'w')
+    const ink = box / 2
+    const gap = (box - ink) / 2 - 1
+    expect(gap).toBe(1.5)
+    expect(gap + ink).toBe(6.5)
+    // The cell's padding, which the mark must fit: 8px a side.
+    for (const head of [STYLES.TABLE.head, STYLES.TABLE.headNumber]) expect(head.split(' ')).toContain('px-2')
+    expect(gap + ink).toBeLessThan(8)
+  })
+
   // One line at both widths, and the link out a desk's alone (record 0443).
   it('keeps a name to one line, and its link out to a desk', () => {
     const name = STYLES.TABLE.nameText.split(' ')

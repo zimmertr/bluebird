@@ -734,12 +734,46 @@ describe('header groups', () => {
     expect(groups.flatMap((g) => g.cols)).toEqual(COLS)
   })
 
-  it('names the aggregate under a metric, with the unit where the metric\'s units differ', () => {
+  // Precipitation and snowfall report rates and a total, so the heading names
+  // the hourly unit once and the total alone names its own (#1130).
+  it('names the aggregate under a metric, and a unit only where it is not the heading\'s', () => {
     const cloud = groups.find((g) => g.family === 'cloud_deck')!
+    expect(cloud.unit).toBe('ft')
     expect(cloud.cols.map((c) => subHeaderCol(c, cloud).label)).toEqual(['Avg', 'Min', 'Max'])
     const precip = groups.find((g) => g.family === 'precip')!
-    expect(precip.label).toBe('Precipitation')
-    expect(precip.cols.map((c) => subHeaderCol(c, precip).label)).toEqual(['Avg (in/hr)', 'Min (in/hr)', 'Max (in/hr)', 'Total (in)'])
+    expect(precip.label).toBe('Precipitation (in/hr)')
+    expect(precip.cols.map((c) => subHeaderCol(c, precip).label)).toEqual(['Avg', 'Min', 'Max', 'Total (in)'])
+    const snowfall = groups.find((g) => g.family === 'snowfall')!
+    expect(snowfall.label).toBe('Snowfall (in/hr)')
+    expect(snowfall.cols.map((c) => subHeaderCol(c, snowfall).label)).toEqual(['Avg', 'Min', 'Max', 'Total (in)'])
+    // A column under a heading keeps its full label, which is its accessible
+    // name, the Columns menu's row and the CSV's heading.
+    expect(precip.cols.map((c) => c.label)).toEqual([
+      'Precipitation avg (in/hr)',
+      'Precipitation min (in/hr)',
+      'Precipitation max (in/hr)',
+      'Precipitation total (in)',
+    ])
+  })
+
+  // The heading's unit is the family's, not the first column's: a reader can
+  // stand the total first, and the heading must not then say inches.
+  it('reads a mixed run\'s unit from the family, whichever column leads', () => {
+    const precip = groups.find((g) => g.family === 'precip')!
+    const totalFirst = [...precip.cols].reverse()
+    const [run] = headerGroups(totalFirst)
+    expect(run.label).toBe('Precipitation (in/hr)')
+    expect(run.cols.map((c) => subHeaderCol(c, run).label)).toEqual(['Total (in)', 'Max', 'Min', 'Avg'])
+    // Two rates with the total hidden share a unit, and the heading is the same.
+    const [rates] = headerGroups(precip.cols.filter((c) => c.unit !== 'in'))
+    expect(rates.label).toBe('Precipitation (in/hr)')
+    expect(rates.cols.map((c) => subHeaderCol(c, rates).label)).toEqual(['Avg', 'Min', 'Max'])
+  })
+
+  it('names no unit over a metric that has none', () => {
+    const aqi = groups.find((g) => g.family === 'aqi')!
+    expect(aqi.label).toBe('AQI')
+    expect(aqi.cols.map((c) => subHeaderCol(c, aqi).label)).toEqual(['Avg', 'Min', 'Max'])
   })
 
   it('stands a metric with one column alone under its own label', () => {

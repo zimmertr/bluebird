@@ -257,6 +257,7 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `TABLE.row` | One data row: the rule above it and what it does under a pointer. Both the pending destinations and the ranked results wear it. `data-hot` tints it with the accent at 20% while the pointer is on its marker (record [0434](architectural-decision-records/0434-a-row-and-its-marker-light-each-other.md)) |
 | `TABLE.head` | Results table header cell |
 | `TABLE.number` / `TABLE.headNumber` | A number column's cell and header, right-aligned so the digits and the label end on one edge: elevation, the wildfire distance and every metric. Type is a word and stays in the sans (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
+| `TABLE.sortLabel` / `TABLE.sortMark` | The sorted header's label and the mark hung off it: a 10px chevron out of the flow, before a number column's label and after every other, its ink 1.5px off the label and 1.5px inside the cell's 8px of padding, so no header is wider for it (record [0488](architectural-decision-records/0488-a-mixed-run-names-its-hourly-unit-once-and-the-sort-mark-takes-no-width.md)) |
 | `TABLE.rankStack` | Rank cell: number and remove × in one grid cell, so the column never changes width on hover |
 | `TABLE.rankFace` | One face of that stack, pinned to the shared cell |
 | `TABLE.rankIdleFace` / `TABLE.removeFace` | Which face shows: the number gives way on row hover and while the × has keyboard focus. The × idles at no opacity rather than `invisible`, because a hidden element cannot take focus (#576) |
@@ -1027,6 +1028,11 @@ The top shade's unlayered rule in `index.css` makes every other header cell
 Every header sets its unit beside its name in the micro step
 (`TABLE.headUnit`, record
 [0396](architectural-decision-records/0396-every-header-keeps-its-unit-inline.md)).
+A run whose columns differ in unit names its hourly unit once, in its heading
+(`Precipitation (in/hr)` over `Avg`, `Min`, `Max` and `Total (in)`), and the
+sort's mark hangs off the sorted header's label without taking width
+(`TABLE.sortMark`), so a header is as wide as its label (record
+[0488](architectural-decision-records/0488-a-mixed-run-names-its-hourly-unit-once-and-the-sort-mark-takes-no-width.md)).
 On a phone Name opens no wider than 30% of the
 sheet (`TABLE.nameCap`), a longer name ends in an ellipsis (`TABLE.nameText`),
 its link out is left to the card (`TABLE.nameLink`), and a cell has 6px over

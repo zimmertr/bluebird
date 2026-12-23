@@ -673,11 +673,13 @@ export function columnFamily(key: string): MetricFamily | null {
 
 /**
  * A run of the header (PR 1048, task 8): one column that stands alone, or a
- * metric's columns side by side under one heading that names the metric and,
- * when its columns share one, the unit (`Cloud deck (ft)`), with `Avg`, `Min`
- * and `Max` under it. Precipitation and snowfall report a total in inches and
- * rates in inches per hour, so their heading is the noun alone and each column
- * under it carries its own unit.
+ * metric's columns side by side under one heading that names the metric and
+ * its unit (`Cloud deck (ft)`), with `Avg`, `Min` and `Max` under it.
+ * Precipitation and snowfall report a total in inches and rates in inches per
+ * hour, so their heading carries the hourly unit most of their columns read in
+ * (`Precipitation (in/hr)`, #1130) and the total alone names its own under it
+ * (`Total (in)`). The hourly unit comes from the family (`HOURLY_UNIT`), never
+ * from the run's first column, because a reader can stand the total first.
  *
  * Runs, not families: a reader's stored order from before the grouping can
  * part a family's columns, and each part then gets a heading of its own until
@@ -689,8 +691,13 @@ export interface HeaderGroup {
   cols: ColDef[]
   /** The heading over the run; the column's own label for one that stands alone. */
   label: string
-  /** Whether the run's columns share a unit, which the heading then carries. */
-  sharedUnit: boolean
+  /**
+   * The unit the heading names over a run of several columns, which a column
+   * under it then leaves out: the one they share, or the family's hourly unit
+   * where they differ. Undefined on a column that stands alone, whose own
+   * label is the heading.
+   */
+  unit: string | undefined
 }
 
 export function headerGroups(cols: readonly ColDef[]): HeaderGroup[] {
@@ -699,26 +706,26 @@ export function headerGroups(cols: readonly ColDef[]): HeaderGroup[] {
     const family = columnFamily(col.key as string)
     const last = groups[groups.length - 1]
     if (family !== null && last?.family === family) last.cols.push(col)
-    else groups.push({ family, cols: [col], label: col.label, sharedUnit: true })
+    else groups.push({ family, cols: [col], label: col.label, unit: undefined })
   }
   for (const group of groups) {
     if (group.family === null || group.cols.length === 1) continue
     const units = new Set(group.cols.map((c) => c.unit))
-    group.sharedUnit = units.size === 1
-    group.label = metricLabel(group.family, null, group.sharedUnit ? [...units][0] : '')
+    group.unit = units.size === 1 ? [...units][0] : HOURLY_UNIT[group.family]
+    group.label = metricLabel(group.family, null, group.unit)
   }
   return groups
 }
 
 /**
  * A grouped column's heading under its metric's: the aggregate alone, or the
- * aggregate and the column's unit where the run's units differ (`Total (in)`
- * beside `Avg (in/hr)`). Its accessible name stays the full label, so a
- * screen reader still hears which metric a sorted column is.
+ * aggregate and the column's unit where that is not the one the heading names
+ * (`Total (in)` under `Precipitation (in/hr)`). Its accessible name stays the
+ * full label, so a screen reader still hears which metric a sorted column is.
  */
 export function subHeaderCol(col: ColDef, group: HeaderGroup): ColDef {
   const aggregate = windowAggregate(col.key as SortBy)
-  return group.sharedUnit || !col.unit
+  return !col.unit || col.unit === group.unit
     ? { ...col, label: aggregate, unit: undefined }
     : { ...col, label: `${aggregate} (${col.unit})` }
 }

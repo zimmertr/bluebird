@@ -78,7 +78,11 @@ export function IconClose({
  * arrow's place, so one glyph says "this opens" everywhere. A section of the
  * controls card wears it too (record 0420).
  */
-export function IconChevron({ up, className }: IconProps & { up: boolean }): ReactNode {
+export function IconChevron({
+  up,
+  size = 'control',
+  className,
+}: IconProps & { up: boolean; size?: keyof typeof ICON }): ReactNode {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -87,7 +91,7 @@ export function IconChevron({ up, className }: IconProps & { up: boolean }): Rea
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={join(ICON.control, className)}
+      className={join(ICON[size], className)}
       aria-hidden="true"
     >
       <polyline points={up ? CHEVRON.up : CHEVRON.down} />
