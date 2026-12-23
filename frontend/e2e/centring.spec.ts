@@ -69,6 +69,15 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
   // moves nothing (record 0464).
   await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=${RING}`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  // The move has to outlast the run. The panes start opening with the pending
+  // rows and stop 300 ms later (`PANEL_MS`), and a runner that took longer
+  // than that to rank them pressed on a map already settled: 3 runs of 13
+  // (PR 1114, 2026-12-22), the report landing about 290 ms after the rows in
+  // the one traced. At 0.4 of its speed the move takes 750 ms, inside the 900
+  // ms after which the hold lets go by itself (`useLayoutMotion`).
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Animation.enable')
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.4 })
   const pressed = page.evaluate(
     ({ name, close }) =>
       new Promise<{ canvasHeight: number; closed: boolean } | null>((resolve) => {
