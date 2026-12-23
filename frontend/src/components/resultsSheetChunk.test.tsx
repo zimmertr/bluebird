@@ -18,10 +18,8 @@ class Boundary extends Component<{ children: ReactNode; onError: () => void }, {
 // The sheet itself is not under test: what is, is when its module is asked
 // for and what the hook answers meanwhile.
 const asked = vi.fn()
-let fail: Error | null = null
 vi.mock('./ResultsSheet', () => {
   asked()
-  if (fail) throw fail
   return { default: () => null }
 })
 
@@ -34,7 +32,6 @@ async function fresh() {
 describe('useResultsSheetChunk', () => {
   beforeEach(() => {
     asked.mockClear()
-    fail = null
   })
 
   // A visit that names no destination never downloads the results (#1117).
@@ -71,7 +68,10 @@ describe('useResultsSheetChunk', () => {
 
   // A failed fetch reaches the root boundary, the way a rejected lazy does.
   it('throws a failed fetch in render, for the boundary above it', async () => {
-    fail = new Error('chunk gone')
+    // The next import of the sheet fails, as a chunk the server no longer holds does.
+    vi.doMock('./ResultsSheet', () => {
+      throw new Error('chunk gone')
+    })
     const { useResultsSheetChunk } = await fresh()
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const caught = vi.fn()
