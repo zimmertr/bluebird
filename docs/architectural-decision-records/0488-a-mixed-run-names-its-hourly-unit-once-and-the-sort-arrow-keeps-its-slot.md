@@ -9,7 +9,7 @@
 
 ## Context
 
-A results column is as wide as its widest content, and in 29 of the 33 columns measured on 2026-12-19 that was the heading (#1130). Two things in a heading added width that no number needed. Precipitation and Snowfall repeated a unit on every column, because their total is in inches and their rates in inches per hour. And every sortable header held 14.6px for an arrow that one column shows at a time.
+A results column is as wide as its widest content, and in 29 of the 33 columns measured on 2026-12-19 that was the heading (#1130). Two things in a heading added width that no number needed. Precipitation and Snowfall repeated a unit on every column, because their total is in inches and their rates in inches per hour. And every sortable header held 14.5px for an arrow that one column shows at a time.
 
 ## Decision
 
@@ -17,7 +17,7 @@ A results column is as wide as its widest content, and in 29 of the 33 columns m
 - **No `ColDef` label changed.** A column's accessible name (`Precipitation avg (in/hr)`), its row in the Columns menu and its heading in the CSV are what they were.
 - **The sort's mark is the text arrow in a slot of its own**, `↑` for ascending and `↓` for descending, as it was before #1130. Every sortable header holds the slot beside its label, in the flow (`TABLE.sortSlot`), ahead of a number column's label and behind every other. It is shown on the sorted header and hidden, with its room kept, on the rest.
 - **The arrow stands inside its own cell.** It never reaches the next column or the rule down a metric's edge, and the rule of 2026-10-13 holds: no column moves when the sort moves, because a header is one width whether the sort is on it or not.
-- **The slot costs width, and the maintainer took the cost.** It is 14.6px on every header whose heading is its widest content.
+- **The slot costs width, and the maintainer took the cost.** It is 14.5px on every header whose heading is its widest content: `Avg` under AQI is 52.8px with it and was 38.3px without.
 - **A sorted header's name ends in its arrow, and `aria-sort` says the direction.** A hidden slot is out of the name, so an unsorted header's name is its label.
 - **`Elevation (ft)` and `Wildfire (mi)` stay on one line, and the cell's padding stays 8px** (the maintainer, 2026-12-22; record [0396](0396-every-header-keeps-its-unit-inline.md) stands).
 
@@ -27,26 +27,26 @@ Column widths in px, Chrome on macOS, 2026-12-23, eight peaks, the same stubbed 
 
 | Column | Before | After |
 |---|---|---|
-| Precipitation, Avg / Min / Max | 87.7 / 87.0 / 90.2 | 50.4 / 50.4 / 50.4 |
-| Precipitation, Total | 79.4 | 64.8 |
-| Snowfall, Avg / Min / Max | 87.7 / 87.0 / 90.2 | 50.4 / 50.4 / 50.4 |
-| Snowfall, Total | 79.4 | 65.9 |
-| AQI and Snow depth, Avg / Min / Max | 52.8 / 52.1 / 55.4 | 38.3 / 37.6 / 40.8 |
-| Temperature and Wind, Avg / Min / Max | 52.8 / 52.1 / 55.4 | 50.4 / 50.4 / 50.4 |
+| Precipitation, Avg / Min / Max | 87.7 / 87.0 / 90.2 | 52.8 / 52.1 / 55.4 |
+| Precipitation, Total | 79.4 | 79.4 |
+| Snowfall, Avg / Min / Max | 87.7 / 87.0 / 90.2 | 52.8 / 52.1 / 55.4 |
+| Snowfall, Total | 79.4 | 79.4 |
+| AQI and Snow depth, Avg / Min / Max | 52.8 / 52.1 / 55.4 | 52.8 / 52.1 / 55.4 |
+| Temperature and Wind, Avg / Min / Max | 52.8 / 52.1 / 55.4 | 52.8 / 52.1 / 55.4 |
 | Freezing level, Avg / Min / Max | 58.1 each | 58.1 each |
 | Cloud deck, Avg / Min / Max | 65.7 each | 65.7 each |
-| Elevation (ft) | 102.1 | 87.5 |
-| Wildfire (mi) | 99.4 | 84.8 |
-| Type | 59.4 | 44.8 |
-| Closure | 75.4 | 60.8 |
-| Name | 214.6 | 200.0 |
-| All 34 columns | 2,520.4 | 2,085.9 |
+| Elevation (ft) | 102.1 | 102.1 |
+| Wildfire (mi) | 99.4 | 99.4 |
+| Type | 59.4 | 59.4 |
+| Closure | 75.4 | 75.4 |
+| Name | 214.6 | 214.6 |
+| All 34 columns | 2,520.4 | 2,311.4 |
 
-The Precipitation run went from 344.2px to 215.9px and Snowfall's from 344.2px to 217.0px. Freezing level and Cloud deck did not move, because their numbers (`14,411`, `≥30,000`) were already wider than `Avg` and its slot.
+The Precipitation run went from 344.2px to 239.7px, and so did Snowfall's: 209.0px between them, which is the whole of the table's 8%. No other column moved, since each still holds its slot. The Source column #1129 added, 71.6px here, is outside the 34.
 
-A report of one hour went from 1,677.4px to 1,473.3px across its 15 columns: `Precipitation (in/hr)` 138.7 to 124.1.
+A report of one hour did not move: 1,677.4px across the same 15 columns, where its one precipitation heading already carried its unit.
 
-On a phone's layout 360px and 412px wide, Name is 94.4px and the four precipitation columns 216.0px, 310.4px together, so all four stand whole beside the name. Seven sorts in a row, across `#`, Name, Type and three number columns, moved no column. A double-click on a column's edge fitted `Avg` under AQI to 38.3px, its natural width, and the same again on a second double-click.
+On a phone's layout 360px wide, Name is 94.4px and the four precipitation columns 239.7px, 334.1px together, so all four stand whole beside the name. Seven sorts in a row, across Name, Type, Source and four number columns, each drew `↑` on the sorted header and moved no column.
 
 ## What the lab showed
 

@@ -23,7 +23,7 @@ A wildfire within 10 miles, a closure and avalanche danger from Considerable up 
 
 ## Evidence
 
-The boundary is the EPA's, not a measurement of ours. In the table the triangle widened `Max` under AQI from 40.8px to 63.3px on a row that warns (Chrome on macOS, 2026-12-23).
+The boundary is the EPA's, not a measurement of ours. In the table the triangle widened `Max` under AQI from 55.4px to 63.3px on a row that warns (Chrome on macOS, 2026-12-23).
 
 ## Alternatives rejected
 
