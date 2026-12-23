@@ -15,7 +15,7 @@ import {
   type GridStyle,
 } from '../utils/forecastGrid/forecastGrid'
 import { type ScoreCache, scoreCache } from '../utils/score/windowScore'
-import type { ShareableState } from '../utils/urlState'
+import type { ShareableState } from '../utils/url/urlState'
 
 export interface GridLayerInputs {
   /** The state a shared link restored, or null: the style and the coverage. */

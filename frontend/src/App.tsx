@@ -38,7 +38,7 @@ const NO_ROWS: DestinationResult[] = []
 // memoized table sees no change between renders where nothing waits.
 const NO_WAITING: ReadonlySet<string> = new Set()
 import { useTour } from './tour/useTour'
-import { customCsvTooLong } from './utils/urlParams'
+import { customCsvTooLong } from './utils/url/urlParams'
 import type { Place } from './utils/geocode'
 import { TUTORIAL_PATH } from './utils/tourSteps'
 import PreviewBanner from './components/PreviewBanner'
@@ -83,7 +83,7 @@ import {
 } from './styles'
 import {
   decodeLink,
-} from './utils/urlState'
+} from './utils/url/urlState'
 import { removalScopeFor } from './utils/analysis/analyzeRequest'
 import { comparedExtra } from './utils/model/modelSelection'
 import { controlsSummary } from './utils/controlsSummary'

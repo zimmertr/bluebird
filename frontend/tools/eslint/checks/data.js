@@ -576,7 +576,7 @@ export const DATA = [
     name: 'round-one-home',
     files: APP_CODE,
     ignores: [...TESTS, 'src/utils/numbers.ts'],
-    probe: 'src/utils/urlParams.ts',
+    probe: 'src/utils/url/urlParams.ts',
     ban: [
       {
         selector: `BinaryExpression[operator="/"] > ${mathCall('"round"')}.left`,

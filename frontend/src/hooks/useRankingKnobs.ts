@@ -4,7 +4,7 @@ import type { SortBy } from '../types'
 import { type Constraints, NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import type { PresentationKnobs } from '../utils/present'
 import { DEFAULT_TRIP_HOURS, type TripHours } from '../utils/score/windowScore'
-import { DEFAULT_LIMIT, DEFAULT_SORT, type ShareableState, clampLimit } from '../utils/urlState'
+import { DEFAULT_LIMIT, DEFAULT_SORT, type ShareableState, clampLimit } from '../utils/url/urlState'
 
 /**
  * The presentation knobs: the ranking, its direction, each metric row's

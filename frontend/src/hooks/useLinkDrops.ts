@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { LinkDrop } from '../utils/urlState'
+import type { LinkDrop } from '../utils/url/urlState'
 
 export interface LinkDropInputs {
   /** What the link carried and its decoder could not restore (`decodeLink`). */

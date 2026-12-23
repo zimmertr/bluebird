@@ -7,7 +7,7 @@ import type { ListedRow } from '../utils/customList'
 import { bboxAreaKm2, ringToPts } from '../utils/drawGeometry'
 import { restoredFramePoints } from '../utils/mapFraming'
 import { authoredScope } from '../utils/removals'
-import type { ShareableState } from '../utils/urlState'
+import type { ShareableState } from '../utils/url/urlState'
 
 /** The largest of these rings' areas, by the box around each, or null for none. */
 function largestKm2(rings: readonly GeoPolygon[]): number | null {

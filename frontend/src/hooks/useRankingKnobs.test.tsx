@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useRankingKnobs } from './useRankingKnobs'
 import { DEFAULT_FAMILY_DESC, DEFAULT_FAMILY_KEY, RANKED_FAMILIES } from '../metrics'
 import { NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
-import { DEFAULT_LIMIT, DEFAULT_SORT } from '../utils/urlState'
+import { DEFAULT_LIMIT, DEFAULT_SORT } from '../utils/url/urlState'
 
 describe('useRankingKnobs', () => {
   it('opens on the defaults with nothing restored', () => {

@@ -33,7 +33,7 @@ description: Add a new destination type (the OSM feature kinds Bluebird Forecast
 5. Add the value to `DestinationType` in `frontend/src/types.ts` (`DiscoveryType` derives
    from it), add the corresponding checkbox to `DESTINATION_TYPES` in
    `frontend/src/components/DestinationsSection.tsx`, and add the type to `DISCOVERY_TYPES`
-   in `frontend/src/utils/urlParams.ts`, which decides what a `type=` link may name. The
+   in `frontend/src/utils/url/urlParams.ts`, which decides what a `type=` link may name. The
    checkbox label is a user-facing string: confirm it with the maintainer first.
 6. If the type links somewhere of its own, add the rule to `frontend/src/utils/destinationUrl.ts`
    and the host to `LINK_ONLY_HOSTS` in `backend/tests/test_security_headers.py`.

@@ -5,7 +5,7 @@
 // that must agree with each other. `urlState.ts` keeps what is not about any
 // one parameter: whether a state deserves a URL at all, and the two loops.
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
-import type { DiscoveryType, GeoPolygon, SortBy } from '../types'
+import type { DiscoveryType, GeoPolygon, SortBy } from '../../types'
 import {
   DEFAULT_FAMILY_KEY,
   FAMILY_KEYS,
@@ -14,21 +14,21 @@ import {
   RANKING_KEYS,
   aggregateToken,
   familyOf,
-} from '../metrics'
-import { type Constraints, NO_CONSTRAINTS } from './constraints'
-import { GRID_REACH_DEFAULT_FRAC, isGridStyle } from './forecastGrid/forecastGrid'
-import { type ForecastSelection, isDayKey, isTimeOfDay, orderDays } from './calendar/calendar'
-import type { Place } from './geocode'
-import { decodeView, encodeView } from './mapView'
-import { coordinateLabel, geoKey, onGlobe } from './points'
-import { isSortKey } from './tableColumns'
-import { parseCustomCsv } from './customDestinations'
+} from '../../metrics'
+import { type Constraints, NO_CONSTRAINTS } from '../constraints'
+import { GRID_REACH_DEFAULT_FRAC, isGridStyle } from '../forecastGrid/forecastGrid'
+import { type ForecastSelection, isDayKey, isTimeOfDay, orderDays } from '../calendar/calendar'
+import type { Place } from '../geocode'
+import { decodeView, encodeView } from '../mapView'
+import { coordinateLabel, geoKey, onGlobe } from '../points'
+import { isSortKey } from '../tableColumns'
+import { parseCustomCsv } from '../customDestinations'
 import type { DecodeLimits, ShareableState } from './urlState'
-import { clamp, roundTo } from './numbers'
-import { MAX_CHART_PANELS, isChartMetric, rankedChartMetric } from './chart/chartData'
-import { presetListById } from './presetLists'
-import { AREA_NAME_MAX, MAX_AREAS } from './drawGeometry'
-import { DEFAULT_TRIP_HOURS, TRIP_HOURS, type TripHours } from './score/windowScore'
+import { clamp, roundTo } from '../numbers'
+import { MAX_CHART_PANELS, isChartMetric, rankedChartMetric } from '../chart/chartData'
+import { presetListById } from '../presetLists'
+import { AREA_NAME_MAX, MAX_AREAS } from '../drawGeometry'
+import { DEFAULT_TRIP_HOURS, TRIP_HOURS, type TripHours } from '../score/windowScore'
 
 /**
  * One query parameter.
