@@ -20,7 +20,7 @@ The app picks its layout by width alone: 1024px or more is a desk, and anything 
 - **The results keep the whole width.** A table and a chart use it.
 - **An upright phone and a desk are unchanged.** Under 472px the cap is wider than the rows, and under 481px a sheet is the screen's width with no side edge.
 - **No layout rule changes.** The line between a phone and a desk stays at 1024px, and no rule reads the height.
-- **The player and the map's buttons keep their rules** (`transportFits`, `mapButtonsFit`). On a map 386px tall, with no banner, the player shows while the map's foot stands 188px up or lower, and the 3D and locate buttons while it stands 120px up or lower, or 32px with the player on. With no results both show. Over results at rest or at their full stop neither has room. Over results folded to their bar the player shows, and the buttons only while the player is off.
+- **The player and the map's buttons keep their rules** (`transportFits`, `mapButtonsFit`). On a map 386px tall, with no banner, the player shows while the map's foot stands 188px up or lower, and the 3D and locate buttons while it stands 120px up or lower, or 32px with the player on. With no results both show. Over a report at its full stop neither has room: the results stood 214px tall at 960x386 and 258px at 844x390 (Chrome, 2026-12-23). A lower sheet is decided by its height: at 960x386 the pending rows, and the Table with the player on, stood 163px tall, so the player showed and the buttons did not, and at 844x390 the bar's second line made that sheet 203px and hid both. Over results folded to their bar the player shows, and the buttons only while the player is off.
 
 ## Evidence
 
