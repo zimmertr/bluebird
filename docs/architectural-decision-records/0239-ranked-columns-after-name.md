@@ -1,6 +1,6 @@
 # 0239. On a phone the ranked metric's columns stand right after Name
 
-- Status: Accepted
+- Status: Accepted; amended by [0494](0494-a-source-column-and-a-list-rows-type.md) (Type stands after the metrics with Source beside it, on a phone and at a desk)
 - Date: 2026-10-29 (one order at every width was built 2026-10-28 and narrowed to the phone on review)
 - Decider: the maintainer (TJ), on #586 and PR #824
 - Issues and PRs: #586, #824, #708, #238
