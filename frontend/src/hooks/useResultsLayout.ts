@@ -512,17 +512,27 @@ export function useResultsLayout({
   // its release decides whether the sheet stays there (`sheetTopRelease`).
   const fullFloorPx = isDesktop ? undefined : fullScreenMapFloorPx(gripCount)
   const atFullScreen = !isDesktop && fullScreen
-  // A phone's Chart, Split and Summary rest at the full stop, the drag cap
-  // (records 0467 and 0474): Chart and Summary ask for the whole screen, and
-  // Split's table for whatever its chart leaves. Table's own height waits underneath, so it comes back at
-  // the height it had before either was picked. A drag on the sheet gives the
-  // view a height of its own, which it keeps through a press on another view,
-  // as a desk's does, until a double press or a drag back up to the stop: in
-  // Split that is the table's, since the divider moves the chart's share at
-  // the stop too.
-  const restsFull = !isDesktop && resultsMode !== 'table'
+  // A phone's four views rest at the full stop, the drag cap (records 0467,
+  // 0474 and 0490): Chart, Summary and Table ask for the whole screen, and
+  // Split's table for whatever its chart leaves, so a press on another view
+  // moves the sheet nowhere (#1125). Table joins them once there is a report:
+  // over rows nobody has forecast it rests low, so the map stays in reach
+  // while destinations are added, and it rises once, when the report lands.
+  // A drag on the sheet gives the view a height of its own, which it keeps
+  // through a press on another view, as a desk's does, until a double press
+  // or a drag back up to the stop: in Split that is the table's, since the
+  // divider moves the chart's share at the stop too.
+  const restsFull = !isDesktop && (resultsMode !== 'table' || response !== null)
+  const tableAlone = panes === 'table'
   const viewLifted =
-    restsFull && (panes === 'chart' ? chartAlonePx : summaryAlone ? summaryAlonePx : tableHeight) === null
+    restsFull &&
+    (panes === 'chart'
+      ? chartAlonePx
+      : summaryAlone
+        ? summaryAlonePx
+        : tableAlone
+          ? tableAlonePx
+          : tableHeight) === null
   // The tutorial's Chart step holds it there whatever the reader did before.
   const heldFull = !isDesktop && (fullOverride || viewLifted)
   // At a desk Chart's legend is a pane of its own under the chart (#795): the
@@ -567,7 +577,6 @@ export function useResultsLayout({
   const chartAlone = panes === 'chart'
   const chartWantPx = chartAlone ? (chartAlonePx ?? ALONE_HEIGHT_PX) - legendPx : chartHeight ?? openPx.chart
   const setChartOwnHeight = (px: number) => (chartAlone ? setChartAlonePx(px + legendPx) : setChartHeight(px))
-  const tableAlone = panes === 'table'
   const tableWantPx = tableAlone
     ? (summaryAlone ? summaryAlonePx : tableAlonePx) ??
       (summaryAlone || isDesktop ? ALONE_HEIGHT_PX : DEFAULT_TABLE_HEIGHT)
@@ -802,10 +811,10 @@ export function useResultsLayout({
   // reads `showTable` (the mode, the chevron and the grips decide the sheet's
   // shape), so the lift it will rest at is known before it opens.
   //
-  // A phone's Chart, Split and Summary rest higher than this, at the full stop, which
-  // leaves 6px of map under the rows and nothing to frame in (record 0467).
-  // The camera keeps the lower rest for them, so what it framed is in view
-  // once the sheet comes down.
+  // Over a report a phone's views rest higher than this, at the full stop,
+  // which leaves 6px of map under the rows and nothing to frame in (records
+  // 0467 and 0490). The camera keeps the lower rest for them, so what it
+  // framed is in view once the sheet comes down.
   const sheetPadBottomPx = isDesktop
     ? 0
     : restingLiftPx({
@@ -866,17 +875,16 @@ export function useResultsLayout({
     // and a drag let go where it began leaves that value where it was while
     // the element still wears the last move's.
     if (drag.panel === 'chart') chartPaneRef.current?.style.setProperty('height', `${px}px`)
-    if (drag.panel === 'table' && !summaryAlone) setTableOwnHeight(px)
+    if (drag.panel === 'table' && !restsFull) setTableOwnHeight(px)
     else if (release !== 'full' && px >= capPx) {
-      // Let go at the full stop, Chart, Split and Summary rest there again
-      // rather than at today's number for it, which a turned phone would
-      // leave short.
-      if (summaryAlone) setSummaryAlonePx(null)
+      // Let go at the full stop, a view rests there again rather than at
+      // today's number for it, which a turned phone would leave short.
+      if (tableAlone) setTableOwnHeight(null)
       else if (panes === 'both') {
         setChartHeight(px)
         setTableHeight(null)
       } else setChartAlonePx(null)
-    } else if (summaryAlone) setSummaryAlonePx(px)
+    } else if (tableAlone) setTableOwnHeight(px)
     else setChartOwnHeight(px)
     if (release === 'full') setFullScreen(true)
   }
@@ -897,7 +905,7 @@ export function useResultsLayout({
     onReset: () => {
       // On a phone it puts the sheet back at the full stop, where Chart and
       // Split rest (record 0467), with Split's halves as they opened, and
-      // leaves Table's own height alone.
+      // leaves Table's and Summary's own heights alone.
       if (!isDesktop) {
         if (panes === 'both') {
           setChartHeight(null)
@@ -922,8 +930,9 @@ export function useResultsLayout({
       dragUp.current = 0
       setIsDragging(true)
       // A phone's Chart and Split keep the full stop's floor whoever set the
-      // height, so there the drag is this view's alone, and Table, whose
-      // floor this would lower, comes back as it was.
+      // height, so there the drag is this view's alone, and a table over
+      // rows nobody has forecast, whose floor this would lower, comes back
+      // as it was.
       if (isDesktop) setHeightsChosen(true)
       setFullScreen(false)
       if (panes === 'both') setTableHeight(tablePanelPx)
@@ -979,7 +988,7 @@ export function useResultsLayout({
         return
       }
       setTableOwnHeight(null)
-      if (isDesktop || !summaryAlone) setHeightsChosen(false)
+      if (isDesktop || !restsFull) setHeightsChosen(false)
       setFullScreen(false)
     },
     onDragStart: () => {
@@ -993,9 +1002,10 @@ export function useResultsLayout({
       // before the finger moved (the maintainer, 2026-11-03). Alone, the
       // grip is the map's.
       if (panes === 'both') return
-      // A phone's Summary keeps the full stop's floor whoever set the height,
-      // as Chart does, so its drag leaves Table's rest alone.
-      if (isDesktop || !summaryAlone) setHeightsChosen(true)
+      // A phone's Summary, and its Table over a report, keep the full stop's
+      // floor whoever set the height, as Chart does, so a drag on either
+      // leaves alone the low rest of a table nobody has forecast.
+      if (isDesktop || !restsFull) setHeightsChosen(true)
       setFullScreen(false)
       setTableOwnHeight(tablePanelPx)
       beginSheetDrag('table', tablePanelPx, reservedPx)

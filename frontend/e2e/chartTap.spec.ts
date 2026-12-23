@@ -79,8 +79,9 @@ test('a finger dragged across the chart reads the hour under it at 360 px', asyn
   await expect(tooltip).toBeHidden()
 })
 
-// A phone's Chart and Split open at the sheet's full stop, just under the map's
-// chips (#696; records 0155 and 0467), and the table comes back at its own height when it is picked again.
+// Over a report a phone's four views rest at the sheet's full stop, just under
+// the map's chips (#696, #1125; records 0155, 0467 and 0490), so a press on
+// another view moves the sheet nowhere.
 test.describe('on a 390 px phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
@@ -92,13 +93,23 @@ test.describe('on a 390 px phone', () => {
   }
   const sheetTop = async (page: Page) => (await page.locator('[data-tour="results"]').boundingBox())!.y
 
-  test('Chart lifts the sheet to its full stop and Table puts it back', async ({ page }) => {
+  test('Table opens at the full stop, and a drag down is kept through Chart', async ({ page }) => {
     await analyzed(page)
-    const resting = await sheetTop(page)
+    const chips = (await page.getByRole('main').getByRole('button', { name: 'Analyze' }).boundingBox())!
+    const stop = await sheetTop(page)
+    expect(Math.abs(stop - (chips.y + chips.height + 6))).toBeLessThan(4)
+    // The reader's drag is the table's own height, which Chart leaves alone.
+    const box = (await page.locator('.cursor-ns-resize').last().boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 260, { steps: 12 })
+    await page.mouse.up()
+    await expect.poll(() => sheetTop(page)).toBeGreaterThan(stop + 200)
+    const lowered = await sheetTop(page)
     await page.getByRole('button', { name: 'Show chart only' }).tap()
-    await expect.poll(() => sheetTop(page)).toBeLessThan(resting - 200)
+    await expect.poll(() => sheetTop(page)).toBe(stop)
     await page.getByRole('button', { name: 'Show table only' }).tap()
-    await expect.poll(() => sheetTop(page)).toBe(resting)
+    await expect.poll(() => sheetTop(page)).toBe(lowered)
   })
 
   test('Chart and Split stop under the chips, over the scale and the (i)', async ({ page }) => {
@@ -160,3 +171,29 @@ test.describe('on a 390 px phone', () => {
     expect(box.y).toBeGreaterThanOrEqual(plot.y - 1)
   })
 })
+
+// #1125: at 360px every pair of views stands at one height over a report, so
+// a press on a view button moves the sheet 0px until the reader drags it. A
+// table nobody has forecast rests lower, and the report lifts it once.
+test('a press on any view moves a phone sheet nowhere', async ({ page }) => {
+  await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await page.getByRole('main').getByRole('button', { name: 'Analyze' }).tap()
+  await expect(resultRows(page).first()).toBeAttached()
+  const sheet = page.locator('[data-tour="results"]')
+  const top = async () => (await sheet.boundingBox())!.y
+  const views = ['Show table only', 'Show chart only', 'Show split chart and table', 'Show summary only']
+  const stop = await top()
+  for (const from of views) {
+    for (const to of views) {
+      if (from === to) continue
+      await page.getByRole('button', { name: from }).tap()
+      await expect(page.getByRole('button', { name: from })).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(top, `${from}, before ${to}`).toBe(stop)
+      await page.getByRole('button', { name: to }).tap()
+      await expect(page.getByRole('button', { name: to })).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(top, `${from} to ${to}`).toBe(stop)
+    }
+  }
+})
+

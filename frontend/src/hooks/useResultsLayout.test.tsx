@@ -202,22 +202,23 @@ describe('useResultsLayout', () => {
     expect(result.current.tablePanelPx).toBe(resting)
     // The press stays the stored answer: the tour chose the view, the reader did not.
     expect(readViewPrefs().modeChosen).toBe('chart')
-    // The Chart step turns it to the chart, which on a phone rests at the
-    // sheet's full stop (record 0155).
+    // The Chart step turns it to the chart, which rests at the sheet's full
+    // stop as the table over a report does (records 0155 and 0490).
     rerender({ ...PHONE, restView: 'chart' })
     expect(result.current.resultsMode).toBe('chart')
-    expect(result.current.chartPanelPx).toBeGreaterThan(resting)
+    expect(result.current.chartPanelPx).toBe(resting)
     // The step ends and the sheet stays where it put it.
     rerender({ ...PHONE, restView: null })
     expect(result.current.resultsCollapsed).toBe(false)
     expect(result.current.resultsMode).toBe('chart')
   })
 
-  // A phone's Chart and Split rest at the sheet's full stop, because the rest
-  // stop is the table's (#696; records 0155 and 0467). Table comes back at the
-  // height it had, a drag on the sheet is the reader's and wins, and the
-  // tutorial's Chart step holds the full stop whatever the reader did.
-  describe('a phone Chart and Split at the full stop', () => {
+  // Over a report a phone's four views rest at the sheet's full stop (#696,
+  // #1125; records 0155, 0467 and 0490), so a press on another view moves the
+  // sheet nowhere. A drag on the sheet is the reader's and wins, each view
+  // keeps its own, and the tutorial's Chart step holds the full stop whatever
+  // the reader did. Only a table nobody has forecast rests lower.
+  describe("a phone's views at the full stop", () => {
     function phone() {
       setDesktopQuery(false)
       setViewport(1000)
@@ -231,22 +232,79 @@ describe('useResultsLayout', () => {
       act(() => result.current[grip].onDragEnd())
     }
 
-    it('lifts the sheet when Chart is picked', () => {
+    // The map keeps the floor a drag leaves it, which counts each view's
+    // grips, so the sheet's top edge is in one place under every view.
+    it('rests every view at the one stop over a report, so a press moves the sheet nowhere', () => {
       const { result } = phone()
-      const resting = result.current.tablePanelPx
-      act(() => result.current.chooseResultsMode('chart'))
-      const full = result.current.chartPanelPx
-      expect(full).toBeGreaterThan(resting)
-      // The cap a drag on the Table holds at: the same stop, short of full
-      // screen (#837).
+      const panelsPx = () => {
+        const { resultsMode, chartPanelPx, tablePanelPx } = result.current
+        if (resultsMode === 'chart') return chartPanelPx
+        return resultsMode === 'both' ? chartPanelPx + tablePanelPx : tablePanelPx
+      }
+      expect(panelsPx()).toBe(1000 - draggedMapFloorPx(1))
+      for (const view of ['chart', 'both', 'summary', 'table', 'summary', 'both', 'table', 'chart'] as const) {
+        act(() => result.current.chooseResultsMode(view))
+        expect(result.current.resultsMode).toBe(view)
+        expect(panelsPx()).toBe(1000 - draggedMapFloorPx(view === 'both' ? 2 : 1))
+      }
+    })
+
+    // TJ, 2026-12-22: the map stays in reach while destinations are added,
+    // and the sheet rises once, when the first report lands. A run's first
+    // rows and its commit, which opens Summary, are one height.
+    it('rests a table nobody has forecast low, and rises once with the report', () => {
+      setDesktopQuery(false)
+      setViewport(1000)
+      const PENDING = { ...DESKTOP, isDesktop: false }
+      const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
+        initialProps: PENDING,
+      })
+      const stop = 1000 - draggedMapFloorPx(1)
+      expect(result.current.tablePanelPx).toBeLessThan(stop)
+      rerender({ ...PENDING, response: {} })
+      expect(result.current.resultsMode).toBe('table')
+      expect(result.current.tablePanelPx).toBe(stop)
+      rerender({ ...PENDING, response: {}, analysisSeq: 1 })
+      expect(result.current.resultsMode).toBe('summary')
+      expect(result.current.tablePanelPx).toBe(stop)
+      // The default is never saved: only a press is.
+      expect(readViewPrefs().modeChosen).toBeNull()
+    })
+
+    it('keeps a height dragged before the report, until a double press', () => {
+      setDesktopQuery(false)
+      setViewport(1000)
+      const PENDING = { ...DESKTOP, isDesktop: false, modeChosen: 'table' as const }
+      const { result, rerender } = renderHook((inputs: ResultsLayoutInputs) => useResultsLayout(inputs), {
+        initialProps: PENDING,
+      })
+      drag(result, 'tableGrip', 40)
+      const chosen = result.current.tablePanelPx
+      rerender({ ...PENDING, response: {}, analysisSeq: 1 })
+      expect(result.current.tablePanelPx).toBe(chosen)
+      act(() => result.current.tableGrip.onReset())
+      expect(result.current.tablePanelPx).toBe(1000 - draggedMapFloorPx(1))
+    })
+
+    it('lets a drag on the Table win, until it is let go at the stop or pressed twice', () => {
+      const { result } = phone()
+      const stop = result.current.tablePanelPx
+      drag(result, 'tableGrip', -200)
+      expect(result.current.tablePanelPx).toBe(stop - 200)
+      act(() => result.current.chooseResultsMode('summary'))
+      expect(result.current.tablePanelPx).toBe(stop)
       act(() => result.current.chooseResultsMode('table'))
-      drag(result, 'tableGrip', full - resting)
-      expect(result.current.tablePanelPx).toBe(full)
+      expect(result.current.tablePanelPx).toBe(stop - 200)
+      drag(result, 'tableGrip', 210)
+      expect(result.current.tablePanelPx).toBe(stop)
+      drag(result, 'tableGrip', -200)
+      act(() => result.current.tableGrip.onReset())
+      expect(result.current.tablePanelPx).toBe(stop)
     })
 
     it('gives Table back the height it had before Chart was picked', () => {
       const { result } = phone()
-      drag(result, 'tableGrip', 60)
+      drag(result, 'tableGrip', -60)
       const chosen = result.current.tablePanelPx
       act(() => result.current.chooseResultsMode('chart'))
       expect(result.current.chartPanelPx).toBeGreaterThan(chosen)
@@ -282,9 +340,9 @@ describe('useResultsLayout', () => {
       act(() => result.current.chooseResultsMode('table'))
       const table = result.current.tablePanelPx
       act(() => result.current.tableGrip.onDragStart())
-      for (const up of [10, 20, 30]) act(() => result.current.tableGrip.onDrag(up))
+      for (const down of [10, 20, 30]) act(() => result.current.tableGrip.onDrag(-down))
       act(() => result.current.tableGrip.onDragEnd())
-      expect(result.current.tablePanelPx).toBe(table + 30)
+      expect(result.current.tablePanelPx).toBe(table - 30)
     })
 
     // Split splits what the stop leaves two grips evenly, with any number of
@@ -382,8 +440,8 @@ describe('useResultsLayout', () => {
       expect(result.current.chartPanelPx + result.current.tablePanelPx).toBe(1060 - draggedMapFloorPx(2))
     })
 
-    // The stop leaves 6px of map, so the camera frames for Table's rest,
-    // which is what the reader lowers the sheet to.
+    // The stop leaves 6px of map, so the camera frames for the rest of a
+    // table nobody has forecast, which is where a searched place opens it.
     it('frames the map for the rest and not for the full stop', () => {
       const { result } = phone()
       const resting = result.current.cameraPadBottomPx
@@ -425,10 +483,10 @@ describe('useResultsLayout', () => {
     const capPx = VIEWPORT - draggedMapFloorPx(1)
     const fullPx = VIEWPORT - fullScreenMapFloorPx(1)
 
-    it('opens at rest, and goes full when let go near the top', () => {
+    it('opens at the full stop, and goes full when let go near the top', () => {
       const { result } = phone()
       const resting = result.current.tablePanelPx
-      expect(resting).toBeLessThan(capPx)
+      expect(resting).toBe(capPx)
       expect(result.current.overMapRows).toBe(false)
       drag(result, 'tableGrip', fullPx - SHEET_SNAP_PX - resting)
       expect(result.current.tablePanelPx).toBe(fullPx)
