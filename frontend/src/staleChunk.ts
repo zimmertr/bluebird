@@ -1,7 +1,7 @@
 // A tab opened before a release still asks for the old build's hashed chunk
 // names, and the new image serves only the new ones, so the first lazy surface
-// it reaches (the chart, the tour, the tour's demonstration report) answers
-// 404. React keeps a rejected lazy payload and throws it on every render, so
+// it reaches (the results, the chart, the tour, the tour's demonstration
+// report) answers 404. React keeps a rejected lazy payload and throws it on every render, so
 // the root boundary's Try again cannot recover; only a page load can, and the
 // URL already carries the inputs a load needs. Vite routes every failed
 // dynamic import and preload through one `vite:preloadError` event on window,

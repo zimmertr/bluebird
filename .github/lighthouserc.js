@@ -85,6 +85,11 @@ module.exports = {
         // B of script where main's 14 were 617,120 B, read off Chrome's own
         // byte counts through the pod on 2026-12-22, which run 1,267 B under
         // Lighthouse's. The budgets did not move with it.
+        // Since #1117 the results view is a chunk the first load does not
+        // fetch (record 0487). Lighthouse in CI on 2026-12-23, three runs each
+        // the same to the byte: total 715,567 B and script 608,279 B before
+        // (`c00f139a`), total 703,583 B and script 596,280 B after
+        // (`f743b1c1`), with the median FCP at 4,318 ms and 4,328 ms.
         'resource-summary:total:size': ['error', { maxNumericValue: 735_000 }],
         'resource-summary:script:size': ['error', { maxNumericValue: 620_000 }],
         // The whole point of the first pass: the app draws one 256px logo on
