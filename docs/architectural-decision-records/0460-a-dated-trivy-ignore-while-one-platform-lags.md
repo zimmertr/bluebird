@@ -25,6 +25,7 @@ The release scans its own push on `linux/amd64` and `linux/arm64` and holds the 
 - The scan log shows `INPUT_TRIVYIGNORES` empty and Trivy run as `trivy image <ref>` from the workspace root, so Trivy's default ignore file applies.
 - 2026-12-17: Trivy 0.70.0 in Docker, with yggdrasil's default `trivy.yaml`, `TRIVY_PLATFORM=linux/arm64` and the release's flags, scanned `ghcr.io/zimmertr/bluebird:0.146.0`. It exited 1 on this one finding without `.trivyignore` in its working directory and 0 with it.
 - 2026-12-18: the six releases from #1088 to #1096 failed on the arm64 leg. The last, run 50390862294, found CVE-2026-124747 and CVE-2026-38754 (both High) in `busybox`, `busybox-binsh` and `ssl_client` 1.37.0-r32, and the amd64 leg passed. Alpine 3.24's x86_64 index listed 1.37.0-r35. Its aarch64 and armv7 indexes stood at 2026-12-15 in 3.22, 3.23, 3.24 and edge, while the other platforms' `main` indexes were all dated 2026-12-18. Alpine's tracker has it as [infra 10893](https://gitlab.alpinelinux.org/alpine/infra/infra/-/work_items/10893), open and without a stated cause.
+- 2026-12-22: Alpine 3.24's aarch64 `main` index (last modified 06:42 UTC) listed `sqlite-libs` 3.54.1-r1 and `busybox`, `busybox-binsh` and `ssl_client` 1.37.0-r35, the same as x86_64. The arm64 image of v0.155.10 carried all four. Trivy 0.70.0 in Docker found nothing High or Critical in its Alpine packages on `linux/arm64` without `.trivyignore`, so all three entries came out, and the file with them.
 
 ## Alternatives rejected
 
