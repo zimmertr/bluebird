@@ -20,6 +20,7 @@ import {
   CLOSURE_KEY,
   ColDef,
   MODEL_KEY,
+  SOURCE_KEY,
   TERRAIN_HEIGHT_MARK,
   TERRAIN_HEIGHT_NOTE,
   WILDFIRE_COL,
@@ -35,6 +36,7 @@ import { geoKey } from '../points'
 import { UNAVAILABLE } from '../unavailableCell'
 import { isSnowDepthKey, snowCellText } from '../snowCeiling'
 import { bestWindowLabel } from '../score/bestWindow'
+import { sourceCsv } from './rowSources'
 
 /**
  * The leading position column, named rather than numbered.
@@ -139,10 +141,20 @@ function escapeCell(value: string): string {
  * claim about the file's own columns and has to survive being read detached
  * from the app.
  */
-function cell(row: DestinationResult, col: ColDef, modelFallback?: string | null, terrainMarks = false): string {
+function cell(
+  row: DestinationResult,
+  col: ColDef,
+  sources: ReadonlyMap<string, readonly string[]>,
+  modelFallback?: string | null,
+  terrainMarks = false,
+): string {
   // The two flag columns never reach here (this module appends each with its
   // own cell), but their keys are virtual and must not index a row.
   if (col.key === WILDFIRE_KEY || col.key === CLOSURE_KEY || col.key === AVALANCHE_KEY) return ''
+  // Virtual as well: how the row got here, joined beside the rows by
+  // coordinate. Every source by name, where the screen shows the first and a
+  // count, because a file has no second place to read the rest (#1129).
+  if (col.key === SOURCE_KEY) return sourceCsv(sources.get(geoKey(row.latitude, row.longitude)))
   // The model column's key is virtual too, and its value rides beside the row
   // rather than on it. A file carries it whenever the screen does, because a
   // file of eight rows per destination that did not say which was which would
@@ -374,7 +386,11 @@ export interface CsvOptions {
   modelEnds?: readonly ModelEnd[]
   /** The zone the window rows are written in; the reader's own by default. */
   timeZone?: string
+  /** Every row's sources by `geoKey` (`rowSources`), for the Source column when the file carries one. */
+  sources?: ReadonlyMap<string, readonly string[]>
 }
+
+const NO_SOURCES: ReadonlyMap<string, readonly string[]> = new Map()
 
 /**
  * The displayed report as CSV text.
@@ -409,6 +425,7 @@ export function buildResultsCsv(
     modelLabel = null,
     modelEnds = [],
     timeZone,
+    sources = NO_SOURCES,
   } = options
   const header = [RANK_HEADER, ...columns.map((c) => c.label)]
   header.push(FIRE_HEADER, CLOSURE_HEADER)
@@ -440,7 +457,7 @@ export function buildResultsCsv(
   // Empty rather than a dash for the same reason null metrics become empty
   // cells: a spreadsheet reads blank as "no value" and text as data.
   const pendingBody = pendingRows.map((row) => {
-    const cells = ['', ...columns.map((c) => cell(row, c))]
+    const cells = ['', ...columns.map((c) => cell(row, c, sources))]
     cells.push('', '')
     return cells
   })
@@ -450,7 +467,7 @@ export function buildResultsCsv(
     // and a header sort reorders the rows, so a position would name another
     // place in either case.
     const rank = (row as ModelRow).rank ?? i + 1
-    const cells = [String(rank), ...columns.map((c) => cell(row, c, modelLabel, terrainMarks))]
+    const cells = [String(rank), ...columns.map((c) => cell(row, c, sources, modelLabel, terrainMarks))]
     cells.push(
       fireWarnings ? fireCell(row, fireWarnings, fireUncovered) : UNAVAILABLE,
       closureWarnings ? closureCell(row, closureWarnings, closureUncovered) : UNAVAILABLE,

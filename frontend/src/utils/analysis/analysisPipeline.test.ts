@@ -13,6 +13,7 @@ import { API_UNREACHABLE_MESSAGE } from '../apiFetch'
 import { FALLBACK_WINDOW_LIMITS, HOUR_MS } from '../forecastWindow'
 import { FORECAST_REUSE_MS, type HeldForecasts } from '../forecastReuse'
 import { geoKey } from '../points'
+import { areaFinds, areaFindsKey, forgetAreaFinds } from '../areaFinds'
 import { discovered, fakeResponse, resultRow } from '../../testSupport/fixtures'
 
 // The ranking itself is clientAnalyze.ts's, pinned by its own suite. Here it is
@@ -273,6 +274,22 @@ describe('discoverCandidates', () => {
     const custom = [{ name: 'Mine', latitude: 47, longitude: -121 }]
     await discoverCandidates({ ...REQUEST, custom_destinations: custom }, [RING], signal)
     expect(posted[1]).toMatchObject({ custom_destinations: custom, elevation_lookup: false })
+  })
+
+  // #1129: each area's own answer is noted for the Source column, under its
+  // ring and its kinds, without the reader's list that rode along in it.
+  it("notes what each area's own search found, and never the list that rode with it", async () => {
+    forgetAreaFinds()
+    const OTHER: GeoPolygon = { type: 'Polygon', coordinates: [[[-121.6, 47.4], [-121.4, 47.4], [-121.4, 47.55], [-121.6, 47.4]]] }
+    const mine = { name: 'Mine', latitude: 47, longitude: -121 }
+    const echoed = discovered({ ...mine, type: 'custom', osm_id: null })
+    stubDestinations({ destinations: [CANDIDATE, echoed], total: 2, total_found: 2, truncated: false })
+    await discoverCandidates({ ...REQUEST, custom_destinations: [mine] }, [RING, OTHER], signal)
+    const found = geoKey(CANDIDATE.latitude, CANDIDATE.longitude)
+    expect([...areaFinds(areaFindsKey(RING, 'peak'))!]).toEqual([found])
+    // The second area's call carried no list, so its whole answer is its own.
+    expect([...areaFinds(areaFindsKey(OTHER, 'peak'))!]).toEqual([found, geoKey(mine.latitude, mine.longitude)])
+    expect(areaFinds(areaFindsKey(RING, 'lake'))).toBeUndefined()
   })
 
   // Record 0355: one call an area, in order, the list riding the first alone,

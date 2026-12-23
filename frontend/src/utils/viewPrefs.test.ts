@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FAMILY_KEYS } from '../metrics'
 import { DEFAULT_LAYER_OPACITY } from './layerOpacity'
-import { CLOSURE_KEY, WILDFIRE_KEY } from './tableColumns'
+import { CLOSURE_KEY, SOURCE_KEY, WILDFIRE_KEY } from './tableColumns'
 import {
   AVALANCHE_AGREED_KEY,
   AVALANCHE_AGREEMENT_MS,
@@ -149,8 +149,29 @@ describe('reading the stored view', () => {
 // six inline reads, so a preference read anywhere else inherited none of it.
 describe('the column-set migration', () => {
   it('reads the current generation verbatim', () => {
-    withStored({ columns9: ['name', 'precip_total_in'] })
+    withStored({ columns10: ['name', 'precip_total_in'] })
     expect([...readViewPrefs().columns!]).toEqual(['name', 'precip_total_in'])
+  })
+
+  // `columns9` predates the Source column (#1129): a set stored under it was
+  // a choice about the columns there were, so Source starts shown, as it
+  // does for a reader who never opened the picker.
+  it('shows the Source column on a set stored before it existed', () => {
+    withStored({ columns9: ['name', 'precip_total_in'] })
+    expect([...readViewPrefs().columns!]).toEqual(['name', 'precip_total_in', SOURCE_KEY])
+  })
+
+  it.each([['columns8'], ['columns7'], ['columns6'], ['columns5'], ['columns4'], ['columns3'], ['columns2'], ['columns']])(
+    'adds the Source column to a set stored as %s',
+    (generation) => {
+      withStored({ [generation]: ['name'] })
+      expect(readViewPrefs().columns!.has(SOURCE_KEY)).toBe(true)
+    },
+  )
+
+  it('keeps the Source column hidden when the current generation hid it', () => {
+    withStored({ columns10: ['name', 'type'] })
+    expect(readViewPrefs().columns!.has(SOURCE_KEY)).toBe(false)
   })
 
   // `columns8` predates snow depth's return (#849), so a set stored under it
@@ -163,6 +184,7 @@ describe('the column-set migration', () => {
       'snow_depth_avg_in',
       'snow_depth_max_in',
       'snow_depth_min_in',
+      SOURCE_KEY,
     ])
   })
 
@@ -260,7 +282,8 @@ describe('the column-set migration', () => {
       columns6: ['osm_id'],
       columns7: ['type'],
       columns8: ['type'],
-      columns9: ['name'],
+      columns9: ['type'],
+      columns10: ['name'],
     })
     expect([...readViewPrefs().columns!]).toEqual(['name'])
   })
@@ -340,10 +363,11 @@ describe('writing a preference', () => {
       columns6: ['name'],
       columns7: ['type'],
       columns8: ['latitude'],
+      columns9: ['name'],
       modeChosen: 'both',
     })
     writeViewPrefs({ columns: new Set(['longitude']) })
-    expect(stored(storage)).toEqual({ modeChosen: 'both', columns9: ['longitude'] })
+    expect(stored(storage)).toEqual({ modeChosen: 'both', columns10: ['longitude'] })
   })
 
   it('round-trips a whole table shape', () => {

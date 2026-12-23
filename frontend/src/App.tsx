@@ -91,6 +91,7 @@ import { buildCustomList, customListSize, pendingDestinations } from './utils/cu
 import { analysisPoints } from './utils/model/modelDomain'
 import { actionWord, retryStands } from './utils/analysis/analyzeGate'
 import { usePanelMessages } from './hooks/usePanelMessages'
+import { useRowSources } from './hooks/useRowSources'
 import { glacierRowCount } from './utils/snowCeiling'
 import { useDemoMessages } from './tour/demoMessages'
 import { checkNoticeDue } from './utils/fireProximity'
@@ -548,6 +549,17 @@ export default function App() {
   // The danger rating of the forecast zone each destination stands in (#1062),
   // asked for only while the Avalanche danger layer is on.
   const avalanche = useAvalancheRatings(checkField, fireSeq, showAvalanche, analyzed?.window ?? null)
+  // How each row got onto the report (#1129): the Source column's one map,
+  // joined by coordinate from the inputs the panel holds.
+  const sources = useRowSources({
+    csvRows,
+    places,
+    areas,
+    areaNames: destinationInputs.areaNames,
+    destinationTypes,
+    includeUnnamedPeaks,
+    analyzedTypesKey: analyzed?.typesKey ?? null,
+  })
 
   // Every knob that has stopped being live, and why. Empty while everything
   // applies instantly, which is the normal case: the cues exist so the
@@ -785,6 +797,7 @@ export default function App() {
     fire,
     closure,
     avalanche,
+    sources,
     mapRef,
     removeResult: removals.removeResult,
   })

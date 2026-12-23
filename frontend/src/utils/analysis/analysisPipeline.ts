@@ -10,6 +10,8 @@ import type {
   RefusalFields,
 } from '../../types'
 import { geoKey } from '../points'
+import { areaFindsKey, recordAreaFinds } from '../areaFinds'
+import { discoveryKeys } from '../present'
 import { AnalysisRefusalError, customRows, resolveCustomOnly, runClientAnalysis, withKnownTypes } from './clientAnalyze'
 import type { LatePatch } from './clientAnalyze'
 import type { LateSnow } from '../snowHistory'
@@ -178,6 +180,13 @@ async function discoverArea(
       : {}),
   }
   const discovered = await discoveryAnswer(await discoverDestinations(discoveryRequest, signal))
+  // What this area's own search found, for the Source column (#1129). The
+  // reader's list rode along in the same answer and is no find of the area's.
+  const listed = new Set(customList.map((c) => geoKey(c.latitude, c.longitude)))
+  recordAreaFinds(
+    areaFindsKey(polygon, discoveryKeys(undefined, request.destination_types, request.include_unnamed_peaks).typesKey),
+    discovered.destinations.filter((d) => !listed.has(geoKey(d.latitude, d.longitude))),
+  )
   return {
     candidates: withIdentity(discovered.destinations, known),
     totalFound: discovered.total_found ?? null,

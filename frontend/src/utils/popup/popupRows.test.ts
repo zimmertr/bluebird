@@ -3,6 +3,7 @@ import { popupGrid, popupGroups, popupIdentity } from './popupRows'
 import {
   COLUMNS,
   MODEL_COL,
+  SOURCE_COL,
   WILDFIRE_COL,
   CLOSURE_COL,
   displayedColumns,
@@ -47,6 +48,13 @@ describe('popupGroups over a date range', () => {
   // the card's own score section, never in its grid of families (record 0367).
   it('leaves the score and its best window out of the grid', () => {
     const groups = popupGroups(row, withScoreColumn(cols, true))
+    expect(groups.map((g) => g.label)).toEqual(popupGroups(row, cols).map((g) => g.label))
+  })
+
+  // The card says what a place is and never how it got here (record 0494):
+  // the table's columns reach the card with Source among them.
+  it('leaves the Source column out of the grid', () => {
+    const groups = popupGroups(row, [...cols, SOURCE_COL])
     expect(groups.map((g) => g.label)).toEqual(popupGroups(row, cols).map((g) => g.label))
   })
 

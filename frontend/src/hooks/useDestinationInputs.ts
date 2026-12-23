@@ -3,6 +3,7 @@ import { useSearchedPlaces } from './useSearchedPlaces'
 import { type PresetListsInputs, usePresetLists } from './usePresetLists'
 import type { DiscoveryType, GeoPolygon } from '../types'
 import { parseCustomCsv } from '../utils/customDestinations'
+import type { ListedRow } from '../utils/customList'
 import { bboxAreaKm2, ringToPts } from '../utils/drawGeometry'
 import { restoredFramePoints } from '../utils/mapFraming'
 import { authoredScope } from '../utils/removals'
@@ -88,7 +89,7 @@ export function useDestinationInputs(
   // The box's rows and every arrived list's, shared by the pending markers
   // and the Analyze request, so what the map shows and what gets ranked
   // can't drift apart.
-  const csvRows = useMemo(
+  const csvRows = useMemo<ListedRow[]>(
     () => (presetLists.rows.length === 0 ? ownRows : [...presetLists.rows, ...ownRows]),
     [ownRows, presetLists.rows],
   )

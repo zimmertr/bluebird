@@ -1087,6 +1087,22 @@ describe('the kind of a place the server calls custom (#545)', () => {
     })
   })
 
+  // #1129: a ready-made list's rows are the manifest's kind, over the held
+  // field and under a place at the same point; a pasted row teaches nothing.
+  it("learns a list row's kind from the manifest, between the held field and the places", () => {
+    const held = [resultRow({ type: 'trailhead', latitude: 5, longitude: 5 })]
+    const listed = [
+      { name: 'On a list', latitude: 5, longitude: 5, list: 'wa-bulger-list' },
+      { name: 'Also clicked', latitude: 1, longitude: 1, list: 'wa-bulger-list' },
+      { name: 'Pasted', latitude: 3, longitude: 3 },
+    ]
+    expect(knownTypes(held, clicked, listed)).toEqual({
+      [geoKey(5, 5)]: 'peak',
+      [geoKey(1, 1)]: 'lake',
+      [geoKey(2, 2)]: 'peak',
+    })
+  })
+
   it('types only the rows the server called custom', () => {
     const known = { [geoKey(1, 1)]: 'lake', [geoKey(9, 9)]: 'lake' }
     const typed = withKnownTypes([...echoed, candidate('Found', 9, 9)], known)

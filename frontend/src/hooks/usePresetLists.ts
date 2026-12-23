@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CustomDestination } from '../types'
+import type { ListedRow } from '../utils/customList'
 import { parseCustomCsv } from '../utils/customDestinations'
 import { fetchPresetList, presetListById } from '../utils/presetLists'
 
@@ -12,7 +13,7 @@ export interface PresetListsInputs {
   onFailed: (failed: boolean) => void
 }
 
-const NO_ROWS: readonly CustomDestination[] = []
+const NO_ROWS: readonly ListedRow[] = []
 
 /**
  * The ready-made lists the reader added (record 0355): which ones, in order,
@@ -78,10 +79,12 @@ export function usePresetLists({ initial, onArrived, onFailed }: PresetListsInpu
   }, [])
 
   // Every arrived list's rows, in the order the lists were added. Parsed once
-  // per change to the lists, never per keystroke in the box.
+  // per change to the lists, never per keystroke in the box. Each row keeps
+  // its list's id (#1129), which is what types it and names its source.
   const rows = useMemo(() => {
     const arrived = ids.filter((id) => texts.has(id))
-    return arrived.length === 0 ? NO_ROWS : arrived.flatMap((id) => parseCustomCsv(texts.get(id) ?? ''))
+    if (arrived.length === 0) return NO_ROWS
+    return arrived.flatMap((id) => parseCustomCsv(texts.get(id) ?? '').map((row): ListedRow => ({ ...row, list: id })))
   }, [ids, texts])
 
   const arriving = ids.some((id) => !texts.has(id))

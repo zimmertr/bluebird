@@ -5,7 +5,7 @@ import type { ClosureProximityStatus, ClosureWarning } from './closureProximity'
 import { normalizeWindow } from './forecastWindow'
 import type { ModelEnd } from './model/modelCompare'
 import { buildResultsCsv, csvFilename } from './results/resultsCsv'
-import { type ColDef, withModelColumn, withScoreColumn } from './tableColumns'
+import { type ColDef, fileWithSource, withModelColumn, withScoreColumn } from './tableColumns'
 
 export interface ReportCsvInputs {
   /** The table's rows, in the order on screen. */
@@ -28,6 +28,8 @@ export interface ReportCsvInputs {
   modelLabel: string | null
   /** The compared models that end inside the window. */
   modelEnds: readonly ModelEnd[]
+  /** Every row's sources by `geoKey` (`rowSources`), which the Source column names in full. */
+  sources: ReadonlyMap<string, readonly string[]>
 }
 
 /**
@@ -48,6 +50,7 @@ export function reportCsv({
   pending,
   modelLabel,
   modelEnds,
+  sources,
 }: ReportCsvInputs): string {
   return buildResultsCsv(
     rows,
@@ -55,8 +58,10 @@ export function reportCsv({
     // reader dragged: a file is read by scripts, so its header is the same
     // every time. Model too, reading the analysis's own model when nothing is
     // compared, and the score with its best window after the name, which the
-    // file left out because the table adds the two by itself.
-    withScoreColumn(withModelColumn(columns, true), true),
+    // file left out because the table adds the two by itself. Source stands
+    // after Type, which the file keeps right after Name wherever the screen
+    // stands the two (#1129).
+    withScoreColumn(withModelColumn(fileWithSource(columns), true), true),
     // A check that has not answered writes N/A in every row rather than a
     // blank, which would read as checked and clear.
     fireStatus === 'ready' ? fireWarnings : null,
@@ -80,6 +85,7 @@ export function reportCsv({
       // The file states where each short model ends, where the screen marks
       // the cells: a spreadsheet can compute the covered hours from a date.
       modelEnds,
+      sources,
     },
   )
 }

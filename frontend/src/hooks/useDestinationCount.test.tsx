@@ -4,6 +4,8 @@ import type { DiscoveryType, GeoPolygon } from '../types'
 import { useDestinationCount } from './useDestinationCount'
 import { COUNT_DEBOUNCE_MS, COUNT_SPACING_MS, fieldKey } from '../utils/destinationCount'
 import { discovered, fakeResponse } from '../testSupport/fixtures'
+import { areaFinds, areaFindsKey, forgetAreaFinds } from '../utils/areaFinds'
+import { geoKey } from '../utils/points'
 
 const RING: GeoPolygon = {
   type: 'Polygon',
@@ -61,6 +63,17 @@ afterEach(() => {
 })
 
 describe('useDestinationCount', () => {
+  // #1129: a count's answer is the area's own, asked with no list, so it is
+  // noted for the Source column under the area's ring and its kinds.
+  it('notes what the area found for the Source column', async () => {
+    forgetAreaFinds()
+    vi.stubGlobal('fetch', vi.fn(FIELD))
+    mount()
+    await still(COUNT_DEBOUNCE_MS)
+    expect([...areaFinds(areaFindsKey(RING, 'peak'))!]).toEqual(FIVE.map((d) => geoKey(d.latitude, d.longitude)))
+    expect(areaFinds(areaFindsKey(OTHER, 'peak'))).toBeUndefined()
+  })
+
   it('counts the ring once it has been still, for the ring alone, and hands the field over', async () => {
     vi.stubGlobal('fetch', vi.fn(FIELD))
     const { result } = mount()
