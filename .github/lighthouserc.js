@@ -90,8 +90,16 @@ module.exports = {
         // the same to the byte: total 715,567 B and script 608,279 B before
         // (`c00f139a`), total 703,583 B and script 596,280 B after
         // (`f743b1c1`), with the median FCP at 4,318 ms and 4,328 ms.
-        'resource-summary:total:size': ['error', { maxNumericValue: 735_000 }],
-        'resource-summary:script:size': ['error', { maxNumericValue: 620_000 }],
+        // Both limits came down on 2026-12-23 (the maintainer, PR #1149), from
+        // 735,000 B and 620,000 B. Lighthouse in CI on that PR's `b8079af7`,
+        // three runs the same to the byte: total 706,237 B and script
+        // 598,805 B. Each limit is its figure plus 8,000 B, rounded up to the
+        // next 1,000. 8,000 B is enough room that the next feature is not
+        // blocked at the gate, which is what #1117 was filed over, and little
+        // enough that a change which adds more has to move code off the
+        // first download or move the limit with its measurement.
+        'resource-summary:total:size': ['error', { maxNumericValue: 715_000 }],
+        'resource-summary:script:size': ['error', { maxNumericValue: 607_000 }],
         // The whole point of the first pass: the app draws one 256px logo on
         // the first screen. Anything approaching this number is a full-size
         // image that was never resized.
