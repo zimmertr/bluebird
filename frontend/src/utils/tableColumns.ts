@@ -185,7 +185,7 @@ export type SortDir = 'asc' | 'desc'
 // Exported because the Model column is inserted directly after them: it says
 // which answer a row is, so it belongs with what identifies a row rather than
 // among the numbers it qualifies.
-export const LEAD_KEYS: ReadonlySet<string> = new Set(['name', 'type', 'elevation_ft'])
+export const LEAD_KEYS: ReadonlySet<string> = new Set(['name', 'elevation_ft']) // LAB (#1129): Type stands after Wind
 
 /**
  * Whether a column's value is read at the destination's height, and so is
@@ -374,8 +374,6 @@ export const SOURCE_COL: ColDef = {
 
 export const COLUMNS: ColDef[] = [
   { key: 'name', label: 'Name' },
-  TYPE_COL,
-  SOURCE_COL,
   ELEVATION_COL,
   // The metrics in the panel's order, alphabetical by the noun each family
   // shows (`RANKED_FAMILIES`), so the table, its Columns menu, the chart's
@@ -432,6 +430,9 @@ export const COLUMNS: ColDef[] = [
   { key: 'wind_avg_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.average), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
   { key: 'wind_min_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.minimum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
   { key: 'wind_max_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.maximum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
+  // LAB (#1129): what a place is and where it came from, after the forecast (TJ, 2026-12-22).
+  TYPE_COL,
+  SOURCE_COL,
 ]
 
 // Every key a header click can sort on: the table's columns, the four
