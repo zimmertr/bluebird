@@ -67,6 +67,7 @@ const MODELS = [forecastModel({ id: 'gfs_seamless', label: 'NOAA GFS' })]
 const REPORT = analyzedSnapshot()
 const NOTHING_STORED: ViewPrefs = { modeChosen: null, columns: null, modelColumn: null, columnOrder: null, legendOpen: null, sectionsOpen: null, controlsTab: null, chartLayout: null, showPlayer: null, layerOpacity: null, playbackSpeed: null }
 const NO_PENDING: TableViewInputs['pending'] = []
+const NO_SOURCES: TableViewInputs['sources'] = new Map()
 const NO_PENDING_ROWS: TableViewInputs['pendingRows'] = []
 const NO_SHARED: TableViewInputs['shared'] = new Set()
 const NO_SHOWN: TableViewInputs['shownModels'] = []
@@ -99,6 +100,7 @@ function inputs(over: Partial<TableViewInputs> = {}): TableViewInputs {
     fire: FIRE,
     closure: CLOSURE,
     avalanche: AVALANCHE_OFF,
+    sources: NO_SOURCES,
     ...over,
   }
 }

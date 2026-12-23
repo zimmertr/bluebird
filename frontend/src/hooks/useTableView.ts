@@ -20,6 +20,7 @@ import {
 } from '../utils/model/modelCompare'
 import type { WeatherResult } from '../utils/openMeteo'
 import { geoKey } from '../utils/points'
+import { sourceText } from '../utils/results/rowSources'
 import { compareValues, isRankingOrder } from '../utils/sortResults'
 import {
   AVALANCHE_KEY,
@@ -27,6 +28,7 @@ import {
   FLAG_COLS,
   MODEL_KEY,
   RANK_KEY,
+  SOURCE_KEY,
   type SortDir,
   type SortKey,
   WILDFIRE_KEY,
@@ -35,6 +37,8 @@ import {
   displayedColumns,
   moveColumn,
   moveGroup,
+  orderWithSource,
+  typeAndSourceLast,
   visibleColumns,
   withModelColumn,
   withAvalancheColumn,
@@ -101,6 +105,8 @@ export interface TableViewInputs {
   closure: ClosureProximity
   /** The zones' danger ratings (`useAvalancheRatings`), which stand, sort and fill the Avalanche danger column. */
   avalanche: AvalancheRatings
+  /** Every row's sources by `geoKey` (`useRowSources`), which sort and fill the Source column and the file's. */
+  sources: ReadonlyMap<string, readonly string[]>
 }
 
 /**
@@ -134,6 +140,7 @@ export function useTableView({
   fire,
   closure,
   avalanche,
+  sources,
 }: TableViewInputs) {
   // Whether the report's rows carry a score (record 0359), which stands the
   // Score column after the name. The tutorial's demonstration carries none.
@@ -164,8 +171,12 @@ export function useTableView({
   // pulls the ranked metric group to the front, and the maintainer chose to let
   // it win rather than have a stored order suppress the one thing the ranking
   // does to the columns.
+  //
+  // An order stored before the Source column existed takes it beside Type,
+  // wherever the reader stood Type (#1129, `orderWithSource`), once, as it is
+  // read: every order made after it names Source itself.
   const [columnOrder, setColumnOrder] = useState<readonly string[] | null>(
-    () => storedView.columnOrder,
+    () => orderWithSource(storedView.columnOrder),
   )
 
   // Persist the table's shape whenever it changes. One write for all three:
@@ -199,7 +210,7 @@ export function useTableView({
   useEffect(() => {
     setTableColWidths((w) =>
       Object.fromEntries(
-        Object.entries(w).filter(([k]) => k === 'name' || k === 'type' || k === 'elevation_ft'),
+        Object.entries(w).filter(([k]) => k === 'name' || k === 'type' || k === 'elevation_ft' || k === SOURCE_KEY),
       ),
     )
   }, [pointSample])
@@ -217,7 +228,8 @@ export function useTableView({
   // Columns picker still wins; null means "all of them". The choice is always
   // a window's columns, and `shownKeys` reads it for a single hour.
   const chosenKeys = useMemo(
-    () => columnVisibility ?? new Set([...fileColumns.map((c) => c.key as string), WILDFIRE_KEY, CLOSURE_KEY]),
+    () =>
+      columnVisibility ?? new Set([...fileColumns.map((c) => c.key as string), SOURCE_KEY, WILDFIRE_KEY, CLOSURE_KEY]),
     [columnVisibility, fileColumns],
   )
   const effectiveVisibleKeys = useMemo(() => shownKeys(chosenKeys, pointSample), [chosenKeys, pointSample])
@@ -243,7 +255,9 @@ export function useTableView({
   // at the default too, and a Reset all that still offered would do nothing.
   const columnsAtDefault = useMemo(
     () =>
-      [...csvColumns.map((c) => c.key as string), WILDFIRE_KEY, CLOSURE_KEY].every((key) => pickerVisibleKeys.has(key)) &&
+      [...csvColumns.map((c) => c.key as string), SOURCE_KEY, WILDFIRE_KEY, CLOSURE_KEY].every((key) =>
+        pickerVisibleKeys.has(key),
+      ) &&
       pickerVisibleKeys.has(MODEL_KEY) === comparingRows,
     [csvColumns, comparingRows, pickerVisibleKeys],
   )
@@ -325,7 +339,9 @@ export function useTableView({
   // The Closure column's is virtual too, and sorts by the order's NAME: rows
   // inside a closure group by the order that closed them, and a cleared or
   // uncovered row is null and lands last in either direction, as a clear
-  // wildfire row does. The # header sorts by the stamped rank below; the sort
+  // wildfire row does. The Source column's is virtual as well and sorts by
+  // the cell's own line, so a list's rows stand together and a row with one
+  // source more follows its list's. The # header sorts by the stamped rank below; the sort
   // is stable, so a comparison's rows, which share their destination's rank,
   // stay grouped as `modelRowsFor` handed them over, the report's row first,
   // whichever way it runs (#698).
@@ -363,6 +379,8 @@ export function useTableView({
               ? (avalancheRatings.get(geoKey(r.latitude, r.longitude))?.level ?? null)
               : detailSort.key === MODEL_KEY
                 ? ((r as ModelRow).modelLabel ?? null)
+                : detailSort.key === SOURCE_KEY
+                  ? sourceText(sources.get(geoKey(r.latitude, r.longitude)))
                 : detailSort.key === 'elevation_ft'
                   // The column sorts by the number it shows: the terrain height
                   // stands in for a place with none recorded (decision 0116).
@@ -371,7 +389,7 @@ export function useTableView({
     const base: DestinationResult[] = comparedTableRows ?? rankedRows
     if (rankingOrder) return base
     return [...base].sort((a, b) => compareValues(value(a), value(b), detailSort.dir))
-  }, [rankedRows, comparedTableRows, detailSort, rankingOrder, fireWarnings, closureWarnings, avalancheRatings])
+  }, [rankedRows, comparedTableRows, detailSort, rankingOrder, fireWarnings, closureWarnings, avalancheRatings, sources])
 
   // Columns displayed in the table (filtered by visibility). The wildfire
   // column and then the Closure column come last, each shown by default and
@@ -386,10 +404,17 @@ export function useTableView({
   // after it (#586), where the CSV and a desk keep the standard order: the
   // phone's first view has room for one value, and a file should read the same
   // from either device. Record: 0239.
+  //
+  // Type stands after the last metric with Source beside it, ahead of the two
+  // flags, at a desk and on a phone (#1129, `typeAndSourceLast`); the file
+  // keeps Type after Name (`fileWithSource`).
   const rankedFirst = !isDesktop
   const avalancheOn = avalanche.on
   const tableColumns = useMemo(() => {
-    const cols = visibleColumns(pointSample, rankedBy, effectiveVisibleKeys, rankedFirst)
+    const cols = typeAndSourceLast(
+      visibleColumns(pointSample, rankedBy, effectiveVisibleKeys, rankedFirst),
+      effectiveVisibleKeys.has(SOURCE_KEY),
+    )
     const flags = FLAG_COLS.filter((c) => effectiveVisibleKeys.has(c.key as string))
     const ordered = applyColumnOrder(
       withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? rankedBy : null),
@@ -411,7 +436,11 @@ export function useTableView({
     () =>
       applyColumnOrder(
         [
-          ...withModelColumn(rankedFirst ? displayedColumns(pointSample, rankedBy, true) : csvColumns, true, rankedFirst ? rankedBy : null),
+          ...withModelColumn(
+            typeAndSourceLast(rankedFirst ? displayedColumns(pointSample, rankedBy, true) : csvColumns, true),
+            true,
+            rankedFirst ? rankedBy : null,
+          ),
           ...FLAG_COLS,
         ],
         columnOrder,
@@ -426,7 +455,11 @@ export function useTableView({
   const orderBase = useMemo(
     () =>
       [
-        ...withModelColumn(displayedColumns(false, rankedBy, rankedFirst), true, rankedFirst ? rankedBy : null),
+        ...withModelColumn(
+          typeAndSourceLast(displayedColumns(false, rankedBy, rankedFirst), true),
+          true,
+          rankedFirst ? rankedBy : null,
+        ),
         ...FLAG_COLS,
       ].map((c) => c.key as string),
     [rankedBy, rankedFirst],
@@ -513,6 +546,7 @@ export function useTableView({
       pending,
       modelLabel: analysisModelLabel,
       modelEnds: partial,
+      sources,
     })
     downloadCsv(csv, pressed)
   }, [
@@ -528,10 +562,12 @@ export function useTableView({
     pending,
     analysisModelLabel,
     partial,
+    sources,
   ])
 
   return {
     tableRows,
+    rowSources: sources,
     tableColumns,
     allColumns,
     pickerVisibleKeys,

@@ -2676,6 +2676,18 @@ describe('the results table cell mark', () => {
     expect(parts).toContain('inline-block')
     expect(stepPx(STYLES.TABLE.clip, 'max-w')).toBe(256)
   })
+
+  // The Source cell's cut (#1129): 240px, the maintainer's on 2026-12-22. The
+  // cap has to sit on a box auto table layout reads, the name alone gives
+  // way to it, and the count beside it never shrinks.
+  it('cuts a long source at 240px and keeps its count whole', () => {
+    const { cell, lead, more } = STYLES.TABLE.source
+    expect(stepPx(cell, 'max-w')).toBe(240)
+    expect(cell.split(' ')).toContain('inline-flex')
+    expect(lead.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'truncate']))
+    expect(more.split(' ')).toContain('shrink-0')
+    expect(more.split(' ')).not.toContain('truncate')
+  })
 })
 
 // One vocabulary for both surfaces that reorder columns, so the same gesture

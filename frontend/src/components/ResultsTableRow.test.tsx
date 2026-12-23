@@ -62,6 +62,7 @@ function props(over: Partial<Props> = {}): Props {
     closureStatus: 'ready',
     closureUncovered: false,
     avalancheStatus: 'ready',
+    sourceMore: 0,
     heightPending: false,
     charted: false,
     ...over,
@@ -441,6 +442,7 @@ describe('a pending row', () => {
     edges: NO_EDGES,
     widths: NO_WIDTHS,
     charted: false,
+    sourceMore: 0,
     ...over,
   })
 

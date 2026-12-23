@@ -5131,6 +5131,23 @@ export const TABLE = {
    * fitted width is the reader's choice and `sized()` clips to it already.
    */
   clip: 'inline-block max-w-64 truncate align-bottom',
+  /**
+   * The Source cell (#1129, record 0494): the first source's name and, where
+   * the row has more, their count, `The Bulger List +1`. A list's name runs
+   * to forty characters and an area's to thirty, so the cell is capped as
+   * the Closure cell is, at 240px, the cut the maintainer chose on
+   * 2026-12-22: it holds every list's name but the longest few whole at the
+   * table's 12px. The name alone takes the ellipsis (`lead`); the count
+   * never shrinks (`more`), since a clipped name still says most of itself
+   * and a clipped count says nothing. `inline-flex` so the cap clamps what
+   * the column asks of auto table layout, as `clip`'s `inline-block` does,
+   * and the cap rides only while the column is unsized, for `clip`'s reason.
+   */
+  source: {
+    cell: 'inline-flex max-w-60 items-baseline gap-1 align-bottom',
+    lead: 'min-w-0 truncate',
+    more: 'shrink-0',
+  },
 } as const
 
 /**

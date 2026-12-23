@@ -21,6 +21,7 @@ const CLOSURES = new Map([[geoKey(ROW.latitude, ROW.longitude), closureWarning()
 const ROWS = [ROW]
 const NO_UNCOVERED: ReadonlySet<string> = new Set()
 const NO_PENDING: ReportCsvInputs['pending'] = []
+const NO_SOURCES: ReportCsvInputs['sources'] = new Map()
 const NO_ENDS: ReportCsvInputs['modelEnds'] = []
 
 function inputs(over: Partial<ReportCsvInputs> = {}): ReportCsvInputs {
@@ -37,6 +38,7 @@ function inputs(over: Partial<ReportCsvInputs> = {}): ReportCsvInputs {
     pending: NO_PENDING,
     modelLabel: null,
     modelEnds: NO_ENDS,
+    sources: NO_SOURCES,
     ...over,
   }
 }

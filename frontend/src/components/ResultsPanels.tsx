@@ -101,6 +101,7 @@ export interface ResultsPanelsProps {
     | 'partialNote'
     | 'legend'
     | 'handleColumnMove'
+    | 'rowSources'
   >
   /** The rows in ranking order, the header sort and the empty reason (`usePresentedReport`). */
   report: Pick<PresentedReport, 'results' | 'field' | 'detailSort' | 'sortDetail' | 'emptyReason'>
@@ -232,6 +233,7 @@ export default function ResultsPanels({
     partialNote,
     legend,
     handleColumnMove,
+    rowSources,
   } = tableView
   const { results, field, detailSort, sortDetail, emptyReason } = report
   // The chart-only legend. In Split mode the table's checkbox column is the
@@ -446,6 +448,7 @@ export default function ResultsPanels({
                         closureStatus={closure.status}
                         avalancheRatings={avalanche.ratings}
                         avalancheStatus={avalanche.status}
+                        sources={rowSources}
                         pendingHeights={pendingHeights}
                         pending={pending}
                         onRemove={removeResult}
