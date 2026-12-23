@@ -66,7 +66,7 @@ export default function PickWarning({ name, warning, alone, sheet }: Props) {
             </div>
           ) : (
             <PopupCard
-              title={warning.layer}
+              name={warning.layer}
               value={<SectionValue section={warning} />}
               lead={<SectionMark section={warning} />}
               warned

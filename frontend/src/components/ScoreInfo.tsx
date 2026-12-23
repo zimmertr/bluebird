@@ -56,7 +56,7 @@ export default function ScoreInfo({ open, onOpenChange, triggerRef, sheet = fals
           <ScoreRule tier="card" link />
         </div>
       ) : (
-        <PopupCard title={SCORE_NOUN} onClose={close} bodyClassName={SCORE_INFO_CARD.body}>
+        <PopupCard name={SCORE_NOUN} onClose={close} bodyClassName={SCORE_INFO_CARD.body}>
           <ScoreRule tier="card" link />
         </PopupCard>
       )}

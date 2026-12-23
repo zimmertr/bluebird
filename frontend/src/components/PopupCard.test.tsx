@@ -10,7 +10,7 @@ describe('PopupCard', () => {
   it('heads a popup with its name and a x that closes it, over its body', () => {
     const onClose = vi.fn()
     const { container } = render(
-      <PopupCard title="Bluebird score" onClose={onClose} bodyClassName="rule" bodyAttrs={{ 'data-card-sections': '' }}>
+      <PopupCard name="Bluebird score" onClose={onClose} bodyClassName="rule" bodyAttrs={{ 'data-card-sections': '' }}>
         <p>The rule</p>
       </PopupCard>,
     )
@@ -30,7 +30,7 @@ describe('PopupCard', () => {
 
   it("says a warning's level after its name, behind its mark and the amber edge", () => {
     const { container } = render(
-      <PopupCard title="Avalanche danger" value="Considerable" lead={<i data-mark="" />} warned onClose={() => {}}>
+      <PopupCard name="Avalanche danger" value="Considerable" lead={<i data-mark="" />} warned onClose={() => {}}>
         <p>Zone</p>
       </PopupCard>,
     )
