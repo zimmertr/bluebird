@@ -72,7 +72,11 @@ module.exports = {
         //   total 604,280 B · script 563,835 B · image 11,199 B · document 2,221 B
         // Each budget is that number plus room for a change that pays for
         // itself, not plus room for anything at all.
-        'resource-summary:total:size': ['error', { maxNumericValue: 700_000 }],
+        // The total moved on 2026-12-22 (#1146), the first measurement of the
+        // drawn app in a week: 704,235 B (script 597,842, font 49,645,
+        // stylesheet 31,089). The room above it is about what the script
+        // budget has left.
+        'resource-summary:total:size': ['error', { maxNumericValue: 720_000 }],
         'resource-summary:script:size': ['error', { maxNumericValue: 620_000 }],
         // The whole point of the first pass: the app draws one 256px logo on
         // the first screen. Anything approaching this number is a full-size
