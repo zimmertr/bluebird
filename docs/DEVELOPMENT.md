@@ -293,6 +293,15 @@ CI run keeps the same files as a workflow artifact. Measure before and after
 whenever a change could touch what the first screen loads, and put both numbers
 on the PR.
 
+The first screen fetches one chunk, `shared`, for the code it has in common
+with the lazy chunks (the chart, the Summary, the tutorial, the CSV export).
+`frontend/vite.config.ts` names that group, because Rolldown would otherwise cut
+a chunk for every set of lazy chunks that shares some of that code, and each
+file costs about 1,400 B of response headers on top of its bytes. So a new lazy
+chunk adds no file to the first load. The privacy, terms, scoring and 404 pages
+keep Rolldown's own chunks and load none of the app's code. Record:
+[0486](architectural-decision-records/0486-the-first-screens-shared-code-is-one-chunk.md)
+
 ### The browser suite
 
 CI also operates the built image in a browser (issue #412): Playwright draws a
