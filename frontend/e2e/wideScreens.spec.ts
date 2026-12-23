@@ -15,10 +15,11 @@ const INSET_PX = 12
 
 const box = async (locator: Locator) => (await locator.boundingBox())!
 
-// The one sheet that is up, once its slide has landed.
-async function openSheet(page: Page) {
-  const sheet = page.getByRole('dialog')
-  await expect(sheet).toHaveCount(1)
+// A sheet by its heading, once its slide has landed. By name, because the
+// Controls sheet stays mounted while it is shut.
+async function openSheet(page: Page, heading: string) {
+  const sheet = page.getByRole('dialog', { name: heading, exact: true })
+  await expect(sheet).toBeVisible()
   let last = ''
   await expect
     .poll(async () => {
@@ -31,19 +32,25 @@ async function openSheet(page: Page) {
   return sheet
 }
 
-async function expectCapped(page: Page, name: string, screen: number) {
-  const sheet = await openSheet(page)
+async function expectCapped(page: Page, heading: string, screen: number, note = heading) {
+  const sheet = await openSheet(page, heading)
   const at = await box(sheet)
   const wide = Math.min(screen, SHEET_PX)
-  expect(Math.round(at.width), name).toBe(wide)
-  expect(Math.round(at.x), name).toBe(Math.round((screen - wide) / 2))
+  expect(Math.round(at.width), note).toBe(wide)
+  expect(Math.round(at.x), note).toBe(Math.round((screen - wide) / 2))
   // The card's edge runs down its sides only where the screen is wider.
   const sides = await sheet.evaluate((el) => {
     const style = getComputedStyle(el)
     return [style.borderLeftWidth, style.borderRightWidth]
   })
-  expect(sides, name).toEqual(screen > SHEET_PX ? ['1px', '1px'] : ['0px', '0px'])
+  expect(sides, note).toEqual(screen > SHEET_PX ? ['1px', '1px'] : ['0px', '0px'])
   return sheet
+}
+
+// Done, and the sheet is gone.
+async function done(page: Page, sheet: Locator, heading: string) {
+  await sheet.getByRole('button', { name: 'Done' }).tap()
+  await expect(page.getByRole('dialog', { name: heading, exact: true })).toHaveCount(0)
 }
 
 for (const { name, width, height, rows } of [
@@ -100,24 +107,22 @@ for (const { name, width, height, rows } of [
       await page.getByRole('button', { name: /^Open controls/ }).tap()
       for (const tab of ['Destinations', 'Forecast', 'Metrics']) {
         await page.getByRole('tab', { name: tab }).tap()
-        await expectCapped(page, `Controls, ${tab}`, width)
+        await expectCapped(page, 'Controls', width, `Controls, ${tab}`)
       }
-      await page.getByRole('dialog').getByRole('button', { name: 'Done' }).tap()
-      await expect(page.getByRole('dialog')).toHaveCount(0)
+      // Shut, the Controls sheet stays mounted and takes no press.
+      const controls = page.getByRole('dialog', { name: 'Controls', includeHidden: true })
+      await controls.getByRole('button', { name: 'Done' }).tap()
+      await expect(controls).toHaveAttribute('inert', '')
 
       for (const chip of ['Legend', 'Layers']) {
         await page.getByRole('button', { name: chip, exact: true }).tap()
-        const sheet = await expectCapped(page, chip, width)
-        await sheet.getByRole('button', { name: 'Done' }).tap()
-        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await done(page, await expectCapped(page, chip, width), chip)
       }
 
       // The Messages sheet, which the greyed Analyze opens. Forced, since
       // Playwright reads `aria-disabled` as disabled.
       await page.locator('[data-tour="analyze"]').tap({ force: true })
-      const messages = await expectCapped(page, 'Messages', width)
-      await messages.getByRole('button', { name: 'Done' }).tap()
-      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await done(page, await expectCapped(page, 'Messages', width), 'Messages')
 
       // A report: the results span the screen, and their two menus are sheets.
       await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=${RING}`)
@@ -126,11 +131,12 @@ for (const { name, width, height, rows } of [
       await expectRanked(page)
       const results = await box(page.locator('[data-tour="results"]'))
       expect({ x: results.x, width: results.width }).toEqual({ x: 0, width })
-      for (const menu of ['Choose which columns to display', 'Models']) {
+      for (const [menu, heading] of [
+        ['Choose which columns to display', 'Columns'],
+        ['Models', 'Models'],
+      ]) {
         await page.getByRole('button', { name: menu, exact: true }).tap()
-        const sheet = await expectCapped(page, menu, width)
-        await sheet.getByRole('button', { name: 'Done' }).tap()
-        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await done(page, await expectCapped(page, heading, width), heading)
       }
     })
 
@@ -152,12 +158,12 @@ for (const { name, width, height, rows } of [
       await expect(chart).toHaveAttribute('aria-pressed', 'true')
       await expect(legend).toHaveAttribute('aria-expanded', 'true')
       await expect(page.locator('[data-tour="chart"]').first()).toBeVisible()
-      if (height < 1024) await expectCapped(page, 'Legend, turned', height)
+      if (height < 1024) await expectCapped(page, 'Legend', height, 'Legend, turned')
 
       // And back.
       await page.setViewportSize({ width, height })
       await expect(chart).toHaveAttribute('aria-pressed', 'true')
-      await expectCapped(page, 'Legend, turned back', width)
+      await expectCapped(page, 'Legend', width, 'Legend, turned back')
       await page.getByRole('button', { name: 'Show table only' }).tap()
       await expectRanked(page)
     })

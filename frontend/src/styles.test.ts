@@ -107,7 +107,6 @@ import {
   SWAP_WORDS,
   LAYER_ROW,
   SHEET_ASIDE,
-  SHEET_CAP,
   MODEL_ROW,
   MENU_CHEVRON,
   MENU_MS,
@@ -5134,9 +5133,8 @@ describe('the one menu', () => {
   // The same issue's other half: a phone's sheets stop at 480px, centred,
   // with the card's edge down their sides only where the screen is wider.
   it('stops a phone sheet at 480px, centred, with side edges where it is capped', () => {
-    expect(words(SHEET_CAP)).toEqual(['mx-auto', 'max-w-[480px]', 'min-[481px]:border-x'])
     for (const card of [BOTTOM_SHEET.card, CONTROLS_SHEET.card]) {
-      for (const part of words(SHEET_CAP)) expect(words(card)).toContain(part)
+      expect(words(card)).toEqual(expect.arrayContaining(['mx-auto', 'max-w-[480px]', 'min-[481px]:border-x']))
       // Both edges pinned, so the auto margins centre the capped card, and
       // the side edges are the top edge's colour.
       expect(words(card)).toEqual(expect.arrayContaining(['inset-x-0', 'border-t', 'border-frame']))

@@ -3086,7 +3086,7 @@ const SHEET_RULES = 'divide-y divide-rule'
  * width: a table and a chart use it. 481px is the first width with room for
  * the two side edges.
  */
-export const SHEET_CAP = 'mx-auto max-w-[480px] min-[481px]:border-x'
+const SHEET_CAP = 'mx-auto max-w-[480px] min-[481px]:border-x'
 
 export const BOTTOM_SHEET = {
   scrim: `fixed inset-0 ${LAYER.popover}`,
