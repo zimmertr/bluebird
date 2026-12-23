@@ -47,7 +47,12 @@ module.exports = {
       // cold JIT or a slow container start.
       numberOfRuns: 3,
       settings: {
-        chromeFlags: '--no-sandbox --disable-gpu --disable-dev-shm-usage',
+        // The runner has no GPU, and MapLibre needs WebGL2, so Chrome draws it
+        // in software. Chrome stopped falling back to SwiftShader on its own,
+        // and with --disable-gpu and no fallback the map threw on mount and
+        // the gate measured the error screen instead of the app (#1113).
+        chromeFlags:
+          '--no-sandbox --disable-dev-shm-usage --use-angle=swiftshader --enable-unsafe-swiftshader',
         blockedUrlPatterns: [
           '*openfreemap.org*',
           '*open-meteo.com*',
@@ -67,7 +72,15 @@ module.exports = {
         //   total 604,280 B · script 563,835 B · image 11,199 B · document 2,221 B
         // Each budget is that number plus room for a change that pays for
         // itself, not plus room for anything at all.
-        'resource-summary:total:size': ['error', { maxNumericValue: 700_000 }],
+        // The total moved on 2026-12-22 (#1146), the first measurement of the
+        // drawn app in a week: 704,235 B (script 597,842, font 49,645,
+        // stylesheet 31,089). Vite 8.4.4 (#1142) adds 20,545 B on top: its
+        // Rolldown 1.5 no longer folds code the lazy chunks share into main,
+        // so the first load fetches 14 scripts where it fetched 5, and no
+        // Rolldown option restores the old output. Every later Vite carries
+        // the same Rolldown, so the budget takes it: 724,780 B plus about the
+        // room the script budget has.
+        'resource-summary:total:size': ['error', { maxNumericValue: 735_000 }],
         'resource-summary:script:size': ['error', { maxNumericValue: 620_000 }],
         // The whole point of the first pass: the app draws one 256px logo on
         // the first screen. Anything approaching this number is a full-size
