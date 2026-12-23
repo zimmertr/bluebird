@@ -1,4 +1,5 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { setLabSources } from '../lab/state'
 import { areaFindsNow, subscribeAreaFinds } from '../utils/areaFinds'
 import { discoveryKeys } from '../utils/present'
 import { rowSources, type SourceInputs } from '../utils/results/rowSources'
@@ -30,8 +31,11 @@ export function useRowSources({
 }: RowSourcesInputs): ReadonlyMap<string, readonly string[]> {
   const finds = useSyncExternalStore(subscribeAreaFinds, areaFindsNow)
   const panelTypesKey = discoveryKeys(undefined, destinationTypes, includeUnnamedPeaks).typesKey
-  return useMemo(() => {
+  const out = useMemo(() => {
     const typesKeys = analyzedTypesKey === null ? [panelTypesKey] : [analyzedTypesKey, panelTypesKey]
     return rowSources({ csvRows, places, areas, areaNames, typesKeys, finds })
   }, [csvRows, places, areas, areaNames, analyzedTypesKey, panelTypesKey, finds])
+  // Lab only: the chart's naming reads the sources too.
+  useEffect(() => setLabSources(out), [out])
+  return out
 }

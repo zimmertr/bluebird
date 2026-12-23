@@ -20,7 +20,7 @@ import { GHOST_MAX_PX, ghostLeft } from '../utils/columnDrag'
 import { useColumnDrag, type Carry } from '../hooks/useColumnDrag'
 import { useColumnResize } from '../hooks/useColumnResize'
 import type { InsertLine } from '../utils/columnMeasure'
-import { IconChevron } from './icons'
+import { SortedLabel } from '../lab/SortMark'
 import { sized } from './sizedCell'
 import { ACCENT, CHOICE_INPUT, COLUMN_GRIP, DRAG, FOCUS_RING_INSET, SCROLL_SHADOW, SR_ONLY, TABLE } from '../styles'
 
@@ -223,18 +223,7 @@ function ResultsTableHeader({
             edge its digits end on (record 0222); every other header's stands
             after. `aria-sort` says the direction, so the mark is out of the
             name. */}
-        <span className={TABLE.sortLabel}>
-          {label}
-          {sorted && (
-            <span
-              data-sort-mark
-              aria-hidden="true"
-              className={`${TABLE.sortMark.base} ${column?.number ? TABLE.sortMark.before : TABLE.sortMark.after} ${ACCENT.text}`}
-            >
-              <IconChevron up={detailSortDir === 'asc'} size="micro" />
-            </span>
-          )}
-        </span>
+        <SortedLabel label={label} sorted={sorted} up={detailSortDir === 'asc'} number={!!column?.number} />
         {column?.grip}
       </th>
     )

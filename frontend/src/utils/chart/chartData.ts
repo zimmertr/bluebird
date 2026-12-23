@@ -1,7 +1,8 @@
 import { DestinationResult, HourlySeries, SortBy } from '../../types'
 import { cloudDeckMark } from '../cloudDeckMark'
 import { HOURLY_UNIT, MetricFamily, RANKED_FAMILIES, familyOf, formatPrecipRate, metricLabel } from '../../metrics'
-import { setKey } from '../points'
+import { geoKey, setKey } from '../points'
+import { labNow, labSources } from '../../lab/state'
 import { SCORE_COL, TYPE_COL } from '../tableColumns'
 import { clamp, grouped as groupDigits } from '../numbers'
 import { HOUR_MS } from '../forecastWindow'
@@ -353,7 +354,16 @@ export function sharedNames(rows: readonly DestinationResult[]): ReadonlySet<str
  * one shares reads exactly as it always did.
  */
 export function collidingType(row: Pick<DestinationResult, 'name' | 'type'>, shared: ReadonlySet<string>): string | null {
-  return shared.has(row.name) ? (TYPE_COL.format?.(row.type) ?? row.type) : null
+  if (!shared.has(row.name)) return null
+  const type = TYPE_COL.format?.(row.type) ?? row.type
+  // Lab only (#1129 E7): what stands beside the name, as the knob says.
+  const { chartName } = labNow()
+  if (chartName === 'type') return type
+  if (chartName === 'none') return null
+  const at = row as Partial<Pick<DestinationResult, 'latitude' | 'longitude'>>
+  const source = at.latitude === undefined || at.longitude === undefined ? undefined : labSources().get(geoKey(at.latitude, at.longitude))?.[0]
+  if (chartName === 'source') return source ?? type
+  return source ? `${type}, ${source}` : type
 }
 
 /**

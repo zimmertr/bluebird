@@ -9,6 +9,7 @@ import { applyServiceWorkerSwitch } from './utils/serviceWorker'
 // Tailwind inlines without rebasing the font files' paths.
 import '@fontsource-variable/inter'
 import './index.css'
+import { mountLab } from './lab/LabPanel'
 
 reloadOnStaleChunk({
   target: window,
@@ -33,3 +34,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </React.StrictMode>,
 )
+
+mountLab()

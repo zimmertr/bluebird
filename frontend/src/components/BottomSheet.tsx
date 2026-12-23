@@ -185,6 +185,7 @@ export default function BottomSheet({ heading, onClose, children, outside, tourA
         // A card on the map stands clear of a sheet the map is used beside
         // (`map/mapPopups.ts` finds every `data-map-overlay`).
         data-map-overlay={besideMap ? '' : undefined}
+        data-lab-sheet=""
         className={
           kept
             ? `${CONTROLS_SHEET.card} ${BOTTOM_SHEET.ceiling}${heldClass(held)} ${open ? '' : CONTROLS_SHEET.shut}`

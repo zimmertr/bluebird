@@ -6,6 +6,7 @@ import type { ChartMetricsState } from './useChartMetrics'
 import { useChartSelection } from './useChartSelection'
 import { useModelCompare } from './useModelCompare'
 import { allocateColors, paletteColors } from '../utils/chart/chartColors'
+import { useLab, useLabSourcesVersion } from '../lab/state'
 import { alignRowToGrid, chartKey, collidingType, sharedNames } from '../utils/chart/chartData'
 import { type PendingDestination, pendingAsResult } from '../utils/customList'
 import type { WindowLimits } from '../utils/forecastWindow'
@@ -114,7 +115,12 @@ export function useChartCompare({
   // prints for one of them carries its type. Over the same rows the chart
   // tracks, the displayed rows and the pending ones, so a × that leaves one
   // place with the name takes the type off it again.
-  const shared = useMemo(() => sharedNames(chartCandidates), [chartCandidates])
+  // Lab only: a new set when the naming knob or the sources move, so every
+  // name the chart prints is composed again.
+  const labName = useLab().chartName
+  const labSourcesNow = useLabSourcesVersion()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shared = useMemo(() => sharedNames(chartCandidates), [chartCandidates, labName, labSourcesNow])
   const chart = useChartSelection(chartCandidates)
 
   // Every DISPLAYED row as a point the comparison can fetch for. Wider than
