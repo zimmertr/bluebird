@@ -7,7 +7,7 @@ export const INTRO = 'The real app at the sizes the issue names, on made-up weat
 export interface Knobs {
   layout: 'today' | 'a' | 'b' | 'c'
   state: 'report' | 'table' | 'empty' | 'controls'
-  capRows: boolean; rowCap: number; rowAlign: 'left' | 'centre'
+  capRows: boolean; rowRule: 'fixed' | 'half' | 'halfmin'; rowCap: number; rowAlign: 'left' | 'centre'
   capSheets: boolean; sheetCap: number; sheetAlign: 'centre' | 'left' | 'right'
   sideW: number; sideAt: 'right' | 'left'; sideBelow: number
 }
@@ -25,7 +25,10 @@ export const KNOBS: Knob[] = [
   { key: 'state', label: 'Show', group: 'Layout', kind: 'select', start: 'report',
     options: [['report', 'After a run, the view it opens on'], ['table', 'After a run, the table'], ['empty', 'Before a run'], ['controls', 'After a run, controls open']] },
   { key: 'capRows', label: 'Cap the rows', group: 'A: widths', kind: 'check', start: true, when: caps },
-  { key: 'rowCap', label: 'Rows stop at', group: 'A: widths', kind: 'range', min: 320, max: 800, step: 4, start: 392, when: (k) => caps(k) && k.capRows,
+  { key: 'rowRule', label: 'Rows stop at', group: 'A: widths', kind: 'select', start: 'half', when: (k) => caps(k) && k.capRows,
+    options: [['half', 'Half the screen, or 448px where half is under 392px'], ['halfmin', 'Half the screen, never under 448px'], ['fixed', 'One width, set below']],
+    note: 'The controls button shows its dates and model whole once the rows are 436px wide. Half of an 820px tablet is 410px and half of an 844px phone is 422px, so the first rule still cuts it there; the second does not.' },
+  { key: 'rowCap', label: 'That width', group: 'A: widths', kind: 'range', min: 320, max: 800, step: 4, start: 392, when: (k) => caps(k) && k.capRows && k.rowRule === 'fixed',
     note: 'The search bar, and under it Legend, Layers and Analyze. 392px is the desk’s search bar.' },
   { key: 'rowAlign', label: 'Rows stand', group: 'A: widths', kind: 'select', start: 'left', options: [['left', 'At the left'], ['centre', 'In the middle']], when: (k) => caps(k) && k.capRows },
   { key: 'capSheets', label: 'Cap the sheets', group: 'A: widths', kind: 'check', start: true, when: caps,

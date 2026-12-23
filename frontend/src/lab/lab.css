@@ -2,6 +2,11 @@
 :root { --lab-cap: 100000px; --lab-sheet: 100000px; }
 :root:is([data-lab-layout='a'], [data-lab-layout='b'])[data-lab-caprows='true'] { --lab-cap: var(--lab-rowcap); }
 :root:is([data-lab-layout='a'], [data-lab-layout='b'])[data-lab-capsheets='true'] { --lab-sheet: var(--lab-sheetcap); }
+:root:is([data-lab-layout='a'], [data-lab-layout='b'])[data-lab-caprows='true'][data-lab-rowrule='half'] { --lab-cap: 448px; }
+@media (width >= 784px) {
+  :root:is([data-lab-layout='a'], [data-lab-layout='b'])[data-lab-caprows='true'][data-lab-rowrule='half'] { --lab-cap: 50vw; }
+}
+:root:is([data-lab-layout='a'], [data-lab-layout='b'])[data-lab-caprows='true'][data-lab-rowrule='halfmin'] { --lab-cap: max(50vw, 448px); }
 :root { --lab-capcq: calc(var(--lab-cap) + 24px); }
 
 /* A: the search bar and the chip row stop at a width, and so do a phone's sheets. */
