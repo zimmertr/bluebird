@@ -790,13 +790,14 @@ export default function App() {
   })
   const { layout, tableView } = resultsView
   // Whether a desk's results are changing height, so the map holds one size
-  // while they do (record 0202).
+  // while they do (record 0202). A first report's chart opens inside results
+  // that keep their height (record 0491), so the map is not held for it.
   const { motion: layoutMotion, onTransitionEnd: onLayoutMoved } = useLayoutMotion({
     isDesktop,
     mode: layout.resultsMode,
     collapsed: layout.resultsCollapsed,
-    still: layout.panesStill,
-    sliding: layout.roomHoldPx !== null,
+    still: layout.panesStill || layout.opensInside,
+    sliding: layout.roomHoldPx !== null && !layout.opensInside,
   })
 
   // A place's chip pressed: the camera goes to it, framed for the sheet the

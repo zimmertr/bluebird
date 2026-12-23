@@ -1452,4 +1452,114 @@ describe('useResultsLayout', () => {
     expect(result.current.resultsCollapsed).toBe(true)
     expect(result.current.collapse).toBe(collapse)
   })
+
+  // The desk's first report (record 0491): with no view ever pressed, the
+  // pending rows stand in the table alone, as tall as Split, and the report
+  // widens it to Split. The chart opens inside results that keep their
+  // height, over a table whose body keeps its own until the pane has opened,
+  // so the results' top edge and the map hold still.
+  describe("a first report's chart at a desk", () => {
+    function pending(over: Partial<ResultsLayoutInputs> = {}) {
+      const inputs = { ...DESKTOP, ...over }
+      const hook = renderHook((props: ResultsLayoutInputs) => useResultsLayout(props), { initialProps: inputs })
+      const sheet = document.createElement('div')
+      sheet.getBoundingClientRect = () => ({ height: 492 }) as DOMRect
+      act(() => {
+        hook.result.current.sheetRef.current = sheet
+      })
+      return { ...hook, inputs, sheet }
+    }
+    const end = (result: { current: ReturnType<typeof useResultsLayout> }, propertyName: string) =>
+      act(() =>
+        result.current.onSlid({
+          target: document.createElement('div'),
+          currentTarget: document.createElement('div'),
+          propertyName,
+        } as unknown as TransitionEvent<HTMLElement>),
+      )
+
+    it('opens inside results that keep their height, and lets go when the pane has opened', () => {
+      const { result, rerender, inputs } = pending()
+      expect(result.current.tablePanelPx).toBe(ALONE_HEIGHT_PX)
+      rerender({ ...inputs, response: {}, analysisSeq: 1 })
+      expect(result.current.resultsMode).toBe('both')
+      expect(result.current.opensInside).toBe(true)
+      // The results wear the height they stood at, and the table's body its own.
+      expect(result.current.roomHoldPx).toBe(492)
+      expect(result.current.tableBodyPx).toBe(ALONE_HEIGHT_PX)
+      expect([result.current.chartPanelPx, result.current.tablePanelPx]).toEqual([220, 220])
+      // Not a press: the pane moves, and nothing is saved.
+      expect(result.current.panesStill).toBe(false)
+      expect(readViewPrefs().modeChosen).toBeNull()
+      // Another property's end is not the pane's.
+      end(result, 'height')
+      expect(result.current.opensInside).toBe(true)
+      end(result, 'grid-template-rows')
+      expect(result.current.opensInside).toBe(false)
+      expect(result.current.roomHoldPx).toBeNull()
+      expect(result.current.tableBodyPx).toBe(220)
+    })
+
+    it('lets go by itself when the end never comes', () => {
+      vi.useFakeTimers()
+      try {
+        const { result, rerender, inputs } = pending()
+        rerender({ ...inputs, response: {}, analysisSeq: 1 })
+        expect(result.current.opensInside).toBe(true)
+        act(() => vi.advanceTimersByTime(3 * 300))
+        expect(result.current.opensInside).toBe(false)
+        expect(result.current.tableBodyPx).toBe(220)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('gives way to a press on a view', () => {
+      const { result, rerender, inputs } = pending()
+      rerender({ ...inputs, response: {}, analysisSeq: 1 })
+      expect(result.current.opensInside).toBe(true)
+      act(() => result.current.chooseResultsMode('table'))
+      expect(result.current.opensInside).toBe(false)
+      act(() => result.current.chooseResultsMode('both'))
+      expect(result.current.opensInside).toBe(false)
+    })
+
+    // Where Split is not as tall as the table stood, the results change
+    // height, and the pane opens as it always has, with the map held.
+    it('leaves a table the reader sized to open as before', () => {
+      const { result, rerender, inputs } = pending()
+      act(() => result.current.tableGrip.onDragStart())
+      act(() => result.current.tableGrip.onDrag(-60))
+      act(() => result.current.tableGrip.onDragEnd())
+      expect(result.current.tablePanelPx).toBe(ALONE_HEIGHT_PX - 60)
+      rerender({ ...inputs, response: {}, analysisSeq: 1 })
+      expect(result.current.resultsMode).toBe('both')
+      expect(result.current.opensInside).toBe(false)
+      expect(result.current.roomHoldPx).toBeNull()
+    })
+
+    it.each([
+      ['a reader who asked for less motion', () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query }))],
+      ['results folded to their bar', () => undefined],
+    ])('holds nothing for %s', (name, arrange) => {
+      arrange()
+      const { result, rerender, inputs } = pending()
+      if (name.startsWith('results')) act(() => result.current.toggleCollapsed())
+      rerender({ ...inputs, response: {}, analysisSeq: 1 })
+      expect(result.current.resultsMode).toBe('both')
+      expect(result.current.opensInside).toBe(false)
+      expect(result.current.roomHoldPx).toBeNull()
+    })
+
+    // A report of one hour widens nothing, and the window after it does.
+    it('opens inside for the first report with a line to chart', () => {
+      const { result, rerender, inputs } = pending()
+      rerender({ ...inputs, response: {}, oneHour: true, analysisSeq: 1 })
+      expect(result.current.resultsMode).toBe('table')
+      expect(result.current.opensInside).toBe(false)
+      rerender({ ...inputs, response: {}, analysisSeq: 2 })
+      expect(result.current.resultsMode).toBe('both')
+      expect(result.current.opensInside).toBe(true)
+    })
+  })
 })
