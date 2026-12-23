@@ -652,12 +652,13 @@ describe('what a subject is', () => {
       lon: -121.83211,
     })
     const spot = { kind: 'spot', lat: 48.790123456, lon: -121.832114999 } as const
-    expect(subjectPlace(spot)).toEqual(spotPlace(48.790123456, -121.832114999))
+    // A press on the map opened it, which the Source column reads (#1129).
+    expect(subjectPlace(spot)).toEqual({ ...spotPlace(48.790123456, -121.832114999), origin: 'map' })
     expect(subjectPoint(spot)).toEqual({ lat: 48.79012, lon: -121.83211 })
   })
 
   it('registers a label as a search by name does, and nothing for a row already in', () => {
-    expect(subjectPlace({ kind: 'label', poi: RAINIER })).toMatchObject({ label: 'Mount Rainier', lat: 46.8529, lon: -121.7604 })
+    expect(subjectPlace({ kind: 'label', poi: RAINIER })).toMatchObject({ label: 'Mount Rainier', lat: 46.8529, lon: -121.7604, origin: 'map' })
     expect(subjectPlace({ kind: 'pending', pending: pending({}) })).toBeNull()
     expect(subjectPlace({ kind: 'ranked', row: resultRow(), rank: 1 })).toBeNull()
   })
@@ -681,10 +682,11 @@ describe('what a subject is', () => {
       poi: { name: 'Mount Si', kind: 'peak', lat: 47.488, lon: -121.723, elevationFt: 4167, osmId: 'node/123' },
       place: found,
     })
+    // As found, with no `origin`: only a card the map opened says `map`.
     expect(subjectPlace(subject)).toBe(found)
     expect(cardAction(subject, {})).toBe('add')
     const pasted = spotPlace(48.79012, -121.83211)
-    expect(placeSubject(pasted)).toEqual({ kind: 'spot', lat: 48.79012, lon: -121.83211 })
+    expect(placeSubject(pasted)).toEqual({ kind: 'spot', lat: 48.79012, lon: -121.83211, searched: true })
     expect(subjectPlace(placeSubject(pasted))).toEqual(pasted)
   })
 

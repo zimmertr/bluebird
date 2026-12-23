@@ -65,7 +65,9 @@ export type CardSubject =
   // `place` is a searched place's own, its disambiguation line included,
   // which Add registers as it stands rather than the label's reading of it.
   | { kind: 'label'; poi: BasemapPoi; place?: Place }
-  | { kind: 'spot'; lat: number; lon: number }
+  // `searched` is a coordinate the search bar opened, where a press on bare
+  // map carries none (#1129): Add registers the first as searched.
+  | { kind: 'spot'; lat: number; lon: number; searched?: true }
 
 /**
  * The attribute the map finds a card's one button by, with the action in its
@@ -210,10 +212,16 @@ export function subjectPoint(s: CardSubject): { lat: number; lon: number } {
   }
 }
 
-/** What `Add to analysis` registers for a label or a spot; a ranked or pending row is in already. */
+/**
+ * What `Add to analysis` registers for a label or a spot; a ranked or pending
+ * row is in already. A card a press on the map opened registers its place
+ * with `origin: 'map'`, and one the search bar opened registers the place as
+ * the search found it, which is how the Source column tells `Map` from
+ * `Search` (#1129).
+ */
 export function subjectPlace(s: CardSubject): Place | null {
-  if (s.kind === 'label') return s.place ?? poiToPlace(s.poi)
-  if (s.kind === 'spot') return spotPlace(s.lat, s.lon)
+  if (s.kind === 'label') return s.place ?? { ...poiToPlace(s.poi), origin: 'map' }
+  if (s.kind === 'spot') return s.searched ? spotPlace(s.lat, s.lon) : { ...spotPlace(s.lat, s.lon), origin: 'map' }
   return null
 }
 
@@ -223,7 +231,7 @@ export function subjectPlace(s: CardSubject): Place | null {
  * label's, carrying the place as the search found it for Add to register.
  */
 export function placeSubject(place: Place): CardSubject {
-  if (place.kind === SPOT_KIND) return { kind: 'spot', lat: place.lat, lon: place.lon }
+  if (place.kind === SPOT_KIND) return { kind: 'spot', lat: place.lat, lon: place.lon, searched: true }
   return { kind: 'label', poi: placeToPoi(place), place }
 }
 

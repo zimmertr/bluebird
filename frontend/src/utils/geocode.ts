@@ -29,6 +29,11 @@ export interface Place {
   // pinned place can link to the same exact object page as an analyzed row.
   // Absent for locally parsed coordinates.
   osmId?: string
+  // Set on a place added from a card a press on the map opened (#1129), which
+  // the Source column reads as `Map`. A place added from the search bar, and
+  // one a share link restored, carry none and read `Search`: a link's `pins`
+  // keep no field for it, so the word lasts for this browser's session.
+  origin?: 'map'
 }
 
 // Searched features that should link like an analyzed peak row — Peakbagger
