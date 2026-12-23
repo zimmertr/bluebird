@@ -80,8 +80,9 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.4 })
   const pressed = page.evaluate(
     ({ name, close }) =>
-      new Promise<{ canvasHeight: number; closed: boolean } | null>((resolve) => {
+      new Promise<{ canvasHeight: number; closed: boolean; frames: string[] } | null>((resolve) => {
         const deadline = performance.now() + 20_000
+        const frames: string[] = []
         const frame = () => {
           if (performance.now() > deadline) return resolve(null)
           const canvas = document.querySelector('.maplibregl-canvas')?.getBoundingClientRect()
@@ -90,11 +91,22 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
           // A ranked row's rank is the first cell that holds no input, as
           // `expectRanked` reads it; a pending row's is a dash.
           const rank = button?.closest('tr')?.querySelector(':scope > td:not(:has(input))')?.textContent?.trim()
+          const map = document.querySelector('.maplibregl-map')?.getBoundingClientRect()
+          const seen = [
+            canvas?.height,
+            map?.height,
+            results && Math.round(results.top),
+            results && Math.round(results.height),
+            rank,
+            document.querySelectorAll('[data-tour="results"] tbody tr').length,
+            document.querySelector('[aria-pressed="true"][aria-label^="Show"]')?.getAttribute('aria-label'),
+          ].join('|')
+          if (frames[frames.length - 1]?.split('@')[1] !== seen) frames.push(`${Math.round(performance.now())}@${seen}`)
           if (canvas && results && button && rank === '1') {
             button.click()
             const shut = close ? document.querySelector<HTMLButtonElement>('.maplibregl-popup:not([data-popup-leaving]) .maplibregl-popup-close-button') : null
             shut?.click()
-            return resolve({ canvasHeight: canvas.height, closed: shut !== null })
+            return resolve({ canvasHeight: canvas.height, closed: shut !== null, frames })
           }
           requestAnimationFrame(frame)
         }
@@ -105,6 +117,7 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
   await page.getByRole('button', { name: 'Analyze' }).click()
   const atPress = await pressed
   expect(atPress, 'a press while the panes were opening').not.toBeNull()
+  test.info().annotations.push({ type: 'frames before the press', description: JSON.stringify(atPress?.frames) })
   await expectRanked(page)
   // The move is over once the canvas stands on the results' top.
   await expect
