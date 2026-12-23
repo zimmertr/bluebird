@@ -349,6 +349,7 @@ export default function ResultsPanels({
                 // straight on the element (#837), and the chart follows it.
                 ref={chartPaneRef}
                 className="flex min-h-0 flex-shrink-0 flex-col"
+                data-lab-pane="chart"
                 style={{ height: `${chartPane.px}px` }}
               >
                 <Held holding={!chartShown}>
@@ -425,7 +426,7 @@ export default function ResultsPanels({
                   stands outside the scroller and stays put while the columns
                   scroll sideways and the rows scroll under the header (record
                   0418). */}
-              <div className="relative flex flex-shrink-0 flex-col" style={{ height: `${tablePane.px}px` }}>
+              <div data-lab-pane="table" className="relative flex flex-shrink-0 flex-col" style={{ height: `${tablePane.px}px` }}>
                 <Held holding={!tableShown}>
                   {!summaryShown && (
                     <SharedWindowLine results={tableRows} pointSample={pointSample} times={forecastTimes} />

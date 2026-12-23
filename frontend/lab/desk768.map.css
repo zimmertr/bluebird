@@ -1,0 +1,982 @@
+/* Everything maplibre, in one file imported only by MapView, so the text-page
+   entries (/privacy, /terms, the 404) never download map styling they cannot
+   use.
+
+   The layer(base) wrapping is load-bearing. Tailwind v4 puts utilities in
+   @layer utilities, and unlayered vendor CSS outranks any layer, so an
+   unlayered copy of this import lets `.maplibregl-map{position:relative}`
+   beat `absolute inset-0` on the map container and collapse the map to 0
+   height. That bug already happened once; import the vendor stylesheet only
+   through this file, never from TSX, and never without the layer.
+
+   The split itself is order-proof for the same reason: cascade layers are
+   global to the document and Tailwind's own layer statement fixes
+   base < utilities no matter which stylesheet the browser parses first. */
+@import "maplibre-gl/dist/maplibre-gl.css" layer(base);
+
+/* Unlayered on purpose: it must beat the vendor's own font stack, which now
+   sits in @layer base. */
+.maplibregl-map {
+  font-family: inherit;
+}
+
+/* MapLibre's own white controls are light, in both themes, where the app
+   around them is dark by default (index.css sets `color-scheme: dark` on the
+   root, #697, and `light` only under the light theme, #706). Said here so the
+   browser draws their native chrome for the white surface they are on. The
+   scheme alone does not reach the text: `color` is inherited as the root's
+   already resolved light grey, which measured white on a white popup
+   (2026-10-13), so the default text colour is resolved again here, in the
+   light scheme. */
+.maplibregl-ctrl {
+  color-scheme: light;
+  color: CanvasText;
+}
+
+/* The popups follow the theme (#740), and are the app's own surface in
+   either one (#786, record 0215). Every colour a card wears is one of the
+   `--popup-*` values below, which `utils/popup/popupChrome.ts` names in its markup
+   (`var(--popup-label)`) and the rules further down name for the parts
+   MapLibre draws itself: the card's surface, its tip, the close button and
+   the scroll bar. Here rather than in index.css, which every page loads,
+   because nothing but the map draws a popup.
+
+   Each value is the app's `--ui-*` token for the part it is, declared once
+   on the root, where the light theme redefines the tokens, so a card is the
+   panel every popover stands on, its header band, section headings and grid
+   columns halfway between that and the raised step, its ranked cell the
+   raised step, its inks, rules, warning amber and header shade the panel's.
+   A value here that is not a token would be a second palette beside the
+   app's, free to drift from it, so `styles.test.ts` fails one, and measures
+   every pair in both themes.
+
+   The band is `--ui-heading-band`, which the controls card's section
+   headings wear too (record 0411): in light it stands a step past
+   `--ui-band`, which read 1.06:1 on the light card and all but vanished
+   (TJ, 2026-11-03). The light block says one thing besides the scheme,
+   and the test holds it to it. The ranked cell moves a step with the
+   band, to the hover, so it stays one step darker than its column. A
+   warning section's heading is the plain band with an amber edge
+   (`CARD_SECTION.warned`, record 0483). */
+:root {
+  --popup-scheme: dark;
+  --popup-surface: var(--ui-panel);
+  --popup-ink: var(--ui-ink);
+  --popup-band: var(--ui-heading-band);
+  --popup-ranked: var(--ui-raised);
+  --popup-line: var(--ui-rule);
+  --popup-rule: var(--ui-frame);
+  --popup-shadow: var(--scroll-shade);
+  --popup-label: var(--ui-ink-soft);
+  --popup-fine: var(--ui-ink-soft);
+  --popup-warn: var(--ui-warn);
+  --popup-glyph: var(--ui-ink-soft);
+  --popup-glyph-hover: var(--ui-accent-ink);
+  --popup-thumb: var(--ui-edge-lifted);
+  --popup-close: var(--ui-ink-strong);
+  --popup-close-hover: var(--ui-accent-ink);
+  --popup-close-fill: var(--ui-raised);
+  --popup-close-edge: var(--ui-frame);
+  --popup-edge: var(--ui-edge);
+  --popup-swatch-edge: var(--ui-swatch-edge);
+}
+:root[data-theme="light"] {
+  --popup-scheme: light;
+  --popup-ranked: var(--ui-raised-hover);
+}
+
+/* A layer's section stands on a marker's card and in the menu a Summary card's
+   warning opens (`data-card-sections`, #956), so the rules for its links name
+   both. */
+
+/* A ranked family's grid cell carries the table's ink for both themes
+   (`PopupTint` in utils/popup/popupRows.ts) and takes the one the root is in, so
+   the card's markup names no theme and an open card follows a switch. */
+.maplibregl-popup [data-tint] {
+  --popup-tint: var(--tint-dark);
+}
+:root[data-theme="light"] .maplibregl-popup [data-tint] {
+  --popup-tint: var(--tint-light);
+}
+
+/* A link in a card reads as the results table's do (#786, record 0212; the
+   table's are `LINK_QUIET`): the colour of the text around it, which
+   `MapCardLink` wears, no underline at rest at a desk, one on hover and
+   on keyboard focus, and on a touch screen, where nothing hovers, a thin one
+   at rest in the label grey so a finger can find it. The link-out glyph rests
+   in the same grey and takes the accent on hover and focus, by setting the
+   value its own inline colour reads. Rules here because an inline style
+   cannot answer a hover. */
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-link] {
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-link]:focus-visible {
+  text-decoration: underline;
+}
+:is(.maplibregl-popup, [data-card-sections]) [data-popup-glyph]:focus-visible {
+  --popup-glyph: var(--popup-glyph-hover);
+}
+@media (hover: hover) {
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-link]:hover {
+    text-decoration: underline;
+  }
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-glyph]:hover {
+    --popup-glyph: var(--popup-glyph-hover);
+  }
+  /* The tint a section's heading takes under a pointer would take the name
+     after its colon to 3.2:1 in dark, so it steps to the ink, as the controls
+     card's summary does (record 0420). */
+  :is(.maplibregl-popup, [data-card-sections]) [data-section-head]:has([data-card-fold]:hover) {
+    --ui-ink-soft: var(--ui-ink);
+  }
+}
+@media (hover: none) {
+  :is(.maplibregl-popup, [data-card-sections]) [data-popup-link] {
+    text-decoration: underline;
+    text-decoration-color: var(--popup-label);
+  }
+}
+
+/* The menu a Summary card's warning opens keeps one width, with no cap to
+   widen to, so a heading wraps where a marker's card cuts it with an ellipsis.
+   A closure's order can be named at length, so three lines is the most. The row is the
+   36px `CARD_SECTION.row` until it wraps. Its band runs to the edges of the
+   card's 16px, which a phone's marker card narrows and this one does not. */
+[data-card-sections] [data-section-head] {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  height: auto;
+  min-height: 2.25rem;
+  padding-block: 0.25rem;
+}
+[data-card-sections] [data-section-head] > div {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+}
+
+/* The scheme is said for the card so the browser draws its native chrome for
+   the surface it is on, and the text colour is resolved again for the reason
+   the controls above give. */
+.maplibregl-popup {
+  color-scheme: var(--popup-scheme);
+  color: var(--popup-ink);
+}
+.maplibregl-popup-content {
+  background: var(--popup-surface);
+}
+/* The tip is the vendor's border triangle, one side of it coloured per
+   anchor. */
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--popup-surface);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--popup-surface);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--popup-surface);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--popup-surface);
+}
+
+/* The library's own top-right stack, measured off the same edge as the app's
+ * rows. It holds the map's buttons only until a phone's rows or a desk's
+ * corner mount and stand them in their slots (`MAP_SLOT`, `MAP_CORNER`), and
+ * a phone's zoom pair, hidden, for good (below).
+ *
+ * The vendor ships 10px here and the app's rows stand at `MAP_EDGE`'s 12px.
+ * The number is not spelled here: `--map-edge-inset` is published on the map
+ * wrapper by `styles.ts`, which is what keeps one inset in one place for
+ * markup the design system can reach and markup it cannot.
+ *
+ * Only the top and right sides take it, as the vendor's own rule does: the
+ * bottom margin is the gap BETWEEN two control groups, and the stack floats
+ * right, so a left margin would push it off the edge it is anchored to.
+ *
+ * Unlayered, like the rules below, so it beats the vendor's own margin in
+ * @layer base. */
+.maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: var(--map-edge-inset) var(--map-edge-inset) 0 0;
+}
+
+/* A phone's two rows span the map's top edge (#696), so the stack starts
+ * below them: `--map-vendor-top` is published by `MAP_EDGE.belowRows` (or
+ * `belowDrawBar` while a ring is drawn) on the map wrapper. The first group
+ * alone, because the margin under it is the gap between groups. */
+.maplibregl-ctrl-top-right .maplibregl-ctrl:first-child {
+  margin-top: var(--map-vendor-top, var(--map-edge-inset));
+}
+
+/* The map's buttons in the app's chrome (record 0147): the compass, the
+ * locate button and a desk's zoom pair, each a round button
+ * (`MAP_ROUND_BUTTON` in styles.ts, and `MAP_ZOOM_PAIR` for the pair, which
+ * `map/controls.ts` hands to the library's buttons). The library's group
+ * gives up its white box, its shadow and its rules, and stands its buttons
+ * 4px apart; a second group below the first keeps the same 4px. The glyphs,
+ * which the library draws dark for its
+ * white buttons, are drawn light on the dark theme's buttons: inverted, then
+ * turned back round the hue circle so the tracking blue, the failure red and
+ * the compass's red needle keep their hues. The light theme's buttons are
+ * light, so there they keep the library's own dark drawing (#706).
+ * Unlayered, like the rules around it, so it beats the vendor's own in
+ * @layer base. */
+.maplibregl-ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.maplibregl-ctrl-top-right .maplibregl-ctrl + .maplibregl-ctrl {
+  margin-top: 4px;
+}
+
+/* The zoom pair is one capsule (`MAP_ZOOM_PAIR`, record 0174): its halves
+ * meet, and the lower one's top edge is the rule between them. */
+.maplibregl-ctrl-group:has(> .maplibregl-ctrl-zoom-in) {
+  gap: 0;
+}
+
+/* A phone shows no zoom pair: a pinch zooms there (#696), and the pair would
+ * hang over the map from the chip row's end. So it stays in the library's
+ * corner, where nothing shows it; only a desk's corner stands it
+ * (`MAP_CORNER`). */
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group:has(> .maplibregl-ctrl-zoom-in) {
+  display: none;
+}
+
+/* Nor does any touch screen, a tablet wide enough for the desk's corner
+ * included (record 0254): a pinch zooms there too, and the capsule's halves
+ * meet with no gap, so the lower half's 44px press took the upper half's
+ * bottom 6px and left zoom in 32px tall to a finger. */
+@media (hover: none) {
+  .map-corner .maplibregl-ctrl-group:has(> .maplibregl-ctrl-zoom-in) {
+    display: none;
+  }
+}
+
+/* The library draws each glyph at 29px for its 29px button. A phone's buttons
+ * are 40px (record 0447) and take it as drawn; a desk's are 32px (record
+ * 0254), so theirs scale to 23px, the same share of the button. Every layer
+ * below that draws a glyph draws it at this size. */
+.maplibregl-ctrl-group {
+  --map-glyph: 29px;
+}
+@media (min-width: 48rem) {
+  .maplibregl-ctrl-group {
+    --map-glyph: 23px;
+  }
+}
+.maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) hue-rotate(180deg);
+  background-size: var(--map-glyph);
+}
+
+:root[data-theme="light"] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: none;
+}
+
+/* The compass needle is redrawn rather than inverted (TJ, 2026-10-14): the
+ * library draws its south half dark grey and its north half light, which
+ * inverted put a dark half on the dark button, where it vanished. Here the
+ * north half is red-500 and the south half slate-50, the needle's usual
+ * reading, at the library's own size and paths, each edged in slate-600 so
+ * the light half still has an outline on a light button, which is what the
+ * light theme's button is (#706), so the one drawing serves both. Red-500 stands at
+ * 3.88:1 on the button's slate-800 and 3.76:1 on white, slate-50 at 13.97:1
+ * on slate-800 and its slate-600 edge at 7.58:1 on white, each over the 3:1
+ * a graphic owes. The library
+ * turns the icon by an inline transform, which a background leaves alone. */
+.maplibregl-ctrl-group .maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+  filter: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2229%22%20height%3D%2229%22%20viewBox%3D%220%200%2029%2029%22%20stroke%3D%22%23475569%22%20stroke-width%3D%220.75%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22%23ef4444%22%20d%3D%22m10.5%2014%204-8%204%208z%22%2F%3E%3Cpath%20fill%3D%22%23f8fafc%22%20d%3D%22m10.5%2016%204%208%204-8z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+/* Under the pointer every map button's glyph fades to the accent, as the 3D
+ * button's word and every control's label do (records 0251 and 0252), over
+ * the same 150ms on the way in and on the way out, and nothing else changes.
+ * The library's drawing stays what a resting button shows, moved to the
+ * icon's `before` with the invert the dark theme gives it, so at rest every
+ * glyph is the drawing it always was. Over it, on the `after`, stands the
+ * same paths as a mask in the accent ink at the drawing's own size, centred
+ * as the library places its image, at no opacity. Under the pointer the mask
+ * fades in, and the drawing under it goes once the mask covers it, so the
+ * glyph ends as the accent drawing alone; leaving, the drawing is back at
+ * once and the mask fades out over it. The swap these replace, the drawing
+ * out and a mask in on the first frame, could not fade, and flickered beside
+ * 3D (the maintainer, 2026-10-30). The paths are maplibre-gl 6.15.0's. A
+ * disabled button does not light: the idle compass, a zoom half at either
+ * end, and the locate button the browser refuses.
+ *
+ * The compass is two colours and turns with the map, so it fades no layer:
+ * a turned layer fading in is resampled on every frame, and the whole needle
+ * shimmered while its triangle changed. Its `before` is the north triangle
+ * alone, a mask filled in a colour that moves, and its `after` is the rest of
+ * the drawing, which never changes: the edges over the triangle and the south
+ * half, painted in the drawing's own order, so at rest the two are the
+ * drawing. The colour moves by its oklch lightness, chroma and hue, each a
+ * number the browser can tween, from the needle's red-500 to the theme's
+ * accent ink (`#00bcff`, sky-400, in dark; `#00639b` in light). The hue runs
+ * down through 0, so the red turns pink and violet on its way to blue, where
+ * one colour tweened to the other passes through a grey that read as a blink
+ * (the maintainer, 2026-10-30). A phone, with no pointer to hover, keeps the
+ * drawing on the icon itself, above. `styles.test.ts` holds the numbers to
+ * the tokens. */
+@property --compass-north-l {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.63683;
+}
+@property --compass-north-c {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.20785;
+}
+@property --compass-north-h {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 25.33133;
+}
+@media (hover: hover) {
+  .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+    position: relative;
+    filter: none;
+    background-size: 0 0;
+  }
+  .maplibregl-ctrl-group button .maplibregl-ctrl-icon::before,
+  .maplibregl-ctrl-group button .maplibregl-ctrl-icon::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .maplibregl-ctrl-group button .maplibregl-ctrl-icon::before {
+    background-image: inherit;
+    background-position: 50%;
+    background-repeat: no-repeat;
+    background-size: var(--map-glyph);
+    filter: invert(1) hue-rotate(180deg);
+  }
+  :root[data-theme="light"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon::before,
+  .maplibregl-ctrl-group button.maplibregl-ctrl-compass .maplibregl-ctrl-icon::before {
+    filter: none;
+  }
+  .maplibregl-ctrl-group button .maplibregl-ctrl-icon::after {
+    background-color: var(--ui-accent-ink);
+    mask-position: 50%;
+    mask-repeat: no-repeat;
+    mask-size: var(--map-glyph);
+    opacity: 0;
+    transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon::after {
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2729%27%20height%3D%2729%27%20viewBox%3D%270%200%2029%2029%27%3E%3Cpath%20d%3D%27M14.5%208.5c-.75%200-1.5.75-1.5%201.5v3h-3c-.75%200-1.5.75-1.5%201.5S9.25%2016%2010%2016h3v3c0%20.75.75%201.5%201.5%201.5S16%2019.75%2016%2019v-3h3c.75%200%201.5-.75%201.5-1.5S19.75%2013%2019%2013h-3v-3c0-.75-.75-1.5-1.5-1.5%27%2F%3E%3C%2Fsvg%3E");
+  }
+  .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon::after {
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2729%27%20height%3D%2729%27%20viewBox%3D%270%200%2029%2029%27%3E%3Cpath%20d%3D%27M10%2013c-.75%200-1.5.75-1.5%201.5S9.25%2016%2010%2016h9c.75%200%201.5-.75%201.5-1.5S19.75%2013%2019%2013z%27%2F%3E%3C%2Fsvg%3E");
+  }
+  .maplibregl-ctrl-group button.maplibregl-ctrl-geolocate .maplibregl-ctrl-icon::after {
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2729%27%20height%3D%2729%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M10%204C9%204%209%205%209%205v.1A5%205%200%200%200%205.1%209H5s-1%200-1%201%201%201%201%201h.1A5%205%200%200%200%209%2014.9v.1s0%201%201%201%201-1%201-1v-.1a5%205%200%200%200%203.9-3.9h.1s1%200%201-1-1-1-1-1h-.1A5%205%200%200%200%2011%205.1V5s0-1-1-1m0%202.5a3.5%203.5%200%201%201%200%207%203.5%203.5%200%201%201%200-7%27%2F%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2710%27%20r%3D%272%27%2F%3E%3C%2Fsvg%3E");
+  }
+  .maplibregl-ctrl-group button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-background .maplibregl-ctrl-icon::after,
+  .maplibregl-ctrl-group button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-background-error .maplibregl-ctrl-icon::after {
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2729%27%20height%3D%2729%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M10%204C9%204%209%205%209%205v.1A5%205%200%200%200%205.1%209H5s-1%200-1%201%201%201%201%201h.1A5%205%200%200%200%209%2014.9v.1s0%201%201%201%201-1%201-1v-.1a5%205%200%200%200%203.9-3.9h.1s1%200%201-1-1-1-1-1h-.1A5%205%200%200%200%2011%205.1V5s0-1-1-1m0%202.5a3.5%203.5%200%201%201%200%207%203.5%203.5%200%201%201%200-7%27%2F%3E%3C%2Fsvg%3E");
+  }
+  .maplibregl-ctrl-group button.maplibregl-ctrl-compass .maplibregl-ctrl-icon::before {
+    background-image: none;
+    background-color: oklch(var(--compass-north-l) var(--compass-north-c) calc(var(--compass-north-h) * 1deg));
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2229%22%20height%3D%2229%22%20viewBox%3D%220%200%2029%2029%22%3E%3Cpath%20d%3D%22m10.5%2014%204-8%204%208z%22%2F%3E%3C%2Fsvg%3E");
+    mask-position: 50%;
+    mask-repeat: no-repeat;
+    mask-size: var(--map-glyph);
+    transition: --compass-north-l 150ms cubic-bezier(0.4, 0, 0.2, 1), --compass-north-c 150ms cubic-bezier(0.4, 0, 0.2, 1), --compass-north-h 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .maplibregl-ctrl-group button.maplibregl-ctrl-compass .maplibregl-ctrl-icon::after {
+    background-color: transparent;
+    background-size: var(--map-glyph);
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2229%22%20height%3D%2229%22%20viewBox%3D%220%200%2029%2029%22%20stroke%3D%22%23475569%22%20stroke-width%3D%220.75%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22none%22%20d%3D%22m10.5%2014%204-8%204%208z%22%2F%3E%3Cpath%20fill%3D%22%23f8fafc%22%20d%3D%22m10.5%2016%204%208%204-8z%22%2F%3E%3C%2Fsvg%3E");
+    background-position: 50%;
+    background-repeat: no-repeat;
+    opacity: 1;
+    transition: none;
+  }
+  .maplibregl-ctrl-group button.maplibregl-ctrl-compass:enabled:hover .maplibregl-ctrl-icon::before {
+    --compass-north-l: 0.746;
+    --compass-north-c: 0.16;
+    --compass-north-h: -127.339;
+  }
+  :root[data-theme="light"] .maplibregl-ctrl-group button.maplibregl-ctrl-compass:enabled:hover .maplibregl-ctrl-icon::before {
+    --compass-north-l: 0.48114;
+    --compass-north-c: 0.11824;
+    --compass-north-h: -116.17362;
+  }
+  .maplibregl-ctrl-group button:enabled:not(.maplibregl-ctrl-compass):hover .maplibregl-ctrl-icon::after {
+    opacity: 1;
+  }
+  .maplibregl-ctrl-group button:enabled:not(.maplibregl-ctrl-compass):hover .maplibregl-ctrl-icon::before {
+    opacity: 0;
+    transition: opacity 0s 150ms;
+  }
+}
+
+/* The slots at the foot of a phone's map (`MAP_SLOT`, record 0433): the
+ * compass, 3D and the locate button. The group takes the slot's place, so the
+ * library's margin goes. */
+.map-slot .maplibregl-ctrl-group {
+  margin: 0;
+}
+
+/* The buttons' hit area on a coarse pointer (#696): 32px seen and 44
+   pressed at a desk's width, 40 and 52 on a phone, an invisible rim on the vendor's own button, so a press on it is
+   the button's. 7px, because the rim stands inside the button's 1px border
+   (30px), and 30 plus 14 is 44. The press every piece of map chrome takes
+   (`CHIP_HIT` in styles.ts), spelled here because the markup is the
+   library's. They were 44px seen until the buttons took the app's chrome. */
+@media (hover: none) {
+  .maplibregl-ctrl-group,
+  .maplibregl-ctrl-group button {
+    overflow: visible;
+  }
+  .maplibregl-ctrl-group button {
+    position: relative;
+  }
+  .maplibregl-ctrl-group button::before {
+    content: '';
+    position: absolute;
+    inset: -7px;
+  }
+}
+
+/* The compass while the map is north-up and flat, when pressing it would do
+   nothing (#687): `idleCompassWhileNorthUp` in map/controls.ts keeps the
+   class on the button in step with the bearing and the pitch, on the button
+   because a phone's foot stands it outside the map's container. In a phone's
+   slot it is hidden, because a greyed button still asks to be read, and the
+   slot goes with it (`MAP_SLOT.slot`). In a desk's corner it stays, disabled and greyed by `DISABLED`, so
+   the column keeps one shape (record 0174). The library's own fade of a
+   disabled button's glyph goes from it, and from a zoom half the library
+   disables at either end of the zoom, which `DISABLED` greys the same way, so
+   the role's 40% is the only fade. */
+.map-slot .maplibregl-ctrl-compass.compass-idle {
+  display: none;
+}
+
+/* The 3D button while it is on (#799): the accent fill under the label's
+   white, as a chosen segment wears it (`ACCENT.fill`), its edge the fill so
+   the button reads as one solid disc. Keyed on `aria-pressed` here rather
+   than handed a class, because the button is markup the map makes once and
+   the attribute is its state. Unlayered, so it beats the map button's own
+   floating fill and the sky edge it takes on hover; the hover darkens or
+   lightens as a filled accent button's does in each theme. */
+.map-terrain[aria-pressed="true"] {
+  background-color: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-on-fill);
+}
+
+@media (hover: hover) {
+  .map-terrain[aria-pressed="true"]:hover {
+    background-color: var(--ui-accent-hover);
+    border-color: var(--ui-accent-hover);
+  }
+}
+
+.maplibregl-ctrl-compass:disabled .maplibregl-ctrl-icon,
+.maplibregl-ctrl-zoom-in:disabled .maplibregl-ctrl-icon,
+.maplibregl-ctrl-zoom-out:disabled .maplibregl-ctrl-icon {
+  opacity: 1;
+}
+
+/* A desk's corner (`MAP_CORNER`, record 0174) takes the library's margins off
+ * every control standing in it, as a phone's slots do. */
+.map-corner .maplibregl-ctrl {
+  margin: 0;
+}
+
+/* A grid row lights under the pointer as a results row does (`TABLE.row`'s
+   raised step at 30%), behind every cell but a ranked one, whose tint is its
+   colour (TJ 2026-10-30). */
+.maplibregl-popup tr:hover > :not([data-tint]) {
+  background: color-mix(in srgb, var(--ui-raised) 30%, transparent);
+}
+
+/* A grid head's divider, which sizes the column on its left: its line paints
+   `currentColor` (`gridHead` in popupChrome.ts), so under the pointer only its
+   colour changes, to the accent, as the chart's gutters light; none after the
+   last column, whose edge is the card's. */
+.maplibregl-popup [data-agg-edge] {
+  color: var(--popup-edge);
+}
+.maplibregl-popup [data-agg-edge]:hover {
+  color: var(--ui-accent-ink);
+}
+.maplibregl-popup th:last-child [data-agg-edge] > span {
+  display: none;
+}
+
+/* The popup's close button, for the same reason as the controls above:
+   maplibre injects it, so there is no call site to style.
+
+   `ICON_FRAMED` in styles.ts: a raised square with a frame, as every icon
+   button inside a surface is (TJ 2026-10-30), the strongest ink at rest and the
+   accent under a pointer (records 0251 and 0421). The vendor's own glyph is a bare
+   character pressed into the corner with no hit area, which is why the box is
+   drawn here at all, and why the character is set at no size: the glyph is
+   `IconClose`'s two strokes as a mask, so the × has the weight of the fold
+   marks under it whatever font the card is in.
+
+   A card's × stands the card's own side in from its edge, over those marks
+   (`--popup-close-side`, 16px, 10px on a map under 412px as `CARD.narrow`
+   is). A bare popup has no sides, so its × keeps to the corner. */
+.maplibregl-popup-close-button {
+  position: absolute;
+  top: 0.375rem;
+  right: var(--popup-close-side);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+  border: 1px solid var(--popup-close-edge);
+  /* RADIUS.control's 6px (#825; record 0304), since the popup is the panel. */
+  border-radius: 0.375rem;
+  background: var(--popup-close-fill);
+  font-size: 0;
+  color: var(--popup-close);
+  transition: color 120ms;
+}
+.maplibregl-popup-close-button::after {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M6%206L18%2018M18%206L6%2018%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+}
+
+.maplibregl-popup-close-button:hover,
+.maplibregl-popup-close-button:focus-visible {
+  color: var(--popup-close-hover);
+}
+
+/* Coarse pointers get the 32px square every phone control draws, and the
+   44px press every phone control has (`TAP` in styles.ts, records 0223 and
+   0254): a rim inside its 1px edge, 30 + 14 across. The rim stops 6px out at
+   the top and the right, within the button's inset on every card, so the press
+   stays on the card and does not reach the map past its corner. */
+@media (hover: none) {
+  .maplibregl-popup-close-button {
+    width: 2rem;
+    height: 2rem;
+  }
+  .maplibregl-popup-close-button::before {
+    content: '';
+    position: absolute;
+    inset: -6px -6px -8px -8px;
+  }
+}
+
+/* The button sits inside the content box, so the content keeps a lane clear
+   for it or a long title runs underneath. The lane is the button's width, its
+   inset and 0.25rem of air, one variable for every popup (record 0125), wider
+   on a touch screen, where the button is 2rem square and its 1rem of air keeps
+   a title off the press round it.
+
+   A card's button stands 8px off the × at both pointer sizes, the gap the
+   results bar keeps between its groups (`gap-2`), so `Remove` and the ×
+   read as two controls and stand as near as two controls do anywhere else
+   (TJ, 2026-11-04). `--popup-action-clear` is what the button's slot adds to
+   the lane's air to get there: 4px over the desk's 4, and 8px back out of
+   the touch lane's 16, which leaves
+   the ×'s 8px press rim meeting the button's edge rather than over it. */
+.maplibregl-popup {
+  --popup-close-side: 0.375rem;
+  --popup-close-lane: calc(var(--popup-close-side) + 1.625rem);
+  --popup-action-clear: 0.25rem;
+}
+
+@media (hover: none) {
+  .maplibregl-popup {
+    --popup-close-lane: calc(var(--popup-close-side) + 3rem);
+    --popup-action-clear: -0.5rem;
+  }
+}
+
+.maplibregl-popup.popup-card {
+  --popup-close-side: 1rem;
+}
+@container (width < 412px) {
+  .maplibregl-popup.popup-card {
+    --popup-close-side: 0.625rem;
+  }
+}
+
+.maplibregl-popup-content {
+  padding-right: var(--popup-close-lane);
+}
+
+/* A card draws its own padding, so its header band can run edge to edge
+   (`components/MapCard.tsx`, TJ, 2026-10-08), and its band keeps
+   the same lane itself. Every popup but a bare button is one (#738). */
+.popup-card .maplibregl-popup-content {
+  padding: 0;
+}
+
+/* The credits in the app's chrome (record 0147): `map/controls.ts` hands the
+ * (i) `MAP_CREDIT.button`, a round dark button at the library's 24px, and
+ * stands the credits on a card of their own over it, `MAP_CREDIT.card`
+ * (record 0453). The library's control is the (i) alone, open or folded, so
+ * the box comes off it here. All of it reads the
+ * theme's tokens (#706). The (i)'s glyph is the library's own drawing filled
+ * light, and it keeps a 44px rim under a finger. The scale bar is not a
+ * control and does not wear this chrome (below). */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  color-scheme: dark;
+  color: var(--ui-ink-soft);
+}
+
+:root[data-theme="light"] .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  color-scheme: light;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: transparent;
+  border-width: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* The card folds behind the (i), shut until pressed. */
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .credit-card {
+  display: none;
+}
+
+/* The credits stand apart on space (record 0432). The library writes a pipe
+ * between every two, in text of its own that it rewrites whenever a source
+ * comes or goes, so the pipes are drawn at no size and each credit, always a
+ * link, takes the type back: `--map-credit-size` is `MICRO_SIZE` in
+ * styles.ts, published on the map wrapper by `MAP_EDGE.publish` the way the
+ * inset above is. `basemapCredit.test.ts` and `controls.test.ts` hold every
+ * credit to being a link, since one that was not would vanish here. Not
+ * underlined: nothing in the line is anything but a link, and the accent
+ * under a pointer says the rest. */
+.maplibregl-ctrl-attrib-inner {
+  font-size: 0;
+  line-height: 0;
+}
+
+.maplibregl-ctrl-attrib a {
+  font-size: var(--map-credit-size);
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--ui-ink-soft);
+  text-decoration: none;
+  transition: color 150ms;
+}
+
+.maplibregl-ctrl-attrib a:hover {
+  color: var(--ui-accent-ink);
+}
+
+/* The opened card (records 0432, 0445 and 0453): one credit a line under the
+ * app's name on the head band, solid, since it is read rather than glanced
+ * past. It stands 8px over the (i), its left edge on the (i)'s, so the (i)
+ * and the scale stay where they are and the pointer that opened it is still
+ * on the (i) to fold it (TJ, 2026-12-16). On a phone `--map-credit-rise`,
+ * which `MapStage` publishes, lifts it over the player while that is up. Its
+ * height leaves the map's rows and the (i) clear. */
+.credit-card {
+  margin-bottom: calc(8px + var(--map-credit-rise, 0px));
+  background: var(--ui-panel);
+  overflow: hidden auto;
+  max-height: calc(100cqh - var(--map-corner-lift, 0px) - var(--map-credit-rise, 0px) - 160px);
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner {
+  padding: 5px 0;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show a {
+  display: block;
+  padding: 0 12px;
+  line-height: 26px;
+}
+
+.maplibregl-ctrl-attrib-button,
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  /* The library greys an open (i)'s fill; it keeps the one it rests in. */
+  background-color: color-mix(in oklab, var(--ui-floating) 95%, transparent);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20fill%3D%22%23cbd5e1%22%20fill-rule%3D%22evenodd%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20d%3D%22M4%2010a6%206%200%201%200%2012%200%206%206%200%201%200-12%200m5-3a1%201%200%201%200%202%200%201%201%200%201%200-2%200m0%203a1%201%200%201%201%202%200v3a1%201%200%201%201-2%200%22%2F%3E%3C%2Fsvg%3E");
+  /* Centred on the button's whole box. The library's 24px glyph sits at the
+   * top left of the padding box, which the role's 1px border shrinks to
+   * 22px, so it stood 1px off centre and was clipped by the border (TJ, on
+   * a Pixel, 2026-10-14). */
+  background-origin: border-box;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* The (i) on the light theme's light button: the same drawing filled in the
+   light theme's middle ink, where the dark theme's fills it slate-300 (#706). */
+:root[data-theme="light"] .maplibregl-ctrl-attrib-button,
+:root[data-theme="light"] .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20fill%3D%22%232d3238%22%20fill-rule%3D%22evenodd%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20d%3D%22M4%2010a6%206%200%201%200%2012%200%206%206%200%201%200-12%200m5-3a1%201%200%201%200%202%200%201%201%200%201%200-2%200m0%203a1%201%200%201%201%202%200v3a1%201%200%201%201-2%200%22%2F%3E%3C%2Fsvg%3E");
+}
+
+/* The (i) under the pointer: its glyph fades to the accent, as every map
+ * button's does, over the same 150ms (record 0252). The drawing moves to
+ * the button's `before`, the same 24px on the same centre, and over it on
+ * the `after` stands the same drawing as a mask in the accent ink at no
+ * opacity, which the pointer fades in; the drawing under it goes once the
+ * mask covers it. On the pseudo-elements, because a mask on the button would
+ * cut its fill and edge too; the vendor makes the button absolute, so it
+ * holds them (record 0251). */
+@media (hover: hover) {
+  :root .maplibregl-ctrl-attrib-button,
+  :root .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+    background-size: 0 0;
+  }
+  .maplibregl-ctrl-attrib-button::before,
+  .maplibregl-ctrl-attrib-button::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+  }
+  .maplibregl-ctrl-attrib-button::before {
+    background-image: inherit;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .maplibregl-ctrl-attrib-button::after {
+    background-color: var(--ui-accent-ink);
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2724%27%20fill-rule%3D%27evenodd%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M4%2010a6%206%200%201%200%2012%200%206%206%200%201%200-12%200m5-3a1%201%200%201%200%202%200%201%201%200%201%200-2%200m0%203a1%201%200%201%201%202%200v3a1%201%200%201%201-2%200%27%2F%3E%3C%2Fsvg%3E");
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: 24px 24px;
+    opacity: 0;
+    transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .maplibregl-ctrl-attrib-button:hover::after {
+    opacity: 1;
+  }
+  .maplibregl-ctrl-attrib-button:hover::before {
+    opacity: 0;
+    transition: opacity 0s 150ms;
+  }
+}
+
+/* The (i)'s 44px rim on a coarse pointer: 11px, because the rim stands
+   inside the button's 1px border (22px), and 22 plus 22 is 44. */
+@media (hover: none) {
+  .maplibregl-ctrl-attrib-button::before {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
+}
+
+/* The scale bar on the theme's ground (#739; record 0162). It is a ruler on
+ * the map, not a control, so it takes no radius, shadow or button: only the
+ * scrim the legend ramp's numbers stand on (`SWATCH_RAMP_SCRIM`, the recessed
+ * surface at 70%) and the ink they are drawn in, for its label. The vendor's
+ * white box was the one light piece of chrome on the dark theme; in the light
+ * theme the tokens make it light again. The ink clears 4.5:1 on that ground
+ * over a white map and over a black one, in both themes (`styles.test.ts`).
+ *
+ * Its edge, the ruler's two ends and its foot, is two lines, dark outside and
+ * light inside, because the map under it is either: Liberty's light ground, or
+ * the satellite imagery's forest and snow (#799). One line cannot read on
+ * both. A light edge drawn in the dark theme's ink stood on Liberty's light
+ * grey and the bar lost its ends (screenshot, 2026-10-16), and the dark edge
+ * that replaced it vanished on a forest. The outer line is the border: the
+ * recessed surface itself in the dark theme and the ink in the light one,
+ * dark in both. The inner one, `::after`, is the other of the two, light in
+ * both. Each clears 3:1 on the ground the other is lost on, and 3:1 against
+ * the other (`styles.test.ts`).
+ *
+ * Its label is the attribution's size, the app's 11px floor (record 0222),
+ * where it kept the vendor's 10px until the bar had the room. The library
+ * joins the number and the unit with a no-break space, so the label cannot
+ * wrap; it can run past the bar's end where the bar is narrowest, half
+ * `SCALE_MAX_WIDTH_PX`. Measured 2026-10-16 in Chromium with every label the
+ * map can draw at its narrowest bar (`frontend/e2e/scaleBar.spec.ts`): at
+ * 11px `1000 km` on a 50px bar, a continent's zoom, ran 1.2px past the end in
+ * Liberation Sans (Arial's widths) and 1.7px in Roboto, which is why the bar
+ * drew up to 110px and so never under 55; Inter's ran 2.6px past 55 (record
+ * 0304, 2026-11-16), so it now draws up to 120px and never under 60.
+ * The vendor's top border stays off: the shorthand it sets clears the style,
+ * so a colour here draws no top edge. */
+.maplibregl-ctrl.maplibregl-ctrl-scale {
+  position: relative;
+  background-color: color-mix(in oklab, var(--ui-recessed) 70%, transparent);
+  border-color: var(--ui-recessed);
+  color: var(--ui-ink);
+  font-size: var(--map-credit-size);
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-scale::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ui-ink);
+  border-top: 0;
+  pointer-events: none;
+}
+
+:root[data-theme="light"] .maplibregl-ctrl.maplibregl-ctrl-scale {
+  border-color: var(--ui-ink);
+}
+
+:root[data-theme="light"] .maplibregl-ctrl.maplibregl-ctrl-scale::after {
+  border-color: var(--ui-recessed);
+}
+
+/* Where the library's own bottom controls go, which is not always the bottom.
+ *
+ * maplibre anchors the scale bar and the attribution to the map container's
+ * bottom edge, and the app stands its results on that edge: docked below the
+ * map at a desk, and as a sheet the map runs on behind on a phone (#249). The
+ * attribution is a licence term, in view wherever there is map to credit; the
+ * scale reads against the map rather than against a control. On a phone the
+ * two stop one band under the map's rows, and a sheet raised past them, which
+ * leaves no map worth either, covers them (record 0467). So both corners step up together,
+ * rather than each control taking an offset of its own.
+ *
+ * `--map-corner-lift` is that one step, published by App on the map wrapper and
+ * derived in `utils/results/resultsSheet.ts` beside every other anchor on this edge. It
+ * is absent wherever nothing stands there — a phone before the first report,
+ * and any width where the results are closed — which is what the 0px fallback
+ * covers.
+ *
+ * The step lands the corners in the band between the results and the forecast
+ * player (`TRANSPORT_GAP_PX`, published beside the lift as `--map-corner-band`),
+ * and each control is centred in that band rather than stood on its bottom
+ * edge: the vendor's 10px bottom margin put a 24px attribution's top edge
+ * against the player's bottom edge (#249 review, round two). The band is the
+ * flex column, the vendor's vertical margins give way to auto ones that centre
+ * the control (the band already holds that air on both sides), and the
+ * horizontal ones stay so each control keeps its
+ * inset from the side edge. The vendor floats these children; a flex item
+ * ignores the float.
+ *
+ * Unlayered like the rules above, so it beats the vendor's own `bottom: 0` and
+ * its margins in @layer base. */
+/* A control taller than the band grows UP, over the map, rather than down
+ * behind the results. Each control is centred by auto margins
+ * (below) rather than by `justify-content`, because auto margins fall to zero
+ * when the control overflows and leave it at the main start, which a reversed
+ * column puts at the band's bottom edge; a `safe` centre falls back to the
+ * writing mode's start instead, the top, and grew it down. One control per
+ * corner, so the reversal reorders nothing. Kept at their own height
+ * (`flex-shrink: 0`), which the band would otherwise squeeze. */
+.maplibregl-ctrl-bottom-left,
+.maplibregl-ctrl-bottom-right {
+  bottom: var(--map-corner-lift, 0px);
+  height: var(--map-corner-band);
+  display: flex;
+  flex-direction: column-reverse;
+  /* A drag on a phone's results sheet moves the corner with the map's buttons
+   * across from it, as a transform, so a move lays nothing out
+   * (#837): `useResultsLayout` sets `--sheet-shift` on the map wrapper for
+   * the drag's length, and the release puts the new lift in its place. */
+  transform: translateY(var(--sheet-shift, 0px));
+}
+
+.maplibregl-ctrl-bottom-left {
+  align-items: flex-start;
+}
+
+.maplibregl-ctrl-bottom-right {
+  align-items: flex-end;
+}
+
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl,
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+  margin-top: auto;
+  margin-bottom: auto;
+  flex-shrink: 0;
+}
+
+/* The attribution joins the scale at the bottom left (#696, and at a desk
+ * since record 0445), so the right of the map's foot is the map buttons', whose
+ * own foot is on the same line (record 0448). The corner turns into a row, the
+ * (i) first and the scale after it, so the (i) holds still while the scale
+ * changes length under a zoom (TJ, 2026-12-15). That is the order they stand
+ * in already: the library puts a bottom control before the ones there, and the
+ * credits are added after the scale. The opened card grows UP from the band's bottom edge, for the
+ * reason the column above reverses: in a row
+ * the band is the cross axis, where an auto top margin would anchor an
+ * overflowing item to the top and grow it down behind the sheet, so each
+ * control stands on the map's own inset as its bottom margin instead
+ * (`CORNER_MARGIN_PX`). */
+.maplibregl-ctrl-bottom-left:has(> .maplibregl-ctrl-attrib) {
+  flex-direction: row;
+  align-items: flex-end;
+}
+
+.maplibregl-ctrl-bottom-left:has(> .maplibregl-ctrl-attrib) > .maplibregl-ctrl {
+  margin-top: 0;
+  margin-bottom: var(--map-edge-inset);
+}
+
+/* Open, the library pads the control for a line of credits beside the (i);
+ * the credits are on the card, so it keeps the (i)'s own box. */
+.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 2px 24px 2px 0;
+}
+
+/* The corner's first member stands the map's own inset in from its edge, under
+ * the pill and the cards, where the vendor's 10px stood it 2px out of line:
+ * the (i), or the card it opens into. The scale stands 8px after it. */
+.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin-left: var(--map-edge-inset);
+  margin-right: 0;
+}
+
+.maplibregl-ctrl-bottom-left > .maplibregl-ctrl-scale {
+  margin-left: 8px;
+}
+
+/* A desk's controls card runs down to the scale's band, where the opened
+ * credits rise over its foot, so the corner steps over the map's rows
+ * (`LAYER.mapControls`) while they are out. */
+.maplibregl-ctrl-bottom-left:has(> .maplibregl-compact-show) {
+  z-index: 19;
+}
+
+/* A marker popup too tall for the free map area scrolls its body under its
+   title (TJ, 2026-10-08; `capPopupBody` in utils/popup/popupChrome.ts sets the
+   height). The bar stays drawn while the body overflows, because overlay
+   scrollbars vanish until scrolled and a card cut mid-list would give no hint
+   there is more: `scrollbar-color` gives Chrome and Firefox a classic bar and
+   the -webkit-* rules cover Safari, as `.surface-scrollbars` does for the
+   dark surfaces. The track is the card's band, and the thumb clears the 3:1 a
+   UI boundary owes on it in both themes (`styles.test.ts`). The card's own
+   side (`CARD.side`, record 0416) keeps the right-aligned numbers clear of
+   it; a padding here would beat that utility, since this rule is unlayered. */
+.popup-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--popup-thumb) var(--popup-band);
+}
+.popup-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.popup-scroll::-webkit-scrollbar-track {
+  background: var(--popup-band);
+}
+.popup-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--popup-thumb);
+  border-radius: 3px;
+}

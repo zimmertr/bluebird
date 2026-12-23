@@ -1,3 +1,4 @@
+import { useLabSide } from '../lab/side'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TransitionEvent } from 'react'
 import {
   type PanesMode,
@@ -439,7 +440,7 @@ export function useResultsLayout({
       if (analysisSeq === 0) setModePref('table')
       return
     }
-    if (!window.matchMedia('(min-width: 1024px)').matches) {
+    if (!window.matchMedia(`(min-width: ${import.meta.env.VITE_LAB_LG ?? '1024px'})`).matches) {
       if (analysisSeq > 0) setModePref('summary')
       return
     }
@@ -1020,7 +1021,9 @@ export function useResultsLayout({
     },
   }
 
-  return {
+  // LAB (#1131), design B: results beside the map take nothing off its foot.
+  const side = useLabSide()
+  const out = {
     sheetRef,
     barRef,
     legendRef,
@@ -1052,6 +1055,7 @@ export function useResultsLayout({
     tableGrip,
     raiseChart,
   }
+  return side ? { ...out, sheetLiftPx: 0, mapCornerLift: 0, cameraPadBottomPx: 0, overMapRows: false } : out
 }
 
 /** A phone's drag on a results sheet's map grip (#837). */

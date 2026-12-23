@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 // off-canvas drawer and the results panel to a fixed-height sheet; the layout
 // itself is driven by Tailwind `lg:` classes, but a few JS-side decisions
 // (mouse-only resize drag, inline panel height) need to know the breakpoint too.
-const DESKTOP_QUERY = '(min-width: 1024px)'
+const DESKTOP_QUERY = `(min-width: ${import.meta.env.VITE_LAB_LG ?? '1024px'})`
 
 export function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState(() =>

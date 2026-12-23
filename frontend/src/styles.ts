@@ -2123,10 +2123,10 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  */
 export const MAP_ROWS = {
   stack:
-    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-1.5 pointer-events-none ` +
-    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
+    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-1.5 pointer-events-none lab-stack ` +
+    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(min(100cqw,var(--lab-capcq))_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
     '[--map-chip:calc((var(--map-row)_-_6px)/2)] ' +
-    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)] ' +
+    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(min(100cqw,var(--lab-capcq))_-_24px_-_var(--map-row)_-_6px)] ' +
     TYPE_DESK,
   /**
    * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
@@ -3070,7 +3070,7 @@ export const BOTTOM_SHEET = {
   scrim: `fixed inset-0 ${LAYER.popover}`,
   dim: 'absolute inset-0 bg-scrim/40',
   card:
-    `fixed inset-x-0 bottom-0 ${LAYER.popover} flex flex-col ` +
+    `fixed inset-x-0 bottom-0 ${LAYER.popover} flex flex-col lab-sheet ` +
     `bg-panel border-t border-frame rounded-t-xl ${ELEVATION.overlay} focus:outline-none`,
   /**
    * The most a menu sheet OPENS at, one inset under the chip row (98 + 12), so a long
@@ -3667,7 +3667,7 @@ export const LAYOUT_HOLD = {
 export const CONTROLS_SHEET = {
   scrim: `fixed inset-0 ${LAYER.scrim}`,
   card:
-    `absolute inset-x-0 bottom-0 ${LAYER.drawer} flex flex-col overflow-hidden ` +
+    `absolute inset-x-0 bottom-0 ${LAYER.drawer} flex flex-col overflow-hidden lab-sheet ` +
     `bg-panel border-t border-frame rounded-t-xl ${ELEVATION.overlay} ${MOTION.slide} focus:outline-none`,
   shut: 'translate-y-full',
   /** The panel under the sheet's top, which takes the rest. */

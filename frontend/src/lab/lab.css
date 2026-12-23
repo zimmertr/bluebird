@@ -1,0 +1,27 @@
+/* Lab only (#1131). Colours are the app's own tokens. */
+:root { --lab-cap: 100000px; --lab-sheet: 100000px; }
+:root:is([data-lab-layout='a'], [data-lab-layout='b'])[data-lab-caprows='true'] { --lab-cap: var(--lab-rowcap); }
+:root:is([data-lab-layout='a'], [data-lab-layout='b'])[data-lab-capsheets='true'] { --lab-sheet: var(--lab-sheetcap); }
+:root { --lab-capcq: calc(var(--lab-cap) + 24px); }
+
+/* A: the search bar and the chip row stop at a width, and so do a phone's sheets. */
+@media (width < 64rem) {
+  .lab-stack { max-width: var(--lab-cap); }
+  :root[data-lab-rowalign='centre'] .lab-stack { margin-inline: auto; }
+}
+.lab-sheet { max-width: var(--lab-sheet); margin-inline: auto; }
+:root[data-lab-sheetalign='left'] .lab-sheet { margin-left: 0; }
+:root[data-lab-sheetalign='right'] .lab-sheet { margin-right: 0; }
+:root:is([data-lab-layout='a'], [data-lab-layout='b'])[data-lab-capsheets='true'] .lab-sheet { border-inline: 1px solid var(--color-frame); }
+
+/* B: on a short, wide screen the results stand beside the map at full height. */
+:root[data-lab-side='on'] [data-tour='results'] {
+  top: 0; left: auto; right: 0; width: var(--lab-sidew); height: 100%; max-height: none;
+  border-left: 1px solid var(--color-frame); border-top: 0; border-radius: 0;
+}
+:root[data-lab-side='on'][data-lab-sideat='left'] [data-tour='results'] { left: 0; right: auto; border-left: 0; border-right: 1px solid var(--color-frame); }
+:root[data-lab-side='on'] [data-lab-pane] { height: auto !important; flex: 1 1 0 !important; min-height: 0; }
+:root[data-lab-side='on'] main > :first-child { margin-right: var(--lab-sidew); }
+:root[data-lab-side='on'][data-lab-sideat='left'] main > :first-child { margin-right: 0; margin-left: var(--lab-sidew); }
+/* The open pane's wrapper takes the column's height, so the pane under it can fill it. */
+:root[data-lab-side='on'] [data-tour='results'] > .grid-rows-\[1fr\]:has([data-lab-pane]) { flex: 1 1 0; min-height: 0; }

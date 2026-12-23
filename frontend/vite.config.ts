@@ -33,6 +33,8 @@ function loadedByAnotherPage(id: string, graph: ModuleGraph): boolean {
 }
 
 export default defineConfig({
+  // LAB (#1131): the second server keeps a cache of its own.
+  cacheDir: process.env.LAB_CACHE ?? 'node_modules/.vite',
   plugins: [react(), licenses.main],
   worker: { plugins: () => [licenses.worker] },
   build: {
@@ -79,7 +81,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: process.env.LAB_API ?? 'http://localhost:8000',
         changeOrigin: true,
       },
     },
