@@ -260,6 +260,7 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `TABLE.sortLabel` / `TABLE.sortMark` | The sorted header's label and the mark hung off it: a 10px chevron out of the flow, before a number column's label and after every other, its ink 1.5px off the label and 1.5px inside the cell's 8px of padding, so no header is wider for it (record [0488](architectural-decision-records/0488-a-mixed-run-names-its-hourly-unit-once-and-the-sort-mark-takes-no-width.md)) |
 | `TABLE.rankStack` | Rank cell: number and remove × in one grid cell, so the column never changes width on hover |
 | `TABLE.rankFace` | One face of that stack, pinned to the shared cell |
+| `TABLE.source` | The Source cell: the first source, cut at 240px with an ellipsis, and the count of the rest, which never shrinks. A column the reader sized shows one plain line instead |
 | `TABLE.rankIdleFace` / `TABLE.removeFace` | Which face shows: the number gives way on row hover and while the × has keyboard focus. The × idles at no opacity rather than `invisible`, because a hidden element cannot take focus (#576) |
 
 ### Shapes and tables
