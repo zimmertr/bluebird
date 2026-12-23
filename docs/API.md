@@ -1145,7 +1145,9 @@ The API returns no score: the browser works it out from each row's `series`
 and the response's `times`, so you can apply the rule in
 [Bluebird Score](BLUEBIRD_SCORE.md) to the same hours yourself. A share link
 names the ranking as `rank=`: `score`, `score-lowest` for the lowest scores
-first, or `metric`. `desc=` is the metric's direction alone. The link names the
+first, or `metric`. `desc=` is the metric's direction alone: `desc=1` lists the
+highest first and a link without it the lowest, whichever end that metric
+opens on in the app. The link names the
 score's trip length as `trip=`, in hours: 4, 8, 12 or 16, written only when it is not 8. Any other
 `trip=` opens at 8.
 

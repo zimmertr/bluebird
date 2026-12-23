@@ -212,6 +212,24 @@ describe('the codec table against the links it wrote before', () => {
     expect(decodeState('limit=7')?.byScore).toBeUndefined()
   })
 
+  // #1124, record 0492: each metric opens on its own end, and a link's `desc`
+  // means what it always has, highest first, with no `desc` lowest first. So
+  // a metric on a default of highest first writes `desc=1`, and a link that
+  // names a metric with no `desc` reads as lowest first whatever the default.
+  it('writes desc for a metric ranked highest first, its default or not, and reads its absence as lowest', () => {
+    const metric = { ...nowOnly, byScore: false }
+    const cloud = encodeState({ ...metric, sortBy: 'cloud_deck_min_ft', sortDesc: true }, DEFAULT_MODEL)
+    expect(cloud).toContain('sort=cloud_deck_min_ft')
+    expect(cloud).toContain('desc=1')
+    expect(cloud).toContain('rank=metric')
+    expect(decodeState(cloud)).toMatchObject({ byScore: false, sortBy: 'cloud_deck_min_ft', sortDesc: true })
+    const turned = encodeState({ ...metric, sortBy: 'cloud_deck_min_ft', sortDesc: false }, DEFAULT_MODEL)
+    expect(turned).not.toContain('desc=')
+    expect(decodeState(turned)?.sortDesc).toBeUndefined()
+    expect(decodeState('sort=temp_avg_f')).toMatchObject({ byScore: false, sortBy: 'temp_avg_f' })
+    expect(decodeState('sort=temp_avg_f')?.sortDesc).toBeUndefined()
+  })
+
   // The trip length the score reads (record 0361): written only off the
   // default of 8 hours, and anything that is not an offered length reads as
   // nothing, so an old link and a mistyped one both open at the default.

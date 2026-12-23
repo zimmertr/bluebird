@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DEFAULT_FAMILY_KEY, type MetricFamily, familyOf } from '../metrics'
+import { DEFAULT_FAMILY_DESC, DEFAULT_FAMILY_KEY, type MetricFamily, familyOf } from '../metrics'
 import type { SortBy } from '../types'
 import { type Constraints, NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import type { PresentationKnobs } from '../utils/present'
@@ -17,7 +17,19 @@ import { DEFAULT_LIMIT, DEFAULT_SORT, type ShareableState, clampLimit } from '..
  */
 export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLimit: number) {
   const [sortBy, setSortByRaw] = useState<SortBy>(() => restored?.sortBy ?? DEFAULT_SORT)
-  const [sortDesc, setSortDesc] = useState(() => restored?.sortDesc ?? false)
+  // Which end each metric's ranking lists first (#1124, record 0492): one
+  // direction a family, opened on its own default and kept for the session,
+  // so turning one metric over changes no other. A link carries the ranked
+  // metric's alone, where `desc` is highest first and no `desc` lowest, as it
+  // always was: a link that says anything about its metric decides that
+  // family's direction, even against the family's default, and the rest open
+  // on theirs.
+  const [familyDesc, setFamilyDesc] = useState<Record<MetricFamily, boolean>>(() => {
+    const named = restored?.sortBy !== undefined || restored?.sortDesc !== undefined || restored?.byScore === false
+    if (!named) return { ...DEFAULT_FAMILY_DESC }
+    return { ...DEFAULT_FAMILY_DESC, [familyOf(restored?.sortBy ?? DEFAULT_SORT)]: restored?.sortDesc ?? false }
+  })
+  const sortDesc = familyDesc[familyOf(sortBy)]
   // Whether the score ranks the field in place of `sortBy` (record 0359). A
   // new visit opens on it; a link says which it was written under, and one
   // from before the score, which named a metric ranking with `sort` and
@@ -25,18 +37,25 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
   const [byScore, setByScore] = useState(() => restored?.byScore ?? true)
   const rankByScore = useCallback(() => setByScore(true), [])
   // Which end of the score comes first (record 0440). Its own state beside the
-  // metric's: a metric opens lowest first, since less rain and wind is better,
-  // and the score opens highest first, so one direction for both would turn
-  // the ranking over on every press of a radio.
+  // metrics': the score opens highest first, and one direction for it and a
+  // metric that opens lowest first, as rain and wind do, would turn one of
+  // the two over on every press of a radio.
   const [scoreDesc, setScoreDesc] = useState(() => restored?.scoreDesc ?? true)
   const rankDesc = byScore ? scoreDesc : sortDesc
   // How long a stretch of daylight the score reads (record 0361). A
   // presentation knob like the rest here: the hours are held, so a new length
   // re-scores and re-ranks them and fetches nothing.
   const [tripHours, setTripHours] = useState<TripHours>(() => restored?.tripHours ?? DEFAULT_TRIP_HOURS)
-  // Lowest and Highest turn over whichever ranking is in force, and never
-  // change what ranks.
-  const setRankDesc = useCallback((desc: boolean) => (byScore ? setScoreDesc : setSortDesc)(desc), [byScore])
+  // Lowest and Highest turn over whichever ranking is in force, the score's
+  // or the ranked metric's own, and never change what ranks.
+  const setRankDesc = useCallback(
+    (desc: boolean) => {
+      if (byScore) return setScoreDesc(desc)
+      const family = familyOf(sortBy)
+      setFamilyDesc((held) => (held[family] === desc ? held : { ...held, [family]: desc }))
+    },
+    [byScore, sortBy],
+  )
   // What each metric row's aggregate dropdown holds (#291), the active row's
   // entry always equal to sortBy. One state for every row because a
   // dropdown choice IS a ranking choice — picking an aggregate activates its
@@ -89,7 +108,7 @@ export function useRankingKnobs(restored: Partial<ShareableState> | null, maxLim
   return {
     sortBy,
     setSortBy,
-    /** The metric's own direction, which a link and a request carry. */
+    /** The ranked metric's own direction, which a link and a request carry. */
     sortDesc,
     /** The score's own direction, which a link carries. */
     scoreDesc,

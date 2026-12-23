@@ -147,6 +147,27 @@ export const DEFAULT_FAMILY_KEY: Record<MetricFamily, SortBy> = {
 }
 
 /**
+ * Which end each family's ranking opens on (#1124, record 0492): true lists
+ * the highest first. Each family keeps a direction of its own, so one pair of
+ * Lowest and Highest buttons would otherwise open some rankings on their worst
+ * end: less rain, wind, new snow, lying snow and a lower AQI are the ends a
+ * reader looks for first, and so are a higher cloud deck, which is a clear
+ * window (`DEFAULT_FAMILY_KEY`), a warmer day and a higher freezing level.
+ * The maintainer chose all eight on 2026-12-22. The score opens highest
+ * first and is no family (record 0440).
+ */
+export const DEFAULT_FAMILY_DESC: Record<MetricFamily, boolean> = {
+  precip: false,
+  wind: false,
+  temp: true,
+  freeze: true,
+  snowfall: false,
+  snow_depth: false,
+  aqi: false,
+  cloud_deck: true,
+}
+
+/**
  * Every key a report can be RANKED by: the values the URL's `sort` param
  * accepts, and the union the aggregate pickers choose from (#291).
  *

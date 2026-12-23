@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useRankingKnobs } from './useRankingKnobs'
-import { DEFAULT_FAMILY_KEY } from '../metrics'
+import { DEFAULT_FAMILY_DESC, DEFAULT_FAMILY_KEY, RANKED_FAMILIES } from '../metrics'
 import { NO_CONSTRAINTS } from '../utils/analysis/clientAnalyze'
 import { DEFAULT_LIMIT, DEFAULT_SORT } from '../utils/urlState'
 
@@ -73,6 +73,82 @@ describe('useRankingKnobs', () => {
     expect(result.current.rankDesc).toBe(false)
     const linked = renderHook(() => useRankingKnobs({ byScore: true, scoreDesc: false }, 1500))
     expect(linked.result.current.rankDesc).toBe(false)
+  })
+
+  // #1124, record 0492: each metric opens on its own end and keeps its own
+  // direction for the session, so turning one over changes no other.
+  describe('a direction for each metric', () => {
+    it('opens every metric on its own end', () => {
+      const { result } = renderHook(() => useRankingKnobs(null, 1500))
+      const opened: Record<string, boolean> = {}
+      for (const family of RANKED_FAMILIES) {
+        act(() => result.current.setSortBy(DEFAULT_FAMILY_KEY[family]))
+        opened[family] = result.current.rankDesc
+        expect(result.current.liveKnobs.sortDesc).toBe(result.current.rankDesc)
+      }
+      expect(opened).toEqual(DEFAULT_FAMILY_DESC)
+      expect(opened).toEqual({
+        aqi: false,
+        precip: false,
+        wind: false,
+        snowfall: false,
+        snow_depth: false,
+        cloud_deck: true,
+        temp: true,
+        freeze: true,
+      })
+      // The score opens highest first, whatever the metric under it.
+      act(() => result.current.rankByScore())
+      expect(result.current.rankDesc).toBe(true)
+    })
+
+    it('turns one metric over and leaves the rest, and the score, as they were', () => {
+      const { result } = renderHook(() => useRankingKnobs(null, 1500))
+      act(() => result.current.setSortBy('cloud_deck_min_ft'))
+      act(() => result.current.setRankDesc(false))
+      expect(result.current.sortDesc).toBe(false)
+      act(() => result.current.setSortBy('wind_avg_mph'))
+      expect(result.current.sortDesc).toBe(false)
+      act(() => result.current.setRankDesc(true))
+      act(() => result.current.setSortBy('temp_avg_f'))
+      expect(result.current.sortDesc).toBe(true)
+      // Each comes back as the reader left it, under another aggregate too.
+      act(() => result.current.setSortBy('cloud_deck_max_ft'))
+      expect(result.current.sortDesc).toBe(false)
+      act(() => result.current.setSortBy('wind_max_mph'))
+      expect(result.current.sortDesc).toBe(true)
+      act(() => result.current.rankByScore())
+      expect(result.current).toMatchObject({ rankDesc: true, scoreDesc: true })
+    })
+
+    // In a link `desc` is highest first and no `desc` lowest, as it always
+    // was, so a link that names a metric decides that metric's direction,
+    // against its default too, and every other metric opens on its own.
+    it.each([
+      ['a metric with no desc opens lowest first', { byScore: false, sortBy: 'cloud_deck_min_ft' as const }, false],
+      ['a metric with desc opens highest first', { byScore: false, sortBy: 'wind_avg_mph' as const, sortDesc: true }, true],
+      ['a link from before the score, naming its metric alone', { byScore: false, sortBy: 'temp_avg_f' as const }, false],
+      ['the default metric named by rank alone', { byScore: false }, false],
+    ])('restores a link: %s', (_, restored, desc) => {
+      const { result } = renderHook(() => useRankingKnobs(restored, 1500))
+      expect(result.current).toMatchObject({ byScore: false, sortDesc: desc, rankDesc: desc })
+    })
+
+    it("keeps a score link's metric direction under the score, and opens the other metrics on their own", () => {
+      // `rank=score&desc=1`, already shared: `desc` is the metric's.
+      const { result } = renderHook(() => useRankingKnobs({ byScore: true, sortDesc: true }, 1500))
+      expect(result.current).toMatchObject({ byScore: true, rankDesc: true, sortDesc: true })
+      act(() => result.current.setSortBy('cloud_deck_min_ft'))
+      expect(result.current.sortDesc).toBe(true)
+      act(() => result.current.setSortBy('precip_total_in'))
+      expect(result.current.sortDesc).toBe(false)
+      act(() => result.current.setSortBy(DEFAULT_SORT))
+      expect(result.current.sortDesc).toBe(true)
+      // A score link that says nothing of a metric leaves every default.
+      const bare = renderHook(() => useRankingKnobs({ byScore: true, scoreDesc: false }, 1500))
+      act(() => bare.result.current.setSortBy('cloud_deck_min_ft'))
+      expect(bare.result.current.sortDesc).toBe(true)
+    })
   })
 
   // The trip length the score reads its best stretch at (record 0361): a knob
