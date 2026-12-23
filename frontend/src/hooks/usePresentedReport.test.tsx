@@ -284,6 +284,26 @@ describe('usePresentedReport', () => {
       expect(result.current.customPendingCount).toBe(1)
     })
 
+    // Record 0496: a pasted row the field made one with a found row of its
+    // name reads, while it waits, as it will once its forecast lands.
+    it("shows a pasted row with the kind and elevation of the found row it was made one with", () => {
+      const csvRows = [{ name: 'Mount Si', latitude: 47.488, longitude: -121.723 }]
+      const merged = discovered({ ...csvRows[0], type: 'peak', elevation_ft: 4167, osm_id: 'node/3' })
+      const { result, rerender } = renderHook(({ found }) => usePresentedReport(inputs({ csvRows, found })), {
+        initialProps: { found: null as DiscoveredDestination[] | null },
+      })
+      expect(result.current.pending).toMatchObject([{ name: 'Mount Si', source: 'csv' }])
+      expect(result.current.pending[0].kind).toBeUndefined()
+      rerender({ found: [merged, NORTH] })
+      expect(result.current.pending.map((d) => [d.name, d.source, d.kind, d.elevation_ft])).toEqual([
+        ['Mount Si', 'csv', 'peak', 4167],
+        ['North Tarn', 'polygon', 'lake', 5000],
+      ])
+      // A pasted row nothing was found for stays as the reader wrote it.
+      rerender({ found: [discovered({ ...csvRows[0], type: 'custom', elevation_ft: null, osm_id: null })] })
+      expect(result.current.pending[0].kind).toBeUndefined()
+    })
+
     it('hands back the reader\'s own list unchanged when nothing new was found', () => {
       const places = [place()]
       const { result, rerender } = renderHook(({ found }) => usePresentedReport(inputs({ places, found })), {

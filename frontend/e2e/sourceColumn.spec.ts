@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, expectRanked, DESTINATION_NAMES, resultRows } from './fixtures'
+import { test, expect, expectRanked, DESTINATION_NAMES, destinationsAnswer, peak, resultRows } from './fixtures'
 
 // The Type and Source columns (#1129, record 0494). Type says what a row is,
 // so a ready-made list's rows read `Peak`. Source says how the row got onto
@@ -66,6 +66,41 @@ test("an area's rows name the area once its search answers", async ({ page }) =>
   await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await expectRanked(page)
   for (const name of DESTINATION_NAMES) await expectRow(page, name, 'Peak', 'Area 1')
+})
+
+// Record 0496: a destination named twice is one row. The place this link
+// names stands about 55 m from the area's own Mount Alpha, under the same
+// name and kind, so the two are one row, the reader's, and the area is among
+// its sources. An area stands ahead of `Search` in a row's sources.
+test('a place the area also finds under its name is one row, with the area among its sources', async ({ page }) => {
+  const found = [
+    peak({ name: 'Mount Alpha', latitude: 47.4295, longitude: -121.808, elevation_ft: 4000, osm_id: 'node/1000' }),
+    peak({ name: 'Beta Peak', latitude: 47.4335, longitude: -121.8, elevation_ft: 4350, osm_id: 'node/1001' }),
+  ]
+  // The pod answers an area's rows with the reader's own after them, as sent.
+  await page.route('**/api/destinations', (route) => {
+    const asked = route.request().postDataJSON() as {
+      polygon?: unknown
+      custom_destinations?: { name: string; latitude: number; longitude: number; elevation_ft?: number | null }[]
+    }
+    const mine = (asked.custom_destinations ?? []).map((c) => ({
+      ...c,
+      type: 'custom',
+      elevation_ft: c.elevation_ft ?? null,
+      osm_id: null,
+    }))
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(destinationsAnswer([...(asked.polygon ? found : []), ...mine])),
+    })
+  })
+  await page.goto('/?type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55&pins=-121.808,47.43,peak,4000,node/77,Mount+Alpha')
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
+  await expectRanked(page, 2)
+  await expectRow(page, 'Mount Alpha', 'Peak', 'Area 1 +1')
+  await expectRow(page, 'Beta Peak', 'Peak', 'Area 1')
 })
 
 test('a place added from the search bar reads Search', async ({ page }) => {
