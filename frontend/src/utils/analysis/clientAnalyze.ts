@@ -29,6 +29,8 @@ import { postDestinations } from '../apiFetch'
 import { fetchSnowDepth, type LateSnow, withSnowDepth } from '../snowHistory'
 import { type Place, placeType } from '../geocode'
 import { geoKey } from '../points'
+import { PRESET_LIST_KIND } from '../presetLists'
+import type { ListedRow } from '../customList'
 import { narrowAqi, narrowCloud, narrowWeather } from '../forecastNarrow'
 import { fetchEndMs } from './hoursAhead'
 import type { WindowLimits } from '../forecastWindow'
@@ -1253,17 +1255,22 @@ export function refreshEchoRows(
  * and every row a refresh echoes, comes back typed "custom". The type decides
  * the terrain-height fallback (`terrainFallbackFor`): a clicked lake read as
  * custom took the peak's side and was forecast in the free air above its own
- * shore. Two sources, in order: the held field, whose polygon rows were typed
- * by discovery, and the places, whose geocoded kind outranks it. A plain
- * record, so a retry replays the same answer.
+ * shore. Three sources, in order: the held field, whose polygon rows were typed
+ * by discovery, the ready-made lists' rows, which are what the manifest says
+ * every list holds (#1129, `PRESET_LIST_KIND`), and the places, whose geocoded
+ * kind outranks both. A plain record, so a retry replays the same answer.
  */
 export function knownTypes(
   universe: readonly DestinationResult[] | null,
   places: readonly Place[],
+  listed: readonly ListedRow[] = [],
 ): Record<string, string> {
   const out: Record<string, string> = {}
   for (const r of universe ?? []) {
     if (r.type !== 'custom') out[geoKey(r.latitude, r.longitude)] = r.type
+  }
+  for (const r of listed) {
+    if (r.list) out[geoKey(r.latitude, r.longitude)] = PRESET_LIST_KIND
   }
   for (const p of places) {
     const type = placeType(p.kind)

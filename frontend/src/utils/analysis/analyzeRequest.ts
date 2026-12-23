@@ -134,7 +134,7 @@ export function planAnalysis(inputs: AnalyzeInputs): AnalyzePlan {
   }
   const options: AnalyzeOptions = {
     compareModels: comparedModels,
-    knownTypes: knownTypes(inputs.universe, places),
+    knownTypes: knownTypes(inputs.universe, places, csvRows),
     identity: inputs.identity,
   }
 

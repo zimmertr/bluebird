@@ -1,6 +1,7 @@
 import { apiFetch } from './apiFetch'
 import { matchesSearch } from './listbox'
 import manifest from '../coordinate-lists/lists.json'
+import type { DiscoveryType } from '../types'
 
 // The ready-made lists Search by list puts in
 // the box (#838, #848). `src/coordinate-lists/lists.json` is the list of them:
@@ -83,6 +84,15 @@ function alphabetical(parent: string | null): PresetRegion[] {
  * depth. One with no list anywhere under it is not shown.
  */
 export const PRESET_REGIONS: readonly PresetRegion[] = alphabetical(null)
+
+/**
+ * What every list's rows are (#1129): the manifest's one `kind`, the row type
+ * a ring's search gives the same summit. The table's Type column, the marker
+ * card, the file and the row's link all read a list's row through it, so a
+ * list of peaks reads `Peak` and links to Peakbagger, where it read `Custom`,
+ * which says how a row got here and nothing about what it is.
+ */
+export const PRESET_LIST_KIND = manifest.kind as DiscoveryType
 
 /** Every list, in the manifest's order, which is the order its region shows them in. */
 export const PRESET_LISTS: readonly PresetList[] = manifest.lists.map((list) => ({

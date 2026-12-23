@@ -4,9 +4,13 @@
   "description": "The ready-made lists the Search by list menu offers, and the regions its menu groups them under. Every name, description and region heading here is a user-facing string the maintainer approves before it lands.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["regions", "lists"],
+  "required": ["kind", "regions", "lists"],
   "properties": {
     "$schema": { "type": "string" },
+    "kind": {
+      "description": "What every row of every list is, as one of the kinds an area search finds. The Type column, the marker card, the CSV file and a row's link all read it, so a list's rows read as what they are.",
+      "enum": ["peak", "crag", "lake", "trailhead"]
+    },
     "regions": {
       "description": "The menu's headings, in any order: the menu sorts them A to Z under each parent. A heading stands at the top or under the one its parent names, and a parent comes before the headings under it. A region with no list anywhere under it is not shown.",
       "type": "array",
