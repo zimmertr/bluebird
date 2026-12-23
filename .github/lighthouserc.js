@@ -47,7 +47,12 @@ module.exports = {
       // cold JIT or a slow container start.
       numberOfRuns: 3,
       settings: {
-        chromeFlags: '--no-sandbox --disable-gpu --disable-dev-shm-usage',
+        // The runner has no GPU, and MapLibre needs WebGL2, so Chrome draws it
+        // in software. Chrome stopped falling back to SwiftShader on its own,
+        // and with --disable-gpu and no fallback the map threw on mount and
+        // the gate measured the error screen instead of the app (#1113).
+        chromeFlags:
+          '--no-sandbox --disable-dev-shm-usage --use-angle=swiftshader --enable-unsafe-swiftshader',
         blockedUrlPatterns: [
           '*openfreemap.org*',
           '*open-meteo.com*',
