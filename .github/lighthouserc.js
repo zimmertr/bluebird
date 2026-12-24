@@ -31,10 +31,13 @@
  * its run-to-run spread was read off 12 CI runs, 36 audits, on 2026-10-06
  * (Lighthouse 12.6.1, the amd64 runner, every budget at the values below):
  * every byte value was identical to the byte in all 36; the per-run medians
- * the gate reads ran FCP 3,479–3,637 ms, LCP 3,652–4,486 ms, TBT 8–45 ms
+ * ran FCP 3,479–3,637 ms, LCP 3,652–4,486 ms, TBT 8–45 ms
  * and CLS 0.024 in every run; accessibility scored 1.0 in all 36. One single
- * audit's TBT reached 2,097 ms, which is why the gate reads the median of
- * three rather than any one run. Over the 60 PR runs before that (2026-09-24
+ * audit's TBT reached 2,097 ms, which is why the gate takes three runs
+ * rather than one. It reads the best of the three, not the median: Lighthouse
+ * CI's `aggregationMethod` defaults to `optimistic` and nothing here sets it.
+ * Read off CI on 2026-12-23 (PR #1149, `23a01cf9`): the three runs scored
+ * 0.42, 0.70 and 0.62, and the performance assertion reported 0.70. Over the 60 PR runs before that (2026-09-24
  * to 2026-09-30) the job passed 54 and failed 0; the other 6 were cancelled
  * by concurrency. Nothing in that record earned a move from `error` to
  * `warn`, so no assertion was relaxed to make the gate required.
@@ -43,8 +46,9 @@ module.exports = {
   ci: {
     collect: {
       url: ['http://localhost:8000/'],
-      // Three runs, and the assertions read the median. One run can catch a
-      // cold JIT or a slow container start.
+      // Three runs, and the assertions read the best of them (Lighthouse CI's
+      // default, `optimistic`). One run can catch a cold JIT or a slow
+      // container start.
       numberOfRuns: 3,
       settings: {
         // The runner has no GPU, and MapLibre needs WebGL2, so Chrome draws it
