@@ -44,7 +44,7 @@ These are the build's, not decided in the question, and the maintainer can turn 
 - A searched or map-picked place that knows its kind follows the list's rule: it merges with a found row of that kind alone.
 - Where several found rows of the name stand in reach, the nearest is taken, and a found row is taken once. Two rows of the reader's own are never merged with each other.
 - A summit named for its height (`Peak 5961`) is never merged by that name, as the pod never merges one (0012).
-- The order of a row's sources stays as 0494 has it. So a pasted or searched row that an area also found reads the area first, `Area 1 +1`, since areas stand ahead of `Search`, `Map` and `Pasted`.
+- The order of a row's sources stays as 0494 has it. So a pasted or searched row that an area also found reads the area first, `Area 1 +1`, since areas stand ahead of `Search`, `Map` and `Coordinates`.
 
 A found row a reader's row stands for is still that area's find: the reader's coordinate is noted under every area whose answer held the found row (`recordAreaFinds`), which is what the Source column counts. The count ahead of Analyze stands in for discovery only on a run with no list of the reader's (0235), so its field has no row to merge.
 
