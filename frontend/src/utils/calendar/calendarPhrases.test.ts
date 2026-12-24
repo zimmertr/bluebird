@@ -171,4 +171,17 @@ describe('shortWindow', () => {
     expect(shortWindow(at('2025-09-10T00:00'), at('2025-09-13T23:59'), false, NOW)).toBe('Sep 10–13 2025')
     expect(shortWindow(at('2025-12-30T00:00'), at('2026-01-02T23:59'), false, NOW)).toBe('Dec 30 2025–Jan 2 2026')
   })
+
+  // TJ, 2026-12-23; record 0497: with both years the window filled the
+  // controls button and the model's name was cut away.
+  it('leaves the years out of a span across the New Year nearest today', () => {
+    const december = new Date(2026, 11, 23, 12, 0)
+    expect(shortWindow(at('2026-12-28T00:00'), at('2027-01-03T23:59'), false, december)).toBe('Dec 28–Jan 3')
+    // Seen from the other side of it.
+    expect(shortWindow(at('2026-12-28T00:00'), at('2027-01-03T23:59'), false, new Date(2027, 0, 2, 12, 0))).toBe('Dec 28–Jan 3')
+    // Last New Year's, which the archive reaches from here, keeps both.
+    expect(shortWindow(at('2025-12-28T00:00'), at('2026-01-03T23:59'), false, december)).toBe('Dec 28 2025–Jan 3 2026')
+    // A day wholly in the coming year still carries it.
+    expect(shortWindow(at('2027-01-02T00:00'), at('2027-01-02T23:59'), false, december)).toBe('Jan 2 2027')
+  })
 })

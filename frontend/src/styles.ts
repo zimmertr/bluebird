@@ -2285,8 +2285,10 @@ export const MAP_PILL_RULE = { rest: `${RULE} bg-edge`, lit: `${RULE} invisible`
  * end with the default model, `Aug 28–Sep 3 · NOAA GFS` at 153, and one
  * model compared, `Dec 23–26 · NOAA GFS +1` at 155 (each the sum of its parts
  * and their 6px gaps, measured 2026-12-23 in the browser suite's Chromium).
- * A range across a year's end spells both years, `Dec 28 2026–Jan 3 2027` at
- * 141px, and its model's name is cut. At a phone's 14px the placeholder is 157.4px, so its field keeps 160.
+ * A range across the New Year nearest today says neither year (`shortWindow`),
+ * `Dec 28–Jan 3` at 77px, so it holds the default model too. A window in
+ * another year carries it, as `Dec 28 2026–Jan 3 2027` did at 141px, and
+ * its model's name is cut. At a phone's 14px the placeholder is 157.4px, so its field keeps 160.
  */
 export const MAP_PILL_ROOM = 'min-w-34 max-lg:min-w-40'
 
