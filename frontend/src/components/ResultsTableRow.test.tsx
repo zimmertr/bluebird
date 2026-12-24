@@ -510,10 +510,10 @@ describe('a pending row', () => {
     expect(shownCells().slice(-2).map((c) => c.textContent)).toEqual(['Peak', 'The Bulger List +1'])
   })
 
-  it('reads a pasted row as Custom under Pasted', () => {
+  it('reads a row from the coordinates box as Custom under Coordinates', () => {
     const columns = [...COLUMNS.slice(0, -1), TYPE_COL, SOURCE_COL]
-    inTable(<PendingRow {...pendingProps({ destination: pendingDestination({ source: 'csv' }), columns, sourceLead: 'Pasted' })} />)
-    expect(shownCells().slice(-2).map((c) => c.textContent)).toEqual(['Custom', 'Pasted'])
+    inTable(<PendingRow {...pendingProps({ destination: pendingDestination({ source: 'csv' }), columns, sourceLead: 'Coordinates' })} />)
+    expect(shownCells().slice(-2).map((c) => c.textContent)).toEqual(['Custom', 'Coordinates'])
   })
 
   it('removes a searched place, and centres the map on its coordinate', async () => {

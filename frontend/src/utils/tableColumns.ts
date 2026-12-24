@@ -151,7 +151,7 @@ export function withScoreColumn(cols: readonly ColDef[], scored: boolean): ColDe
 
 /**
  * How a row got onto the report (#1129, record 0494): a ready-made list by
- * its name, an area by its name, `Search`, `Map` or `Pasted`. Virtual like
+ * its name, an area by its name, `Search`, `Map` or `Coordinates`. Virtual like
  * the flags: the value is joined by coordinate beside the rows
  * (`rowSources.ts`), never carried on one, so every consumer branches on the
  * key before indexing a row. It is not in `COLUMNS`, which the marker card's

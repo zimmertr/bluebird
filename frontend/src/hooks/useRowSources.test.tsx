@@ -36,7 +36,7 @@ describe('useRowSources', () => {
   it('holds one map until an input changes', () => {
     const { result, rerender } = renderHook((p: RowSourcesInputs) => useRowSources(p), { initialProps: inputs() })
     const first = result.current
-    expect(first.get(geoKey(46.2024, -121.4909))).toEqual(['Pasted'])
+    expect(first.get(geoKey(46.2024, -121.4909))).toEqual(['Coordinates'])
     rerender(inputs())
     expect(result.current).toBe(first)
     rerender(inputs({ places: [] }))

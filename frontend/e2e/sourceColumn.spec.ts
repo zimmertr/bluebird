@@ -5,7 +5,7 @@ import { test, expect, expectRanked, DESTINATION_NAMES, destinationsAnswer, peak
 // The Type and Source columns (#1129, record 0494). Type says what a row is,
 // so a ready-made list's rows read `Peak`. Source says how the row got onto
 // the report: a list by its name, an area by its name, `Search`, `Map` or
-// `Pasted`. A row is listed with both before any forecast, so most of this
+// `Coordinates`. A row is listed with both before any forecast, so most of this
 // needs no run.
 
 test.use({ viewport: { width: 1280, height: 800 } })

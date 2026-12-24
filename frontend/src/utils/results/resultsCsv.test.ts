@@ -416,7 +416,7 @@ describe('the wildfire column', () => {
 // name, where the screen shows the first and a count.
 describe('the Source column', () => {
   const columns = fileWithSource(WINDOW_COLUMNS)
-  const sources = new Map([[geoKey(46.8523, -121.7603), ['The Bulger List', 'Area 1', 'Pasted']]])
+  const sources = new Map([[geoKey(46.8523, -121.7603), ['The Bulger List', 'Area 1', 'Coordinates']]])
 
   it('stands after Type, with every source of a row between semicolons', () => {
     const csv = buildResultsCsv([row({ name: 'Listed' })], columns, NO_FIRES, { sources })
@@ -424,7 +424,7 @@ describe('the Source column', () => {
     const at = header.indexOf('Source')
     expect(header[at - 1]).toBe('Type')
     expect(header[at - 2]).toBe('Name')
-    expect(cells(lines(csv)[1])[at]).toBe('The Bulger List; Area 1; Pasted')
+    expect(cells(lines(csv)[1])[at]).toBe('The Bulger List; Area 1; Coordinates')
   })
 
   it('is blank for a row no input names, and filled for a pending row', () => {
@@ -432,7 +432,7 @@ describe('the Source column', () => {
     const waiting = row({ name: 'Waiting' })
     const csv = buildResultsCsv([elsewhere], columns, NO_FIRES, { sources, pendingRows: [waiting] })
     const at = cells(lines(csv)[0]).indexOf('Source')
-    expect(cells(lines(csv)[1])[at]).toBe('The Bulger List; Area 1; Pasted')
+    expect(cells(lines(csv)[1])[at]).toBe('The Bulger List; Area 1; Coordinates')
     expect(cells(lines(csv)[2])[at]).toBe('')
     // A file handed no sources writes the column blank rather than failing.
     expect(cells(lines(buildResultsCsv([waiting], columns, NO_FIRES))[1])[at]).toBe('')

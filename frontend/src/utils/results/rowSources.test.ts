@@ -6,7 +6,7 @@ import { PRESET_LISTS } from '../presetLists'
 import { place } from '../../testSupport/fixtures'
 import {
   SOURCE_MAP,
-  SOURCE_PASTED,
+  SOURCE_COORDINATES,
   SOURCE_SEARCH,
   type SourceInputs,
   rowSources,
@@ -44,10 +44,10 @@ describe('rowSources', () => {
       }),
     )
     expect(out.get(at(RAINIER))).toEqual([FIRST.name])
-    expect(out.get(at(ADAMS))).toEqual([SOURCE_PASTED])
+    expect(out.get(at(ADAMS))).toEqual([SOURCE_COORDINATES])
     expect(out.get(geoKey(48.7768, -121.8144))).toEqual([SOURCE_SEARCH])
     expect(out.get(geoKey(47.46436, -121.88478))).toEqual([SOURCE_MAP])
-    expect([SOURCE_SEARCH, SOURCE_MAP, SOURCE_PASTED]).toEqual(['Search', 'Map', 'Pasted'])
+    expect([SOURCE_SEARCH, SOURCE_MAP, SOURCE_COORDINATES]).toEqual(['Search', 'Map', 'Coordinates'])
   })
 
   // A link's `pins` keep no field for how a place was added, so a restored
@@ -72,7 +72,7 @@ describe('rowSources', () => {
     const inside = { name: 'A town', latitude: 47.45, longitude: -121.8 }
     const out = rowSources(inputs({ csvRows: [inside], areas: [RING], areaNames: [''] }))
     expect(out.get(at(SI))).toEqual(['Area 1'])
-    expect(out.get(at(inside))).toEqual([SOURCE_PASTED])
+    expect(out.get(at(inside))).toEqual([SOURCE_COORDINATES])
   })
 
   it("calls an area by its own name, or by its place among the areas where it has none", () => {
@@ -95,7 +95,7 @@ describe('rowSources', () => {
         areaNames: [],
       }),
     )
-    expect(out.get(at(RAINIER))).toEqual([FIRST.name, 'Area 1', SOURCE_MAP, SOURCE_PASTED])
+    expect(out.get(at(RAINIER))).toEqual([FIRST.name, 'Area 1', SOURCE_MAP, SOURCE_COORDINATES])
   })
 
   // The report and the panel can differ in their kinds while a change waits
@@ -117,7 +117,7 @@ describe('the Source cell', () => {
   it('shows the first source and counts the rest', () => {
     expect(sourceCell(['The Bulger List', 'Area 1'])).toEqual({ lead: 'The Bulger List', more: 1 })
     expect(sourceText(['The Bulger List', 'Area 1'])).toBe('The Bulger List +1')
-    expect(sourceText(['The Bulger List', 'Area 1', 'Pasted'])).toBe('The Bulger List +2')
+    expect(sourceText(['The Bulger List', 'Area 1', 'Coordinates'])).toBe('The Bulger List +2')
     expect(sourceText(['Search'])).toBe('Search')
   })
 

@@ -17,10 +17,14 @@ import type { Place } from '../geocode'
 import { geoKey } from '../points'
 import { presetListById } from '../presetLists'
 
-/** The three fixed words (the maintainer, 2026-12-22). A list and an area go by their own names. */
+/**
+ * The three fixed words (the maintainer, 2026-12-22). A list and an area go by
+ * their own names. A row from the coordinates box reads `Coordinates`, the
+ * name of the button that opens the box (the maintainer, 2026-12-23).
+ */
 export const SOURCE_SEARCH = 'Search'
 export const SOURCE_MAP = 'Map'
-export const SOURCE_PASTED = 'Pasted'
+export const SOURCE_COORDINATES = 'Coordinates'
 
 /** What the file writes between a row's sources. */
 export const SOURCE_SEPARATOR = '; '
@@ -44,7 +48,7 @@ export interface SourceInputs {
 /**
  * Every row's sources by `geoKey`, each a list of names in the order the
  * column counts them: the lists in the order they were added, then the areas
- * in the order they were drawn, then `Search` or `Map`, then `Pasted`. A row
+ * in the order they were drawn, then `Search` or `Map`, then `Coordinates`. A row
  * no input names has no entry.
  */
 export function rowSources({ csvRows, places, areas, areaNames, typesKeys, finds }: SourceInputs): ReadonlyMap<string, readonly string[]> {
@@ -75,7 +79,7 @@ export function rowSources({ csvRows, places, areas, areaNames, typesKeys, finds
     }
   })
   for (const place of places) add(geoKey(place.lat, place.lon), place.origin === 'map' ? SOURCE_MAP : SOURCE_SEARCH)
-  for (const key of pasted) add(key, SOURCE_PASTED)
+  for (const key of pasted) add(key, SOURCE_COORDINATES)
   return out
 }
 

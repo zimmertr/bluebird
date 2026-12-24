@@ -78,7 +78,7 @@ describe('reportCsv', () => {
   // the manifest before any forecast as after one.
   it('writes Source after Type, and a pending list row as a peak with its list', () => {
     const listed = pendingDestination({ name: 'Listed', latitude: 46.2, longitude: -121.49, source: 'csv', kind: 'peak', list: 'wa-bulger-list' })
-    const sources = new Map([[geoKey(46.2, -121.49), ['The Bulger List', 'Pasted']]])
+    const sources = new Map([[geoKey(46.2, -121.49), ['The Bulger List', 'Coordinates']]])
     const csv = reportCsv(inputs({ rows: [], pending: [listed], sources }))
     const head = header(csv)
     const at = head.indexOf('Type')
@@ -86,7 +86,7 @@ describe('reportCsv', () => {
     expect(head[at + 2]).toBe('Elevation (ft)')
     const cells = csv.split('\r\n')[1].split(',')
     expect(cells[at]).toBe('peak')
-    expect(cells[at + 1]).toBe('The Bulger List; Pasted')
+    expect(cells[at + 1]).toBe('The Bulger List; Coordinates')
   })
 
   // A check that has not answered writes N/A, never a blank that reads as clear.
