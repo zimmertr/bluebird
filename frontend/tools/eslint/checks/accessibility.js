@@ -135,9 +135,7 @@ export const ACCESSIBILITY = [
     // and the results header's sort hint is held to the same pairing. So are
     // the table's N/A reasons and its Windy sentence, the calendar's Hours
     // note, the smoke legend's density words, the fire legend's age words and
-    // the Columns picker's ranked boxes (#575, #576). A twin is hidden text
-    // with an id: hidden text with none is a word of its own, like the
-    // category after an unhealthy AQI's triangle (#1134), and joins no pair.
+    // the Columns picker's ranked boxes (#575, #576).
     name: 'disabled-reason-twin',
     files: [
       'src/components/LayersPopover.tsx',
@@ -149,10 +147,7 @@ export const ACCESSIBILITY = [
     ],
     balance: [
       {
-        selectors: [
-          attr('aria-describedby'),
-          `JSXOpeningElement:has(${attr('id')}) > ${attr('className')} > JSXExpressionContainer > Identifier[name="SR_ONLY"]`,
-        ],
+        selectors: [attr('aria-describedby'), `${attr('className')} > JSXExpressionContainer > Identifier[name="SR_ONLY"]`],
         message: 'Give every aria-describedby a hidden SR_ONLY twin.',
       },
     ],

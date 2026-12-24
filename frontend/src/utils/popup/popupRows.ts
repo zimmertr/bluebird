@@ -7,7 +7,6 @@ import { extremeHourMs, windyUrl } from '../windy'
 import { NO_VALUE_MARK, isUnavailableKey, unavailableCellText } from '../unavailableCell'
 import { isCloudDeckMark } from '../cloudDeckMark'
 import { isSnowDepthKey, snowCellText } from '../snowCeiling'
-import { aqiCellWarning } from '../airQuality'
 
 /**
  * A marker popup's body, derived from the columns the results table is showing
@@ -49,8 +48,6 @@ type PopupValue = {
   ranked: boolean
   /** The ranked family's colour for this number, or null (`PopupTint`). */
   tint: PopupTint | null
-  /** The EPA's category where this is an unhealthy worst hour of air, which the card warns of (#1134). */
-  warned?: string | null
 }
 
 /**
@@ -235,9 +232,6 @@ export function popupGroups(
         // number is the one the ranking read.
         ranked: col.key === context.rankedBy || (cols.length === 1 && bucket === rankedFamily),
         tint: tintOf(col),
-        // The table's rule and its one column (`aqiWarnKey`), so the card
-        // warns on the number the table warns on and nowhere else.
-        warned: aqiCellWarning(col.key as string, row, context.pointSample ?? false),
       }
     })
     // One value keeps the column's own label, which already names the metric,
@@ -294,18 +288,7 @@ const ELEVATION_UNIT = 'ft'
  * A number in the grid, whether it is the one the report ranks by, and the
  * ranked family's colour it wears.
  */
-export type PopupGridCell = {
-  text: string
-  href: string | null
-  ranked: boolean
-  tint?: PopupTint | null
-  /**
-   * The EPA's category where this number is an unhealthy worst hour of air
-   * (#1134): the card draws the warning triangle before it and says the
-   * category after it, out of sight.
-   */
-  warned?: string | null
-}
+export type PopupGridCell = { text: string; href: string | null; ranked: boolean; tint?: PopupTint | null }
 
 /** A value in the grid, or an aggregate the reader's columns leave out. */
 type PopupCell = PopupGridCell | null
@@ -363,7 +346,6 @@ export function popupGrid(groups: readonly PopupGroup[]): PopupGrid {
     href: v.href,
     ranked: v.ranked,
     tint: v.tint,
-    warned: v.warned,
   })
   const rows: PopupGridRow[] = []
   for (const g of groups) {
