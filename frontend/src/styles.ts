@@ -3087,20 +3087,16 @@ export const SAFE_AREA = {
 const SHEET_RULES = 'divide-y divide-rule'
 
 /**
- * How wide a phone's sheet grows (#1131, record 0493): 480px, centred, with
- * the card's edge down its sides where the screen is wider than that. A sheet
- * across a sideways phone or an upright tablet ran its rows 960px wide, a
- * label at one end and its control at the other. The results keep the whole
- * width: a table and a chart use it. 481px is the first width with room for
- * the two side edges.
+ * A phone's sheet: a card risen from the screen's foot and as wide as the
+ * screen at every width under a desk's, a sideways phone's and an upright
+ * tablet's included (the maintainer, 2026-12-23; record 0493). The map's rows
+ * stop growing there (`MAP_ROWS.stack`); a sheet does not.
  */
-const SHEET_CAP = 'mx-auto max-w-[480px] min-[481px]:border-x'
-
 export const BOTTOM_SHEET = {
   scrim: `fixed inset-0 ${LAYER.popover}`,
   dim: 'absolute inset-0 bg-scrim/40',
   card:
-    `fixed inset-x-0 bottom-0 ${SHEET_CAP} ${LAYER.popover} flex flex-col ` +
+    `fixed inset-x-0 bottom-0 ${LAYER.popover} flex flex-col ` +
     `bg-panel border-t border-frame rounded-t-xl ${ELEVATION.overlay} focus:outline-none`,
   /**
    * The most a menu sheet OPENS at, one inset under the chip row (98 + 12), so a long
@@ -3697,7 +3693,7 @@ export const LAYOUT_HOLD = {
 export const CONTROLS_SHEET = {
   scrim: `fixed inset-0 ${LAYER.scrim}`,
   card:
-    `absolute inset-x-0 bottom-0 ${SHEET_CAP} ${LAYER.drawer} flex flex-col overflow-hidden ` +
+    `absolute inset-x-0 bottom-0 ${LAYER.drawer} flex flex-col overflow-hidden ` +
     `bg-panel border-t border-frame rounded-t-xl ${ELEVATION.overlay} ${MOTION.slide} focus:outline-none`,
   shut: 'translate-y-full',
   /** The panel under the sheet's top, which takes the rest. */
