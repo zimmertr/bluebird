@@ -870,7 +870,7 @@ cap and the two insets (`--map-span`), so Analyze still ends on the pill's
 edge and the gap before it stays centred on the pill's rule. 448px is where
 the controls button shows its dates and model whole: the rows need 436px.
 Under 472px the cap is wider than the rows, so an upright phone is unchanged.
-Record: [0493](architectural-decision-records/0493-a-phones-rows-and-sheets-stop-growing.md)
+Record: [0493](architectural-decision-records/0493-a-phones-rows-stop-at-half-the-map.md)
 
 Analyze ends the chip row at both widths, a pill as tall as the chips beside
 it, in semibold on the accent fill (`ANALYZE_SPLIT`), with the message count as
@@ -1455,9 +1455,8 @@ chip row, made the card read as a row of its own.
 Record: [0174](architectural-decision-records/0174-desk-map-rows.md)
 
 On a phone every menu is a sheet instead (`BottomSheet`, `BOTTOM_SHEET`): a
-card from the bottom edge, 480px wide at the most and centred, with its edge
-down its sides where the screen is wider (`SHEET_CAP`, which the Controls
-sheet wears too; record [0493](architectural-decision-records/0493-a-phones-rows-and-sheets-stop-growing.md)), over a dimmed map, with a grip, its heading and
+card from the bottom edge, as wide as the screen at every width under a
+desk's, as the Controls sheet is (record [0493](architectural-decision-records/0493-a-phones-rows-stop-at-half-the-map.md)), over a dimmed map, with a grip, its heading and
 Done on the cards' head band, the heading in a tab's 14px bold, 44px tall, the
 same head a page of the Controls sheet wears, so a sheet reads the same
 wherever it opens from (record [0457](architectural-decision-records/0457-every-phone-sheet-wears-one-head.md)), and rows a finger's 32px tall with a rule between them (record [0223](architectural-decision-records/0223-finger-controls-draw-32.md)). Layers and

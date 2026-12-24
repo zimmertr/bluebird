@@ -5,12 +5,11 @@ import type { Locator, Page } from '@playwright/test'
 // record 0493), which was drawn for a screen 360 to 430px wide and stretched
 // to theirs: a search bar 935px wide and an Analyze of 702px on a screen
 // 960px wide. The map's two rows now stop at the wider of half the map and
-// 448px, at its left, and every sheet stops at 480px, centred. The results
-// keep the whole width, and turning the screen keeps the report, the view and
-// the open sheet.
+// 448px, at its left. Every sheet and the results keep the whole width (the
+// maintainer, 2026-12-23), and turning the screen keeps the report, the view
+// and the open sheet.
 
 const RING = '-121.9,47.4;-121.7,47.4;-121.7,47.55'
-const SHEET_PX = 480
 const INSET_PX = 12
 
 const box = async (locator: Locator) => (await locator.boundingBox())!
@@ -32,18 +31,16 @@ async function openSheet(page: Page, heading: string) {
   return sheet
 }
 
-async function expectCapped(page: Page, heading: string, screen: number, note = heading) {
+// A sheet spans the screen, edge to edge, with no edge of its own down its sides.
+async function expectSpans(page: Page, heading: string, screen: number, note = heading) {
   const sheet = await openSheet(page, heading)
   const at = await box(sheet)
-  const wide = Math.min(screen, SHEET_PX)
-  expect(Math.round(at.width), note).toBe(wide)
-  expect(Math.round(at.x), note).toBe(Math.round((screen - wide) / 2))
-  // The card's edge runs down its sides only where the screen is wider.
+  expect({ x: Math.round(at.x), width: Math.round(at.width) }, note).toEqual({ x: 0, width: screen })
   const sides = await sheet.evaluate((el) => {
     const style = getComputedStyle(el)
     return [style.borderLeftWidth, style.borderRightWidth]
   })
-  expect(sides, note).toEqual(screen > SHEET_PX ? ['1px', '1px'] : ['0px', '0px'])
+  expect(sides, note).toEqual(['0px', '0px'])
   return sheet
 }
 
@@ -100,14 +97,14 @@ for (const { name, width, height, rows } of [
       expect(free).toBe(true)
     })
 
-    test('every sheet stops at 480px, centred, and the results keep the whole width', async ({ page }) => {
+    test('every sheet and the results keep the whole width', async ({ page }) => {
       await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&wildfires=1`)
       await expect(page.locator('.maplibregl-canvas')).toBeVisible()
 
       await page.getByRole('button', { name: /^Open controls/ }).tap()
       for (const tab of ['Destinations', 'Forecast', 'Metrics']) {
         await page.getByRole('tab', { name: tab }).tap()
-        await expectCapped(page, 'Controls', width, `Controls, ${tab}`)
+        await expectSpans(page, 'Controls', width, `Controls, ${tab}`)
       }
       // Shut, the Controls sheet stays mounted and takes no press.
       const controls = page.getByRole('dialog', { name: 'Controls', includeHidden: true })
@@ -116,13 +113,13 @@ for (const { name, width, height, rows } of [
 
       for (const chip of ['Legend', 'Layers']) {
         await page.getByRole('button', { name: chip, exact: true }).tap()
-        await done(page, await expectCapped(page, chip, width), chip)
+        await done(page, await expectSpans(page, chip, width), chip)
       }
 
       // The Messages sheet, which the greyed Analyze opens. Forced, since
       // Playwright reads `aria-disabled` as disabled.
       await page.locator('[data-tour="analyze"]').tap({ force: true })
-      await done(page, await expectCapped(page, 'Messages', width), 'Messages')
+      await done(page, await expectSpans(page, 'Messages', width), 'Messages')
 
       // A report: the results span the screen, and their two menus are sheets.
       await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=${RING}`)
@@ -136,7 +133,7 @@ for (const { name, width, height, rows } of [
         ['Models', 'Models'],
       ]) {
         await page.getByRole('button', { name: menu, exact: true }).tap()
-        await done(page, await expectCapped(page, heading, width), heading)
+        await done(page, await expectSpans(page, heading, width), heading)
       }
     })
 
@@ -150,20 +147,20 @@ for (const { name, width, height, rows } of [
       await expect(chart).toHaveAttribute('aria-pressed', 'true')
       const legend = page.getByRole('button', { name: 'Legend', exact: true })
       await legend.tap()
-      await expectCapped(page, 'Legend', width)
+      await expectSpans(page, 'Legend', width)
 
       // Turned: under 1024px wide it is still a phone's sheet, as wide as the
-      // screen allows; from 1024px it is a desk's menu under its button.
+      // screen; from 1024px it is a desk's menu under its button.
       await page.setViewportSize({ width: height, height: width })
       await expect(chart).toHaveAttribute('aria-pressed', 'true')
       await expect(legend).toHaveAttribute('aria-expanded', 'true')
       await expect(page.locator('[data-tour="chart"]').first()).toBeVisible()
-      if (height < 1024) await expectCapped(page, 'Legend', height, 'Legend, turned')
+      if (height < 1024) await expectSpans(page, 'Legend', height, 'Legend, turned')
 
       // And back.
       await page.setViewportSize({ width, height })
       await expect(chart).toHaveAttribute('aria-pressed', 'true')
-      await expectCapped(page, 'Legend', width, 'Legend, turned back')
+      await expectSpans(page, 'Legend', width, 'Legend, turned back')
       await page.getByRole('button', { name: 'Show table only' }).tap()
       await expectRanked(page)
     })

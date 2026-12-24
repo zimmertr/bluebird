@@ -5165,14 +5165,14 @@ describe('the one menu', () => {
     expect([run(768), run(960)]).toEqual([216.5, 248.5])
   })
 
-  // The same issue's other half: a phone's sheets stop at 480px, centred,
-  // with the card's edge down their sides only where the screen is wider.
-  it('stops a phone sheet at 480px, centred, with side edges where it is capped', () => {
+  // The cap is the rows' alone: a phone's sheets span the screen at every
+  // width (the maintainer, 2026-12-23; record 0493), pinned to both edges
+  // with no width of their own, no margin and an edge along the top only.
+  it("leaves a phone's sheets as wide as the screen", () => {
     for (const card of [BOTTOM_SHEET.card, CONTROLS_SHEET.card]) {
-      expect(words(card)).toEqual(expect.arrayContaining(['mx-auto', 'max-w-[480px]', 'min-[481px]:border-x']))
-      // Both edges pinned, so the auto margins centre the capped card, and
-      // the side edges are the top edge's colour.
       expect(words(card)).toEqual(expect.arrayContaining(['inset-x-0', 'border-t', 'border-frame']))
+      const sized = words(card).filter((w) => /(^|:)(max-w-|w-|mx-|border-x|border-l|border-r)/.test(w))
+      expect(sized).toEqual([])
     }
   })
 
