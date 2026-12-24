@@ -197,15 +197,15 @@ describe('the map chrome anchors', () => {
   // Beside a desk's open controls card (records 0363 and 0389) the chip row
   // is the map's first row, 38px higher, whatever the card's height, and the
   // legend's card stands the controls card's reach further right, so the
-  // line it clears the player under moves out by twice that: 1735px. Shut,
+  // line it clears the player under moves out by twice that: 1823px. Shut,
   // the rows are the two of a phone.
   it('ends the rows at the chip row beside an open controls card', () => {
     expect(CARD_CHIPS_RISE_PX).toBe(32 + CHIP_MENU_GAP_PX)
-    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1735)
+    expect(LEGEND_BESIDE_CARD_TRANSPORT_PX).toBe(1823)
     expect(LEGEND_BESIDE_CARD_TRANSPORT_PX - LEGEND_BESIDE_TRANSPORT_PX).toBe(2 * (DESK_CARD_W_PX + CHIP_MENU_GAP_PX))
     expect(legendRowsPx(false)).toBe(MAP_ROWS_PX)
     expect(legendRowsPx(true)).toBe(44)
-    expect(CARD_OPEN_ROW_VARS).toEqual({ '--legend-rows': '44px', '--legend-line': '1735px' })
+    expect(CARD_OPEN_ROW_VARS).toEqual({ '--legend-rows': '44px', '--legend-line': '1823px' })
   })
 
   // The line is where the bar's left edge stands one inset clear of the
@@ -213,16 +213,16 @@ describe('the map chrome anchors', () => {
   it('puts the line where the centred bar clears the card by one inset', () => {
     expect(MAP_EDGE_INSET_PX).toBe(12)
     expect(stylesSource).toContain(`[--map-edge-inset:${MAP_EDGE_INSET_PX / 16}rem]`)
-    expect(LEGEND_CARD_W_PX).toBe(205.5)
+    expect(LEGEND_CARD_W_PX).toBe(227.5)
     expect(stylesSource).toContain("key: 'w-(--map-row)'")
-    expect(stylesSource).toContain('[--map-lead:208px]')
+    expect(stylesSource).toContain('[--map-lead:230px]')
     expect(stylesSource).toContain('[--map-row:calc(var(--map-lead)_-_2.5px)]')
-    expect(208 - 2.5).toBe(LEGEND_CARD_W_PX)
+    expect(230 - 2.5).toBe(LEGEND_CARD_W_PX)
     expect(TRANSPORT_W_PX).toBe(480)
     expect(transportSource).toContain(`w-[min(${TRANSPORT_W_PX / 16}rem,calc(100%-1.5rem))]`)
     const w = LEGEND_BESIDE_TRANSPORT_PX
     expect(w / 2 - TRANSPORT_W_PX / 2).toBe(MAP_EDGE_INSET_PX + LEGEND_CARD_W_PX + MAP_EDGE_INSET_PX)
-    expect(w).toBe(939)
+    expect(w).toBe(983)
   })
 
   // The band above the results holds the taller of MapLibre's two bottom

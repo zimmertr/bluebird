@@ -5064,6 +5064,28 @@ describe('the one menu', () => {
     const beside = (room: number) => 1 + 8 + 16 + 8 + room + 15
     const lead = Number(MAP_ROWS.stack.match(/\[--map-lead:(\d+)px\]/)![1])
     expect(lead).toBe(DESK_CARD_W_PX - beside(34 * 4))
+    expect(lead).toBe(230)
+    // What the button's words have between its ☰ and its chevron (record
+    // 0497): the button less its padding, the two 16px glyphs and the gap
+    // after each. 155px, which holds every summary the width is promised
+    // for, each the sum of its parts and the gaps between them (measured
+    // 2026-12-23 in the browser suite's Chromium, Inter at 12px).
+    const leadPad = (side: string) => Number(MENU_TRIGGER.lead.match(new RegExp(`(?:^|\\s)${side}-\\[(\\d+)px\\]`))![1])
+    const leadGap = stepPx(MENU_TRIGGER.lead, 'gap')
+    const glyph = 16
+    const room = lead - leadPad('pl') - glyph - leadGap - leadGap - glyph - leadPad('pr')
+    expect(room).toBe(155)
+    const MEASURED = { 'Dec 23–26': 60, 'Dec 22–28': 60, 'Aug 28–Sep 3': 77, dot: 3, 'NOAA GFS': 61, 'UK Met Office': 79, '+1': 13 }
+    const summary = (...parts: (keyof typeof MEASURED)[]) => parts.reduce((sum, part) => sum + MEASURED[part], 0) + (parts.length - 1) * leadGap
+    expect(summary('Dec 23–26', 'dot', 'NOAA GFS')).toBe(136)
+    for (const parts of [
+      ['Dec 23–26', 'dot', 'NOAA GFS'],
+      ['Dec 22–28', 'dot', 'UK Met Office'],
+      ['Aug 28–Sep 3', 'dot', 'NOAA GFS'],
+      ['Dec 23–26', 'dot', 'NOAA GFS', '+1'],
+    ] as const) {
+      expect(summary(...parts), parts.join(' ')).toBeLessThanOrEqual(room)
+    }
     const phone = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(var\(--map-span\)_-_(\d+)px\)\)\]/)!
     expect(Number(phone[2])).toBe(2 * MAP_EDGE_INSET_PX + beside(40 * 4))
     expect(words(MAP_ROWS.leadButton)).toEqual(['w-(--map-lead)', 'flex-shrink-0'])
@@ -5367,14 +5389,15 @@ describe('the panel frame', () => {
   })
 
   // The controls at a desk are a card over the map (record 0363), where
-  // they were a column that pushed it. 392px, the search pill's width over
-  // it (TJ, 2026-12-11): 360px of content inside the body's padding, more
+  // they were a column that pushed it. 414px, the search pill's width over
+  // it (TJ, 2026-12-23; record 0497): 382px of content inside the body's padding, more
   // than the phone's 327px every control's width is measured at. Its edge is
   // a ring outside the box, as a map card's is (`CARD.frame`, record 0416),
   // so it takes none of that width.
   it('stands the desk controls as a card over the map, at the panel\'s content width', () => {
     const width = Number(DESK_CARD.card.match(/(?:^|\s)w-\[(\d+)px\](?=\s|$)/)?.[1])
     expect(width).toBe(DESK_CARD_W_PX)
+    expect(width).toBe(414)
     expect(width - 32).toBeGreaterThan(327)
     expect(DESK_CARD_REACH_PX).toBe(MAP_EDGE_INSET_PX + width)
     const card = words(DESK_CARD.card)

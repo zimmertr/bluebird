@@ -131,11 +131,11 @@ describe('the sheet between a target and the surface it opened', () => {
 
 describe('a section of the card', () => {
   // The card keeps 8px over the first section, between two, and under the last.
-  const column = { top: 100, left: 0, width: 392, height: 600 }
-  const own = { top: 208, left: 16, width: 360, height: 200 }
-  const before = { top: 108, left: 16, width: 360, height: 92 }
-  const after = { top: 416, left: 16, width: 360, height: 36 }
-  const centred = { top: 200, left: 0, width: 392, height: 216 }
+  const column = { top: 100, left: 0, width: 414, height: 600 }
+  const own = { top: 208, left: 16, width: 382, height: 200 }
+  const before = { top: 108, left: 16, width: 382, height: 92 }
+  const after = { top: 416, left: 16, width: 382, height: 36 }
+  const centred = { top: 200, left: 0, width: 414, height: 216 }
   it('is as wide as the card, with the same room above it as below', () => {
     for (const [previous, next] of [
       [before, after],

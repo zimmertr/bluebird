@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test'
 // it at once and slides the results to its height (record 0479).
 // Measured on the live layout, frame by frame, since jsdom lays nothing out.
 
-const CARD_PX = 392
+const CARD_PX = 414
 const MAP_INSET_PX = 12
 // The search row over the card and the gap under it (PR 1048).
 const SEARCH_ROW_PX = 32 + 6
@@ -67,7 +67,7 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const card = page.locator('aside')
 
   // Open: the search bar stands one inset in from the map's top left at the
-  // card's 392px, and the card hangs 6px under it, as a chip's card hangs
+  // card's 414px, and the card hangs 6px under it, as a chip's card hangs
   // under its chip (PR 1048; record 0389).
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
   const bar = (await page.getByRole('combobox', { name: 'Search for a place' }).locator('..').boundingBox())!
