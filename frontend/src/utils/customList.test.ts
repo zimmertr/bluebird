@@ -263,6 +263,17 @@ describe('pendingAsResult', () => {
     expect(row.elevation_ft).toBeNull()
   })
 
+  // A link's pin may carry no kind, which parses to an empty one. Its row
+  // reads Custom once ranked (`knownTypes` leaves it alone), so it reads
+  // Custom while it waits, where the table would draw an empty type as a dash.
+  it('types a place with an empty kind as custom, as its ranked twin is typed', () => {
+    const pinned = place({ label: 'Neustift im Stubaital', lat: 47.02, lon: 11.3, kind: '' })
+    const [row] = pendingDestinations([], [pinned], new Set(), new Set()).map(pendingAsResult)
+    expect(row.type).toBe('custom')
+    const echoed = [discovered({ name: pinned.label, latitude: pinned.lat, longitude: pinned.lon, type: 'custom', osm_id: null })]
+    expect(withKnownTypes(echoed, knownTypes(null, [pinned])).map((r) => r.type)).toEqual(['custom'])
+  })
+
   // #1129: a ready-made list's row is what the manifest says every list
   // holds, before its forecast and after it. The pod answers the row as
   // `custom`, and `knownTypes` gives it the same word back, so the pending

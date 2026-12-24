@@ -1,5 +1,5 @@
 import { CustomDestination, DestinationResult, DiscoveredDestination } from '../types'
-import { Place } from './geocode'
+import { type Place, placeType } from './geocode'
 import { geoKey } from './points'
 import { PRESET_LIST_KIND } from './presetLists'
 import type { IdentityMap } from './elevationLookup'
@@ -149,8 +149,9 @@ export function pendingAsResult(d: PendingDestination): DestinationResult {
   return {
     name: d.name,
     // A searched place knows its kind and a list's row has the manifest's; a
-    // pasted coordinate has none.
-    type: d.kind ?? 'custom',
+    // pasted coordinate has none, and neither has a place a link carried
+    // without one. `placeType` answers all four as it answers the ranked row.
+    type: placeType(d.kind ?? ''),
     elevation_ft: d.elevation_ft ?? null,
     latitude: d.latitude,
     longitude: d.longitude,
