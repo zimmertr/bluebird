@@ -2,7 +2,7 @@
 // the snapshot caption, and the archive seam line under Analyze, with the one
 // rule that decides whether a date carries its year.
 
-import { FALLBACK_WINDOW_LIMITS, archiveSeamMs, type WindowLimits } from '../forecastWindow'
+import { DAY_MS, FALLBACK_WINDOW_LIMITS, archiveSeamMs, type WindowLimits } from '../forecastWindow'
 import { addDays, dayDate, dayKey } from './calendarDates'
 import type { SelectionKind } from './calendarSelection'
 
@@ -83,7 +83,7 @@ export function windowPhrase(
 }
 
 // Half a year: inside it, a New Year is the one nearest today.
-const HALF_YEAR_MS = 183 * 86_400_000
+const HALF_YEAR_MS = 183 * DAY_MS
 
 /**
  * Does a span cross the New Year nearest today? In the last week of December
