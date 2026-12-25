@@ -50,6 +50,24 @@ describe('enterPopup', () => {
   })
 })
 
+// Where a phone's tutorial cuts, a card stands at once as every transition
+// does there, so the tour's light lands on it and stays (#800).
+describe('where the tutorial cuts', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const touring = (value: string) =>
+    vi.stubGlobal('document', { documentElement: { getAttribute: (name: string) => (name === 'data-touring' ? value : null) } })
+  it('stands a card at once', () => {
+    touring('cut')
+    const { el } = fakeEl('top')
+    enterPopup(el as unknown as HTMLElement)
+    expect(el.animate).not.toHaveBeenCalled()
+    // A tour that moves leaves the fade on.
+    touring('')
+    enterPopup(el as unknown as HTMLElement)
+    expect(el.animate).toHaveBeenCalledOnce()
+  })
+})
+
 describe('leaveOnRemove', () => {
   it('removes the card at once and fades an inert copy out where it stood', async () => {
     const { el, ghost } = fakeEl('top')

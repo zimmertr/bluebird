@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { IconClose } from '../components/icons'
 import {
   BUTTON_ACCENT,
@@ -11,7 +12,7 @@ import {
 } from '../styles'
 import { prefersReducedMotion } from '../utils/motion'
 import { clamp } from '../utils/numbers'
-import { anchorSelector, type TourStep } from '../utils/tourSteps'
+import { anchorSelector, cutsOnPhone, type TourStep } from '../utils/tourSteps'
 import { scrollParent } from './useTour'
 import {
   type Box,
@@ -19,10 +20,12 @@ import {
   clipAbove,
   columnBox,
   cornerRadius,
+  DESK_GLIDE,
   type Drawn,
+  drawnRadius,
   glide,
   GLIDE_FRAME_MS,
-  GLIDE_MS,
+  PHONE_GLIDE,
   placeCard,
   sameBox,
   scrollBlock,
@@ -46,14 +49,14 @@ interface Props {
   onPrev: () => void
   onEnd: () => void
   /**
-   * Whether a step change cuts rather than moves: the app's phone layout,
-   * where the panel is a sheet over the map and the reader sees one part of
-   * the app at a time, so a scroll or a slide they did not make reads as a
-   * glitch rather than a move (#786). The panel jumps to the step's control,
-   * the light stands on it at once, and every transition in the app stands
-   * down while the tour runs (`data-touring="cut"`, read by `index.css`).
+   * The app's phone layout, which cuts to the steps that show the results
+   * rather than moving to them (`cutsOnPhone`, #800, record 0498). There the
+   * panel jumps to the step's control, the light stands on it at once, and
+   * every transition in the app stands down while that step is open
+   * (`data-touring="cut"`, read by `index.css`). The panel cards before them
+   * glide at the results' own speed (`PHONE_GLIDE`) and slide as at a desk.
    */
-  cut?: boolean
+  phone?: boolean
 }
 
 /** The root's attribute while a tour runs, which hides every scroll shadow (`index.css`). */
@@ -118,8 +121,12 @@ function columnLight(el: HTMLElement): Box {
  * which restarts it, so the light would crawl behind a sliding sheet and
  * then jump the rest of the way. Where the tour cuts there is no glide.
  */
-export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false }: Props) {
+export default function Tour({ steps, index, onNext, onPrev, onEnd, phone = false }: Props) {
   const step = steps[index]
+  // Whether this step arrives by a cut: a phone's steps from Results on (#800).
+  const cut = phone && cutsOnPhone(step)
+  // A phone's panel cards move at the results' own speed (`PHONE_GLIDE`).
+  const motion = phone ? PHONE_GLIDE : DESK_GLIDE
   const cardRef = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
@@ -144,7 +151,7 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
   const [move, setMove] = useState<{ index: number; from: Drawn | null; elapsed: number }>({
     index,
     from: null,
-    elapsed: GLIDE_MS,
+    elapsed: Infinity,
   })
   const moveRef = useRef(move)
   moveRef.current = move
@@ -154,6 +161,8 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
   // to appear in (a popup on its way), so the card holds still rather than
   // falling back to an unplaced box.
   const lastAt = useRef<{ top: number; left: number } | null>(null)
+  // Where a sheet-mode card last stood, kept for the same frames.
+  const sheetPlace = useRef<{ role: string; top: number | null }>({ role: TOUR.sheet, top: null })
 
   const measure = useCallback(() => {
     const boxOf = (anchor: string): Box | null => {
@@ -241,14 +250,18 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
     let last: Box | null = null
     let then: number | null = null
     const follow = (now: number) => {
-      const box = measure()
+      // The frame a target first appears in is drawn with the light on it:
+      // a marker's card opens between two of the app's frames (`useTour`),
+      // and a light measured there and left for React to schedule stood on
+      // the last step's place for a frame after the card had changed (#800).
+      const box = last === null ? flushSync(measure) : measure()
       still = box !== null && sameBox(box, last) ? still + 1 : 0
       last = box
       const { from, elapsed } = moveRef.current
-      const gliding = from !== null && elapsed < GLIDE_MS
+      const gliding = from !== null && elapsed < motion.ms
       if (gliding && box !== null && then !== null) {
         const ms = clamp(now - then, 0, GLIDE_FRAME_MS)
-        setMove((m) => (m.index === index ? { ...m, elapsed: Math.min(GLIDE_MS, m.elapsed + ms) } : m))
+        setMove((m) => (m.index === index ? { ...m, elapsed: Math.min(motion.ms, m.elapsed + ms) } : m))
       }
       then = box === null ? null : now
       frame = box !== null && still >= SETTLE_FRAMES && !gliding ? 0 : requestAnimationFrame(follow)
@@ -266,7 +279,7 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
       document.removeEventListener('scroll', wake, true)
       cancelAnimationFrame(frame)
     }
-  }, [step.anchor, step.spot, measure, index, cut])
+  }, [step.anchor, step.spot, measure, index, cut, motion])
 
   // Focus lands on Next at every step, so Enter walks the tour and a screen
   // reader hears the new card.
@@ -288,10 +301,12 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
   // that says "more above" says nothing a reader being shown one control can
   // use. One attribute on the root, which `index.css` reads, and which also
   // stands every transition down where the tour cuts.
-  useEffect(() => {
+  // Before paint, so a step that cuts has every transition off in the commit
+  // that opens what it shows, and one that moves has them back.
+  useLayoutEffect(() => {
     document.documentElement.setAttribute(TOURING_ATTR, cut ? 'cut' : '')
-    return () => document.documentElement.removeAttribute(TOURING_ATTR)
   }, [cut])
+  useEffect(() => () => document.documentElement.removeAttribute(TOURING_ATTR), [])
 
   const handlers = useRef({ onNext, onPrev, onEnd })
   handlers.current = { onNext, onPrev, onEnd }
@@ -346,11 +361,19 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
   if (move.index !== index) {
     setMove({ index, from: cut || prefersReducedMotion() ? null : shown.current, elapsed: 0 })
   }
-  const drawn = glide(
+  const glided = glide(
     move.from,
-    { light, radius: spotRadius(targetRadius, pad), card: sheet ? null : lastAt.current },
+    { light, radius: drawnRadius(spotRadius(targetRadius, pad), light), card: sheet ? null : lastAt.current },
     move.elapsed,
+    motion,
   )
+  // A step whose target has yet to appear (the results mounting under the
+  // Results card, a marker's card opening) keeps the last frame's light and
+  // card, so the two change once, when it is there (#800). Dropping the light
+  // dimmed the whole screen and stood the card at the foot for those frames,
+  // after which both jumped again.
+  const holding = glided.light === null && shown.current !== null && shown.current.light !== null
+  const drawn = holding ? shown.current! : glided
   const at = drawn.card
   // Between the target and the surface it opened below it, where the band
   // holds the card; along an edge otherwise.
@@ -358,6 +381,8 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
     sheet && opened ? sheetBetween(spotlight(opened.own, pad), opened.floor, cardSize.height) : null
   const sheetRole =
     betweenTop !== null || sheetEdge(light, cardSize.height, viewport.height) === 'top' ? TOUR.sheetTop : TOUR.sheet
+  if (!holding) sheetPlace.current = { role: sheetRole, top: betweenTop }
+  const sheetAt = sheetPlace.current
   const last = index === steps.length - 1
   // With no target yet, the dim still covers the screen: a spotlight of no
   // size at the centre is a dim with no hole in it.
@@ -389,8 +414,8 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
         aria-describedby={textId}
         tabIndex={-1}
         data-tour-card=""
-        className={sheet ? sheetRole : TOUR.card}
-        style={at ? { top: at.top, left: at.left } : betweenTop !== null ? { top: betweenTop } : undefined}
+        className={sheet ? sheetAt.role : TOUR.card}
+        style={at ? { top: at.top, left: at.left } : sheetAt.top !== null ? { top: sheetAt.top } : undefined}
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className={PROSE.heading}>{step.title}</h2>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ROOM_MS } from '../styles'
 import {
   CARD_GAP,
   cardMode,
@@ -7,6 +8,7 @@ import {
   glide,
   GLIDE_FRAME_MS,
   GLIDE_MS,
+  PHONE_GLIDE,
   placeCard,
   sameBox,
   scrollBlock,
@@ -311,6 +313,34 @@ describe('glide', () => {
 
   it('holds where it stood while the target has yet to appear', () => {
     expect(glide(from, { ...to, light: null }, GLIDE_MS / 2)).toEqual(from)
+  })
+
+  // A phone's panel cards move at the results' own speed and curve (#800,
+  // record 0479): 160ms, starting and stopping softly, so the light neither
+  // jumps at the press nor creeps on after the card has changed.
+  it('runs a phone\'s glide over the results\' 160ms, soft at both ends', () => {
+    expect(PHONE_GLIDE.ms).toBe(ROOM_MS)
+    expect(glide(from, to, ROOM_MS, PHONE_GLIDE)).toEqual(to)
+    const top = (ms: number) => glide(from, to, ms, PHONE_GLIDE).light!.top
+    expect(top(ROOM_MS / 2)).toBeCloseTo(200)
+    // Its first frame and its last each cover less than a frame's even share.
+    const share = 400 * (16 / ROOM_MS)
+    expect(top(16)).toBeLessThan(share)
+    expect(400 - top(ROOM_MS - 16)).toBeLessThan(share)
+  })
+
+  // A pill's corner is measured as a huge number, and a glide toward it from
+  // a square drew a circle in its first frame (#800): the corner eases
+  // between the two as the browser draws them.
+  it('eases the corner between the two as drawn, never past half the light', () => {
+    const pill = { ...to, light: { top: 400, left: 100, width: 200, height: 56 }, radius: 3.4e38 }
+    const mid = glide(from, pill, GLIDE_MS / 2)
+    expect(mid.radius).toBeGreaterThan(0)
+    expect(mid.radius).toBeLessThanOrEqual(28)
+    expect(mid.radius).toBeLessThanOrEqual(Math.min(mid.light!.width, mid.light!.height) / 2)
+    // And back: from a pill to a square box, the corner shrinks from the pill's half height.
+    const back = glide(pill, from, 1)
+    expect(back.radius).toBeLessThanOrEqual(28)
   })
 
   it('stands a part with nothing to start from at its end at once', () => {

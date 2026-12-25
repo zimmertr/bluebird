@@ -483,16 +483,23 @@ test('a link to /tutorial opens the tour on a phone, and the keys walk it', asyn
   await expect(heading(page)).toHaveText('Destinations')
   // The card is the drawer's, so the panel step opened the drawer.
   await expectSpotlightOn(page, 'destinations')
-  // A phone's tour cuts from card to card (#786): the drawer's slide stands
-  // down while it runs, and comes back when it ends.
+  // A phone's tour moves through the panel cards as a desk's does, and cuts
+  // to the Results card and every card after it (#786, #800, record 0498):
+  // the drawer keeps its slide on Destinations, and every transition stands
+  // down from Results on.
   const drawer = page.locator('[role="dialog"]').filter({ has: page.locator('[data-tour="destinations"]') })
   const slide = () => drawer.evaluate((el) => getComputedStyle(el).transitionProperty)
-  expect(await slide()).toBe('none')
+  const touring = () => page.evaluate(() => document.documentElement.getAttribute('data-touring'))
+  expect(await slide()).toContain('transform')
+  expect(await touring()).toBe('')
 
   await expectCardFits(page)
+  let cutting = false
   for (const step of PHONE_STEPS.slice(1)) {
     await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(step.title)
+    cutting ||= step.title === 'Results'
+    expect(await touring()).toBe(cutting ? 'cut' : '')
     await expectCardFits(page)
   }
   await expect(heading(page)).toHaveText('Markers')
@@ -509,6 +516,66 @@ test('a link to /tutorial opens the tour on a phone, and the keys walk it', asyn
   await expect(card(page)).toHaveCount(0)
   await expect(page).toHaveURL(/\/(\?|$)/)
   expect(await slide()).toContain('transform')
+})
+
+// The three cards that swap one surface for the next on a phone (#800):
+// Layers for the results, the table for the Summary, the chart for a
+// marker's card. Each is there whole in the frame the last one goes, as a
+// phone's results views change, with no frame between them showing neither
+// and the light on the new one from its first frame. Read after each paint.
+test.describe('on a phone, the cards that swap one surface for another', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('change in one frame, the light on the new surface from its first', async ({ page }) => {
+    await page.goto('/tutorial')
+    await expect(heading(page)).toHaveText('Destinations')
+    const swaps: Record<string, [string, string]> = {
+      Results: ['layers-menu', 'results'],
+      Summary: ['score', 'summary'],
+      Markers: ['chart', 'marker'],
+    }
+    for (const step of PHONE_STEPS.slice(1)) {
+      const pair = swaps[step.title]
+      if (pair) {
+        await page.evaluate(([before, after]) => {
+          const w = window as unknown as { __swap: { on: boolean; frames: unknown[] } }
+          w.__swap = { on: true, frames: [] }
+          const shown = (name: string) =>
+            [...document.querySelectorAll(`[data-tour="${name}"]`)].some((el) =>
+              el.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+            )
+          const read = () => {
+            const light = document.querySelector('[data-tour-card]')?.previousElementSibling?.getBoundingClientRect()
+            w.__swap.frames.push({
+              before: shown(before),
+              after: shown(after),
+              light: light ? [light.left, light.top, light.width, light.height].map(Math.round) : null,
+            })
+          }
+          const tick = () => {
+            if (!w.__swap.on) return
+            setTimeout(read, 0)
+            requestAnimationFrame(tick)
+          }
+          requestAnimationFrame(tick)
+        }, pair)
+      }
+      await page.keyboard.press('ArrowRight')
+      await expect(heading(page)).toHaveText(step.title)
+      if (!pair) continue
+      await page.waitForTimeout(800)
+      const frames = await page.evaluate(() => {
+        const w = window as unknown as { __swap: { on: boolean; frames: unknown[] } }
+        w.__swap.on = false
+        return w.__swap.frames as { before: boolean; after: boolean; light: number[] | null }[]
+      })
+      const settled = frames.at(-1)!
+      expect(settled.after, step.title).toBe(true)
+      expect(frames.filter((f) => !f.before && !f.after).length, `${step.title}: frames with neither`).toBe(0)
+      const stale = frames.filter((f) => f.after && f.light?.some((v, i) => Math.abs(v - settled.light![i]) > 1))
+      expect(stale.length, `${step.title}: frames with the new surface and the light elsewhere`).toBe(0)
+    }
+  })
 })
 
 test.describe('on a phone with a report', () => {

@@ -6,8 +6,10 @@ import type { Page } from '@playwright/test'
 // moves to it until the spotlight stands still, the frames that missed a
 // 60 Hz budget, and the largest share of its whole path the spotlight covered
 // in one frame. At a desk a glide spreads its path over a quarter second of
-// frames, so a share near 100 is a snap; on a phone every card is a cut, so
-// a share of 100 is the design and the number to read is how soon it lands.
+// frames, so a share near 100 is a snap. A phone's panel cards glide over
+// the results' 160ms; from Results on every card is a cut (#800, record 0498), so
+// there a share of 100 is the design and the number to read is how soon it
+// lands.
 // `CPU_SLOWDOWN=4` runs it at roughly a mid phone's speed.
 
 const CPU_SLOWDOWN = Number(process.env.CPU_SLOWDOWN ?? 1)

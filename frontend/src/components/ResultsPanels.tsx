@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, useDeferredValue, useMemo, useRef, type ReactNode } from 'react'
+import { Suspense, memo, useDeferredValue, useMemo, useRef, type ReactNode } from 'react'
 import type { DestinationResult, SortBy } from '../types'
 import type { ChartCompare } from '../hooks/useChartCompare'
 import type { FireProximity } from '../hooks/useFireProximity'
@@ -32,13 +32,10 @@ import {
   TEXT,
 } from '../styles'
 import { TimeSeriesChart } from './timeSeriesChartChunk'
+import { ResultsSummary } from './resultsSummaryChunk'
 import { usePaneMotion } from '../hooks/usePaneMotion'
 import { useScrollShadows } from '../hooks/useScrollShadows'
 
-// Lazy for the chart's reason: the first screen has no report to put into
-// words, and the sentences were 3 KB of a download already near its budget
-// (`.github/lighthouserc.js`, #956). No fallback, as for the chart.
-const ResultsSummary = lazy(() => import('./ResultsSummary'))
 
 // What the chart is handed outside the tutorial's demonstration: the reader's
 // own metrics, layout and pins (#850). Hoisted, so the default is one value.

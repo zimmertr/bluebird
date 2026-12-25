@@ -5,6 +5,7 @@ import type { DemoReport } from './demoReport'
 import type { ChartMetrics } from '../utils/chart/chartData'
 import { loadResultsSheet } from '../components/resultsSheetChunk'
 import { loadTimeSeriesChart } from '../components/timeSeriesChartChunk'
+import { loadResultsSummary } from '../components/resultsSummaryChunk'
 import { cardMode, sheetKeepOut, SPOTLIGHT_PAD } from './place'
 
 interface Args {
@@ -48,6 +49,14 @@ const NO_CHART_TOUR: ChartTour = { metrics: null, layoutOpen: false, pins: null 
 export const TOUR_ONE_PANEL: ChartMetrics = ['score']
 export const TOUR_FOUR_PANELS: ChartMetrics = ['score', 'freeze', 'snowfall', 'precip']
 const NO_PINS: readonly number[] = []
+
+// The demonstration's builder, once fetched: a chunk of its own, so the
+// fixtures it is made from stay out of the main bundle (`App.tsx`). Held here
+// so the Results card builds its report in the render that opens it rather
+// than a commit later (#800).
+type DemoModule = typeof import('./demoReport')
+let demoModule: DemoModule | null = null
+const loadDemo = (): Promise<DemoModule> => import('./demoReport').then((m) => (demoModule = m))
 
 /** The nearest ancestor that scrolls: the panel's column, for the sections inside it. */
 export function scrollParent(el: HTMLElement | null): HTMLElement | null {
@@ -115,15 +124,18 @@ export function useTour({ isDesktop, sidebarOpen, setSidebarOpen, mapRef, tourLa
     returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : null
     setSteps(present)
     setIndex(0)
-    // The three chunks later cards wait on, fetched while the reader reads the
+    // The four chunks later cards wait on, fetched while the reader reads the
     // first (#786): the demonstration report the Results card stands on, the
-    // results it is drawn in (#1117), and the chart, whose lazy chunk holds
-    // the Chart card's anchor, so that card's light had nothing to stand on
-    // until it arrived (a download on a phone's network) and then rendered
-    // (`loadTimeSeriesChart` says why it renders at once once loaded). A
+    // results it is drawn in (#1117), the Summary, and the chart, whose lazy
+    // chunk holds the Chart card's anchor, so that card's light had nothing to
+    // stand on until it arrived (a download on a phone's network) and then
+    // rendered (`loadTimeSeriesChart` says why it renders at once once
+    // loaded). Each is drawn in the render that opens its card once it is in
+    // hand, so a card swaps one surface for the next in one frame (#800). A
     // failure here is the step's own to meet when it asks again.
-    void import('./demoReport').catch(() => undefined)
+    void loadDemo().catch(() => undefined)
     void loadResultsSheet().catch(() => undefined)
+    void loadResultsSummary().catch(() => undefined)
     void loadTimeSeriesChart().catch(() => undefined)
     if (window.location.pathname !== TUTORIAL_PATH) {
       window.history.pushState(null, '', TUTORIAL_PATH + window.location.search)
@@ -206,20 +218,26 @@ export function useTour({ isDesktop, sidebarOpen, setSidebarOpen, mapRef, tourLa
     step?.reveal === 'chart' ||
     showingPanels ||
     step?.reveal === 'marker'
-  const [demo, setDemo] = useState<DemoReport | null>(null)
+  // Built in the render that opens the Results card when the builder is in
+  // hand, as `start` leaves it; fetched here first only when it is not.
+  const [demoLoaded, setDemoLoaded] = useState(demoModule !== null)
   useEffect(() => {
-    if (!showingResults) {
-      setDemo(null)
-      return
-    }
+    if (!showingResults || demoLoaded) return
     let current = true
-    void import('./demoReport').then(({ demoReport }) => {
-      if (current) setDemo(demoReport())
+    void loadDemo().then(() => {
+      if (current) setDemoLoaded(true)
     })
     return () => {
       current = false
     }
-  }, [showingResults])
+  }, [showingResults, demoLoaded])
+  const builder = demoLoaded || demoModule !== null ? demoModule : null
+  // `builder` is the module, which never changes once loaded: the report is
+  // built once each time the cards that show it open.
+  const demo = useMemo<DemoReport | null>(
+    () => (showingResults && builder !== null ? builder.demoReport() : null),
+    [showingResults, builder],
+  )
 
   // A phone's Layers step switches one layer on under its sheet, so the
   // reader sees the map change, and off again when the step is left, however
@@ -270,8 +288,7 @@ export function useTour({ isDesktop, sidebarOpen, setSidebarOpen, mapRef, tourLa
   // The marker step cuts to the first demonstration row and opens its popup,
   // the same framing a click on its rank in the table makes but with no
   // flight: a tour that flies reads as the app doing something, and the
-  // reader waits on it. Two frames first, so the results have collapsed and
-  // reported their height before the framing reads it. The framing is
+  // reader waits on it. The framing is
   // handed the one thing over the map it cannot know about: this card,
   // where it is a sheet along the screen's edge, as the room the card needs
   // to keep that edge (`sheetKeepOut`); the button column it finds for
@@ -281,19 +298,29 @@ export function useTour({ isDesktop, sidebarOpen, setSidebarOpen, mapRef, tourLa
   useEffect(() => {
     if (!showingMarker || demo === null) return
     const map = mapRef.current
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        const card = cardMode(window.innerWidth) === 'sheet' ? document.querySelector('[data-tour-card]') : null
-        const box = card?.getBoundingClientRect()
-        const avoid = box ? [sheetKeepOut(box, box.height, window.innerHeight, SPOTLIGHT_PAD)] : []
-        map?.focusResult(demo.universe[0], { instant: true, avoid })
-      })
-    })
+    const open = () => {
+      const card = cardMode(window.innerWidth) === 'sheet' ? document.querySelector('[data-tour-card]') : null
+      const box = card?.getBoundingClientRect()
+      const avoid = box ? [sheetKeepOut(box, box.height, window.innerHeight, SPOTLIGHT_PAD)] : []
+      map?.focusResult(demo.universe[0], { instant: true, avoid })
+    }
+    // A phone's map keeps its size as the sheet lowers over it, and the
+    // camera's pad for the bar is the map's own by this effect, which runs
+    // after the map's: so the card opens before the paint that lowers the
+    // sheet, and the two change in one frame (#800). In a microtask, because
+    // a card is drawn by a flush React refuses inside its own effects
+    // (`map/cardRoot.ts`). A desk's map grows as its results collapse, and
+    // waits two frames for that.
+    let frame = 0
+    let live = true
+    if (!isDesktop) queueMicrotask(() => live && open())
+    else frame = requestAnimationFrame(() => (frame = requestAnimationFrame(open)))
     return () => {
+      live = false
       cancelAnimationFrame(frame)
       map?.closePopups()
     }
-  }, [showingMarker, demo, mapRef])
+  }, [showingMarker, demo, mapRef, isDesktop])
 
   return {
     steps,
