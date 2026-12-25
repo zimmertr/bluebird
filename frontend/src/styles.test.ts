@@ -3601,7 +3601,7 @@ describe('the sticky Name column', () => {
     expect(words(STYLES.CARD_SECTION.rowOpen)).toEqual(expect.arrayContaining(['min-h-9', 'items-center', 'px-4']))
     expect(words(STYLES.CARD_SECTION.reading)).toContain('truncate')
     expect(words(STYLES.CARD_SECTION.readingOpen)).toContain('line-clamp-2')
-    expect(words(STYLES.POPUP_CARD.heading)).toContain('line-clamp-2')
+    expect(words(STYLES.POPUP_CARD.heading)).toEqual(expect.arrayContaining(['line-clamp-2', 'text-xs', 'leading-[1.5]']))
     expect(mapCss).not.toMatch(/-webkit-line-clamp/)
   })
 

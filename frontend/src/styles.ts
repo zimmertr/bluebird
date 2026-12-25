@@ -278,7 +278,9 @@ export const POPUP_CARD = {
   head: `${CARD_HEAD_BAND} relative flex items-center gap-2 py-1.5 pl-3 pr-1.5`,
   // Two lines, then cut, as an open section's heading on a marker card
   // (`CARD_SECTION.readingOpen`, TJ 2026-12-25): a closure's name is long.
-  heading: 'min-w-0 flex-1 line-clamp-2',
+  // The size is the words' own, 12px, so the second line stands 18px under
+  // the first, at the card's 1.5, rather than at the page's 16px strut.
+  heading: 'min-w-0 flex-1 line-clamp-2 text-xs leading-[1.5]',
   title: TEXT.subheading,
   body: 'p-3',
 } as const
