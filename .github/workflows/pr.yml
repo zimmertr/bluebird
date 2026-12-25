@@ -225,7 +225,7 @@ jobs:
     # the same two from Image Check; renaming any strands PRs on a phantom
     # "Expected" check that never reports.
     name: Docker Build
-    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@37bf086ed9bc775fb86304af6367665563941cc9 # v3.3.2
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@bbc5c944eb7b3bccbb88c04220574d44db7abd7f # v3.3.3
     permissions:
       contents: read
       pull-requests: write # asked for by the module in either phase
@@ -259,7 +259,7 @@ jobs:
   image-check:
     name: Image Check
     needs: docker-build
-    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@37bf086ed9bc775fb86304af6367665563941cc9 # v3.3.2
+    uses: zimmertr/yggdrasil/.github/workflows/docker-build.yml@bbc5c944eb7b3bccbb88c04220574d44db7abd7f # v3.3.3
     permissions:
       contents: read
       pull-requests: write # the sticky scan comments
@@ -282,7 +282,7 @@ jobs:
   lighthouse:
     name: Lighthouse
     needs: docker-build
-    uses: zimmertr/yggdrasil/.github/workflows/lighthouse.yml@37bf086ed9bc775fb86304af6367665563941cc9 # v3.3.2
+    uses: zimmertr/yggdrasil/.github/workflows/lighthouse.yml@bbc5c944eb7b3bccbb88c04220574d44db7abd7f # v3.3.3
     permissions:
       contents: read
     with:
@@ -295,7 +295,7 @@ jobs:
   # version with a known High or Critical vulnerability. Decision record 0306.
   dependency-review:
     name: Dependency Review
-    uses: zimmertr/yggdrasil/.github/workflows/dependency-review.yml@37bf086ed9bc775fb86304af6367665563941cc9 # v3.3.2
+    uses: zimmertr/yggdrasil/.github/workflows/dependency-review.yml@bbc5c944eb7b3bccbb88c04220574d44db7abd7f # v3.3.3
     permissions:
       contents: read
 
