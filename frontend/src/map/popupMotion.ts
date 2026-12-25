@@ -15,8 +15,8 @@ import { SECTION_BODY_ATTR } from '../utils/popup/popupChrome'
  * its place: inert, hidden from a screen reader, taking no press, and gone
  * when the fade ends. The card is gone in the same moment it always was.
  *
- * Under a reduced-motion setting, or a browser without the Web Animations
- * API, a card simply appears and goes.
+ * Under a reduced-motion setting, where a phone's tutorial cuts, or in a
+ * browser without the Web Animations API, a card simply appears and goes.
  */
 
 /** The 4px a card starts and ends off its place: up for one standing below its point, down for one above it. */
@@ -24,8 +24,16 @@ function offset(el: Element): string {
   return /\bmaplibregl-popup-anchor-top\b/.test(el.className) ? '0 -4px' : '0 4px'
 }
 
+// Where a phone's tutorial cuts (#800, record 0498), a card stands at once
+// as every transition does there (`index.css`): its 4px slide carried the
+// tour's light along with it after the step had landed.
+const touringCut = () =>
+  typeof document !== 'undefined' && document.documentElement.getAttribute('data-touring') === 'cut'
+
 function moves(el: Element | undefined): el is HTMLElement {
-  return el !== undefined && !prefersReducedMotion() && typeof (el as HTMLElement).animate === 'function'
+  return (
+    el !== undefined && !prefersReducedMotion() && !touringCut() && typeof (el as HTMLElement).animate === 'function'
+  )
 }
 
 /** Fades a card in from 4px off its place. */

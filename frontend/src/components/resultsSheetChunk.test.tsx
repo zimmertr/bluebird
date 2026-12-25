@@ -66,6 +66,18 @@ describe('useResultsSheetChunk', () => {
     expect(result.current).toBe(true)
   })
 
+  // The app mounts the hook before the tour's `start` fetches, and the
+  // Results card's render must draw the sheet without a commit between (#800).
+  it('answers true in the render that wants them, once another caller has fetched the module', async () => {
+    const { loadResultsSheet, useResultsSheetChunk } = await fresh()
+    const { result, rerender } = renderHook(({ wanted }) => useResultsSheetChunk(wanted), {
+      initialProps: { wanted: false },
+    })
+    await loadResultsSheet()
+    rerender({ wanted: true })
+    expect(result.current).toBe(true)
+  })
+
   // A failed fetch reaches the root boundary, the way a rejected lazy does.
   it('throws a failed fetch in render, for the boundary above it', async () => {
     // The next import of the sheet fails, as a chunk the server no longer holds does.

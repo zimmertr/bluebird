@@ -27,7 +27,8 @@ export const ResultsSheet = lazy(() => {
 
 /**
  * Whether the results can be drawn. Starts the fetch the first time they are
- * wanted and answers true once the module is in hand.
+ * wanted and answers true once the module is in hand, by this hook's fetch or
+ * any other.
  *
  * The results' layout reads this as part of whether they show at all, so the
  * sheet's element exists in the same commit that says it shows: the layout
@@ -57,5 +58,9 @@ export function useResultsSheetChunk(wanted: boolean): boolean {
     }
   }, [wanted, loaded])
   if (failure !== null) throw failure.error
-  return loaded
+  // The module itself as well as the state, so a sheet another caller fetched
+  // (the tutorial's `start`) is drawn in the render that first wants it,
+  // rather than a commit later: the Results card swapped the Layers menu for
+  // an empty screen for that commit (#800).
+  return loaded || sheetModule !== null
 }

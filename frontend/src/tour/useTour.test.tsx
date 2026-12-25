@@ -332,9 +332,10 @@ describe('the tour puts the page back', () => {
   })
 })
 
-// The marker step opens the first demonstration row's popup, after two
-// frames so the results have collapsed, with the card's keep-out on a phone,
-// and takes it down when the step is left.
+// The marker step opens the first demonstration row's popup, at a desk after
+// two frames so the results have collapsed, on a phone before the paint that
+// lowers the sheet (#800), with the card's keep-out on a phone, and takes it
+// down when the step is left.
 describe('the marker step', () => {
   // Frames the test runs by hand.
   function frames() {
@@ -344,7 +345,7 @@ describe('the marker step', () => {
     return () => act(() => void queue.shift()?.(0))
   }
 
-  async function toMarker(width: number) {
+  async function toMarker(width: number, isDesktop = true) {
     const was = Object.getOwnPropertyDescriptor(window, 'innerWidth')
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
     onTestFinished(() => {
@@ -355,7 +356,7 @@ describe('the marker step', () => {
     const focusResult = vi.fn()
     const closePopups = vi.fn()
     const mapRef = { current: { getCamera: () => null, focusResult, closePopups } as unknown as MapViewHandle }
-    const hook = setup({ mapRef })
+    const hook = setup({ mapRef, isDesktop })
     act(() => hook.result.current.start())
     while (hook.result.current.steps[hook.result.current.index!].anchor !== 'marker') {
       act(() => hook.result.current.next())
@@ -378,17 +379,40 @@ describe('the marker step', () => {
     expect(closePopups).toHaveBeenCalled()
   })
 
-  it('keeps the popup out of a phone\'s card', async () => {
+  // In the commit that lowers the sheet, after React's effects rather than
+  // inside them, since a card is drawn by a flush React refuses there.
+  it('keeps the popup out of a phone\'s card, and opens it without waiting for a frame', async () => {
     const card = append(document.createElement('div'))
     card.setAttribute('data-tour-card', '')
     placeAt(card, { left: 0, top: 560, width: 390, height: 180 })
-    const { result, frame, focusResult } = await toMarker(390)
-    frame()
-    frame()
+    const { result, focusResult } = await toMarker(390, false)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(focusResult).toHaveBeenCalledTimes(1)
     const box = card.getBoundingClientRect()
     expect(focusResult).toHaveBeenCalledWith(result.current.demo!.universe[0], {
       instant: true,
       avoid: [sheetKeepOut(box, box.height, window.innerHeight, SPOTLIGHT_PAD)],
     })
+  })
+})
+
+// The Results card swaps a phone's Layers menu for the results in one frame
+// (#800): with the builder in hand, as `start` leaves it, the report is built
+// in the render that opens the card rather than a commit later.
+describe('the demonstration report', () => {
+  it('is there in the render that opens the Results card', async () => {
+    const { result } = setup({ isDesktop: false })
+    act(() => result.current.start())
+    await act(async () => {
+      await import('./demoReport')
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    while (result.current.steps[result.current.index!].anchor !== 'layers') act(() => result.current.next())
+    expect(result.current.demo).toBeNull()
+    act(() => result.current.next())
+    expect(result.current.steps[result.current.index!].anchor).toBe('results')
+    expect(result.current.demo).not.toBeNull()
   })
 })

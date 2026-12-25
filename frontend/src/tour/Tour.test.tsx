@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen } from '@testing-library/react'
 import Tour from './Tour'
 import { GLIDE_FRAME_MS, GLIDE_MS, spotlight, spotPad, spotRadius } from './place'
+import { ROOM_MS } from '../styles'
 import { placeAt, render } from '../testSupport/render'
 import { anchorSelector, TOUR_ATTR, TOUR_STEPS, type TourStep } from '../utils/tourSteps'
 
@@ -206,15 +207,66 @@ describe('Tour', () => {
       expect(top()).toBe(to)
     })
 
-    // A phone's panel cards move as a desk's do (#800, record 0498): the
-    // light glides, and the root leaves every transition on.
-    it('glides on a phone between two panel cards', () => {
+    // A phone's panel cards glide (#800, record 0498), at the results' own
+    // 160ms rather than a desk's quarter second, and the root leaves every
+    // transition on.
+    it('glides on a phone between two panel cards, and lands in the results\' 160ms', () => {
       const { queue, top } = walk(true)
       expect(top()).toBe(from)
       expect(document.documentElement.getAttribute('data-touring')).toBe('')
       queue.drain(3)
       expect(top()).toBeGreaterThan(from)
       expect(top()).toBeLessThan(to)
+      expect(queue.drain()).toBeLessThan(Math.ceil(ROOM_MS / GLIDE_FRAME_MS) + 12)
+      expect(top()).toBe(to)
+    })
+
+    // A square light gliding onto a pill rounds as it shrinks, rather than
+    // turning into a circle in its first frame (#800).
+    it('never draws the corner rounder than half the light', () => {
+      const queue = frames(GLIDE_FRAME_MS)
+      const square = anchor('square-under-test', { left: 0, top: 200, width: 390, height: 500 }, '0px')
+      const pill = anchor('pill-under-test', first, '9999px')
+      const steps: TourStep[] = [
+        { anchor: 'square-under-test', spot: 'control', title: 'Square', text: 'A box.', place: 'map' },
+        { anchor: 'pill-under-test', spot: 'control', title: 'Pill', text: 'A pill.', place: 'map' },
+      ]
+      const handlers = { onNext: vi.fn(), onPrev: vi.fn(), onEnd: vi.fn(), phone: true }
+      const view = render(<Tour steps={steps} index={0} {...handlers} />)
+      queue.drain()
+      const light = (view.container.firstElementChild!.firstElementChild as HTMLElement).style
+      view.rerender(<Tour steps={steps} index={1} {...handlers} />)
+      const radii: number[] = []
+      for (let i = 0; i < 6; i++) {
+        queue.drain(1)
+        const half = Math.min(parseFloat(light.width), parseFloat(light.height)) / 2
+        radii.push(parseFloat(light.borderRadius))
+        expect(radii.at(-1)!).toBeLessThanOrEqual(half + 0.001)
+      }
+      // It rounds as it goes rather than all at once.
+      expect(new Set(radii.map(Math.round)).size).toBeGreaterThan(2)
+      square.remove()
+      pill.remove()
+    })
+
+    // A card whose target has yet to appear (the results mounting, a
+    // marker's card opening) keeps the last light and the card where it
+    // stood, so both change once, when the target is there (#800).
+    it('holds the light and the card while the next target has yet to appear', () => {
+      const queue = frames(GLIDE_FRAME_MS)
+      anchor(TOUR_STEPS[RESULTS - 1].anchor, first)
+      const handlers = { onNext: vi.fn(), onPrev: vi.fn(), onEnd: vi.fn(), phone: true }
+      const view = render(<Tour steps={TOUR_STEPS} index={RESULTS - 1} {...handlers} />)
+      queue.drain()
+      const light = (view.container.firstElementChild!.firstElementChild as HTMLElement).style
+      const card = view.container.querySelector('[data-tour-card]') as HTMLElement
+      const before = { top: light.top, width: light.width, card: card.className }
+      view.rerender(<Tour steps={TOUR_STEPS} index={RESULTS} {...handlers} />)
+      queue.drain(3)
+      expect({ top: light.top, width: light.width, card: card.className }).toEqual(before)
+      anchor(TOUR_STEPS[RESULTS].anchor, second, '0px')
+      queue.drain()
+      expect(parseFloat(light.top)).toBe(spotlight(second, spotPad(TOUR_STEPS[RESULTS].spot, 0)).top)
     })
 
     // A phone's tour cuts to the Results card and every card after it (#786,

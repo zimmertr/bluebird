@@ -1,6 +1,7 @@
 import type { TourSpot } from '../utils/tourSteps'
 import { clamp } from '../utils/numbers'
 import { scrollToShow } from '../utils/keepInView'
+import { ROOM_MS } from '../styles'
 
 /**
  * Where the tutorial card stands, as arithmetic over rectangles (#536). Pure,
@@ -241,29 +242,62 @@ export interface Drawn {
 }
 
 /**
- * How long the light and the card take to reach a new step, and the most of
- * it one frame may use, in milliseconds. A frame held up by a long task (the
- * demonstration report mounting under the Results card, 210 ms on a phone)
- * moves the glide on by two frames' worth rather than by its whole length,
- * so the light still travels after it rather than appearing at the end.
+ * How long the light and the card take to reach a new step at a desk, and the
+ * most of it one frame may use, in milliseconds. A frame held up by a long
+ * task (the demonstration report mounting under the Results card, 210 ms on
+ * a phone) moves the glide on by two frames' worth rather than by its whole
+ * length, so the light still travels after it rather than appearing at the
+ * end.
  */
 export const GLIDE_MS = 250
 export const GLIDE_FRAME_MS = 33
 
+/** How a glide runs: its length, and how far along it stands at each share of that length. */
+export interface GlideMotion {
+  ms: number
+  ease: (k: number) => number
+}
+
+/** A desk's glide: a quarter second, leaving at once and settling (#786). */
+export const DESK_GLIDE: GlideMotion = { ms: GLIDE_MS, ease: (k) => 1 - (1 - k) ** 3 }
+
+/**
+ * A phone's glide between its panel cards (#800): the results' own move
+ * between two views of different heights, `MOTION.room`'s 160ms with a soft
+ * start and stop (record 0479). The desk's quarter second eased out spent its
+ * last 70ms on its last few pixels, so on a phone the light kept growing
+ * after the card had changed (the maintainer, 2026-12-25).
+ */
+export const PHONE_GLIDE: GlideMotion = {
+  ms: ROOM_MS,
+  ease: (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2),
+}
+
+/**
+ * The corner a light is drawn with: no rounder than half its shorter side,
+ * which is all the browser draws of a larger one. A pill's corner is
+ * measured as a huge number (`9999px`), and a glide that eased from a square
+ * corner toward that number drew a circle in its first frame (#800).
+ */
+export const drawnRadius = (radius: number, light: Box | null): number =>
+  light === null ? radius : Math.min(radius, light.width / 2, light.height / 2)
+
 /**
  * What to draw `elapsed` ms into the move from what stood on the screen when
- * the step changed (`from`) to what the step measures now (`to`), easing out
- * (#786). `to` is read again every frame, so a target riding a sheet as it
- * slides is followed where it is rather than chased, as a CSS transition
- * handed a new end every frame would chase it, restarting each time and
- * barely moving. A target yet to appear holds the light where it
+ * the step changed (`from`) to what the step measures now (`to`), by the
+ * `motion` given (#786). `to` is read again every frame, so a target riding a
+ * sheet as it slides is followed where it is rather than chased, as a CSS
+ * transition handed a new end every frame would chase it, restarting each
+ * time and barely moving. A target yet to appear holds the light where it
  * stood; a part with nothing to start from (the first step, a card that was
- * a sheet) stands at its end at once.
+ * a sheet) stands at its end at once. The corner eases between the two
+ * corners as drawn, so a square light shrinking onto a pill rounds as it
+ * shrinks.
  */
-export function glide(from: Drawn | null, to: Drawn, elapsed: number): Drawn {
-  if (from === null || elapsed >= GLIDE_MS) return to
+export function glide(from: Drawn | null, to: Drawn, elapsed: number, motion: GlideMotion = DESK_GLIDE): Drawn {
+  if (from === null || elapsed >= motion.ms) return to
   if (to.light === null) return from
-  const k = 1 - (1 - Math.max(0, elapsed) / GLIDE_MS) ** 3
+  const k = motion.ease(Math.max(0, elapsed) / motion.ms)
   const mix = (a: number, b: number) => a + (b - a) * k
   return {
     light:
@@ -275,7 +309,8 @@ export function glide(from: Drawn | null, to: Drawn, elapsed: number): Drawn {
             width: mix(from.light.width, to.light.width),
             height: mix(from.light.height, to.light.height),
           },
-    radius: from.light === null ? to.radius : mix(from.radius, to.radius),
+    radius:
+      from.light === null ? to.radius : mix(drawnRadius(from.radius, from.light), drawnRadius(to.radius, to.light)),
     card:
       from.card === null || to.card === null
         ? to.card
