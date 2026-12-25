@@ -388,9 +388,9 @@ describe('a place with no recorded elevation', () => {
 
   // The Hazards cell carries no mark of its own: a rating's card says when
   // it ends (#1155, record 0499).
-  it('prints no line under the table for an avalanche rating the window outlasts', () => {
+  it('prints no line under the table for an avalanche rating', () => {
     const at = geoKey(ROWS[0].latitude, ROWS[0].longitude)
-    const outlasted = { level: 3, zone: avalancheZone(), outsideWindow: true } as const
+    const outlasted = { level: 3, zone: avalancheZone() } as const
     render(<ResultsTable {...props({ columns: [...COLUMNS, HAZARDS_COL], avalancheRatings: new Map([[at, outlasted]]) })} />)
     expect(document.querySelector('tfoot')).toBeNull()
     expect(document.querySelector('sup')).toBeNull()

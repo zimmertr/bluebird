@@ -1,24 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { type AvalancheProps, askAgainInMs, fetchAvalanche, levelAt, levelForWindow, type DangerLevel, zoneAt } from '../utils/avalanche'
+import { type AvalancheProps, askAgainInMs, fetchAvalanche, levelForWindow, type DangerLevel, zoneAt } from '../utils/avalanche'
 import type { FireProximityStatus } from '../utils/fireProximity'
 import { geoKey } from '../utils/points'
 import { type ProximityLookup, useProximityCheck } from './useProximityCheck'
 
-/** The zone a row stands in and its rating, as the row's cell prints and links them. */
+/** The zone a row stands in and its rating, as the row's label and the CSV read them. */
 export interface AvalancheRating {
   /** Null where the zone has no rating for the window. */
   level: DangerLevel | null
   zone: AvalancheProps
-  /**
-   * Set where the rating in effect leaves some of the window uncovered, or all
-   * of it, which the cell marks. A zone with no rating out is never marked: its
-   * window is not why.
-   */
-  outsideWindow?: true
 }
 
 export interface AvalancheRatings {
-  /** Whether the layer is on, which is what stands the column in the table. */
+  /** Whether the layer is on, which is what lets a rating into the Hazards column. */
   on: boolean
   status: FireProximityStatus
   /** By `geoKey`. A row with no entry stands in no center's zone. */
@@ -47,8 +41,8 @@ const LOOKUP: ProximityLookup<AvalancheProps> = {
 const NO_POINTS: Point[] = []
 
 /**
- * The danger rating of the zone each destination stands in, for the table's
- * Avalanche danger column (#1062).
+ * The danger rating of the zone each destination stands in, for the Hazards
+ * column, the Summary and the CSV (#1062, #1155).
  *
  * The closure check's twin with two differences. It runs only while the layer
  * is on, because no rating reaches the screen before the reader has agreed to
@@ -81,9 +75,7 @@ export function useAvalancheRatings(
     if (on && startMs !== undefined && endMs !== undefined) {
       const now = Date.now()
       for (const [key, zone] of zones) {
-        const level = levelForWindow(zone, { startMs, endMs }, now)
-        const outsideWindow = levelAt(zone, now) !== null && (level === null || endMs > zone.valid_until!)
-        ratings.set(key, { level, zone, ...(outsideWindow && { outsideWindow }) })
+        ratings.set(key, { level: levelForWindow(zone, { startMs, endMs }, now), zone })
       }
     }
     // Off is answered rather than idle: the table's clock ticks for an idle

@@ -38,6 +38,6 @@ The lab on #1155, 2026-12-24, measured a Hazards column holding three labels at 
 
 ## Consequences
 
-- `useAvalancheRatings` still works out each rating's level for the window and whether the window outlasts it. Nothing on screen reads either now.
+- `useAvalancheRatings` no longer works out whether the window outlasts a rating, since no mark reads it. It still works out each rating's level for the window, which the label and the CSV read.
 - The avalanche.org credit line the file carries for its other suppliers is not written for the Avalanche danger column: a new line of copy, which waits for the maintainer.
 - `styles.test.ts` pins the Hazards cell's role, `TABLE.hazards`, and the approved tooltip count in `ResultsTableRow.tsx`, now two.
