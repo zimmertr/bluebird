@@ -11,7 +11,7 @@ import {
 } from '../styles'
 import { prefersReducedMotion } from '../utils/motion'
 import { clamp } from '../utils/numbers'
-import { anchorSelector, type TourStep } from '../utils/tourSteps'
+import { anchorSelector, cutsOnPhone, type TourStep } from '../utils/tourSteps'
 import { scrollParent } from './useTour'
 import {
   type Box,
@@ -46,14 +46,14 @@ interface Props {
   onPrev: () => void
   onEnd: () => void
   /**
-   * Whether a step change cuts rather than moves: the app's phone layout,
-   * where the panel is a sheet over the map and the reader sees one part of
-   * the app at a time, so a scroll or a slide they did not make reads as a
-   * glitch rather than a move (#786). The panel jumps to the step's control,
-   * the light stands on it at once, and every transition in the app stands
-   * down while the tour runs (`data-touring="cut"`, read by `index.css`).
+   * The app's phone layout, which cuts to the steps that show the results
+   * rather than moving to them (`cutsOnPhone`, #800, record 0498). There the
+   * panel jumps to the step's control, the light stands on it at once, and
+   * every transition in the app stands down while that step is open
+   * (`data-touring="cut"`, read by `index.css`). The panel cards before them
+   * glide and slide as at a desk.
    */
-  cut?: boolean
+  phone?: boolean
 }
 
 /** The root's attribute while a tour runs, which hides every scroll shadow (`index.css`). */
@@ -118,8 +118,10 @@ function columnLight(el: HTMLElement): Box {
  * which restarts it, so the light would crawl behind a sliding sheet and
  * then jump the rest of the way. Where the tour cuts there is no glide.
  */
-export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false }: Props) {
+export default function Tour({ steps, index, onNext, onPrev, onEnd, phone = false }: Props) {
   const step = steps[index]
+  // Whether this step arrives by a cut: a phone's steps from Results on (#800).
+  const cut = phone && cutsOnPhone(step)
   const cardRef = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
@@ -288,10 +290,12 @@ export default function Tour({ steps, index, onNext, onPrev, onEnd, cut = false 
   // that says "more above" says nothing a reader being shown one control can
   // use. One attribute on the root, which `index.css` reads, and which also
   // stands every transition down where the tour cuts.
-  useEffect(() => {
+  // Before paint, so a step that cuts has every transition off in the commit
+  // that opens what it shows, and one that moves has them back.
+  useLayoutEffect(() => {
     document.documentElement.setAttribute(TOURING_ATTR, cut ? 'cut' : '')
-    return () => document.documentElement.removeAttribute(TOURING_ATTR)
   }, [cut])
+  useEffect(() => () => document.documentElement.removeAttribute(TOURING_ATTR), [])
 
   const handlers = useRef({ onNext, onPrev, onEnd })
   handlers.current = { onNext, onPrev, onEnd }

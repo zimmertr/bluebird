@@ -923,7 +923,7 @@ export default function App() {
             onNext={tour.next}
             onPrev={tour.prev}
             onEnd={tour.end}
-            cut={!isDesktop}
+            phone={!isDesktop}
           />
         </Suspense>
       )}

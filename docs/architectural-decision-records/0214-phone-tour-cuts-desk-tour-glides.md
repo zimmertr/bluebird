@@ -1,6 +1,6 @@
 # 0214. On a phone the tutorial cuts from card to card; at a desk its light glides
 
-- Status: Accepted. Amends [0066](0066-tutorial-points-and-never-acts.md): steps no longer all "move in about 200 ms".
+- Status: Accepted. Amends [0066](0066-tutorial-points-and-never-acts.md): steps no longer all "move in about 200 ms". Superseded in part by [0498](0498-a-phones-tutorial-glides-through-the-panel-cards.md): a phone's panel cards glide again; it cuts from the Results card on.
 - Date: 2026-10-22
 - Decider: the maintainer (TJ), on the review of PR #789. The report, 2026-10-21: "the tutorial plays really slowly and choppy on mobile. It's not smooth like on desktop." The diagnosis, 2026-10-22: "On desktop you actually see the UI moving around, but on mobile you can't really see the whole UI and the user themself is not actively scrolling. So these animations look like glitches." TJ picked "cut everything" over a fade through the dim, cutting only the scroll, and keeping the motion. The glide, the chunk warm-up and the settled chart module are Claude's, measured below.
 - Issues and PRs: #786, #789, #536, #696

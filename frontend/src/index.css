@@ -561,11 +561,12 @@ body {
 :root[data-touring] .scroll-shadow-head th::after {
   visibility: hidden;
 }
-/* A phone's tutorial cuts from card to card (#786): the panel is a sheet
-   over the map and the reader sees one part of the app at a time, so a
-   slide they did not make reads as a glitch rather than a move. Every
-   transition stands down while it runs; the panel's scroll jumps and the
-   light stands on each control at once (the `cut` prop in tour/Tour.tsx). */
+/* A phone's tutorial cuts to the cards that show the results (#786, #800):
+   they mount the report and what it shows, which settled too slowly to move
+   smoothly on a phone. Every transition stands down while one of them is
+   open; the panel's scroll jumps and the light stands on its control at
+   once (`cutsOnPhone` in utils/tourSteps.ts). The panel cards before them
+   glide and slide as at a desk. Record: 0498 */
 :root[data-touring="cut"] *,
 :root[data-touring="cut"] *::before,
 :root[data-touring="cut"] *::after {

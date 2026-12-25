@@ -229,6 +229,20 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 ]
 
+/**
+ * Whether a phone's tour cuts to this step rather than moving to it (#800,
+ * record 0498): the Results card and every card after it. Those steps mount
+ * the results and what they show, which took 0.75 to 2 s to settle with the
+ * motion on, up to 3.8 s on a slow phone, and the Results card still covered
+ * more than half its path in one frame. The panel cards before it settle
+ * with the motion on as fast as a desk's (record 0214's band), so they glide
+ * and slide on a phone as at a desk. A step this list does not hold moves.
+ */
+export function cutsOnPhone(step: Pick<TourStep, 'anchor'>): boolean {
+  const at = TOUR_STEPS.findIndex((s) => s.anchor === step.anchor)
+  return at !== -1 && at >= TOUR_STEPS.findIndex((s) => s.anchor === 'results')
+}
+
 // What a desk's controls card holds (record 0363): its three sections.
 // Analyze and its count stand on the map (record 0377).
 const DESK_CARD_ANCHORS: ReadonlySet<string> = new Set(PANEL_SECTIONS)

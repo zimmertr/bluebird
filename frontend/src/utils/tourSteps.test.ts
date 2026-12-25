@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorSelector, stepLayout, stepSection, TOUR_ATTR, TOUR_STEPS, TUTORIAL_PATH } from './tourSteps'
+import { anchorSelector, cutsOnPhone, stepLayout, stepSection, TOUR_ATTR, TOUR_STEPS, TUTORIAL_PATH } from './tourSteps'
 // `?raw` reads each component as text, so the suite proves every anchor is a
 // real control without rendering one: the app's own idiom (`styles.test.ts`).
 import appSource from '../App.tsx?raw'
@@ -52,6 +52,22 @@ const occurrences = (anchor: string): string[] =>
   })
 
 describe('the tutorial steps', () => {
+  // #800, record 0498: a phone's tour moves through the panel cards and cuts
+  // to the Results card and every card after it, which mount the report.
+  it('cuts on a phone to the Results card and every card after it, and to nothing before it', () => {
+    expect(TOUR_STEPS.filter(cutsOnPhone).map((s) => s.title)).toEqual([
+      'Results',
+      'Bluebird score',
+      'Summary',
+      'Chart',
+      'Panels',
+      'Panel layout',
+      'Pinned hours',
+      'Markers',
+    ])
+    expect(cutsOnPhone({ anchor: 'no-such-step' })).toBe(false)
+  })
+
   it('has fourteen steps, each with a distinct anchor', () => {
     expect(TOUR_STEPS).toHaveLength(14)
     expect(new Set(TOUR_STEPS.map((s) => s.anchor)).size).toBe(TOUR_STEPS.length)

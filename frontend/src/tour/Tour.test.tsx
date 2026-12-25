@@ -10,6 +10,7 @@ import { anchorSelector, TOUR_ATTR, TOUR_STEPS, type TourStep } from '../utils/t
 // lays out); this file drives the keys, the card and the light.
 
 const ANALYZE = TOUR_STEPS.findIndex((s) => s.anchor === 'analyze-split')
+const RESULTS = TOUR_STEPS.findIndex((s) => s.anchor === 'results')
 
 function tour(index: number) {
   const handlers = { onNext: vi.fn(), onPrev: vi.fn(), onEnd: vi.fn() }
@@ -161,23 +162,24 @@ describe('Tour', () => {
     const first = { left: 10, top: 20, width: 100, height: 40 }
     const second = { left: 10, top: 600, width: 300, height: 60 }
 
-    function walk(cut = false) {
+    // From step `at` to the one after it, at a desk or on a phone.
+    function walk(phone = false, at = ANALYZE) {
       const queue = frames(GLIDE_FRAME_MS)
-      anchor('analyze-split', first)
-      anchor(TOUR_STEPS[NEXT].anchor, second, '0px')
-      const handlers = { onNext: vi.fn(), onPrev: vi.fn(), onEnd: vi.fn(), cut }
-      const view = render(<Tour steps={TOUR_STEPS} index={ANALYZE} {...handlers} />)
+      anchor(TOUR_STEPS[at].anchor, first)
+      anchor(TOUR_STEPS[at + 1].anchor, second, '0px')
+      const handlers = { onNext: vi.fn(), onPrev: vi.fn(), onEnd: vi.fn(), phone }
+      const view = render(<Tour steps={TOUR_STEPS} index={at} {...handlers} />)
       queue.drain()
       const light = (view.container.firstElementChild!.firstElementChild as HTMLElement).style
       const top = () => parseFloat(light.top)
-      view.rerender(<Tour steps={TOUR_STEPS} index={NEXT} {...handlers} />)
+      view.rerender(<Tour steps={TOUR_STEPS} index={at + 1} {...handlers} />)
       return { queue, top }
     }
     const from = spotlight(first, spotPad(TOUR_STEPS[ANALYZE].spot, 16)).top
     const to = spotlight(second, spotPad(TOUR_STEPS[NEXT].spot, 0)).top
 
     afterEach(() => {
-      for (const el of document.querySelectorAll(anchorSelector(TOUR_STEPS[NEXT].anchor))) el.remove()
+      for (const step of TOUR_STEPS) for (const el of document.querySelectorAll(anchorSelector(step.anchor))) el.remove()
     })
 
     it('glides from the last control to the next and stops once it lands', () => {
@@ -204,19 +206,38 @@ describe('Tour', () => {
       expect(top()).toBe(to)
     })
 
-    // A phone's tour cuts (#786): the light stands at the next control in
-    // the commit that shows its card, and the root says so for the
-    // stylesheet, which stands every transition down.
-    it('cuts to the next control where the tour cuts', () => {
-      const { top } = walk(true)
-      expect(top()).toBe(to)
+    // A phone's panel cards move as a desk's do (#800, record 0498): the
+    // light glides, and the root leaves every transition on.
+    it('glides on a phone between two panel cards', () => {
+      const { queue, top } = walk(true)
+      expect(top()).toBe(from)
+      expect(document.documentElement.getAttribute('data-touring')).toBe('')
+      queue.drain(3)
+      expect(top()).toBeGreaterThan(from)
+      expect(top()).toBeLessThan(to)
+    })
+
+    // A phone's tour cuts to the Results card and every card after it (#786,
+    // #800): the light stands at the next control in the commit that shows
+    // its card, and the root says so for the stylesheet, which stands every
+    // transition down.
+    it('cuts on a phone to the Results card', () => {
+      const { top } = walk(true, RESULTS - 1)
+      expect(top()).toBe(spotlight(second, spotPad(TOUR_STEPS[RESULTS].spot, 0)).top)
       expect(document.documentElement.getAttribute('data-touring')).toBe('cut')
+    })
+
+    // At a desk the Results card moves like every other (record 0214).
+    it('glides at a desk to the Results card', () => {
+      const { top } = walk(false, RESULTS - 1)
+      expect(top()).toBe(spotlight(first, spotPad(TOUR_STEPS[RESULTS - 1].spot, 16)).top)
+      expect(document.documentElement.getAttribute('data-touring')).toBe('')
     })
   })
 
-  // The panel moves to a control below its fold smoothly at a desk, where
-  // the reader sees the column move, and jumps there where the tour cuts
-  // (#786).
+  // The panel moves to a control below its fold smoothly at a desk and to a
+  // phone's panel card, where the reader sees the column move, and jumps
+  // there on a phone's steps from Results on (#786, #800).
   it('scrolls the panel smoothly, or jumps it where the tour cuts', () => {
     frames()
     const panel = document.body.appendChild(document.createElement('div'))
@@ -224,18 +245,19 @@ describe('Tour', () => {
     Object.defineProperty(panel, 'scrollHeight', { value: 2000 })
     Object.defineProperty(panel, 'clientHeight', { value: 500 })
     placeAt(panel, { left: 0, top: 0, width: 360, height: 500 })
-    const control = anchor('analyze-split', { left: 10, top: 900, width: 100, height: 40 })
-    panel.appendChild(control)
     const scrollTo = vi.fn()
     panel.scrollTo = scrollTo as typeof panel.scrollTo
-    const behaviors = [false, true].map((cut) => {
+    const behaviors = ([[false, ANALYZE], [true, ANALYZE], [false, RESULTS], [true, RESULTS]] as const).map(([phone, at]) => {
+      const control = anchor(TOUR_STEPS[at].anchor, { left: 10, top: 900, width: 100, height: 40 })
+      panel.appendChild(control)
       scrollTo.mockClear()
-      const { unmount } = render(<Tour steps={TOUR_STEPS} index={ANALYZE} onNext={vi.fn()} onPrev={vi.fn()} onEnd={vi.fn()} cut={cut} />)
+      const { unmount } = render(<Tour steps={TOUR_STEPS} index={at} onNext={vi.fn()} onPrev={vi.fn()} onEnd={vi.fn()} phone={phone} />)
       unmount()
+      control.remove()
       return scrollTo.mock.calls[0]?.[0]?.behavior
     })
     panel.remove()
-    expect(behaviors).toEqual(['smooth', 'instant'])
+    expect(behaviors).toEqual(['smooth', 'smooth', 'smooth', 'instant'])
   })
 
   // The Panels card lights the chart's picker row and stands clear of the

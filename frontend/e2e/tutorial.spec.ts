@@ -483,16 +483,23 @@ test('a link to /tutorial opens the tour on a phone, and the keys walk it', asyn
   await expect(heading(page)).toHaveText('Destinations')
   // The card is the drawer's, so the panel step opened the drawer.
   await expectSpotlightOn(page, 'destinations')
-  // A phone's tour cuts from card to card (#786): the drawer's slide stands
-  // down while it runs, and comes back when it ends.
+  // A phone's tour moves through the panel cards as a desk's does, and cuts
+  // to the Results card and every card after it (#786, #800, record 0498):
+  // the drawer keeps its slide on Destinations, and every transition stands
+  // down from Results on.
   const drawer = page.locator('[role="dialog"]').filter({ has: page.locator('[data-tour="destinations"]') })
   const slide = () => drawer.evaluate((el) => getComputedStyle(el).transitionProperty)
-  expect(await slide()).toBe('none')
+  const touring = () => page.evaluate(() => document.documentElement.getAttribute('data-touring'))
+  expect(await slide()).toContain('transform')
+  expect(await touring()).toBe('')
 
   await expectCardFits(page)
+  let cutting = false
   for (const step of PHONE_STEPS.slice(1)) {
     await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(step.title)
+    cutting ||= step.title === 'Results'
+    expect(await touring()).toBe(cutting ? 'cut' : '')
     await expectCardFits(page)
   }
   await expect(heading(page)).toHaveText('Markers')
