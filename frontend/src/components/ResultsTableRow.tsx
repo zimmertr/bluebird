@@ -49,6 +49,12 @@ import {
 } from '../utils/results/resultsCells'
 import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, SWATCH_EDGE, SWATCH_LEVELS, TABLE, TEXT } from '../styles'
 import { IconClose, IconDangerLevel, IconExternalLink, IconWarning } from './icons'
+import PickWarning from './PickWarning'
+import { SectionMark } from './MapCard'
+import { HAZARDS_KEY, rowHazards } from '../lab/hazards'
+import { useLab } from '../lab/state'
+import { useIsDesktop } from '../hooks/useIsDesktop'
+import { type PickSection, warningWords } from '../utils/results/pickDangers'
 import { sized } from './sizedCell'
 import { rowTapOpens } from '../utils/rowTap'
 import { NO_VALUE_MARK } from '../utils/unavailableCell'
@@ -297,6 +303,48 @@ function FlagText({ warned, text }: { warned: boolean; text: string }) {
   )
 }
 
+// Lab (#1155): every hazard a row has, in the Summary card's words and order:
+// its pressable labels, or the words behind their marks as the flag columns
+// draw them. A fire's label says how far it is when the lab's knob asks.
+function labWords(s: PickSection, miles: boolean): ReturnType<typeof warningWords> {
+  // The fire's distance is its section's own title, `9.9 mi E`, which a
+  // Summary card shows where the fire is its only warning.
+  return warningWords(s, s.kind === 'fire' && miles)
+}
+
+function HazardsTd({ colKey, ctx, row }: { colKey: string; ctx: CellContext; row: DestinationResult }) {
+  const lab = useLab()
+  const isDesktop = useIsDesktop()
+  const sections = rowHazards(row, ctx.fireWarning, ctx.closureWarning, ctx.avalancheRating, lab.air, Date.now())
+  const miles = lab.fire === 'miles'
+  let body: ReactNode = NO_VALUE_MARK
+  if (sections.length > 0) {
+    body =
+      lab.layout === 'labels' ? (
+        <span className="inline-flex items-center gap-1">
+          {sections.map((s) => (
+            <PickWarning key={s.kind} name={row.name} warning={s} alone={false} sheet={!isDesktop} words={labWords(s, miles)} />
+          ))}
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-3">
+          {sections.map((s) => {
+            const { word, detail, unseen } = labWords(s, miles)
+            return (
+              <span key={s.kind} className="inline-flex items-center gap-1">
+                <SectionMark section={s} />
+                <span>{word}</span>
+                {detail !== null && <span>{detail}</span>}
+                {unseen !== null && <span className={SR_ONLY}>{unseen}</span>}
+              </span>
+            )
+          })}
+        </span>
+      )
+  }
+  return <td className={`${TABLE.cell} whitespace-nowrap ${FIGURES}`}>{sized(ctx.widths, colKey, body)}</td>
+}
+
 // The wildfire column's key is virtual, its value living in the fire lookup
 // rather than on the row. While the check is in flight every cell ticks the
 // shared dots, muted to caption type so a whole column of them reads as
@@ -508,6 +556,7 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
   if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
   if (col.key === AVALANCHE_KEY) return <AvalancheTd colKey={key} ctx={ctx} />
+  if (key === HAZARDS_KEY) return <HazardsTd colKey={key} ctx={ctx} row={row} />
   if (col.key === SOURCE_KEY) return <SourceCell widths={ctx.widths} colKey={key} lead={ctx.sourceLead} more={ctx.sourceMore} />
   // A row whose elevation is still being looked up has a forecast, but its
   // elevation and the numbers read at that elevation are not yet what the

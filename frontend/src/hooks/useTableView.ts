@@ -24,6 +24,8 @@ import { sourceText } from '../utils/results/rowSources'
 import { compareValues, isRankingOrder } from '../utils/sortResults'
 import {
   AVALANCHE_KEY,
+  BEST_WINDOW_KEY,
+  type ColDef,
   CLOSURE_KEY,
   FLAG_COLS,
   MODEL_KEY,
@@ -48,6 +50,8 @@ import {
   shownKeys,
 } from '../utils/tableColumns'
 import { type ViewPrefs, writeViewPrefs } from '../utils/viewPrefs'
+import { HAZARDS_KEY, hazardRank, rowHazards } from '../lab/hazards'
+import { useLab } from '../lab/state'
 
 // No compared model ends early: one identity, so the memo below hands the same
 // empty list on every render where nothing is short.
@@ -367,9 +371,15 @@ export function useTableView({
   // still holds, or every scored report was re-sorted and a comparison's
   // models pulled apart (TJ, 2026-12-11).
   const rankingOrder = isRankingOrder(detailSort, byScore ? SCORE_KEY : sortBy, sortDesc)
+  const lab = useLab()
   const tableRows = useMemo(() => {
-    const value = (r: DestinationResult) =>
-      detailSort.key === RANK_KEY
+    const now = Date.now()
+    const value = (r: DestinationResult) => {
+      if (detailSort.key === (HAZARDS_KEY as string)) {
+        const at = geoKey(r.latitude, r.longitude)
+        return hazardRank(rowHazards(r, fireWarnings.get(at), closureWarnings.get(at), avalancheRatings.get(at), lab.air, now))
+      }
+      return detailSort.key === RANK_KEY
         ? ((r as ModelRow).rank ?? null)
         : detailSort.key === WILDFIRE_KEY
           ? (fireWarnings.get(geoKey(r.latitude, r.longitude))?.miles ?? null)
@@ -386,10 +396,11 @@ export function useTableView({
                   // stands in for a place with none recorded (decision 0116).
                   ? shownElevationFt(r)
                   : r[detailSort.key]
+    }
     const base: DestinationResult[] = comparedTableRows ?? rankedRows
     if (rankingOrder) return base
     return [...base].sort((a, b) => compareValues(value(a), value(b), detailSort.dir))
-  }, [rankedRows, comparedTableRows, detailSort, rankingOrder, fireWarnings, closureWarnings, avalancheRatings, sources])
+  }, [rankedRows, comparedTableRows, detailSort, rankingOrder, fireWarnings, closureWarnings, avalancheRatings, sources, lab.air])
 
   // Columns displayed in the table (filtered by visibility). The wildfire
   // column and then the Closure column come last, each shown by default and
@@ -415,13 +426,21 @@ export function useTableView({
       visibleColumns(pointSample, rankedBy, effectiveVisibleKeys, rankedFirst),
       effectiveVisibleKeys.has(SOURCE_KEY),
     )
-    const flags = FLAG_COLS.filter((c) => effectiveVisibleKeys.has(c.key as string))
+    const one = lab.layout !== 'columns'
+    const flags = one ? [] : FLAG_COLS.filter((c) => effectiveVisibleKeys.has(c.key as string))
     const ordered = applyColumnOrder(
       withModelColumn([...cols, ...flags], modelColumnOn, rankedFirst ? rankedBy : null),
       columnOrder,
     )
-    return withAvalancheColumn(withScoreColumn(ordered, scored), avalancheOn)
-  }, [pointSample, rankedBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst, scored, avalancheOn])
+    const scoredCols = withScoreColumn(ordered, scored)
+    if (!one) return withAvalancheColumn(scoredCols, avalancheOn)
+    // Lab (#1155): one column for every hazard, where Wildfire stood or after Best window.
+    const hazards = { key: HAZARDS_KEY, label: lab.heading } as unknown as ColDef
+    if (lab.place === 'end') return [...scoredCols, hazards]
+    const after = scoredCols.findIndex((c) => c.key === BEST_WINDOW_KEY)
+    const at = after === -1 ? scoredCols.findIndex((c) => c.key === 'name') + 1 : after + 1
+    return [...scoredCols.slice(0, at), hazards, ...scoredCols.slice(at)]
+  }, [pointSample, rankedBy, effectiveVisibleKeys, modelColumnOn, columnOrder, rankedFirst, scored, avalancheOn, lab.layout, lab.heading, lab.place])
 
   // Every column there is, in the reader's order: what the Columns picker
   // lists, and the list a move is made within.

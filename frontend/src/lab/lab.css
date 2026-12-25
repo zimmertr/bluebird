@@ -1,0 +1,10 @@
+/* Lab only (#1155). */
+#lab-root { position: fixed; right: 12px; bottom: 12px; z-index: 2147483000; max-width: min(560px, calc(100vw - 24px)); }
+#lab-root .lab-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+#lab-root .lab-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#lab-root .lab-label { flex-basis: 100%; }
+#lab-root .lab-opt { padding: 4px 10px; font-size: 12px; }
+#lab-root .lab-opt:disabled { opacity: 0.45; }
+#lab-root textarea { font: 11px ui-monospace, monospace; height: 3.2em; resize: none; background: transparent; color: inherit; border: 1px solid currentColor; opacity: 0.7; border-radius: 6px; padding: 4px; }
+.lab-stage { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2147482999; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.55); border-radius: 18px; overflow: hidden; }
+.lab-stage iframe { display: block; border: 0; }

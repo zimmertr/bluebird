@@ -15,6 +15,8 @@ interface Props {
   alone: boolean
   /** A phone, whose menus are sheets (record 0136). */
   sheet: boolean
+  /** Lab (#1155): the label's words, where the table says them its own way. */
+  words?: ReturnType<typeof warningWords>
 }
 
 /** It stands open and cannot fold. */
@@ -29,12 +31,12 @@ const OPEN = { open: true, frame: {} } as const
  * left to a count (the maintainer, 2026-12-18: "display everything at once
  * and not have the information be lossy").
  */
-export default function PickWarning({ name, warning, alone, sheet }: Props) {
+export default function PickWarning({ name, warning, alone, sheet, words }: Props) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   // Closed to the hook on a phone, whose sheet places and dismisses itself.
   const { popoverRef, box, closing } = usePopover({ open: open && !sheet, onOpenChange: setOpen, triggerRef })
-  const { word, detail, unseen } = warningWords(warning, alone)
+  const { word, detail, unseen } = words ?? warningWords(warning, alone)
   return (
     <>
       <MenuButton

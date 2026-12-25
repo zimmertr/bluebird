@@ -9,6 +9,7 @@ import { applyServiceWorkerSwitch } from './utils/serviceWorker'
 // Tailwind inlines without rebasing the font files' paths.
 import '@fontsource-variable/inter'
 import './index.css'
+import { LAB_ON } from './lab/state'
 
 reloadOnStaleChunk({
   target: window,
@@ -25,6 +26,9 @@ keepForecastsAcrossReload(import.meta.url)
 if (import.meta.env.PROD) {
   window.addEventListener('load', () => void applyServiceWorkerSwitch(), { once: true })
 }
+
+// Lab (#1155): the switcher, in a root of its own.
+if (LAB_ON) void import('./lab/LabPanel').then((m) => m.mountLab())
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
