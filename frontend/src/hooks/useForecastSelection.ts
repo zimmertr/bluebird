@@ -3,7 +3,7 @@ import { type Capabilities, modelForecastHours, publishesModels } from './useCap
 import { DEFAULT_SELECTION, type ForecastSelection, clampSelection, selectionLocalWindow } from '../utils/calendar/calendar'
 import { isPointSample } from '../utils/forecastWindow'
 import { panelWindowMs as toWindowMs, planModelChange, windowWarningFor } from '../utils/forecastSelection'
-import type { ShareableState } from '../utils/urlState'
+import type { ShareableState } from '../utils/url/urlState'
 
 /**
  * The panel's When and Model choices: the forecast window, the model that

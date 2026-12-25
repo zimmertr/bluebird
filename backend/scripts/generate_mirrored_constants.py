@@ -46,6 +46,7 @@ from app.services.aggregation import (
 )
 from app.services.nifc import COARSE_OFFSET_DEG
 from app.services.openmeteo_fetch import BATCH_SIZE, MAX_CONCURRENT_BATCHES
+from app.services.osm.rules import MERGE_RADIUS_M
 from app.services.snodas import SNOW_DEPTH_CEILING_IN
 from app.services.weather import (
     N_CLOUD_VARIABLES,
@@ -103,6 +104,10 @@ def render() -> str:
             # rather than an object, because JSON would turn the levels into
             # strings and an object's order is not a promise.
             "ISA_HEIGHT_M": [[level, height] for level, height in ISA_HEIGHT_M.items()],
+            # How far apart two rows of one kind and name are still one place.
+            # The browser applies it between a reader's own row and a found
+            # one, which only it can do: a custom row carries no kind (#1129).
+            "MERGE_RADIUS_M": MERGE_RADIUS_M,
         },
         "strings": {"model_coverage_message": _coverage_template()},
     }

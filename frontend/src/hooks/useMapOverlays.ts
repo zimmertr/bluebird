@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { OPACITY_LAYERS, type OpacityLayer, DEFAULT_LAYER_OPACITY, clampOpacity } from '../utils/layerOpacity'
-import type { ShareableState } from '../utils/urlState'
+import type { ShareableState } from '../utils/url/urlState'
 import {
   type ViewPrefs,
   avalancheAgreementHolds,

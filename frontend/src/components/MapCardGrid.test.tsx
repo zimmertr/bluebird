@@ -148,4 +148,17 @@ describe('MapCardGrid', () => {
     pointer(one(`th[${GRID_AGG_ATTR}="Total"] [${GRID_EDGE_ATTR}]`), 'pointerdown')
     expect(handlers.onEdgeDown).toHaveBeenCalledExactlyOnceWith('Total', expect.anything())
   })
+  // Unhealthy air is flagged on a Summary card's label alone (record 0489):
+  // the grid colours its numbers and draws no mark beside one.
+  it('draws no mark beside an unhealthy AQI', () => {
+    const grid: PopupGrid = {
+      columns: [AGGREGATE.minimum, AGGREGATE.maximum],
+      rows: [{ kind: 'aggregates', label: 'AQI', cells: [cell('120'), cell('162')] }],
+    }
+    const { all } = draw(grid)
+    const [min, max] = all(numbers)
+    expect(min.querySelector('svg')).toBeNull()
+    expect(max.querySelector('svg')).toBeNull()
+    expect(max.textContent).toBe('162')
+  })
 })

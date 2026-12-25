@@ -635,8 +635,10 @@ export const APP = [
     // app-docked-panels: the state, the floors and the default heights live
     // in the hook, and the markup that reads them stays in App.tsx. The hook
     // runs three effects that App.tsx used to (the viewport, the Split widening
-    // and the sheet observer), and one layout effect with no list, which is
-    // what catches every render's change of the sheet's height.
+    // and the sheet observer) and a fourth of its own, the timer that lets go
+    // of a first report's chart opening inside the results when its end never
+    // comes (record 0491), and one layout effect with no list, which is what
+    // catches every render's change of the sheet's height.
     name: 'results-layout-hook',
     files: ['src/hooks/useResultsLayout.ts'],
     require: [
@@ -697,7 +699,7 @@ export const APP = [
           '[arguments.1.object.object.name="dragFrom"][arguments.1.property.name="table"][arguments.2.name="up"]',
         message: 'Split the chart and table from where the drag began with splitChartTable.',
       },
-      { selector: EFFECT, count: 3, message: 'useResultsLayout.ts runs its three effects through useEffect.' },
+      { selector: EFFECT, count: 4, message: 'useResultsLayout.ts runs its four effects through useEffect.' },
       {
         selector: 'CallExpression[callee.name="useLayoutEffect"][arguments.length=1]',
         count: 1,

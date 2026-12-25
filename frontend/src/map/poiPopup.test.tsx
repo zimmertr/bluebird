@@ -108,7 +108,7 @@ describe('mountPoiPopups', () => {
 
     vi.runAllTimers()
     popups[0].action.click()
-    expect(inputs.onAddPoi).toHaveBeenCalledWith(poiToPlace(PEAK))
+    expect(inputs.onAddPoi).toHaveBeenCalledWith({ ...poiToPlace(PEAK), origin: 'map' })
     expect(popups[0].html).toBe(poiCard(PEAK, true))
 
     vi.runAllTimers()

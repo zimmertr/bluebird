@@ -106,6 +106,10 @@ export const answerCloudyWeather = (r: Route) => {
   return r.fulfill(json(hourlyBodies(url, { ...WEATHER_INPUTS, ...Object.fromEntries(humidity) }, asksWeather(r) ? WEATHER_UNITS : {})))
 }
 export const answerAirQuality = (r: Route) => r.fulfill(json(hourlyBodies(new URL(r.request().url()), AQI_INPUTS, {})))
+// Every hour at one AQI, for a spec about air that is unhealthy (#1134): the
+// fixture's own hours stay under 150.
+export const answerAirAt = (aqi: number) => (r: Route) =>
+  r.fulfill(json(hourlyBodies(new URL(r.request().url()), { ...AQI_INPUTS, us_aqi: [aqi] }, {})))
 
 // The instant every page's clock starts at. `page.clock.install` starts the
 // page's Date here and lets it run on in real time, with timers, intervals,

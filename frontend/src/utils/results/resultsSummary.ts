@@ -12,6 +12,7 @@ import { solarDay } from '../score/daylight'
 import { FACTORS, type Factor, LOSS_CURVES, ramp, visibilityLoss } from '../score/factors'
 import { COLUMNS } from '../tableColumns'
 import { cellText } from './resultsCells'
+import { AQI_WARN_ABOVE } from '../airQuality'
 
 /**
  * The report in plain words (#956, record 0474): a paragraph saying how the
@@ -120,7 +121,7 @@ const SNOW_PER_WATER = 7
 const fellAsSnow = (r: Reading) =>
   r.snowfall === null ? r.temp !== null && r.temp <= 32 : r.snowfall * 2 >= (r.precip ?? 0) * SNOW_PER_WATER
 // The EPA's bands: moderate to 100, then unhealthy for some and for everyone.
-const airWord = (aqi: number) => AIR[aqi <= 100 ? 0 : aqi <= 150 ? 1 : 2]
+const airWord = (aqi: number) => AIR[aqi <= 100 ? 0 : aqi <= AQI_WARN_ABOVE ? 1 : 2]
 
 /**
  * The verbs of hours ahead, of the hour it is, and of hours already over.

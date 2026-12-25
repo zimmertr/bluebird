@@ -244,7 +244,7 @@ The per-file checks, by module:
 | `checks/app.js` | `app-map-stage`, `map-stage`, `map-stage-memo-props`, `analysis-overlay-clock`, `map-stage-anchors`, `chrome-bottom-offsets`, `map-legend-anchors`, `layers-popover-dismiss`, `app-transport-anchor`, `app-docked-panels` | App renders the map column once through `MapStage` and builds nothing for it; `MapStage` runs no effect, renders the rows once, and hands `MapView` only members of its inputs; the loading card runs its own clock; no bottom offset or bottom-anchored legend spelled in a component; the Layers popover closes on a click away and on Escape; the docked panel defaults and floors |
 | `checks/app.js` | `grid-layer-hook`, `app-grid-gate`, `app-grid-asked-once`, `app-grid-pixels`, `app-paced-fetch`, `app-grid-pace`, `app-compare-pace`, `app-compare-pace-bar` | One flag gates the forecast grid; the grid gets decoded pixels; every paced fetch hands over `onPace` and clears its wait |
 | `checks/app.js` | `app-url-writes`, `app-no-storage`, `app-pair-color`, `app-pair-color-index`, `app-pair-color-rows` | `useUrlSync.ts` writes history in one place, and `App.tsx` and its hooks name no storage; one allocator gives every comparison colour |
-| `checks/data.js` | `one-api-door`, `schema-types-only`, `entries-inside-boundary`, `chart-lazy`, `chart-never-static`, `logo-hashed` | One module calls `fetch`; the generated schema is imported for types; every entry renders inside the boundary; the chart loads lazily; the logo is the hashed asset |
+| `checks/data.js` | `one-api-door`, `schema-types-only`, `entries-inside-boundary`, `chart-lazy`, `chart-never-static`, `results-lazy`, `results-never-static`, `logo-hashed` | One module calls `fetch`; the generated schema is imported for types; every entry renders inside the boundary; the chart and the results load lazily; the logo is the hashed asset |
 | `checks/data.js` | `area-cap-published`, `archive-reach-published`, `aqi-horizon-published`, `panel-limit-props`, `messages-limit-state`, `calendar-limit-args`, `aqi-fetch-horizon-arg` | A published limit is read from `/api/capabilities` and reaches a surface as a prop or an argument, never as a number |
 | `checks/data.js` | `open-meteo-throw-tail`, `open-meteo-copy`, `comparison-blocker-copy`, `snow-mark-shared` | Error copy ends on the standing tail and avoids the retired phrases; the approved blocker lines; the snow mark comes from one module |
 | `checks/data.js` | `column-drag-shared`, `column-drag-header`, `column-drag-picker`, `drag-ghost-inert`, `column-drag-draw`, `column-gesture-document`, `column-resize-handle` | Both surfaces that reorder columns use the shared gesture module and draw a drag the same way; both header gestures track the document, and the resize handle's press reaches neither the reorder nor the sort |
@@ -294,13 +294,21 @@ whenever a change could touch what the first screen loads, and put both numbers
 on the PR.
 
 The first screen fetches one chunk, `shared`, for the code it has in common
-with the lazy chunks (the chart, the Summary, the tutorial, the CSV export).
+with the lazy chunks (the results, the chart, the Summary, the tutorial, the CSV export).
 `frontend/vite.config.ts` names that group, because Rolldown would otherwise cut
 a chunk for every set of lazy chunks that shares some of that code, and each
 file costs about 1,400 B of response headers on top of its bytes. So a new lazy
 chunk adds no file to the first load. The privacy, terms, scoring and 404 pages
 keep Rolldown's own chunks and load none of the app's code. Record:
 [0486](architectural-decision-records/0486-the-first-screens-shared-code-is-one-chunk.md)
+
+The results view (the bar, the table, its menus and panes) is a lazy chunk too,
+fetched when a run starts or a destination is listed. Reach it through
+`frontend/src/components/resultsSheetChunk.ts`: a static import of one of its
+modules from the first screen's code puts about 12 KB back into the first
+download, and the linter's `results-never-static` fails the ones it can see.
+Record:
+[0487](architectural-decision-records/0487-the-results-load-when-there-is-something-to-list.md)
 
 ### The browser suite
 

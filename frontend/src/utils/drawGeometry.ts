@@ -62,7 +62,7 @@ export function bboxAreaKm2(pts: [number, number][]): number | null {
 
 /**
  * The most characters an area's name holds (TJ, 2026-12-11; record 0384):
- * about what a chip shows whole beside its size in the panel's 392px card.
+ * about what a chip shows whole beside its size in the panel's card.
  */
 export const AREA_NAME_MAX = 30
 

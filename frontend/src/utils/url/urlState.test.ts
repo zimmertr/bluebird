@@ -18,16 +18,16 @@ import {
   ForecastSelection,
   bandEnd,
   classifyWindow,
-} from './calendar/calendar'
-import { GeoPolygon } from '../types'
-import { DEFAULT_FAMILY_KEY, RANKED_FAMILIES, RANKING_KEYS } from '../metrics'
-import { MAX_ANALYZE_DESTINATIONS, NO_CONSTRAINTS } from './analysis/clientAnalyze'
+} from '../calendar/calendar'
+import { GeoPolygon } from '../../types'
+import { DEFAULT_FAMILY_KEY, RANKED_FAMILIES, RANKING_KEYS } from '../../metrics'
+import { MAX_ANALYZE_DESTINATIONS, NO_CONSTRAINTS } from '../analysis/clientAnalyze'
 import { urlNeedsSync } from './urlSync'
 import { MAX_CUSTOMZ_CHARS, URL_PARAMS, escapeQueryText, unescapeQueryText } from './urlParams'
 import { compressToEncodedURIComponent } from 'lz-string'
-import { place } from '../testSupport/fixtures'
-import { DEFAULT_CHART } from './chart/chartData'
-import { MAX_POLYGON_POINTS } from './drawGeometry'
+import { place } from '../../testSupport/fixtures'
+import { DEFAULT_CHART } from '../chart/chartData'
+import { MAX_POLYGON_POINTS } from '../drawGeometry'
 
 // The candidate cap as the app hands it over at mount, which is the hook's
 // fallback until /api/capabilities answers. Tests that are about the cap pass

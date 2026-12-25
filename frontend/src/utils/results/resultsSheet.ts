@@ -450,18 +450,18 @@ export function legendBottomPx(liftPx: number, timelineShown: boolean): number {
 
 /**
  * How far a desk's open controls card reaches in from the map's left edge
- * (record 0363): the inset it stands at and its 392px (`DESK_CARD.card`;
+ * (record 0363): the inset it stands at and its 414px (`DESK_CARD.card`;
  * `styles.test.ts` holds the two to one number). What a framing move leaves
  * clear on that edge while the card is open (`framePadding`).
  */
-export const DESK_CARD_W_PX = 392
+export const DESK_CARD_W_PX = 414
 export const DESK_CARD_REACH_PX = MAP_EDGE_INSET_PX + DESK_CARD_W_PX
 
 /**
  * A desk's legend card's width (`CHIP_CARD_W.key`): the chip row's, the
- * controls button's 208px less 2.5px (`--map-row` in `MAP_ROWS.stack`).
+ * controls button's 230px less 2.5px (`--map-row` in `MAP_ROWS.stack`).
  */
-export const LEGEND_CARD_W_PX = 205.5
+export const LEGEND_CARD_W_PX = 227.5
 
 /**
  * The player's width on any map wide enough to matter here: the 30rem of
@@ -475,7 +475,7 @@ export const TRANSPORT_W_PX = 480
  * legend card, so the card need not stop above it. The bar's left edge is
  * half the map less half the bar; the card's right edge is the inset plus its
  * width, and the two keep one more inset between them so they never stand
- * closer than either stands to the map's edge. 939px.
+ * closer than either stands to the map's edge. 983px.
  */
 export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CARD_W_PX) + TRANSPORT_W_PX
 
@@ -483,7 +483,7 @@ export const LEGEND_BESIDE_TRANSPORT_PX = 2 * (2 * MAP_EDGE_INSET_PX + LEGEND_CA
  * The same line while the chip row stands beside a desk's open controls card
  * (record 0363): the map's one gap past the card's right edge, so the legend
  * card's right edge is the controls card's width and that gap further in, and
- * the line is twice that wider. 1735px at the card's 392px.
+ * the line is twice that wider. 1823px at the card's 414px.
  */
 export const LEGEND_BESIDE_CARD_TRANSPORT_PX =
   LEGEND_BESIDE_TRANSPORT_PX + 2 * (DESK_CARD_W_PX + CHIP_MENU_GAP_PX)

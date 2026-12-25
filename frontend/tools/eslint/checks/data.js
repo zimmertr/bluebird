@@ -303,7 +303,7 @@ export const DATA = [
     // recharts is about 105 KB gzip, and a reader who never opens the chart
     // must not pay for it.
     name: 'chart-lazy',
-    files: ['src/components/ResultsPanels.tsx'],
+    files: ['src/components/timeSeriesChartChunk.ts'],
     ban: [
       {
         selector: 'ImportDeclaration[source.value="./TimeSeriesChart"]',
@@ -327,7 +327,42 @@ export const DATA = [
     ban: [
       {
         selector: 'ImportDeclaration[importKind="value"][source.value=/TimeSeriesChart$/]',
-        message: 'Import TimeSeriesChart only through the lazy() in ResultsPanels.',
+        message: 'Import TimeSeriesChart only through the lazy() in timeSeriesChartChunk.',
+      },
+    ],
+  },
+  {
+    // The results (the bar, the table, its menus and panes) are about 13 KB
+    // gzip that the first screen never draws (#1117, record 0487).
+    name: 'results-lazy',
+    files: ['src/components/resultsSheetChunk.ts'],
+    ban: [
+      {
+        selector: 'ImportDeclaration[source.value="./ResultsSheet"]',
+        message: 'Import ResultsSheet lazily, never statically.',
+      },
+    ],
+    require: [
+      {
+        selector: 'CallExpression[callee.name="lazy"] ImportExpression[source.value="./ResultsSheet"]',
+        message: 'Load ResultsSheet through lazy().',
+      },
+    ],
+  },
+  {
+    // The lazy import keeps the results out of the first download only while
+    // nothing the first screen runs imports one of their modules by value: the
+    // tutorial's import of the chart's loader from ResultsPanels carried all
+    // of them back in. A type import costs nothing and passes.
+    name: 'results-never-static',
+    files: ['src/App.tsx', 'src/tour/*.{ts,tsx}', 'src/hooks/*.{ts,tsx}'],
+    ignores: ['src/tour/*.test.{ts,tsx}', 'src/hooks/*.test.{ts,tsx}'],
+    probe: 'src/App.tsx',
+    ban: [
+      {
+        selector:
+          'ImportDeclaration[importKind="value"][source.value=/\\/(ResultsSheet|ResultsPanels|ResultsBar|ResultsTable)$/]',
+        message: 'Reach the results only through resultsSheetChunk, which loads them when there is something to list.',
       },
     ],
   },
@@ -541,7 +576,7 @@ export const DATA = [
     name: 'round-one-home',
     files: APP_CODE,
     ignores: [...TESTS, 'src/utils/numbers.ts'],
-    probe: 'src/utils/urlParams.ts',
+    probe: 'src/utils/url/urlParams.ts',
     ban: [
       {
         selector: `BinaryExpression[operator="/"] > ${mathCall('"round"')}.left`,

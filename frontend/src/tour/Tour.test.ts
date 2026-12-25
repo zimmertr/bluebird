@@ -21,12 +21,13 @@ describe('Tour', () => {
     for (const call of focusCalls) expect(call).toBe('.focus({ preventScroll: true })')
   })
 
-  // The Results and Chart cards wait on two chunks the cold load leaves out,
-  // so starting the tour fetches both while the reader reads the first card
-  // (#786), the chart's through the loader its lazy pane reads.
+  // The Results and Chart cards wait on three chunks the cold load leaves out,
+  // so starting the tour fetches them while the reader reads the first card
+  // (#786, #1117), the chart's through the loader its lazy pane reads.
   it('warms the chunks its later cards wait on when it starts', () => {
     const start = useTourSource.slice(useTourSource.indexOf('const start = useCallback'), useTourSource.indexOf('const end = useCallback'))
     expect(start).toContain("import('./demoReport')")
+    expect(start).toContain('loadResultsSheet()')
     expect(start).toContain('loadTimeSeriesChart()')
   })
 

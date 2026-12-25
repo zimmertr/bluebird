@@ -2501,6 +2501,27 @@ describe('the refreshed look', () => {
     expect(STYLES.TABLE.groupEdge.end.split(' ')).toEqual(expect.arrayContaining(['relative', 'after:right-0', 'after:w-px', 'after:bg-edge']))
   })
 
+  // The sort's arrow has a slot of its own in every sortable header (record
+  // 0488): in the flow beside the label, so the arrow stands inside its own
+  // cell and never over the next column or the rule down a metric's edge, and
+  // hidden without giving up its room, so a header is one width whether the
+  // sort is on it or not and no column moves with the sort.
+  it("keeps the sort arrow's slot in the flow, beside the label, on every header", () => {
+    const { sortLabel, sortSlot } = STYLES.TABLE
+    expect(sortLabel.text.split(' ')).toEqual(['inline-flex'])
+    // A number column's arrow stands before its label on screen (record 0222).
+    expect(sortLabel.number.split(' ')).toEqual(['inline-flex', 'flex-row-reverse'])
+    // 4px off the label, on the label's side in either order.
+    expect(sortSlot.before).toBe('mr-1')
+    expect(sortSlot.after).toBe('ml-1')
+    // Out of sight, with its room kept: never `hidden`, which gives it up.
+    expect(sortSlot.hidden).toBe('invisible')
+    // In the flow: nothing lifts the slot out of it or lets it overlap.
+    for (const role of [sortLabel.text, sortLabel.number, ...Object.values(sortSlot)]) {
+      for (const word of role.split(' ')) expect(word).not.toMatch(/^(absolute|fixed|relative|-m[lrx]-|hidden$)/)
+    }
+  })
+
   // One line at both widths, and the link out a desk's alone (record 0443).
   it('keeps a name to one line, and its link out to a desk', () => {
     const name = STYLES.TABLE.nameText.split(' ')
@@ -2655,6 +2676,18 @@ describe('the results table cell mark', () => {
     expect(parts).toContain('truncate')
     expect(parts).toContain('inline-block')
     expect(stepPx(STYLES.TABLE.clip, 'max-w')).toBe(256)
+  })
+
+  // The Source cell's cut (#1129): 240px, the maintainer's on 2026-12-22. The
+  // cap has to sit on a box auto table layout reads, the name alone gives
+  // way to it, and the count beside it never shrinks.
+  it('cuts a long source at 240px and keeps its count whole', () => {
+    const { cell, lead, more } = STYLES.TABLE.source
+    expect(stepPx(cell, 'max-w')).toBe(240)
+    expect(cell.split(' ')).toContain('inline-flex')
+    expect(lead.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'truncate']))
+    expect(more.split(' ')).toContain('shrink-0')
+    expect(more.split(' ')).not.toContain('truncate')
   })
 })
 
@@ -5031,7 +5064,29 @@ describe('the one menu', () => {
     const beside = (room: number) => 1 + 8 + 16 + 8 + room + 15
     const lead = Number(MAP_ROWS.stack.match(/\[--map-lead:(\d+)px\]/)![1])
     expect(lead).toBe(DESK_CARD_W_PX - beside(34 * 4))
-    const phone = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(100cqw_-_(\d+)px\)\)\]/)!
+    expect(lead).toBe(230)
+    // What the button's words have between its ☰ and its chevron (record
+    // 0497): the button less its padding, the two 16px glyphs and the gap
+    // after each. 155px, which holds every summary the width is promised
+    // for, each the sum of its parts and the gaps between them (measured
+    // 2026-12-23 in the browser suite's Chromium, Inter at 12px).
+    const leadPad = (side: string) => Number(MENU_TRIGGER.lead.match(new RegExp(`(?:^|\\s)${side}-\\[(\\d+)px\\]`))![1])
+    const leadGap = stepPx(MENU_TRIGGER.lead, 'gap')
+    const glyph = 16
+    const room = lead - leadPad('pl') - glyph - leadGap - leadGap - glyph - leadPad('pr')
+    expect(room).toBe(155)
+    const MEASURED = { 'Dec 23–26': 60, 'Dec 22–28': 60, 'Aug 28–Sep 3': 77, dot: 3, 'NOAA GFS': 61, 'UK Met Office': 79, '+1': 13 }
+    const summary = (...parts: (keyof typeof MEASURED)[]) => parts.reduce((sum, part) => sum + MEASURED[part], 0) + (parts.length - 1) * leadGap
+    expect(summary('Dec 23–26', 'dot', 'NOAA GFS')).toBe(136)
+    for (const parts of [
+      ['Dec 23–26', 'dot', 'NOAA GFS'],
+      ['Dec 22–28', 'dot', 'UK Met Office'],
+      ['Aug 28–Sep 3', 'dot', 'NOAA GFS'],
+      ['Dec 23–26', 'dot', 'NOAA GFS', '+1'],
+    ] as const) {
+      expect(summary(...parts), parts.join(' ')).toBeLessThanOrEqual(room)
+    }
+    const phone = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(var\(--map-span\)_-_(\d+)px\)\)\]/)!
     expect(Number(phone[2])).toBe(2 * MAP_EDGE_INSET_PX + beside(40 * 4))
     expect(words(MAP_ROWS.leadButton)).toEqual(['w-(--map-lead)', 'flex-shrink-0'])
     // The chip row ends where the gap between Layers and Analyze is centred
@@ -5047,7 +5102,7 @@ describe('the one menu', () => {
     expect(MAP_ROWS.stack).toContain(`[--map-chip:calc((var(--map-row)_-_${gap}px)/2)]`)
     expect(words(MENU_TRIGGER.chip)).toEqual(expect.arrayContaining(['w-(--map-chip)', 'justify-center', 'max-lg:px-0']))
     expect(MAP_ROWS.stack).toContain(`[--map-run:calc(${DESK_CARD_W_PX}px_-_var(--map-row)_-_${gap}px)]`)
-    expect(MAP_ROWS.stack).toContain(`max-lg:[--map-run:calc(100cqw_-_${2 * MAP_EDGE_INSET_PX}px_-_var(--map-row)_-_${gap}px)]`)
+    expect(MAP_ROWS.stack).toContain(`max-lg:[--map-run:calc(var(--map-span)_-_${2 * MAP_EDGE_INSET_PX}px_-_var(--map-row)_-_${gap}px)]`)
     expect(words(ANALYZE_SPLIT.shell)).toContain('w-(--map-run)')
     // A desk's run is 180.5px, room for `Analyzing…` and a two-digit count.
     expect(DESK_CARD_W_PX - (lead - shortBy) - gap).toBe(180.5)
@@ -5056,6 +5111,69 @@ describe('the one menu', () => {
     expect(words(MAP_PILL_RULE.rest)).toEqual(expect.arrayContaining(['w-px', 'h-4', 'bg-edge', 'flex-shrink-0']))
     // Lit, the rule keeps its box, so the field never moves.
     expect(words(MAP_PILL_RULE.lit).filter((w) => w !== 'invisible')).toEqual(words(MAP_PILL_RULE.rest).filter((w) => w !== 'bg-edge'))
+  })
+
+  // #1131, record 0493: a phone's rows stop at the wider of half the map and
+  // 448px and stand at its left, so a phone held sideways and an upright
+  // tablet no longer stretch them across the map. The sums are done here on
+  // the numbers the recipe spells, at the widths the lab measured.
+  it("stops a phone's rows at the wider of half the map and 448px, and leaves an upright phone as it was", () => {
+    const inset = MAP_EDGE_INSET_PX
+    const floor = Number(MAP_ROWS.stack.match(/max-lg:\[--map-cap:max\(50cqw,(\d+)px\)\]/)![1])
+    expect(floor).toBe(448)
+    expect(words(MAP_ROWS.stack)).toEqual(
+      expect.arrayContaining([
+        'max-lg:max-w-(--map-cap)',
+        `max-lg:[--map-span:min(100cqw,calc(var(--map-cap)_+_${2 * inset}px))]`,
+      ]),
+    )
+    // The cap is a phone's alone: a desk's rows are as wide as their members.
+    expect(words(MAP_ROWS.stack).filter((w) => w.includes('--map-cap') || w.includes('--map-span')).every((w) => w.startsWith('max-lg:'))).toBe(true)
+    const [, most, beside] = MAP_ROWS.stack.match(/max-lg:\[--map-lead:min\((\d+)px,calc\(var\(--map-span\)_-_(\d+)px\)\)\]/)!.map(Number)
+    const gap = stepPx(MAP_ROWS.chips, 'gap')
+    const cap = (map: number) => Math.max(map / 2, floor)
+    const span = (map: number) => Math.min(map, cap(map) + 2 * inset)
+    // The stack stands one inset off both sides and no wider than the cap.
+    const rows = (map: number) => Math.min(map - 2 * inset, cap(map))
+    const lead = (map: number) => Math.min(most, span(map) - beside)
+    const row = (map: number) => lead(map) - 2.5
+    const run = (map: number) => span(map) - 2 * inset - row(map) - gap
+    // 448px holds the controls button at its whole width beside the field's room.
+    expect(floor).toBeGreaterThanOrEqual(most + beside - 2 * inset)
+    expect(most + beside - 2 * inset).toBe(436)
+    // The lab's widths: 480 at 960 wide, 448 from 768 to 896.
+    expect(rows(960)).toBe(480)
+    for (const map of [768, 820, 844, 896]) expect(rows(map), `${map}`).toBe(448)
+    // Under 472px the cap is wider than the rows, so nothing changes there.
+    expect(rows(472)).toBe(448)
+    for (const map of [360, 390, 430, 471]) {
+      expect(span(map), `${map}`).toBe(map)
+      expect(rows(map), `${map}`).toBe(map - 2 * inset)
+    }
+    for (const map of [360, 390, 430, 472, 768, 820, 844, 896, 960, 1023]) {
+      // Legend and Layers, the gap and Analyze fill the rows exactly, so
+      // Analyze ends on the pill's edge at every width.
+      expect(row(map) + gap + run(map), `${map}`).toBe(rows(map))
+      // And the gap is centred on the pill's rule, at the button's edge.
+      expect(row(map) + gap / 2, `${map}`).toBe(lead(map) + 0.5)
+    }
+    // Capped, the button is whole and Analyze has a desk's room or more.
+    for (const map of [768, 844, 960]) {
+      expect(lead(map)).toBe(most)
+      expect(run(map)).toBeGreaterThanOrEqual(180.5)
+    }
+    expect([run(768), run(960)]).toEqual([216.5, 248.5])
+  })
+
+  // The cap is the rows' alone: a phone's sheets span the screen at every
+  // width (the maintainer, 2026-12-23; record 0493), pinned to both edges
+  // with no width of their own, no margin and an edge along the top only.
+  it("leaves a phone's sheets as wide as the screen", () => {
+    for (const card of [BOTTOM_SHEET.card, CONTROLS_SHEET.card]) {
+      expect(words(card)).toEqual(expect.arrayContaining(['inset-x-0', 'border-t', 'border-frame']))
+      const sized = words(card).filter((w) => /(^|:)(max-w-|w-|mx-|border-x|border-l|border-r)/.test(w))
+      expect(sized).toEqual([])
+    }
   })
 
   // Every state a trigger has is one string every shape ends in (record
@@ -5271,14 +5389,15 @@ describe('the panel frame', () => {
   })
 
   // The controls at a desk are a card over the map (record 0363), where
-  // they were a column that pushed it. 392px, the search pill's width over
-  // it (TJ, 2026-12-11): 360px of content inside the body's padding, more
+  // they were a column that pushed it. 414px, the search pill's width over
+  // it (TJ, 2026-12-23; record 0497): 382px of content inside the body's padding, more
   // than the phone's 327px every control's width is measured at. Its edge is
   // a ring outside the box, as a map card's is (`CARD.frame`, record 0416),
   // so it takes none of that width.
   it('stands the desk controls as a card over the map, at the panel\'s content width', () => {
     const width = Number(DESK_CARD.card.match(/(?:^|\s)w-\[(\d+)px\](?=\s|$)/)?.[1])
     expect(width).toBe(DESK_CARD_W_PX)
+    expect(width).toBe(414)
     expect(width - 32).toBeGreaterThan(327)
     expect(DESK_CARD_REACH_PX).toBe(MAP_EDGE_INSET_PX + width)
     const card = words(DESK_CARD.card)

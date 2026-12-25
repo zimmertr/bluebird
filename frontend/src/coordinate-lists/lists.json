@@ -1,5 +1,6 @@
 {
   "$schema": "./lists.schema.json",
+  "kind": "peak",
   "regions": [
     { "name": "North America" },
     { "name": "United States", "parent": "North America" },

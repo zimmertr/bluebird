@@ -1,6 +1,7 @@
 import { CustomDestination, DestinationResult, DiscoveredDestination } from '../types'
-import { Place } from './geocode'
+import { type Place, placeType } from './geocode'
 import { geoKey } from './points'
+import { PRESET_LIST_KIND } from './presetLists'
 import type { IdentityMap } from './elevationLookup'
 
 // A custom destination plus the bits only the UI needs: where it came from
@@ -8,10 +9,23 @@ import type { IdentityMap } from './elevationLookup'
 // geocoded identity a searched place carries. A `polygon` row is one a ring's
 // search found whose forecast has not landed (#782): no × either, since its
 // truth is the ring, and its `kind` is the row type discovery gave it.
-export interface PendingDestination extends CustomDestination {
+//
+// A row from a ready-made list keeps the list's id (#1129): its `kind` is the
+// one the manifest gives every list's rows, so it reads `Peak` before and
+// after its forecast, and the Source column names the list by it.
+export interface PendingDestination extends ListedRow {
   kind?: string
   osmId?: string
   source: 'csv' | 'search' | 'polygon'
+}
+
+/**
+ * A row of the reader's list as the browser holds it. `list` is the id of the
+ * ready-made list it came from, which a pasted row has none of. It never
+ * reaches the wire: `buildCustomList` sends a row's four fields and no more.
+ */
+export interface ListedRow extends CustomDestination {
+  list?: string
 }
 
 /** A destination a ring's search found, as the pending row it shows as until its forecast lands. */
@@ -53,11 +67,14 @@ export function distinctRows<T extends { latitude: number; longitude: number }>(
 // already looked up (#673) carries what the lookup said, so a pending row
 // shows its elevation before any analysis and the request sends it, which
 // is what lets the pod skip the map server for that row.
-function mergeCustom(csvRows: CustomDestination[], places: Place[], identity?: IdentityMap): PendingDestination[] {
+//
+// A list's row takes the kind the manifest gives every list's rows (#1129),
+// so `pendingAsResult` types it as `knownTypes` types its ranked twin.
+function mergeCustom(csvRows: ListedRow[], places: Place[], identity?: IdentityMap): PendingDestination[] {
   const placeKeys = new Set(places.map((p) => geoKey(p.lat, p.lon)))
   const fromCsv: PendingDestination[] = distinctRows(csvRows)
     .filter((r) => !placeKeys.has(geoKey(r.latitude, r.longitude)))
-    .map((r) => ({ ...r, source: 'csv' }))
+    .map((r) => (r.list ? { ...r, kind: PRESET_LIST_KIND, source: 'csv' } : { ...r, source: 'csv' }))
   const fromPlaces: PendingDestination[] = places.map((p) => ({
     name: p.label,
     latitude: p.lat,
@@ -84,7 +101,7 @@ function mergeCustom(csvRows: CustomDestination[], places: Place[], identity?: I
 // than passed through: this is the `custom_destinations` request body, and the
 // OpenAPI contract shouldn't quietly grow the UI-only fields above.
 export function buildCustomList(
-  csvRows: CustomDestination[],
+  csvRows: ListedRow[],
   places: Place[],
   identity?: IdentityMap,
 ): CustomDestination[] {
@@ -102,7 +119,7 @@ export function buildCustomList(
  * row at its point. The Analyze gate holds a list over the cap with it before
  * any request (#803), and the refused run's list is compared by it.
  */
-export function customListSize(csvRows: CustomDestination[], places: Place[]): number {
+export function customListSize(csvRows: ListedRow[], places: Place[]): number {
   return mergeCustom(csvRows, places).length
 }
 
@@ -131,8 +148,10 @@ export function customListSize(csvRows: CustomDestination[], places: Place[]): n
 export function pendingAsResult(d: PendingDestination): DestinationResult {
   return {
     name: d.name,
-    // A searched place knows its kind; a pasted coordinate does not.
-    type: d.kind ?? 'custom',
+    // A searched place knows its kind and a list's row has the manifest's; a
+    // pasted coordinate has none, and neither has a place a link carried
+    // without one. `placeType` answers all four as it answers the ranked row.
+    type: placeType(d.kind ?? ''),
     elevation_ft: d.elevation_ft ?? null,
     latitude: d.latitude,
     longitude: d.longitude,
@@ -140,7 +159,7 @@ export function pendingAsResult(d: PendingDestination): DestinationResult {
 }
 
 export function pendingDestinations(
-  csvRows: CustomDestination[],
+  csvRows: ListedRow[],
   places: Place[],
   analyzed: ReadonlySet<string>,
   removed: ReadonlySet<string>,

@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import ResultsTableRow, { FireClock, PendingRow } from './ResultsTableRow'
 import { DANGER_BADGE } from '../iconPaths'
 import type { ChartBox } from '../hooks/useChartBox'
-import { AVALANCHE_COL, CLOSURE_COL, displayedColumns, MODEL_COL, TYPE_COL, WILDFIRE_COL, type ColDef } from '../utils/tableColumns'
+import { AVALANCHE_COL, CLOSURE_COL, displayedColumns, MODEL_COL, SOURCE_COL, TYPE_COL, WILDFIRE_COL, type ColDef } from '../utils/tableColumns'
 import { FIRE_UNCOVERED_NOTE, fireLoadingFrame } from '../utils/fireProximity'
 import {
   CLOSURE_UNAVAILABLE_NOTE,
@@ -62,6 +62,7 @@ function props(over: Partial<Props> = {}): Props {
     closureStatus: 'ready',
     closureUncovered: false,
     avalancheStatus: 'ready',
+    sourceMore: 0,
     heightPending: false,
     charted: false,
     ...over,
@@ -433,6 +434,53 @@ describe('the Closure cell', () => {
   })
 })
 
+// A row's cells a reader meets, without the spare one that closes the row.
+const shownCells = () =>
+  [...screen.getByRole('row').querySelectorAll('td')].filter((cell) => cell.getAttribute('aria-hidden') !== 'true')
+
+// #1129, record 0494: how the row got onto the report, the first source and
+// a count of the rest.
+describe('the Source cell', () => {
+  const SOURCED = [...COLUMNS, SOURCE_COL]
+  // Source is the row's last column; the cell after it is the row's spare one.
+  const sourceCell = () => shownCells().slice(-1)[0]
+
+  it('names the one source of a row', () => {
+    inTable(<ResultsTableRow {...props({ columns: SOURCED, sourceLead: 'Search' })} />)
+    expect(sourceCell().textContent).toBe('Search')
+  })
+
+  // The name takes the cap and the ellipsis; the count beside it is its own
+  // box, which never shrinks, so a long list's name cannot push it out.
+  it('counts the other sources beside the first, outside the box that is cut', () => {
+    inTable(<ResultsTableRow {...props({ columns: SOURCED, sourceLead: 'The Bulger List', sourceMore: 1 })} />)
+    const cell = sourceCell()
+    expect(cell.textContent).toBe('The Bulger List +1')
+    const box = cell.querySelector(`.${TABLE.source.cell.split(' ')[0]}`)!
+    const [lead, more] = [...box.children]
+    expect([lead.textContent, lead.className]).toEqual(['The Bulger List', TABLE.source.lead])
+    expect([more.textContent, more.className]).toEqual(['+1', TABLE.source.more])
+  })
+
+  // A width the reader set is theirs: the cell is one line clipped to it,
+  // with no cap of its own inside.
+  it('gives way to a width the reader set', () => {
+    inTable(
+      <ResultsTableRow
+        {...props({ columns: SOURCED, sourceLead: 'The Bulger List', sourceMore: 2, widths: { [SOURCE_COL.key]: 90 } })}
+      />,
+    )
+    const cell = sourceCell()
+    expect(cell.textContent).toBe('The Bulger List +2')
+    expect(cell.querySelector('span')).toBeNull()
+  })
+
+  it('reads a dash for a row no input names', () => {
+    inTable(<ResultsTableRow {...props({ columns: SOURCED })} />)
+    expect(sourceCell().textContent).toBe('—')
+  })
+})
+
 describe('a pending row', () => {
   const PENDING = pendingDestination()
   const pendingProps = (over: Partial<ComponentProps<typeof PendingRow>> = {}) => ({
@@ -441,6 +489,7 @@ describe('a pending row', () => {
     edges: NO_EDGES,
     widths: NO_WIDTHS,
     charted: false,
+    sourceMore: 0,
     ...over,
   })
 
@@ -450,6 +499,21 @@ describe('a pending row', () => {
     expect(cells[0]).toBe('—')
     expect(cells).toContain((6000).toLocaleString())
     expect(cells.filter((t) => t === '—').length).toBe(3)
+  })
+
+  // #1129: what a row is and how it got here are known before any forecast,
+  // as its elevation is, so a list just added reads `Peak` under its name.
+  it('reads its type and its source before its forecast', () => {
+    const listed = pendingDestination({ source: 'csv', kind: 'peak', list: 'wa-bulger-list' })
+    const columns = [...COLUMNS.slice(0, -1), TYPE_COL, SOURCE_COL]
+    inTable(<PendingRow {...pendingProps({ destination: listed, columns, sourceLead: 'The Bulger List', sourceMore: 1 })} />)
+    expect(shownCells().slice(-2).map((c) => c.textContent)).toEqual(['Peak', 'The Bulger List +1'])
+  })
+
+  it('reads a row from the coordinates box as Custom under Coordinates', () => {
+    const columns = [...COLUMNS.slice(0, -1), TYPE_COL, SOURCE_COL]
+    inTable(<PendingRow {...pendingProps({ destination: pendingDestination({ source: 'csv' }), columns, sourceLead: 'Coordinates' })} />)
+    expect(shownCells().slice(-2).map((c) => c.textContent)).toEqual(['Custom', 'Coordinates'])
   })
 
   it('removes a searched place, and centres the map on its coordinate', async () => {
@@ -514,5 +578,23 @@ describe('the chart box', () => {
     inTable(<ResultsTableRow {...props({ chartBox: BOX, charted: false })} />)
     expect(check().className).toBe(CHOICE_INPUT)
     expect(check().style.accentColor).toBe('')
+  })
+})
+
+// Unhealthy air is flagged on a Summary card's label alone (record 0489): a
+// cell's colour already says how bad its number is, so the table draws no
+// triangle beside one, whichever aggregate is over the line.
+describe('unhealthy air', () => {
+  const AQI = displayedColumns(false, SORT_BY).filter((c) => c.key.toString().startsWith('aqi_'))
+
+  it('draws no mark in an AQI cell and says no category after it', () => {
+    const { container } = inTable(
+      <ResultsTableRow {...props({ columns: AQI, row: resultRow({ name: 'Mount Adams', aqi_avg: 160, aqi_min: 155, aqi_max: 301 }) })} />,
+    )
+    const cells = [...container.querySelectorAll('td')].filter((td) => ['160', '155', '301'].includes(td.textContent!))
+    expect(cells).toHaveLength(3)
+    for (const td of cells) expect(td.querySelector('svg'), td.textContent!).toBeNull()
+    expect(container.textContent).not.toContain('Unhealthy')
+    expect(container.textContent).not.toContain('Hazardous')
   })
 })

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { CameraView } from '../utils/mapView'
-import { type ShareableState, encodeState } from '../utils/urlState'
-import { type UrlWriter, debounceUrlWrite, urlNeedsSync } from '../utils/urlSync'
+import { type ShareableState, encodeState } from '../utils/url/urlState'
+import { type UrlWriter, debounceUrlWrite, urlNeedsSync } from '../utils/url/urlSync'
 
 export interface UrlSyncInputs {
   /** Every area drawn, in order; empty before one is drawn. */

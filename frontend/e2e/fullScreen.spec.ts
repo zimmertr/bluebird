@@ -30,8 +30,11 @@ test('the results sheet goes full screen dragged to the top, and comes back down
   const run = page.locator('[data-tour="analyze"]')
   const locate = page.locator('.maplibregl-ctrl-geolocate')
   const inert = (locator: typeof controls) => locator.evaluate((el) => el.closest('[inert]') !== null)
+  // Over a report the table rests at the full stop (#1125, record 0490): the
+  // rows and the gap under them, 104px of map.
   const resting = (await sheet.boundingBox())!
-  expect(resting.y).toBeGreaterThan(300)
+  expect(resting.y).toBeGreaterThan(98)
+  expect(resting.y).toBeLessThan(111)
   await expect(controls).toBeVisible()
   await expect(analyze).toBeVisible()
 

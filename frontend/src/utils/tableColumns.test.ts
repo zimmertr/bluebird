@@ -36,7 +36,12 @@ import {
   ELEVATION_COL,
   MODEL_COL,
   SCORE_COL,
+  SOURCE_COL,
+  SOURCE_KEY,
   TYPE_COL,
+  fileWithSource,
+  orderWithSource,
+  typeAndSourceLast,
 } from './tableColumns'
 import { FAMILY_KEYS, RANKED_FAMILIES, familyOf, NOUN } from '../metrics'
 import { UNAVAILABLE } from './unavailableCell'
@@ -548,6 +553,53 @@ describe('the Model column', () => {
 // The reader's own column order (#360). Pure here, because Vitest runs this
 // repository in the node environment and a reorder left inside the table or
 // the picker could not be tested at all.
+// #1129, record 0494: how a row got onto the report. Virtual like the flags,
+// placed by the screen and by the file each in its own way.
+describe('the Source column', () => {
+  const keys = (list: readonly { key: string }[]) => list.map((c) => c.key)
+
+  it('is a virtual column headed Source that a header click can sort on', () => {
+    expect(SOURCE_COL).toEqual({ key: SOURCE_KEY, label: 'Source' })
+    expect(isSortKey(SOURCE_KEY)).toBe(true)
+    // Not in the canonical list, which the marker card's grid and a single
+    // hour's collapse read.
+    expect(KEYS).not.toContain(SOURCE_KEY)
+    expect(columnFamily(SOURCE_KEY)).toBeNull()
+    expect(isNumberColumn(SOURCE_COL)).toBe(false)
+  })
+
+  // The screen: Type leaves the lead for the end, Source beside it, at a
+  // desk's order and at a phone's.
+  it('stands Type after the last metric on screen, with Source beside it', () => {
+    for (const rankedFirst of [false, true]) {
+      const cols = displayedColumns(false, 'temp_avg_f', rankedFirst)
+      const screen = keys(typeAndSourceLast(cols, true))
+      expect(screen.slice(-2)).toEqual(['type', SOURCE_KEY])
+      expect(screen.slice(0, -2)).toEqual(keys(cols).filter((k) => k !== 'type'))
+      expect(keys(typeAndSourceLast(cols, false)).slice(-1)).toEqual(['type'])
+    }
+    // Source still closes the columns where the reader hid Type.
+    const hidden = displayedColumns(false, null).filter((c) => c.key !== 'type')
+    expect(keys(typeAndSourceLast(hidden, true)).slice(-2)).toEqual([hidden[hidden.length - 1].key, SOURCE_KEY])
+  })
+
+  // The file: Type stays right after Name, and Source goes beside it.
+  it('writes Source after Type in the file, which keeps Type after Name', () => {
+    const file = keys(fileWithSource(displayedColumns(false, 'temp_avg_f')))
+    expect(file.slice(0, 4)).toEqual(['name', 'type', SOURCE_KEY, 'elevation_ft'])
+    expect(keys(fileWithSource([{ key: 'name', label: 'Name' }]))).toEqual(['name', SOURCE_KEY])
+  })
+
+  it('puts Source beside Type in an order stored before it existed, and leaves any other alone', () => {
+    expect(orderWithSource(['elevation_ft', 'type', 'name'])).toEqual(['elevation_ft', 'type', SOURCE_KEY, 'name'])
+    const own = [SOURCE_KEY, 'name', 'type']
+    expect(orderWithSource(own)).toBe(own)
+    const typeless = ['name', 'elevation_ft']
+    expect(orderWithSource(typeless)).toBe(typeless)
+    expect(orderWithSource(null)).toBeNull()
+  })
+})
+
 describe('a column order the reader set', () => {
   const cols = (...keys: string[]) => keys.map((key) => ({ key }))
   const keys = (list: { key: string }[]) => list.map((c) => c.key)
@@ -734,12 +786,46 @@ describe('header groups', () => {
     expect(groups.flatMap((g) => g.cols)).toEqual(COLS)
   })
 
-  it('names the aggregate under a metric, with the unit where the metric\'s units differ', () => {
+  // Precipitation and snowfall report rates and a total, so the heading names
+  // the hourly unit once and the total alone names its own (#1130).
+  it('names the aggregate under a metric, and a unit only where it is not the heading\'s', () => {
     const cloud = groups.find((g) => g.family === 'cloud_deck')!
+    expect(cloud.unit).toBe('ft')
     expect(cloud.cols.map((c) => subHeaderCol(c, cloud).label)).toEqual(['Avg', 'Min', 'Max'])
     const precip = groups.find((g) => g.family === 'precip')!
-    expect(precip.label).toBe('Precipitation')
-    expect(precip.cols.map((c) => subHeaderCol(c, precip).label)).toEqual(['Avg (in/hr)', 'Min (in/hr)', 'Max (in/hr)', 'Total (in)'])
+    expect(precip.label).toBe('Precipitation (in/hr)')
+    expect(precip.cols.map((c) => subHeaderCol(c, precip).label)).toEqual(['Avg', 'Min', 'Max', 'Total (in)'])
+    const snowfall = groups.find((g) => g.family === 'snowfall')!
+    expect(snowfall.label).toBe('Snowfall (in/hr)')
+    expect(snowfall.cols.map((c) => subHeaderCol(c, snowfall).label)).toEqual(['Avg', 'Min', 'Max', 'Total (in)'])
+    // A column under a heading keeps its full label, which is its accessible
+    // name, the Columns menu's row and the CSV's heading.
+    expect(precip.cols.map((c) => c.label)).toEqual([
+      'Precipitation avg (in/hr)',
+      'Precipitation min (in/hr)',
+      'Precipitation max (in/hr)',
+      'Precipitation total (in)',
+    ])
+  })
+
+  // The heading's unit is the family's, not the first column's: a reader can
+  // stand the total first, and the heading must not then say inches.
+  it('reads a mixed run\'s unit from the family, whichever column leads', () => {
+    const precip = groups.find((g) => g.family === 'precip')!
+    const totalFirst = [...precip.cols].reverse()
+    const [run] = headerGroups(totalFirst)
+    expect(run.label).toBe('Precipitation (in/hr)')
+    expect(run.cols.map((c) => subHeaderCol(c, run).label)).toEqual(['Total (in)', 'Max', 'Min', 'Avg'])
+    // Two rates with the total hidden share a unit, and the heading is the same.
+    const [rates] = headerGroups(precip.cols.filter((c) => c.unit !== 'in'))
+    expect(rates.label).toBe('Precipitation (in/hr)')
+    expect(rates.cols.map((c) => subHeaderCol(c, rates).label)).toEqual(['Avg', 'Min', 'Max'])
+  })
+
+  it('names no unit over a metric that has none', () => {
+    const aqi = groups.find((g) => g.family === 'aqi')!
+    expect(aqi.label).toBe('AQI')
+    expect(aqi.cols.map((c) => subHeaderCol(c, aqi).label)).toEqual(['Avg', 'Min', 'Max'])
   })
 
   it('stands a metric with one column alone under its own label', () => {

@@ -147,6 +147,18 @@ def _merge_custom(discovered: list[dict], custom: list[dict]) -> list[dict]:
     return kept + custom
 
 
+def _claimed_by_custom(discovered: list[dict], custom: list[dict]) -> list[dict]:
+    """The discovered rows `_merge_custom` drops: each stands at a custom row's coordinate.
+
+    The custom row is the one a caller gets back, so the answer alone cannot
+    say the polygon found that place too. `POST /api/destinations` reports
+    these beside its rows as `also_found` (#1129), which is how the web app's
+    Source column names an area on a row a list also named.
+    """
+    coords = {point_key(c["latitude"], c["longitude"]) for c in custom}
+    return [d for d in discovered if point_key(d["latitude"], d["longitude"]) in coords]
+
+
 def _suggest_elevation_floor(
     destinations: list[dict], cap: int
 ) -> tuple[int, int] | None:

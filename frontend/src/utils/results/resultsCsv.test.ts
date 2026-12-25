@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildResultsCsv, csvFilename, isoLocalMinute } from './resultsCsv'
 import { PARTIAL_COVERAGE_NOTE } from '../model/modelCompare'
 import { DATA_SOURCES } from '../dataSources'
-import { CLOSURE_COL, COLUMNS, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, displayedColumns, withModelColumn } from '../tableColumns'
+import { CLOSURE_COL, COLUMNS, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, displayedColumns, fileWithSource, withModelColumn } from '../tableColumns'
 import { FireWarning } from '../fireProximity'
 import { geoKey } from '../points'
 import { DestinationResult } from '../../types'
@@ -412,6 +412,33 @@ describe('the wildfire column', () => {
 // The Closure column on the wildfire column's terms (#550): the bare order
 // name, an empty cell for a cleared row, and N/A outside its coverage or
 // when the check has no answer.
+// #1129, record 0494: how each row got onto the report, every source by
+// name, where the screen shows the first and a count.
+describe('the Source column', () => {
+  const columns = fileWithSource(WINDOW_COLUMNS)
+  const sources = new Map([[geoKey(46.8523, -121.7603), ['The Bulger List', 'Area 1', 'Coordinates']]])
+
+  it('stands after Type, with every source of a row between semicolons', () => {
+    const csv = buildResultsCsv([row({ name: 'Listed' })], columns, NO_FIRES, { sources })
+    const header = cells(lines(csv)[0])
+    const at = header.indexOf('Source')
+    expect(header[at - 1]).toBe('Type')
+    expect(header[at - 2]).toBe('Name')
+    expect(cells(lines(csv)[1])[at]).toBe('The Bulger List; Area 1; Coordinates')
+  })
+
+  it('is blank for a row no input names, and filled for a pending row', () => {
+    const elsewhere = row({ name: 'Elsewhere', latitude: 40, longitude: -105 })
+    const waiting = row({ name: 'Waiting' })
+    const csv = buildResultsCsv([elsewhere], columns, NO_FIRES, { sources, pendingRows: [waiting] })
+    const at = cells(lines(csv)[0]).indexOf('Source')
+    expect(cells(lines(csv)[1])[at]).toBe('The Bulger List; Area 1; Coordinates')
+    expect(cells(lines(csv)[2])[at]).toBe('')
+    // A file handed no sources writes the column blank rather than failing.
+    expect(cells(lines(buildResultsCsv([waiting], columns, NO_FIRES))[1])[at]).toBe('')
+  })
+})
+
 describe('the Closure column', () => {
   const closed = new Map([[geoKey(46.8523, -121.7603), closureWarning()]])
 

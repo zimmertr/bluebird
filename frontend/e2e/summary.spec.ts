@@ -36,10 +36,9 @@ for (const { name, use } of [
       await expect(resultRows(page).first()).toBeHidden()
       // As many as fit side by side, and one at a time on a phone (record 0482).
       await expect(summary.getByRole('listitem')).toHaveCount(use.isMobile ? 1 : 4)
-      // A phone's sheet rises for it, as it does for Chart, and a desk's stands still.
-      const summaryPx = await standing()
-      if (use.isMobile) expect(summaryPx).toBeGreaterThan(table + 100)
-      else expect(summaryPx).toBe(table)
+      // The results stand still for it, a phone's sheet as a desk's (#1125,
+      // record 0490).
+      expect(await standing()).toBe(table)
       // Nothing in it is wider than the box it scrolls in.
       expect(await summary.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 

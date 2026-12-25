@@ -2,7 +2,7 @@
 // the snapshot caption, and the archive seam line under Analyze, with the one
 // rule that decides whether a date carries its year.
 
-import { FALLBACK_WINDOW_LIMITS, archiveSeamMs, type WindowLimits } from '../forecastWindow'
+import { DAY_MS, FALLBACK_WINDOW_LIMITS, archiveSeamMs, type WindowLimits } from '../forecastWindow'
 import { addDays, dayDate, dayKey } from './calendarDates'
 import type { SelectionKind } from './calendarSelection'
 
@@ -82,6 +82,22 @@ export function windowPhrase(
   return `${day(startMs)}, ${clockTime(startMs)} to ${day(endMs)}, ${clockTime(endMs)}`
 }
 
+// Half a year: inside it, a New Year is the one nearest today.
+const HALF_YEAR_MS = 183 * DAY_MS
+
+/**
+ * Does a span cross the New Year nearest today? In the last week of December
+ * `Dec 28–Jan 3` can only be this one, so the glance leaves both years out
+ * (TJ, 2026-12-23; record 0497): spelt `Dec 28 2026–Jan 3 2027` the window
+ * filled the controls button and its model's name was cut away. A span across
+ * an older New Year, which the archive reaches, keeps its years, since
+ * without them it would read as the coming one.
+ */
+function crossesNearestNewYear(start: Date, end: Date, now: Date): boolean {
+  if (end.getFullYear() !== start.getFullYear() + 1) return false
+  return Math.abs(now.getTime() - new Date(end.getFullYear(), 0, 1).getTime()) < HALF_YEAR_MS
+}
+
 /**
  * A window as the controls say it in a glance (PR 1048): the chip that opens
  * a shut card and the collapsed Forecast heading. "Dec 9–13", "Dec 30–Jan 2",
@@ -89,15 +105,19 @@ export function windowPhrase(
  * clock for a span, and an en dash rather than "to" (TJ, 2026-12-11), because
  * the words share the search pill with the field and its magnifier; the
  * calendar's own field and the results bar say the rest.
+ *
+ * A window in another year carries it, by the results bar's rule
+ * (`needsYear`), except a span across the New Year nearest today, which says
+ * neither year (`crossesNearestNewYear`).
  */
 export function shortWindow(startMs: number, endMs: number, pointSample: boolean, now: Date = new Date()): string {
-  const year = needsYear(startMs, endMs, now)
-  if (pointSample) {
-    const hour = new Date(startMs).toLocaleTimeString([], { hour: 'numeric' })
-    return `${monthDay(startMs, year)}, ${hour}`
-  }
   const start = new Date(startMs)
   const end = new Date(endMs)
+  const year = needsYear(startMs, endMs, now) && !crossesNearestNewYear(start, end, now)
+  if (pointSample) {
+    const hour = start.toLocaleTimeString([], { hour: 'numeric' })
+    return `${monthDay(startMs, year)}, ${hour}`
+  }
   if (start.toDateString() === end.toDateString()) return monthDay(startMs, year)
   // The month is said once when both ends share it: "Dec 9–13".
   const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()

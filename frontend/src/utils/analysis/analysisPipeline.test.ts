@@ -13,6 +13,7 @@ import { API_UNREACHABLE_MESSAGE } from '../apiFetch'
 import { FALLBACK_WINDOW_LIMITS, HOUR_MS } from '../forecastWindow'
 import { FORECAST_REUSE_MS, type HeldForecasts } from '../forecastReuse'
 import { geoKey } from '../points'
+import { areaFinds, areaFindsKey, forgetAreaFinds } from '../areaFinds'
 import { discovered, fakeResponse, resultRow } from '../../testSupport/fixtures'
 
 // The ranking itself is clientAnalyze.ts's, pinned by its own suite. Here it is
@@ -231,6 +232,94 @@ describe('a polygon run', () => {
     expect(seen[0].candidates[1]).toMatchObject({ name: 'Mine', type: 'peak', elevation_ft: 6000, osm_id: 'node/77' })
   })
 
+  // Record 0496: a destination named twice is one row. The reader's row and
+  // the found row of its name within 300 m are made one before the field is
+  // announced, so the pending rows, a held field and the ranking agree.
+  describe('a destination named twice', () => {
+    const OTHER: GeoPolygon = { type: 'Polygon', coordinates: [[[-121.6, 47.4], [-121.4, 47.4], [-121.4, 47.55], [-121.6, 47.4]]] }
+    // A list's point for a summit and the point an area answers for it, about
+    // 128 m north. Test values, not a measurement of any real pair.
+    const LISTED = { name: 'Mount Rainier', latitude: 46.851731, longitude: -121.760395 }
+    const echoed = discovered({ ...LISTED, type: 'custom', elevation_ft: null, osm_id: null })
+    const twin = discovered({ name: 'Mount Rainier', latitude: 46.852882, longitude: -121.760395, elevation_ft: 14411, osm_id: 'node/9' })
+    const mine = geoKey(LISTED.latitude, LISTED.longitude)
+    const merged = { ...echoed, type: 'peak', elevation_ft: 14411, osm_id: 'node/9' }
+    const asList = { knownTypes: { [mine]: 'peak' } }
+    // One answer a call, in the order the areas are asked.
+    const stubAnswers = (...answers: unknown[]) => {
+      posted = []
+      const queue = [...answers]
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init: RequestInit) => {
+          posted.push(JSON.parse(String(init.body)))
+          return fakeResponse(queue.shift())
+        }),
+      )
+    }
+    beforeEach(() => forgetAreaFinds())
+
+    it("makes a list's row and the area's row of its name one, and counts the area as its source", async () => {
+      stubDestinations({ destinations: [CANDIDATE, twin, echoed], total: 3 })
+      const { seen, onDiscovered } = found()
+      await run({ ...REQUEST, custom_destinations: [LISTED] }, options({ onDiscovered, ...asList }))
+      expect(seen[0].candidates).toEqual([CANDIDATE, merged])
+      expect(ranked.mock.calls[0][1]).toEqual([CANDIDATE, merged])
+      // The Source column joins by the row's own coordinate, the reader's.
+      expect(areaFinds(areaFindsKey(RING, 'peak'))!.has(mine)).toBe(true)
+    })
+
+    it('gives a pasted row the kind of the found row it stands for', async () => {
+      stubDestinations({ destinations: [twin, echoed], total: 2 })
+      const { seen, onDiscovered } = found()
+      await run({ ...REQUEST, custom_destinations: [LISTED] }, options({ onDiscovered }))
+      expect(seen[0].candidates).toEqual([merged])
+    })
+
+    it('reaches a found row a later area answered, and names that area alone', async () => {
+      // The list rides the first area's call, and the second area finds the twin.
+      stubAnswers({ destinations: [CANDIDATE, echoed], total: 2 }, { destinations: [twin], total: 1 })
+      const { seen, onDiscovered } = found()
+      await runAnalysisPipeline(
+        { ...REQUEST, custom_destinations: [LISTED] },
+        { ...options({ onDiscovered, ...asList }), areas: [RING, OTHER] },
+      )
+      expect(posted).toHaveLength(2)
+      expect(seen[0].candidates).toEqual([CANDIDATE, merged])
+      expect(areaFinds(areaFindsKey(OTHER, 'peak'))!.has(mine)).toBe(true)
+      expect(areaFinds(areaFindsKey(RING, 'peak'))!.has(mine)).toBe(false)
+    })
+
+    it('keeps two rows of one name that stand past the radius', async () => {
+      const far = { ...twin, latitude: 46.8554 }
+      stubDestinations({ destinations: [far, echoed], total: 2 })
+      const { seen, onDiscovered } = found()
+      await run({ ...REQUEST, custom_destinations: [LISTED] }, options({ onDiscovered, ...asList }))
+      expect(seen[0].candidates).toEqual([far, { ...echoed, type: 'peak' }])
+    })
+
+    // Record 0204: a failed run's field is the one a retry forecasts. It was
+    // announced with its rows already one, so the retry holds the same rows.
+    it('forecasts a held field with the same rows, asking nothing', async () => {
+      stubDestinations({ destinations: [], total: 0 })
+      const { seen, onDiscovered } = found()
+      const held = { candidates: [CANDIDATE, merged], totalFound: null, truncated: false }
+      await run({ ...REQUEST, custom_destinations: [LISTED] }, options({ onDiscovered, found: held, ...asList }))
+      expect(posted).toHaveLength(0)
+      expect(seen[0].candidates).toEqual([CANDIDATE, merged])
+    })
+
+    // Record 0235: the count ahead of Analyze stands in only for a run with
+    // no list of the reader's, so its field has no row to claim another.
+    it('leaves a counted field as it was counted', async () => {
+      stubDestinations({ destinations: [], total: 0 })
+      const { seen, onDiscovered } = found()
+      const counted = { candidates: [CANDIDATE, twin], totalFound: null, truncated: false }
+      await run(REQUEST, options({ onDiscovered, found: counted }))
+      expect(seen[0].candidates).toEqual([CANDIDATE, twin])
+    })
+  })
+
   // A run with no ring discovers nothing, so a held field has nothing to stand in for.
   it('ignores a held field for a run with no polygon', async () => {
     stubDestinations({ destinations: [discovered({ ...MINE, type: 'custom' })], total: 1 })
@@ -273,6 +362,37 @@ describe('discoverCandidates', () => {
     const custom = [{ name: 'Mine', latitude: 47, longitude: -121 }]
     await discoverCandidates({ ...REQUEST, custom_destinations: custom }, [RING], signal)
     expect(posted[1]).toMatchObject({ custom_destinations: custom, elevation_lookup: false })
+  })
+
+  // #1129: each area's own answer is noted for the Source column, under its
+  // ring and its kinds, without the reader's list that rode along in it.
+  it("notes what each area's own search found, and never the list that rode with it", async () => {
+    forgetAreaFinds()
+    const OTHER: GeoPolygon = { type: 'Polygon', coordinates: [[[-121.6, 47.4], [-121.4, 47.4], [-121.4, 47.55], [-121.6, 47.4]]] }
+    const mine = { name: 'Mine', latitude: 47, longitude: -121 }
+    const echoed = discovered({ ...mine, type: 'custom', osm_id: null })
+    stubDestinations({ destinations: [CANDIDATE, echoed], total: 2, total_found: 2, truncated: false })
+    await discoverCandidates({ ...REQUEST, custom_destinations: [mine] }, [RING, OTHER], signal)
+    const found = geoKey(CANDIDATE.latitude, CANDIDATE.longitude)
+    expect([...areaFinds(areaFindsKey(RING, 'peak'))!]).toEqual([found])
+    // The second area's call carried no list, so its whole answer is its own.
+    expect([...areaFinds(areaFindsKey(OTHER, 'peak'))!]).toEqual([found, geoKey(mine.latitude, mine.longitude)])
+    expect(areaFinds(areaFindsKey(RING, 'lake'))).toBeUndefined()
+  })
+
+  // The pod keeps the reader's row where an area found the same coordinate,
+  // and names the found one under `also_found`: the area found it too.
+  it("notes a list's row the area also found, from the answer's also_found", async () => {
+    forgetAreaFinds()
+    const mine = { name: 'Mine', latitude: CANDIDATE.latitude, longitude: CANDIDATE.longitude }
+    const far = { name: 'Far', latitude: 47, longitude: -121 }
+    stubDestinations({
+      destinations: [discovered({ ...mine, type: 'custom', osm_id: null }), discovered({ ...far, type: 'custom', osm_id: null })],
+      total: 2,
+      also_found: [CANDIDATE],
+    })
+    await discoverCandidates({ ...REQUEST, custom_destinations: [mine, far] }, [RING], signal)
+    expect([...areaFinds(areaFindsKey(RING, 'peak'))!]).toEqual([geoKey(mine.latitude, mine.longitude)])
   })
 
   // Record 0355: one call an area, in order, the list riding the first alone,

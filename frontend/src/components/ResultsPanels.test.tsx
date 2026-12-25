@@ -141,8 +141,9 @@ describe('ResultsPanels', () => {
     first.unmount()
 
     vi.resetModules()
+    const chunk = await import('./timeSeriesChartChunk')
+    await chunk.loadTimeSeriesChart()
     const warm = await import('./ResultsPanels')
-    await warm.loadTimeSeriesChart()
     render(<warm.default {...props({ layout: layout('chart') })} />)
     expect(screen.getByTestId('chart')).toBeTruthy()
   })

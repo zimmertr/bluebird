@@ -40,7 +40,13 @@ import { BEST_WINDOW } from './score/bestWindow'
  * statement and the one the screen already makes with its mark.
  */
 export type ColDef = {
-  key: keyof DestinationResult | typeof WILDFIRE_KEY | typeof CLOSURE_KEY | typeof AVALANCHE_KEY | typeof MODEL_KEY
+  key:
+    | keyof DestinationResult
+    | typeof WILDFIRE_KEY
+    | typeof CLOSURE_KEY
+    | typeof AVALANCHE_KEY
+    | typeof MODEL_KEY
+    | typeof SOURCE_KEY
   label: string
   format?: (v: NonNullable<unknown>) => string
   csv?: (v: NonNullable<unknown>) => string
@@ -141,6 +147,58 @@ export function withScoreColumn(cols: readonly ColDef[], scored: boolean): ColDe
   const at = cols.findIndex((c) => c.key === 'name')
   const cut = at === -1 ? 0 : at + 1
   return [...cols.slice(0, cut), SCORE_COL, BEST_WINDOW_COL, ...cols.slice(cut)]
+}
+
+/**
+ * How a row got onto the report (#1129, record 0494): a ready-made list by
+ * its name, an area by its name, `Search`, `Map` or `Coordinates`. Virtual like
+ * the flags: the value is joined by coordinate beside the rows
+ * (`rowSources.ts`), never carried on one, so every consumer branches on the
+ * key before indexing a row. It is not in `COLUMNS`, which the marker card's
+ * grid and a single hour's collapse read: `useTableView` stands it after Type
+ * on screen (`typeAndSourceLast`) and the file writes it there
+ * (`fileWithSource`).
+ */
+export const SOURCE_KEY = 'source'
+export const SOURCE_COL: ColDef = { key: SOURCE_KEY, label: 'Source' }
+
+/**
+ * The screen's own order for the two words about a row (record 0494): Type
+ * leaves the lead and stands after the last metric, Source beside it, ahead
+ * of the flag columns the caller appends. At a desk and on a phone alike. A
+ * reader scans the numbers first, and what a row is and where it came from
+ * are read once, so they stand past the metrics, where they push no number
+ * off the first screen. `source` is whether the Columns menu shows Source.
+ */
+export function typeAndSourceLast(cols: readonly ColDef[], source: boolean): ColDef[] {
+  return [
+    ...cols.filter((c) => c.key !== 'type'),
+    ...cols.filter((c) => c.key === 'type'),
+    ...(source ? [SOURCE_COL] : []),
+  ]
+}
+
+/**
+ * The file's columns with Source after Type (record 0494). The file keeps its
+ * own order, whatever the screen's: Type right after Name and Source beside
+ * it, since a script reads a row's identity before its numbers and a header
+ * that followed the screen would move under it.
+ */
+export function fileWithSource(cols: readonly ColDef[]): ColDef[] {
+  const at = cols.findIndex((c) => c.key === 'type')
+  const cut = at === -1 ? cols.length : at + 1
+  return [...cols.slice(0, cut), SOURCE_COL, ...cols.slice(cut)]
+}
+
+/**
+ * A stored column order from before Source existed, with Source put beside
+ * Type wherever the reader stood Type (record 0494). An order that names
+ * Source, or names no Type, comes back as it is.
+ */
+export function orderWithSource(order: readonly string[] | null): readonly string[] | null {
+  if (!order || order.includes(SOURCE_KEY)) return order
+  const at = order.indexOf('type')
+  return at === -1 ? order : [...order.slice(0, at + 1), SOURCE_KEY, ...order.slice(at + 1)]
 }
 
 /** The two safety-flag columns, in the order they close the table. */
@@ -425,7 +483,7 @@ export const COLUMNS: ColDef[] = [
   { key: 'wind_max_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.maximum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
 ]
 
-// Every key a header click can sort on: the table's columns, the four
+// Every key a header click can sort on: the table's columns, the five
 // virtual ones and the # header's. A link's `tsort` is checked against it, so
 // a hand-edited key the table has no header for is dropped rather than sorting
 // by nothing.
@@ -435,6 +493,7 @@ const SORT_KEYS: ReadonlySet<string> = new Set([
   CLOSURE_KEY,
   AVALANCHE_KEY,
   MODEL_KEY,
+  SOURCE_KEY,
   RANK_KEY,
 ])
 
@@ -673,11 +732,13 @@ export function columnFamily(key: string): MetricFamily | null {
 
 /**
  * A run of the header (PR 1048, task 8): one column that stands alone, or a
- * metric's columns side by side under one heading that names the metric and,
- * when its columns share one, the unit (`Cloud deck (ft)`), with `Avg`, `Min`
- * and `Max` under it. Precipitation and snowfall report a total in inches and
- * rates in inches per hour, so their heading is the noun alone and each column
- * under it carries its own unit.
+ * metric's columns side by side under one heading that names the metric and
+ * its unit (`Cloud deck (ft)`), with `Avg`, `Min` and `Max` under it.
+ * Precipitation and snowfall report a total in inches and rates in inches per
+ * hour, so their heading carries the hourly unit most of their columns read in
+ * (`Precipitation (in/hr)`, #1130) and the total alone names its own under it
+ * (`Total (in)`). The hourly unit comes from the family (`HOURLY_UNIT`), never
+ * from the run's first column, because a reader can stand the total first.
  *
  * Runs, not families: a reader's stored order from before the grouping can
  * part a family's columns, and each part then gets a heading of its own until
@@ -689,8 +750,13 @@ export interface HeaderGroup {
   cols: ColDef[]
   /** The heading over the run; the column's own label for one that stands alone. */
   label: string
-  /** Whether the run's columns share a unit, which the heading then carries. */
-  sharedUnit: boolean
+  /**
+   * The unit the heading names over a run of several columns, which a column
+   * under it then leaves out: the one they share, or the family's hourly unit
+   * where they differ. Undefined on a column that stands alone, whose own
+   * label is the heading.
+   */
+  unit: string | undefined
 }
 
 export function headerGroups(cols: readonly ColDef[]): HeaderGroup[] {
@@ -699,26 +765,26 @@ export function headerGroups(cols: readonly ColDef[]): HeaderGroup[] {
     const family = columnFamily(col.key as string)
     const last = groups[groups.length - 1]
     if (family !== null && last?.family === family) last.cols.push(col)
-    else groups.push({ family, cols: [col], label: col.label, sharedUnit: true })
+    else groups.push({ family, cols: [col], label: col.label, unit: undefined })
   }
   for (const group of groups) {
     if (group.family === null || group.cols.length === 1) continue
     const units = new Set(group.cols.map((c) => c.unit))
-    group.sharedUnit = units.size === 1
-    group.label = metricLabel(group.family, null, group.sharedUnit ? [...units][0] : '')
+    group.unit = units.size === 1 ? [...units][0] : HOURLY_UNIT[group.family]
+    group.label = metricLabel(group.family, null, group.unit)
   }
   return groups
 }
 
 /**
  * A grouped column's heading under its metric's: the aggregate alone, or the
- * aggregate and the column's unit where the run's units differ (`Total (in)`
- * beside `Avg (in/hr)`). Its accessible name stays the full label, so a
- * screen reader still hears which metric a sorted column is.
+ * aggregate and the column's unit where that is not the one the heading names
+ * (`Total (in)` under `Precipitation (in/hr)`). Its accessible name stays the
+ * full label, so a screen reader still hears which metric a sorted column is.
  */
 export function subHeaderCol(col: ColDef, group: HeaderGroup): ColDef {
   const aggregate = windowAggregate(col.key as SortBy)
-  return group.sharedUnit || !col.unit
+  return !col.unit || col.unit === group.unit
     ? { ...col, label: aggregate, unit: undefined }
     : { ...col, label: `${aggregate} (${col.unit})` }
 }

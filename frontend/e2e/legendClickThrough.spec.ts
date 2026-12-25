@@ -142,7 +142,7 @@ test('the desk legend card scrolls when its sections outgrow the map', async ({ 
 // bar reaches under it (record 0261). The controls card is open at both
 // widths with Metrics open in it (record 0363), too tall for the legend to
 // stand under, so the legend stands beside it, in the map's first row, and
-// the bar reaches under it on a map narrower than 1735px.
+// the bar reaches under it on a map narrower than 1823px.
 for (const [width, side] of [
   [1840, 'wide'],
   [1280, 'narrow'],
@@ -178,7 +178,7 @@ for (const [width, side] of [
       .toBeLessThanOrEqual(0.5)
     const at = await read()
     test.info().annotations.push({ type: `legend cap ${width} px`, description: JSON.stringify(at) })
-    if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1735)
-    else expect(at.mapW).toBeLessThan(1735)
+    if (side === 'wide') expect(at.mapW).toBeGreaterThanOrEqual(1823)
+    else expect(at.mapW).toBeLessThan(1823)
   })
 }

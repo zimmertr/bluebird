@@ -5,7 +5,7 @@ import { ICON_DISMISS, SUMMARY } from '../styles'
 import { SCORE_SCALE, hourlyScale } from '../utils/colors'
 import { geoKey } from '../utils/points'
 import { badgeStyle, pickBars } from '../utils/results/pickBars'
-import { type DangerChecks, dangerSections, severityOf } from '../utils/results/pickDangers'
+import { type DangerChecks, pickWarnings, severityOf } from '../utils/results/pickDangers'
 import { rowKeys } from '../utils/results/resultsCells'
 import type { SummaryPick } from '../utils/results/resultsSummary'
 import PickStrip from './PickStrip'
@@ -57,7 +57,7 @@ export default function PickSet({
     [picks, times, byScore, sortBy, over],
   )
   const warnings = useMemo(
-    () => picks.map(({ row }) => dangerSections(geoKey(row.latitude, row.longitude), checks, nowMs).filter((s) => s.warning)),
+    () => picks.map(({ row }) => pickWarnings(row, checks, nowMs)),
     [picks, checks, nowMs],
   )
   const scale = byScore ? SCORE_SCALE : hourlyScale(sortBy)

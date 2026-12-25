@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { decodeAutoAnalyze } from '../utils/urlState'
+import { decodeAutoAnalyze } from '../utils/url/urlState'
 
 export interface RunOnOpenInputs {
   /** Whether the live limits have landed (`useCapabilities`). */

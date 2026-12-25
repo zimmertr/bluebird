@@ -9,6 +9,7 @@ import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import { RATING_MISSED_NOTE, RATING_WINDOW_NOTE } from '../utils/avalanche'
 import type { PendingDestination } from '../utils/customList'
 import { geoKey } from '../utils/points'
+import { sourceCell } from '../utils/results/rowSources'
 import { pendingChartRow, rankText, rowKeys } from '../utils/results/resultsCells'
 import { useChartBox } from '../hooks/useChartBox'
 import { useStickyColumns } from '../hooks/useStickyColumns'
@@ -19,6 +20,8 @@ import ResultsTableRow, { FireClock, NoteTargetsContext, type NoteTargets, Pendi
 // Hoisted so a table with no widths set hands every row the same empty map,
 // which is what lets a memoized row skip.
 const NO_WIDTHS: Record<string, number> = {}
+// No row has a source: one identity, so a table handed none redraws no row for it.
+const NO_SOURCES: ReadonlyMap<string, readonly string[]> = new Map()
 
 interface Props {
   // Already in display order: App applies the detail-column sort below before
@@ -88,6 +91,10 @@ interface Props {
   // only while their layer is on. One map per answer, like the two above.
   avalancheRatings: ReadonlyMap<string, AvalancheRating>
   avalancheStatus: FireProximityStatus
+  // Every row's sources by `geoKey` (#1129, `useRowSources`), for the Source
+  // column. One map until an input changes, and each row is handed its own
+  // cell's two parts, so a row redraws only when its own sources do.
+  sources?: ReadonlyMap<string, readonly string[]>
   // Rows, by `geoKey`, whose elevation lookup is still out (#673): their
   // elevation and every cell read at the destination's height tick the
   // flag columns' dots until it answers. One set per report, like the maps.
@@ -149,6 +156,7 @@ function ResultsTable({
   closureStatus,
   avalancheRatings,
   avalancheStatus,
+  sources = NO_SOURCES,
   pendingHeights,
   pending,
   onRemovePending,
@@ -281,6 +289,7 @@ function ResultsTable({
           <FireClock running={checksLoading}>
             {pending?.map((d) => {
               const charted = showChartCol && (isCharted?.(pendingChartRow(d)) ?? false)
+              const source = sourceCell(sources.get(geoKey(d.latitude, d.longitude)))
               return (
                 <PendingRow
                   key={`pending-${d.latitude},${d.longitude}`}
@@ -291,6 +300,8 @@ function ResultsTable({
                   chartBox={showChartCol ? chartBox : undefined}
                   charted={charted}
                   chartColor={charted ? chartColor?.(pendingChartRow(d)) : undefined}
+                  sourceLead={source?.lead}
+                  sourceMore={source ? source.more : 0}
                   onRemovePending={onRemovePending}
                   onFocusPending={onFocusPending}
                 />
@@ -299,6 +310,7 @@ function ResultsTable({
             {results.map((row, i) => {
               const at = geoKey(row.latitude, row.longitude)
               const charted = showChartCol && (isCharted?.(row) ?? false)
+              const source = sourceCell(sources.get(at))
               return (
                 <ResultsTableRow
                   key={keys[i]}
@@ -320,6 +332,8 @@ function ResultsTable({
                   closureUncovered={closureUncovered.has(at)}
                   avalancheStatus={avalancheStatus}
                   avalancheRating={avalancheRatings.get(at)}
+                  sourceLead={source?.lead}
+                  sourceMore={source ? source.more : 0}
                   heightPending={pendingHeights.has(at)}
                   chartBox={showChartCol ? chartBox : undefined}
                   charted={charted}

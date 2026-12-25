@@ -78,6 +78,7 @@ def write_manifest(directory, manifest):
     body = (
         '{\n'
         f'  "$schema": {text(manifest["$schema"])},\n'
+        f'  "kind": {text(manifest["kind"])},\n'
         '  "regions": [\n'
         + ',\n'.join('    ' + region(value) for value in manifest['regions'])
         + '\n  ],\n'

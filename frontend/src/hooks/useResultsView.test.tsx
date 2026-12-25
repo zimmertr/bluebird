@@ -61,6 +61,7 @@ const CLOSURE: ResultsViewInputs['closure'] = {
   warnings: new Map([['k', closureWarning()]]),
   uncovered: new Set(),
 }
+const SOURCES: ResultsViewInputs['sources'] = new Map([['k', ['Search']]])
 const REPORT = analyzedSnapshot()
 const RESPONSE: AnalyzeResponse = { results: [], total_queried: 0, total_matched: 0 }
 
@@ -90,6 +91,7 @@ function inputs(over: Partial<ResultsViewInputs> = {}): ResultsViewInputs {
     fire: FIRE,
     closure: CLOSURE,
     avalanche: AVALANCHE,
+    sources: SOURCES,
     mapRef: createRef<MapViewHandle>(),
     removeResult: () => {},
     ...over,
@@ -151,6 +153,7 @@ describe('useResultsView', () => {
       fire: FIRE,
       closure: CLOSURE,
       avalanche: AVALANCHE,
+      sources: SOURCES,
     })
   })
 

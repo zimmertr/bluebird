@@ -72,6 +72,8 @@ export interface ResultsViewInputs {
   closure: TableViewInputs['closure']
   /** The danger ratings of the zones destinations stand in, while the layer is on. */
   avalanche: TableViewInputs['avalanche']
+  /** Every row's sources by `geoKey` (`useRowSources`), for the Source column. */
+  sources: TableViewInputs['sources']
   /** The map, which the table's focus callbacks fly to a row. */
   mapRef: RefObject<MapViewHandle | null>
   /** A ranked row's ×, which a pending row's makes too (#832). */
@@ -120,6 +122,7 @@ export function useResultsView({
   fire,
   closure,
   avalanche,
+  sources,
   mapRef,
   removeResult,
 }: ResultsViewInputs) {
@@ -188,6 +191,7 @@ export function useResultsView({
     fire,
     closure,
     avalanche,
+    sources,
   })
 
   // Stable identities for the table's callbacks, for the reason `NO_TIMES`

@@ -70,6 +70,23 @@ test('a new report ranks on the score, and a metric takes the ranking and gives 
   expect(await scores(page)).toHaveLength(count)
   await expect.poll(() => new URL(page.url()).searchParams.get('rank')).toBe('metric')
 
+  // Each metric opens on its own end and keeps its own direction (#1124,
+  // record 0492): Cloud deck lists the highest first and writes `desc` for
+  // it, turning it over leaves AQI on Lowest, and it comes back as it was
+  // left.
+  await page.getByRole('radio', { name: 'Cloud deck', exact: true }).check()
+  await expect(title(page, `Highest Current Cloud deck (${count} of ${count})`)).toBeVisible()
+  await expect.poll(() => new URL(page.url()).searchParams.get('desc')).toBe('1')
+  await page.getByRole('button', { name: 'Lowest', exact: true }).click()
+  await expect(title(page, `Lowest Current Cloud deck (${count} of ${count})`)).toBeVisible()
+  await expect.poll(() => new URL(page.url()).searchParams.get('desc')).toBeNull()
+  await page.getByRole('radio', { name: 'AQI', exact: true }).check()
+  await expect(title(page, `Lowest Current AQI (${count} of ${count})`)).toBeVisible()
+  await page.getByRole('button', { name: 'Highest', exact: true }).click()
+  await expect(title(page, `Highest Current AQI (${count} of ${count})`)).toBeVisible()
+  await page.getByRole('radio', { name: 'Cloud deck', exact: true }).check()
+  await expect(title(page, `Lowest Current Cloud deck (${count} of ${count})`)).toBeVisible()
+
   // And gives it back.
   await page.getByRole('radio', { name: 'Bluebird score', exact: true }).check()
   await expect(title(page, `Highest Current Bluebird score (${count} of ${count})`)).toBeVisible()

@@ -21,6 +21,7 @@ const CLOSURES = new Map([[geoKey(ROW.latitude, ROW.longitude), closureWarning()
 const ROWS = [ROW]
 const NO_UNCOVERED: ReadonlySet<string> = new Set()
 const NO_PENDING: ReportCsvInputs['pending'] = []
+const NO_SOURCES: ReportCsvInputs['sources'] = new Map()
 const NO_ENDS: ReportCsvInputs['modelEnds'] = []
 
 function inputs(over: Partial<ReportCsvInputs> = {}): ReportCsvInputs {
@@ -37,6 +38,7 @@ function inputs(over: Partial<ReportCsvInputs> = {}): ReportCsvInputs {
     pending: NO_PENDING,
     modelLabel: null,
     modelEnds: NO_ENDS,
+    sources: NO_SOURCES,
     ...over,
   }
 }
@@ -69,6 +71,22 @@ describe('reportCsv', () => {
     expect(csv.split('\r\n')[1]).toContain(`Near,83,"${bestWindowLabel(start, end)}"`)
     // A row with no score leaves both blank.
     expect(reportCsv(inputs()).split('\r\n')[1]).toMatch(/Near,,,/)
+  })
+
+  // #1129: the file keeps its own order whatever the screen's, Type after the
+  // name's own columns and Source beside it, and a list's row is typed from
+  // the manifest before any forecast as after one.
+  it('writes Source after Type, and a pending list row as a peak with its list', () => {
+    const listed = pendingDestination({ name: 'Listed', latitude: 46.2, longitude: -121.49, source: 'csv', kind: 'peak', list: 'wa-bulger-list' })
+    const sources = new Map([[geoKey(46.2, -121.49), ['The Bulger List', 'Coordinates']]])
+    const csv = reportCsv(inputs({ rows: [], pending: [listed], sources }))
+    const head = header(csv)
+    const at = head.indexOf('Type')
+    expect(head[at + 1]).toBe('Source')
+    expect(head[at + 2]).toBe('Elevation (ft)')
+    const cells = csv.split('\r\n')[1].split(',')
+    expect(cells[at]).toBe('peak')
+    expect(cells[at + 1]).toBe('The Bulger List; Coordinates')
   })
 
   // A check that has not answered writes N/A, never a blank that reads as clear.

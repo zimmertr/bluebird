@@ -13,7 +13,8 @@ import AppDrawer from './components/AppDrawer'
 import SkipLink from './components/SkipLink'
 import MapStage from './components/MapStage'
 import type { SearchBoxHandle } from './components/SearchBox'
-import ResultsSheet from './components/ResultsSheet'
+import ReportAnnouncement from './components/ReportAnnouncement'
+import { ResultsSheet, useResultsSheetChunk } from './components/resultsSheetChunk'
 import WelcomeModal from './components/WelcomeModal'
 import { rankedOver } from './metrics'
 
@@ -37,7 +38,7 @@ const NO_ROWS: DestinationResult[] = []
 // memoized table sees no change between renders where nothing waits.
 const NO_WAITING: ReadonlySet<string> = new Set()
 import { useTour } from './tour/useTour'
-import { customCsvTooLong } from './utils/urlParams'
+import { customCsvTooLong } from './utils/url/urlParams'
 import type { Place } from './utils/geocode'
 import { TUTORIAL_PATH } from './utils/tourSteps'
 import PreviewBanner from './components/PreviewBanner'
@@ -82,7 +83,7 @@ import {
 } from './styles'
 import {
   decodeLink,
-} from './utils/urlState'
+} from './utils/url/urlState'
 import { removalScopeFor } from './utils/analysis/analyzeRequest'
 import { comparedExtra } from './utils/model/modelSelection'
 import { controlsSummary } from './utils/controlsSummary'
@@ -90,6 +91,7 @@ import { buildCustomList, customListSize, pendingDestinations } from './utils/cu
 import { analysisPoints } from './utils/model/modelDomain'
 import { actionWord, retryStands } from './utils/analysis/analyzeGate'
 import { usePanelMessages } from './hooks/usePanelMessages'
+import { useRowSources } from './hooks/useRowSources'
 import { glacierRowCount } from './utils/snowCeiling'
 import { useDemoMessages } from './tour/demoMessages'
 import { checkNoticeDue } from './utils/fireProximity'
@@ -547,6 +549,17 @@ export default function App() {
   // The danger rating of the forecast zone each destination stands in (#1062),
   // asked for only while the Avalanche danger layer is on.
   const avalanche = useAvalancheRatings(checkField, fireSeq, showAvalanche, analyzed?.window ?? null)
+  // How each row got onto the report (#1129): the Source column's one map,
+  // joined by coordinate from the inputs the panel holds.
+  const sources = useRowSources({
+    csvRows,
+    places,
+    areas,
+    areaNames: destinationInputs.areaNames,
+    destinationTypes,
+    includeUnnamedPeaks,
+    analyzedTypesKey: analyzed?.typesKey ?? null,
+  })
 
   // Every knob that has stopped being live, and why. Empty while everything
   // applies instantly, which is the normal case: the cues exist so the
@@ -746,8 +759,12 @@ export default function App() {
   const bannerPx = preview.enabled ? 32 : 0
   // The results sheet's view: its layout, the comparison chart, the table's
   // shape and file, and the table's callbacks (useResultsView).
+  // The results are a chunk of their own (#1117, record 0487), asked for once
+  // there is something to list and shown once it is in hand.
+  const resultsWanted = showResults || demo !== null
+  const resultsLoaded = useResultsSheetChunk(resultsWanted)
   const resultsView = useResultsView({
-    showResults: showResults || demo !== null,
+    showResults: resultsWanted && resultsLoaded,
     collapsedOverride: tour.sheetCollapsed,
     restView: tour.sheetView,
     fullOverride: tour.sheetFull,
@@ -780,18 +797,20 @@ export default function App() {
     fire,
     closure,
     avalanche,
+    sources,
     mapRef,
     removeResult: removals.removeResult,
   })
   const { layout, tableView } = resultsView
   // Whether a desk's results are changing height, so the map holds one size
-  // while they do (record 0202).
+  // while they do (record 0202). A first report's chart opens inside results
+  // that keep their height (record 0491), so the map is not held for it.
   const { motion: layoutMotion, onTransitionEnd: onLayoutMoved } = useLayoutMotion({
     isDesktop,
     mode: layout.resultsMode,
     collapsed: layout.resultsCollapsed,
-    still: layout.panesStill,
-    sliding: layout.roomHoldPx !== null,
+    still: layout.panesStill || layout.opensInside,
+    sliding: layout.roomHoldPx !== null && !layout.opensInside,
   })
 
   // A place's chip pressed: the camera goes to it, framed for the sheet the
@@ -970,30 +989,42 @@ export default function App() {
           searchBoxRef={searchBoxRef}
         />
 
-        <ResultsSheet
-          resultsView={resultsView}
-          showResults={showResults || demo !== null}
-          chartTooltipIndex={tour.chartTooltipIndex}
-          chartTour={tour.chartTour}
-          isDesktop={isDesktop}
-          report={report}
-          removals={removals}
+        <ReportAnnouncement
           analysisSeq={analysisSeq}
           sortBy={view.sortBy}
           sortDesc={view.sortDesc}
           byScore={shownByScore}
           over={rankedOver(view.kind, pointSample)}
-          pointSample={pointSample}
-          forecastTimes={forecastTimes}
-          playbackIndex={playbackIndex}
-          timelineAxes={timelineAxes}
-          movePlayheadTo={movePlayheadTo}
-          fire={fire}
-          closure={closure}
-          avalanche={avalanche}
-          pendingHeights={waitingHeights}
-          modelId={analyzed?.forecastModel ?? forecastModel}
+          rowCount={report.rowCount}
+          pendingCount={report.pending.length}
         />
+        {resultsLoaded && (
+          <Suspense fallback={null}>
+            <ResultsSheet
+              resultsView={resultsView}
+              showResults={showResults || demo !== null}
+              chartTooltipIndex={tour.chartTooltipIndex}
+              chartTour={tour.chartTour}
+              isDesktop={isDesktop}
+              report={report}
+              removals={removals}
+              sortBy={view.sortBy}
+              sortDesc={view.sortDesc}
+              byScore={shownByScore}
+              over={rankedOver(view.kind, pointSample)}
+              pointSample={pointSample}
+              forecastTimes={forecastTimes}
+              playbackIndex={playbackIndex}
+              timelineAxes={timelineAxes}
+              movePlayheadTo={movePlayheadTo}
+              fire={fire}
+              closure={closure}
+              avalanche={avalanche}
+              pendingHeights={waitingHeights}
+              modelId={analyzed?.forecastModel ?? forecastModel}
+            />
+          </Suspense>
+        )}
       </main>
       </div>
     </div>

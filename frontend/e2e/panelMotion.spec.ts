@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test'
 // it at once and slides the results to its height (record 0479).
 // Measured on the live layout, frame by frame, since jsdom lays nothing out.
 
-const CARD_PX = 392
+const CARD_PX = 414
 const MAP_INSET_PX = 12
 // The search row over the card and the gap under it (PR 1048).
 const SEARCH_ROW_PX = 32 + 6
@@ -67,7 +67,7 @@ test('the controls card opens and closes over a map that keeps the window', asyn
   const card = page.locator('aside')
 
   // Open: the search bar stands one inset in from the map's top left at the
-  // card's 392px, and the card hangs 6px under it, as a chip's card hangs
+  // card's 414px, and the card hangs 6px under it, as a chip's card hangs
   // under its chip (PR 1048; record 0389).
   await expect(card).toHaveJSProperty('offsetWidth', CARD_PX)
   const bar = (await page.getByRole('combobox', { name: 'Search for a place' }).locator('..').boundingBox())!
@@ -469,4 +469,80 @@ test('every switch has its view in place at once and slides only to another heig
     })
     from = to
   }
+})
+
+// The desk's first report (record 0491): with no view ever pressed, the
+// pending rows stand in the table alone and the report widens it to Split.
+// The chart opens inside results that keep their height, so their top edge
+// moves 0px and the map's canvas keeps one size in every frame. The forecasts
+// are held back until the pending table has settled, since the fixtures
+// answer at once and the rows would land with the report.
+test("a first report's chart opens inside the results, with the map still", async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('https://api.open-meteo.com/**', async (route) => {
+    await held
+    return route.fallback()
+  })
+  await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=-121.9,47.4;-121.7,47.4;-121.7,47.55`)
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await page.getByRole('main').getByRole('button', { name: 'Analyze' }).click()
+  await expect(resultRows(page)).toHaveCount(DESTINATION_NAMES.length)
+  const view = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(view('Show table only')).toHaveAttribute('aria-pressed', 'true')
+  // The table's own arrival, which resizes the map once, is over.
+  await page.waitForTimeout(600)
+
+  await page.evaluate(() => {
+    const results = document.querySelector('[data-tour="results"]')!
+    const canvas = document.querySelector('.maplibregl-canvas') as HTMLCanvasElement
+    const frames: { top: number; height: number; canvas: string; chartFrame: number }[] = []
+    const state = { stop: false }
+    Object.assign(window, { __firstReport: { frames, state } })
+    const tick = () => {
+      if (state.stop) return
+      const box = results.getBoundingClientRect()
+      frames.push({
+        top: box.top,
+        height: box.height,
+        canvas: `${canvas.width}x${canvas.height}`,
+        chartFrame: results.children[1].getBoundingClientRect().height,
+      })
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+    // One frame read before anything is let go.
+    return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  })
+  release()
+  await expectRanked(page)
+  await expect(view('Show split chart and table')).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForTimeout(1_000)
+  const frames = await page.evaluate(() => {
+    const kept = (window as unknown as { __firstReport: { frames: { top: number; height: number; canvas: string; chartFrame: number }[]; state: { stop: boolean } } })
+      .__firstReport
+    kept.state.stop = true
+    return kept.frames
+  })
+
+  // From the table alone to the chart standing open over it.
+  expect(frames[0].chartFrame).toBe(0)
+  expect(frames[frames.length - 1].chartFrame).toBeGreaterThan(200)
+  for (const f of frames) {
+    expect(Math.abs(f.top - frames[0].top)).toBeLessThan(0.5)
+    expect(Math.abs(f.height - frames[0].height)).toBeLessThan(0.5)
+  }
+  expect(distinct(frames.map((f) => f.canvas))).toBe(1)
+  // The table is drawn at Split's height once the pane has opened, and the
+  // results let go of the height they held.
+  await expect(page.locator('[data-tour="results"]')).not.toHaveAttribute('style', /height/)
+  const end = await page.locator('[data-tour="results"]').evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    return { top: box.top, height: box.height, table: el.children[3].getBoundingClientRect().height }
+  })
+  expect(Math.abs(end.top - frames[0].top)).toBeLessThan(0.5)
+  expect(Math.abs(end.height - frames[0].height)).toBeLessThan(0.5)
+  expect(end.table).toBeLessThan(frames[0].height / 2 + 10)
 })

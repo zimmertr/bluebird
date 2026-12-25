@@ -1,6 +1,6 @@
 # 0483. Every destination stands on a line under the Summary's paragraph, and a long name in a map card wraps
 
-- Status: Accepted; amends [0482](0482-a-phone-shows-one-summary-card-at-a-time.md) (its tint and its `Overall:` tag)
+- Status: Accepted; amended by [0490](0490-a-phones-table-rests-with-the-other-views-over-a-report.md) (a phone's Table rests as tall as Summary over a report); amends [0482](0482-a-phone-shows-one-summary-card-at-a-time.md) (its tint and its `Overall:` tag)
 - Date: 2026-12-20
 - Decider: the maintainer (TJ), from the in-app Summary labs (branches `lab/956-summary-designs`, `lab/956-summary-layouts` and `lab/956-summary-combined`) and four answers the same day
 - Issues and PRs: #956, PR #1114

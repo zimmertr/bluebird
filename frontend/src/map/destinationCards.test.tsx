@@ -190,7 +190,7 @@ describe('mountDestinationCards', () => {
     const button = popups[0].action
     button.focus()
     button.click()
-    expect(inputs.onAddPoi).toHaveBeenCalledWith(poiToPlace(PEAK))
+    expect(inputs.onAddPoi).toHaveBeenCalledWith({ ...poiToPlace(PEAK), origin: 'map' })
     expect(popups[0].html).toBe(labelHtml(true))
     // The same button, so the reader who pressed it is still on it.
     expect(popups[0].action).toBe(button)
@@ -215,7 +215,7 @@ describe('mountDestinationCards', () => {
     expect(popups[0].html).toContain('48.79012, -121.83211')
     expect(popups[0].html).toContain('Add to analysis')
     popups[0].action.click()
-    expect(inputs.onAddPoi).toHaveBeenCalledWith(spotPlace(SPOT.lat, SPOT.lon))
+    expect(inputs.onAddPoi).toHaveBeenCalledWith({ ...spotPlace(SPOT.lat, SPOT.lon), origin: 'map' })
     expect(popups[0].html).toContain('Remove from analysis')
 
     const again = setup({ searchedPlaces: [spotPlace(SPOT.lat, SPOT.lon)] })
@@ -720,7 +720,7 @@ describe('sections', () => {
     expect(add.className).toBe(CARD_ACTION.add)
     expect(popups[0].body.contains(add)).toBe(false)
     add.click()
-    expect(inputs.onAddPoi).toHaveBeenCalledWith(poiToPlace(PEAK))
+    expect(inputs.onAddPoi).toHaveBeenCalledWith({ ...poiToPlace(PEAK), origin: 'map' })
     const remove = popups[0].action
     expect([remove.dataset.cardAction, remove.getAttribute('aria-label'), remove.textContent]).toEqual(['remove', 'Remove from analysis', 'Remove'])
     expect(remove.className).toBe(CARD_ACTION.remove)

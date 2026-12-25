@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { test, expect, drawRing, expectRanked, DESTINATION_NAMES } from './fixtures'
+import { test, expect, answerAirAt, drawRing, expectRanked, resultRows, DESTINATION_NAMES } from './fixtures'
 
 // Serious and critical fail the test. Minor and moderate are logged on the
 // test's annotations, so they are visible in the report without gating.
@@ -87,5 +87,45 @@ for (const theme of ['dark', 'light'] as const) {
     await audit(page, `${theme}: summary open`, seen)
 
     expect(KNOWN.filter((k) => !seen.has(k.html)).map((k) => k.why), 'known violations that no longer occur').toEqual([])
+  })
+}
+
+// Unhealthy air is flagged in one place (#1134, record 0489), in each theme:
+// the Summary card's label with its popup. The table and the marker's card
+// colour the number and draw no mark beside it.
+for (const theme of ['dark', 'light'] as const) {
+  test(`unhealthy air is warned of in the Summary alone, in the ${theme} theme`, async ({ page }) => {
+    if (theme === 'light') {
+      await page.addInitScript(() => localStorage.setItem('bluebird_forecast_theme', 'light'))
+    }
+    // Registered after the fixture's, so it answers first.
+    await page.route('https://air-quality-api.open-meteo.com/**', answerAirAt(162))
+    const seen = new Set<string>()
+    await page.goto('/')
+    await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+    await drawRing(page)
+    await page.getByRole('checkbox', { name: 'Peaks', exact: true }).check()
+    await page.getByRole('button', { name: 'Analyze' }).click()
+    await expectRanked(page)
+
+    // The table: the number alone, in its colour.
+    const cell = resultRows(page).first().locator('td', { hasText: '162' })
+    await expect(cell).toHaveText('162')
+    await expect(cell.locator('svg')).toHaveCount(0)
+
+    await page.getByRole('button', { name: `Center map on ${DESTINATION_NAMES[0]}` }).click()
+    const card = page.locator('.maplibregl-popup:not([data-popup-leaving])')
+    await expect(card).toContainText(DESTINATION_NAMES[0])
+    const number = card.locator('td', { hasText: '162' })
+    await expect(number).toHaveText('162')
+    await expect(number.locator('svg')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Show summary only' }).click()
+    const label = page.getByRole('button', { name: 'AQI 162', exact: true }).first()
+    await expect(label).toBeVisible()
+    await label.click()
+    await expect(label).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByText('Unhealthy', { exact: true }).last()).toBeVisible()
+    await audit(page, `${theme}: unhealthy air in the Summary`, seen)
   })
 }

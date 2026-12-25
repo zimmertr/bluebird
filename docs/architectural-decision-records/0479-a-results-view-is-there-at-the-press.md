@@ -1,6 +1,6 @@
 # 0479. At a desk the results view pressed is there at once, and the panel slides to its height in 160ms
 
-- Status: Accepted; amends [0202](0202-panel-and-panes-move-at-one-speed.md) (a press on a view no longer opens and closes the panes, which the collapse chevron still does) and [0465](0465-each-desk-view-has-its-own-height.md) (the results slide to a view's height in 160ms, where it was 300)
+- Status: Accepted; amended by [0491](0491-a-first-reports-chart-opens-inside-the-results.md) (a first report's chart opens inside results that keep their height); amends [0202](0202-panel-and-panes-move-at-one-speed.md) (a press on a view no longer opens and closes the panes, which the collapse chevron still does) and [0465](0465-each-desk-view-has-its-own-height.md) (the results slide to a view's height in 160ms, where it was 300)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on the preview of PR #1114, after listing how each switch moved: "All of this seems different and inconsistent. I think we need one, single, animation that plays for each transition that is the same every time. Maybe a variation for growing/shrinking/changing." Then, from the real app with a switcher over it, "160ms soft start/stop"
 - Issues and PRs: #956, PR #1114

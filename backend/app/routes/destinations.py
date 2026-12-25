@@ -20,7 +20,9 @@ from app.models import (
     ErrorResponse,
     bbox_area_km2,
 )
+from app.services.cache import point_key
 from app.services.candidates import (
+    _claimed_by_custom,
     _filter_elevation,
     _merge_custom,
     _refusal_body,
@@ -190,10 +192,12 @@ async def destinations(
         # Resolved before the band filter, so an elevation the caller never
         # knew is one the band can actually act on.
         lookup_complete = True
+        claimed: list[dict] = []
         if request.custom_destinations:
             custom, lookup_complete = await _resolve_custom_reporting(
                 request.custom_destinations, lookup=request.elevation_lookup, deadline=deadline
             )
+            claimed = _claimed_by_custom(found, custom)
             found = _merge_custom(found, custom)
 
     found = _filter_elevation(
@@ -220,8 +224,9 @@ async def destinations(
             )
 
     telemetry.DESTINATIONS_RETURNED.observe(len(found))
-    rows = [
-        DiscoveredDestination(
+
+    def row(d: dict) -> DiscoveredDestination:
+        return DiscoveredDestination(
             name=d["name"],
             # Every row carries its own type — discovery classifies each
             # element from its tags, custom rows are tagged "custom" — so
@@ -232,7 +237,13 @@ async def destinations(
             elevation_ft=d.get("elevation_ft"),
             osm_id=d.get("osm_id"),
         )
-        for d in found
+
+    rows = [row(d) for d in found]
+    # A discovered row the caller's own row replaced is reported only while
+    # that row is in the answer, so the band and the cut above hold for it.
+    returned = {point_key(d["latitude"], d["longitude"]) for d in found}
+    also_found = [
+        row(d) for d in claimed if point_key(d["latitude"], d["longitude"]) in returned
     ]
     log.info(
         "Returning %d destination(s)%s",
@@ -244,5 +255,6 @@ async def destinations(
         total=len(rows),
         total_found=total_found,
         truncated=truncated,
+        also_found=also_found,
         elevation_lookup_complete=lookup_complete,
     )

@@ -4,7 +4,8 @@ import { destinationUrl } from './destinationUrl'
 import { pendingLinkRow } from './results/resultsCells'
 import { geoKey } from './points'
 import { CustomDestination, DestinationResult } from '../types'
-import { NO_CONSTRAINTS } from './analysis/clientAnalyze'
+import { NO_CONSTRAINTS, knownTypes, withKnownTypes } from './analysis/clientAnalyze'
+import { PRESET_LISTS, PRESET_LIST_KIND } from './presetLists'
 import { presentResults } from './present'
 import { discovered, place, resultRow } from '../testSupport/fixtures'
 
@@ -260,6 +261,49 @@ describe('pendingAsResult', () => {
     const [row] = pendingDestinations([csv[0]], [], new Set(), new Set()).map(pendingAsResult)
     expect(row.type).toBe('custom')
     expect(row.elevation_ft).toBeNull()
+  })
+
+  // A link's pin may carry no kind, which parses to an empty one. Its row
+  // reads Custom once ranked (`knownTypes` leaves it alone), so it reads
+  // Custom while it waits, where the table would draw an empty type as a dash.
+  it('types a place with an empty kind as custom, as its ranked twin is typed', () => {
+    const pinned = place({ label: 'Neustift im Stubaital', lat: 47.02, lon: 11.3, kind: '' })
+    const [row] = pendingDestinations([], [pinned], new Set(), new Set()).map(pendingAsResult)
+    expect(row.type).toBe('custom')
+    const echoed = [discovered({ name: pinned.label, latitude: pinned.lat, longitude: pinned.lon, type: 'custom', osm_id: null })]
+    expect(withKnownTypes(echoed, knownTypes(null, [pinned])).map((r) => r.type)).toEqual(['custom'])
+  })
+
+  // #1129: a ready-made list's row is what the manifest says every list
+  // holds, before its forecast and after it. The pod answers the row as
+  // `custom`, and `knownTypes` gives it the same word back, so the pending
+  // row and its ranked twin agree, and both link where a found peak does.
+  it("types a list's row from the manifest, as its ranked twin is typed", () => {
+    const listed = [{ ...csv[0], list: PRESET_LISTS[0].id }, csv[1]]
+    const [fromList, pasted] = pendingDestinations(listed, [], new Set(), new Set())
+    expect(fromList.list).toBe(PRESET_LISTS[0].id)
+    expect(pendingAsResult(fromList).type).toBe(PRESET_LIST_KIND)
+    expect(pendingAsResult(pasted).type).toBe('custom')
+    const echoed = listed.map((row) => discovered({ ...row, type: 'custom', osm_id: null }))
+    const ranked = withKnownTypes(echoed, knownTypes(null, [], listed))
+    expect(ranked.map((row) => row.type)).toEqual([PRESET_LIST_KIND, 'custom'])
+    expect(destinationUrl(pendingLinkRow(fromList))).toBe(destinationUrl(resultRow({ ...csv[0], type: ranked[0].type })))
+    expect(destinationUrl(pendingLinkRow(fromList))).toContain('peakbagger.com')
+  })
+
+  // The list's id is the browser's own: the request carries a row's four
+  // fields and no more, so the API contract is as it was.
+  it("keeps a list's id off the wire", () => {
+    const [sent] = buildCustomList([{ ...csv[1], list: PRESET_LISTS[0].id }], [])
+    expect(Object.keys(sent).sort()).toEqual(['elevation_ft', 'latitude', 'longitude', 'name'])
+  })
+
+  // A place at a list row's coordinate wins the row, with its own kind.
+  it("lets a place's kind outrank a list's at one coordinate", () => {
+    const listed = [{ ...csv[0], list: PRESET_LISTS[0].id }]
+    const lake = place({ label: 'Tarn', kind: 'lake', lat: csv[0].latitude, lon: csv[0].longitude })
+    expect(knownTypes(null, [lake], listed)).toEqual({ [geoKey(csv[0].latitude, csv[0].longitude)]: 'lake' })
+    expect(pendingDestinations(listed, [lake], new Set(), new Set()).map(pendingAsResult).map((r) => r.type)).toEqual(['lake'])
   })
 
   // Every metric stays absent: no analysis has covered this destination, and a

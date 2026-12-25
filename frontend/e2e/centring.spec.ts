@@ -1,14 +1,17 @@
 import { test, expect, expectRanked, isoDay, DESTINATION_NAMES } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
-// A row centred while a desk's layout moves (#714; record 0202). The first
-// report opens its panes over the foot of the map, and through that move the
-// map's canvas holds the window's height, centred on the map's column; where
-// the move ends it takes the column's height. A centring flight fixes its
-// target in the canvas's pixels when it starts, so one pressed inside the
-// move flew its marker to the middle of the held canvas, which the resize
-// left under the results bar with the card off the map (2026-10-21). The
-// flight is aimed again at the resize (`map/centring.ts`).
+// A row centred while a desk's layout moves (#714; record 0202). A first
+// report opens its chart inside results that keep their height (record 0491),
+// and the map is neither held nor resized. Over a table the reader has sized,
+// Split stands at another height, so the report opens its panes over the foot
+// of the map as it always did: through that move the map's canvas holds the
+// window's height, centred on the map's column, and where the move ends it
+// takes the column's height. A centring flight fixes its target in the
+// canvas's pixels when it starts, so one pressed inside the move flew its
+// marker to the middle of the held canvas, which the resize left under the
+// results bar with the card off the map (2026-10-21). The flight is aimed
+// again at the resize (`map/centring.ts`).
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -64,17 +67,32 @@ async function settledMarker(card: Locator) {
 // the press opens is closed by its own button in the same frame, before the
 // resize comes.
 //
+// The forecasts are held back while the pending rows' table is dragged
+// 150px shorter, so the report's Split is taller than the results stood and
+// the panes move over a held map. A table left as it opens stands as tall as
+// Split (#956), and its report moves the map nowhere (record 0491).
+//
 // What it answers is the tallest the canvas stood from the press to a second
 // after, which each test holds against the settled one. Through the move the
 // canvas holds the window's height, and it takes that box at the resize that
 // follows the commit, so the frame of the press finds it there already or one
-// frame short of it, by where the commit fell. Over the pending rows the
-// table stands as tall as Split (#956), so the canvas is at its settled
-// height before the move, and a press one frame short read that height: 4
-// runs of 25 failed on it (PR 1114, 2026-12-22).
+// frame short of it, by where the commit fell. One frame short it stands over
+// the shortened table, 150px taller than it settles, so either reading is
+// taller than the settled canvas: over a table as tall as Split a press one
+// frame short read the settled height, and 4 runs of 25 failed on it (PR
+// 1114, 2026-12-22).
+const SHORTER_PX = 150
 async function pressInsideTheMove(page: Page, { close = false } = {}) {
   // A window, whose report opens the chart by itself; Current opens none and
   // moves nothing (record 0464).
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('https://api.open-meteo.com/**', async (route) => {
+    await held
+    return route.fallback()
+  })
   await page.goto(`/?mode=days&d1=${isoDay(1)}&d2=${isoDay(2)}&type=peak&poly=${RING}`)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   const pressed = page.evaluate(
@@ -109,6 +127,17 @@ async function pressInsideTheMove(page: Page, { close = false } = {}) {
     { name: DESTINATION_NAMES[0], close },
   )
   await page.getByRole('button', { name: 'Analyze' }).click()
+  await expect(page.locator('[data-results-table] tbody tr')).toHaveCount(DESTINATION_NAMES.length)
+  const grip = (await page.locator('[data-tour="results"] .cursor-ns-resize').last().boundingBox())!
+  const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + SHORTER_PX, { steps: 8 })
+  await page.mouse.up()
+  await page.mouse.move(0, 0)
+  // The map has taken the room the shorter table left it.
+  await page.waitForTimeout(400)
+  release()
   const atPress = await pressed
   expect(atPress, 'a press while the panes were opening').not.toBeNull()
   await expectRanked(page)

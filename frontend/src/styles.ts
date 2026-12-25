@@ -1145,11 +1145,10 @@ export const SWATCH_CHIP = `inline-flex h-4 w-4 items-center justify-center ${RA
  * A legend swatch for a scale of numbered levels: the avalanche danger scale's
  * five (#1062), joined into one strip inside one edge, so it reads as a scale
  * and the darkest level still has an edge on the dark card. Joined and 70px
- * wide because the row leaves no more: a desk's legend card is 205.5px
- * (`CHIP_CARD_W.key`), 183.5 inside its padding and its edge, and the layer's
- * name takes 102 of that and the row's gap 8 (measured on the preview,
- * 2026-12-18), where five of `SWATCH_CHIP`'s squares were 88 and the last was
- * cut off. `cell` carries no ink: each level's comes with its fill
+ * wide, which the row holds with room to spare: a desk's legend card is
+ * 227.5px (`CHIP_CARD_W.key`), 205.5 inside its padding and its edge, and the
+ * layer's name takes 102 of that and the row's gap 8 (the name measured on
+ * the preview, 2026-12-18). `cell` carries no ink: each level's comes with its fill
  * (`dangerSwatch`). `badge` is the box one level alone stands in before its
  * name in the results table, which `IconDangerLevel` fills with a square or a
  * triangle, and a wildfire's or a closure's warning in the same box, so every
@@ -1996,9 +1995,9 @@ export const CHART_CARD = {
  *
  * Since the providers left its lines for the credits card (record 0453) it is
  * the chip row's width (`--map-row`, `MAP_ROWS.stack`), so its right edge is
- * Layers' (TJ, 2026-12-16; record 0452): 205.5px at a desk, which leaves the
- * fire activity key 16.1px, and with every layer on no line wraps (measured
- * on the preview, 2026-12-16). Re-measure before lengthening a line in it.
+ * Layers' (TJ, 2026-12-16; record 0452): 227.5px at a desk (record 0497),
+ * which leaves the fire activity key's 189.4px another 38.1. Re-measure
+ * before lengthening a line in it.
  *
  * ## The Layers menu, `menu`
  *
@@ -2113,6 +2112,17 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  * results list opened at beside the old column, searching or not: a map 1080px
  * wide does not need a search field across it.
  *
+ * A phone's rows stop growing at `--map-cap`, the wider of half the map and
+ * 448px, and stand at the map's left (#1131, record 0493): held sideways, or
+ * on an upright tablet, rows across the whole map left a search bar 935px
+ * wide and an Analyze of 702px on a screen 960px wide. 448px is where the
+ * controls button shows its dates and model whole: the rows need 436px for
+ * it (228 for the button, 208 beside it). Under 472px the cap is wider than
+ * the rows, so an upright phone is as it was. `--map-span` is the map's width
+ * the lead and the run are worked out from, the map's own up to the cap and
+ * its two 12px insets, so Analyze still ends on the pill's edge and the 6px
+ * between Layers and Analyze stays centred on the pill's rule (record 0452).
+ *
  * `MAP_ROWS.stack` stands both rows one inset off the top and both sides and
  * takes no press itself; each row yields every press that lands between its
  * members (`YIELD_EMPTY`), so the map under the gaps, and under the chip
@@ -2123,10 +2133,11 @@ export const YIELD_EMPTY = 'pointer-events-none [&>*]:pointer-events-auto'
  */
 export const MAP_ROWS = {
   stack:
-    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 flex flex-col gap-1.5 pointer-events-none ` +
-    '[--map-lead:208px] max-lg:[--map-lead:min(228px,calc(100cqw_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
+    `absolute ${MAP_EDGE.top} ${MAP_EDGE.left} ${MAP_EDGE.right} lg:right-auto lg:w-max lg:min-w-80 max-lg:max-w-(--map-cap) flex flex-col gap-1.5 pointer-events-none ` +
+    'max-lg:[--map-cap:max(50cqw,448px)] max-lg:[--map-span:min(100cqw,calc(var(--map-cap)_+_24px))] ' +
+    '[--map-lead:230px] max-lg:[--map-lead:min(228px,calc(var(--map-span)_-_232px))] [--map-row:calc(var(--map-lead)_-_2.5px)] ' +
     '[--map-chip:calc((var(--map-row)_-_6px)/2)] ' +
-    '[--map-run:calc(392px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(100cqw_-_24px_-_var(--map-row)_-_6px)] ' +
+    '[--map-run:calc(414px_-_var(--map-row)_-_6px)] max-lg:[--map-run:calc(var(--map-span)_-_24px_-_var(--map-row)_-_6px)] ' +
     TYPE_DESK,
   /**
    * The controls button at its one width (TJ, 2026-12-16; record 0452), so a
@@ -2140,9 +2151,10 @@ export const MAP_ROWS = {
    * `ANALYZE_SPLIT`), under the search field, so the two rows share both
    * edges and the split (TJ, 2026-12-16).
    *
-   * A desk's 208px is the pill's 392 less what the field needs beside it: the
+   * A desk's 230px is the pill's 414 less what the field needs beside it: the
    * rule, the magnifier, the whole placeholder (`MAP_PILL_ROOM`) and the
-   * pill's inset. A phone's is the map less its insets and the same sum at
+   * pill's inset. Its words have 155px of that, between the ☰ and the
+   * chevron (TJ, 2026-12-23; record 0497). A phone's is the map less its insets and the same sum at
    * 14px, up to 228px, which holds `Dec 18–20 · NOAA GFS` whole.
    */
   leadButton: 'w-(--map-lead) flex-shrink-0',
@@ -2164,10 +2176,10 @@ export const MAP_ROWS = {
   row: `relative z-20 h-8 ${PHONE_CHROME.h} ${YIELD_EMPTY}`,
   /**
    * Where the pill stands: across a phone's whole row, the controls button at
-   * its left end (record 0433), and at a desk the controls card's 392px
+   * its left end (record 0433), and at a desk the controls card's 414px
    * (`DESK_CARD`), so the bar and the card under it are one column.
    */
-  pill: 'absolute inset-0 lg:right-auto lg:w-[392px] z-10',
+  pill: 'absolute inset-0 lg:right-auto lg:w-[414px] z-10',
   /**
    * The second row: one line of chips, 6px apart, never wrapping. The rows
    * stand 12px apart, as a phone's map buttons do (`MAP_SLOT`), because a
@@ -2264,11 +2276,19 @@ export const MAP_PILL_RULE = { rest: `${RULE} bg-edge`, lit: `${RULE} invisible`
  * placeholder, `Search for a destination`, 134.9px in Inter at 12px
  * (measured 2026-12-11), so the words never cut and the button's window
  * gives way first. The search's magnifier stands between the two (TJ,
- * 2026-12-11), and its 24px is why the pill and the card under it are 392px:
- * the summary then has 155px, which holds every single day and same-month
- * range with every model but Meteo-France ARPEGE, the widest being
- * `Dec 22–28 · UK Met Office` at 151.3px (measured 2026-12-11 on the preview).
- * At a phone's 14px the placeholder is 157.4px, so its field keeps 160.
+ * 2026-12-11), and the pill and the card under it are 414px (TJ, 2026-12-23;
+ * record 0497) so the controls button's words have 155px between its ☰ and
+ * its chevron: the button's 230 less its 13px and 18px of padding, the 16px
+ * ☰, the 16px chevron and a 6px gap after each. That holds every single day
+ * and same-month range with every model but Meteo-France ARPEGE, the widest
+ * being `Dec 22–28 · UK Met Office` at 154px, and a range across a month's
+ * end with the default model, `Aug 28–Sep 3 · NOAA GFS` at 153, and one
+ * model compared, `Dec 23–26 · NOAA GFS +1` at 155 (each the sum of its parts
+ * and their 6px gaps, measured 2026-12-23 in the browser suite's Chromium).
+ * A range across the New Year nearest today says neither year (`shortWindow`),
+ * `Dec 28–Jan 3` at 77px, so it holds the default model too. A window in
+ * another year carries it, as `Dec 28 2026–Jan 3 2027` did at 141px, and
+ * its model's name is cut. At a phone's 14px the placeholder is 157.4px, so its field keeps 160.
  */
 export const MAP_PILL_ROOM = 'min-w-34 max-lg:min-w-40'
 
@@ -3066,6 +3086,12 @@ export const SAFE_AREA = {
 // sheet draws between its own (`MENU_GROUP.sheet`), so the two rules are one.
 const SHEET_RULES = 'divide-y divide-rule'
 
+/**
+ * A phone's sheet: a card risen from the screen's foot and as wide as the
+ * screen at every width under a desk's, a sideways phone's and an upright
+ * tablet's included (the maintainer, 2026-12-23; record 0493). The map's rows
+ * stop growing there (`MAP_ROWS.stack`); a sheet does not.
+ */
 export const BOTTOM_SHEET = {
   scrim: `fixed inset-0 ${LAYER.popover}`,
   dim: 'absolute inset-0 bg-scrim/40',
@@ -3272,12 +3298,12 @@ export const PAGE_MS = 200
  * The controls at a desk (#825; record 0363): a card over the map's top
  * left, with the map running on under it and the results docked across the
  * whole window. It was a column beside the map (record 0202), 360px with one
- * edge on its right; the card is 392px (TJ, 2026-12-11), the width the search
- * pill over it needs for the controls summary beside the magnifier,
- * `Dec 12–13 · UK Met Office` included (`MAP_PILL_ROOM`). Every control keeps
- * the width it was measured at, since each measured budget is a phone's
- * 327px of content, which the card's 358px only exceeds: the labels take the
- * rest.
+ * edge on its right; the card is 414px (TJ, 2026-12-23; record 0497), the
+ * width the search pill over it needs for the controls summary beside the
+ * magnifier, `Dec 22–28 · UK Met Office` included (`MAP_PILL_ROOM`). Every
+ * control keeps the width it was measured at, since each measured budget is
+ * a phone's 327px of content, which the card's 380px only exceeds: the
+ * labels take the rest.
  *
  * The card stands under the map's search bar (`MAP_ROWS.lead`, PR 1048),
  * the two one column at the card's width. While it is open the stack turns
@@ -3301,7 +3327,7 @@ export const PAGE_MS = 200
 export const DESK_CARD = {
   stackOpen: 'lg:flex-row lg:items-start',
   card:
-    `relative pointer-events-auto flex w-[392px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.125rem-48px)] ` +
+    `relative pointer-events-auto flex w-[414px] flex-shrink-0 flex-col max-h-[calc(100cqh-3.125rem-48px)] ` +
     `bg-panel ${CARD.frame} ${MENU_MOTION} ` +
     // Out of the column while it fades (record 0412), where it stood: the bar's
     // 32px and the column's 4px under it. The chip row turns to stand under
@@ -4934,6 +4960,30 @@ export const TABLE = {
    */
   headUnit: `${TEXT.micro} font-normal`,
   /**
+   * The sort's arrow and the slot every sortable header holds for it (record
+   * 0488). The slot is in the flow, beside the label and 4px off it, on a
+   * header that sorts and on one that does not, where `hidden` keeps its room
+   * and takes it off the screen. So a header is one width whether the sort
+   * lands on it or leaves it, no column moves with the sort (the maintainer,
+   * 2026-10-13), and the arrow stands inside its own cell's padding, clear of
+   * the next column and of the rule down a metric's edge. A mark hung off the
+   * label with no room of its own was tried in #1130 and stood in the cell's
+   * 8px of padding, 1.5px off that rule on `Avg` under AQI; the maintainer
+   * chose the slot again on 2026-12-23, at the width it costs. `number` turns
+   * the pair round, so a number column's arrow stands before its label and the
+   * label ends on the edge its digits end on (record 0222); the arrow is still
+   * after the label in the header's name.
+   */
+  sortLabel: {
+    text: 'inline-flex',
+    number: 'inline-flex flex-row-reverse',
+  },
+  sortSlot: {
+    before: 'mr-1',
+    after: 'ml-1',
+    hidden: 'invisible',
+  },
+  /**
    * A metric's heading over its columns (PR 1048, task 8): `Cloud deck (ft)`
    * across `Avg`, `Min` and `Max`, on one line. Centred over the run, with
    * a rule under it (`groupRule`) that stops 8px short of each end, so two
@@ -5112,6 +5162,23 @@ export const TABLE = {
    * fitted width is the reader's choice and `sized()` clips to it already.
    */
   clip: 'inline-block max-w-64 truncate align-bottom',
+  /**
+   * The Source cell (#1129, record 0494): the first source's name and, where
+   * the row has more, their count, `The Bulger List +1`. A list's name runs
+   * to forty characters and an area's to thirty, so the cell is capped as
+   * the Closure cell is, at 240px, the cut the maintainer chose on
+   * 2026-12-22: it holds every list's name but the longest few whole at the
+   * table's 12px. The name alone takes the ellipsis (`lead`); the count
+   * never shrinks (`more`), since a clipped name still says most of itself
+   * and a clipped count says nothing. `inline-flex` so the cap clamps what
+   * the column asks of auto table layout, as `clip`'s `inline-block` does,
+   * and the cap rides only while the column is unsized, for `clip`'s reason.
+   */
+  source: {
+    cell: 'inline-flex max-w-60 items-baseline gap-1 align-bottom',
+    lead: 'min-w-0 truncate',
+    more: 'shrink-0',
+  },
 } as const
 
 /**

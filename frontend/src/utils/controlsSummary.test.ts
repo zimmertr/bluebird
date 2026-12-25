@@ -19,7 +19,7 @@ describe('controlsSummary', () => {
     const days = { kind: 'days' as const, startDate: '2026-12-09', endDate: '2026-12-13' }
     expect(controlsSummary(days, MODELS, 'ukmo_seamless', 0, NOW)).toEqual({ window: 'Dec 9–13', model: 'UK Met Office', more: '' })
     const across = { kind: 'days' as const, startDate: '2026-12-30', endDate: '2027-01-02' }
-    expect(controlsSummary(across, MODELS, 'gfs_seamless', 0, new Date(2026, 11, 29)).window).toBe('Dec 30 2026–Jan 2 2027')
+    expect(controlsSummary(across, MODELS, 'gfs_seamless', 0, new Date(2026, 11, 29)).window).toBe('Dec 30–Jan 2')
     const one = { kind: 'days' as const, startDate: '2026-12-12', endDate: '2026-12-12' }
     expect(controlsSummary(one, MODELS, 'gfs_seamless', 0, NOW).window).toBe('Dec 12')
   })

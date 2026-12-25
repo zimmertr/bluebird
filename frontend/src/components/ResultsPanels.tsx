@@ -31,33 +31,9 @@ import {
   SCROLL_SHADOW,
   TEXT,
 } from '../styles'
+import { TimeSeriesChart } from './timeSeriesChartChunk'
 import { usePaneMotion } from '../hooks/usePaneMotion'
 import { useScrollShadows } from '../hooks/useScrollShadows'
-
-// Lazy, because `recharts` is the one large library the first screen does not
-// need: the map mounts before any chart exists, and a reader who never opens
-// the chart never downloads it. No fallback: the panel is empty for the length
-// of the fetch either way, and a word there would be a new string for a wait
-// measured in a hundred milliseconds off an already warm connection.
-//
-// Once the module has loaded, the lazy is handed it as a settled thenable,
-// which React's lazy reads in the render that mounts the pane. A promise,
-// even a settled `import()`, suspends that render, and React holds a
-// boundary's reveal 300 ms behind the empty fallback it showed, so a chart
-// whose chunk the tutorial had already fetched stood empty for 340 ms on the
-// Chart card (#786). `loadTimeSeriesChart` is the fetch, for a caller that
-// knows the chart is coming.
-type ChartModule = typeof import('./TimeSeriesChart')
-let chartModule: ChartModule | null = null
-const keep = (loaded: ChartModule) => (chartModule = loaded)
-export function loadTimeSeriesChart(): Promise<ChartModule> {
-  return import('./TimeSeriesChart').then(keep)
-}
-const TimeSeriesChart = lazy(() => {
-  const loaded = chartModule
-  if (loaded === null) return import('./TimeSeriesChart').then(keep)
-  return { then: (done: (m: ChartModule) => void) => done(loaded) } as unknown as Promise<ChartModule>
-})
 
 // Lazy for the chart's reason: the first screen has no report to put into
 // words, and the sentences were 3 KB of a download already near its budget
@@ -125,6 +101,7 @@ export interface ResultsPanelsProps {
     | 'partialNote'
     | 'legend'
     | 'handleColumnMove'
+    | 'rowSources'
   >
   /** The rows in ranking order, the header sort and the empty reason (`usePresentedReport`). */
   report: Pick<PresentedReport, 'results' | 'field' | 'detailSort' | 'sortDetail' | 'emptyReason'>
@@ -256,6 +233,7 @@ export default function ResultsPanels({
     partialNote,
     legend,
     handleColumnMove,
+    rowSources,
   } = tableView
   const { results, field, detailSort, sortDetail, emptyReason } = report
   // The chart-only legend. In Split mode the table's checkbox column is the
@@ -470,6 +448,7 @@ export default function ResultsPanels({
                         closureStatus={closure.status}
                         avalancheRatings={avalanche.ratings}
                         avalancheStatus={avalanche.status}
+                        sources={rowSources}
                         pendingHeights={pendingHeights}
                         pending={pending}
                         onRemove={removeResult}

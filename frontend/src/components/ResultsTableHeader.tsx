@@ -217,14 +217,16 @@ function ResultsTableHeader({
         {/* The arrow's slot is drawn on every header, hidden where the sort
             is not, so a header keeps one width whether the sort lands on it
             or leaves it: a column must not move when the sort does (the
-            maintainer, 2026-10-13). Hidden, it is also out of the name. A
+            maintainer, 2026-10-13), and the arrow stands inside its own
+            cell, clear of the rule down a metric's edge (record 0488, the
+            maintainer, 2026-12-23). Hidden, it is also out of the name. A
             number column's stands before its label on screen, so the label
             ends on the edge its digits do (record 0222), and after it in the
             name, as every other header's does. */}
-        <span className={`inline-flex${column?.number ? ' flex-row-reverse' : ''}`}>
+        <span className={column?.number ? TABLE.sortLabel.number : TABLE.sortLabel.text}>
           {label}
           <span
-            className={`${column?.number ? 'mr-1' : 'ml-1'} ${ACCENT.text} ${sorted ? '' : 'invisible'}`}
+            className={`${column?.number ? TABLE.sortSlot.before : TABLE.sortSlot.after} ${ACCENT.text} ${sorted ? '' : TABLE.sortSlot.hidden}`}
             aria-hidden={sorted ? undefined : 'true'}
           >
             {sorted && detailSortDir === 'desc' ? '↓' : '↑'}
@@ -305,7 +307,7 @@ function ResultsTableHeader({
                 onPointerDown={(e) => drag.begin(e, key, group.label)}
                 className={`${TABLE.headGroup} ${TABLE.groupEdge.start} ${edges.has(group.cols[group.cols.length - 1].key as string) ? TABLE.groupEdge.end : ''} whitespace-nowrap select-none ${onColumnMove ? 'touch-none cursor-grab' : ''} ${carried(key)}`}
               >
-                <HeaderLabel col={{ key: first.key, label: group.label, unit: group.sharedUnit ? first.unit : undefined }} />
+                <HeaderLabel col={{ key: first.key, label: group.label, unit: group.unit }} />
                 <span aria-hidden="true" className={TABLE.groupRule} />
               </th>
             )

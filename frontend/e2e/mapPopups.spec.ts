@@ -61,9 +61,10 @@ async function markerUnder(card: Locator) {
   return JSON.parse(last) as { x: number; y: number }
 }
 
-// At a desk the first report's panes open over the foot of the map, and the
-// map's canvas takes its shorter height only once they have, about half a
-// second after the ranking lands (record 0202). A row centred before then
+// At a desk the results open over the foot of the map, and the map's canvas
+// takes its shorter height a frame or more after them, or about half a
+// second after the ranking lands where the report's panes move the map
+// (records 0202 and 0491). A row centred before then
 // aims its marker at the middle of the taller canvas, which the shorter one
 // leaves under the results bar, and a hover beside the marker lands on the
 // bar rather than the fire. So a centring waits for the canvas to stand on

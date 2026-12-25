@@ -29,7 +29,7 @@ import {
 } from '../utils/results/resultsSheet'
 import { type ResultsMode, writeViewPrefs } from '../utils/viewPrefs'
 import { prefersReducedMotion } from '../utils/motion'
-import { ROOM_MS } from '../styles'
+import { PANEL_MS, ROOM_MS } from '../styles'
 
 // Opening heights for the two docked panels, and where a double-click on a
 // resizer puts them back. A drag is easy to overshoot and there was no way
@@ -48,6 +48,9 @@ export const ALONE_HEIGHT_PX = DEFAULT_CHART_HEIGHT + DOCKED_GRIP_PX + DEFAULT_T
 // another press cut short. Three times the slide, which starts a frame or more
 // after the press.
 export const ROOM_HOLD_MS = 3 * ROOM_MS
+// The same for a chart opening inside the results (`opening`): three times
+// the pane's own move, whose end lets go first.
+const OPENING_HOLD_MS = 3 * PANEL_MS
 
 // Live viewport height, so the chart/table panel heights can be re-clamped when
 // the window resizes or a phone rotates — otherwise a stale height could let the
@@ -374,10 +377,26 @@ export function useResultsLayout({
   // panes decide the height, while the chevron moves them, and between two
   // views of one height.
   const [slide, setSlide] = useState<{ chromePx: number; room: number } | null>(null)
-  // The slide's own end, which bubbles up from nothing else in the results.
+  // A first report's chart opening inside the results at a desk (record
+  // 0491): what the results stood at when the widening below asked for
+  // Split, their height, the room their panes had and the table's body. Held
+  // until the chart's pane has opened, and only while Split's room is that
+  // same room (`opensInside`), so the results keep their height, the table's
+  // body keeps its own and is cut at the foot, and the map is neither resized
+  // nor held. Null otherwise.
+  const [opening, setOpening] = useState<{ sheetPx: number; room: number; tablePx: number } | null>(null)
+  // The slide's own end, which bubbles up from nothing else in the results,
+  // and the end of a pane's move, which the opening above waits for.
   const onSlid = useCallback((e: TransitionEvent<HTMLElement>) => {
     if (e.target === e.currentTarget && e.propertyName === 'height') setSlide(null)
+    if (e.propertyName === 'grid-template-rows') setOpening(null)
   }, [])
+  // An end that never comes, for a move another change cut short.
+  useEffect(() => {
+    if (opening === null) return
+    const release = window.setTimeout(() => setOpening(null), OPENING_HOLD_MS)
+    return () => window.clearTimeout(release)
+  }, [opening])
   const [isDragging, setIsDragging] = useState(false)
   // Whether the reader has set a panel height themselves. It only matters on a
   // phone, where the results are a sheet standing on the map (#249): until they
@@ -446,6 +465,13 @@ export function useResultsLayout({
     if (ownOneHour) return
     const barPx = laidOutHeight(barRef.current) ?? undefined
     if (!bothOpensWithRoom(window.innerHeight - bannerPx, DEFAULT_PANEL_HEIGHT, dockedMapFloorPx(2, barPx))) return
+    // From the table alone, the chart opens inside the results where Split
+    // stands as tall (`opensInside`, record 0491), measured here, before
+    // anything moves.
+    const shown = shownRef.current
+    const sheetPx = laidOutHeight(sheetRef.current)
+    if (shown && shown.desk && !shown.collapsed && shown.view === 'table' && !shown.held && sheetPx !== null && !prefersReducedMotion())
+      setOpening({ sheetPx, room: shown.room, tablePx: shown.table })
     setModePref('both')
   }, [ownResponse, ownOneHour, analysisSeq, bannerPx])
 
@@ -512,17 +538,27 @@ export function useResultsLayout({
   // its release decides whether the sheet stays there (`sheetTopRelease`).
   const fullFloorPx = isDesktop ? undefined : fullScreenMapFloorPx(gripCount)
   const atFullScreen = !isDesktop && fullScreen
-  // A phone's Chart, Split and Summary rest at the full stop, the drag cap
-  // (records 0467 and 0474): Chart and Summary ask for the whole screen, and
-  // Split's table for whatever its chart leaves. Table's own height waits underneath, so it comes back at
-  // the height it had before either was picked. A drag on the sheet gives the
-  // view a height of its own, which it keeps through a press on another view,
-  // as a desk's does, until a double press or a drag back up to the stop: in
-  // Split that is the table's, since the divider moves the chart's share at
-  // the stop too.
-  const restsFull = !isDesktop && resultsMode !== 'table'
+  // A phone's four views rest at the full stop, the drag cap (records 0467,
+  // 0474 and 0490): Chart, Summary and Table ask for the whole screen, and
+  // Split's table for whatever its chart leaves, so a press on another view
+  // moves the sheet nowhere (#1125). Table joins them once there is a report:
+  // over rows nobody has forecast it rests low, so the map stays in reach
+  // while destinations are added, and it rises once, when the report lands.
+  // A drag on the sheet gives the view a height of its own, which it keeps
+  // through a press on another view, as a desk's does, until a double press
+  // or a drag back up to the stop: in Split that is the table's, since the
+  // divider moves the chart's share at the stop too.
+  const restsFull = !isDesktop && (resultsMode !== 'table' || response !== null)
+  const tableAlone = panes === 'table'
   const viewLifted =
-    restsFull && (panes === 'chart' ? chartAlonePx : summaryAlone ? summaryAlonePx : tableHeight) === null
+    restsFull &&
+    (panes === 'chart'
+      ? chartAlonePx
+      : summaryAlone
+        ? summaryAlonePx
+        : tableAlone
+          ? tableAlonePx
+          : tableHeight) === null
   // The tutorial's Chart step holds it there whatever the reader did before.
   const heldFull = !isDesktop && (fullOverride || viewLifted)
   // At a desk Chart's legend is a pane of its own under the chart (#795): the
@@ -567,7 +603,6 @@ export function useResultsLayout({
   const chartAlone = panes === 'chart'
   const chartWantPx = chartAlone ? (chartAlonePx ?? ALONE_HEIGHT_PX) - legendPx : chartHeight ?? openPx.chart
   const setChartOwnHeight = (px: number) => (chartAlone ? setChartAlonePx(px + legendPx) : setChartHeight(px))
-  const tableAlone = panes === 'table'
   const tableWantPx = tableAlone
     ? (summaryAlone ? summaryAlonePx : tableAlonePx) ??
       (summaryAlone || isDesktop ? ALONE_HEIGHT_PX : DEFAULT_TABLE_HEIGHT)
@@ -619,7 +654,25 @@ export function useResultsLayout({
   // is over, its foot going below the screen, because the results stand taller
   // than the view for as long as they are coming down: 157px from Summary to
   // Table (measured 2026-12-18).
-  const tableBodyPx = panes === 'chart' ? tablePanelPx : tablePanelPx + Math.max((slide?.room ?? 0) - roomPx, 0)
+  //
+  // A first report's chart opens inside the results (record 0491): while its
+  // pane opens, the table's body keeps the height it had alone, so the pane
+  // pushes it down past the results' foot rather than redrawing it shorter
+  // in every frame, and it is drawn at Split's height once, at the end.
+  const opensInside =
+    opening !== null &&
+    isDesktop &&
+    !resultsCollapsed &&
+    resultsMode === 'both' &&
+    heldRoom === null &&
+    slide === null &&
+    roomPx === opening.room
+  if (opening !== null && !opensInside) setOpening(null)
+  const tableBodyPx = opensInside
+    ? opening.tablePx
+    : panes === 'chart'
+      ? tablePanelPx
+      : tablePanelPx + Math.max((slide?.room ?? 0) - roomPx, 0)
   // Whether the panes last changed on a press, which changes them at once
   // (record 0479), rather than by the chevron or by themselves, which slides
   // them. Worked out while rendering, so the commit that changes the panes is
@@ -802,10 +855,10 @@ export function useResultsLayout({
   // reads `showTable` (the mode, the chevron and the grips decide the sheet's
   // shape), so the lift it will rest at is known before it opens.
   //
-  // A phone's Chart, Split and Summary rest higher than this, at the full stop, which
-  // leaves 6px of map under the rows and nothing to frame in (record 0467).
-  // The camera keeps the lower rest for them, so what it framed is in view
-  // once the sheet comes down.
+  // Over a report a phone's views rest higher than this, at the full stop,
+  // which leaves 6px of map under the rows and nothing to frame in (records
+  // 0467 and 0490). The camera keeps the lower rest for them, so what it
+  // framed is in view once the sheet comes down.
   const sheetPadBottomPx = isDesktop
     ? 0
     : restingLiftPx({
@@ -866,17 +919,16 @@ export function useResultsLayout({
     // and a drag let go where it began leaves that value where it was while
     // the element still wears the last move's.
     if (drag.panel === 'chart') chartPaneRef.current?.style.setProperty('height', `${px}px`)
-    if (drag.panel === 'table' && !summaryAlone) setTableOwnHeight(px)
+    if (drag.panel === 'table' && !restsFull) setTableOwnHeight(px)
     else if (release !== 'full' && px >= capPx) {
-      // Let go at the full stop, Chart, Split and Summary rest there again
-      // rather than at today's number for it, which a turned phone would
-      // leave short.
-      if (summaryAlone) setSummaryAlonePx(null)
+      // Let go at the full stop, a view rests there again rather than at
+      // today's number for it, which a turned phone would leave short.
+      if (tableAlone) setTableOwnHeight(null)
       else if (panes === 'both') {
         setChartHeight(px)
         setTableHeight(null)
       } else setChartAlonePx(null)
-    } else if (summaryAlone) setSummaryAlonePx(px)
+    } else if (tableAlone) setTableOwnHeight(px)
     else setChartOwnHeight(px)
     if (release === 'full') setFullScreen(true)
   }
@@ -897,7 +949,7 @@ export function useResultsLayout({
     onReset: () => {
       // On a phone it puts the sheet back at the full stop, where Chart and
       // Split rest (record 0467), with Split's halves as they opened, and
-      // leaves Table's own height alone.
+      // leaves Table's and Summary's own heights alone.
       if (!isDesktop) {
         if (panes === 'both') {
           setChartHeight(null)
@@ -922,8 +974,9 @@ export function useResultsLayout({
       dragUp.current = 0
       setIsDragging(true)
       // A phone's Chart and Split keep the full stop's floor whoever set the
-      // height, so there the drag is this view's alone, and Table, whose
-      // floor this would lower, comes back as it was.
+      // height, so there the drag is this view's alone, and a table over
+      // rows nobody has forecast, whose floor this would lower, comes back
+      // as it was.
       if (isDesktop) setHeightsChosen(true)
       setFullScreen(false)
       if (panes === 'both') setTableHeight(tablePanelPx)
@@ -979,7 +1032,7 @@ export function useResultsLayout({
         return
       }
       setTableOwnHeight(null)
-      if (isDesktop || !summaryAlone) setHeightsChosen(false)
+      if (isDesktop || !restsFull) setHeightsChosen(false)
       setFullScreen(false)
     },
     onDragStart: () => {
@@ -993,9 +1046,10 @@ export function useResultsLayout({
       // before the finger moved (the maintainer, 2026-11-03). Alone, the
       // grip is the map's.
       if (panes === 'both') return
-      // A phone's Summary keeps the full stop's floor whoever set the height,
-      // as Chart does, so its drag leaves Table's rest alone.
-      if (isDesktop || !summaryAlone) setHeightsChosen(true)
+      // A phone's Summary, and its Table over a report, keep the full stop's
+      // floor whoever set the height, as Chart does, so a drag on either
+      // leaves alone the low rest of a table nobody has forecast.
+      if (isDesktop || !restsFull) setHeightsChosen(true)
       setFullScreen(false)
       setTableOwnHeight(tablePanelPx)
       beginSheetDrag('table', tablePanelPx, reservedPx)
@@ -1025,7 +1079,9 @@ export function useResultsLayout({
     barRef,
     legendRef,
     tableBodyPx,
-    roomHoldPx: slide === null ? null : slide.chromePx + roomPx,
+    roomHoldPx: slide !== null ? slide.chromePx + roomPx : opensInside ? opening.sheetPx : null,
+    /** A first report's chart is opening inside the results, which keep their height (record 0491). */
+    opensInside,
     onSlid,
     panesStill: laid.still,
     stageRef,

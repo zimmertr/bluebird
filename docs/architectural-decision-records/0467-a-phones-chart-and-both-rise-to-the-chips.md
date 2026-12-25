@@ -1,6 +1,6 @@
 # 0467. A phone's Chart and Both rise to just under the chips, over the scale and the attribution
 
-- Status: Accepted; amends [0155](0155-phone-chart-rests-at-the-full-stop.md), [0259](0259-phone-results-sheet-drags-to-full-screen.md), [0371](0371-the-safe-area-through-one-property.md) and [0448](0448-a-phones-analyze-ends-the-chip-row.md)
+- Status: Accepted; amended by [0490](0490-a-phones-table-rests-with-the-other-views-over-a-report.md) (Table rests at the full stop too, once there is a report); amends [0155](0155-phone-chart-rests-at-the-full-stop.md), [0259](0259-phone-results-sheet-drags-to-full-screen.md), [0371](0371-the-safe-area-through-one-property.md) and [0448](0448-a-phones-analyze-ends-the-chip-row.md)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on the preview of PR #1101 on a phone. On Both: "On the both view, you can't really use the chart or table, it's useless." On Chart's height: "the map is essentially unsable at that point, so no point in preserving the attribution/map scale. I notice if I try and drag it higher, it snaps back down. can we grow the chart and both view to cover the attribution and sit below the leggend/layers button and snap to that point instead?" Then, over a screenshot of Chart cropped to the chips: "chart and both should use this much space and show these buttons, but not the attribution/scale". The even split, the camera and dropping the full-screen lift for two charts are Claude's, for review on the PR
 - Issues and PRs: PR #1101, #837, #696

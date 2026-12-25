@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import ResultsSheet from './ResultsSheet'
 import { render } from '../testSupport/render'
-import { DEFAULT_FAMILY_KEY, resultsHeading } from '../metrics'
+import { DEFAULT_FAMILY_KEY } from '../metrics'
 
 // The panels and the bar have suites of their own. What this one is about is
 // what the sheet hands them, so both are replaced by stand-ins that keep what
@@ -104,7 +104,6 @@ function props(
   over: {
     showTable?: boolean
     resultsCollapsed?: boolean
-    analysisSeq?: number
     rowCount?: string
     sortDesc?: boolean
     removed?: number
@@ -127,7 +126,6 @@ function props(
     sortDesc: over.sortDesc ?? false,
     byScore: false,
     report: over.rowCount === undefined ? REPORT : { ...REPORT, rowCount: over.rowCount },
-    analysisSeq: over.analysisSeq ?? 0,
     removals: { ...REMOVALS, removed: new Map(Array.from({ length: over.removed ?? 0 }, (_, i) => [`r${i}`, {}])) },
     sortBy: DEFAULT_FAMILY_KEY.temp,
     over: 'window' as const,
@@ -188,21 +186,6 @@ describe('ResultsSheet', () => {
     expect(got.onFocusPending).toBe(onFocusPending)
     expect(got.onHoverLine).toBe(onHoverLine)
     expect(got.removeResult).toBe(REMOVALS.removeResult)
-  })
-
-  // A committed report says the bar's own title to a screen reader, once: a
-  // live knob that retitles the bar afterwards announces nothing (#576).
-  it('announces the bar title when a report commits, and not on a live change', () => {
-    const { rerender } = render(<ResultsSheet {...props()} />)
-    const region = screen.getByRole('status')
-    expect(region.textContent).toBe('')
-    rerender(<ResultsSheet {...props({ analysisSeq: 1, rowCount: '5 of 5' })} />)
-    const said = resultsHeading(DEFAULT_FAMILY_KEY.temp, false, 'window', '5 of 5', 0)
-    expect(region.textContent).toBe(said)
-    rerender(<ResultsSheet {...props({ analysisSeq: 1, rowCount: '5 of 5', sortDesc: true })} />)
-    expect(region.textContent).toBe(said)
-    rerender(<ResultsSheet {...props({ analysisSeq: 2, rowCount: '4 of 5', sortDesc: true })} />)
-    expect(region.textContent).toBe(resultsHeading(DEFAULT_FAMILY_KEY.temp, true, 'window', '4 of 5', 0))
   })
 
   // The last restore takes its own button, the menu and Removed (greyed at

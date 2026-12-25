@@ -24,6 +24,7 @@ import {
 } from './openMeteoAggregate'
 import { COVERAGE_MESSAGE_TAIL, COVERAGE_PHRASE } from './openMeteoErrors'
 import { MAX_ANALYZE_DESTINATIONS } from './analysis/clientAnalyze'
+import { MERGE_RADIUS_M } from './analysis/namesakes'
 import { MAX_POLYGON_POINTS } from './drawGeometry'
 import { SNOW_DEPTH_CEILING_IN } from './snowCeiling'
 import { COARSE_TOLERANCE_DEG } from './wildfires'
@@ -67,6 +68,14 @@ describe('the constants the backend publishes for this side to match', () => {
 
   it('caps a browser analysis where the server caps one', () => {
     expect(MAX_ANALYZE_DESTINATIONS).toBe(constants.MAX_ANALYZE_PEAKS)
+  })
+
+  it("makes a reader's row and a found row one place as far apart as the pod makes two found rows one", () => {
+    // The pod merges one kind and one name within this radius among the rows
+    // an area finds; the browser applies the same radius between a reader's
+    // row and a found one (record 0496). Two radii would make one summit one
+    // row from an area alone and two beside a list.
+    expect(MERGE_RADIUS_M).toBe(constants.MERGE_RADIUS_M)
   })
 
   it('stops a ring where the server stops one', () => {
@@ -148,6 +157,7 @@ describe('the manifest', () => {
     'MAX_ANALYZE_PEAKS',
     'MAX_CONCURRENT_BATCHES',
     'MAX_POLYGON_POINTS',
+    'MERGE_RADIUS_M',
     'N_CLOUD_VARIABLES',
     'N_VARIABLES',
     'PAST_DATA_DAYS',

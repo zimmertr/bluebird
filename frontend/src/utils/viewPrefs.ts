@@ -24,7 +24,7 @@ import { type ChartLayout, isChartLayout } from './chart/chartLayout'
 import { PANEL_SECTIONS, type PanelSectionId } from './controlsSummary'
 import { isFiniteNumber } from './numbers'
 import { type PlaybackSpeed, isPlaybackSpeed } from './timeline'
-import { CLOSURE_KEY, WILDFIRE_KEY } from './tableColumns'
+import { CLOSURE_KEY, SOURCE_KEY, WILDFIRE_KEY } from './tableColumns'
 
 // Exported for the privacy page's test, which holds the page's account of what
 // this browser keeps to the keys that are actually written.
@@ -80,7 +80,7 @@ export type SectionsOpen = Readonly<Partial<Record<PanelSectionId, boolean>>>
  * reader's sake only — nothing here is trusted, and every accessor below
  * re-checks the value it takes.
  *
- * `columns` through `columns8` are the retired generations of the column set. The
+ * `columns` through `columns9` are the retired generations of the column set. The
  * `mode` field older builds wrote beside `modeChosen` is absent here because
  * nothing reads it (see `readViewPrefs`); it is left in storage rather than
  * deleted, since tidying up after a build nobody runs is not this module's job.
@@ -96,6 +96,7 @@ interface StoredView {
   columns7?: string[]
   columns8?: string[]
   columns9?: string[]
+  columns10?: string[]
   modelColumn?: boolean
   columnOrder?: string[]
   legendOpen?: boolean
@@ -154,8 +155,9 @@ function isMode(value: unknown): value is ResultsMode {
  * depth (#449), `columns4` predates the cloud columns (#117), `columns5`
  * predates the Closure column (#550), `columns6` predates the cloud deck
  * that replaced #117's two cloud families (#670), `columns7` predates the
- * snowfall columns that replaced snow depth (#678) and `columns8` predates
- * snow depth's return beside them (#849), so reading any of them
+ * snowfall columns that replaced snow depth (#678), `columns8` predates
+ * snow depth's return beside them (#849) and `columns9` predates the Source
+ * column (#1129), so reading any of them
  * verbatim would hide a new column from everyone who has
  * ever touched the picker. Each migrates with the newer keys added, which is
  * what those users were already seeing. A key a stored set still holds for a
@@ -166,16 +168,17 @@ function storedColumns(stored: StoredView): Set<string> | null {
   const snowfall = FAMILY_KEYS.snowfall
   const snow = FAMILY_KEYS.snow_depth
   try {
-    if (stored.columns9) return new Set(stored.columns9)
-    if (stored.columns8) return new Set<string>([...stored.columns8, ...snow])
-    if (stored.columns7) return new Set<string>([...stored.columns7, ...snowfall, ...snow])
-    if (stored.columns6) return new Set<string>([...stored.columns6, ...cloud, ...snowfall, ...snow])
+    if (stored.columns10) return new Set(stored.columns10)
+    if (stored.columns9) return new Set<string>([...stored.columns9, SOURCE_KEY])
+    if (stored.columns8) return new Set<string>([...stored.columns8, ...snow, SOURCE_KEY])
+    if (stored.columns7) return new Set<string>([...stored.columns7, ...snowfall, ...snow, SOURCE_KEY])
+    if (stored.columns6) return new Set<string>([...stored.columns6, ...cloud, ...snowfall, ...snow, SOURCE_KEY])
     if (stored.columns5)
-      return new Set<string>([...stored.columns5, ...cloud, CLOSURE_KEY, ...snowfall, ...snow])
+      return new Set<string>([...stored.columns5, ...cloud, CLOSURE_KEY, ...snowfall, ...snow, SOURCE_KEY])
     if (stored.columns4)
-      return new Set<string>([...stored.columns4, ...cloud, CLOSURE_KEY, ...snowfall, ...snow])
+      return new Set<string>([...stored.columns4, ...cloud, CLOSURE_KEY, ...snowfall, ...snow, SOURCE_KEY])
     if (stored.columns3)
-      return new Set<string>([...stored.columns3, ...snowfall, ...snow, ...cloud, CLOSURE_KEY])
+      return new Set<string>([...stored.columns3, ...snowfall, ...snow, ...cloud, CLOSURE_KEY, SOURCE_KEY])
     if (stored.columns2)
       return new Set<string>([
         ...stored.columns2,
@@ -184,6 +187,7 @@ function storedColumns(stored: StoredView): Set<string> | null {
         ...snow,
         ...cloud,
         CLOSURE_KEY,
+        SOURCE_KEY,
       ])
     if (stored.columns)
       return new Set<string>([
@@ -194,6 +198,7 @@ function storedColumns(stored: StoredView): Set<string> | null {
         ...snow,
         ...cloud,
         CLOSURE_KEY,
+        SOURCE_KEY,
       ])
   } catch {
     // A value no older build could have written. The default set is a better
@@ -292,7 +297,8 @@ export function writeViewPrefs(patch: Partial<ViewPrefs>): void {
       delete stored.columns6
       delete stored.columns7
       delete stored.columns8
-      stored.columns9 = patch.columns ? [...patch.columns] : undefined
+      delete stored.columns9
+      stored.columns10 = patch.columns ? [...patch.columns] : undefined
     }
     localStorage.setItem(VIEW_KEY, JSON.stringify(stored))
   } catch {

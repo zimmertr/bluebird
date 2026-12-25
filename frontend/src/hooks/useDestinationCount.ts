@@ -4,6 +4,8 @@ import type { DiscoverySource } from './useCapabilities'
 import type { Discovered } from '../utils/analysis/analysisPipeline'
 import { ringUsable } from '../utils/analysis/analyzeGate'
 import { postDestinations } from '../utils/apiFetch'
+import { areaFindsKey, recordAreaFinds } from '../utils/areaFinds'
+import { discoveryKeys } from '../utils/present'
 import {
   type CountAnswer,
   countDelay,
@@ -122,6 +124,11 @@ export function useDestinationCount(i: Inputs): DestinationCount {
         const res = await postDestinations(countRequest(area, destinationTypes, includeUnnamedPeaks), controller.signal)
         const answer = await readCount(res)
         if (controller.signal.aborted || answer === null) return
+        // What the area's own search found, for the Source column (#1129).
+        if (answer.kind === 'found') {
+          const typesKey = discoveryKeys(undefined, destinationTypes, includeUnnamedPeaks).typesKey
+          recordAreaFinds(areaFindsKey(area, typesKey), answer.found.candidates)
+        }
         const next = new Map(answersRef.current)
         next.set(key, answer)
         while (next.size > KEPT_ANSWERS) next.delete(next.keys().next().value as string)

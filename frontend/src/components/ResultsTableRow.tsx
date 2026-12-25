@@ -6,7 +6,9 @@ import {
   CLOSURE_KEY,
   ELEVATION_COL,
   MODEL_KEY,
+  SOURCE_KEY,
   TERRAIN_HEIGHT_MARK,
+  TYPE_COL,
   WILDFIRE_KEY,
   heightDependentKey,
   isNumberColumn,
@@ -31,7 +33,7 @@ import type { ChartBox } from '../hooks/useChartBox'
 import { destinationUrl } from '../utils/destinationUrl'
 import { useUsStates } from '../hooks/useUsStates'
 import { FIRE_LINK_ZOOM, nifcFireUrl } from '../utils/wildfires'
-import type { PendingDestination } from '../utils/customList'
+import { type PendingDestination, pendingAsResult } from '../utils/customList'
 import { isPartialRow } from '../utils/model/modelCompare'
 import { geoKey } from '../utils/points'
 import {
@@ -257,6 +259,10 @@ interface CellContext {
   closureUncovered: boolean
   avalancheStatus: FireProximityStatus
   avalancheRating?: AvalancheRating
+  // The row's first source and how many more it has (#1129): two primitives,
+  // so a memoized row redraws only when its own cell changes.
+  sourceLead?: string
+  sourceMore: number
   // The row's elevation lookup is still out (#673).
   heightPending: boolean
   // Centres the map on the row: the name button's fly-to.
@@ -389,6 +395,33 @@ function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
   return <td className={`${TABLE.cell} whitespace-nowrap ${FIGURES}`}>{sized(ctx.widths, colKey, body)}</td>
 }
 
+// The Source column (#1129, record 0494): how the row got onto the report.
+// Virtual like the flags, its value joined beside the rows by coordinate
+// (`rowSources.ts`). The first source, and behind it the count of any others,
+// which stays whole while the name takes the cell's cap (`TABLE.source`). A
+// width the reader chose is honoured by sized() instead, as the Closure
+// cell's is. A row no input names reads the dash a missing value does.
+function SourceCell({ widths, colKey, lead, more }: { widths: Record<string, number>; colKey: string; lead?: string; more: number }) {
+  let body: ReactNode = NO_VALUE_MARK
+  if (lead !== undefined) {
+    const count = more > 0 ? `+${more}` : null
+    body =
+      widths[colKey] === undefined ? (
+        <span className={TABLE.source.cell}>
+          <span className={TABLE.source.lead}>{lead}</span>
+          {/* The space is for a copy and a find: the row's gap draws it. */}
+          {count && ' '}
+          {count && <span className={TABLE.source.more}>{count}</span>}
+        </span>
+      ) : count ? (
+        `${lead} ${count}`
+      ) : (
+        lead
+      )
+  }
+  return <td className={`${TABLE.cell} whitespace-nowrap`}>{sized(widths, colKey, body)}</td>
+}
+
 // The Avalanche danger column (#1062): the level of the zone the place stands
 // in, linked to that zone's own forecast, because the rating alone is not what
 // a trip is planned on. One badge stands first, the level's number in the
@@ -475,6 +508,7 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
   if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
   if (col.key === AVALANCHE_KEY) return <AvalancheTd colKey={key} ctx={ctx} />
+  if (col.key === SOURCE_KEY) return <SourceCell widths={ctx.widths} colKey={key} lead={ctx.sourceLead} more={ctx.sourceMore} />
   // A row whose elevation is still being looked up has a forecast, but its
   // elevation and the numbers read at that elevation are not yet what the
   // lookup will make them (#673), so those cells tick the flag columns' dots
@@ -634,6 +668,8 @@ interface RowProps {
   closureUncovered: boolean
   avalancheStatus: FireProximityStatus
   avalancheRating?: AvalancheRating
+  sourceLead?: string
+  sourceMore: number
   heightPending: boolean
   // Absent when the table has no chart column.
   chartBox?: ChartBox
@@ -662,6 +698,8 @@ function ResultsTableRow({
   closureUncovered,
   avalancheStatus,
   avalancheRating,
+  sourceLead,
+  sourceMore,
   heightPending,
   chartBox,
   charted,
@@ -686,6 +724,8 @@ function ResultsTableRow({
     closureUncovered,
     avalancheStatus,
     avalancheRating,
+    sourceLead,
+    sourceMore,
     heightPending,
     onCenter: () => onFocusResult?.(row),
     rowId,
@@ -730,6 +770,9 @@ interface PendingProps {
   chartBox?: ChartBox
   charted: boolean
   chartColor?: string
+  // The row's first source and how many more it has, as a ranked row's (#1129).
+  sourceLead?: string
+  sourceMore: number
   // On every pending row, whatever named it: the dot's card offers the same
   // way out (#832, TJ 2026-11-03).
   onRemovePending?: (d: PendingDestination) => void
@@ -737,7 +780,10 @@ interface PendingProps {
 }
 
 // A destination awaiting its forecast, named by the reader or found by a
-// ring's search: its name and elevation, and a dash in every metric.
+// ring's search: its name and elevation, what it is and how it got here
+// (#1129), and a dash in every metric. Type and Source are known before any
+// forecast, as the elevation is, and a list just added says so at once.
+// The type is `pendingAsResult`'s, the one the file and the marker card read.
 function PendingTableRow({
   destination: d,
   columns,
@@ -746,6 +792,8 @@ function PendingTableRow({
   chartBox,
   charted,
   chartColor,
+  sourceLead,
+  sourceMore,
   onRemovePending,
   onFocusPending,
 }: PendingProps) {
@@ -778,6 +826,16 @@ function PendingTableRow({
               {sized(widths, 'elevation_ft', cellText(ELEVATION_COL, d.elevation_ft))}
             </td>
           )
+        }
+        if (key === 'type') {
+          return (
+            <td key={key} className={`${TABLE.cell} whitespace-nowrap`}>
+              {sized(widths, 'type', cellText(TYPE_COL, pendingAsResult(d).type))}
+            </td>
+          )
+        }
+        if (key === SOURCE_KEY) {
+          return <SourceCell key={key} widths={widths} colKey={key} lead={sourceLead} more={sourceMore} />
         }
         return (
           <td

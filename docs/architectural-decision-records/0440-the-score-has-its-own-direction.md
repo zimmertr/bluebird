@@ -1,6 +1,6 @@
 # 0440. Lowest and Highest turn the Bluebird score over too
 
-- Status: Accepted; amends [0359](0359-a-score-ranks-the-report.md) (a press on a direction no longer leaves the score)
+- Status: Accepted; amended by [0492](0492-each-metric-keeps-its-own-direction.md) (each metric keeps a direction of its own); amends [0359](0359-a-score-ranks-the-report.md) (a press on a direction no longer leaves the score)
 - Date: 2026-12-15
 - Decider: the maintainer (TJ): "Shouldn't we be able to sort/rank by highest and lowest bluebird score too?", then "Yes, its own direction"
 - Issues and PRs: PR #1085
