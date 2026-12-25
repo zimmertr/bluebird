@@ -14,7 +14,7 @@
 # digest says which build of it, so a rebuild cannot pull a different image
 # than the one last reviewed. Renovate moves both, and opens a PR when the
 # image under an unchanged tag is rebuilt.
-FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS frontend-builder
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS frontend-builder
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 # Cache mount keeps npm's download cache out of the layer but warm across
