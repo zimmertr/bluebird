@@ -8,14 +8,14 @@ import './lab.css'
 
 type Options<K extends keyof Knobs> = readonly (readonly [Knobs[K], string])[]
 const LAYOUT: Options<'layout'> = [
-  ['columns', 'Wildfire, Closure and Avalanche danger (now)'],
-  ['labels', 'One column, the Summary\u2019s labels'],
-  ['text', 'One column, plain words'],
+  ['columns', 'Three (now)'],
+  ['labels', 'One, Summary labels'],
+  ['text', 'One, plain words'],
 ]
-const AIR: Options<'air'> = [['in', 'AQI over 150 in the column'], ['out', 'No AQI in the column']]
-const FIRE: Options<'fire'> = [['word', 'Wildfire'], ['miles', 'Wildfire and its miles']]
+const AIR: Options<'air'> = [['in', 'In'], ['out', 'Out']]
+const FIRE: Options<'fire'> = [['word', 'Wildfire'], ['miles', 'Wildfire 9.9 mi E']]
 const HEADING: Options<'heading'> = [['Hazards', 'Hazards'], ['Dangers', 'Dangers'], ['Warnings', 'Warnings']]
-const PLACE: Options<'place'> = [['end', 'Where Wildfire stands now'], ['lead', 'After Best window']]
+const PLACE: Options<'place'> = [['end', 'Far right (now)'], ['lead', 'After Best window']]
 
 function Pick<K extends keyof Knobs>({ name, label, options }: { name: K; label: string; options: Options<K> }) {
   const lab = useLab()
@@ -60,11 +60,11 @@ function useAutoRun() {
 function Knobs() {
   return (
     <>
-      <Pick name="layout" label="The table's danger columns" options={LAYOUT} />
-      <Pick name="air" label="Unhealthy air" options={AIR} />
-      <Pick name="fire" label="A wildfire's label" options={FIRE} />
+      <Pick name="layout" label="Columns" options={LAYOUT} />
+      <Pick name="air" label="AQI over 150" options={AIR} />
+      <Pick name="fire" label="Fire label" options={FIRE} />
       <Pick name="heading" label="Heading" options={HEADING} />
-      <Pick name="place" label="Where it stands" options={PLACE} />
+      <Pick name="place" label="Stands" options={PLACE} />
     </>
   )
 }
@@ -73,7 +73,15 @@ function Panel() {
   const lab = useLab()
   const [open, setOpen] = useState(true)
   const [phone, setPhone] = useState(false)
+  // Over the map's top right by default, clear of the table; Move sends it to
+  // the foot of the screen and back.
+  const [low, setLow] = useState(false)
+  useEffect(() => {
+    const host = document.getElementById('lab-root')
+    if (host) host.dataset.low = low ? '1' : '0'
+  }, [low])
   const [copied, setCopied] = useState(false)
+  const [shown, setShown] = useState(false)
   useAutoRun()
   const json = JSON.stringify(lab)
   const theme = () => {
@@ -95,7 +103,6 @@ function Panel() {
         </div>
       )}
       <div className={`${SURFACE_CARD} lab-card`}>
-        <p className={TEXT.subheading}>One column for every hazard (#1155)</p>
         <Knobs />
         <div className="lab-row">
           <button type="button" aria-pressed={phone} className={`${phone ? BUTTON_ACCENT : BUTTON_SECONDARY} lab-opt`} onClick={() => setPhone(!phone)}>
@@ -107,15 +114,18 @@ function Panel() {
             type="button"
             className={`${BUTTON_SECONDARY} lab-opt`}
             onClick={() => {
+              // The text shows too, for a browser that refuses the clipboard.
+              setShown(true)
               void navigator.clipboard?.writeText(json).then(() => setCopied(true), () => setCopied(false))
               setTimeout(() => setCopied(false), 1500)
             }}
           >
             {copied ? 'Copied' : 'Export JSON'}
           </button>
+          <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setLow(!low)}>{low ? 'Move up' : 'Move down'}</button>
           <button type="button" className={`${BUTTON_SECONDARY} lab-opt`} onClick={() => setOpen(false)}>Hide</button>
         </div>
-        <textarea readOnly value={json} aria-label="The lab's settings as JSON" onFocus={(e) => e.currentTarget.select()} />
+        {shown && <code className={TEXT.caption}>{json}</code>}
       </div>
     </>
   )
