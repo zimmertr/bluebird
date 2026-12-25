@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FAMILY_KEYS } from '../metrics'
 import { DEFAULT_LAYER_OPACITY } from './layerOpacity'
-import { CLOSURE_KEY, SOURCE_KEY, WILDFIRE_KEY } from './tableColumns'
+import { CLOSURE_KEY, HAZARDS_KEY, SOURCE_KEY, WILDFIRE_KEY } from './tableColumns'
 import {
   AVALANCHE_AGREED_KEY,
   AVALANCHE_AGREEMENT_MS,
@@ -149,8 +149,22 @@ describe('reading the stored view', () => {
 // six inline reads, so a preference read anywhere else inherited none of it.
 describe('the column-set migration', () => {
   it('reads the current generation verbatim', () => {
-    withStored({ columns10: ['name', 'precip_total_in'] })
+    withStored({ columns11: ['name', 'precip_total_in'] })
     expect([...readViewPrefs().columns!]).toEqual(['name', 'precip_total_in'])
+  })
+
+  // `columns10` predates the Hazards column (#1155), which replaced Wildfire
+  // and Closure: it stands shown where either did.
+  it('shows Hazards where a set stored before it showed either check', () => {
+    withStored({ columns10: ['name', WILDFIRE_KEY, CLOSURE_KEY] })
+    expect([...readViewPrefs().columns!]).toEqual(['name', HAZARDS_KEY])
+    withStored({ columns10: ['name', CLOSURE_KEY] })
+    expect([...readViewPrefs().columns!]).toEqual(['name', HAZARDS_KEY])
+  })
+
+  it('keeps Hazards hidden where a set stored before it hid both checks', () => {
+    withStored({ columns10: ['name', 'type'] })
+    expect(readViewPrefs().columns!.has(HAZARDS_KEY)).toBe(false)
   })
 
   // `columns9` predates the Source column (#1129): a set stored under it was
@@ -170,7 +184,7 @@ describe('the column-set migration', () => {
   )
 
   it('keeps the Source column hidden when the current generation hid it', () => {
-    withStored({ columns10: ['name', 'type'] })
+    withStored({ columns11: ['name', 'type'] })
     expect(readViewPrefs().columns!.has(SOURCE_KEY)).toBe(false)
   })
 
@@ -189,7 +203,8 @@ describe('the column-set migration', () => {
   })
 
   // `columns5` predates the Closure column (#550), so every older set comes
-  // back with it shown, which is what a reader who never chose sees too.
+  // back with it shown, which is what a reader who never chose sees too, and
+  // so with Hazards, which replaced it (#1155).
   it.each([
     ['columns5'],
     ['columns4'],
@@ -200,12 +215,13 @@ describe('the column-set migration', () => {
     withStored({ [generation]: ['name'] })
     const columns = readViewPrefs().columns!
     expect(columns.has('name')).toBe(true)
-    expect(columns.has(CLOSURE_KEY)).toBe(true)
+    expect(columns.has(HAZARDS_KEY)).toBe(true)
+    expect(columns.has(CLOSURE_KEY)).toBe(false)
   })
 
-  it('keeps the Closure column hidden when the current generation hid it', () => {
-    withStored({ columns8: ['name', WILDFIRE_KEY] })
-    expect(readViewPrefs().columns!.has(CLOSURE_KEY)).toBe(false)
+  it('keeps Hazards hidden when columns8 hid both checks', () => {
+    withStored({ columns8: ['name'] })
+    expect(readViewPrefs().columns!.has(HAZARDS_KEY)).toBe(false)
   })
 
   // `columns6` predates the cloud deck (#670), and every older generation
@@ -223,9 +239,11 @@ describe('the column-set migration', () => {
     },
   )
 
-  it('keeps the Closure column hidden when columns6 hid it', () => {
+  it('shows Hazards when columns6 showed the wildfire column alone', () => {
     withStored({ columns6: ['name', WILDFIRE_KEY] })
-    expect(readViewPrefs().columns!.has(CLOSURE_KEY)).toBe(false)
+    const columns = readViewPrefs().columns!
+    expect(columns.has(HAZARDS_KEY)).toBe(true)
+    expect(columns.has(WILDFIRE_KEY)).toBe(false)
   })
 
   // `columns7` predates snowfall (#678), and every older generation predates
@@ -244,7 +262,7 @@ describe('the column-set migration', () => {
       withStored({ [generation]: ['name', WILDFIRE_KEY] })
       const columns = readViewPrefs().columns!
       expect(columns.has('name')).toBe(true)
-      expect(columns.has(WILDFIRE_KEY)).toBe(true)
+      expect(columns.has(HAZARDS_KEY)).toBe(true)
       for (const key of FAMILY_KEYS.snowfall) expect(columns.has(key)).toBe(true)
     },
   )
@@ -254,7 +272,7 @@ describe('the column-set migration', () => {
     withStored({ columns2: ['name', WILDFIRE_KEY] })
     const columns = readViewPrefs().columns!
     expect(columns.has('name')).toBe(true)
-    expect(columns.has(WILDFIRE_KEY)).toBe(true)
+    expect(columns.has(HAZARDS_KEY)).toBe(true)
     for (const key of FAMILY_KEYS.freeze) expect(columns.has(key)).toBe(true)
     for (const key of FAMILY_KEYS.snowfall) expect(columns.has(key)).toBe(true)
   })
@@ -265,7 +283,7 @@ describe('the column-set migration', () => {
     withStored({ columns: ['name'] })
     const columns = readViewPrefs().columns!
     expect(columns.has('name')).toBe(true)
-    expect(columns.has(WILDFIRE_KEY)).toBe(true)
+    expect(columns.has(HAZARDS_KEY)).toBe(true)
     for (const key of FAMILY_KEYS.freeze) expect(columns.has(key)).toBe(true)
     for (const key of FAMILY_KEYS.snowfall) expect(columns.has(key)).toBe(true)
     for (const key of FAMILY_KEYS.snow_depth) expect(columns.has(key)).toBe(true)
@@ -283,7 +301,8 @@ describe('the column-set migration', () => {
       columns7: ['type'],
       columns8: ['type'],
       columns9: ['type'],
-      columns10: ['name'],
+      columns10: ['type'],
+      columns11: ['name'],
     })
     expect([...readViewPrefs().columns!]).toEqual(['name'])
   })
@@ -364,10 +383,11 @@ describe('writing a preference', () => {
       columns7: ['type'],
       columns8: ['latitude'],
       columns9: ['name'],
+      columns10: ['type'],
       modeChosen: 'both',
     })
     writeViewPrefs({ columns: new Set(['longitude']) })
-    expect(stored(storage)).toEqual({ modeChosen: 'both', columns10: ['longitude'] })
+    expect(stored(storage)).toEqual({ modeChosen: 'both', columns11: ['longitude'] })
   })
 
   it('round-trips a whole table shape', () => {

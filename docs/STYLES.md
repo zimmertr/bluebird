@@ -256,10 +256,11 @@ One `DRAG` object for both surfaces that reorder columns (five exports until #68
 | `TABLE.cell` | Results table cell inset |
 | `TABLE.row` | One data row: the rule above it and what it does under a pointer. Both the pending destinations and the ranked results wear it. `data-hot` tints it with the accent at 20% while the pointer is on its marker (record [0434](architectural-decision-records/0434-a-row-and-its-marker-light-each-other.md)) |
 | `TABLE.head` | Results table header cell |
-| `TABLE.number` / `TABLE.headNumber` | A number column's cell and header, right-aligned so the digits and the label end on one edge: elevation, the wildfire distance and every metric. Type is a word and stays in the sans (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
+| `TABLE.number` / `TABLE.headNumber` | A number column's cell and header, right-aligned so the digits and the label end on one edge: elevation and every metric. Type is a word and stays in the sans (record [0222](architectural-decision-records/0222-one-card-one-close-one-type-ramp.md)) |
 | `TABLE.sortLabel` / `TABLE.sortSlot` | A sortable header's label and the slot beside it for the sort's arrow: in the flow, 4px off the label, before a number column's label and after every other, and hidden with its room kept on a header that is not sorted, so the arrow stands inside its own cell and no column moves with the sort (record [0488](architectural-decision-records/0488-a-mixed-run-names-its-hourly-unit-once-and-the-sort-arrow-keeps-its-slot.md)) |
 | `TABLE.rankStack` | Rank cell: number and remove × in one grid cell, so the column never changes width on hover |
 | `TABLE.rankFace` | One face of that stack, pinned to the shared cell |
+| `TABLE.hazards` | The Hazards cell (#1155, record [0499](architectural-decision-records/0499-one-hazards-column-in-the-results-table.md)): the row's Summary labels side by side on one line, at the card's own 2px gap (`SUMMARY.labels`), centred on the row's line as the score's badge is |
 | `TABLE.source` | The Source cell: the first source, cut at 240px with an ellipsis, and the count of the rest, which never shrinks. A column the reader sized shows one plain line instead |
 | `TABLE.rankIdleFace` / `TABLE.removeFace` | Which face shows: the number gives way on row hover and while the × has keyboard focus. The × idles at no opacity rather than `invisible`, because a hidden element cannot take focus (#576) |
 
@@ -1202,18 +1203,18 @@ The ones in the tree today, each approved on its own:
   GFS, NOAA HRRR and DWD ICON models."* answers a question only that cell raises:
   it reads `N/A` rather than a number, and without the note the reader cannot
   tell a model that does not carry the variable from an app that failed to
-  fetch it. It is the same `N/A`-plus-`title` idiom the Wildfire (mi) column
-  uses for a row it could not check, so the table has one spelling of "no
+  fetch it. It is the same `N/A`-plus-`title` idiom the Hazards column
+  uses for a row a check could not answer for, so the table has one spelling of "no
   answer here, and here is why" (TJ, 2026-09-12, asked for with the metric
   itself in #295). What keeps the touch cost bounded is that the mark itself
   is honest without the note, and `docs/DATA.md` carries the full explanation.
-- The table's **Closure** cell carries two (#550, #551). One is the hover
-  sentence on an unlinked cell: why an `N/A` reads `N/A`, as on the Wildfire
-  (mi) cell, or which order a row stands in when the Forest Service gave that
-  order no page. The other is the order's whole title on a linked cell,
-  because the cell clips a long one.
-- The Hourly segment, the smoke legend's density chips, and the table's
-  **Wildfire (mi)** cell, each documented where it is used.
+- The table's **Hazards** cell carries one (#1155): why an `N/A` reads
+  `N/A`, the sentence the Wildfire (mi) and Closure cells carried for the same
+  states (PR #275, #550), naming its first cause: the destination is outside
+  the fire data's US coverage, NIFC is unreachable, or the Forest Service is.
+  A cell with a label carries none: the label opens its card.
+- The Hourly segment and the smoke legend's density chips, each documented
+  where it is used.
 
 Every one of them is counted in `styles.test.ts`, which fails an unapproved
 addition and an accidental deletion alike.

@@ -52,7 +52,9 @@ export const ACCESSIBILITY = [
       },
     ],
     require: [
-      { selector: newTab, min: 3, message: 'ResultsTableRow.tsx carries the new-tab anchors.' },
+      // The name's map link and the metric cells' Windy link (#1155 took the
+      // wildfire, closure and avalanche cells' links into their cards).
+      { selector: newTab, min: 2, message: 'ResultsTableRow.tsx carries the new-tab anchors.' },
       {
         selector: `${tag('a')}:has(CallExpression[callee.name="windyCellUrl"]):has(${attr('aria-describedby')})`,
         message: 'Describe a metric cell link with the Windy sentence through aria-describedby.',

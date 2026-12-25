@@ -2,6 +2,7 @@ import type { DestinationResult } from '../types'
 import { type PendingDestination, pendingAsResult } from './customList'
 import type { FireProximityStatus, FireWarning } from './fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from './closureProximity'
+import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import { normalizeWindow } from './forecastWindow'
 import type { ModelEnd } from './model/modelCompare'
 import { buildResultsCsv, csvFilename } from './results/resultsCsv'
@@ -20,6 +21,14 @@ export interface ReportCsvInputs {
   closureStatus: ClosureProximityStatus
   closureWarnings: ReadonlyMap<string, ClosureWarning>
   closureUncovered: ReadonlySet<string>
+  /**
+   * The avalanche ratings, on the same terms: answered and empty while the
+   * Avalanche danger layer is off, which no rating reaches the file without.
+   */
+  avalancheStatus: FireProximityStatus
+  avalancheRatings: ReadonlyMap<string, AvalancheRating>
+  /** When the download was pressed, which says which rating is in effect. */
+  nowMs: number
   /** The committed window as the snapshot recorded it, or null before any analysis. */
   window: { startMs: number; endMs: number } | null
   /** Named destinations no analysis has covered. */
@@ -46,6 +55,9 @@ export function reportCsv({
   closureStatus,
   closureWarnings,
   closureUncovered,
+  avalancheStatus,
+  avalancheRatings,
+  nowMs,
   window,
   pending,
   modelLabel,
@@ -81,6 +93,8 @@ export function reportCsv({
       fireUncovered,
       closureWarnings: closureStatus === 'ready' ? closureWarnings : null,
       closureUncovered,
+      avalancheRatings: avalancheStatus === 'ready' ? avalancheRatings : null,
+      nowMs,
       modelLabel,
       // The file states where each short model ends, where the screen marks
       // the cells: a spreadsheet can compute the covered hours from a date.

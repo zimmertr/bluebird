@@ -1,6 +1,6 @@
 # 0092. The Closure dash means "no Forest Service order found", and the N/A hover names no place
 
-- Status: Accepted
+- Status: Accepted; superseded in part by [0499](0499-one-hazards-column-in-the-results-table.md) (the N/A outside the closure feeds' coverage)
 - Date: 2026-10-01
 - Decider: the maintainer (TJ), on issue #567 and PR #608 (option A, with the N/A hover replaced by "Outside the area the closure data covers"; land ownership geometry left for a separate issue)
 - Issues and PRs: #567, #608

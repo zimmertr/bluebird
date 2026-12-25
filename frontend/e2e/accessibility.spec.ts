@@ -90,11 +90,12 @@ for (const theme of ['dark', 'light'] as const) {
   })
 }
 
-// Unhealthy air is flagged in one place (#1134, record 0489), in each theme:
-// the Summary card's label with its popup. The table and the marker's card
-// colour the number and draw no mark beside it.
+// Unhealthy air is flagged by its label (#1134, record 0489), in each theme:
+// the Summary card's, with its popup, and the table's Hazards cell's, which
+// is the same label (#1155). The AQI cells and the marker's card colour the
+// number and draw no mark beside it.
 for (const theme of ['dark', 'light'] as const) {
-  test(`unhealthy air is warned of in the Summary alone, in the ${theme} theme`, async ({ page }) => {
+  test(`unhealthy air is warned of in the Summary and the Hazards column, in the ${theme} theme`, async ({ page }) => {
     if (theme === 'light') {
       await page.addInitScript(() => localStorage.setItem('bluebird_forecast_theme', 'light'))
     }
@@ -108,8 +109,9 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Analyze' }).click()
     await expectRanked(page)
 
-    // The table: the number alone, in its colour.
-    const cell = resultRows(page).first().locator('td', { hasText: '162' })
+    // The table: the number alone, in its colour, where the Hazards cell
+    // beside it carries the warning (#1155).
+    const cell = resultRows(page).first().locator('td').filter({ hasText: /^162$/ })
     await expect(cell).toHaveText('162')
     await expect(cell.locator('svg')).toHaveCount(0)
 

@@ -2,9 +2,8 @@ import { Profiler, type ComponentProps, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import ResultsTable from './ResultsTable'
-import { displayedColumns, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, AVALANCHE_COL, CLOSURE_COL, SOURCE_COL, withModelColumn } from '../utils/tableColumns'
+import { displayedColumns, HAZARDS_COL, TERRAIN_HEIGHT_NOTE, SOURCE_COL, withModelColumn } from '../utils/tableColumns'
 import { fireLoadingFrame } from '../utils/fireProximity'
-import { RATING_MISSED_NOTE, RATING_WINDOW_NOTE } from '../utils/avalanche'
 import { avalancheZone, resultRow, series } from '../testSupport/fixtures'
 import { geoKey } from '../utils/points'
 import { render } from '../testSupport/render'
@@ -289,10 +288,10 @@ describe('what a render redraws', () => {
     expect(screen.getByRole('button', { name: 'Center map on Mount Hood' }).closest('tr')).toBe(hood)
   })
 
-  it('ticks the wildfire cells without redrawing a row, and stops once the check answers', () => {
+  it('ticks the Hazards cells without redrawing a row, and stops once the check answers', () => {
     vi.useFakeTimers()
     const table = (fireStatus: Props['fireStatus']) => (
-      <ResultsTable {...props({ results: CHARTED, columns: [...COLUMNS, WILDFIRE_COL], fireStatus })} />
+      <ResultsTable {...props({ results: CHARTED, columns: [...COLUMNS, HAZARDS_COL], fireStatus })} />
     )
     const { rerender } = render(table('loading'))
     expect(screen.getAllByText(fireLoadingFrame(0))).toHaveLength(3)
@@ -325,7 +324,7 @@ describe('what a render redraws', () => {
   it('keeps the clock running while the avalanche ratings alone are still out', () => {
     vi.useFakeTimers()
     const table = (avalancheStatus: Props['avalancheStatus']) => (
-      <ResultsTable {...props({ results: CHARTED, columns: [...COLUMNS, AVALANCHE_COL], avalancheStatus })} />
+      <ResultsTable {...props({ results: CHARTED, columns: [...COLUMNS, HAZARDS_COL], avalancheStatus })} />
     )
     const { rerender } = render(table('loading'))
     expect(screen.getAllByText(fireLoadingFrame(0))).toHaveLength(3)
@@ -333,14 +332,12 @@ describe('what a render redraws', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  // One clock for both flag columns: it runs while EITHER check waits, and
-  // stops only once both have answered.
+  // One clock for every check: it runs while ANY waits, and stops only once
+  // all have answered.
   it('keeps the clock running while the closure check alone still waits', () => {
     vi.useFakeTimers()
     const table = (closureStatus: Props['closureStatus']) => (
-      <ResultsTable
-        {...props({ results: CHARTED, columns: [...COLUMNS, WILDFIRE_COL, CLOSURE_COL], closureStatus })}
-      />
+      <ResultsTable {...props({ results: CHARTED, columns: [...COLUMNS, HAZARDS_COL], closureStatus })} />
     )
     const { rerender } = render(table('loading'))
     expect(screen.getAllByText(fireLoadingFrame(0))).toHaveLength(3)
@@ -389,36 +386,14 @@ describe('a place with no recorded elevation', () => {
     expect(document.querySelector('sup')).toBeNull()
   })
 
-  it('prints the avalanche note once while a rating on display ends inside the window', () => {
+  // The Hazards cell carries no mark of its own: a rating's card says when
+  // it ends (#1155, record 0499).
+  it('prints no line under the table for an avalanche rating the window outlasts', () => {
     const at = geoKey(ROWS[0].latitude, ROWS[0].longitude)
-    const table = (outsideWindow?: true, columns = [...COLUMNS, AVALANCHE_COL]) => (
-      <ResultsTable
-        {...props({ columns, avalancheRatings: new Map([[at, { level: 3, zone: avalancheZone(), outsideWindow }]]) })}
-      />
-    )
-    const { rerender } = render(table(true))
-    const note = screen.getByText(RATING_WINDOW_NOTE)
-    expect(screen.getByRole('link', { name: '‡' }).getAttribute('href')).toBe(`#${note.id}`)
-    rerender(table())
-    expect(screen.queryByText(RATING_WINDOW_NOTE)).toBeNull()
-    rerender(table(true, COLUMNS))
-    expect(screen.queryByText(RATING_WINDOW_NOTE)).toBeNull()
-  })
-
-  // Zones end at different times, so one window can outlast one and miss another.
-  it('tells a rating the window outlasts from one it misses, each with its own line', () => {
-    const at = (i: number) => geoKey(ROWS[i].latitude, ROWS[i].longitude)
-    const missed = { level: null, zone: avalancheZone(), outsideWindow: true } as const
     const outlasted = { level: 3, zone: avalancheZone(), outsideWindow: true } as const
-    const table = (avalancheRatings: Props['avalancheRatings']) => (
-      <ResultsTable {...props({ columns: [...COLUMNS, AVALANCHE_COL], avalancheRatings })} />
-    )
-    const notes = () => [...document.querySelectorAll('tfoot div')].map((d) => d.textContent)
-    const { rerender } = render(table(new Map([[at(0), missed]])))
-    expect(notes()).toEqual([RATING_MISSED_NOTE])
-    expect(screen.getByRole('link', { name: '§' }).getAttribute('href')).toBe(`#${screen.getByText(RATING_MISSED_NOTE).id}`)
-    rerender(table(new Map<string, typeof missed | typeof outlasted>([[at(0), missed], [at(1), outlasted]])))
-    expect(notes()).toEqual([RATING_WINDOW_NOTE, RATING_MISSED_NOTE])
+    render(<ResultsTable {...props({ columns: [...COLUMNS, HAZARDS_COL], avalancheRatings: new Map([[at, outlasted]]) })} />)
+    expect(document.querySelector('tfoot')).toBeNull()
+    expect(document.querySelector('sup')).toBeNull()
   })
 
   it('prints both notes, each on its own line, beside a model that ends early', () => {

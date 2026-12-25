@@ -538,12 +538,12 @@ export default function App() {
   // universe answers when no candidate field exists (a failed run, the server
   // path), and the displayed rows when there is no universe either. Live
   // knobs re-present rows without re-querying NIFC. (Called here, above the
-  // table view, because the wildfire column sorts and renders out of its
+  // table view, because the Hazards column sorts and renders out of its
   // maps.)
   const checkField = fireField ?? universe ?? (demo ? NO_ROWS : results)
   const fire = useFireProximity(checkField, fireSeq, showWildfires)
   // Flags destinations inside an active Forest Service area closure (#550):
-  // the Closure column's check, on the fire check's field and sequence,
+  // the closure check, on the fire check's field and sequence,
   // because both are one lookup per analysis over the same candidates.
   const closure = useClosureProximity(checkField, fireSeq, showAreaClosures)
   // The danger rating of the forecast zone each destination stands in (#1062),

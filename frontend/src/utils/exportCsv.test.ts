@@ -7,10 +7,8 @@ import { UNAVAILABLE } from './unavailableCell'
 import { bestWindowLabel } from './score/bestWindow'
 import {
   BEST_WINDOW_COL,
-  CLOSURE_COL,
   MODEL_COL,
   SCORE_COL,
-  WILDFIRE_COL,
   displayedColumns,
 } from './tableColumns'
 
@@ -23,6 +21,7 @@ const NO_UNCOVERED: ReadonlySet<string> = new Set()
 const NO_PENDING: ReportCsvInputs['pending'] = []
 const NO_SOURCES: ReportCsvInputs['sources'] = new Map()
 const NO_ENDS: ReportCsvInputs['modelEnds'] = []
+const NO_RATINGS: ReportCsvInputs['avalancheRatings'] = new Map()
 
 function inputs(over: Partial<ReportCsvInputs> = {}): ReportCsvInputs {
   return {
@@ -34,6 +33,9 @@ function inputs(over: Partial<ReportCsvInputs> = {}): ReportCsvInputs {
     closureStatus: 'ready',
     closureWarnings: CLOSURES,
     closureUncovered: NO_UNCOVERED,
+    avalancheStatus: 'ready',
+    avalancheRatings: NO_RATINGS,
+    nowMs: Date.UTC(2026, 11, 24, 20),
     window: null,
     pending: NO_PENDING,
     modelLabel: null,
@@ -47,14 +49,14 @@ function inputs(over: Partial<ReportCsvInputs> = {}): ReportCsvInputs {
 const header = (csv: string) => csv.split('\r\n')[0].slice(1).split(',')
 
 describe('reportCsv', () => {
-  // Every file has one header: every metric, Model, and both flag columns,
+  // Every file has one header: every metric, Model, and the four check columns,
   // whatever the table shows or the checks have answered.
   it('writes every column whatever the checks and the table say', () => {
     const full = header(reportCsv(inputs()))
     expect(full).toEqual(
-      expect.arrayContaining([WILDFIRE_COL.label, CLOSURE_COL.label, MODEL_COL.label, SCORE_COL.label, BEST_WINDOW_COL.label]),
+      expect.arrayContaining(['Wildfire (mi)', 'Closure', 'Avalanche danger', 'Air quality', MODEL_COL.label, SCORE_COL.label, BEST_WINDOW_COL.label]),
     )
-    expect(header(reportCsv(inputs({ fireStatus: 'loading', closureStatus: 'unavailable' })))).toEqual(full)
+    expect(header(reportCsv(inputs({ fireStatus: 'loading', closureStatus: 'unavailable', avalancheStatus: 'loading' })))).toEqual(full)
   })
 
   // The two stand after the name, as on screen (TJ, 2026-12-15), and the best
@@ -90,9 +92,11 @@ describe('reportCsv', () => {
   })
 
   // A check that has not answered writes N/A, never a blank that reads as clear.
-  it('writes N/A in a flag column whose check has not answered', () => {
-    const rows = reportCsv(inputs({ fireStatus: 'loading', closureStatus: 'unavailable' })).split('\r\n').slice(1, 1 + ROWS.length)
-    for (const row of rows) expect(row.endsWith(`,${UNAVAILABLE},${UNAVAILABLE}`)).toBe(true)
+  it('writes N/A in a check column whose check has not answered', () => {
+    const rows = reportCsv(inputs({ fireStatus: 'loading', closureStatus: 'unavailable', avalancheStatus: 'unavailable' }))
+      .split('\r\n')
+      .slice(1, 1 + ROWS.length)
+    for (const row of rows) expect(row.endsWith(`,${UNAVAILABLE},${UNAVAILABLE},${UNAVAILABLE},`)).toBe(true)
   })
 
   // Before the first analysis the file is the pending rows alone.

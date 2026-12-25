@@ -17,23 +17,36 @@ export interface DangerChecks {
   avalancheRatings: ReadonlyMap<string, AvalancheRating>
 }
 
+/** What the checks found at one destination: each check's entry for its `geoKey`, or none. */
+export interface RowDangers {
+  fire?: FireWarning
+  closure?: ClosureWarning
+  /** None while the Avalanche danger layer is off (record 0469). */
+  avalanche?: AvalancheRating
+}
+
+/** One destination's entries in each check, by its `geoKey`. */
+export function rowDangers(key: string, checks: DangerChecks): RowDangers {
+  return {
+    fire: checks.fireWarnings.get(key),
+    closure: checks.closureWarnings.get(key),
+    avalanche: checks.avalancheRatings.get(key),
+  }
+}
+
 /**
- * What the results' Summary has to warn of at a destination (#956):
- * the wildfire, the closure and the avalanche danger the table's columns are
- * checked for, as the marker's card says them and in its order.
+ * What the results have to warn of at a destination (#956): the wildfire,
+ * the closure and the avalanche danger the checks look for, as the marker's
+ * card says them and in its order.
  *
  * Read off the checks and not off the map's layers, as a marker's card is,
  * because the checks run on every analysis whether a layer is on or not. So a
  * hotspot, a smoke plume and the radar, which no check covers, stay on the
  * marker's card.
  */
-export function dangerSections(key: string, checks: DangerChecks, nowMs: number): PointSection[] {
-  const zone = checks.avalancheRatings.get(key)?.zone
-  return [
-    checks.fireWarnings.get(key)?.section?.() ?? null,
-    checks.closureWarnings.get(key)?.section?.() ?? null,
-    zone ? avalancheSection(zone, nowMs) : null,
-  ]
+export function dangerSections(dangers: RowDangers, nowMs: number): PointSection[] {
+  const zone = dangers.avalanche?.zone
+  return [dangers.fire?.section?.() ?? null, dangers.closure?.section?.() ?? null, zone ? avalancheSection(zone, nowMs) : null]
     .filter((s): s is PointSection => s !== null)
     .sort((a, b) => MAP_TARGETS.indexOf(a.kind) - MAP_TARGETS.indexOf(b.kind))
 }
@@ -65,18 +78,41 @@ export function airSection(aqiMax: number): PickSection {
 }
 
 /**
- * Everything a Summary card warns of at a destination: what the checks found,
- * in the marker card's order, and then the air, which comes from the forecast
- * the row already holds and so asks for nothing.
+ * Everything a destination is warned of: what the checks found, in the marker
+ * card's order, and then the air, which comes from the forecast the row
+ * already holds and so asks for nothing. The one derivation a Summary card's
+ * labels and the table's Hazards cell both read (#1155), so the two cannot
+ * disagree about a row.
  */
+export function rowWarnings(aqiMax: number | null | undefined, dangers: RowDangers, nowMs: number): PickSection[] {
+  const warnings: PickSection[] = dangerSections(dangers, nowMs).filter((s) => s.warning)
+  if (aqiWarns(aqiMax)) warnings.push(airSection(aqiMax))
+  return warnings
+}
+
+/** `rowWarnings` for a row, looked up in the checks by its coordinate. */
 export function pickWarnings(
   row: Pick<DestinationResult, 'latitude' | 'longitude' | 'aqi_max'>,
   checks: DangerChecks,
   nowMs: number,
 ): PickSection[] {
-  const warnings: PickSection[] = dangerSections(geoKey(row.latitude, row.longitude), checks, nowMs).filter((s) => s.warning)
-  if (aqiWarns(row.aqi_max)) warnings.push(airSection(row.aqi_max))
-  return warnings
+  return rowWarnings(row.aqi_max, rowDangers(geoKey(row.latitude, row.longitude), checks), nowMs)
+}
+
+/** More than a row can be warned of, so a grave row stands ahead of any count. */
+const GRAVE_FIRST = 100
+
+/**
+ * Where a row's warnings put it when the Hazards header sorts (#1155): the
+ * gravest first, High and Extreme avalanche danger, then the rows warned of
+ * the most, and a row warned of nothing null, which every sort puts last.
+ * Negative, so the header's first press, which runs ascending, reads from the
+ * gravest down, as the Wildfire column's first press read from the nearest
+ * fire.
+ */
+export function hazardOrder(warnings: readonly PickSection[]): number | null {
+  if (warnings.length === 0) return null
+  return -((severityOf(warnings) === 'grave' ? GRAVE_FIRST : 0) + warnings.length)
 }
 
 /**

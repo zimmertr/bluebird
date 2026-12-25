@@ -8,18 +8,18 @@ import {
   stepGroup,
   stepTarget,
   subHeaderCol,
-  AVALANCHE_COL,
-  CLOSURE_COL,
-  withAvalancheColumn,
   CLOSURE_KEY,
   COLUMNS,
-  FLAG_COLS,
+  HAZARDS_COL,
+  HAZARDS_KEY,
+  linkSortKey,
+  orderWithHazards,
+  withHazardsKey,
   MODEL_KEY,
   isSortKey,
   applyColumnOrder,
   moveColumn,
   stepColumn,
-  WILDFIRE_COL,
   WILDFIRE_KEY,
   displayedColumns,
   pointModeColumns,
@@ -108,7 +108,7 @@ describe('COLUMNS', () => {
     expect(headerLines(col('freeze_min_ft'))).toEqual({ name: `${NOUN.freeze} min`, unit: 'ft' })
     expect(headerLines(col('precip_avg_in_hr'))).toEqual({ name: `${NOUN.precip} avg`, unit: 'in/hr' })
     expect(headerLines(ELEVATION_COL)).toEqual({ name: 'Elevation', unit: 'ft' })
-    expect(headerLines(WILDFIRE_COL)).toEqual({ name: 'Wildfire', unit: 'mi' })
+    expect(headerLines(HAZARDS_COL)).toEqual({ name: 'Hazards', unit: null })
     expect(headerLines(TYPE_COL)).toEqual({ name: 'Type', unit: null })
     expect(headerLines(COLUMNS[0])).toEqual({ name: 'Name', unit: null })
   })
@@ -433,30 +433,70 @@ describe('the metric order', () => {
 
 describe('isNumberColumn', () => {
   // The columns the table stands at the cell's end (record 0222).
-  it('holds the elevation, the wildfire distance and every metric, and no word column', () => {
+  it('holds the elevation and every metric, and no word column', () => {
     expect(isNumberColumn(ELEVATION_COL)).toBe(true)
-    expect(isNumberColumn(WILDFIRE_COL)).toBe(true)
     const metricKeys = new Set<string>(Object.values(FAMILY_KEYS).flat())
     for (const col of COLUMNS.filter((c) => metricKeys.has(c.key as string))) {
       expect(isNumberColumn(col), col.key).toBe(true)
     }
     // The score's badge leads a strip that can be shorter on one row than the
     // next, so it stands at the cell's start (TJ, 2026-12-11).
-    for (const col of [TYPE_COL, MODEL_COL, CLOSURE_COL, SCORE_COL, COLUMNS.find((c) => c.key === 'name')!]) {
+    for (const col of [TYPE_COL, MODEL_COL, HAZARDS_COL, SCORE_COL, COLUMNS.find((c) => c.key === 'name')!]) {
       expect(isNumberColumn(col), col.key).toBe(false)
     }
   })
 })
 
-describe('WILDFIRE_COL', () => {
+// One column for every hazard (#1155, record 0499), where Wildfire,
+// Closure and Avalanche danger stood.
+describe('HAZARDS_COL', () => {
   it('carries the approved label under its virtual key', () => {
-    expect(WILDFIRE_COL.key).toBe(WILDFIRE_KEY)
-    expect(WILDFIRE_COL.label).toBe('Wildfire (mi)')
+    expect(HAZARDS_COL.key).toBe(HAZARDS_KEY)
+    expect(HAZARDS_COL.label).toBe('Hazards')
   })
 
-  it('is not part of the row-backed column set', () => {
-    expect(COLUMNS.map((c) => c.key)).not.toContain(WILDFIRE_KEY)
-    expect(displayedColumns(false, 'precip_total_in').map((c) => c.key)).not.toContain(WILDFIRE_KEY)
+  it('is not part of the row-backed column set, and a header click can sort on it', () => {
+    expect(COLUMNS.map((c) => c.key)).not.toContain(HAZARDS_KEY)
+    expect(displayedColumns(false, 'precip_total_in').map((c) => c.key)).not.toContain(HAZARDS_KEY)
+    expect(isSortKey(HAZARDS_KEY)).toBe(true)
+  })
+
+  // An old link's header sort on a retired column opens on Hazards.
+  it('reads a link sort on a retired column as a sort on Hazards', () => {
+    for (const key of [WILDFIRE_KEY, CLOSURE_KEY, 'avalanche']) {
+      expect(isSortKey(key)).toBe(false)
+      expect(linkSortKey(key)).toBe(HAZARDS_KEY)
+    }
+    expect(linkSortKey('precip_total_in')).toBe('precip_total_in')
+    expect(linkSortKey('not_a_column')).toBeNull()
+  })
+})
+
+describe('withHazardsKey', () => {
+  it('shows Hazards where either retired column was shown, and drops both keys', () => {
+    expect([...withHazardsKey(new Set(['name', WILDFIRE_KEY, CLOSURE_KEY]))]).toEqual(['name', HAZARDS_KEY])
+    expect([...withHazardsKey(new Set(['name', CLOSURE_KEY]))]).toEqual(['name', HAZARDS_KEY])
+    expect([...withHazardsKey(new Set(['name', WILDFIRE_KEY]))]).toEqual(['name', HAZARDS_KEY])
+  })
+
+  it('keeps it hidden for a reader who hid both', () => {
+    expect([...withHazardsKey(new Set(['name', 'type']))]).toEqual(['name', 'type'])
+  })
+})
+
+describe('orderWithHazards', () => {
+  it('stands Hazards at the first of the retired columns\' places', () => {
+    expect(orderWithHazards(['name', WILDFIRE_KEY, 'type', CLOSURE_KEY])).toEqual(['name', HAZARDS_KEY, 'type'])
+    expect(orderWithHazards(['name', CLOSURE_KEY, 'type', WILDFIRE_KEY])).toEqual(['name', HAZARDS_KEY, 'type'])
+    expect(orderWithHazards([CLOSURE_KEY, 'name'])).toEqual([HAZARDS_KEY, 'name'])
+  })
+
+  it('leaves an order that names Hazards, or neither, as it is', () => {
+    const named = ['name', HAZARDS_KEY]
+    expect(orderWithHazards(named)).toBe(named)
+    const neither = ['name', 'type']
+    expect(orderWithHazards(neither)).toBe(neither)
+    expect(orderWithHazards(null)).toBeNull()
   })
 })
 
@@ -468,42 +508,12 @@ describe('heightDependentKey', () => {
     }
   })
 
-  it('leaves the identity, the flag columns and the metrics that stand at no elevation', () => {
+  it('leaves the identity, Hazards and the metrics that stand at no elevation', () => {
     // Snowfall is the cell's surface value at the destination, like the rain
     // (#678), where the snow depth it replaced was read at the elevation.
-    for (const key of ['name', 'type', 'precip_total_in', 'snowfall_total_in', 'aqi_max', 'freeze_min_ft', WILDFIRE_KEY, CLOSURE_KEY, MODEL_KEY]) {
+    for (const key of ['name', 'type', 'precip_total_in', 'snowfall_total_in', 'aqi_max', 'freeze_min_ft', HAZARDS_KEY, MODEL_KEY]) {
       expect(heightDependentKey(key)).toBe(false)
     }
-  })
-})
-
-describe('withAvalancheColumn', () => {
-  it('stands ahead of Closure, last where Closure is hidden, and nowhere while the layer is off', () => {
-    expect(withAvalancheColumn([TYPE_COL, WILDFIRE_COL, CLOSURE_COL], true)).toEqual([
-      TYPE_COL,
-      WILDFIRE_COL,
-      AVALANCHE_COL,
-      CLOSURE_COL,
-    ])
-    expect(withAvalancheColumn([TYPE_COL, WILDFIRE_COL], true)).toEqual([TYPE_COL, WILDFIRE_COL, AVALANCHE_COL])
-    expect(withAvalancheColumn([TYPE_COL, CLOSURE_COL], false)).toEqual([TYPE_COL, CLOSURE_COL])
-  })
-})
-
-describe('CLOSURE_COL', () => {
-  it('carries the approved label under its virtual key', () => {
-    expect(CLOSURE_COL.key).toBe(CLOSURE_KEY)
-    expect(CLOSURE_COL.label).toBe('Closure')
-  })
-
-  it('is not part of the row-backed column set, and closes the table after the wildfire column', () => {
-    expect(COLUMNS.map((c) => c.key)).not.toContain(CLOSURE_KEY)
-    expect(FLAG_COLS).toEqual([WILDFIRE_COL, CLOSURE_COL])
-  })
-
-  it('is a key a header click can sort on', () => {
-    expect(isSortKey(CLOSURE_KEY)).toBe(true)
-    expect(isSortKey(WILDFIRE_KEY)).toBe(true)
   })
 })
 
@@ -532,11 +542,11 @@ describe('the Model column', () => {
     for (const col of cols) expect(keys).toContain(col.key)
   })
 
-  // The wildfire column is appended last by the caller, so the insertion must
+  // The Hazards column is appended last by the caller, so the insertion must
   // not move it or trip over its virtual key.
-  it('keeps a trailing wildfire column last', () => {
-    const keys = withModelColumn([...cols, WILDFIRE_COL], true).map((c) => c.key)
-    expect(keys[keys.length - 1]).toBe(WILDFIRE_KEY)
+  it('keeps a trailing Hazards column last', () => {
+    const keys = withModelColumn([...cols, HAZARDS_COL], true).map((c) => c.key)
+    expect(keys[keys.length - 1]).toBe(HAZARDS_KEY)
   })
 
   // Name is hideable like every other column, and the insertion has to land

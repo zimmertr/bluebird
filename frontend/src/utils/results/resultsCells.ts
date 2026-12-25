@@ -2,22 +2,8 @@ import type { DestinationResult } from '../../types'
 import { SCORE_SCALE, cellInks, cellStyle, scaleFor } from '../colors'
 import { type ColDef, SCORE_KEY } from '../tableColumns'
 import type { ModelRow } from '../model/modelCompare'
-import {
-  FIRE_UNAVAILABLE_NOTE,
-  FIRE_UNCOVERED_NOTE,
-  type FireProximityStatus,
-  type FireWarning,
-  fireCellText,
-  fireWarningText,
-} from '../fireProximity'
-import {
-  CLOSURE_UNAVAILABLE_NOTE,
-  CLOSURE_UNCOVERED_NOTE,
-  type ClosureProximityStatus,
-  type ClosureWarning,
-  closureCellText,
-  closureWarningText,
-} from '../closureProximity'
+import { FIRE_UNAVAILABLE_NOTE, FIRE_UNCOVERED_NOTE, type FireProximityStatus } from '../fireProximity'
+import { CLOSURE_UNAVAILABLE_NOTE, type ClosureProximityStatus } from '../closureProximity'
 import { FREEZE_UNAVAILABLE_NOTE, isFreezeKey } from '../freezingLevel'
 import { NO_VALUE_MARK, UNAVAILABLE, isUnavailableKey, unavailableCellText } from '../unavailableCell'
 import { isSnowDepthKey, snowCellText } from '../snowCeiling'
@@ -31,46 +17,37 @@ import { geoKey } from '../points'
 // text, which hover sentence, which colour and which link a cell carries is
 // here, where the node-env suite can reach it without rendering a table.
 
-/** The wildfire cell's text, and the hover sentence an unlinked one carries. */
-export function fireCell(
-  status: FireProximityStatus,
-  warning: FireWarning | undefined,
-  uncovered: boolean,
-): { text: string; note: string | null } {
-  // A failed check marks every row N/A, the same mark as an uncovered row,
-  // because both mean "no answer for this row"; the note is what tells the
-  // two causes apart.
-  const note =
-    status === 'unavailable'
-      ? FIRE_UNAVAILABLE_NOTE
-      : status === 'ready' && warning
-        ? fireWarningText(warning)
-        : status === 'ready' && uncovered
-          ? FIRE_UNCOVERED_NOTE
-          : null
-  const text = status === 'unavailable' ? UNAVAILABLE : fireCellText(warning, uncovered)
-  return { text, note }
+/** Where the checks stand for one row, as the Hazards cell reads them. */
+export interface HazardChecks {
+  fireStatus: FireProximityStatus
+  fireUncovered: boolean
+  closureStatus: ClosureProximityStatus
+  avalancheStatus: FireProximityStatus
 }
 
 /**
- * The Closure column's text and hover sentence: `fireCell`'s rules for the
- * closure check, so the two flag columns read their three states one way.
+ * What a Hazards cell with no label says (#1155, record 0499): the dash where
+ * the checks ran and warned of nothing, and `N/A` where one could not answer
+ * for the row, so a missing warning is never read as a clear one. N/A carries
+ * the approved hover sentence of its first cause, the wildfire check's before
+ * the closure check's, since one row outside the US is outside both: the
+ * wildfire check failed, the row is outside its US coverage, or the closure
+ * check failed. A failed avalanche check is N/A with no sentence, as its cell
+ * was, the Analyze button's messages naming it. A row outside the closure
+ * feeds' eight states reads the dash: most of the country is, and an N/A
+ * there would stand on nearly every row of a column about what was found.
  */
-export function closureCell(
-  status: ClosureProximityStatus,
-  warning: ClosureWarning | undefined,
-  uncovered: boolean,
-): { text: string; note: string | null } {
+export function hazardsCell(checks: HazardChecks): { text: string; note: string | null } {
   const note =
-    status === 'unavailable'
-      ? CLOSURE_UNAVAILABLE_NOTE
-      : status === 'ready' && warning
-        ? closureWarningText(warning)
-        : status === 'ready' && uncovered
-          ? CLOSURE_UNCOVERED_NOTE
+    checks.fireStatus === 'unavailable'
+      ? FIRE_UNAVAILABLE_NOTE
+      : checks.fireUncovered
+        ? FIRE_UNCOVERED_NOTE
+        : checks.closureStatus === 'unavailable'
+          ? CLOSURE_UNAVAILABLE_NOTE
           : null
-  const text = status === 'unavailable' ? UNAVAILABLE : closureCellText(warning, uncovered)
-  return { text, note }
+  const unavailable = note !== null || checks.avalancheStatus === 'unavailable'
+  return { text: unavailable ? UNAVAILABLE : NO_VALUE_MARK, note }
 }
 
 /**

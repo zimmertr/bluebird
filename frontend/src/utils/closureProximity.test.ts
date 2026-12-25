@@ -2,12 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { FeatureCollection, Polygon } from 'geojson'
 import {
   CLOSURE_UNAVAILABLE_NOTE,
-  CLOSURE_UNCOVERED_NOTE,
-  closureCellText,
   closureFor,
-  closureWarningText,
 } from './closureProximity'
-import { closureFeature, closureWarning } from '../testSupport/fixtures'
+import { closureFeature } from '../testSupport/fixtures'
 
 // A 0.2° square closure near (45.6, -121.9), with a 0.04° hole in its middle.
 const OUTER = [
@@ -70,29 +67,8 @@ describe('closureFor', () => {
   })
 })
 
-describe('closureCellText', () => {
-  it('carries the flag beside the name for a warned row', () => {
-    expect(closureCellText(closureWarning(), false)).toBe('Probe Fire Closure')
-  })
-
-  it('is the dash for a row the check cleared', () => {
-    expect(closureCellText(undefined, false)).toBe('—')
-  })
-
-  it('is N/A for a row outside the coverage', () => {
-    expect(closureCellText(undefined, true)).toBe('N/A')
-  })
-})
-
 describe('closure notes', () => {
-  it('phrases a warning', () => {
-    expect(closureWarningText(closureWarning())).toBe('Inside an active closure (Probe Fire Closure)')
-  })
-
-  it('pins the approved N/A hover sentences', () => {
-    // Names no state: the outline covers only part of three of them and drops
-    // a region whose feed failed (#567).
-    expect(CLOSURE_UNCOVERED_NOTE).toBe('Outside the area the closure data covers')
+  it('pins the approved N/A hover sentence', () => {
     expect(CLOSURE_UNAVAILABLE_NOTE).toBe('The Forest Service is unreachable, so closure data is unavailable.')
   })
 })

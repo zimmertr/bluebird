@@ -1,5 +1,5 @@
 // Flags ranked destinations that stand inside an active Forest Service area
-// closure (#550). The Closure column's pure half: the fetch and its lifecycle
+// closure (#550). The closure check's pure half: the fetch and its lifecycle
 // live in hooks/useClosureProximity.ts, and the ring math is the fire check's
 // own (fireProximity.ts), imported rather than copied so the two checks cannot
 // disagree about what "inside" means.
@@ -15,7 +15,6 @@ import type { Feature, FeatureCollection } from 'geojson'
 import { type ClosureProps, closureName, closureUrl } from './closures'
 import { type FireProximityStatus, featureCenter, pointInRing, polygonsOf } from './fireProximity'
 import type { PointSection } from './pointReadout'
-import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 
 /** The closure a destination stands inside, as the table and the popup need it. */
 export interface ClosureWarning {
@@ -38,39 +37,14 @@ export interface ClosureWarning {
 export type ClosureProximityStatus = FireProximityStatus
 
 /**
- * The two hover texts an N/A cell carries, the fire column's pair (TJ, PR #275
- * review) for the closure feeds: the row sat outside the area the feeds cover
- * (#551), or the whole check failed. The second is also the panel's line below
- * Analyze, so the cell and the panel cannot describe one failure two ways.
- *
- * The first names no place (TJ, 2026-10-01, #567). The outline takes in only
- * part of Idaho, Wyoming and Nevada, and drops a region whose feed failed, so a
- * list of states was wrong about both; a sentence that names nothing cannot
- * be. No trailing period, like the fire column's uncovered note beside it.
+ * The hover text a Hazards cell's N/A carries when the closure check failed
+ * (TJ, PR #275 review, for the fire check first). It is also the panel's line
+ * below Analyze, so the cell and the panel cannot describe one failure two
+ * ways. A row outside the area the feeds cover reads the dash and carries no
+ * sentence (#1155, `hazardsCell`).
  */
-export const CLOSURE_UNCOVERED_NOTE = 'Outside the area the closure data covers'
 export const CLOSURE_UNAVAILABLE_NOTE =
   'The Forest Service is unreachable, so closure data is unavailable.'
-
-/** The warned cell's hover sentence, and the marker popup's closure line. */
-export function closureWarningText(w: ClosureWarning): string {
-  return `Inside an active closure (${w.name})`
-}
-
-/**
- * The Closure column's on-screen cell once the check has answered: the fire
- * column's three visible states. The order's name, behind the triangle the
- * table row draws, where the row is inside a closure, the dash where the check
- * ran and found no order holding it, and `N/A` where the row sits outside the area feeds' coverage and was
- * never checked. The dash is "no Forest Service order here", not "open": the
- * feeds carry no park, state, BLM or tribal closure (docs/DATA.md#closures).
- * The CSV writes its own cell (resultsCsv.ts), the bare name, as it writes the
- * fire column's bare number.
- */
-export function closureCellText(warning: ClosureWarning | undefined, uncovered: boolean): string {
-  if (warning) return warning.name
-  return uncovered ? UNAVAILABLE : NO_VALUE_MARK
-}
 
 /**
  * The first active area closure whose outer ring holds (lat, lon), or null.

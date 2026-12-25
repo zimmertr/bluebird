@@ -13,7 +13,6 @@ import {
   SCORE_NOUN,
   windowAggregate,
 } from '../metrics'
-import { AVALANCHE_LABEL } from './avalanche'
 import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 import { cloudDeckMark } from './cloudDeckMark'
 import { grouped } from './numbers'
@@ -42,9 +41,7 @@ import { BEST_WINDOW } from './score/bestWindow'
 export type ColDef = {
   key:
     | keyof DestinationResult
-    | typeof WILDFIRE_KEY
-    | typeof CLOSURE_KEY
-    | typeof AVALANCHE_KEY
+    | typeof HAZARDS_KEY
     | typeof MODEL_KEY
     | typeof SOURCE_KEY
   label: string
@@ -67,56 +64,50 @@ export type ColDef = {
 }
 
 /**
- * The wildfire-proximity column (#256). Its key is virtual: the value lives in
- * useFireProximity's warning map rather than on the row, so every consumer
- * branches on the key before indexing a DestinationResult. It is not in
- * COLUMNS because its cells come from the fire lookup's state rather than the
- * report: useTableView appends it while it is shown, and the CSV appends it
- * only once the check answered. It is in the Columns picker since #288, shown
- * by default (decision 0023). The label is shared by the table and the CSV so
- * the two surfaces cannot name the same numbers differently.
+ * The Hazards column (#1155, record 0499): everything a destination is warned
+ * of, as its Summary card labels it (`rowWarnings`), each label opening the
+ * same card. A wildfire, a closure, unhealthy air, and avalanche danger while
+ * that layer is on, since no rating reaches the screen before the reader has
+ * agreed to the layer's notice (record 0469). Its key is virtual: what it
+ * reads lives in the checks' maps beside the rows, and the air on the row, so
+ * every consumer branches on the key before indexing a row. It is not in
+ * `COLUMNS`: `useTableView` stands it last, where the Wildfire column stood,
+ * shown by default and hideable in the Columns menu. The file writes the
+ * checks as separate columns of its own (`resultsCsv.ts`).
+ */
+export const HAZARDS_KEY = 'hazards'
+export const HAZARDS_COL: ColDef = { key: HAZARDS_KEY, label: 'Hazards' }
+
+/**
+ * The keys of the Wildfire and Closure columns the Hazards column replaced,
+ * which a column set or order stored before it may still name.
  */
 export const WILDFIRE_KEY = 'wildfire_mi'
-export const WILDFIRE_COL: ColDef = { key: WILDFIRE_KEY, label: 'Wildfire (mi)' }
-
-/**
- * The area-closure column (#550): whether a destination stands inside an
- * active Forest Service area closure. Virtual for the wildfire column's
- * reason (its value lives in useClosureProximity's warning map), and drawn
- * beside it, after it, because the two are the table's safety flags rather
- * than its measurements. Shown by default and hideable in the Columns picker,
- * as the wildfire column is since #288, and carried into the CSV on the same
- * terms. One label for the table and the file.
- */
 export const CLOSURE_KEY = 'closure'
-export const CLOSURE_COL: ColDef = { key: CLOSURE_KEY, label: 'Closure' }
+const RETIRED_HAZARD_KEYS: readonly string[] = [WILDFIRE_KEY, CLOSURE_KEY]
 
 /**
- * The avalanche danger column (#1062): the rating of the zone a destination
- * stands in. Virtual like the two above, its value living in
- * `useAvalancheRatings`. Unlike them it stands only while the Avalanche danger
- * layer is on, because no rating reaches the screen before the reader has
- * agreed to the layer's notice. So it is not one of `FLAG_COLS`: the Columns
- * picker never offers it, the layer's switch being its switch, and the CSV
- * never carries it, because a rating is good for about a day and a file is
- * read for longer than that with nothing to take it down.
+ * A stored column set from before the Hazards column, with Hazards shown where
+ * either column it replaced was, and the two retired keys gone. A reader who
+ * hid both hid every check, and keeps it hidden.
  */
-export const AVALANCHE_KEY = 'avalanche'
-export const AVALANCHE_COL: ColDef = { key: AVALANCHE_KEY, label: AVALANCHE_LABEL }
+export function withHazardsKey(keys: ReadonlySet<string>): Set<string> {
+  const shown = RETIRED_HAZARD_KEYS.some((k) => keys.has(k))
+  const next = new Set([...keys].filter((k) => !RETIRED_HAZARD_KEYS.includes(k)))
+  if (shown) next.add(HAZARDS_KEY)
+  return next
+}
 
 /**
- * The columns with the avalanche danger ahead of Closure, while its layer is
- * on, or last where Closure is hidden. Closure is as wide as the longest order
- * in the report, so behind it the danger stood past a column of dashes, off
- * the screen (the maintainer, 2026-12-18). Placed after the reader's order is
- * applied, as the score is, so a stored order never has to know a column that
- * comes and goes with a layer.
+ * A stored column order from before the Hazards column, with Hazards at the
+ * first of the places Wildfire and Closure stood and the two retired keys
+ * gone. An order that names Hazards, or neither, comes back as it is.
  */
-export function withAvalancheColumn(cols: readonly ColDef[], on: boolean): ColDef[] {
-  if (!on) return [...cols]
-  const at = cols.findIndex((c) => c.key === CLOSURE_KEY)
-  const cut = at === -1 ? cols.length : at
-  return [...cols.slice(0, cut), AVALANCHE_COL, ...cols.slice(cut)]
+export function orderWithHazards(order: readonly string[] | null): readonly string[] | null {
+  if (!order || order.includes(HAZARDS_KEY)) return order
+  const at = order.findIndex((k) => RETIRED_HAZARD_KEYS.includes(k))
+  if (at === -1) return order
+  return order.flatMap((k, i) => (i === at ? [HAZARDS_KEY] : RETIRED_HAZARD_KEYS.includes(k) ? [] : [k]))
 }
 
 /**
@@ -152,7 +143,7 @@ export function withScoreColumn(cols: readonly ColDef[], scored: boolean): ColDe
 /**
  * How a row got onto the report (#1129, record 0494): a ready-made list by
  * its name, an area by its name, `Search`, `Map` or `Coordinates`. Virtual like
- * the flags: the value is joined by coordinate beside the rows
+ * Hazards: the value is joined by coordinate beside the rows
  * (`rowSources.ts`), never carried on one, so every consumer branches on the
  * key before indexing a row. It is not in `COLUMNS`, which the marker card's
  * grid and a single hour's collapse read: `useTableView` stands it after Type
@@ -165,7 +156,7 @@ export const SOURCE_COL: ColDef = { key: SOURCE_KEY, label: 'Source' }
 /**
  * The screen's own order for the two words about a row (record 0494): Type
  * leaves the lead and stands after the last metric, Source beside it, ahead
- * of the flag columns the caller appends. At a desk and on a phone alike. A
+ * of the Hazards column the caller appends. At a desk and on a phone alike. A
  * reader scans the numbers first, and what a row is and where it came from
  * are read once, so they stand past the metrics, where they push no number
  * off the first screen. `source` is whether the Columns menu shows Source.
@@ -201,13 +192,10 @@ export function orderWithSource(order: readonly string[] | null): readonly strin
   return at === -1 ? order : [...order.slice(0, at + 1), SOURCE_KEY, ...order.slice(at + 1)]
 }
 
-/** The two safety-flag columns, in the order they close the table. */
-export const FLAG_COLS: readonly ColDef[] = [WILDFIRE_COL, CLOSURE_COL]
-
 /**
  * Which model a row's numbers came from, when more than one is selected.
  *
- * Virtual like the wildfire column, and for the same reason: the value is
+ * Virtual like the Hazards column, and for the same reason: the value is
  * something the browser knows about a row it is displaying rather than a field
  * the API answered with, so every consumer branches on the key before indexing
  * a `DestinationResult`. It rides on `ModelRow` (`modelCompare.ts`).
@@ -340,17 +328,16 @@ export const TERRAIN_HEIGHT_NOTE = `${TERRAIN_HEIGHT_MARK} Elevation data is una
 
 /**
  * Whether a column holds a number a reader compares down the table: the
- * elevation, the wildfire distance and every metric, which are the columns
- * whose header names a unit. The table stands these at the cell's end so their
- * digits line up (`TABLE.number`, record 0222). The wildfire cell's warning
- * sign leads its distance, so the digits still end on one edge. The score is
+ * elevation and every metric, which are the columns whose header names a
+ * unit. The table stands these at the cell's end so their digits line up
+ * (`TABLE.number`, record 0222). The score is
  * not one of them: its badge leads a strip of the window's daylight hours, and
  * a model whose forecast stops sooner draws a shorter strip, so a cell stood
  * at its end put that row's badge further right (TJ, 2026-12-11). At the
  * cell's start the badges stand in one column and the strips run on.
  */
 export function isNumberColumn(col: ColDef): boolean {
-  return col.key === ELEVATION_COL.key || col.key === WILDFIRE_KEY || col.unit !== undefined
+  return col.key === ELEVATION_COL.key || col.unit !== undefined
 }
 
 /**
@@ -359,12 +346,11 @@ export function isNumberColumn(col: ColDef): boolean {
  * column is as wide as its name rather than name and unit together. A metric
  * declares its unit (`unit`), and its label is composed from it by
  * `metricLabel`, so the name is that label less the ` (unit)` it was given.
- * The Elevation and Wildfire columns declare none, because the popup groups
- * values by `unit` and neither belongs in a group, so their unit is named here
- * beside their keys. Every other column (Name, Type, Model, Closure) has one
- * line.
+ * The Elevation column declares none, because the popup groups values by
+ * `unit` and it belongs in no group, so its unit is named here beside its
+ * key. Every other column (Name, Type, Model, Hazards) has one line.
  */
-const IDENTITY_UNITS: Readonly<Record<string, string>> = { elevation_ft: 'ft', [WILDFIRE_KEY]: 'mi' }
+const IDENTITY_UNITS: Readonly<Record<string, string>> = { elevation_ft: 'ft' }
 export function headerLines(col: ColDef): { name: string; unit: string | null } {
   const unit = col.unit || IDENTITY_UNITS[col.key as string]
   const tail = unit ? ` (${unit})` : ''
@@ -483,15 +469,13 @@ export const COLUMNS: ColDef[] = [
   { key: 'wind_max_mph', unit: UNIT.wind, label: metricLabel('wind', AGGREGATE.maximum), format: (v) => Number(v).toFixed(1), windyLayer: 'wind' },
 ]
 
-// Every key a header click can sort on: the table's columns, the five
+// Every key a header click can sort on: the table's columns, the three
 // virtual ones and the # header's. A link's `tsort` is checked against it, so
 // a hand-edited key the table has no header for is dropped rather than sorting
 // by nothing.
 const SORT_KEYS: ReadonlySet<string> = new Set([
   ...COLUMNS.map((c) => c.key),
-  WILDFIRE_KEY,
-  CLOSURE_KEY,
-  AVALANCHE_KEY,
+  HAZARDS_KEY,
   MODEL_KEY,
   SOURCE_KEY,
   RANK_KEY,
@@ -500,6 +484,17 @@ const SORT_KEYS: ReadonlySet<string> = new Set([
 /** Whether a string names a column the table can sort on. */
 export function isSortKey(key: string): key is SortKey {
   return SORT_KEYS.has(key)
+}
+
+/**
+ * A link's header sort, with a sort on a column the Hazards column replaced
+ * (Wildfire, Closure, Avalanche danger) read as a sort on Hazards, so a link
+ * shared before it still opens on the rows it warned of first. Null for a key
+ * the table has no header for.
+ */
+export function linkSortKey(raw: string): SortKey | null {
+  const key = [...RETIRED_HAZARD_KEYS, 'avalanche'].includes(raw) ? HAZARDS_KEY : raw
+  return isSortKey(key) ? key : null
 }
 
 /**
@@ -654,7 +649,7 @@ function familyKeysOf(key: string): readonly string[] {
  * `order` is a list of keys, not a map of positions: a column the list does not
  * name keeps its place relative to the columns that were already after it,
  * which is what lets the automatic order add a column (a new metric, the
- * wildfire column, Model appearing with a comparison) without the stored list
+ * Hazards column, Model appearing with a comparison) without the stored list
  * needing to know about it.
  *
  * Named columns lead, in the list's order. Everything else follows in the order
@@ -719,8 +714,8 @@ export function stepColumn(
 
 /**
  * The metric family a column belongs to, or null for a column that stands
- * alone: the name, the type, the elevation, the score, the model and the two
- * flags. Read off the family table rather than through `familyOf`, which
+ * alone: the name, the type, the elevation, the score, the model, the source
+ * and Hazards. Read off the family table rather than through `familyOf`, which
  * throws on a key outside it.
  */
 export function columnFamily(key: string): MetricFamily | null {

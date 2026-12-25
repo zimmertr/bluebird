@@ -48,8 +48,8 @@ test("a list's rows read Peak under the list's name, and a link's place reads Se
   await expectRow(page, 'East Tiger Mountain', 'Peak', 'Search')
   // A list's row links where an area's peak does.
   await expect(rowNamed(page, 'Mount Everest').getByRole('link').first()).toHaveAttribute('href', /peakbagger\.com/)
-  // Type and Source close the columns, ahead of the two flags.
-  expect(await lastHeaders(page, 4)).toEqual(['type', 'source', 'wildfire_mi', 'closure'])
+  // Type and Source close the columns, ahead of Hazards.
+  expect(await lastHeaders(page, 3)).toEqual(['type', 'source', 'hazards'])
 })
 
 test('a coordinate on two lists shows the first and counts the other', async ({ page }) => {

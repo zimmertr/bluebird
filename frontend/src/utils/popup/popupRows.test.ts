@@ -4,8 +4,7 @@ import {
   COLUMNS,
   MODEL_COL,
   SOURCE_COL,
-  WILDFIRE_COL,
-  CLOSURE_COL,
+  HAZARDS_COL,
   displayedColumns,
   visibleColumns,
   withScoreColumn,
@@ -190,13 +189,12 @@ describe('popupGroups follows the table', () => {
     expect(wind.label).toBe(`${NOUN.wind} (${UNIT.wind})`)
   })
 
-  // The two flags are the popup's amber banners, not measurements among the
+  // The hazards are the card's own sections, not measurements among the
   // metrics, and the model rides above the rule beside the type.
-  it('never groups the wildfire, closure or model columns', () => {
-    const cols = [...displayedColumns(false, 'precip_total_in'), WILDFIRE_COL, CLOSURE_COL, MODEL_COL]
+  it('never groups the Hazards or model columns', () => {
+    const cols = [...displayedColumns(false, 'precip_total_in'), HAZARDS_COL, MODEL_COL]
     const groups = popupGroups(row, cols)
-    expect(groups.some((g) => g.label === WILDFIRE_COL.label)).toBe(false)
-    expect(groups.some((g) => g.label === CLOSURE_COL.label)).toBe(false)
+    expect(groups.some((g) => g.label === HAZARDS_COL.label)).toBe(false)
     expect(groups.some((g) => g.label === MODEL_COL.label)).toBe(false)
   })
 })
