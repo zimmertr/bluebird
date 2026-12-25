@@ -467,7 +467,8 @@ describe('the Avalanche danger and Air quality columns', () => {
 
   it('names the level in effect and the day its rating ends', () => {
     const csv = buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES, { ...options, avalancheRatings: rated(zone()) })
-    expect(tail(csv)).toEqual(['Considerable until Dec 30, 2026', ''])
+    // The date's own comma quotes the cell, which the plain split would cut.
+    expect(lines(csv)[1]).toMatch(/,"Considerable until Dec 30, 2026",$/)
   })
 
   it('is empty where no rating holds, and N/A while the check has not answered', () => {

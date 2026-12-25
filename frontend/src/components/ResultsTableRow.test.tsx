@@ -145,13 +145,13 @@ describe('a ranked row', () => {
   })
 
   // Numbers end on one edge and words keep the sans (record 0222): the
-  // elevation, a metric and the wildfire distance against the name and type.
+  // elevation and a metric against the name, the Hazards labels and the type.
   it('stands its number cells at their end, and sets its words in the sans', () => {
     const { container } = inTable(<ResultsTableRow {...props({ columns: [...COLUMNS, TYPE_COL] })} />)
-    // After the rank: name, elevation, precipitation, wildfire, type.
+    // After the rank: name, elevation, precipitation, hazards, type.
     const cells = [...container.querySelectorAll('td')].slice(1, 6)
-    expect(cells.map((td) => td.classList.contains(TABLE.number))).toEqual([false, true, true, true, false])
-    expect(cells.map((td) => td.classList.contains('tabular-nums'))).toEqual([false, true, true, true, false])
+    expect(cells.map((td) => td.classList.contains(TABLE.number))).toEqual([false, true, true, false, false])
+    expect(cells.map((td) => td.classList.contains('tabular-nums'))).toEqual([false, true, true, false, false])
   })
 
   // A phone's stuck Name column stops at 30% of the sheet until the reader

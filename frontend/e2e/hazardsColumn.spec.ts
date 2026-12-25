@@ -61,7 +61,8 @@ test.describe('at a desk', () => {
     const heads = await page
       .locator('[data-results-table] thead th[data-at]')
       .evaluateAll((ths) => ths.map((th) => (th as HTMLElement).dataset.col ?? ''))
-    expect(heads.slice(-3)).toEqual(['type', 'source', 'hazards'])
+    // A metric's Min and Max heads stand in the second header row and name no column.
+    expect(heads.filter(Boolean).slice(-3)).toEqual(['type', 'source', 'hazards'])
     for (const gone of ['wildfire_mi', 'closure', 'avalanche']) expect(heads).not.toContain(gone)
 
     await page.getByRole('button', { name: 'Show table only' }).click()
