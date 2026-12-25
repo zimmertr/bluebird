@@ -130,7 +130,7 @@ export const DATA_SOURCES: readonly DataSource[] = [
     name: 'avalanche.org',
     href: 'https://avalanche.org',
     provides:
-      'Avalanche danger ratings from the avalanche centers of the United States, for the optional avalanche danger layer and its column.',
+      'Avalanche danger ratings from the avalanche centers of the United States, for the optional avalanche danger layer.',
   },
   {
     name: 'Iowa Environmental Mesonet',
