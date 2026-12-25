@@ -276,7 +276,9 @@ export const SCORE_RULE = {
 export const POPUP_CARD = {
   card: 'w-72 max-w-full overflow-hidden rounded-[inherit]',
   head: `${CARD_HEAD_BAND} relative flex items-center gap-2 py-1.5 pl-3 pr-1.5`,
-  heading: 'min-w-0 flex-1 truncate',
+  // Two lines, then cut, as an open section's heading on a marker card
+  // (`CARD_SECTION.readingOpen`, TJ 2026-12-25): a closure's name is long.
+  heading: 'min-w-0 flex-1 line-clamp-2',
   title: TEXT.subheading,
   body: 'p-3',
 } as const
@@ -3391,6 +3393,18 @@ export const CARD_SECTION = {
    * 0416): 36px, the name and its marks 8px apart, 16px inside the band.
    */
   row: 'flex h-9 items-center gap-2 px-4',
+  /**
+   * A map card's heading while its section stands open, and the heading of
+   * the sheet a Summary card's warning opens: a reading too long for one line
+   * wraps onto a second and is cut there (TJ, 2026-12-25), so a closure's
+   * name reads whole where it would have been cut. The band grows to hold the
+   * second line and stays 36px for one. Folded, the heading keeps one line and
+   * its ellipsis (`reading`), so a stack of folded sections stays one band
+   * each.
+   */
+  rowOpen: 'flex min-h-9 items-center gap-2 px-4 py-1',
+  reading: 'min-w-0 truncate',
+  readingOpen: 'min-w-0 line-clamp-2',
   head: `group/head relative flex h-9 items-center gap-2 px-4 w-full text-left bg-heading-band ${SECTION_HOVER} ${FOCUS_RING_INSET}`,
   name: 'text-sm font-bold text-ink-strong',
   summary: `${CAPTION} min-w-0 flex-1 truncate group-hover/head:text-ink`,

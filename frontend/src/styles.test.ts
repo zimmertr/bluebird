@@ -3593,12 +3593,16 @@ describe('the sticky Name column', () => {
     }
   })
 
-  // The menu a Summary warning opens keeps its width, so a heading wraps
-  // where a marker's card keeps one line.
-  it("wraps a Summary card's section heading, and no marker card's", () => {
-    expect(mapCss).toMatch(/\n\[data-card-sections\] \[data-section-head\] \{[^}]*height: auto;\s*min-height: 2\.25rem;/)
-    expect(mapCss).toMatch(/\n\[data-card-sections\] \[data-section-head\] > div \{[^}]*-webkit-line-clamp: 3;\s*white-space: normal;/)
+  // An open section's heading wraps onto a second line and is cut there; a
+  // folded one keeps one line (TJ, 2026-12-25). The sheet a Summary warning
+  // opens draws an open section, so it wraps the same way.
+  it("wraps an open section's heading to two lines, and keeps a folded one to one", () => {
     expect(words(STYLES.CARD_SECTION.row)).toContain('h-9')
+    expect(words(STYLES.CARD_SECTION.rowOpen)).toEqual(expect.arrayContaining(['min-h-9', 'items-center', 'px-4']))
+    expect(words(STYLES.CARD_SECTION.reading)).toContain('truncate')
+    expect(words(STYLES.CARD_SECTION.readingOpen)).toContain('line-clamp-2')
+    expect(words(STYLES.POPUP_CARD.heading)).toContain('line-clamp-2')
+    expect(mapCss).not.toMatch(/-webkit-line-clamp/)
   })
 
   it('sticks the box and the rank at a desk alone, on the name cell\'s fill', () => {
