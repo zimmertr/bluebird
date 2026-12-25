@@ -32,9 +32,9 @@ carries its own copy of the Open-Meteo and OpenStreetMap credits below the
 data: CC BY 4.0 and ODbL both ask the credit to travel with every copy, and
 a file is read detached from the screen that shows them, plus a NOAA NOHRSC
 credit, with a link to its snow analysis in place of a license, whenever the
-file carries the snow depth column, the NIFC credit whenever it carries the
-wildfire column, and a US Forest Service credit, with a link to the Forest
-Service in place of a license, whenever it carries the Closure column.
+file carries the snow depth column, the NIFC credit whenever the wildfire
+check answered, and a US Forest Service credit, with a link to the Forest
+Service in place of a license, whenever the closure check answered.
 
 ## A forecast is not a measurement
 
@@ -1120,22 +1120,22 @@ API publishes what that means as a `coverage` geometry riding every
 split at the antimeridian for the Aleutians) and again under `coverage` in
 `GET /api/capabilities`, and the app compares every analyzed destination
 against it, row by row. A destination outside coverage reads `N/A` in the table's
-**Wildfire (mi)** column and in the same column of a downloaded CSV, so a
-missing warning is never mistaken for a clear check (a dash in the table, a
-blank cell in the file): while a covered destination in the same table keeps
-its real answer. The outline is
+**Hazards** column where nothing else warns, and in the **Wildfire (mi)**
+column of a downloaded CSV, so a missing warning is never mistaken for a clear
+check (a dash in the table, a blank cell in the file), while a covered
+destination in the same table keeps its real answer. The outline is
 coarse to roughly ±50 km, so a trip hugging the border may read as covered
 from just outside it; the bias errs toward keeping a real US warning over
 silencing a Canadian false one.
 
 Both features remain best-effort, and a failed check is not silent. Every
-row's **Wildfire (mi)** cell reads `N/A` with the reason as its hover text, a
-warning under Analyze says NIFC is unreachable, and a downloaded CSV omits its
-wildfire column rather than leaving it blank on every row. Reaching that state
-now requires that no fetch has completed yet, or that every refresh has failed
-for a day, rather than a single unlucky request. A blank cell in that column means the
-check ran and found nothing within the radius; an absent column means no
-destination was checked at all. The distinction matters more in a file than on
+row's **Hazards** cell with no other warning reads `N/A` with the reason as its
+hover text, a warning under Analyze says NIFC is unreachable, and a downloaded
+CSV writes `N/A` in every ranked row of its **Wildfire (mi)** column rather than
+leaving it blank. Reaching that state now requires that no fetch has completed
+yet, or that every refresh has failed for a day, rather than a single unlucky
+request. A blank cell in that column means the check ran and found nothing
+within the radius; `N/A` means the destination was not checked. The distinction matters more in a file than on
 screen, because a file is read later, somewhere else, with nothing beside it to
 say the check never happened. Perimeters are a surveyed product with reporting
 lag, so read them as where a fire has been mapped, not where it is burning right
@@ -1252,9 +1252,12 @@ carries one number a zone, and so does this one.
 map, the cards and the table all show the zone as unrated, until the server has
 the next forecast. The Northwest Avalanche Center starts its next ratings the
 minute the last ones end, 6 PM, and the server asks every five minutes, so its
-zones can stand grey for a few minutes once a day. A row in the table is rated only where the rating covers some
-of your forecast window, so a trip a week out reads `N/A§`, and a rating that
-ends inside the window carries a `‡`. A line under the table explains each.
+zones can stand grey for a few minutes once a day. The table's **Hazards**
+label follows the rating in effect now, whatever window you analyze, and opens
+the section that says when it ends. A downloaded CSV's **Avalanche danger**
+cell names the rating in effect when you download and the day it ends, such as
+`Considerable until Dec 30, 2026`, because a file is read after a rating stops
+holding.
 
 **No rating is not Low.** Centers stop rating out of season, and some publish
 information with no rating at all. Those zones are grey on the map and say
@@ -1359,7 +1362,7 @@ order no rule over its words can catch is left out by its number: the Payette
 National Forest's abandoned mine order closes the posted mine openings, and
 its outline is the whole forest. The feeds carry no status, so an order is
 live when nobody rescinded it, its start date has come, and its end date, if
-it has one, is still ahead, all judged against today, like the Closure column
+it has one, is still ahead, all judged against today, like the closure check
 below. An order a forest filed for next season is not drawn until it starts.
 Measured 2026-10-01, Region 3 had 90 live orders and 30 passed; Region 4 had
 190 and 5 passed, three of them Stage 3 fire closures on the Boise National
@@ -1402,7 +1405,7 @@ quota belongs to the Forest Service's ArcGIS organization and is shared with
 every other consumer of its public layers. It refreshes every 30 minutes, since
 the orders are edited by hand a few times a week, and it keeps serving the last
 copy it has when the Forest Service is unreachable, for up to 24 hours, like the
-perimeters. Past that both layers are empty and the Closure column reports
+perimeters. Past that both layers are empty and the closure check reports
 itself unavailable until the Forest Service answers again. One refresh is eleven
 queries: five for Region 6 and three for each other region. Trails and areas come at two
 fidelities from one fetch: a copy simplified to about 56 m, the same
@@ -1411,7 +1414,7 @@ for the full geometry. Measured 2026-09-30, the trail lines are 5.8 MB at full r
 and 1.4 MB simplified, and the areas of all three regions are 3.0 MB and
 0.25 MB. See [API.md](API.md#closure-orders).
 
-**The Closure column is a polygon test and nothing else.** A destination is
+**The closure check is a polygon test and nothing else.** A destination is
 flagged when it stands inside the outer ring of an active area closure. It is
 not flagged for standing near one, and a closed trail or trailhead does not
 flag the summit it leads to, because other routes can still reach it. Holes in
@@ -1423,11 +1426,13 @@ runs once per analysis over the whole candidate field, beside the wildfire
 check, and it reads the orders in force today, whatever window was analyzed: a
 report on past dates flags today's closures, not the ones that stood then. A
 row the check runs on and finds no order holding reads the dash, which means
-what the paragraph on cleared rows above says and no more. A
-row outside the area layer's coverage reads `N/A` rather than clear,
-for the coverage reason above, and so does every row when the Forest Service is
-unreachable. Sorting by the column puts cleared and `N/A` rows last in both
-directions, the way a clear wildfire row sorts, because no answer is not an
+what the paragraph on cleared rows above says and no more. In
+the table's **Hazards** column, a row outside the area layer's coverage reads
+the dash too, since most of the country is outside it, and the Area closures
+row in the Layers menu shows where the check reaches; the file's **Closure**
+column writes `N/A` there rather than clear. Every row with no other warning
+reads `N/A` when the Forest Service is unreachable. Sorting by Hazards puts a
+row with no warning last in both directions, because no answer is not an
 answer to rank.
 
 The orders are the work of a US government agency, and so in the public

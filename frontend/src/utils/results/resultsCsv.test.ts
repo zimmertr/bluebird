@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { buildResultsCsv, csvFilename, isoLocalMinute } from './resultsCsv'
 import { PARTIAL_COVERAGE_NOTE } from '../model/modelCompare'
 import { DATA_SOURCES } from '../dataSources'
-import { CLOSURE_COL, COLUMNS, TERRAIN_HEIGHT_NOTE, WILDFIRE_COL, displayedColumns, fileWithSource, withModelColumn } from '../tableColumns'
+import { COLUMNS, TERRAIN_HEIGHT_NOTE, displayedColumns, fileWithSource, withModelColumn } from '../tableColumns'
+import type { AvalancheRating } from '../../hooks/useAvalancheRatings'
+import type { AvalancheProps } from '../avalanche'
 import { FireWarning } from '../fireProximity'
 import { geoKey } from '../points'
 import { DestinationResult } from '../../types'
@@ -136,7 +138,7 @@ describe('what the file carries', () => {
     const body = lines(csv).slice(1)
     expect(cells(body[0])[0]).toBe('')
     expect(cells(body[0])[1]).toBe('Somewhere New')
-    expect(cells(body[0])).toHaveLength(WINDOW_COLUMNS.length + 3)
+    expect(cells(body[0])).toHaveLength(WINDOW_COLUMNS.length + 5)
     expect(cells(body[1])[0]).toBe('1')
     expect(cells(body[1])[1]).toBe('Ranked')
   })
@@ -147,9 +149,9 @@ describe('what the file carries', () => {
     const point = displayedColumns(true, 'precip_total_in')
     const csv = buildResultsCsv([row()], point, NO_FIRES)
     const [header, body] = lines(csv)
-    expect(cells(header)).toHaveLength(point.length + 3)
-    expect(cells(body)).toHaveLength(point.length + 3)
-    expect(cells(header).length).toBeLessThan(WINDOW_COLUMNS.length + 3)
+    expect(cells(header)).toHaveLength(point.length + 5)
+    expect(cells(body)).toHaveLength(point.length + 5)
+    expect(cells(header).length).toBeLessThan(WINDOW_COLUMNS.length + 5)
   })
 })
 
@@ -356,14 +358,14 @@ describe('the wildfire column', () => {
 
   it('reports the distance for a flagged row', () => {
     const csv = buildResultsCsv([row()], WINDOW_COLUMNS, near)
-    expect(lines(csv)[1].endsWith(',5.3,N/A')).toBe(true)
+    expect(lines(csv)[1].endsWith(',5.3,N/A,,')).toBe(true)
   })
 
   // Presence in the map IS the threshold: useFireProximity only admits
   // warnings within FIRE_WARN_MILES, so this must not re-test it.
   it('leaves the cell empty for a row the check cleared', () => {
     const csv = buildResultsCsv([row({ latitude: 40, longitude: -120 })], WINDOW_COLUMNS, near)
-    expect(lines(csv)[1].endsWith(',,N/A')).toBe(true)
+    expect(lines(csv)[1].endsWith(',,N/A,,')).toBe(true)
   })
 
   // The third state of a fire cell (#256): outside the dataset's US-only
@@ -375,16 +377,15 @@ describe('the wildfire column', () => {
     const uncovered = new Set([geoKey(53.1106, -119.2317)])
     const csv = buildResultsCsv([row(), robson], WINDOW_COLUMNS, near, { fireUncovered: uncovered })
     const body = lines(csv).slice(1, 3)
-    expect(body[0].endsWith(',5.3,N/A')).toBe(true)
-    expect(body[1].endsWith(',N/A,N/A')).toBe(true)
+    expect(body[0].endsWith(',5.3,N/A,,')).toBe(true)
+    expect(body[1].endsWith(',N/A,N/A,,')).toBe(true)
   })
 
-  // The header is the table's own (WILDFIRE_COL), so the file and the screen
-  // cannot name the column differently.
+  // The approved header, the one the column carried on screen before the
+  // Hazards column took its place there (#1155).
   it('keeps the column when the check ran and found nothing', () => {
     const header = cells(lines(buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES))[0])
-    expect(header[header.length - 2]).toBe(WILDFIRE_COL.label)
-    expect(WILDFIRE_COL.label).toBe('Wildfire (mi)')
+    expect(header[header.length - 4]).toBe('Wildfire (mi)')
   })
 
   // A check with no answer still has its column, so every file has one
@@ -393,8 +394,8 @@ describe('the wildfire column', () => {
   describe('when the lookup produced no trustworthy answer', () => {
     it('keeps the column and writes N/A in every ranked row', () => {
       const csv = lines(buildResultsCsv([row()], WINDOW_COLUMNS, null))
-      expect(cells(csv[0]).slice(-2)).toEqual([WILDFIRE_COL.label, CLOSURE_COL.label])
-      expect(csv[1].endsWith(',N/A,N/A')).toBe(true)
+      expect(cells(csv[0]).slice(-4, -2)).toEqual(['Wildfire (mi)', 'Closure'])
+      expect(csv[1].endsWith(',N/A,N/A,,')).toBe(true)
     })
 
     it('changes nothing else about the file', () => {
@@ -439,15 +440,74 @@ describe('the Source column', () => {
   })
 })
 
+// The two checks the table's Hazards column labels that the file had no
+// column for (#1155, record 0499): the avalanche danger in effect, dated,
+// while its layer is on, and the EPA's category for unhealthy air.
+describe('the Avalanche danger and Air quality columns', () => {
+  const NOW = Date.UTC(2026, 11, 24, 20)
+  const ENDS = Date.UTC(2026, 11, 31, 2) // Dec 30, 6 PM in Los Angeles
+  const zone = (over: Partial<AvalancheProps> = {}): AvalancheProps => ({
+    zone: 'West Slopes Central',
+    center: 'Northwest Avalanche Center',
+    danger_level: 3,
+    valid_from: NOW - 3_600_000,
+    valid_until: ENDS,
+    url: null,
+    ...over,
+  })
+  const rated = (props: AvalancheProps) =>
+    new Map<string, AvalancheRating>([[geoKey(46.8523, -121.7603), { level: null, zone: props }]])
+  const tail = (csv: string, line = 1) => cells(lines(csv)[line]).slice(-2)
+  const options = { nowMs: NOW, timeZone: 'America/Los_Angeles' }
+
+  it('closes the header after Wildfire and Closure', () => {
+    const header = cells(lines(buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES))[0])
+    expect(header.slice(-4)).toEqual(['Wildfire (mi)', 'Closure', 'Avalanche danger', 'Air quality'])
+  })
+
+  it('names the level in effect and the day its rating ends', () => {
+    const csv = buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES, { ...options, avalancheRatings: rated(zone()) })
+    // The date's own comma quotes the cell, which the plain split would cut.
+    expect(lines(csv)[1]).toMatch(/,"Considerable until Dec 30, 2026",$/)
+  })
+
+  it('is empty where no rating holds, and N/A while the check has not answered', () => {
+    const ended = buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES, {
+      ...options,
+      avalancheRatings: rated(zone({ valid_until: NOW - 1 })),
+    })
+    expect(tail(ended)[0]).toBe('')
+    const none = buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES, { ...options, avalancheRatings: rated(zone({ danger_level: null })) })
+    expect(tail(none)[0]).toBe('')
+    // The layer off: answered and empty, so every cell is.
+    expect(tail(buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES, options))[0]).toBe('')
+    expect(tail(buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES, { ...options, avalancheRatings: null }))[0]).toBe('N/A')
+  })
+
+  it('names the EPA category over 150, and nothing at or under it', () => {
+    const csv = buildResultsCsv(
+      [row({ aqi_max: 162 }), row({ aqi_max: 250 }), row({ aqi_max: 320 }), row({ aqi_max: 150 }), row({ aqi_max: null })],
+      WINDOW_COLUMNS,
+      NO_FIRES,
+      options,
+    )
+    expect([1, 2, 3, 4, 5].map((line) => tail(csv, line)[1])).toEqual(['Unhealthy', 'Very unhealthy', 'Hazardous', '', ''])
+  })
+
+  it('leaves both empty on a pending row', () => {
+    const csv = buildResultsCsv([], WINDOW_COLUMNS, NO_FIRES, { pendingRows: [row({ aqi_max: 300 })] })
+    expect(tail(csv)).toEqual(['', ''])
+  })
+})
+
 describe('the Closure column', () => {
   const closed = new Map([[geoKey(46.8523, -121.7603), closureWarning()]])
 
   it('writes the bare order name after the wildfire column', () => {
     const csv = buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES, { closureWarnings: closed })
     const header = cells(lines(csv)[0])
-    expect(header.slice(-2)).toEqual([WILDFIRE_COL.label, CLOSURE_COL.label])
-    expect(CLOSURE_COL.label).toBe('Closure')
-    expect(lines(csv)[1].endsWith(',Probe Fire Closure')).toBe(true)
+    expect(header.slice(-4, -2)).toEqual(['Wildfire (mi)', 'Closure'])
+    expect(lines(csv)[1].endsWith(',Probe Fire Closure,,')).toBe(true)
     expect(csv).not.toContain('⚠️')
   })
 
@@ -459,14 +519,14 @@ describe('the Closure column', () => {
       closureUncovered: new Set([geoKey(53.1106, -119.2317)]),
     })
     const body = lines(csv).slice(1, 3)
-    expect(body[0].endsWith(',')).toBe(true)
-    expect(body[1].endsWith(',N/A')).toBe(true)
+    expect(body[0].endsWith(',N/A,,,')).toBe(true)
+    expect(body[1].endsWith(',N/A,N/A,,')).toBe(true)
   })
 
   it('keeps the column and writes N/A when the check has no answer', () => {
     const csv = lines(buildResultsCsv([row()], WINDOW_COLUMNS, NO_FIRES))
-    expect(cells(csv[0])).toContain(CLOSURE_COL.label)
-    expect(csv[1].endsWith(',N/A')).toBe(true)
+    expect(cells(csv[0])).toContain('Closure')
+    expect(csv[1].endsWith(',N/A,,')).toBe(true)
   })
 
   it('credits the Forest Service exactly when the file carries its answers', () => {
@@ -753,9 +813,9 @@ describe('the forecast window in the file', () => {
       const [header, data] = lines(csv)
       expect(cells(header)).not.toContain('Forecast start')
       expect(cells(header)).not.toContain('Forecast end')
-      expect(cells(header)[cells(header).length - 1]).toBe(CLOSURE_COL.label)
+      expect(cells(header)[cells(header).length - 1]).toBe('Air quality')
       expect(data).not.toContain('2026-09-18')
-      expect(cells(data)).toHaveLength(WINDOW_COLUMNS.length + 3)
+      expect(cells(data)).toHaveLength(WINDOW_COLUMNS.length + 5)
     })
 
     it('change nothing about the columns the file already had', () => {

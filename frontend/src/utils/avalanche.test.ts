@@ -4,9 +4,7 @@ import { avalancheZone, fakeResponse } from '../testSupport/fixtures'
 import {
   AVALANCHE_DATA_UNAVAILABLE,
   type AvalancheZones,
-  DANGER_LEVELS,
   askAgainInMs,
-  avalancheCellText,
   fetchAvalanche,
   forecastLinkLabel,
   levelAt,
@@ -100,21 +98,6 @@ describe('levelForWindow', () => {
 })
 
 describe('the words', () => {
-  it('names each level, and says why a rating is missing', () => {
-    expect(DANGER_LEVELS.map((level) => avalancheCellText({ level }))).toEqual([
-      'Low',
-      'Moderate',
-      'Considerable',
-      'High',
-      'Extreme',
-    ])
-    expect(avalancheCellText({ level: null })).toBe('No rating')
-    expect(avalancheCellText({ level: null, outsideWindow: true })).toBe('N/A')
-    expect(avalancheCellText(undefined)).toBe('No coverage')
-    // A failed check knows nothing about where the centers are.
-    expect(avalancheCellText(undefined, true)).toBe('N/A')
-  })
-
   it('names the center and the zone a link opens, as far as they are known', () => {
     expect(forecastLinkLabel(avalancheZone())).toBe(
       'Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass',

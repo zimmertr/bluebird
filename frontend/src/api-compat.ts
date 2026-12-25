@@ -312,9 +312,9 @@ export type WildfireCoverageIsPublished = Assert<
   Extends<'coverage', keyof Schema['WildfireCollection']>
 >
 
-// The same member on the closure snapshot, which the Closure column reads so a
-// destination outside the area feeds' eight states reads N/A rather than open
-// (#550, #551).
+// The same member on the closure snapshot, which the closure check reads so a
+// destination outside the area feeds' eight states reads N/A in the file's
+// Closure column rather than open (#550, #551).
 export type ClosureCoverageIsPublished = Assert<
   Extends<'coverage', keyof Schema['ClosureCollection']>
 >

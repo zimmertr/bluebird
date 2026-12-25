@@ -2,14 +2,12 @@ import { createContext, memo, useContext, useEffect, useId, useState } from 'rea
 import type { MouseEvent, ReactNode } from 'react'
 import type { DestinationResult } from '../types'
 import {
-  AVALANCHE_KEY,
-  CLOSURE_KEY,
   ELEVATION_COL,
+  HAZARDS_KEY,
   MODEL_KEY,
   SOURCE_KEY,
   TERRAIN_HEIGHT_MARK,
   TYPE_COL,
-  WILDFIRE_KEY,
   heightDependentKey,
   isNumberColumn,
   readAtTerrainHeight,
@@ -27,28 +25,27 @@ import {
   type FireWarning,
 } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
-import { avalancheCellText, dangerSwatch, dangerWarns, forecastLinkLabel, RATING_MISSED_MARK, RATING_WINDOW_MARK } from '../utils/avalanche'
 import type { AvalancheRating } from '../hooks/useAvalancheRatings'
 import type { ChartBox } from '../hooks/useChartBox'
 import { destinationUrl } from '../utils/destinationUrl'
 import { useUsStates } from '../hooks/useUsStates'
-import { FIRE_LINK_ZOOM, nifcFireUrl } from '../utils/wildfires'
 import { type PendingDestination, pendingAsResult } from '../utils/customList'
 import { isPartialRow } from '../utils/model/modelCompare'
 import { geoKey } from '../utils/points'
 import {
   cellColor,
   cellText,
-  closureCell,
-  fireCell,
+  hazardsCell,
   modelCellText,
   pendingChartRow,
   pendingLinkRow,
   unavailableCell,
   windyCellUrl,
 } from '../utils/results/resultsCells'
-import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, SWATCH_EDGE, SWATCH_LEVELS, TABLE, TEXT } from '../styles'
-import { IconClose, IconDangerLevel, IconExternalLink, IconWarning } from './icons'
+import { CHOICE_INPUT, FIGURES, ICON_ACTION, LINK_QUIET, SR_ONLY, TABLE, TEXT } from '../styles'
+import { IconClose, IconExternalLink } from './icons'
+import PickWarning from './PickWarning'
+import { rowWarnings } from '../utils/results/pickDangers'
 import { sized } from './sizedCell'
 import { rowTapOpens } from '../utils/rowTap'
 import { NO_VALUE_MARK } from '../utils/unavailableCell'
@@ -124,26 +121,24 @@ function ChartToggle({
   )
 }
 
-// The flag cells' shared clock while the wildfire or the closure check is in
+// The waiting cells' shared clock while a check or an elevation lookup is in
 // flight: one ticking state for the whole table rather than per cell, so every
 // cell shows the same frame, and an interval only while there is something to
 // wait for. The frame reaches the cells through a context rather than a row
 // prop, because it ticks every 400 ms: as a prop it would redraw every cell of
-// every row per tick, where a context redraws only the flag cells that read
-// it. Null once both checks have answered; while one still runs, each cell
-// asks `checkRunning` of its own check, so an answered column stays still.
+// every row per tick, where a context redraws only the cells that read it.
+// Null once everything has answered; while something still runs, each cell
+// asks of its own wait, so an answered cell stays still.
 const FireFrame = createContext<string | null>(null)
 
 /**
- * The ids of the table's four footnotes, so a mark on a cell can be a link to
+ * The ids of the table's two footnotes, so a mark on a cell can be a link to
  * the line that explains it. The table provides them; a row drawn with no
  * table around it (the tests) has none, and its marks are plain text.
  */
 export interface NoteTargets {
   model: string
   terrain: string
-  ratingWindow: string
-  ratingMissed: string
 }
 export const NoteTargetsContext = createContext<NoteTargets | null>(null)
 
@@ -259,6 +254,10 @@ interface CellContext {
   closureUncovered: boolean
   avalancheStatus: FireProximityStatus
   avalancheRating?: AvalancheRating
+  // The instant the table took as now, which says which avalanche rating is
+  // in effect, and whether a phone draws the Hazards labels' cards as sheets.
+  nowMs: number
+  phone: boolean
   // The row's first source and how many more it has (#1129): two primitives,
   // so a memoized row redraws only when its own cell changes.
   sourceLead?: string
@@ -282,117 +281,51 @@ interface CellContext {
 // approved-tooltip count in `styles.test.ts` keeps seeing every one.
 const noteId = (rowId: string, colKey: string) => `${rowId}-${colKey}-note`
 
-// A flag column's text, behind the warning triangle where the row is warned, in
-// the box the Avalanche danger badge stands in, so the three columns' marks are
-// one size (#1120).
-function FlagText({ warned, text }: { warned: boolean; text: string }) {
-  if (!warned) return text
-  return (
-    <>
-      <span className={`${SWATCH_LEVELS.badge} mr-1`}>
-        <IconWarning edge={SWATCH_EDGE} />
-      </span>
-      {text}
-    </>
+// The Hazards column (#1155, record 0499): the row's warnings as its Summary
+// card labels them (`rowWarnings`), each the same button opening the same
+// card, a popup at a desk and a section of a sheet on a phone. Every label
+// reads its kind alone (`alone` false), a fire with no distance, so a row of
+// them stands in one width however many there are. While any check runs the
+// cell ticks the shared dots, muted to caption type, rather than labels a
+// late answer would add to. A row warned of nothing reads the dash, or N/A
+// with its cause's approved note where a check could not answer for it
+// (`hazardsCell`).
+function HazardsTd({ colKey, row, ctx }: { colKey: string; row: DestinationResult; ctx: CellContext }) {
+  const frame = useContext(FireFrame)
+  const warnings = rowWarnings(
+    row.aqi_max,
+    { fire: ctx.fireWarning, closure: ctx.closureWarning, avalanche: ctx.avalancheRating },
+    ctx.nowMs,
   )
-}
-
-// The wildfire column's key is virtual, its value living in the fire lookup
-// rather than on the row. While the check is in flight every cell ticks the
-// shared dots, muted to caption type so a whole column of them reads as
-// waiting rather than data. A warned cell carries the fire's name: this is the
-// flag's only home, so the label lives here rather than beside the row's name.
-function FireTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
-  const frame = useContext(FireFrame)
-  const warning = ctx.fireWarning
-  const { text, note } = fireCell(ctx.fireStatus, warning, ctx.fireUncovered)
-  const shown = <FlagText warned={warning !== undefined && ctx.fireStatus !== 'unavailable'} text={text} />
-  let body: ReactNode = shown
-  if (frame !== null && checkRunning(ctx.fireStatus)) {
+  let body: ReactNode
+  if (frame !== null && (checkRunning(ctx.fireStatus) || checkRunning(ctx.closureStatus) || checkRunning(ctx.avalancheStatus))) {
     body = <span className={TEXT.caption}>{frame}</span>
-  } else if (warning) {
-    // A warned cell links to the fire it is warning about, the same NIFC map a
-    // clicked fire on the map opens (TJ, 2026-09-14). The link is the better
-    // answer to "what is this", and a tooltip does not exist on touch anyway.
-    // The cell reads "3.2", which unlabelled announces as "link, three point
-    // two", so the label names the fire and where it goes.
+  } else if (warnings.length > 0) {
     body = (
-      <a
-        href={nifcFireUrl(warning.longitude, warning.latitude, FIRE_LINK_ZOOM)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Open ${warning.name} on the NIFC map. Opens in a new tab.`}
-        className={LINK_QUIET}
-      >
-        {shown}
-      </a>
+      <span data-hazards="" className={TABLE.hazards}>
+        {warnings.map((warning) => (
+          <PickWarning key={warning.kind} name={row.name} warning={warning} alone={false} sheet={ctx.phone} />
+        ))}
+      </span>
     )
-  } else if (note) {
-    // The two unlinked states keep their hover text: N/A means either "never
-    // checked here" or "the check failed", and the note is the only thing
-    // that says which. A screen reader gets the same sentence as hidden text.
-    body = (
+  } else {
+    const { text, note } = hazardsCell(ctx)
+    // N/A means one of three causes, and the note is the only thing that
+    // says which. A screen reader gets the same sentence as hidden text.
+    body = note ? (
       <>
         <span title={note} aria-describedby={noteId(ctx.rowId, colKey)} className="cursor-help">
-          {shown}
+          {text}
         </span>
         <span id={noteId(ctx.rowId, colKey)} className={SR_ONLY}>
           {note}
         </span>
       </>
+    ) : (
+      text
     )
   }
-  return <td className={`${TABLE.cell} ${TABLE.number} whitespace-nowrap ${FIGURES}`}>{sized(ctx.widths, colKey, body)}</td>
-}
-
-// The Closure column (#550), the wildfire cell's twin: the same clock, the
-// same three states and the same hover notes on the two unlinked ones. A
-// warned cell names the order, and links it when the Forest Service gave it
-// an http(s) page, as a clicked closure's popup does. Its label names the
-// order and where it goes, in the shape every new-tab link here wears.
-function ClosureTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
-  const frame = useContext(FireFrame)
-  const warning = ctx.closureWarning
-  const { text, note } = closureCell(ctx.closureStatus, warning, ctx.closureUncovered)
-  const shown = <FlagText warned={warning !== undefined && ctx.closureStatus !== 'unavailable'} text={text} />
-  let body: ReactNode = shown
-  if (frame !== null && checkRunning(ctx.closureStatus)) {
-    body = <span className={TEXT.caption}>{frame}</span>
-  } else if (warning?.url) {
-    body = (
-      <a
-        href={warning.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Open ${warning.name} on the US Forest Service site. Opens in a new tab.`}
-        // The whole title on hover: the cell clips a long one (TABLE.clip),
-        // and the link is the only element a pointer can rest on.
-        title={warning.name}
-        className={LINK_QUIET}
-      >
-        {shown}
-      </a>
-    )
-  } else if (note) {
-    // An order with no page of its own keeps the hover sentence, like the
-    // two N/A states: the note is the only thing that says which one it is.
-    body = (
-      <>
-        <span title={note} aria-describedby={noteId(ctx.rowId, colKey)} className="cursor-help">
-          {shown}
-        </span>
-        <span id={noteId(ctx.rowId, colKey)} className={SR_ONLY}>
-          {note}
-        </span>
-      </>
-    )
-  }
-  // A named order is capped and clipped while the column is unsized; a width
-  // the reader chose is honoured by sized() instead (TABLE.clip says why).
-  if (warning && ctx.widths[colKey] === undefined) {
-    body = <span className={TABLE.clip}>{body}</span>
-  }
-  return <td className={`${TABLE.cell} whitespace-nowrap ${FIGURES}`}>{sized(ctx.widths, colKey, body)}</td>
+  return <td className={`${TABLE.cell} whitespace-nowrap`}>{sized(ctx.widths, colKey, body)}</td>
 }
 
 // The Source column (#1129, record 0494): how the row got onto the report.
@@ -422,79 +355,8 @@ function SourceCell({ widths, colKey, lead, more }: { widths: Record<string, num
   return <td className={`${TABLE.cell} whitespace-nowrap`}>{sized(widths, colKey, body)}</td>
 }
 
-// The Avalanche danger column (#1062): the level of the zone the place stands
-// in, linked to that zone's own forecast, because the rating alone is not what
-// a trip is planned on. One badge stands first, the level's number in the
-// legend's colour on a square, or on a warning triangle from Considerable up,
-// so a column of them reads at a glance against the map; it is hidden from a
-// screen reader, which hears the level's name. `No rating` is a zone
-// whose center has none out, still linked, and `No coverage` a place in no
-// zone. `N/A` is a failed fetch, which the Analyze button's messages name, or,
-// marked and linked, a window the rating in effect does not reach.
-function AvalancheTd({ colKey, ctx }: { colKey: string; ctx: CellContext }) {
-  const frame = useContext(FireFrame)
-  const rating = ctx.avalancheRating
-  const text = avalancheCellText(rating, ctx.avalancheStatus === 'unavailable')
-  const level = rating?.level ?? null
-  let body: ReactNode = text
-  if (level !== null) {
-    const swatch = dangerSwatch(level)
-    body = (
-      <>
-        <span className={`${SWATCH_LEVELS.badge} mr-1`}>
-          <IconDangerLevel
-            level={level}
-            warns={dangerWarns(level)}
-            fill={swatch.backgroundColor}
-            ink={swatch.color}
-            edge={SWATCH_EDGE}
-          />
-        </span>
-        {text}
-      </>
-    )
-  }
-  if (frame !== null && checkRunning(ctx.avalancheStatus)) {
-    body = <span className={TEXT.caption}>{frame}</span>
-  } else if (rating?.zone.url) {
-    body = (
-      <a
-        href={rating.zone.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${text}. ${forecastLinkLabel(rating.zone)}. Opens in a new tab.`}
-        className={LINK_QUIET}
-      >
-        {body}
-      </a>
-    )
-  }
-  // The mark stands after the link rather than in it, being a link of its own.
-  const marked = rating?.outsideWindow && !checkRunning(ctx.avalancheStatus)
-  return (
-    <td className={`${TABLE.cell} whitespace-nowrap`}>
-      {sized(
-        ctx.widths,
-        colKey,
-        marked ? (
-          <>
-            {body}
-            {level === null ? (
-              <FootnoteMark glyph={RATING_MISSED_MARK} target="ratingMissed" />
-            ) : (
-              <FootnoteMark glyph={RATING_WINDOW_MARK} target="ratingWindow" />
-            )}
-          </>
-        ) : (
-          body
-        ),
-      )}
-    </td>
-  )
-}
-
-// One body cell of a ranked row: every column after the rank, the name, Model
-// Wildfire and Closure columns included.
+// One body cell of a ranked row: every column after the rank, the name,
+// Model and Hazards columns included.
 function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: CellContext }) {
   const key = col.key as string
   const frame = useContext(FireFrame)
@@ -505,13 +367,11 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
   // The score's cell stands with the name at a desk, on every path below
   // (record 0397).
   const align = `${isNumberColumn(col) ? ` ${TABLE.number}` : ''}${edge ? ` ${TABLE.groupEdge[edge]}` : ''}`
-  if (col.key === WILDFIRE_KEY) return <FireTd colKey={key} ctx={ctx} />
-  if (col.key === CLOSURE_KEY) return <ClosureTd colKey={key} ctx={ctx} />
-  if (col.key === AVALANCHE_KEY) return <AvalancheTd colKey={key} ctx={ctx} />
+  if (col.key === HAZARDS_KEY) return <HazardsTd colKey={key} row={row} ctx={ctx} />
   if (col.key === SOURCE_KEY) return <SourceCell widths={ctx.widths} colKey={key} lead={ctx.sourceLead} more={ctx.sourceMore} />
   // A row whose elevation is still being looked up has a forecast, but its
   // elevation and the numbers read at that elevation are not yet what the
-  // lookup will make them (#673), so those cells tick the flag columns' dots
+  // lookup will make them (#673), so those cells tick the Hazards cell's dots
   // rather than print a number the answer replaces.
   if (ctx.heightPending && frame !== null && heightDependentKey(key)) {
     return (
@@ -520,7 +380,7 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
       </td>
     )
   }
-  // Virtual like the wildfire column: the value rides beside the row. A model
+  // Virtual like the Hazards column: the value rides beside the row. A model
   // that ends inside the window is marked here, once, rather than on each of
   // its numbers (#508): the mark is about the model, and a number with a mark
   // beside it read as a longer number.
@@ -562,8 +422,8 @@ function BodyTd({ col, row, ctx }: { col: ColDef; row: DestinationResult; ctx: C
     )
   }
   const raw = row[col.key]
-  // An empty cell here is not a gap in the forecast, so it wears the wildfire
-  // column's N/A idiom rather than the dash a missing AQI hour gets.
+  // An empty cell here is not a gap in the forecast, so it wears the Hazards
+  // cell's N/A idiom rather than the dash a missing AQI hour gets.
   const missing = unavailableCell(key, raw)
   if (missing !== null) {
     return (
@@ -668,6 +528,8 @@ interface RowProps {
   closureUncovered: boolean
   avalancheStatus: FireProximityStatus
   avalancheRating?: AvalancheRating
+  nowMs: number
+  phone: boolean
   sourceLead?: string
   sourceMore: number
   heightPending: boolean
@@ -698,6 +560,8 @@ function ResultsTableRow({
   closureUncovered,
   avalancheStatus,
   avalancheRating,
+  nowMs,
+  phone,
   sourceLead,
   sourceMore,
   heightPending,
@@ -724,6 +588,8 @@ function ResultsTableRow({
     closureUncovered,
     avalancheStatus,
     avalancheRating,
+    nowMs,
+    phone,
     sourceLead,
     sourceMore,
     heightPending,

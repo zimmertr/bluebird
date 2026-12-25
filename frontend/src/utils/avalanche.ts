@@ -12,7 +12,6 @@ import { apiFetch, overlayFeatures } from './apiFetch'
 import { AVALANCHE_ORG, AVALANCHE_ORG_HREF } from './avalancheOrg'
 import { creditLink } from './creditLink'
 import { pointInRing, polygonsOf } from './fireProximity'
-import { UNAVAILABLE } from './unavailableCell'
 import type { BBox } from './wildfires'
 
 const AVALANCHE_URL = '/api/avalanche'
@@ -184,21 +183,6 @@ export function levelForWindow(
 }
 
 /**
- * The two marks a cell can carry for the forecast window's sake, each with its
- * line under the table (the maintainer, 2026-12-18). `‡` stands on a rating
- * that ends before the window does, and `§` on the `N/A` of a window the
- * rating in effect does not reach, ahead of it or behind. Two lines because
- * one table can hold both, zones ending at different times. The table's own
- * idiom for a number that covers less than the window, the Model cell's `*`,
- * and signs of their own because a row can carry them all. Neither line names
- * a time, for the zones' reason; each card gives its own.
- */
-export const RATING_WINDOW_MARK = '‡'
-export const RATING_WINDOW_NOTE = `${RATING_WINDOW_MARK} Avalanche ratings are based on current data, not your forecast window.`
-export const RATING_MISSED_MARK = '§'
-export const RATING_MISSED_NOTE = `${RATING_MISSED_MARK} Avalanche ratings are not available for this forecast window.`
-
-/**
  * Whether a level is a warning: from Considerable up (the maintainer,
  * 2026-12-18). A level's badge turns from a square into a triangle, and its
  * section on a card wears the amber edge and stands open. Marking every
@@ -206,25 +190,6 @@ export const RATING_MISSED_NOTE = `${RATING_MISSED_MARK} Avalanche ratings are n
  * its colour, so neither reads as a place with nothing to say.
  */
 export const dangerWarns = (level: DangerLevel): boolean => level >= 3
-
-/** What a row in no center's zone says. */
-export const NO_COVERAGE = 'No coverage'
-
-/**
- * The table's cell in words. Each missing rating says why: `No coverage` is a
- * place no center forecasts, `No rating` a zone whose center has none out,
- * which the card says too, and `N/A` a window the rating in effect does not
- * reach, which the cell marks. `N/A` is also every row of a check that
- * failed, because only an answer can say a place has no center.
- */
-export function avalancheCellText(
-  rating: { level: DangerLevel | null; outsideWindow?: true } | undefined,
-  failed = false,
-): string {
-  if (!rating) return failed ? UNAVAILABLE : NO_COVERAGE
-  if (rating.level === null) return rating.outsideWindow ? UNAVAILABLE : NO_RATING
-  return DANGER_NAMES[rating.level]
-}
 
 /** What a screen reader hears for a link to a zone's forecast. */
 export function forecastLinkLabel(props: Pick<AvalancheProps, 'center' | 'zone'>): string {

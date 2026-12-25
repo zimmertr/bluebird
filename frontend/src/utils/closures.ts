@@ -35,7 +35,7 @@ export type ClosureKind = 'area' | 'trail'
  * `coverage` is the requested kind's outline as one geometry (the area
  * outline of the regions whose feeds answered, or Oregon and Washington for trails), published beside the
  * data it qualifies, the way `WildfireResponse.coverage` is (#256). The map
- * does not read it; the Closure column does (`useClosureProximity`). Optional
+ * does not read it; the closure check does (`useClosureProximity`). Optional
  * so a body without it degrades the way the fire check's does: every row is
  * treated as covered, rather than the check failing.
  */
@@ -181,7 +181,7 @@ export function closureDate(ms: number | null | undefined): string | null {
  * The order's own page, when it has one worth linking. Only an http(s) URL
  * passes: the value is the service's free text, and a
  * `javascript:` link in it would run.
- * Exported for the results table's Closure column and a card's closure
+ * Exported for the closure check and a card's closure
  * section (hazardSections.ts), which link the same order.
  */
 export function closureUrl(props: ClosureProps): string | null {

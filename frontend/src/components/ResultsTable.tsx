@@ -2,11 +2,10 @@ import { memo, useId, useMemo, useRef } from 'react'
 import { DestinationResult, SortBy } from '../types'
 import { FAMILY_KEYS, familyOf } from '../metrics'
 import { selectionState } from '../utils/chart/chartData'
-import { AVALANCHE_KEY, MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, groupEdges, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
+import { MODEL_KEY, SortDir, SortKey, TERRAIN_HEIGHT_NOTE, displayedColumns, groupEdges, readAtTerrainHeight, ColDef } from '../utils/tableColumns'
 import { checkRunning, type FireProximityStatus, type FireWarning } from '../utils/fireProximity'
 import type { ClosureProximityStatus, ClosureWarning } from '../utils/closureProximity'
 import type { AvalancheRating } from '../hooks/useAvalancheRatings'
-import { RATING_MISSED_NOTE, RATING_WINDOW_NOTE } from '../utils/avalanche'
 import type { PendingDestination } from '../utils/customList'
 import { geoKey } from '../utils/points'
 import { sourceCell } from '../utils/results/rowSources'
@@ -71,33 +70,34 @@ interface Props {
   // Move one column to where another sits. Absent means the header does not
   // reorder — the CSV-only and pre-analysis renders pass nothing.
   onColumnMove?: (fromKey: string, toKey: string) => void
+  // The wildfire check (#256), which the Hazards column labels (#1155). Each
+  // row is handed its own entry, and the hook hands back one map per answer,
+  // so a memoized row redraws only when its own answer moves.
   fireWarnings: Map<string, FireWarning>
   // Rows the fire dataset could not see (outside its US coverage, #256).
-  // Their Wildfire (mi) cells read "N/A", where a cleared check prints the
-  // dash, so a missing warning is never mistaken for a clear one.
+  // Their Hazards cells read "N/A" where nothing else warns, where a cleared
+  // check prints the dash, so a missing warning is never mistaken for a clear one.
   fireUncovered: Set<string>
-  // The lookup's own state. The Wildfire (mi) column is always on screen, so
-  // its cells have to say when they are still waiting (a ticking ellipsis)
-  // versus answered — a column that appeared only on 'ready' looked like the
-  // table quietly growing a column moments after every analysis.
+  // The lookup's own state, so a Hazards cell says when it is still waiting
+  // (a ticking ellipsis) rather than answered.
   fireStatus: FireProximityStatus
-  // The closure check (#550), the fire check's three props for the Closure
-  // column. Stable for the same reason: every row is memoized on the entry
-  // it reads, and the hook hands back one map per answer.
+  // The closure check (#550), on the fire check's three terms.
   closureWarnings: Map<string, ClosureWarning>
   closureUncovered: Set<string>
   closureStatus: ClosureProximityStatus
-  // The avalanche ratings (#1062), by `geoKey`, for the column that stands
-  // only while their layer is on. One map per answer, like the two above.
+  // The avalanche ratings (#1062), by `geoKey`, empty while their layer is
+  // off. One map per answer, like the two above.
   avalancheRatings: ReadonlyMap<string, AvalancheRating>
   avalancheStatus: FireProximityStatus
+  // A phone, where a Hazards label opens its card as a sheet (record 0136).
+  phone?: boolean
   // Every row's sources by `geoKey` (#1129, `useRowSources`), for the Source
   // column. One map until an input changes, and each row is handed its own
   // cell's two parts, so a row redraws only when its own sources do.
   sources?: ReadonlyMap<string, readonly string[]>
   // Rows, by `geoKey`, whose elevation lookup is still out (#673): their
   // elevation and every cell read at the destination's height tick the
-  // flag columns' dots until it answers. One set per report, like the maps.
+  // Hazards cells' dots until it answers. One set per report, like the maps.
   pendingHeights: ReadonlySet<string>
   // Destinations awaiting a forecast, shown as un-forecasted rows (name +
   // elevation, "—" metrics): pasted CSV rows and searched or clicked places
@@ -156,6 +156,7 @@ function ResultsTable({
   closureStatus,
   avalancheRatings,
   avalancheStatus,
+  phone = false,
   sources = NO_SOURCES,
   pendingHeights,
   pending,
@@ -189,7 +190,7 @@ function ResultsTable({
   // draws down (record 0388). Memoized because every row is memoized on it.
   const edges = useMemo(() => groupEdges(orderedColumns), [orderedColumns])
 
-  // One clock for the flag columns, the avalanche column and the height-read cells, running while
+  // One clock for the Hazards cells and the height-read cells, running while
   // ANY of them waits; each cell decides from its own state whether to show
   // the frame.
   const checksLoading = checkRunning(fireStatus) || checkRunning(closureStatus) || checkRunning(avalancheStatus) || pendingHeights.size > 0
@@ -210,22 +211,21 @@ function ResultsTable({
   )
   const headState = selectionState(chartableRows, (r) => isCharted?.(r) ?? false)
 
+  // The instant the Hazards cells read an avalanche rating against, taken
+  // afresh with each answer: the hook asks again when a rating ends, and the
+  // answer that comes back is what moves it on (`useAvalancheRatings`).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const nowMs = useMemo(() => Date.now(), [avalancheRatings])
+
   // The lines under the table, each explaining a mark on a column it is drawn
-  // with: the model coverage note while the Model column is (#508), the
+  // with: the model coverage note while the Model column is (#508), and the
   // terrain height note while the Elevation column is and a row on display
-  // shows one (#673, decision 0116), and the two avalanche notes while the
-  // rating in effect misses some of the window and while it misses all (#1062).
-  // A row still ticking for its lookup shows no mark yet, so it raises no note.
+  // shows one (#673, decision 0116). A row still ticking for its lookup shows
+  // no mark yet, so it raises no note.
   const terrainShown = useMemo(
     () => results.some((r) => readAtTerrainHeight(r) && !pendingHeights.has(geoKey(r.latitude, r.longitude))),
     [results, pendingHeights],
   )
-  const outside = useMemo(() => {
-    const marked = checkRunning(avalancheStatus)
-      ? []
-      : results.flatMap((r) => avalancheRatings.get(geoKey(r.latitude, r.longitude)) ?? []).filter((z) => z.outsideWindow)
-    return { partly: marked.some((z) => z.level !== null), wholly: marked.some((z) => z.level === null) }
-  }, [results, avalancheRatings, avalancheStatus])
   // Each note has an id the marks on its column link to, built from one
   // `useId` so two tables on a page cannot share a target.
   const noteBase = useId()
@@ -233,8 +233,6 @@ function ResultsTable({
     () => ({
       model: `${noteBase}-model-note`,
       terrain: `${noteBase}-terrain-note`,
-      ratingWindow: `${noteBase}-rating-window-note`,
-      ratingMissed: `${noteBase}-rating-missed-note`,
     }),
     [noteBase],
   )
@@ -244,12 +242,8 @@ function ResultsTable({
     if (terrainShown && orderedColumns.some((c) => c.key === 'elevation_ft')) {
       notes.push({ id: noteTargets.terrain, text: TERRAIN_HEIGHT_NOTE })
     }
-    if (orderedColumns.some((c) => c.key === AVALANCHE_KEY)) {
-      if (outside.partly) notes.push({ id: noteTargets.ratingWindow, text: RATING_WINDOW_NOTE })
-      if (outside.wholly) notes.push({ id: noteTargets.ratingMissed, text: RATING_MISSED_NOTE })
-    }
     return notes
-  }, [orderedColumns, partialNote, terrainShown, outside, noteTargets])
+  }, [orderedColumns, partialNote, terrainShown, noteTargets])
 
   // Every data cell is sized by the same widths the header resizes.
   const widths = columnWidths ?? NO_WIDTHS
@@ -332,6 +326,8 @@ function ResultsTable({
                   closureUncovered={closureUncovered.has(at)}
                   avalancheStatus={avalancheStatus}
                   avalancheRating={avalancheRatings.get(at)}
+                  nowMs={nowMs}
+                  phone={phone}
                   sourceLead={source?.lead}
                   sourceMore={source ? source.more : 0}
                   heightPending={pendingHeights.has(at)}

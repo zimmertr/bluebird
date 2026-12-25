@@ -1,7 +1,7 @@
 import { DestinationResult, SortBy } from '../../types'
 import { AGGREGATE, FAMILY_KEYS, MetricFamily, aggregateToken, familyOf, metricLabel, windowAggregate } from '../../metrics'
 import { cellTint } from '../results/resultsCells'
-import { AVALANCHE_KEY, BEST_WINDOW_KEY, CLOSURE_KEY, ColDef, ELEVATION_COL, LEAD_KEYS, MODEL_KEY, SCORE_KEY, SOURCE_KEY, WILDFIRE_KEY } from '../tableColumns'
+import { BEST_WINDOW_KEY, ColDef, ELEVATION_COL, HAZARDS_KEY, LEAD_KEYS, MODEL_KEY, SCORE_KEY, SOURCE_KEY } from '../tableColumns'
 import { ModelRow } from '../model/modelCompare'
 import { extremeHourMs, windyUrl } from '../windy'
 import { NO_VALUE_MARK, isUnavailableKey, unavailableCellText } from '../unavailableCell'
@@ -148,8 +148,8 @@ function groupUnit(cols: ColDef[]): string | null {
  * Four column kinds never become a group. `name` is the popup's title.
  * `type`, the elevation and the model ride in the band above the rule, where
  * TJ moved them.
- * And the two flag columns, wildfire and closure, stay out entirely: the popup
- * says each in amber at the top, because each is a safety flag rather than a
+ * And the Hazards column stays out entirely: the popup says each hazard in a
+ * section of its own, because each is a safety flag rather than a
  * measurement, and saying it twice on one card would be the drift this file
  * exists to stop.
  */
@@ -178,9 +178,8 @@ export function popupGroups(
       key === 'name' ||
       key === 'type' ||
       key === ELEVATION_COL.key ||
-      key === WILDFIRE_KEY ||
-      key === CLOSURE_KEY ||
-      key === AVALANCHE_KEY ||
+      // The card's own sections say every hazard the column labels.
+      key === HAZARDS_KEY ||
       key === MODEL_KEY ||
       // The card says what a place is and never how it got here (record 0494).
       key === SOURCE_KEY ||

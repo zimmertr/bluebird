@@ -18,7 +18,8 @@ import { chartKey } from '../utils/chart/chartData'
 import { type ModelRow, pairKey } from '../utils/model/modelCompare'
 import { geoKey } from '../utils/points'
 import { rankText } from '../utils/results/resultsCells'
-import { AVALANCHE_KEY, CLOSURE_KEY, MODEL_KEY, RANK_KEY, SOURCE_KEY, WILDFIRE_KEY } from '../utils/tableColumns'
+import { CLOSURE_KEY, HAZARDS_KEY, MODEL_KEY, RANK_KEY, SOURCE_KEY, WILDFIRE_KEY } from '../utils/tableColumns'
+import type { PointSection } from '../utils/pointReadout'
 import { type ViewPrefs, readViewPrefs } from '../utils/viewPrefs'
 
 // The file a download would save, kept rather than handed to the browser, so a
@@ -191,15 +192,15 @@ describe('useTableView', () => {
   })
 
   // #1129, record 0494: Type stands after the last metric with Source beside
-  // it, ahead of the two flags, at a desk and on a phone alike, and the file
+  // it, ahead of Hazards, at a desk and on a phone alike, and the file
   // keeps Type after Name with Source beside it whatever the screen shows.
   it('stands Type and Source after the metrics on screen and after Name in the file', async () => {
-    const TAIL = ['wind_max_mph', 'type', SOURCE_KEY, WILDFIRE_KEY, CLOSURE_KEY]
+    const TAIL = ['wind_max_mph', 'type', SOURCE_KEY, HAZARDS_KEY]
     const desk = renderHook(() => useTableView(inputs()))
-    expect(keys(desk.result.current.tableColumns).slice(-5)).toEqual(TAIL)
-    expect(keys(desk.result.current.allColumns).slice(-5)).toEqual(TAIL)
+    expect(keys(desk.result.current.tableColumns).slice(-4)).toEqual(TAIL)
+    expect(keys(desk.result.current.allColumns).slice(-4)).toEqual(TAIL)
     const phone = renderHook(() => useTableView(inputs({ isDesktop: false })))
-    expect(keys(phone.result.current.tableColumns).slice(-5)).toEqual(TAIL)
+    expect(keys(phone.result.current.tableColumns).slice(-4)).toEqual(TAIL)
     await act(() => desk.result.current.handleDownloadCsv())
     const header = downloads[0].split('\r\n')[0].slice(1).split(',')
     expect(header.slice(0, 2)).toEqual(['Rank', 'Name'])
@@ -330,10 +331,10 @@ describe('useTableView', () => {
   it('hides a column the picker unticks, and stores the choice', () => {
     const { result } = renderHook(() => useTableView(inputs()))
     const without = new Set(result.current.pickerVisibleKeys)
-    without.delete(WILDFIRE_KEY)
+    without.delete(HAZARDS_KEY)
     act(() => result.current.handleVisibilityChange(without))
-    expect(keys(result.current.tableColumns)).not.toContain(WILDFIRE_KEY)
-    expect(readViewPrefs().columns?.has(WILDFIRE_KEY)).toBe(false)
+    expect(keys(result.current.tableColumns)).not.toContain(HAZARDS_KEY)
+    expect(readViewPrefs().columns?.has(HAZARDS_KEY)).toBe(false)
   })
 
   // A single hour shows one column a metric, under its average's key, while
@@ -397,15 +398,33 @@ describe('useTableView', () => {
     })
   })
 
-  // The wildfire key is virtual: its value is the warning's mileage, and a
-  // clear row has none, so it lands last in both directions.
-  it('sorts the wildfire column by mileage with clear rows last', () => {
-    const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), {
-      initialProps: inputs({ detailSort: { key: WILDFIRE_KEY, dir: 'asc' } }),
-    })
-    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Near', 'Far', 'Clear'])
-    rerender(inputs({ detailSort: { key: WILDFIRE_KEY, dir: 'desc' } }))
+  // The Hazards key is virtual: it sorts by the row's warnings, the gravest
+  // first, then the most, and a row warned of nothing last either way (#1155).
+  it('sorts the Hazards column gravest first, then by count, with clear rows last', () => {
+    const warned = (kind: PointSection['kind']) => (): PointSection => ({ kind, layer: kind, title: '', warning: true, rows: [], source: '' })
+    const now = Date.now()
+    const fire: FireProximity = {
+      ...FIRE,
+      warnings: new Map([
+        [geoKey(NEAR.latitude, NEAR.longitude), fireWarning({ section: warned('fire') })],
+        [geoKey(FAR.latitude, FAR.longitude), fireWarning({ section: warned('fire') })],
+      ]),
+    }
+    const closure: ClosureProximity = {
+      ...CLOSURE,
+      warnings: new Map([[geoKey(NEAR.latitude, NEAR.longitude), closureWarning({ section: warned('closure-area') })]]),
+    }
+    // High at Far: one warning more than the fire, and the gravest.
+    const high = avalancheZone({ danger_level: 4, valid_from: now - 3_600_000, valid_until: now + 86_400_000 })
+    const avalanche: AvalancheRatings = { on: true, status: 'ready', ratings: new Map([[geoKey(FAR.latitude, FAR.longitude), { level: 4, zone: high }]]) }
+    const at = (dir: 'asc' | 'desc') => inputs({ fire, closure, avalanche, detailSort: { key: HAZARDS_KEY, dir } })
+    const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), { initialProps: at('asc') })
     expect(result.current.tableRows.map((r) => r.name)).toEqual(['Far', 'Near', 'Clear'])
+    rerender(at('desc'))
+    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Near', 'Far', 'Clear'])
+    // The layer off, no rating sorts a row: the two warnings at Near lead.
+    rerender(inputs({ fire, closure, avalanche: AVALANCHE_OFF, detailSort: { key: HAZARDS_KEY, dir: 'asc' } }))
+    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Near', 'Far', 'Clear'])
   })
 
   // A header sort reorders the rows, and each keeps the rank the ranking gave
@@ -475,56 +494,49 @@ describe('useTableView', () => {
     expect(result.current.tableRows.map((r) => r.name)).toEqual(['Placed', 'Terrain', 'Blank'])
   })
 
-  // The Closure key is virtual too, and sorts by the order's name, with a
-  // cleared row last in both directions.
-  it('sorts the Closure column by name with cleared rows last', () => {
-    const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), {
-      initialProps: inputs({ detailSort: { key: CLOSURE_KEY, dir: 'asc' } }),
-    })
-    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Far', 'Near', 'Clear'])
-    rerender(inputs({ detailSort: { key: CLOSURE_KEY, dir: 'desc' } }))
-    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Near', 'Far', 'Clear'])
-  })
-
-  it('shows the Closure column last and by default, and lists it in the picker', () => {
-    const { result } = renderHook(() => useTableView(inputs()))
-    expect(keys(result.current.tableColumns).slice(-2)).toEqual([WILDFIRE_KEY, CLOSURE_KEY])
-    expect(keys(result.current.allColumns)).toContain(CLOSURE_KEY)
-    expect(result.current.pickerVisibleKeys.has(CLOSURE_KEY)).toBe(true)
-  })
-
-  it('hides the Closure column on untick, keeps the Wildfire one, and stores the choice', () => {
-    const { result } = renderHook(() => useTableView(inputs()))
-    const without = new Set(result.current.pickerVisibleKeys)
-    without.delete(CLOSURE_KEY)
-    act(() => result.current.handleVisibilityChange(without))
-    expect(keys(result.current.tableColumns)).not.toContain(CLOSURE_KEY)
-    expect(keys(result.current.tableColumns)).toContain(WILDFIRE_KEY)
-    expect(readViewPrefs().columns?.has(CLOSURE_KEY)).toBe(false)
-  })
-
-  // The layer's switch is the column's (#1062): off, no rating reaches the
-  // table, and on, the column stands ahead of Closure, whose long order titles
-  // would push it off the screen, or last where Closure is hidden.
-  it('stands the Avalanche danger column before Closure while its layer is on, and never in the picker', () => {
+  // One column for every hazard (#1155, record 0499), where Wildfire and
+  // Closure stood, with avalanche danger in its cells while that layer is on.
+  it('shows the Hazards column last and by default, and lists it in the picker', () => {
     const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), { initialProps: inputs() })
-    expect(keys(result.current.tableColumns)).not.toContain(AVALANCHE_KEY)
+    expect(keys(result.current.tableColumns).slice(-1)).toEqual([HAZARDS_KEY])
+    expect(keys(result.current.allColumns)).toContain(HAZARDS_KEY)
+    expect(result.current.pickerVisibleKeys.has(HAZARDS_KEY)).toBe(true)
+    for (const gone of [WILDFIRE_KEY, CLOSURE_KEY, 'avalanche']) {
+      expect(keys(result.current.allColumns)).not.toContain(gone)
+    }
+    // The layer moves what the cells say, never the columns.
+    const before = keys(result.current.tableColumns)
     rerender(inputs({ avalanche: AVALANCHE_ON }))
-    expect(keys(result.current.tableColumns).slice(-3)).toEqual([WILDFIRE_KEY, AVALANCHE_KEY, CLOSURE_KEY])
-    expect(keys(result.current.allColumns)).not.toContain(AVALANCHE_KEY)
-    expect(result.current.pickerVisibleKeys.has(AVALANCHE_KEY)).toBe(false)
+    expect(keys(result.current.tableColumns)).toEqual(before)
     expect(result.current.columnsAtDefault).toBe(true)
   })
 
-  // By the level's number, so Considerable stands over Moderate where the
-  // words' own order would not put it.
-  it('sorts the Avalanche danger column by level with unrated rows last', () => {
-    const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), {
-      initialProps: inputs({ avalanche: AVALANCHE_ON, detailSort: { key: AVALANCHE_KEY, dir: 'desc' } }),
-    })
-    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Far', 'Near', 'Clear'])
-    rerender(inputs({ avalanche: AVALANCHE_ON, detailSort: { key: AVALANCHE_KEY, dir: 'asc' } }))
-    expect(result.current.tableRows.map((r) => r.name)).toEqual(['Near', 'Far', 'Clear'])
+  it('stands Hazards at the first place of the columns it replaced in an order stored before it', () => {
+    const stored = { ...NOTHING_STORED, columnOrder: ['name', WILDFIRE_KEY, 'type', CLOSURE_KEY] }
+    const { result } = renderHook(() => useTableView(inputs({ storedView: stored })))
+    expect(keys(result.current.tableColumns).slice(0, 4)).toEqual(['name', HAZARDS_KEY, 'type', SOURCE_KEY])
+  })
+
+  it('shows Hazards for a reader whose stored set showed either column it replaced', () => {
+    const { result } = renderHook(() => useTableView(inputs({ storedView: { ...NOTHING_STORED, columns: new Set(['name', HAZARDS_KEY]) } })))
+    expect(keys(result.current.tableColumns)).toContain(HAZARDS_KEY)
+  })
+
+  // The file keeps each check as a column of its own, the avalanche danger
+  // filled only while its layer is on.
+  it('downloads the checks as four columns, the avalanche danger only while its layer is on', async () => {
+    const { result, rerender } = renderHook((p: TableViewInputs) => useTableView(p), { initialProps: inputs() })
+    await act(() => result.current.handleDownloadCsv())
+    const header = downloads[0].split('\r\n')[0].slice(1).split(',')
+    expect(header.slice(-4)).toEqual(['Wildfire (mi)', 'Closure', 'Avalanche danger', 'Air quality'])
+    expect(downloads[0]).not.toContain('until')
+    const now = Date.now()
+    const held = avalancheZone({ valid_from: now - 3_600_000, valid_until: now + 86_400_000 })
+    rerender(inputs({ avalanche: { on: true, status: 'ready', ratings: new Map([[geoKey(NEAR.latitude, NEAR.longitude), { level: 3, zone: held }]]) } }))
+    await act(() => result.current.handleDownloadCsv())
+    const near = downloads[1].split('\r\n').find((line) => line.includes(',Near,'))!
+    // Quoted, because the date holds a comma.
+    expect(near).toMatch(/,"Considerable until [^"]+",$/)
   })
 
   it('labels the analyzed model rather than the panel one', () => {

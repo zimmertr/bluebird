@@ -21,7 +21,7 @@ import { type ForecastSelection, isDayKey, isTimeOfDay, orderDays } from '../cal
 import type { Place } from '../geocode'
 import { decodeView, encodeView } from '../mapView'
 import { coordinateLabel, geoKey, onGlobe } from '../points'
-import { isSortKey } from '../tableColumns'
+import { linkSortKey } from '../tableColumns'
 import { parseCustomCsv } from '../customDestinations'
 import type { DecodeLimits, ShareableState } from './urlState'
 import { clamp, roundTo } from '../numbers'
@@ -841,7 +841,8 @@ export const URL_PARAMS: readonly ParamCodec[] = [
     key: 'tsort',
     encode: (state) => state.tableSort?.key ?? null,
     decode: (raw, out) => {
-      if (isSortKey(raw)) out.tableSort = { key: raw, desc: false }
+      const key = linkSortKey(raw)
+      if (key !== null) out.tableSort = { key, desc: false }
     },
   },
   {

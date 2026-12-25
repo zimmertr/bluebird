@@ -24,7 +24,7 @@ import { type ChartLayout, isChartLayout } from './chart/chartLayout'
 import { PANEL_SECTIONS, type PanelSectionId } from './controlsSummary'
 import { isFiniteNumber } from './numbers'
 import { type PlaybackSpeed, isPlaybackSpeed } from './timeline'
-import { CLOSURE_KEY, SOURCE_KEY, WILDFIRE_KEY } from './tableColumns'
+import { CLOSURE_KEY, SOURCE_KEY, WILDFIRE_KEY, withHazardsKey } from './tableColumns'
 
 // Exported for the privacy page's test, which holds the page's account of what
 // this browser keeps to the keys that are actually written.
@@ -80,7 +80,7 @@ export type SectionsOpen = Readonly<Partial<Record<PanelSectionId, boolean>>>
  * reader's sake only — nothing here is trusted, and every accessor below
  * re-checks the value it takes.
  *
- * `columns` through `columns9` are the retired generations of the column set. The
+ * `columns` through `columns10` are the retired generations of the column set. The
  * `mode` field older builds wrote beside `modeChosen` is absent here because
  * nothing reads it (see `readViewPrefs`); it is left in storage rather than
  * deleted, since tidying up after a build nobody runs is not this module's job.
@@ -97,6 +97,7 @@ interface StoredView {
   columns8?: string[]
   columns9?: string[]
   columns10?: string[]
+  columns11?: string[]
   modelColumn?: boolean
   columnOrder?: string[]
   legendOpen?: boolean
@@ -156,14 +157,24 @@ function isMode(value: unknown): value is ResultsMode {
  * predates the Closure column (#550), `columns6` predates the cloud deck
  * that replaced #117's two cloud families (#670), `columns7` predates the
  * snowfall columns that replaced snow depth (#678), `columns8` predates
- * snow depth's return beside them (#849) and `columns9` predates the Source
- * column (#1129), so reading any of them
+ * snow depth's return beside them (#849), `columns9` predates the Source
+ * column (#1129) and `columns10` predates the Hazards column that replaced
+ * Wildfire and Closure (#1155), so reading any of them
  * verbatim would hide a new column from everyone who has
  * ever touched the picker. Each migrates with the newer keys added, which is
- * what those users were already seeing. A key a stored set still holds for a
- * column the table no longer has is left in place, where nothing reads it.
+ * what those users were already seeing, and then shows Hazards where either
+ * column it replaced was shown (`withHazardsKey`). A key a stored set still
+ * holds for a column the table no longer has is left in place, where nothing
+ * reads it.
  */
 function storedColumns(stored: StoredView): Set<string> | null {
+  if (Array.isArray(stored.columns11)) return new Set(stored.columns11)
+  const before = columnsBeforeHazards(stored)
+  return before && withHazardsKey(before)
+}
+
+/** A column set stored before the Hazards column, with every column added since its own generation. */
+function columnsBeforeHazards(stored: StoredView): Set<string> | null {
   const cloud = FAMILY_KEYS.cloud_deck
   const snowfall = FAMILY_KEYS.snowfall
   const snow = FAMILY_KEYS.snow_depth
@@ -298,7 +309,8 @@ export function writeViewPrefs(patch: Partial<ViewPrefs>): void {
       delete stored.columns7
       delete stored.columns8
       delete stored.columns9
-      stored.columns10 = patch.columns ? [...patch.columns] : undefined
+      delete stored.columns10
+      stored.columns11 = patch.columns ? [...patch.columns] : undefined
     }
     localStorage.setItem(VIEW_KEY, JSON.stringify(stored))
   } catch {

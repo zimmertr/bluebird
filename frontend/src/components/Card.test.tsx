@@ -106,9 +106,23 @@ describe('CardSection', () => {
       section({ beside: { ...beside, lead: <i>!</i>, info: <b>i</b> } }),
     )
     const head = container.firstElementChild as HTMLElement
-    expect(head.className).toBe(`${CARD_SECTION.held} ${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}`)
+    expect(head.className).toBe(`${CARD_SECTION.held} ${CARD_SECTION.bleed} ${CARD_SECTION.rowOpen} ${CARD.narrowBleed}`)
     expect(head.style.background).toBe('var(--popup-band)')
     expect([...head.children].map((el) => el.tagName)).toEqual(['I', 'DIV', 'B', 'BUTTON'])
+  })
+
+  // A long reading wraps to a second line while the section is open and keeps
+  // one line, cut, while it is folded (TJ, 2026-12-25).
+  it("wraps an open heading's reading and keeps a folded one to a line", () => {
+    const head = (open: boolean) => {
+      const { container, unmount } = render(section({ open, beside, value: 'Snoqualmie Pass Area Closure' }))
+      const row = container.firstElementChild as HTMLElement
+      const classes = [row.className, row.querySelector('div')!.className]
+      unmount()
+      return classes
+    }
+    expect(head(true)).toEqual([`${CARD_SECTION.held} ${CARD_SECTION.bleed} ${CARD_SECTION.rowOpen} ${CARD.narrowBleed}`, `${CARD_SECTION.readingOpen} flex-1`])
+    expect(head(false)).toEqual([`${CARD_SECTION.held} ${CARD_SECTION.bleed} ${CARD_SECTION.row} ${CARD.narrowBleed}`, `${CARD_SECTION.reading} flex-1`])
   })
 
   // Up says open and down says shut, as every dropdown's chevron does.

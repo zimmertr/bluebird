@@ -1,6 +1,6 @@
 # 0469. Avalanche danger is a layer behind an agreement, a column beside it, and no part of the score
 
-- Status: Accepted
+- Status: Accepted; superseded in part by [0499](0499-one-hazards-column-in-the-results-table.md) (the Avalanche danger column, its window marks and the file's silence on danger)
 - Date: 2026-12-18
 - Decider: the maintainer (TJ), on #1062, 2026-12-18: the layer and a warning on each card and row, no points from the score, no email to avalanche.org, and a notice the reader agrees to in place of a disclaimer beside every rating. The notice's words are TJ's
 - Issues and PRs: #1062, PR #1109

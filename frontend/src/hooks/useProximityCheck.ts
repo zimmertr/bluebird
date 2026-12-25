@@ -4,7 +4,7 @@ import { type FireProximityStatus, pointsBbox, pointsKey } from '../utils/firePr
 import { type BBox, isRateLimited } from '../utils/wildfires'
 import { isAbort } from '../utils/abort'
 
-// The lifecycle the Wildfire and Closure columns' checks share: one lookup per
+// The lifecycle the wildfire and closure checks share: one lookup per
 // analysis over the candidate field, the quick retries, and what happens after
 // the check gives up. Each check (useFireProximity, useClosureProximity) owns
 // its feed and its test and hands them over as a `ProximityLookup`; nothing

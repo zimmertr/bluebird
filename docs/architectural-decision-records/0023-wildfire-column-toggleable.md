@@ -1,6 +1,6 @@
 # 0023. The wildfire column is on by default and can be hidden
 
-- Status: Accepted
+- Status: Superseded by [0499](0499-one-hazards-column-in-the-results-table.md)
 - Date: 2026-08-21 (the guide: "TJ 2026-08-21"; git: the text arrived in #288)
 - Decider: TJ, as the guide records
 - Issues and PRs: #256, #275, #288

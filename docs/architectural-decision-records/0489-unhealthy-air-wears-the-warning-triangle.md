@@ -1,6 +1,6 @@
 # 0489. Unhealthy air wears the warning triangle, from an AQI over 150, on a Summary card alone
 
-- Status: Accepted
+- Status: Accepted; amended by [0499](0499-one-hazards-column-in-the-results-table.md) (unhealthy air is labelled in the table too)
 - Date: 2026-12-23
 - Decider: the maintainer (TJ), on 2026-12-22 (the boundary, and three surfaces: the table, a marker's card and the Summary) and on 2026-12-23, after seeing the triangle built in the table, that it stands in neither the table nor a marker's card
 - Issues and PRs: #1134, PR #1149

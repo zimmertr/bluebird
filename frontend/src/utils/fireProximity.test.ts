@@ -5,12 +5,10 @@ import {
   checkRunning,
   pointInOutline,
   uncoveredKeys,
-  fireCellText,
   fireLoadingFrame,
   FIRE_LOADING_FRAMES,
   FIRE_UNAVAILABLE_NOTE,
   FIRE_UNCOVERED_NOTE,
-  fireWarningText,
   pointsBbox,
   pointsKey,
   nearestFire,
@@ -18,7 +16,6 @@ import {
   FIRE_WARN_MILES,
 } from './fireProximity'
 import { geoKey } from './points'
-import { fireWarning } from '../testSupport/fixtures'
 
 // A ~0.1° square fire near (40, -120): west edge -120.0, east edge -119.9.
 const square: FeatureCollection = {
@@ -42,19 +39,6 @@ const square: FeatureCollection = {
     },
   ],
 }
-
-describe('fireWarningText', () => {
-  it('phrases an inside hit', () => {
-    expect(fireWarningText(fireWarning({ miles: 0, name: 'Beehive' }))).toBe(
-      'Inside an active wildfire perimeter (Beehive)',
-    )
-  })
-  it('phrases a nearby hit to one decimal', () => {
-    expect(fireWarningText(fireWarning({ miles: 3.24, name: 'P-L Gulch' }))).toBe(
-      '3.2 mi from an active wildfire (P-L Gulch)',
-    )
-  })
-})
 
 describe('pointsBbox', () => {
   it('pads a single point by the margin on every side', () => {
@@ -407,28 +391,6 @@ describe('uncoveredKeys', () => {
 
   it('has nothing to say about an empty field', () => {
     expect(uncoveredKeys([], coverage).size).toBe(0)
-  })
-})
-
-describe('fireCellText', () => {
-  it('is the mileage to one decimal for a warned row', () => {
-    expect(fireCellText(fireWarning({ miles: 4.23, name: 'Sourdough Fire' }), false)).toBe('4.2')
-  })
-
-  it('is the dash for a row the check cleared, never blank', () => {
-    // A checked row must say so visibly; blank is reserved for cells that
-    // have no answer yet (loading, or a failed check).
-    expect(fireCellText(undefined, false)).toBe('—')
-  })
-
-  it('is N/A for a row outside the coverage', () => {
-    expect(fireCellText(undefined, true)).toBe('N/A')
-  })
-
-  it('lets a real warning win over the uncovered mark', () => {
-    // The hook never produces both, but the cell must not blank a warning
-    // if it ever did.
-    expect(fireCellText(fireWarning({ miles: 0, name: 'x' }), true)).toBe('0.0')
   })
 })
 

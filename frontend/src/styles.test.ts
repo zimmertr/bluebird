@@ -743,15 +743,14 @@ describe('every component', () => {
     // place this panel explains itself. The zero is pinned like every count
     // above — a tooltip coming BACK here is as much a decision as one leaving.
     './components/ModelPicker.tsx': 0,
-    // Three cells carry four. The Wildfire (mi) cell: which of its two causes
-    // an N/A carries (TJ, PR #275 review); a warned row is a link and wears
-    // none. The Closure cell, two: the same three notes for the closure
-    // check (TJ, 2026-09-30, approved with the column in #550), and the
-    // order's whole title on a linked row, because the cell clips a long one
-    // (TJ, 2026-09-30, "clip and ellipses", #551). And the freezing-level
-    // cell: why it reads N/A, which is the forecast model rather than the
-    // weather (TJ, 2026-09-12, asked for with the metric itself in #295).
-    './components/ResultsTableRow.tsx': 4,
+    // Two cells carry two. The Hazards cell: which cause an N/A carries, the
+    // wildfire and closure checks' approved notes (TJ, PR #275 review, and
+    // 2026-09-30 with the Closure column in #550), which the cell took over
+    // from those columns (#1155); a cell with a label wears none, the label
+    // opening its card. And the freezing-level cell: why it reads N/A, which
+    // is the forecast model rather than the weather (TJ, 2026-09-12, asked
+    // for with the metric itself in #295).
+    './components/ResultsTableRow.tsx': 2,
   }
 
   it.each(Object.entries(sources))('%s carries only its approved tooltips', (path, source) => {
@@ -2668,14 +2667,15 @@ describe('the results table cell mark', () => {
     expect(MICRO_PX).toBeLessThan(12)
   })
 
-  // The Closure cell's cap (#551). A clamp that let the text overflow would
-  // widen the column anyway, and a block-level one would not clamp what the
-  // column asks of auto table layout, so the three parts are pinned together.
-  it('clips a long order title at a cap the column defends', () => {
-    const parts = STYLES.TABLE.clip.split(' ')
-    expect(parts).toContain('truncate')
-    expect(parts).toContain('inline-block')
-    expect(stepPx(STYLES.TABLE.clip, 'max-w')).toBe(256)
+  // The Hazards cell (#1155): the Summary card's labels in a row, at the
+  // card's own 2px gap, never wrapping onto a second line, level with the
+  // cells beside them.
+  it('stands a row\'s hazard labels on one line at the card\'s gap', () => {
+    const parts = STYLES.TABLE.hazards.split(' ')
+    expect(parts).toEqual(expect.arrayContaining(['inline-flex', 'items-center', 'align-middle']))
+    expect(parts).not.toContain('flex-wrap')
+    const gap = (classes: string) => classes.split(' ').find((c) => c.startsWith('gap-x-'))
+    expect(gap(STYLES.TABLE.hazards)).toBe(gap(STYLES.SUMMARY.labels))
   })
 
   // The Source cell's cut (#1129): 240px, the maintainer's on 2026-12-22. The
@@ -3593,12 +3593,16 @@ describe('the sticky Name column', () => {
     }
   })
 
-  // The menu a Summary warning opens keeps its width, so a heading wraps
-  // where a marker's card keeps one line.
-  it("wraps a Summary card's section heading, and no marker card's", () => {
-    expect(mapCss).toMatch(/\n\[data-card-sections\] \[data-section-head\] \{[^}]*height: auto;\s*min-height: 2\.25rem;/)
-    expect(mapCss).toMatch(/\n\[data-card-sections\] \[data-section-head\] > div \{[^}]*-webkit-line-clamp: 3;\s*white-space: normal;/)
+  // An open section's heading wraps onto a second line and is cut there; a
+  // folded one keeps one line (TJ, 2026-12-25). The sheet a Summary warning
+  // opens draws an open section, so it wraps the same way.
+  it("wraps an open section's heading to two lines, and keeps a folded one to one", () => {
     expect(words(STYLES.CARD_SECTION.row)).toContain('h-9')
+    expect(words(STYLES.CARD_SECTION.rowOpen)).toEqual(expect.arrayContaining(['min-h-9', 'items-center', 'px-4']))
+    expect(words(STYLES.CARD_SECTION.reading)).toContain('truncate')
+    expect(words(STYLES.CARD_SECTION.readingOpen)).toContain('line-clamp-2')
+    expect(words(STYLES.POPUP_CARD.heading)).toEqual(expect.arrayContaining(['line-clamp-2', 'text-xs', 'leading-[1.5]']))
+    expect(mapCss).not.toMatch(/-webkit-line-clamp/)
   })
 
   it('sticks the box and the rank at a desk alone, on the name cell\'s fill', () => {

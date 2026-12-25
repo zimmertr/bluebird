@@ -109,7 +109,7 @@ The box numbers its lines down its left edge. A line that is not blank, not a `#
 
 The format is `Lat,Lon` or `Lat,Lon,Name`, one per line; without a name the coordinates are used. Each coordinate is a plain decimal number and nothing else, so `-120.19asdf513` is not read as `-120.19`. A latitude must be between -90 and 90 and a longitude between -180 and 180. A line outside those ranges is dropped, the way a line that is not two numbers is, so it is not counted in the parsed total under the box and is not analyzed, and the box flags its line. Custom rows compete in the same ranked table as discovered destinations. A destination named twice is one row: your row and a row an area finds are one when they stand at the same coordinates, or carry the same name within 300 m of each other, and yours is the one kept. So a list's Mount Rainier and an area's Mount Rainier are one row, though the list and OpenStreetMap each put the summit at their own point. A row that knows what it is (one from a ready-made list, or a place you searched for) merges only with a found row of that kind, so a peak and a crag of one name stay two. A row you pasted merges with the nearest found row of its name, and its Type then reads that row's kind where it read Custom. Past 300 m two places of one name are two rows. A line pasted twice at the same coordinates is analyzed once, under the first line's name.
 
-You do not need to supply an elevation, and there is nowhere in the format to put one. Each pasted coordinate is matched to the nearest mapped peak, or to a peak of the same name a little farther off when the nearest has no elevation, and shows that peak's elevation, the same figure a polygon search shows for it. That match starts the moment the box holds rows, however they got there (a paste, a typed line, a shared link, a preset list), and the server answers it from its own copy of OpenStreetMap in well under a second, so the pending rows under the box show their elevation before you have picked a window. Where that copy cannot answer, the server asks the public map service, which can be slow; the analysis never waits for it. The rows land as soon as their forecasts do, and while a row's match is still on its way its Elevation cell and the cells that depend on it (wind, temperature and cloud deck) show the same ticking dots the Wildfire column shows while its check runs, and fill in when it answers. A ranking on one of those columns reorders once at that moment. A point with no mapped peak beside it shows the terrain height its forecast was read at, marked with a dagger that one line under the table explains (the dagger is a link to that line), and rides along like any other row. The ready-made lists in [`frontend/src/coordinate-lists/`](../frontend/src/coordinate-lists/) are formatted this way.
+You do not need to supply an elevation, and there is nowhere in the format to put one. Each pasted coordinate is matched to the nearest mapped peak, or to a peak of the same name a little farther off when the nearest has no elevation, and shows that peak's elevation, the same figure a polygon search shows for it. That match starts the moment the box holds rows, however they got there (a paste, a typed line, a shared link, a preset list), and the server answers it from its own copy of OpenStreetMap in well under a second, so the pending rows under the box show their elevation before you have picked a window. Where that copy cannot answer, the server asks the public map service, which can be slow; the analysis never waits for it. The rows land as soon as their forecasts do, and while a row's match is still on its way its Elevation cell and the cells that depend on it (wind, temperature and cloud deck) show the same ticking dots the Hazards column shows while its checks run, and fill in when it answers. A ranking on one of those columns reorders once at that moment. A point with no mapped peak beside it shows the terrain height its forecast was read at, marked with a dagger that one line under the table explains (the dagger is a link to that line), and rides along like any other row. The ready-made lists in [`frontend/src/coordinate-lists/`](../frontend/src/coordinate-lists/) are formatted this way.
 
 
 ### e. Coordinates
@@ -304,18 +304,18 @@ forecast:
   Considerable**, with the zone, when the rating ends and the center that wrote
   it. The heading wears the rating's badge, the one the table shows. The button
   at the right of its lines and the center's name both open that zone's forecast.
-- **The results table** has an **Avalanche danger** column before **Closure**,
-  and each rating there opens the zone's forecast. A rating is its number on a
-  badge in the scale's colour, and its name. `No rating` means the center has no rating out,
-  and `No coverage` means no center covers the place. A rating lasts about a day, so one
-  that ends before your window does carries a `‡`, and a window that misses it
-  altogether reads `N/A§`. A line under the table explains each mark, and the
-  card gives the time a rating ends. The column
-  goes when you switch the layer off, and the CSV never carries it.
+- **The results table**'s **Hazards** column labels a rating from Considerable
+  up as **Avalanche**, and the label opens the same section a card has, with the
+  zone, when the rating ends and the center's forecast. The label follows the
+  rating in effect now, whatever window you analyze; the section says when it
+  ends. It goes when you switch the layer off. A downloaded CSV's
+  **Avalanche danger** column names the rating in effect and the day it ends,
+  such as `Considerable until Dec 30, 2026`, while the layer is on, and is
+  empty while it is off.
 
-From Considerable up a rating is a warning: its number stands in a triangle in
-the table and on its card's heading, which turns amber. Low and Moderate go without,
-which does not make either one safe.
+From Considerable up a rating is a warning: its number stands in a triangle on
+its label and on its card's heading, which turns amber. Low and Moderate go
+without, which does not make either one safe.
 
 A rating comes down the minute it ends. No rating changes the ranking or the
 Bluebird score.
@@ -648,7 +648,7 @@ hand from the analysis; the timeline is a position in it.
 
 The results bar at the top of the report gives you four viewing modes, **Table**, **Chart**, **Split** and **Summary**. The report opens as a table; a desktop-sized window switches to Split when an analysis of more than one hour completes, as long as it is tall enough for the table to keep more than a few rows under the chart (a 768px-tall laptop screen stays on Table, an 800px one switches). The chart slides open in the top of the results, which keep their height, so the map does not move. A phone switches to Summary when an analysis completes, since the table is too wide to read there, and a mode you pick yourself sticks across visits. The chart waits until it has a line to draw. Before an analysis there is nothing to chart, and a **Current** report is a single hour, so both show the table alone, whichever mode you picked before. That mode comes back with the first report that covers more than one hour. Press **Chart** or **Split** in the meantime and the chart opens anyway. Beside the modes, **Columns**, **Models**, **Removed** and **Download CSV** are buttons, each with its icon; **Removed** is greyed while nothing is removed, and **Download CSV** until it has a row to download. On a phone, and wherever the bar is too narrow for every word, the modes and the buttons show their icons alone, all on one line. Open-Meteo, whose forecasts every number comes from, is credited on the map's attribution line at the bottom right, beside the map's own credits (behind the ⓘ beside the scale at the bottom left on a phone). **Table** is the detailed breakdown you can sort, filter and download. **Chart** is a time series of the plotted destinations, in up to four plots, one metric each. The first dropdown above the plots picks the first plot's metric, and a new visit opens on the Bluebird score, each destination's hour by hour from 0 to 100. The **+** after the last dropdown adds a plot with the first metric not yet drawn, and the **×** after each dropdown takes its plot away; the **+** greys at four. Rank by something else and that metric's plot takes the first place, and it stays there for as long as it ranks: its dropdown, its **×** and its dots grey, so the first plot always shows what the table is ranked by. Every other plot is yours to swap, move or close. With two plots or more, the dots at the left end of each dropdown move its plot: drag them along the row, or focus them and press Left or Right, and the plots follow the row's order, left to right and then top to bottom. Two plots stack on one time axis, and the bar between them trades their height. At a desk, three or four stand in rows, each with its own axes; on a phone every plot stacks on the one time axis, with a bar between each pair, and each plot wears its own dropdown at its top left, the **+** after the first. On a phone the dots move a plot up or down the stack. Drag a gap between them to resize that way, or the spot where the gaps cross to resize both: drag it into a corner and one plot takes the whole area, and a plot squeezed too small to read is hidden until you drag it back. Double-press the bar or a gap to even them up. At a desk, four plots open as one across the top over three below, and three as one over two. The square after the **+** shows the arrangement; press it to pick another, such as two by two, four in a column, one, two, one, or four in a row. If the chart is too short for its plots when you add one or pick an arrangement, the results grow just enough to draw them all, as far as the window allows. Where bars meet, drag the spot they cross to resize both. A link carries the arrangement. At a desk with two or more plots, each names its metric at its top left, in the dropdown's words. Every name turns blue under the pointer, and dragging it moves its plot: a small picture of the plot follows the pointer, a blue bar marks where it will land, and the plots between close up, as the dots move them. Pick a metric another dropdown holds and the two swap places. Click a plot to pin the reading where it stands, at that hour, the same card at the same size, with a count of the destinations it has no room for. Each further click pins another hour beside it, as many as you like, to compare them. Drag a pinned card by its header, size it from its corner to show more of them, double-press the corner to put it back at the size it was pinned at, press a column's head to sort by it, drag a head's right edge to size its column, and drag a metric's head to move its plot. Its × lets it go, and Escape lets go of the one you touched last. Rest the pointer on the plot to read every line's value at that hour, with the nearest line drawn over the rest; with more than one plot the reading has a column per metric, headed with its name and unit; on a phone, touch the plot and slide sideways, and the reading goes when you lift your finger. A drag up or down still scrolls the sheet. A dashed line runs across the plot at the most extreme value among the lines drawn, drawn like the **Now** line and labeled with that value at its right end: the highest or the lowest hour, whichever way the report is ranked, or the highest on a metric it is not ranked by. There is no line when the extreme is zero rain, snow, wind or AQI, and with models compared only the ranking model's lines can set it. In Split, the table's checkbox column is the series picker; in Chart alone, a legend under the plot lists the rows the table would, one chip per line in that line's color. Click a chip to hide or show its destination, or its × to remove the destination from the report, and scroll the legend when two rows cannot hold them all. Every destination gets its line color the moment it appears (searched places included, before any analysis) and keeps it for the whole session no matter how the list changes; the first destination of a session wears Bluebird Forecast blue. **Split** stacks them. Each view has a drag handle to trade height with the map, and in Split the divider between the two trades their share. At a desk, each view keeps a height of its own. They all open at the same height, so the map holds still as you switch between them, and a view you have resized comes back the way you left it. Double-press a handle to put its panel back. In Split, the handle beside the map puts the chart back and the map moves, and the divider puts the table back with the chart taking up the difference, so the map stays where it is. On a phone, Chart, Split and Summary rise to just under the chips when you pick them, because they need the room. Drag the handle to set your own height, and double-press it to send the sheet back up.
 
-**Summary** says the report in plain words. A paragraph tells you how the forecast looks, which day is best for most of your destinations, which one scores highest and when, and anything most of them have wrong with them, such as strong wind, with how far it runs. If the forecast looks good or poor for every destination, it says that first. Rank by a metric instead and the paragraph is about that metric: which destination comes first, the average across all of them, and which is at the other end. Under it, every destination is a dot on a line from the score's 0 to 100, or a metric's lowest number to its highest, running the way the cards do, with the first one on the left. The dot of the first card on show is ringed and named, so it moves along the line as you turn the cards. Rest the pointer on a dot to see its name, and press it (or tap near it on a phone) to make that destination the first card. Under the line stand your top destinations, as many as your screen has room for. A phone shows one at a time: swipe left or right, or press an arrow in the row at the bottom, which says where you are, such as `3 of 18`. Each shows its score, the best window for it, its hours as bars with that window's lit, and the weather in those hours, down to the freezing level and the snow. Over a window longer than a week, each bar is a day. If there is an active wildfire nearby, an area closure, avalanche danger of Considerable or higher, or an hour of unhealthy air (an AQI over 150), a label for each stands under the name, and you press one to read the rest. The air's label carries the worst hour's number, such as **AQI 162**. An amber edge runs along the top of the card too, or a red one when the avalanche danger is High or Extreme. The number on the avalanche triangle is the danger level, and a wildfire says how far it is when it is the only warning. On a wider screen the arrows either side move to the next ones, and a card's **×** takes that destination out of the report, where **Removed** can bring it back. Avalanche danger shows only while its layer is on. Press a destination's name to open its card on the map. It reads the rows the table is showing, so it changes as you rank, limit and remove them, and it costs no new forecast. Rank by a metric instead of the Bluebird score and the paragraph names the destination that comes first and its number, and the cards show that number and its hours in place of the score. **Summary** is greyed until there is a report, and a **Current** report has one too: its cards give the weather right now, with the next 12 hours as bars.
+**Summary** says the report in plain words. A paragraph tells you how the forecast looks, which day is best for most of your destinations, which one scores highest and when, and anything most of them have wrong with them, such as strong wind, with how far it runs. If the forecast looks good or poor for every destination, it says that first. Rank by a metric instead and the paragraph is about that metric: which destination comes first, the average across all of them, and which is at the other end. Under it, every destination is a dot on a line from the score's 0 to 100, or a metric's lowest number to its highest, running the way the cards do, with the first one on the left. The dot of the first card on show is ringed and named, so it moves along the line as you turn the cards. Rest the pointer on a dot to see its name, and press it (or tap near it on a phone) to make that destination the first card. Under the line stand your top destinations, as many as your screen has room for. A phone shows one at a time: swipe left or right, or press an arrow in the row at the bottom, which says where you are, such as `3 of 18`. Each shows its score, the best window for it, its hours as bars with that window's lit, and the weather in those hours, down to the freezing level and the snow. Over a window longer than a week, each bar is a day. If there is an active wildfire nearby, an area closure, avalanche danger of Considerable or higher, or an hour of unhealthy air (an AQI over 150), a label for each stands under the name, and you press one to read the rest. The air's label carries the worst hour's number, such as **AQI 162**. An amber edge runs along the top of the card too, or a red one when the avalanche danger is High or Extreme. The number on the avalanche triangle is the danger level, and a wildfire says how far it is when it is the only warning. The table's **Hazards** column carries the same labels, a wildfire's without its distance. On a wider screen the arrows either side move to the next ones, and a card's **×** takes that destination out of the report, where **Removed** can bring it back. Avalanche danger shows only while its layer is on. Press a destination's name to open its card on the map. It reads the rows the table is showing, so it changes as you rank, limit and remove them, and it costs no new forecast. Rank by a metric instead of the Bluebird score and the paragraph names the destination that comes first and its number, and the cards show that number and its hours in place of the score. **Summary** is greyed until there is a report, and a **Current** report has one too: its cards give the weather right now, with the next 12 hours as bars.
 
 On a phone the report is a sheet standing on the map rather than a panel beside it: the map keeps its full height and runs on behind the sheet, and before any analysis the sheet opens low enough for a good stretch of map to stay in view, so you can keep adding destinations. Once a report lands it rises to just under the chips, and all four views stand at that height, so switching between them moves nothing. Drag its handle down for more map; drag it up and let go short of the top and it stops just under the chips, over the scale and the ⓘ, which come back as soon as you lower it. With the timeline on it stops lower, so the timeline keeps its room. Drag it all the way to the top of the screen and let go there, and the results take the whole screen, sliding over the search and the chips until you drag the handle back down or double-press it. Split gives the chart and the table half each. A height you drag a view to is that view's own, and it keeps it while you look at another. A tap on the map that opens a card, on a marker, a blue dot, a label, a fire or bare ground, drops the sheet to its bar first, the way a tap on a row does, so the card has the map to stand on.
 
@@ -807,27 +807,32 @@ Hovering a row reveals a × at its end (shown to the keyboard when Tab reaches i
 | AQI avg and max | US AQI over the window, blank past the air quality horizon. |
 | Cloud deck min, max and avg (ft) | The lowest height in the air column over the destination where the model's air is close to saturated, in feet above sea level, below the destination as readily as above it. 30,066 when nothing in the column is saturated. `N/A` over an archive window, and when the cloud forecast could not be fetched, which the messages under Analyze say |
 
-The last two columns are the table's safety flags, **Wildfire (mi)** and
-**Closure**. Both are on by default and can be hidden in the **Columns** picker
-like any other. Both read the fire perimeters and closure orders that stand
-today, whatever window you analyze, so over a window in the past they say what
-stands now, not what stood then. The Closure cell shows a yellow triangle and the order's name where the
-destination stands inside an active US Forest Service area closure, a dash
-where the check ran and found no Forest Service order holding it, and `N/A`
-where it has no answer. The dash means exactly that and no more: it is not a
-statement that the ground is open. The check reads Forest Service orders alone,
-so a summit in a national park, on state, BLM or tribal land, or just across the
-Canadian border reads the same dash as a checked national forest peak, and in
-Oregon and Washington only fire closures are in the feed. Check the land
-manager's own closures before you go ([DATA.md](DATA.md#closures)). A warned
-cell links to the order on the Forest Service's site when the order has a page,
-and otherwise hovering it says which closure it is. Hovering an `N/A` says
-which of its two causes applies: the destination is outside the area the
-closure data covers, or the Forest Service is
-unreachable and the whole check failed. The first names no state, because the
-area takes in only part of Idaho, Wyoming and Nevada and leaves out any region
-whose feed failed on the last refresh; the Area closures row above says where
-it reaches. The check is inside or outside, with no distance: a destination just outside a
+The last column is **Hazards**, every warning a destination has, as its
+**Summary** card labels them: **Wildfire** where an active fire is within 10
+miles, **Closure** where it stands inside an active US Forest Service area
+closure, **AQI** and its worst hour where the air reaches over 150, and
+**Avalanche** from Considerable up while the Avalanche danger layer is on. Each
+label opens the same card its Summary label does: a popup at a desk, a sheet on
+a phone. The column is on by default and can be hidden in the **Columns**
+picker like any other. Sorting by it puts High and Extreme avalanche danger
+first, then the destinations with the most warnings, and those with none last.
+
+The wildfire and closure checks read the fire perimeters and closure orders
+that stand today, whatever window you analyze, so over a window in the past
+they say what stands now, not what stood then. While a check runs, the cells
+tick. A dash means every check ran and warned of nothing, and `N/A` means one
+had no answer for the destination; hovering an `N/A` says why: the destination
+sits outside the fire data's US coverage, NIFC is unreachable, or the Forest
+Service is unreachable.
+
+A dash is not a statement that the ground is open. The closure check reads
+Forest Service orders alone, so a summit in a national park, on state, BLM or
+tribal land, or just across the Canadian border reads the same dash as a
+checked national forest peak, and in Oregon and Washington only fire closures
+are in the feed. Outside the area the closure data covers, which the Area
+closures row in the Layers menu shows, no closure is checked at all. Check the
+land manager's own closures before you go ([DATA.md](DATA.md#closures)). The
+check is inside or outside, with no distance: a destination just outside a
 closure is not flagged, which does not make it open.
 
 A single-hour analysis ("now", or a chosen moment) collapses each of those
@@ -911,30 +916,31 @@ What lands in the file:
   the table is showing or how you arranged it: every aggregate of every metric
   (a single-hour analysis repeats its one value under each), **Model**, the
   **Bluebird score** with its **Best window** (date included, as on a card),
-  and both safety columns. Every file has the same header, so a script can read any of
-  them.
+  and the four hazard columns. Every file has the same header, so a script can
+  read any of them.
 - The **Source** column, right after **Type**, wherever the two stand on
   screen. It names every source of a row, with `; ` between them, such as
   `The Bulger List; Area 1`, where the screen shows the first and a count. A
   list row's Type reads `peak` there.
-- The **Wildfire (mi)** column. Until the fire check answers, every ranked row
-  reads `N/A` there, never a blank, which would say the row was checked and
-  clear. On screen the column is on by default and can be hidden like
-  any other: its cells tick while the check runs, then show
-  a yellow triangle and the distance where a fire is within 10 miles, a dash where the
-  check ran and cleared the row, and `N/A` where the row has no answer.
-  A warned cell is a link to that fire on the NIFC map, the same map a fire
-  on Bluebird's own map opens. Hovering an `N/A` says which of its two
-  causes applies: the destination sits outside the fire data's US coverage,
-  or NIFC is unreachable and the whole check failed. The file writes the same answers with the distance
-  bare and the cleared cell empty; a coverage `N/A` carries over as written.
-- The **Closure** column on the same terms, `N/A` in every ranked row until
-  the closure check answers. A warned cell writes the order's name without the
-  triangle, a cleared cell is empty, and a coverage `N/A` carries over as written.
-  An empty cell means no Forest Service order holds the row, on the screen's
-  terms: it says nothing about a park, state, BLM or tribal closure.
-  While the file carries it, the credits below the data add
+- The **Wildfire (mi)** column, the distance to a fire within 10 miles as a
+  bare number, an empty cell where the check cleared the row, and `N/A` where
+  it has no answer: outside the fire data's US coverage, and in every ranked
+  row until the fire check answers, never a blank, which would say the row was
+  checked and clear.
+- The **Closure** column on the same terms: the order's name, an empty cell
+  where no Forest Service order holds the row, and `N/A` outside the area the
+  closure data covers and in every ranked row until the closure check answers.
+  An empty cell says nothing about a park, state, BLM or tribal closure. While
+  the check has answered, the credits below the data add
   `Closure data by US Forest Service` with a link to the Forest Service.
+- The **Avalanche danger** column, the rating in effect when you download and
+  the day it ends, such as `Considerable until Dec 30, 2026`, while the
+  Avalanche danger layer is on, and empty while it is off or where no rating
+  covers the row. Dated, because a rating holds for about a day and a file is
+  read for longer.
+- The **Air quality** column, the EPA's category for air whose worst hour is
+  over 150: `Unhealthy`, `Very unhealthy` or `Hazardous`, and empty for air
+  under it.
 - The three **Snow depth** columns, with `N/A` for a row outside the snow
   analysis and `≥1290` for a depth on the source file's ceiling, and with them
   a credit row below the data, `Snow depth data by NOAA NOHRSC`, with a link to
@@ -1013,11 +1019,11 @@ because there the absence is the model carrying no such variable rather than a
 number that came back empty, and a file is read with nothing around it to say
 which.
 
-The wildfire and Closure columns are the two that can disappear from the file.
-If the fire check could not run, the column is left out entirely and a warning
-on the Analyze button says NIFC is unreachable, rather than the file reporting
-every row as clear. The Closure column does the same when the Forest Service is
-unreachable, with a warning of its own. So a blank wildfire cell in a file means the check ran and found
+If the fire check could not run, the Wildfire (mi) column reads `N/A` in every
+ranked row and a warning on the Analyze button says NIFC is unreachable, rather
+than the file reporting every row as clear. The Closure column does the same
+when the Forest Service is unreachable, with a warning of its own. So a blank
+wildfire cell in a file means the check ran and found
 nothing within 10 miles, which still is not proof there is no fire:
 [the wildfire notes](DATA.md#wildfires) explain the coverage gap that a
 successful check can still miss.

@@ -3,8 +3,7 @@ import {
   cellColor,
   cellText,
   cellTint,
-  closureCell,
-  fireCell,
+  hazardsCell,
   modelCellText,
   pendingChartRow,
   pendingLinkRow,
@@ -13,16 +12,16 @@ import {
   unavailableCell,
   windyCellUrl,
 } from './resultsCells'
-import { FIRE_UNAVAILABLE_NOTE, FIRE_UNCOVERED_NOTE, fireWarningText } from '../fireProximity'
-import { CLOSURE_UNAVAILABLE_NOTE, CLOSURE_UNCOVERED_NOTE, closureWarningText } from '../closureProximity'
+import { FIRE_UNAVAILABLE_NOTE, FIRE_UNCOVERED_NOTE } from '../fireProximity'
+import { CLOSURE_UNAVAILABLE_NOTE } from '../closureProximity'
 import { FREEZE_UNAVAILABLE_NOTE } from '../freezingLevel'
 import { cellStyle, scaleFor } from '../colors'
 import { displayedColumns, type ColDef } from '../tableColumns'
 import { windyUrl } from '../windy'
 import type { ModelRow } from '../model/modelCompare'
-import { closureWarning, fireWarning, pendingDestination, resultRow } from '../../testSupport/fixtures'
+import { pendingDestination, resultRow } from '../../testSupport/fixtures'
+import { NO_VALUE_MARK } from '../unavailableCell'
 
-const WARNING = fireWarning()
 const column = (key: string): ColDef => {
   const found = displayedColumns(false, 'precip_total_in').find((c) => c.key === key)
   if (!found) throw new Error(`no column ${key}`)
@@ -31,48 +30,24 @@ const column = (key: string): ColDef => {
 const compared = (over: Partial<ModelRow>): ModelRow =>
   ({ ...resultRow(), modelId: 'icon_seamless', modelLabel: 'DWD ICON', rank: 4, ...over }) as ModelRow
 
-describe('closureCell', () => {
-  const CLOSED = closureWarning()
+// What a Hazards cell with no label says (#1155, record 0499).
+describe('hazardsCell', () => {
+  const ANSWERED = { fireStatus: 'ready', fireUncovered: false, closureStatus: 'ready', avalancheStatus: 'ready' } as const
 
-  it('marks every row N/A with the failure note when the check failed', () => {
-    expect(closureCell('unavailable', CLOSED, false)).toEqual({ text: 'N/A', note: CLOSURE_UNAVAILABLE_NOTE })
+  it('is the dash where every check answered and warned of nothing', () => {
+    expect(hazardsCell(ANSWERED)).toEqual({ text: NO_VALUE_MARK, note: null })
   })
 
-  it('names the order on a warned row once the check answered', () => {
-    expect(closureCell('ready', CLOSED, false)).toEqual({
-      text: 'Probe Fire Closure',
-      note: closureWarningText(CLOSED),
-    })
+  it('is N/A with the first cause\'s approved sentence where a check could not answer', () => {
+    expect(hazardsCell({ ...ANSWERED, fireStatus: 'unavailable' })).toEqual({ text: 'N/A', note: FIRE_UNAVAILABLE_NOTE })
+    expect(hazardsCell({ ...ANSWERED, fireUncovered: true })).toEqual({ text: 'N/A', note: FIRE_UNCOVERED_NOTE })
+    expect(hazardsCell({ ...ANSWERED, closureStatus: 'unavailable' })).toEqual({ text: 'N/A', note: CLOSURE_UNAVAILABLE_NOTE })
+    // The wildfire check's cause first, since a row outside the US is outside both.
+    expect(hazardsCell({ ...ANSWERED, fireUncovered: true, closureStatus: 'unavailable' }).note).toBe(FIRE_UNCOVERED_NOTE)
   })
 
-  it('tells an uncovered row from a cleared one', () => {
-    expect(closureCell('ready', undefined, true)).toEqual({ text: 'N/A', note: CLOSURE_UNCOVERED_NOTE })
-    expect(closureCell('ready', undefined, false)).toEqual({ text: '—', note: null })
-  })
-
-  it('carries no note while the check runs', () => {
-    expect(closureCell('loading', CLOSED, false).note).toBeNull()
-  })
-})
-
-describe('fireCell', () => {
-  it('marks every row N/A with the failure note when the check failed', () => {
-    expect(fireCell('unavailable', WARNING, false)).toEqual({ text: 'N/A', note: FIRE_UNAVAILABLE_NOTE })
-  })
-
-  it('names the fire on a warned row once the check answered', () => {
-    const cell = fireCell('ready', WARNING, false)
-    expect(cell.note).toBe(fireWarningText(WARNING))
-    expect(cell.text).toContain('3.2')
-  })
-
-  it('says why an uncovered row reads N/A', () => {
-    expect(fireCell('ready', undefined, true)).toEqual({ text: 'N/A', note: FIRE_UNCOVERED_NOTE })
-  })
-
-  it('carries no note on a cleared row or while the check runs', () => {
-    expect(fireCell('ready', undefined, false)).toEqual({ text: '—', note: null })
-    expect(fireCell('loading', WARNING, false).note).toBeNull()
+  it('is N/A with no sentence for a failed avalanche check, which the messages name', () => {
+    expect(hazardsCell({ ...ANSWERED, avalancheStatus: 'unavailable' })).toEqual({ text: 'N/A', note: null })
   })
 })
 

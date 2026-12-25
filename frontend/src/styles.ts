@@ -276,7 +276,11 @@ export const SCORE_RULE = {
 export const POPUP_CARD = {
   card: 'w-72 max-w-full overflow-hidden rounded-[inherit]',
   head: `${CARD_HEAD_BAND} relative flex items-center gap-2 py-1.5 pl-3 pr-1.5`,
-  heading: 'min-w-0 flex-1 truncate',
+  // Two lines, then cut, as an open section's heading on a marker card
+  // (`CARD_SECTION.readingOpen`, TJ 2026-12-25): a closure's name is long.
+  // The size is the words' own, 12px, so the second line stands 18px under
+  // the first, at the card's 1.5, rather than at the page's 16px strut.
+  heading: 'min-w-0 flex-1 line-clamp-2 text-xs leading-[1.5]',
   title: TEXT.subheading,
   body: 'p-3',
 } as const
@@ -3391,6 +3395,18 @@ export const CARD_SECTION = {
    * 0416): 36px, the name and its marks 8px apart, 16px inside the band.
    */
   row: 'flex h-9 items-center gap-2 px-4',
+  /**
+   * A map card's heading while its section stands open, and the heading of
+   * the sheet a Summary card's warning opens: a reading too long for one line
+   * wraps onto a second and is cut there (TJ, 2026-12-25), so a closure's
+   * name reads whole where it would have been cut. The band grows to hold the
+   * second line and stays 36px for one. Folded, the heading keeps one line and
+   * its ellipsis (`reading`), so a stack of folded sections stays one band
+   * each.
+   */
+  rowOpen: 'flex min-h-9 items-center gap-2 px-4 py-1',
+  reading: 'min-w-0 truncate',
+  readingOpen: 'min-w-0 line-clamp-2',
   head: `group/head relative flex h-9 items-center gap-2 px-4 w-full text-left bg-heading-band ${SECTION_HOVER} ${FOCUS_RING_INSET}`,
   name: 'text-sm font-bold text-ink-strong',
   summary: `${CAPTION} min-w-0 flex-1 truncate group-hover/head:text-ink`,
@@ -4950,7 +4966,7 @@ export const TABLE = {
    * A column's unit, on its name's line in its parentheses: the heading over
    * a metric's run, `Cloud deck (ft)`, a column under it whose unit differs
    * from its neighbours', `Total (in)` (PR 1048; record 0388), and a column
-   * that stands alone, `Elevation (ft)` and `Wildfire (mi)` (TJ, 2026-12-11;
+   * that stands alone, `Elevation (ft)` (TJ, 2026-12-11;
    * record 0396). It stood on a line of its own under the name while every
    * metric was a column of its own (record 0304); since the runs took the
    * long names over their columns, a lone column's unit under its name was
@@ -5142,37 +5158,29 @@ export const TABLE = {
    */
   mark: `${TEXT.micro} leading-0`,
   /**
-   * A cell whose text can run longer than a column should: the Closure cell,
-   * which names the order that closed the ground under a row. Region 6 titles
-   * the orders in fifteen to forty-three characters ("Bear Creek South Area
-   * Closure"), and every one fit as a plain column in #550. Regions 3 and 4
-   * (#551) title a forest order in up to a hundred ("Upper & Lower Tonto Creek
-   * Campground and Horton Creek Trailhead Parking Area Temporary Closure
-   * Order"), which is wider than the map column and the name column together.
-   * So the cell is capped and the tail is clipped to an ellipsis, with the
-   * whole name on the link's hover (TJ, 2026-09-30: "clip and ellipses").
-   *
-   * 256px is the cap: it holds every Region 6 title but the three "Area,
-   * Road, and Trail" ones in full at the table's 12px figures, and clips the
-   * forest-order ones after roughly two clauses, which is where the ground
-   * has been named and the rest is the order's paperwork. `inline-block`
-   * because `max-w` clamps an inline-block's contribution to auto table
-   * layout, so the column defends its content up to the cap and no further;
-   * the cap rides only while the column is UNSIZED, because a dragged or
-   * fitted width is the reader's choice and `sized()` clips to it already.
+   * The Hazards cell (#1155, record 0499): the row's warnings side by side,
+   * each the label a Summary card wears under its name (`PickWarning`), so a
+   * row says in the table what its card says. One line however many stand,
+   * the cell being `whitespace-nowrap` like every other, since a wrapped cell
+   * would make its row taller than its neighbours; three labels stand 244px,
+   * as on a card, which the column takes as auto table layout gives it. 2px apart,
+   * the card's own gap between them (`SUMMARY.labels`), and centred on the
+   * row's line, as the score's badge is (`scoreCell`), so a label's frame
+   * sits level with the text in the cells beside it.
    */
-  clip: 'inline-block max-w-64 truncate align-bottom',
+  hazards: 'inline-flex items-center gap-x-0.5 align-middle',
   /**
    * The Source cell (#1129, record 0494): the first source's name and, where
    * the row has more, their count, `The Bulger List +1`. A list's name runs
    * to forty characters and an area's to thirty, so the cell is capped as
-   * the Closure cell is, at 240px, the cut the maintainer chose on
+   * the Closure cell was, at 240px, the cut the maintainer chose on
    * 2026-12-22: it holds every list's name but the longest few whole at the
    * table's 12px. The name alone takes the ellipsis (`lead`); the count
    * never shrinks (`more`), since a clipped name still says most of itself
    * and a clipped count says nothing. `inline-flex` so the cap clamps what
-   * the column asks of auto table layout, as `clip`'s `inline-block` does,
-   * and the cap rides only while the column is unsized, for `clip`'s reason.
+   * the column asks of auto table layout, where `max-w` on an inline box
+   * would not, and the cap rides only while the column is unsized: a width the reader
+   * chose is honoured by `sized()` instead.
    */
   source: {
     cell: 'inline-flex max-w-60 items-baseline gap-1 align-bottom',

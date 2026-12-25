@@ -448,6 +448,7 @@ export default function ResultsPanels({
                         closureStatus={closure.status}
                         avalancheRatings={avalanche.ratings}
                         avalancheStatus={avalanche.status}
+                        phone={chartPhone}
                         sources={rowSources}
                         pendingHeights={pendingHeights}
                         pending={pending}

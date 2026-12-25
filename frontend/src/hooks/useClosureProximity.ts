@@ -7,7 +7,7 @@ import { type ProximityCheck, type ProximityLookup, useProximityCheck } from './
 
 // For each destination inside an active Forest Service area closure, returns
 // a map (keyed by geoKey(lat, lon)) to its closure, alongside the state of the
-// lookup itself (#550). The Closure column's twin of useFireProximity, and the
+// lookup itself (#550). The closure check, useFireProximity's twin, and the
 // same contract on purpose: keyed by coordinate so a warning finds its row
 // after a re-sort, independent of the closure layers' toggles, and fed the
 // analysis's candidate FIELD rather than the rows on screen, so a live knob

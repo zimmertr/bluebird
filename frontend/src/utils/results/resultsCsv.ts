@@ -15,18 +15,17 @@
 import { DestinationResult } from '../../types'
 import {
   BEST_WINDOW_KEY,
-  AVALANCHE_KEY,
-  CLOSURE_COL,
-  CLOSURE_KEY,
   ColDef,
+  HAZARDS_KEY,
   MODEL_KEY,
   SOURCE_KEY,
   TERRAIN_HEIGHT_MARK,
   TERRAIN_HEIGHT_NOTE,
-  WILDFIRE_COL,
-  WILDFIRE_KEY,
   readAtTerrainHeight,
 } from '../tableColumns'
+import type { AvalancheRating } from '../../hooks/useAvalancheRatings'
+import { aqiCategory } from '../airQuality'
+import { AVALANCHE_LABEL, DANGER_NAMES, levelAt } from '../avalanche'
 import { isPartialRow, PARTIAL_COVERAGE_NOTE, type ModelEnd, type ModelRow } from '../model/modelCompare'
 import { DATA_SOURCES } from '../dataSources'
 import { FireWarning } from '../fireProximity'
@@ -49,16 +48,20 @@ import { sourceCsv } from './rowSources'
 const RANK_HEADER = 'Rank'
 
 /**
- * Distance to the nearest active wildfire. The table draws the same column
- * under the same header (WILDFIRE_COL, so screen and file cannot disagree on
- * the name); it is appended here rather than riding in `columns` because its
- * value lives in the fire lookup's map, not on the row, and because its
- * presence is a statement of its own — see buildResultsCsv below.
+ * The checks the table's Hazards column labels (#1155, record 0499), each a
+ * column of its own in the file, which a script reads by header and a
+ * spreadsheet sorts and filters by: the miles to the nearest active wildfire,
+ * the closed order's name, the avalanche danger in effect while that layer is
+ * on, and the EPA's category for air whose worst hour is unhealthy. Appended
+ * here rather than riding in `columns` because the first three live in the
+ * checks' maps rather than on the row, and because each one's presence is a
+ * statement of its own: see buildResultsCsv below. The air reads the row's
+ * own worst hour, which its AQI column already carries as a number.
  */
-const FIRE_HEADER = WILDFIRE_COL.label
-
-/** The Closure column's header, from the table's own column for the same reason. */
-const CLOSURE_HEADER = CLOSURE_COL.label
+const FIRE_HEADER = 'Wildfire (mi)'
+const CLOSURE_HEADER = 'Closure'
+const AVALANCHE_HEADER = AVALANCHE_LABEL
+const AIR_HEADER = 'Air quality'
 
 /**
  * The two ends of the analyzed forecast window (#444).
@@ -148,9 +151,10 @@ function cell(
   modelFallback?: string | null,
   terrainMarks = false,
 ): string {
-  // The two flag columns never reach here (this module appends each with its
-  // own cell), but their keys are virtual and must not index a row.
-  if (col.key === WILDFIRE_KEY || col.key === CLOSURE_KEY || col.key === AVALANCHE_KEY) return ''
+  // The Hazards column never reaches here (this module appends the checks it
+  // labels as columns of their own), but its key is virtual and must not
+  // index a row.
+  if (col.key === HAZARDS_KEY) return ''
   // Virtual as well: how the row got here, joined beside the rows by
   // coordinate. Every source by name, where the screen shows the first and a
   // count, because a file has no second place to read the rest (#1129).
@@ -195,13 +199,12 @@ function cell(
  *
  * No threshold test: useFireProximity only admits warnings within
  * FIRE_WARN_MILES, so presence in the map is the condition. An empty cell
- * means the check ran and cleared the row (the table renders the same state
- * as its dash), which is only true because a check that did not run
- * passes null, and every cell then reads N/A. `N/A` is the row that was never
- * checked (#256): outside the fire dataset's US-only coverage, where a blank
- * would assert a clear check the data cannot make. The one divergence from
- * fireCellText is the bare number: text beside it would turn every warned
- * cell into a string.
+ * means the check ran and cleared the row (the table's Hazards cell renders
+ * the same state as its dash), which is only true because a check that did
+ * not run passes null, and every cell then reads N/A. `N/A` is the row that
+ * was never checked (#256): outside the fire dataset's US-only coverage, where
+ * a blank would assert a clear check the data cannot make. The number is bare:
+ * text beside it would turn every warned cell into a string.
  */
 function fireCell(
   row: DestinationResult,
@@ -216,7 +219,7 @@ function fireCell(
 
 /**
  * The closed order's bare name, an empty cell, or N/A: `fireCell`'s three
- * states for the Closure column. Bare, as the fire cell's number is: a file's
+ * states for the file's Closure column. Bare, as the fire cell's number is: a file's
  * cell is the value, and the triangle is how a screen draws the eye to it.
  */
 function closureCell(
@@ -228,6 +231,43 @@ function closureCell(
   if (uncovered.has(key)) return UNAVAILABLE
   return warnings.get(key)?.name ?? ''
 }
+
+/**
+ * The danger in effect at the row and the day its rating ends, `Considerable
+ * until Dec 30, 2026`, an empty cell where no zone or no rating covers the
+ * row, or N/A.
+ *
+ * Dated because a rating holds for about a day and a file is read for longer,
+ * with nothing to take an expired one down (record 0499, reversing the
+ * file's silence on avalanche danger in record 0469): the date is the
+ * rating's own end, in the reader's own zone and locale, as the best window
+ * names its day. The level is the one in effect when the download was
+ * pressed (`levelAt`), the one the Hazards label and the card say, and a
+ * rating that has ended is none. `ratings` is null while the check has not
+ * answered, which writes N/A as the other checks do; it is answered and
+ * empty while the layer is off, so every cell is empty then.
+ */
+function avalancheCell(
+  row: DestinationResult,
+  ratings: ReadonlyMap<string, AvalancheRating> | null,
+  nowMs: number,
+  timeZone?: string,
+): string {
+  if (ratings === null) return UNAVAILABLE
+  const zone = ratings.get(geoKey(row.latitude, row.longitude))?.zone
+  const level = zone ? levelAt(zone, nowMs) : null
+  if (!zone || level === null || zone.valid_until === null) return ''
+  const until = new Date(zone.valid_until).toLocaleDateString([], { dateStyle: 'medium', timeZone })
+  return `${DANGER_NAMES[level]} until ${until}`
+}
+
+/**
+ * The EPA's category for a row whose worst hour of air is over 150
+ * (`aqiCategory`): `Unhealthy`, `Very unhealthy` or `Hazardous`, the words a
+ * Summary card's air warning opens on, and an empty cell for air that warns
+ * of nothing or was never forecast.
+ */
+const airCell = (row: DestinationResult): string => aqiCategory(row.aqi_max) ?? ''
 
 /**
  * One supplier's credit, as the two cells every row below the data wears.
@@ -276,12 +316,12 @@ function unlicensedCredit(lead: string, sourceName: string): string[] {
  * words is quoted away by escapeCell like any other cell.
  *
  * Only suppliers the file actually used appear: NOHRSC exactly when the snow
- * depth column is present, NIFC exactly when the wildfire column is, the
- * Forest Service exactly when the Closure column is, and CAMS and ERA5 are
+ * depth column is present, NIFC exactly when the wildfire check answered, the
+ * Forest Service exactly when the closure check did, and CAMS and ERA5 are
  * absent because their figures reach the file through Open-Meteo, which is
  * the credit their arrangements ask for. The column credits follow the order
  * their columns stand in, so the snow depth row, a metric among the others,
- * comes before the two flag columns that close every data row.
+ * comes before the check columns that close every data row.
  */
 function creditRows(snowColumn: boolean, fireColumn: boolean, closureColumn: boolean): string[][] {
   const rows = [
@@ -372,6 +412,13 @@ export interface CsvOptions {
   /** Rows outside the area closure feeds' eight-state coverage, by geoKey. */
   closureUncovered?: ReadonlySet<string>
   /**
+   * The avalanche ratings by geoKey, or null while the check has not answered
+   * (see `fireWarnings`). Answered and empty while the layer is off.
+   */
+  avalancheRatings?: ReadonlyMap<string, AvalancheRating> | null
+  /** When the file was asked for, which says which rating is in effect. */
+  nowMs?: number
+  /**
    * What the Model column reads for a row no comparison tagged: the model the
    * analysis itself ran. The column can be shown with one model selected, and
    * an empty cell there would say the row came from nowhere. Pending rows are
@@ -391,6 +438,7 @@ export interface CsvOptions {
 }
 
 const NO_SOURCES: ReadonlyMap<string, readonly string[]> = new Map()
+const NO_RATINGS: ReadonlyMap<string, AvalancheRating> = new Map()
 
 /**
  * The displayed report as CSV text.
@@ -422,13 +470,15 @@ export function buildResultsCsv(
     fireUncovered = new Set<string>(),
     closureWarnings = null,
     closureUncovered = new Set<string>(),
+    avalancheRatings = NO_RATINGS,
+    nowMs = Date.now(),
     modelLabel = null,
     modelEnds = [],
     timeZone,
     sources = NO_SOURCES,
   } = options
   const header = [RANK_HEADER, ...columns.map((c) => c.label)]
-  header.push(FIRE_HEADER, CLOSURE_HEADER)
+  header.push(FIRE_HEADER, CLOSURE_HEADER, AVALANCHE_HEADER, AIR_HEADER)
   // The window as two label/value rows behind their own blank row, or nothing
   // at all. Nothing is what a file with no committed analysis writes: every
   // row in it is pending, no forecast covers any of them, and a label over an
@@ -458,7 +508,7 @@ export function buildResultsCsv(
   // cells: a spreadsheet reads blank as "no value" and text as data.
   const pendingBody = pendingRows.map((row) => {
     const cells = ['', ...columns.map((c) => cell(row, c, sources))]
-    cells.push('', '')
+    cells.push('', '', '', '')
     return cells
   })
   const body = rows.map((row, i) => {
@@ -471,6 +521,8 @@ export function buildResultsCsv(
     cells.push(
       fireWarnings ? fireCell(row, fireWarnings, fireUncovered) : UNAVAILABLE,
       closureWarnings ? closureCell(row, closureWarnings, closureUncovered) : UNAVAILABLE,
+      avalancheCell(row, avalancheRatings, nowMs, timeZone),
+      airCell(row),
     )
     return cells
   })

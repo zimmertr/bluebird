@@ -8,7 +8,6 @@ import { geoKey, setKey } from './points'
 import type { BBox, WildfireProps } from './wildfires'
 import { clamp } from './numbers'
 import type { PointSection } from './pointReadout'
-import { NO_VALUE_MARK, UNAVAILABLE } from './unavailableCell'
 
 export const FIRE_WARN_MILES = 10
 
@@ -81,13 +80,6 @@ export function checkNoticeDue(
 // One degree of latitude ≈ 69 mi. Longitude is scaled by cos(lat). Good to a
 // fraction of a percent at the ~10 mi scale this warning cares about.
 const MI_PER_DEG_LAT = 69.0
-
-// Tooltip text, phrased to read cleanly whatever NIFC calls the incident (plain
-// names, ALL-CAPS codes, numbered dispatches, …).
-export function fireWarningText(w: FireWarning): string {
-  if (w.miles < 0.1) return `Inside an active wildfire perimeter (${w.name})`
-  return `${w.miles.toFixed(1)} mi from an active wildfire (${w.name})`
-}
 
 /**
  * The two hover texts an N/A cell carries (TJ, PR #275 review). One N/A mark
@@ -332,25 +324,7 @@ function featureFireName(props: WildfireProps | null): string {
 }
 
 /**
- * The Wildfire (mi) column's on-screen cell once the check has answered
- * (#256). Three states, each visible (TJ, PR #275 review): the mileage, behind
- * the triangle the row draws (`IconWarning`), where a fire is within
- * FIRE_WARN_MILES (the column is the flag's
- * only home — the name column carries nothing, so one row never warns
- * twice), the dash where the check ran and cleared the row, and `N/A` where
- * the row was never checked because it sits outside the fire dataset's
- * US-only coverage. Cleared and unchecked stay distinct marks so a missing
- * warning is never mistaken for a clear check. The CSV renders its own cell
- * (resultsCsv.ts): a file needs the number bare to stay parseable, where
- * this string is written for a human reading a row.
- */
-export function fireCellText(warning: FireWarning | undefined, uncovered: boolean): string {
-  if (warning) return warning.miles.toFixed(1)
-  return uncovered ? UNAVAILABLE : NO_VALUE_MARK
-}
-
-/**
- * The same cell while the check is still running: a ticking trail of middle
+ * A check's cell while it is still running: a ticking trail of middle
  * dots — the separator glyph the app already speaks (`Precipitation ·
  * Total`), so the loader reads as the product's own punctuation rather than
  * a terminal cursor. Frames rather than a spinner because the cell is a text

@@ -129,11 +129,17 @@ export function CardSection({
       {beside ? (
         <div
           {...{ [SECTION_HEAD_ATTR]: '' }}
-          className={join(CARD_SECTION.held, CARD_SECTION.bleed, CARD_SECTION.row, CARD.narrowBleed, beside.warned && CARD_SECTION.warned)}
+          className={join(
+            CARD_SECTION.held,
+            CARD_SECTION.bleed,
+            open ? CARD_SECTION.rowOpen : CARD_SECTION.row,
+            CARD.narrowBleed,
+            beside.warned && CARD_SECTION.warned,
+          )}
           style={{ background: beside.fill }}
         >
           {beside.lead}
-          <div className={join('min-w-0 truncate', beside.info ? 'flex-initial' : 'flex-1')}>
+          <div className={join(open ? CARD_SECTION.readingOpen : CARD_SECTION.reading, beside.info ? 'flex-initial' : 'flex-1')}>
             {label}
             {value !== null && <> <span className={TEXT.caption}>{value}</span></>}
           </div>

@@ -1809,6 +1809,8 @@ describe('the camera, the removals and the table order in a link', () => {
     expect(decodeState('tsort=not_a_column&tdesc=1')).toBeNull()
     expect(decodeState('tdesc=1')).toBeNull()
     expect(decodeState('view=1,2&type=peak')).toEqual({ destinationTypes: ['peak'] })
-    expect(decodeState('tsort=wildfire_mi')!.tableSort).toEqual({ key: 'wildfire_mi', desc: false })
+    // A sort on a column the Hazards column replaced opens on Hazards (#1155).
+    expect(decodeState('tsort=wildfire_mi')!.tableSort).toEqual({ key: 'hazards', desc: false })
+    expect(decodeState('tsort=avalanche')!.tableSort).toEqual({ key: 'hazards', desc: false })
   })
 })

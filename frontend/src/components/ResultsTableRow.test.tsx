@@ -1,23 +1,20 @@
 import type { ComponentProps, ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import ResultsTableRow, { FireClock, PendingRow } from './ResultsTableRow'
-import { DANGER_BADGE } from '../iconPaths'
 import type { ChartBox } from '../hooks/useChartBox'
-import { AVALANCHE_COL, CLOSURE_COL, displayedColumns, MODEL_COL, SOURCE_COL, TYPE_COL, WILDFIRE_COL, type ColDef } from '../utils/tableColumns'
+import { displayedColumns, HAZARDS_COL, MODEL_COL, SOURCE_COL, TYPE_COL, type ColDef } from '../utils/tableColumns'
 import { FIRE_UNCOVERED_NOTE, fireLoadingFrame } from '../utils/fireProximity'
-import {
-  CLOSURE_UNAVAILABLE_NOTE,
-  CLOSURE_UNCOVERED_NOTE,
-  closureWarningText,
-} from '../utils/closureProximity'
+import { CLOSURE_UNAVAILABLE_NOTE } from '../utils/closureProximity'
+import type { PointSection } from '../utils/pointReadout'
 import { FREEZE_UNAVAILABLE_NOTE } from '../utils/freezingLevel'
 import { pendingChartRow } from '../utils/results/resultsCells'
-import { CHOICE_INPUT, SWATCH_LEVELS, TABLE } from '../styles'
+import { CHOICE_INPUT, SR_ONLY, TABLE } from '../styles'
 import { formatPrecipTotal } from '../metrics'
 import { avalancheZone, closureWarning, fakeResponse, fireWarning, pendingDestination, resultRow } from '../testSupport/fixtures'
 import outlines from '../utils/usStateOutlines.json'
 import { render } from '../testSupport/render'
+import { NO_VALUE_MARK } from '../utils/unavailableCell'
 
 type Props = ComponentProps<typeof ResultsTableRow>
 
@@ -33,13 +30,27 @@ const COLUMNS = [
   ...displayedColumns(false, SORT_BY).filter((c) =>
     ['name', 'elevation_ft', 'precip_total_in'].includes(c.key as string),
   ),
-  WILDFIRE_COL,
+  HAZARDS_COL,
 ]
 const NO_WIDTHS = {}
 const NO_EDGES = new Map()
 const GROUP = new Set([SORT_BY])
 const ROW = resultRow({ name: 'Mount Adams', latitude: 46.2, longitude: -121.49, elevation_ft: 12281 })
-const WARNING = fireWarning()
+// The two checks' warnings as their cards say them (#956), which is what the
+// Hazards cell labels.
+const FIRE_SECTION = (): PointSection => ({
+  kind: 'fire',
+  layer: 'Active wildfire',
+  title: '3.2 mi NW',
+  warning: true,
+  rows: [{ label: 'Name', value: 'Probe Fire' }],
+  source: 'NIFC',
+})
+const CLOSED_SECTION = (): PointSection => ({ kind: 'closure-area', layer: 'Area closure', title: 'Order 12', warning: true, rows: [], source: 'US Forest Service' })
+const WARNING = fireWarning({ section: FIRE_SECTION })
+const CLOSED = closureWarning({ section: CLOSED_SECTION })
+// Inside the fixture zone's rating, which runs a day from 6 PM UTC on 18 December 2026.
+const NOW = Date.UTC(2026, 11, 18, 20)
 
 const inTable = (ui: ReactElement) =>
   render(
@@ -62,6 +73,8 @@ function props(over: Partial<Props> = {}): Props {
     closureStatus: 'ready',
     closureUncovered: false,
     avalancheStatus: 'ready',
+    nowMs: NOW,
+    phone: false,
     sourceMore: 0,
     heightPending: false,
     charted: false,
@@ -132,13 +145,13 @@ describe('a ranked row', () => {
   })
 
   // Numbers end on one edge and words keep the sans (record 0222): the
-  // elevation, a metric and the wildfire distance against the name and type.
+  // elevation and a metric against the name, the Hazards labels and the type.
   it('stands its number cells at their end, and sets its words in the sans', () => {
     const { container } = inTable(<ResultsTableRow {...props({ columns: [...COLUMNS, TYPE_COL] })} />)
-    // After the rank: name, elevation, precipitation, wildfire, type.
+    // After the rank: name, elevation, precipitation, hazards, type.
     const cells = [...container.querySelectorAll('td')].slice(1, 6)
-    expect(cells.map((td) => td.classList.contains(TABLE.number))).toEqual([false, true, true, true, false])
-    expect(cells.map((td) => td.classList.contains('tabular-nums'))).toEqual([false, true, true, true, false])
+    expect(cells.map((td) => td.classList.contains(TABLE.number))).toEqual([false, true, true, false, false])
+    expect(cells.map((td) => td.classList.contains('tabular-nums'))).toEqual([false, true, true, false, false])
   })
 
   // A phone's stuck Name column stops at 30% of the sheet until the reader
@@ -171,29 +184,6 @@ describe('a ranked row', () => {
   it('draws no chart box when the table has no chart column', () => {
     inTable(<ResultsTableRow {...props()} />)
     expect(screen.queryByRole('checkbox')).toBeNull()
-  })
-
-  it('ticks the shared frame in the wildfire cell while the check runs', () => {
-    inTable(
-      <FireClock running>
-        <ResultsTableRow {...props({ fireStatus: 'loading', fireWarning: WARNING })} />
-      </FireClock>,
-    )
-    expect(screen.getByText(fireLoadingFrame(0))).toBeTruthy()
-    expect(screen.queryByRole('link', { name: /NIFC/ })).toBeNull()
-  })
-
-  it('links a warned wildfire cell to the fire', () => {
-    inTable(<ResultsTableRow {...props({ fireWarning: WARNING })} />)
-    const link = screen.getByRole('link', { name: 'Open Probe Fire on the NIFC map. Opens in a new tab.' })
-    expect(link.getAttribute('target')).toBe('_blank')
-  })
-
-  it('explains an uncovered wildfire cell on hover', () => {
-    inTable(<ResultsTableRow {...props({ fireUncovered: true })} />)
-    const note = screen.getByText('N/A')
-    expect(note.getAttribute('title')).toBe(FIRE_UNCOVERED_NOTE)
-    expect(describedBy(note)).toBe(FIRE_UNCOVERED_NOTE)
   })
 
   it('reads the analysis model in the Model column for a row no comparison tagged', () => {
@@ -286,151 +276,92 @@ describe('a row still waiting on its elevation', () => {
   })
 })
 
-describe('the Avalanche danger cell', () => {
-  const only = (over: Partial<Props> = {}) =>
-    inTable(<ResultsTableRow {...props({ columns: [AVALANCHE_COL], avalancheStatus: 'ready', ...over })} />)
+// One column for every hazard (#1155, record 0499): the row's Summary
+// labels, each opening the same card.
+describe('the Hazards cell', () => {
+  const only = (over: Partial<Props> = {}) => inTable(<ResultsTableRow {...props({ columns: [HAZARDS_COL], ...over })} />)
   const cell = () => within(screen.getByRole('row')).getAllByRole('cell')[1]
+  const label = (name: RegExp) => within(cell()).getByRole('button', { name })
 
-  // The hop to the full forecast (#1062): the rating is a link to the zone's
-  // own page at its center, and says so to a screen reader.
-  it('links the level to the zone\'s forecast at its center', () => {
+  it('labels each warning by its kind alone, in the card\'s order, the air last', () => {
+    only({ fireWarning: WARNING, closureWarning: CLOSED, row: { ...ROW, aqi_max: 162 } })
+    const fire = label(/^Wildfire 3\.2 mi NW$/)
+    expect(fire.nextElementSibling).toBe(label(/^Closure$/))
+    expect(label(/^Closure$/).nextElementSibling).toBe(label(/^AQI 162$/))
+    expect(within(cell()).getAllByRole('button')).toHaveLength(3)
+    // The fire's distance is heard and not seen, so three fit one line.
+    expect(screen.getByText('3.2 mi NW').className).toBe(SR_ONLY)
+    expect(fire.parentElement!.className).toBe(TABLE.hazards)
+  })
+
+  it('opens the warning\'s card from its label, and closes it again', () => {
+    only({ fireWarning: WARNING })
+    const button = label(/^Wildfire/)
+    fireEvent.click(button)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(document.body.textContent).toContain('Active wildfire: 3.2 mi NW')
+    expect(document.body.textContent).toContain('Probe Fire')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it("opens a phone's sheet, headed by the destination", () => {
+    only({ fireWarning: WARNING, phone: true })
+    fireEvent.click(label(/^Wildfire/))
+    expect(screen.getByRole('dialog', { name: 'Mount Adams' }).textContent).toContain('Active wildfire: 3.2 mi NW')
+  })
+
+  // Avalanche danger is in the cell only while its layer is on, which is when
+  // the row is handed a rating at all (record 0469).
+  it('labels avalanche danger from Considerable up while a rating holds', () => {
     only({ avalancheRating: { level: 3, zone: avalancheZone() } })
-    const link = screen.getByRole('link', {
-      name: 'Considerable. Open the avalanche forecast from Northwest Avalanche Center, Stevens Pass. Opens in a new tab.',
-    })
-    // The number is the badge's, for the eye alone.
-    expect(link.textContent).toBe('3Considerable')
-    expect(within(link).getByText('3').closest('svg')?.getAttribute('aria-hidden')).toBe('true')
-    expect(link.getAttribute('href')).toBe('https://avalanche.org/avalanche-forecast/#/stevens-pass')
-    expect(link.getAttribute('target')).toBe('_blank')
+    // The level is the number on its triangle, which a screen reader hears.
+    expect(label(/^Avalanche Considerable$/)).toBeTruthy()
   })
 
-  // One badge a rating: the shape is the warning, with no second sign beside it.
-  it('draws a square up to Moderate and a triangle from Considerable', () => {
-    for (const [level, shape] of [[1, 'square'], [2, 'square'], [3, 'triangle'], [4, 'triangle'], [5, 'triangle']] as const) {
-      const { container, unmount } = only({ avalancheRating: { level, zone: avalancheZone() } })
-      const badge = container.querySelector('svg:has(text)')!
-      expect([badge.querySelector('text')!.textContent, badge.querySelector('path')!.getAttribute('d')]).toEqual([
-        String(level),
-        DANGER_BADGE[shape].d,
-      ])
-      expect(cell().querySelectorAll('path')).toHaveLength(1)
-      unmount()
-    }
+  it('labels no avalanche danger under Considerable', () => {
+    only({ avalancheRating: { level: 2, zone: avalancheZone({ danger_level: 2 }) } })
+    expect(cell().textContent).toBe(NO_VALUE_MARK)
   })
 
-  it('prints a rating with no page as text', () => {
-    only({ avalancheRating: { level: 1, zone: avalancheZone({ url: null }) } })
-    expect(screen.queryByRole('link')).toBeNull()
-    expect(cell().textContent).toBe('1Low')
+  it('labels no avalanche danger once the rating has ended', () => {
+    only({ avalancheRating: { level: 3, zone: avalancheZone() }, nowMs: Date.UTC(2026, 11, 20) })
+    expect(cell().textContent).toBe(NO_VALUE_MARK)
   })
 
-  it('says a zone has no rating, and still links its center', () => {
-    only({ avalancheRating: { level: null, zone: avalancheZone() } })
-    expect(screen.getByRole('link', { name: /^No rating\. Open the avalanche forecast/ }).textContent).toBe('No rating')
+  it('reads the dash for a row warned of nothing', () => {
+    only({ row: { ...ROW, aqi_max: 150 } })
+    expect(cell().textContent).toBe(NO_VALUE_MARK)
   })
 
-  // Outside the rating's link, because the mark is a link of its own in a table.
-  it('marks a rating that ends inside the window, beside its link', () => {
-    only({ avalancheRating: { level: 2, zone: avalancheZone(), outsideWindow: true } })
-    expect(cell().textContent).toBe('2Moderate‡')
-    expect(screen.getByRole('link', { name: /^Moderate\./ }).textContent).toBe('2Moderate')
+  it('reads N/A with its cause\'s note where a check could not answer', () => {
+    only({ fireUncovered: true })
+    const value = within(cell()).getByText('N/A')
+    expect(value.getAttribute('title')).toBe(FIRE_UNCOVERED_NOTE)
+    expect(describedBy(value)).toBe(FIRE_UNCOVERED_NOTE)
   })
 
-  it('reads N/A, marked and linked, where the window misses the rating in effect', () => {
-    only({ avalancheRating: { level: null, zone: avalancheZone(), outsideWindow: true } })
-    expect(cell().textContent).toBe('N/A§')
-    expect(screen.getByRole('link', { name: /^N\/A\. Open the avalanche forecast/ })).toBeTruthy()
-  })
-
-  it('says a place in no zone has no coverage, and N/A where the check failed', () => {
-    const { unmount } = only()
-    expect(cell().textContent).toBe('No coverage')
-    unmount()
-    only({ avalancheStatus: 'unavailable' })
-    expect(cell().textContent).toBe('N/A')
-  })
-})
-
-describe('the Closure cell', () => {
-  const only = (over: Partial<Props> = {}) =>
-    inTable(<ResultsTableRow {...props({ columns: [CLOSURE_COL], ...over })} />)
-  const cell = () => within(screen.getByRole('row')).getAllByRole('cell')[1]
-
-  it('links a warned cell to the order by its name', () => {
-    only({ closureWarning: closureWarning() })
-    const link = screen.getByRole('link', {
-      name: 'Open Probe Fire Closure on the US Forest Service site. Opens in a new tab.',
-    })
-    expect(link.textContent).toBe('Probe Fire Closure')
-    // The avalanche badge's triangle, in its box (#1120).
-    const mark = link.querySelector('svg')!
-    expect([mark.getAttribute('aria-hidden'), mark.getAttribute('viewBox')]).toEqual(['true', DANGER_BADGE.viewBox])
-    expect(mark.querySelector('path')!.getAttribute('d')).toBe(DANGER_BADGE.triangle.d)
-    expect(mark.parentElement!.className).toContain(SWATCH_LEVELS.badge)
-    expect(link.getAttribute('href')).toBe('https://www.fs.usda.gov/r06/alerts/probe')
-    expect(link.getAttribute('target')).toBe('_blank')
-  })
-
-  // A forest order's title runs to a hundred characters (#551), so a named
-  // order is capped and clipped until the reader sizes the column; the whole
-  // title stays on the link's hover.
-  it('clips a long order title while the column is unsized', () => {
-    const warning = closureWarning({ name: 'Upper & Lower Tonto Creek Campground Temporary Closure Order' })
-    only({ closureWarning: warning })
-    const link = screen.getByRole('link')
-    expect(link.getAttribute('title')).toBe(warning.name)
-    expect(link.parentElement!.className).toBe(TABLE.clip)
-  })
-
-  it('leaves a sized column to the width the reader chose', () => {
-    only({ closureWarning: closureWarning(), widths: { closure: 120 } })
-    const link = screen.getByRole('link')
-    expect(link.parentElement!.className).not.toContain('max-w')
-    expect(link.parentElement!.style.width).toBe('120px')
-  })
-
-  it('keeps the hover sentence on a warned order with no page', () => {
-    const warning = closureWarning({ url: null })
-    only({ closureWarning: warning })
-    expect(screen.queryByRole('link')).toBeNull()
-    expect(cell().querySelector('[title]')!.getAttribute('title')).toBe(closureWarningText(warning))
-  })
-
-  it('reads the dash for a cleared row', () => {
-    only()
-    expect(cell().textContent).toBe('—')
-  })
-
-  it('explains an uncovered row on hover', () => {
-    only({ closureUncovered: true })
-    expect(cell().querySelector('[title]')!.getAttribute('title')).toBe(CLOSURE_UNCOVERED_NOTE)
-  })
-
-  it('reads N/A with the unavailable note when the check failed', () => {
+  it('reads N/A with the closure check\'s note when it failed', () => {
     only({ closureStatus: 'unavailable' })
     const value = within(cell()).getByText('N/A')
     expect(value.getAttribute('title')).toBe(CLOSURE_UNAVAILABLE_NOTE)
     expect(describedBy(value)).toBe(CLOSURE_UNAVAILABLE_NOTE)
   })
 
-  // One clock for both flag columns: a check that answered stays still while
-  // the other one ticks.
-  it('ticks only while its own check runs', () => {
+  it('keeps its labels over an N/A, which says only that nothing else is known', () => {
+    only({ fireUncovered: true, row: { ...ROW, aqi_max: 200 } })
+    expect(label(/^AQI 200$/)).toBeTruthy()
+    expect(within(cell()).queryByText('N/A')).toBeNull()
+  })
+
+  it('ticks the shared dots while any check runs, rather than labels a late answer adds to', () => {
     inTable(
       <FireClock running>
-        <ResultsTableRow
-          {...props({
-            columns: [WILDFIRE_COL, CLOSURE_COL],
-            fireStatus: 'ready',
-            closureStatus: 'loading',
-          })}
-        />
+        <ResultsTableRow {...props({ columns: [HAZARDS_COL], closureStatus: 'loading', fireWarning: WARNING })} />
       </FireClock>,
     )
-    const cells = within(screen.getByRole('row')).getAllByRole('cell')
-    expect(cells[1].textContent).toBe('—')
-    expect(cells[2].textContent).toBe(fireLoadingFrame(0))
+    expect(cell().textContent).toBe(fireLoadingFrame(0))
+    expect(within(cell()).queryByRole('button')).toBeNull()
   })
 })
 

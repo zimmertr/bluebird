@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { NOUN } from '../../metrics'
 import type { AvalancheProps } from '../avalanche'
 import type { PointSection } from '../pointReadout'
-import { AIR_KIND, airSection, dangerSections, pickWarnings, severityOf, warningWords } from './pickDangers'
+import { AIR_KIND, airSection, dangerSections, hazardOrder, pickWarnings, rowDangers, rowWarnings, severityOf, warningWords } from './pickDangers'
 
 const KEY = '48.80000,-121.70000'
 const NOW = Date.UTC(2026, 11, 18, 20)
@@ -14,21 +14,20 @@ const NONE = { fireWarnings: new Map(), closureWarnings: new Map(), avalancheRat
 describe('dangerSections', () => {
   it('reads each check at the destination, in the order a card stacks them', () => {
     const sections = dangerSections(
-      KEY,
-      {
+      rowDangers(KEY, {
         fireWarnings: new Map([[KEY, { ...at, miles: 3.2, name: 'Bear Creek', section: section('fire') }]]),
         closureWarnings: new Map([[KEY, { ...at, name: 'Order 12', url: null, section: section('closure-area') }]]),
         avalancheRatings: new Map([[KEY, { level: 3, zone: ZONE }]]),
-      },
+      }),
       NOW,
     )
     expect(sections.map((s) => s.kind)).toEqual(['fire', 'closure-area', 'avalanche'])
   })
 
   it('says nothing where no check warns, and nothing of another destination', () => {
-    expect(dangerSections(KEY, NONE, NOW)).toEqual([])
+    expect(dangerSections(rowDangers(KEY, NONE), NOW)).toEqual([])
     const elsewhere = new Map([['47.00000,-121.00000', { ...at, miles: 1, name: 'Bear Creek', section: section('fire') }]])
-    expect(dangerSections(KEY, { ...NONE, fireWarnings: elsewhere }, NOW)).toEqual([])
+    expect(dangerSections(rowDangers(KEY, { ...NONE, fireWarnings: elsewhere }), NOW)).toEqual([])
   })
 })
 
@@ -92,5 +91,37 @@ describe('the air among a pick\'s warnings', () => {
     const said = { word: NOUN.aqi, detail: '162', unseen: null }
     expect(warningWords(airSection(162), true)).toEqual(said)
     expect(warningWords(airSection(162), false)).toEqual(said)
+  })
+})
+
+// The table's Hazards cell reads the row's own entries, where a Summary card
+// looks them up in the checks: one derivation either way (#1155).
+describe('rowWarnings', () => {
+  const warned = (kind: PointSection['kind']) => (): PointSection => ({ ...section(kind)(), warning: true })
+  it('says for a row\'s own entries what pickWarnings says for its coordinate', () => {
+    const fire = { ...at, miles: 3.2, name: 'Bear Creek', section: warned('fire') }
+    const checks = { ...NONE, fireWarnings: new Map([[KEY, fire]]) }
+    const looked = pickWarnings({ ...at, aqi_max: 162 }, checks, NOW)
+    expect(rowWarnings(162, { fire }, NOW)).toEqual(looked)
+    expect(looked.map((s) => s.kind)).toEqual(['fire', AIR_KIND])
+    expect(rowWarnings(null, {}, NOW)).toEqual([])
+  })
+})
+
+// The Hazards header's order (#1155): the gravest first, then the most, and
+// none last, whichever way it runs.
+describe('hazardOrder', () => {
+  const s = (kind: PointSection['kind'], danger?: PointSection['danger']): PointSection => ({ ...section(kind)(), warning: true, danger })
+  it('puts High and Extreme avalanche danger ahead of any count, then the most warnings', () => {
+    const grave = hazardOrder([s('avalanche', 4)])!
+    const three = hazardOrder([s('fire'), s('closure-area'), s('avalanche', 3)])!
+    const one = hazardOrder([s('fire')])!
+    expect(grave).toBeLessThan(three)
+    expect(three).toBeLessThan(one)
+    expect(hazardOrder([s('fire'), s('avalanche', 4)])!).toBeLessThan(grave)
+  })
+
+  it('is null for a row warned of nothing', () => {
+    expect(hazardOrder([])).toBeNull()
   })
 })
