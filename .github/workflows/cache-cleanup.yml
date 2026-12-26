@@ -26,6 +26,6 @@ permissions: {}
 jobs:
   cleanup:
     name: Cache Cleanup
-    uses: zimmertr/yggdrasil/.github/workflows/cache-cleanup.yml@bbc5c944eb7b3bccbb88c04220574d44db7abd7f # v3.3.3
+    uses: zimmertr/yggdrasil/.github/workflows/cache-cleanup.yml@6ee8b1987cbef11f2d86e6a777c063e085c45726 # v3.3.5
     permissions:
       actions: write # gh cache delete
