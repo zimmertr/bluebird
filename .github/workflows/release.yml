@@ -28,7 +28,7 @@ permissions: {}
 jobs:
   release:
     name: Release
-    uses: zimmertr/yggdrasil/.github/workflows/release.yml@b3cf9dd173f8e0c12bec85a0f354315dcfe96015 # v3.3.6
+    uses: zimmertr/yggdrasil/.github/workflows/release.yml@381c9b7ef559f777218f5a550fbf4dc5d112ccc5 # v3.3.7
     permissions:
       contents: write # the tag and release
       packages: write # the two images, pushed to ghcr.io/zimmertr
